@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coverage-fixtures.sh — die Beispiele von coverage-check (SPEC-537 Nr. 9; ADR-0099 Nr. 10).
+# coverage-fixtures.sh — die Beispiele von coverage-check (SPEC-537 Anm. 8 Nr. 9; ADR-0099 Nr. 10).
 # Aufruf: coverage-fixtures.sh
 # Aufbau: Das JDK und der Klassenpfad aus build/stempel/abdeckung/werkzeug (make test legt sie ab). javac uebersetzt
 # tools/repo/coverage/fixtures/quelle/ in ein Wegwerfverzeichnis; Modul alpha ist beispiel.a (zwei Zeilen), Modul beta

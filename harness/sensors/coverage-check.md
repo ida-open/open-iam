@@ -44,8 +44,10 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 
 ## Grenze
 
-- Die Durchstiche messen nicht. Für `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung`
-  hält das Gate die Untergrenze aus den Tests ohne Testumgebung — eine Sperrklinke, kein Maß ihrer Prüfung.
+- Die Durchstiche zählen im Gate nicht; ihre Abdeckung berichtet
+  [`make durchstich-abdeckung`](durchstich-abdeckung.md) ohne Schwelle. Für `blf-persistence-postgresql`,
+  `blf-archive-postgresql` und `referenzanwendung` hält das Gate die Untergrenze aus den Tests ohne Testumgebung —
+  eine Sperrklinke, kein Maß ihrer Prüfung.
 - Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht.
 - Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre Einheit trifft oder ein Eingang
   sich ändert; `make stempel-check` prüft nur ihre Form.

@@ -7841,7 +7841,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 |---|---|---|
 | `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111; die Regeln der hexagonalen Struktur: SPEC-279) |
 | `SPEC-023` | `make docs-check` | Links und Anker lösen auf; jede `LH-*`-Kennung außerhalb ihrer Definition trägt einen Link auf das Lastenheft; Referenz-Richtung der Spec-Straten (Spezifikation und Sicht nennen keine ADR, keinen Slice, keine Welle); Pfadangaben lösen auf. Das Gate prüft die Auflösung der Entscheidungs- und `LH-`-Kennungen; die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen und die Pflichtabschnitte der Spec-Dateien prüft es nicht |
-| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513); die Test-Tasks von `blf-testing` und `open-iam-testing` legen den Bericht von `make contract-test` ab (SPEC-081); die gemessenen Einheiten (SPEC-537 Nr. 1) legen ihre Messdatei ab |
+| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513); die Test-Tasks von `blf-testing` und `open-iam-testing` legen den Bericht von `make contract-test` ab (SPEC-081); die gemessenen Einheiten (SPEC-537 Anm. 8 Nr. 1) legen ihre Messdatei ab |
 | `SPEC-036` | `make conformance-check` | Gleiche Fixtures in der Basiskomposition und in jeder weiteren Komposition; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler; der Lauf gegen eine weitere Komposition findet in jedem Release je weiterer Komposition der Referenzanwendung statt (SPEC-121 Nr. 3) |
 | `SPEC-037` | `make embedded-smoke` | Lauf der Basiskomposition: Monolith ohne Kubernetes, Messaging-Broker und Temporal initialisieren, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
@@ -7852,6 +7852,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
 | `SPEC-537` | `make coverage-check`, `make coverage-fixtures` | Anm. 8 |
+| `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -7905,8 +7906,8 @@ Anm. 6: Stempel je Prüfeinheit.
    Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Sätze
    sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
    `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
-   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Nr. 9); ein weiterer wird Einheit
-   mit seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
+   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9); ein weiterer wird
+   Einheit mit seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
    gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
    `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
    mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test mit Testumgebung und jeder
@@ -7924,12 +7925,12 @@ Anm. 6: Stempel je Prüfeinheit.
    JUnit XML, ohne Rechner und Zeit). Der Test-Task schreibt ihn in einen Unterordner seines Arbeitsverzeichnisses; der
    Lauf legt ihn mit dem Stempel ab, und nur ein Bericht mit Status `PASS` gehört zu einem Stempel. Ein Stempel ohne
    beide Berichtsdateien passt nicht: Die Einheit fährt. Auch diese Dateien schreibt allein der Lauf der Einheit.
-   **Messdatei der gemessenen Einheit:** Eine gemessene Einheit (SPEC-537 Nr. 1) trägt zum Stempel die Messdatei
-   `stempel/<Kennung>.abdeckung` (SPEC-537 Nr. 2); ein Stempel, dessen Messdatei fehlt, keine reguläre Datei ist oder im
-   Kopf eine andere Kennung oder einen anderen Hash nennt, passt nicht: Die Einheit fährt. Zur Beleggruppe einer
-   gemessenen Einheit gehört die Messdatei; was Satz 5 und 8 über die Berichtsdateien sagen, gilt für sie ebenso. Sie
-   ist kein Eingang einer Einheit. Trifft die Stichprobe (Satz 6) eine gemessene Einheit mit `PASS`, schreibt ihr Lauf
-   die Messdatei neu; eine Abweichung zur vorigen ist kein Befund.
+   **Messdatei der gemessenen Einheit:** Eine gemessene Einheit (SPEC-537 Anm. 8 Nr. 1) trägt zum Stempel die
+   Messdatei `stempel/<Kennung>.abdeckung` (SPEC-537 Anm. 8 Nr. 2); ein Stempel, dessen Messdatei fehlt, keine
+   reguläre Datei ist oder im Kopf eine andere Kennung oder einen anderen Hash nennt, passt nicht: Die Einheit fährt.
+   Zur Beleggruppe einer gemessenen Einheit gehört die Messdatei; was Satz 5 und 8 über die Berichtsdateien sagen, gilt
+   für sie ebenso. Sie ist kein Eingang einer Einheit. Trifft die Stichprobe (Satz 6) eine gemessene Einheit mit
+   `PASS`, schreibt ihr Lauf die Messdatei neu; eine Abweichung zur vorigen ist kein Befund.
 3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
    `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
    `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
@@ -8015,7 +8016,8 @@ Anm. 6: Stempel je Prüfeinheit.
    nicht dem Dateinamen gleicht. Dazu gehört eine Berichtsdatei (Satz 2) ohne Stempel ihrer Einheit, ohne ihre zweite
    Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`;
    ebenso eine Messdatei ohne gültigen Stempel ihrer Einheit, für eine Einheit, die nicht gemessen ist, mit einem Kopf,
-   der nicht Kennung und Hash des Stempels nennt, oder mit einer Zeile, die nicht der Form nach SPEC-537 Nr. 2 folgt.
+   der nicht Kennung und Hash des Stempels nennt, oder mit einer Zeile, die nicht der Form nach SPEC-537 Anm. 8 Nr. 2
+   folgt.
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
@@ -8187,10 +8189,11 @@ oder Kompatibilität (Nr. 1).
    sichtbar), die Binärform und die Kotlin-Metadaten; sie prüft ab dem ersten Release SPEC-079.
 
 Anm. 8: Abdeckung der Hauptquellen.
-1. **Messung:** Gemessen wird mit JaCoCo in der Version aus `gradle/libs.versions.toml`, der Agent im Test-JVM, allein
-   unter `make test` (SPEC-513 Anm. 6 Satz 5). Je Gradle-Projekt misst allein die Einheit auf seinem Übersetzungsziel,
-   `test-<Projekt>-jdk<z>` mit `<z>` aus dem Eintrag des Projekts in `gradle/jvm-targets.properties`, sonst `default`;
-   die Einheiten der übrigen JDK fahren ohne Agent. Erfasst sind die Klassen unter `io.github.pt9912.openiam`.
+1. **Messung:** Gemessen wird mit JaCoCo in der Version aus `gradle/libs.versions.toml`, der Agent im Test-JVM, für
+   das Gate allein unter `make test` (SPEC-513 Anm. 6 Satz 5); die Messung der Durchstiche steht in Anm. 9. Je
+   Gradle-Projekt misst allein die Einheit auf seinem Übersetzungsziel, `test-<Projekt>-jdk<z>` mit `<z>` aus dem
+   Eintrag des Projekts in `gradle/jvm-targets.properties`, sonst `default`; die Einheiten der übrigen JDK fahren ohne
+   Agent. Erfasst sind die Klassen unter `io.github.pt9912.openiam`.
    Gegenstand sind die Hauptquellen (Quellsatz `main`, Kotlin und Java) jedes Projekts; Testquellen, der Quellsatz
    `durchstich`, `build-logic` und Werkzeuge sind nie Gegenstand.
 2. **Messdatei:** Text in UTF-8 mit LF. Die ersten drei Zeilen sind `format 1`, `einheit <Kennung>` und
@@ -8240,10 +8243,42 @@ Anm. 8: Abdeckung der Hauptquellen.
    Eintrag, ein Eintrag ohne Projekt, ein Kopf mit anderem Hash als die Herkunft, eine leere Herkunft, eine Klasse in
    zwei Projekten, unverträgliche Messdaten zweier Messdateien und eine Messdatei außer Byte-Ordnung.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
-    Testumgebung (Quellsatz `durchstich`) messen nicht; für die Adapter mit Durchstich hält das Gate die Untergrenze aus
-    den Tests ohne Testumgebung. Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre
+    Testumgebung (Quellsatz `durchstich`) zählen im Gate nicht, ihre Abdeckung berichtet `make durchstich-abdeckung`
+    ohne Schwelle (Anm. 9); für die Adapter mit Durchstich hält das Gate die Untergrenze aus den Tests ohne
+    Testumgebung. Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre
     Einheit trifft oder sich ein Eingang ändert (SPEC-513 Anm. 6 Satz 9). Zeilen, die der Kotlin-Compiler erzeugt,
     zählt JaCoCo teils als ungedeckt.
+
+Anm. 9: Abdeckung durch die Durchstiche.
+1. **Gegenstand:** `make durchstich-abdeckung` misst, wie viele Zeilen und Zweige der Hauptquellen jedes Projekts die
+   Tests mit Testumgebung der Targets `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+   ausführen, allein und vereinigt mit den Messdateien aus `make test`. Es ist kein Gate, hat keine Schwelle und ist
+   nie gestempelt (SPEC-513 Anm. 6 Satz 1). Gegenstand und Zählung folgen Anm. 8 Nr. 1 und Nr. 4.
+2. **Ablauf:** Das Target läuft nach `make test` und liest dessen Herkunft, Module und Werkzeug (Anm. 8 Nr. 3). Dann
+   fährt es die drei Targets nacheinander, jedes mit eigener Testumgebung, die es startet und entfernt; der erste
+   Lauf mit einem Exit außer 0 beendet es.
+3. **Messung:** JaCoCo in der Version aus `gradle/libs.versions.toml`, der Agent allein in den Test-Tasks der drei
+   Targets, Klassen unter `io.github.pt9912.openiam`; jeder andere Test-Task fährt ohne Agent. Die Testklassen des
+   Quellsatzes `durchstich` fallen weg.
+4. **Messdaten:** je Target `build/durchstich-abdeckung/<Target>.abdeckung` in der Form nach Anm. 8 Nr. 2 mit dem Kopf
+   `format 1`, `einheit <Target>` und `hash -`. Sie liegen nie unter `stempel/` und sind kein Eingang einer Einheit.
+   Das Target entfernt das Verzeichnis zu Beginn.
+5. **Auswertung:** dreimal nach Anm. 8 Nr. 4 gegen die Module aus `make test`: die drei Messdateien der Durchstiche,
+   die Messdateien der Herkunft und beide vereinigt; eine Probe gilt als ausgeführt, wenn eine der Messdateien sie
+   ausführte.
+6. **Bericht** unter `build/reports/durchstich-abdeckung/`: `bericht.tsv` mit dem Stand (Commit, Arbeitsbaum sauber
+   oder geändert), der Zahl der Messdateien und je Projekt mit Hauptcode einer Zeile mit Zeilen und Zweigen gesamt
+   und gedeckt durch die Durchstiche, durch `make test` und vereinigt; daneben die Ausgaben der drei Auswertungen.
+   Die Ausgabe nennt je Projekt eine Zeile mit den Werten in Prozent.
+7. **Exit:** 0 mit Bericht. 2 nach SPEC-121 Nr. 4, ohne `bericht.tsv`: Herkunft, Module oder Werkzeug fehlen; eine
+   Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash;
+   die Herkunft nennt keine Einheit; ein Target der Durchstiche endet mit einem Exit außer 0; die Messdatei eines
+   Targets fehlt oder nennt keine Klasse; eine Auswertung scheitert oder meldet einen Befund nach Anm. 8 Nr. 6; die
+   drei Auswertungen zählen für ein Projekt verschiedene Gesamtwerte; die Durchstiche decken zusammen keine Zeile.
+8. **Grenze:** Prozesse, die ein Test der Durchstiche startet, laufen ohne Agent; ihr Code zählt nicht. Gemessen wird
+   auf der JDK, auf der die Targets fahren. Der Bericht nennt die drei Targets vereinigt, nicht je Target. Läuft das
+   Skript ohne vorigen `make test` auf einer Herkunft eines früheren Stands, fällt eine geänderte Klasse als fremde
+   Klassen-Kennung auf (Exit 2), ein geänderter Test bei unveränderten Klassen nicht.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -22883,3 +22918,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Abdeckung der Hauptquellen als Gate: Messung allein auf dem Übersetzungsziel unter `make test`, Messdatei neben dem Stempel, Herkunft, Auswertung, Konfiguration, Exit-Codes, Bericht, Fixture-Satz `fixtures-coverage-check` (SPEC-537, SPEC-513 Anm. 6, SPEC-024) |
 | 2026-12-10 | Ziel der Zeilenabdeckung 80 % ohne Schwelle; Untergrenzen je Modul mit Regel und Anfangswerten, Pin der Zeile in `pinsync` (SPEC-538, SPEC-539, SPEC-294 Anm. 3) |
 | 2026-12-10 | Abdeckung: `testkit` an einem anderen Projekt als den zwei Testkits ist Exit 2; Beispiele für jeden Exit-2-Zweig der Auswertung und der Herkunft (SPEC-537 Anm. 8 Nr. 6 und 9) |
+| 2026-12-10 | Abdeckung durch die Durchstiche als Werkzeug ohne Schwelle: Ablauf, Messung, Messdaten unter `build/`, dreifache Auswertung, Bericht, Exit-Codes, Grenze; Verweise auf die Nummern der Anm. 8 einheitlich (SPEC-540, SPEC-537 Anm. 8 Nr. 1 und 10, SPEC-513 Anm. 6, SPEC-024) |

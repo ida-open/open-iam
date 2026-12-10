@@ -94,11 +94,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `repo.mk`, Skript unter `tools/repo/` | neu | Target des Messlaufs neben `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` |
-| `build-logic/` (`openiam.stempel`, `Abdeckung`) | update | Agent an den Tasks `durchstichTest`, `keycloakTest`, `ganzerWegTest` nur in diesem Lauf; Auswertung mit zweiter Datenquelle |
-| `spec/specification.md` §7 und Historie | update | neue `SPEC-<NNN>`; die Adressierung in `SPEC-024` und `SPEC-513` Anm. 6 einheitlich „`SPEC-537` Anm. 8 Nr. …“ (Verifikation V-2 von `slice-320`) |
-| `harness/README.md`, `harness/sensors/` | update | Zeile unter den Werkzeugen; Grenze und Ausgänge |
-| `docs/plan/adr/belege/` | neu | erster Bericht mit Commit |
+| `repo.mk`, `tools/repo/durchstich-abdeckung.sh` | neu | Target des Messlaufs neben `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` |
+| `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Agent an den Tasks `durchstichTest`, `keycloakTest`, `ganzerWegTest` nur in diesem Lauf; Umwandlung mit `Abdeckung.umwandeln`. `Abdeckung.java` bleibt unverändert: Die zweite Datenquelle ist eine weitere Liste von Messdateien im Aufruf von `auswerten` |
+| `tools/repo/gradle.sh` | update | reicht `OPENIAM_DURCHSTICH_ABDECKUNG` bei `durchstich`, `keycloak`, `ganzer-weg` als Gradle-Eigenschaft weiter |
+| `spec/specification.md` §7 und Historie | update | neue `SPEC-540` mit Anm. 9; `SPEC-537` Anm. 8 Nr. 1 und 10 nennen den Lauf; die Adressierung in `SPEC-024` und `SPEC-513` Anm. 6 einheitlich „`SPEC-537` Anm. 8 Nr. …“ (Verifikation V-2 von `slice-320`) |
+| `tools/repo/coverage-fixtures.sh` | update | Kopfkommentar mit derselben Adressierung |
+| `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update, neu | Zeile unter den Werkzeugen; Vertrag, Ausgänge und Grenze; Grenze des Gates verweist auf den Lauf |
+| `docs/developer/bauen-und-testen.md` | update | Zeile in der Tabelle der Targets |
+| `docs/plan/adr/belege/0099/durchstiche/`, `docs/plan/adr/belege/0099/README.md` | neu, update | erster Bericht mit Commit; Zeile im Verzeichnis der Belege | <!-- d-check:ignore (geplanter Pfad, entsteht mit dem Beleg) -->
+| `stempel/` | update | Stempel und Messdateien aus `make test`: Die Änderung an `build-logic/`, `tools/repo/gradle.sh` und `repo.mk` ändert den Hash jeder Einheit |
+
+Gelesen wurden: `SPEC-081` (Bericht eines Gates), `SPEC-121` Nr. 4 (Exit 2), `SPEC-513` Anm. 6 Satz 1 und 3.
 
 - Messdaten der Durchstiche liegen unter `build/`, nie unter `stempel/`; sie sind kein Eingang eines Hashes.
 - Die Auswertung bleibt die Klasse aus `slice-320`; der Lauf liest die Messdateien aus `make test` nur, wenn ihr Stempel

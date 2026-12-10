@@ -169,6 +169,15 @@ coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender 
 coverage-check: | test
 GATE_CHECKS += coverage-check coverage-fixtures
 
+# Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9, ADR-0071 Nr. 4). Ein Werkzeug, kein Gate: es faehrt nach
+# make test die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul ohne Schwelle.
+.PHONY: durchstich-abdeckung
+
+durchstich-abdeckung: ## Zeilen und Zweige je Modul aus den drei Durchstichen mit Agent, allein und vereinigt mit make test; braucht Docker — KEIN Gate
+	@bash tools/repo/durchstich-abdeckung.sh
+
+durchstich-abdeckung: | test
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
