@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9, wie
 `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` das Ziel nach `SPEC-538` erreichen, und
 die Spezifikation trägt die Entscheidung. Grundlage ist der Bericht aus
-[slice-327](slice-327-abdeckung-durch-die-durchstiche-messen.md): Was die Durchstiche schon decken, bekommt keinen
+[slice-327](../next/slice-327-abdeckung-durch-die-durchstiche-messen.md): Was die Durchstiche schon decken, bekommt keinen
 zweiten Fall ohne Testumgebung nur für die Prozentzahl.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
