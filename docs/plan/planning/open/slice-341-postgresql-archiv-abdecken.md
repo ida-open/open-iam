@@ -1,4 +1,4 @@
-# Slice slice-341: Archiv und Referenzanwendung abdecken
+# Slice slice-341: PostgreSQL-Archiv abdecken
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,13 +13,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
-[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
-[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ·
-[ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-222` · `SPEC-256` · `SPEC-335`.
+**Berührte Spec-Stellen:** `SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-222` · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -36,21 +33,27 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `blf-archive-postgresql` und `referenzanwendung` sind auf dem Weg aus der Folge-ADR von slice-328 mit Fällen
-zu Ablage, Komposition und Versionswechsel belegt.
+**Ziel:** Die Ablage außerhalb der Datenhaltung in `blf-archive-postgresql` mit Verbindung, TLS und Konfiguration ist
+mit Unit-Tests zu `SPEC-411` belegt; das Modul bekommt seinen ersten Testquellsatz.
+
+**Ist und Ziel:** `blf-archive-postgresql` 0,0 % (0 von 309 Zeilen, Untergrenze 0) im Bericht von `make coverage-check`
+auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 309 Zeilen. Ziel: `blf-archive-postgresql` erreicht mit diesem
+Slice mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Durchstiche zählen nicht
+(Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle ohne Testumgebung, die einen Durchstich nur für die Prozentzahl wiederholen — was der Bericht aus
-  slice-327 schon deckt, bekommt keinen zweiten Fall.
-- Kein Weg zum Ziel außer dem, den die Folge-ADR aus
-  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt.
+- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
+  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
+  Zeilen als Diagnose, sein Ergebnis zählt nicht.
+- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
+  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
+- Kein Nachweis gegen eine echte Datenbank — den führt der Durchstich; der Unit-Test belegt Verbindung, TLS und
+  Abbildung des Adapters.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
   „Zeilenabdeckung misst Ausführung“).
-- Kein Umbau des Hauptcodes — der Slice liefert Fälle. Braucht ein Fall eine Naht (Sichtbarkeit, Konstruktor), nennt §3
-  sie mit Grund vor dem Code; mehr ist eine Plan-Änderung.
 - Kein Fall, der ein Verhalten gegen die Spezifikation festschreibt — zeigt ein Fall eine Abweichung, bekommt sie einen
   Träger mit Kennung (Folge-Slice in `open/`), und der Fall prüft die Zusage, nicht das Ist.
 
@@ -61,21 +64,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Archiv: `PostgresArchive`, `ArchiveConnection`, `ArchiveTlsProfile` und `ArchiveJdbcSocketFactory` haben Fälle zu
-      `SPEC-411`, darunter eine abgewiesene TLS-Verbindung.
-- [ ] Komposition: `Basiskomposition`, `BlfModelComposition`, `Freigabe`, `BetreibergebundenesZiel` und
-      `ReferenceIdentityReads` haben Fälle zu [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und
-      `SPEC-335`.
-- [ ] Versionswechsel und Prüfung: `RegistryTextUpgrade`, `RegistryTextUpgradePlan`, `ObjectVersionProvenanceUpgrade`,
-      `Referenzschema`, `AuditChainVerification` und `AuditOperatorKeyFile` haben Fälle zu
-      [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) und `SPEC-222`.
-- [ ] Die Untergrenzen der berührten Module sind nach
-      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem
-      Closure-Stand angehoben, in `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` gleich; `make coverage-check`
-      meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Gezielte Mutationsproben: Je Liefer-Punkt ist mindestens eine Mutation einer geprüften Stelle in einem eigenen
-      Arbeitsbaum des committeten Stands rot beobachtet; die Tabelle steht in §3.
-- [ ] `make gates` grün.
+- [ ] Ablage: `PostgresArchive` und `ArchiveCursors` haben Fälle zu `SPEC-411` gegen Doubles von JDBC.
+- [ ] Verbindung und TLS: `ArchiveConnection`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
+      `CertificateSignatures` haben Fälle zu `SPEC-411`, darunter eine abgewiesene TLS-Verbindung und ein fremdes
+      Zertifikat.
+- [ ] Konfiguration: `ArchiveDatabaseConfiguration` hat Fälle zu `SPEC-411`: gültige Angaben und jede Abweisung.
+- [ ] Untergrenze: Die Zeilen von `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind
+      nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+      Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
+      Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
+      Untergrenze. `blf-archive-postgresql` liegt bei mindestens 80 % und Untergrenze 80, oder §7 nennt die Spec-Lücke
+      mit Träger, die es verhindert.
+- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
+- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
+      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
+      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
+      slice-300).
+- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
+      `blf/adapters/driven/blf-archive-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
+      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
+- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
+      für das berührte Modul die Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -93,35 +106,47 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-archive-postgresql/src/` und `referenzanwendung/src/` | neu, update | nach der Folge-ADR aus slice-328 |
+| `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
+- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
+  Klasse): `PostgresArchive` (82), `ArchiveConnection` (79), `ArchiveJdbcSocketFactory` (42), `CertificateSignatures`
+  (27), `ArchiveServerTrust` (25), `ArchiveDatabaseConfiguration` (25), `ArchiveTlsProfile` (23), `ArchiveCursors` (14).
+  Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
+  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Wo die Fälle liegen (Test ohne Testumgebung oder Quellsatz `durchstich`) und woran das Ziel gemessen wird, legt die
-  Folge-ADR aus slice-328 fest; §3 übernimmt es vor dem ersten Fall.
-- Mutationsproben (Tabelle im Lauf, je Liefer-Punkt mindestens eine): TLS-Profil erlaubt Klartext; Upgrade ohne Bindung
-  an den Katalog; Prüfung meldet leere Kette als gültig.
+- Testnähte: Der erste Testquellsatz des Moduls; die Einheit `test-blf-archive-postgresql-jdk21` entsteht mit ihm, JUnit
+  kommt aus `openiam.library`. Braucht ein Fall eine weitere Testabhängigkeit, ist die Zeile in
+  `blf/adapters/driven/blf-archive-postgresql/build.gradle.kts` die benannte Naht, und `make architecture-check` prüft
+  sie gegen die Allowlist. Testzertifikate entstehen im Testquellsatz, wie `TestZertifikate` der Referenzanwendung.
+- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): TLS-Profil erlaubt Klartext; Zertifikat ohne
+  Prüfung der Signatur angenommen; Cursor überspringt einen Eintrag; in jeder Bedingung der Vertrauensprüfung jedes
+  Glied einzeln.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-328 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`, und
-keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-315, slice-316). Die ADRs aus slice-328 und slice-342
-sind `Accepted`, und dieser Plan ist nach ihnen neu geschnitten (Welle §5).
+**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+liegt in `done/`, und seine Folge-ADR zu
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; slice-350 liegt
+in `done/`; kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente
+ändert (slice-315, slice-316), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht; dann trägt ein vorgelagerter Slice den Umbau.
-- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert (slice-315,
-  slice-316), geht nach `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand
-  prüfen, der gerade wechselt.
+  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
+  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
+- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
+  `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
+  wechselt.
 
 ## 5. Closure-Trigger
 
@@ -129,8 +154,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für die berührten Module mindestens
-das Ziel nach `SPEC-538` oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `blf-archive-postgresql`
+mindestens 80 % der Zeilen oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
 Verifikation.
 
 ## 6. Risiken und offene Punkte
@@ -144,6 +169,8 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+- Der erste Testquellsatz ändert die Menge der Einheiten von `make test`; `make stempel-check` und `make coverage-check`
+  müssen die neue Einheit führen, sonst ist der Slice nicht rein.
 
 ## 7. Closure-Notiz
 
@@ -179,9 +206,12 @@ Hälften.
 Untergrenzen in Spezifikation und Gate-Konfiguration.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
-`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` — ein Fall prüft die Zusage, nicht das Ist;
-`BEO-ALL/fitness-mutation-wirkungslos` — die Mutationsproben der DoD laufen in einem eigenen Arbeitsbaum und müssen rot
-werden; `BEO-ALL/tragende-stelle-ohne-fall` — jede Exit- oder Fehlerzusage im Gegenstand bekommt ihren Fall.
-`BEO-ALL/verhalten-erst-im-ganzen-weg` — der Adapter zeigt sein Verhalten erst mit Testumgebung.
+`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
+rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
+Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
+Folge-ADR aus slice-328 vor den Fällen; `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) — das Verhalten der Datenbank
+zeigt erst der Durchstich; der Unit-Test belegt den Adapter; verkörpert und weiter zu beachten:
+`BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
+`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
 
 Alle berührten Sub-Areas GF.
