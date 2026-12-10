@@ -40,7 +40,7 @@ des Quellsatzes `durchstich` ausführen, allein und vereinigt mit den Messdateie
 Schwelle ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9).
 
 Der Bericht ist die Datengrundlage, auf der
-[slice-328](../open/slice-328-abdeckungsziel-der-adapter-mit-durchstichen-entscheiden.md) entscheidet, wie
+[slice-328](../open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) entscheidet, wie
 `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` das Ziel von 80 % erreichen. Folge-Slice
 von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
 
@@ -49,7 +49,7 @@ von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
 - Keine Schwelle und kein Stempel — der Lauf berichtet nur,
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9; ob eine Messung der
   Durchstiche in das Gate eingeht, entscheidet
-  [slice-328](../open/slice-328-abdeckungsziel-der-adapter-mit-durchstichen-entscheiden.md).
+  [slice-328](../open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
 - Kein Lauf in `make gates` — die Durchstiche brauchen eine Testumgebung
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); `make gates` bleibt ohne
   Docker-Testumgebung.
