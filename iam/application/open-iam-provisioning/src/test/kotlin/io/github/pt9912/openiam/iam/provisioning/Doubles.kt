@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.DirectoryAssignee
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
@@ -39,6 +40,7 @@ import io.github.pt9912.openiam.iam.api.FoundBy
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
+import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -400,6 +402,9 @@ class FakeDirectory : IdentityDirectory {
 
     override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> =
         persons[identityId] ?: listOf(identityId.toString())
+
+    override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): DirectoryAssignee? =
+        lifecycle(tx, tenantId, identityId)?.let { DirectoryAssignee(IdentityKind.PERSON, it, true, false) }
 }
 
 /**

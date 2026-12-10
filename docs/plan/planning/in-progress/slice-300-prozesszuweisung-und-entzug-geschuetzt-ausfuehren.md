@@ -119,8 +119,8 @@ Relation. Ein `CauseSet` mit `unknown` ist `CAUSES_MISSING`.
 
 **Weg des Beendens** (`END_ASSIGNMENT`, SPEC-309 Nr. 5). Der Kern hält den Rechtezähler mit `ADVANCE`. Mit gebundenem
 Guard öffnet die Schranke ihn, danach erhöht sie die `assignmentRevision`. Sie sucht die lebende `RULE`-Zuweisung
-desselben Pakets, sonst `NO_EFFECT`. Der Guard prüft `PROCESSING` mit den Urhebereinträgen als `actors`, der
-beendeten Zuweisung in `assignments` und dem Wegfall von `role_assignment` in `planned`. Eine Abweisung ist
+desselben Pakets, sonst `NO_EFFECT`. Der Guard prüft `PROCESSING` mit den Urhebereinträgen als `actors` und der
+beendeten Zuweisung in `assignments`; `planned` bleibt leer. Eine Abweisung ist
 `CommandRejected` mit dem Code des Guards und dem Ereignis `REJECTED`, `transition` `END`. Die Fachwirkung entsteht
 erst nach `Allow`.
 
@@ -164,8 +164,14 @@ Rollenkatalog und hat hier keinen Fall.
   Zuweisungsgültigkeit (§1).
 - Beginn einer `SCHEDULED`-Zuweisung mit der ersten Aktivierung (SPEC-339 Nr. 6 b)): `wave-005-iam`, Zeile zu
   `IdentityLifecyclePort`.
-- Mehrnutzer- und Service-Account-Rechte (Nr. 8): Die Referenzkomposition weist `account` ab; ohne `account` hat keine
-  Rolle solche Rechte. Keine Lücke.
+- Mehrnutzer- und Service-Account-Rechte (Nr. 8): Sie hängen an der wirksamen Abbildung der Ziele und an `account`;
+  die Schranke liest beides nicht. Träger: `wave-005-iam`, Angleichung von `ProvisioningTarget` und `TargetMapping`.
+- Regeln mit Pfad über `role_assignment` vergleicht der Entzug nicht nach SPEC-386 Nr. 4. Der Guard weist ein Delta mit
+  Relationen im Kontext `PROCESSING` mit `POLICY_UNAVAILABLE` ab. Träger fehlt; die Closure legt ihn an.
+- Person der Identität beim Stand des Auslösens (h)): Verglichen wird die Person, die der Urhebereintrag trägt, und die
+  heutige. Die frühere Person der Identität liest die Schranke nicht. Träger fehlt; die Closure legt ihn an.
+- `responsibility.lost` (SPEC-338 Nr. 3): Der Datensatz führt das Feld nicht; wirksam heißt hier vorhanden, `ACTIVE`
+  und ohne fälligen Austritt. Träger: `wave-005-iam`, Zeile zu den Operationen von `IdentityDirectory`.
 - `onlyBy` `OWN_ASSIGNMENT` zählt in h) als auslösend; die Ausnahme braucht den Antragsweg.
   [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md).
 - `END_ASSIGNMENT` mit `unknown` (SPEC-402 Nr. 8: unterbleibt bei einer Berechtigung, die ein Verbot nennt): Träger

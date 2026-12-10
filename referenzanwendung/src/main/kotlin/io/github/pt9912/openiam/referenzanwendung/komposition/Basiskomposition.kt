@@ -110,9 +110,11 @@ import io.github.pt9912.openiam.iam.access.RecordPlannedAccess
 import io.github.pt9912.openiam.iam.access.RoleResponsibilities
 import io.github.pt9912.openiam.iam.access.RoleOwnerSource
 import io.github.pt9912.openiam.iam.access.AssignmentGate
+import io.github.pt9912.openiam.iam.access.AssignmentPeople
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
@@ -329,10 +331,25 @@ class Basiskomposition(
     )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
+    /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
+    private val directory: IdentityDirectory = identity?.directory ?: RecordIdentityDirectory(records, relations)
+
+    /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit `tenantPolicyEnabled`. */
+    private val rightsGuard: ModelRightsChangeGuard? by lazy {
+        val policy = tenantPolicy ?: return@lazy null
+        val data = checkNotNull(rightsData)
+        val identity = checkNotNull(identity)
+        val access = configuredAccess
+        val preview = RuleGraphCalculationPreview(stands, catalog, objectStore, relations, jobs, data, identity.dormancy)
+        ModelRightsChangeGuard(
+            policy, data, identity.principals, preview, access.roles, access.planned, identity.dormancy,
+            lockAssignments = identity.principals::lockAssignments,
+        )
+    }
+
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(
-        objectStore, relations, records, identity?.directory ?: RecordIdentityDirectory(records, relations),
-        targetBindings, clock, processAudit,
+        objectStore, relations, records, directory, targetBindings, clock, processAudit,
     )
 
     /**
@@ -345,6 +362,11 @@ class Basiskomposition(
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(
         objectStore, relations, records, events, processAudit, assignmentParticipant ?: desiredState, clock,
+        directory = directory,
+        revision = identity?.assignmentRevision ?: RecordAssignmentRevision(records),
+        people = identity?.let { AssignmentPeople.linked(it.principals, it.principals::lockAssignments) }
+            ?: AssignmentPeople.recorded(directory),
+        rights = rightsGuard,
     )
 
     /** Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb. */
@@ -449,15 +471,8 @@ class Basiskomposition(
 
     private fun objectMutationRights(): ObjectMutationRights? {
         val policy = tenantPolicy ?: return null
-        val data = checkNotNull(rightsData)
-        val identity = checkNotNull(identity)
-        val access = configuredAccess
-        val preview = RuleGraphCalculationPreview(stands, catalog, objectStore, relations, jobs, data, identity.dormancy)
-        val guard = ModelRightsChangeGuard(
-            policy, data, identity.principals, preview, access.roles, access.planned, identity.dormancy,
-            lockAssignments = identity.principals::lockAssignments,
-        )
-        return ObjectMutationRights(stands, policy::mutationModel, targetRights, guard, identity.dormancy)
+        val guard = checkNotNull(rightsGuard)
+        return ObjectMutationRights(stands, policy::mutationModel, targetRights, guard, checkNotNull(identity).dormancy)
     }
 
     private val protectedMutations = objectMutationRights()

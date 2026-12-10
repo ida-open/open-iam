@@ -156,6 +156,11 @@ die festgeschriebene Vormerkung aus PostgreSQL. Konkurrierende Worker übernehme
 Ein ausgefallener Aufruf bleibt bis zur Lease-Wiederaufnahme vorgemerkt. Der Fristfall liest vor und nach
 Fristende vorgemerkte Ereignisse über eine neue Prozesskomposition. Die mandantenübergreifende Bereinigung
 erreicht nach einem Speicherfehler den nächsten Mandanten und meldet anschließend den Fehler.
+Die Prozessrechteprobe läuft mit aktivem Modell und zugeordnetem Principal. Die Verarbeitung weist der Identität eines
+fremden Auslösers die Rolle zu, der eigenen nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein
+Verbot gegen die auslösende Person aufhebt. Beide Abweisungen enden ohne Wiederholung in `FAILED`. Sie prüft je Fall
+Zuweisung, Relation, Ereignis, Audit und `assignmentRevision`, dazu Wiederholung ohne Wirkung und den Rollback beim
+Scheitern des Sollzustands.
 Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
 den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.

@@ -546,4 +546,20 @@ class ProcessKernelTest {
 
         assertEquals(emptyList<AuditEventDraft>(), appended)
     }
+
+    @Test
+    fun `eine Abweisung wegen eigener Vorteile oder fehlender Urheber fuehrt ohne Wiederholung nach FAILED`() {
+        for (code in listOf("OWN_ADVANTAGE_REJECTED", "CAUSES_MISSING")) {
+            rows.clear()
+            appended.clear()
+            thrown = CommandRejected(code, rejection)
+
+            assertEquals(StepOutcome.FAILED, rejectedAttempt(), code)
+
+            assertEquals(listOf(rejection), appended, code)
+            val row = rows.values.single().fields
+            assertEquals(TypedValue.Text("FAILED"), row["status"], code)
+            assertEquals(TypedValue.Integer(1), row["step_attempts"], "ein einziger Versuch: $code")
+        }
+    }
 }
