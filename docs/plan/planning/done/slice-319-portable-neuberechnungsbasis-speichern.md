@@ -32,7 +32,7 @@ Der Aufrufer liest ihn mit demselben Typ und Wert aus der persistenten Zeile.
 **Abgrenzung**
 
 - Die Rechteprüfung, Pfadvorschau und Bedingungen für die Aufhebung eines Vermerks gehören
-  zu [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+  zu [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
   Der portable Ausgangswert ist dessen Speichervoraussetzung.
 - Die PostgreSQL-Tabelle enthält bereits die Spalte für den Ausgangswert. Der Slice ergänzt die
   strukturierte Kodierung und den Speichereinstieg.
@@ -114,7 +114,7 @@ und Verifikation bestehen. §7 hält den Lerneintrag und die Folgebeziehung zu S
   Ausgangswert von einem vorhandenen Wert außerhalb des alten Wertebereichs.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-319.md).
-- **Folge-Slice:** [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+- **Folge-Slice:** [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
   bindet die portable Baseline an die Rechteprüfung bei Vorschau und Rückschreibung.
 - **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
