@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461.
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-384 · SPEC-460 · SPEC-461.
 
 **Verantwortlich:** Codex (Zweig `slice-306`).
 
@@ -50,25 +50,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Paketannahme und Typprüfung erlauben `add`, `sub`, `mul`, `div`, `abs`, `min`, `max`, `round`,
+- [x] Die Paketannahme und Typprüfung erlauben `add`, `sub`, `mul`, `div`, `abs`, `min`, `max`, `round`,
       `floor`, `ceil`, numerische Vergleiche und `toNumber` mit der Signatur aus SPEC-460 Nr. 6.
       Unzulässige Argumenttypen, Rundungsstellen und Literalformen liefern den verorteten Paketfehler.
-- [ ] Die produktive Auswertung belegt gemischte Ganzzahl-/Dezimalwerte, numerische Gleichheit unabhängig
+- [x] Die produktive Auswertung belegt gemischte Ganzzahl-/Dezimalwerte, numerische Gleichheit unabhängig
       von der Dezimalskala, ganzzahlige und dezimale Ergebnisformen, leere numerische Sammlungen und
       Rundung an beiden Vorzeichengrenzen. Eine Policy-Bedingung und ein Berechnungspaket verwenden dieselbe
       numerische Semantik. Der gespeicherte Wert hält `precision` und `scale` des Attributs.
-- [ ] Fehlerfälle für 64-Bit-Überlauf, die Dezimalstellenobergrenze, Division durch null, ungültige Zahlkonvertierung
+- [x] Fehlerfälle für 64-Bit-Überlauf, die Dezimalstellenobergrenze, Division durch null, ungültige Zahlkonvertierung
       und eine unmögliche Attributrepräsentation bleiben `EVALUATION_ERROR` ohne partielle Fachänderung.
       Ein Fehler im nicht gewählten Ausdruckszweig bleibt nach SPEC-460 Nr. 10 b) sichtbar.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -80,8 +80,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung | Update | Typ und numerische Semantik der Ausdrücke. |
-| PostgreSQL-Durchstich | Update | Signiertes Paket, numerische Rückschreibung und Fehlergrenzen. |
+| Paketmodell, Regel- und Policy-Prüfung | Update | Gemeinsame numerische Signaturen und gültige Literalformen. |
+| Regel- und Policy-Auswertung | Update | Gemeinsame exakte Rechenoperationen und Zahlenvergleiche. |
+| PostgreSQL-Durchstich | Update | Signiertes Paket, Rückschreibung, produktive Policy und unveränderter Zustand bei Fehlern. |
+
+Ganzzahlen und Dezimalwerte liegen in der Typregistratur und im Objektpfad bereits typisiert vor. Der Rechner und
+das Berechtigungsmodell binden dieselbe numerische Signatur und Auswertung. Der Katalog weist unzulässige Formen
+und Typen am Ausdruckspfad ab. Der Worker prüft die Repräsentation am Zielattribut und schreibt die Wirkung erst
+nach erfolgreicher Auswertung fest. Eine leere numerische Sammlung aus einem registrierten Attribut ist ein Wert,
+deren Minimum und Maximum fehlen. Typisierte Listenliterale bleiben bei der eigenen Ausdrucksfamilie.
+
+Prüfplan für [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler):
+
+- Paketannahme und Policy-Prüfung belegen korrekte Signaturen, verortete Typ- und Formfehler und numerische
+  Gleichheit bei zwei zulässigen Dezimalskalen. Falsche Literalform scheitert vor dem Vergleich. Signierte
+  Policy-Prüffälle belegen die Grenzen des Snapshots für Dezimalwerte und Dezimallisten.
+- Rückschreibung belegt gemischte Typen, leere Sammlung und Vorzeichenrundung. Fehlerfall-Tabellen prüfen
+  Überlauf, Division durch null, ungültige Konvertierung, Zielgenauigkeit und den ungewählten Zweig.
+  Der Worker wiederholt einen fehlgeschlagenen Auftrag ohne Fachschreiben. Der reguläre Schritt-Evaluator
+  meldet den numerischen Fehler an seinem gebundenen Stand als `EVALUATION_ERROR`.
+- Bestehende Gates prüfen wiederholte Zustellungen, Zyklen und allgemeine Auswertungsgrenzen. Die
+  Zeitgrenze und das Auswertungsbudget am Laufzeiteinstieg verbleiben bei
+  [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 ## 4. Trigger
 
@@ -109,8 +130,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Unterschiedliche numerische Typen oder Dezimalskalen könnten in zwei Laufzeiteinstiegen verschieden
-  verglichen werden. **Ausgang:** bei Closure.
-- Ein arithmetischer Fehler könnte im Ergebnis nur als fehlender Wert ankommen. **Ausgang:** bei Closure.
+  verglichen werden.
+  **Ausgang:** entfallen. Signierte Regel und produktive Policy vergleichen denselben Dezimalwert unabhängig von seiner
+  Skala.
+- Ein arithmetischer Fehler könnte im Ergebnis nur als fehlender Wert ankommen.
+  **Ausgang:** entfallen. Die produktive Schrittauswertung meldet EVALUATION_ERROR. Im Worker bleibt der Objektstand
+  erhalten.
 
 ## 7. Closure-Notiz
 
@@ -126,12 +151,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Ein signiertes Paket wertet Zahlen mit der gemeinsamen Typ- und
+  Wertsemantik aus. Die PostgreSQL-Fälle halten Dezimalskala, gültige und ungültige Argumente,
+  leere Sammlungen und die Grenze der Rückschreibung fest. Der produktive Policy-Pfad verwendet
+  dieselbe Zahlgleichheit.
+- **Was ging anders als geplant:** Der erste Negativfall endete bereits in der Signaturhilfe.
+  Der Gegenfall ruft den regulären Katalog auf. Policy-Prüffälle und Objekt-Writer verwenden
+  dieselbe Prüfung registrierter Attributgrenzen.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-306-code.md) ·
+  [Nachschau](../../../reviews/2026-12-09-slice-306-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-306-verifikation.md).
+- **Steering-Loop-Eintrag:** Signierte Prüffälle aus einer Typregistratur an den tatsächlichen
+  Wertgrenzen des Objekt-Writers prüfen und den Fehler am regulären Einstieg beobachten.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-306.md).
+- **Folge-Slices:** [Slice 307](../open/slice-307-text-regelausdruecke-anbinden.md) trägt Textwerte
+  und ihre kanonische Darstellung.
+- **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

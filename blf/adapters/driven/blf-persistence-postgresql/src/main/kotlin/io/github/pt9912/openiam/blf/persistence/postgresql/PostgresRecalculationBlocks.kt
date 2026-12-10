@@ -1,12 +1,16 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.sql.PreparedStatement
@@ -14,35 +18,53 @@ import java.sql.ResultSet
 import java.util.UUID
 
 /** Vermerke mit Compare-and-Set und Keyset-Seiten nach SPEC-441 Nr. 6 d), e). */
-internal class PostgresRecalculationBlocks : RecalculationStoreBlocks {
+internal class PostgresRecalculationBlocks : RecalculationStoreBlocks, PortableRecalculationBlocks {
     override fun findBlock(
+        tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+    ): RecalculationBlock? = findPortableBlock(tx, tenantId, objectId, attributeId)?.let(::scalarBlock)
+
+    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
+        portableBlocksOf(tx, tenantId, objectId).map(::scalarBlock)
+
+    override fun putBlock(
+        tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?,
+    ): Boolean = putPortableBlock(tx, tenantId, PortableRecalculationBlock(
+        block.key(), block.baseline, block.inputs, block.causes, block.since, block.version,
+    ), expectedVersion)
+
+    override fun blocks(
+        tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int,
+    ): List<RecalculationBlock> = portableBlocks(tx, tenantId, after?.key(), limit).map(::scalarBlock)
+
+    override fun findPortableBlock(
         tx: Transaction,
         tenantId: TenantId,
         objectId: UUID,
         attributeId: String,
-    ): RecalculationBlock? = tx.jdbc(tenantId).prepareStatement(
+    ): PortableRecalculationBlock? = tx.jdbc(tenantId).prepareStatement(
         "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? AND attribute_id = ?",
     ).use {
         it.bindBlockKey(1, tenantId, objectId, attributeId)
         it.executeQuery().use { rows -> if (rows.next()) rows.block(tenantId) else null }
     }
 
-    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
-        tx.jdbc(tenantId).prepareStatement(
-            "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? ORDER BY $BLOCK_ORDER",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, objectId)
-            it.readBlocks(tenantId)
-        }
+    override fun portableBlocksOf(
+        tx: Transaction, tenantId: TenantId, objectId: UUID,
+    ): List<PortableRecalculationBlock> = tx.jdbc(tenantId).prepareStatement(
+        "SELECT * FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? ORDER BY $BLOCK_ORDER",
+    ).use {
+        it.setString(1, tenantId.value)
+        it.setObject(2, objectId)
+        it.readBlocks(tenantId)
+    }
 
-    override fun putBlock(
+    override fun putPortableBlock(
         tx: Transaction,
         tenantId: TenantId,
-        block: RecalculationBlock,
+        block: PortableRecalculationBlock,
         expectedVersion: Long?,
     ): Boolean {
-        if (block.tenantId != tenantId) throw ScopeViolation()
+        if (block.key.tenantId != tenantId) throw ScopeViolation()
         val connection = tx.jdbc(tenantId)
         if (expectedVersion == null) {
             return connection.prepareStatement(
@@ -50,7 +72,7 @@ internal class PostgresRecalculationBlocks : RecalculationStoreBlocks {
                     "since, since_submicro, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                     "ON CONFLICT (tenant_id, object_id, attribute_id) DO NOTHING",
             ).use {
-                it.bindBlockKey(1, tenantId, block.objectId, block.attributeId)
+                it.bindBlockKey(1, tenantId, block.key.objectId, block.key.attributeId)
                 it.bindBlockFields(4, block)
                 it.executeUpdate() == 1
             }
@@ -60,7 +82,7 @@ internal class PostgresRecalculationBlocks : RecalculationStoreBlocks {
                 "version = ? WHERE tenant_id = ? AND object_id = ? AND attribute_id = ? AND version = ?",
         ).use {
             it.bindBlockFields(1, block)
-            it.bindBlockKey(7, tenantId, block.objectId, block.attributeId)
+            it.bindBlockKey(7, tenantId, block.key.objectId, block.key.attributeId)
             it.setLong(10, expectedVersion)
             it.executeUpdate() == 1
         }
@@ -81,12 +103,12 @@ internal class PostgresRecalculationBlocks : RecalculationStoreBlocks {
         it.executeUpdate() == 1
     }
 
-    override fun blocks(
+    override fun portableBlocks(
         tx: Transaction,
         tenantId: TenantId,
-        after: RecalculationBlock?,
+        after: RecalculationBlockKey?,
         limit: Int,
-    ): List<RecalculationBlock> {
+    ): List<PortableRecalculationBlock> {
         if (after != null && after.tenantId != tenantId) throw ScopeViolation()
         val cursor = if (after == null) "" else " AND ROW($BLOCK_ORDER) > ROW(?, convert_to(?::text, 'UTF8'))"
         return tx.jdbc(tenantId).prepareStatement(
@@ -110,22 +132,35 @@ internal class PostgresRecalculationBlocks : RecalculationStoreBlocks {
         setString(first + 2, attributeId)
     }
 
-    private fun PreparedStatement.bindBlockFields(first: Int, block: RecalculationBlock) {
-        bindRecalculationJson(first, recalculationBaseline(block.baseline))
+    private fun PreparedStatement.bindBlockFields(first: Int, block: PortableRecalculationBlock) {
+        bindRecalculationJson(first, RecalculationBaselineJson.write(block.baseline))
         bindRecalculationJson(first + 1, CanonicalJson.write(block.inputs.map(::inputFields)))
         bindRecalculationJson(first + 2, CauseSetCodec.write(block.causes))
         bindRecalculationInstant(first + 3, first + 4, block.since)
         setLong(first + 5, block.version)
     }
 
-    private fun PreparedStatement.readBlocks(tenantId: TenantId): List<RecalculationBlock> =
+    private fun PreparedStatement.readBlocks(tenantId: TenantId): List<PortableRecalculationBlock> =
         executeQuery().use { rows -> buildList { while (rows.next()) add(rows.block(tenantId)) } }
 
-    private fun ResultSet.block(tenantId: TenantId): RecalculationBlock = RecalculationBlock(
-        tenantId, getObject("object_id", UUID::class.java), getString("attribute_id"),
-        readRecalculationBaseline(getString("baseline")), readInputs(getString("inputs")),
+    private fun ResultSet.block(tenantId: TenantId): PortableRecalculationBlock = PortableRecalculationBlock(
+        RecalculationBlockKey(tenantId, getObject("object_id", UUID::class.java), getString("attribute_id")),
+        RecalculationBaselineJson.read(getString("baseline")), readInputs(getString("inputs")),
         recalculationCauses(), requireNotNull(recalculationInstant("since")), getLong("version"),
     )
+
+    private fun RecalculationBlock.key() = RecalculationBlockKey(tenantId, objectId, attributeId)
+
+    private fun scalarBlock(block: PortableRecalculationBlock): RecalculationBlock {
+        val baseline = block.baseline?.let {
+            check(it is TypedValue) { "Ausgangswert erfordert den portablen Vermerkspeicher" }
+            it
+        }
+        val (tenantId, objectId, attributeId) = block.key
+        return RecalculationBlock(
+            tenantId, objectId, attributeId, baseline, block.inputs, block.causes, block.since, block.version,
+        )
+    }
 
     private fun inputFields(input: RecalculationBlockInput): Map<String, Any> = buildMap {
         put("objectId", input.objectId.toString())

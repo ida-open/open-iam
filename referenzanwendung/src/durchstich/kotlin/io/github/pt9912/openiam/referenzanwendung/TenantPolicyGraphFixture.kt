@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CallerIdentity
@@ -48,6 +49,7 @@ import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.types.access.Role
+import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Instant
@@ -74,10 +76,12 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         modelCompiler = policy, registry = registry)
     private val principal = Principal("https://idp.example", "operator", "USER")
 
-    fun prepare() {
+    fun prepare(amount: BigDecimal? = null) {
         transactions.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now)) }
         transactions.execute(scope) { tx ->
-            addObject(tx, DOCUMENT, DOCUMENT_ID, mapOf("name" to TypedValue.Text("sichtbar")))
+            val document = mutableMapOf<String, ObjectValue>("name" to TypedValue.Text("sichtbar"))
+            if (amount != null) document["amount"] = ObjectValue.Decimal(amount)
+            addObject(tx, DOCUMENT, DOCUMENT_ID, document)
             addObject(tx, "org_unit", UNIT, mapOf("name" to TypedValue.Text("unten")))
             addObject(tx, "org_unit", PARENT, mapOf("name" to TypedValue.Text("oben")))
             addObject(tx, "identity", IDENTITY, mapOf("x_department" to TypedValue.Text("review")))
@@ -269,4 +273,8 @@ private object GraphTypes : TypeModuleProvider {
 @ObjectType("policy_document")
 @Relation(id = "document_unit", target = "org_unit", min = 0)
 @Relation(id = "policy_probe_dormant", target = "org_unit", min = 0)
-private data class PolicyDocument(val name: String)
+private data class PolicyDocument(
+    val name: String,
+    @Decimal(precision = 6, scale = 2) val amount: BigDecimal?,
+    @Decimal(precision = 6, scale = 2) val amounts: List<BigDecimal>?,
+)

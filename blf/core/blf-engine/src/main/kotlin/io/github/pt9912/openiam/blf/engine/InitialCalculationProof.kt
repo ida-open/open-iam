@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -26,8 +27,14 @@ internal class InitialCalculationProof(private val jobs: RecalculationStore, pri
             }) reject()
         checkFirstWrite(job, stored, prepared)
         checkOrigins(tx, job, names)
-        if ((prepared.relevant + names).any { jobs.findBlock(tx, job.tenantId, stored.id, it) != null }) reject()
+        if ((prepared.relevant + names).any { hasBlock(tx, stored, it) }) reject()
     }
+
+    private fun hasBlock(tx: Transaction, stored: ObjectInstance, attributeId: String): Boolean =
+        when (val store = jobs as? PortableRecalculationBlocks) {
+            null -> jobs.findBlock(tx, stored.tenantId, stored.id, attributeId) != null
+            else -> store.findPortableBlock(tx, stored.tenantId, stored.id, attributeId) != null
+        }
 
     private fun checkFirstWrite(
         job: RecalculationJob, stored: ObjectInstance, prepared: RecalculationPreparation.Prepared,

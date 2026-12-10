@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.util.Arrays
 import java.util.Locale
@@ -117,13 +118,13 @@ object Evaluator {
         }
     }
 
-    private fun call(op: String, args: List<ObjectValue?>, nodes: List<Expr>): TypedValue? = when (op) {
+    private fun call(op: String, args: List<ObjectValue?>, nodes: List<Expr>): ObjectValue? = when (op) {
         "isNull" -> TypedValue.Bool(args.single() == null)
         "exists" -> TypedValue.Bool(hasValue(args.single())).also { check(nodes.single() is Expr.Attr) }
         else -> if (args.any { it == null }) null else present(op, args.map { it!! })
     }
 
-    private fun present(op: String, args: List<ObjectValue>): TypedValue = when (op) {
+    private fun present(op: String, args: List<ObjectValue>): ObjectValue? = when (op) {
         "concat" -> TypedValue.Text(args.joinToString("") { text(it) })
         "trim" -> TypedValue.Text(trim(text(args.single())))
         "lower" -> TypedValue.Text(text(args.single()).lowercase(Locale.ROOT))
@@ -131,8 +132,11 @@ object Evaluator {
         "and" -> TypedValue.Bool(args.all { bool(it) })
         "or" -> TypedValue.Bool(args.any { bool(it) })
         "not" -> TypedValue.Bool(!bool(args.single()))
-        "eq" -> TypedValue.Bool(args[0] == args[1])
-        "ne" -> TypedValue.Bool(args[0] != args[1])
+        "eq", "ne" -> TypedValue.Bool(NumericExpressions.equal(args[0], args[1]) == (op == "eq"))
+        in NumericExpressions.ordering -> TypedValue.Bool(
+            NumericExpressions.ordered(op, checkNotNull(NumericExpressions.compare(args[0], args[1]))),
+        )
+        in NumericExpressions.arithmetic -> NumericExpressions.evaluate(op, args)
         else -> error("Operation ohne Typprüfung: $op")
     }
 
@@ -195,16 +199,10 @@ internal class ExpressionBudget(
 
     fun value(value: ObjectValue?, uuid: Boolean = false) {
         if (value != null && sizeOf(value, uuid) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
-        val validDecimal = when (value) {
-            is ObjectValue.Decimal -> value.value.precision() <= MAX_DECIMAL_DIGITS
-            is ObjectValue.DecimalList -> value.values.all { it.precision() <= MAX_DECIMAL_DIGITS }
-            else -> true
-        }
-        if (!validDecimal) throw BlfException(ErrorCode.EVALUATION_ERROR, "Dezimalwert überschreitet 38 Stellen")
+        NumericExpressions.checkDigits(value)
     }
 
     companion object {
-        private const val MAX_DECIMAL_DIGITS = 38
         private const val ENGINE_MAX_STEPS = 100_000
         private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
         private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L

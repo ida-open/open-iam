@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
-import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
@@ -134,25 +133,23 @@ object RulePackageReader {
         "if" to 3..3,
         "eq" to 2..2,
         "ne" to 2..2,
-    )
+    ) + NumericExpressions.arithmetic + NumericExpressions.ordering
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
     private val NOT_SUPPORTED = setOf(
-        "substring", "length", "contains", "startsWith", "endsWith", "replaceLiteral", "abs", "min", "max", "round",
-        "floor", "ceil", "size", "isEmpty", "containsItem", "distinct", "dateAdd", "dateDiff", "toText", "toNumber",
-        "lt", "le", "gt", "ge", "in", "add", "sub", "mul", "div", "result",
+        "substring", "length", "contains", "startsWith", "endsWith", "replaceLiteral", "size", "isEmpty",
+        "containsItem", "distinct", "dateAdd", "dateDiff", "toText", "in", "result",
     )
 
     private val POLICY_OPERATIONS =
         OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull") } +
-            listOf("containsItem", "lt", "le", "gt", "ge").associateWith { 2..2 }
+            ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering
 
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
-    private val DECIMAL = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?")
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
     private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     private val CONSTANT = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
@@ -162,7 +159,6 @@ object RulePackageReader {
 
     /** `typeId` und `attributeId` nach SPEC-253 Nr. 2 mit `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
-    private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
 
     /** Liest [bytes]. Bei vorhandenem [declarations] gelten Ereignistypen und Befehlsfelder der Komposition. */
     fun read(bytes: ByteArray, declarations: ProcessDeclarations?): ReadPackage =
@@ -295,7 +291,6 @@ object RulePackageReader {
                     str(fields, "type", path),
                     fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"),
                     path,
-                    allowDecimal = allowRelationPaths,
                     policy = policyOperations != null,
                 )
             }
@@ -339,7 +334,7 @@ object RulePackageReader {
         }
     }
 
-    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean, policy: Boolean): Expr =
+    private fun literal(type: String, value: JsonValue, path: String, policy: Boolean): Expr =
         when (type) {
             "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
             "BOOLEAN" -> Expr.Literal(
@@ -349,12 +344,9 @@ object RulePackageReader {
                         ?: throw PackageFormatException("$path.value", "kein Wahrheitswert"),
                 ),
             )
-            "INTEGER" -> {
-                val text = strValue(value, "$path.value")
-                val number = text.takeIf { INTEGER.matches(it) }?.toLongOrNull()
-                    ?: throw PackageFormatException("$path.value", "keine Ganzzahl im Bereich von 64 Bit")
-                Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(number))
-            }
+            "INTEGER" -> Expr.Literal(AttributeType.INTEGER, NumericExpressions.integerLiteral(
+                strValue(value, "$path.value"), "$path.value",
+            ))
             "UUID" -> {
                 val text = strValue(value, "$path.value")
                 if (!UUID_FORM.matches(text)) {
@@ -362,7 +354,9 @@ object RulePackageReader {
                 }
                 Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
             }
-            "DECIMAL" -> decimalLiteral(value, path, allowDecimal)
+            "DECIMAL" -> Expr.DecimalLiteral(NumericExpressions.decimalLiteral(
+                strValue(value, "$path.value"), "$path.value",
+            ))
             "DATETIME" -> {
                 if (!policy) throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
                 Expr.DateTimeLiteral(policyDateTime(strValue(value, "$path.value"), "$path.value"))
@@ -386,13 +380,6 @@ object RulePackageReader {
             throw PackageFormatException(path, "ungültiger UTC-Zeitpunkt")
         }
         return ObjectValue.DateTime(instant)
-    }
-
-    private fun decimalLiteral(value: JsonValue, path: String, allowed: Boolean): Expr.DecimalLiteral {
-        if (!allowed) throw PackageFormatException("$path.type", "DECIMAL ist auf diesem Weg nicht unterstützt")
-        val text = strValue(value, "$path.value")
-        if (!DECIMAL.matches(text)) throw PackageFormatException("$path.value", "kein Dezimaltext")
-        return Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(text)))
     }
 
     /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
