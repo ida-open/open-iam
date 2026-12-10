@@ -254,7 +254,8 @@ linelength:
   exempt-paths: ["harness/mk/ai-harness-init.md", ".claude/**"]
 # pinsync (Teil von make docs-check, Modul in modules:): ein gepinnter Wert, der an zwei Stellen steht, ist an beiden
 # gleich. Die Pins sind die Image-Digests der SCIM-Testinstanz und ihres Pruefwerkzeugs: die Spezifikation fuehrt sie als
-# Festlegung, die Entscheidung zur Testinstanz nennt dieselben Digests bei den Laeufen, auf die sie sich stuetzt.
+# Festlegung, die Entscheidung zur Testinstanz nennt dieselben Digests bei den Laeufen, auf die sie sich stuetzt. Dazu
+# die Zeile der Untergrenzen der Abdeckung: die Spezifikation legt sie fest, make coverage-check liest die Konfiguration.
 # Je Quelle trifft das Muster genau eine Zeile und hat genau eine Fanggruppe.
 pinsync:
   pins:
@@ -266,3 +267,7 @@ pinsync:
       sources:
         - {file: spec/specification.md, pattern: 'scim2-cli:0\.8\.0@sha256:([0-9a-f]{64})'}
         - {file: docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md, pattern: 'scim2-cli:0\.8\.0@sha256:([0-9a-f]{64})'}
+    - name: coverage-line-floor
+      sources:
+        - {file: spec/specification.md, pattern: '^\| `SPEC-539` .*`(untergrenzen: [^`]*)`'}
+        - {file: tools/repo/coverage/untergrenzen.txt, pattern: '^(untergrenzen: .*)$'}

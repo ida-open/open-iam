@@ -76,6 +76,12 @@ Mit Status `0` liest es die Modulberichte und ihre jeweilige `herkunft` (Kennung
 prüft beim Belegabgleich den Hash gegen den Stempel. Ein fehlgeschlagener Testabschluss ergibt Exit 1 und ein
 fehlender oder ungültiger Status Exit 2. Beide Fälle bleiben ohne Summenbericht.
 
+Je Projekt misst die Einheit auf seinem Übersetzungsziel (`default` aus `gradle/jvm-targets.properties` oder der
+Eintrag des Projekts) die Abdeckung mit JaCoCo und legt nach `PASS` die Messdatei `stempel/<Kennung>.abdeckung` neben
+den Stempel; ein Stempel ohne sie passt nicht. Die Messdatei gehört wie der Stempel in den Commit. `make coverage-check`
+wertet die Messdateien des letzten Laufs aus, ohne Tests zu fahren
+([Sensor](../../harness/sensors/coverage-check.md)).
+
 Ein Test liest Dateien seines Projekts über den Klassenpfad, nie über einen relativen Pfad: Er läuft in einem leeren
 Arbeitsverzeichnis außerhalb des Klons, mit `TZ=UTC` und `LANG=C.UTF-8`. Ein Test mit Testumgebung (Docker Compose,
 Netz, laufender Dienst) gehört in einen eigenen Task wie `durchstichTest`, nie in `test`.

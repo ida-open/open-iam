@@ -1,0 +1,8 @@
+format 1
+einheit test-open-iam-domain-jdk21
+hash 9b32a662fbad08ff7b7e83d58473df2ea2d8e9087c55fdb0bfb22feeda931529
+klasse 5d9751a6d1739ee3 io/github/pt9912/openiam/iam/domain/IdentityKind 100011
+klasse f1a4f55a90d58040 io/github/pt9912/openiam/iam/domain/IdentityLifecycle 1100011111111111111110111111011000000100000000000000000000000000000000000011
+klasse d34ba5e6003e2993 io/github/pt9912/openiam/iam/domain/IdentityLifecycle$Companion 1111
+klasse 38ebb02bc0f7b661 io/github/pt9912/openiam/iam/domain/LifecycleReason 100011
+klasse 8a667998960f0c7b io/github/pt9912/openiam/iam/domain/LifecycleState 100011
