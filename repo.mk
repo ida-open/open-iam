@@ -169,6 +169,15 @@ coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender 
 coverage-check: | test
 GATE_CHECKS += coverage-check coverage-fixtures
 
+# Kante der Durchstiche zu den Testquellen (SPEC-541; ADR-0101 Nr. 9): erst die Probe in Wegwerf-Baeumen, dann der Bestand.
+.PHONY: durchstich-kante-check
+
+durchstich-kante-check: ## Keine Testquelle auf der Kante der Durchstiche ausser den erlaubten, mit Probe — in gates
+	@bash tools/repo/kante-des-durchstichs.sh --probe
+	@bash tools/repo/kante-des-durchstichs.sh
+
+GATE_CHECKS += durchstich-kante-check
+
 # Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
 # make test die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul ohne Schwelle.
 .PHONY: durchstich-abdeckung

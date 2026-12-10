@@ -106,8 +106,12 @@ ohne Testumgebung auf.
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) oder
   [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) — alle sind `Accepted`; die Entscheidung ist eine
   Folge-ADR mit `Supersedes` oder einer Schärfung, `AGENTS.md` §3.5.
-- Keine andere Zahl als 80 % und keine weitere Ausnahme neben den Testkits — das wäre eine Lockerung nach
-  `AGENTS.md` §3.6 und gehört nicht zu den Fragen a) bis d).
+- Keine andere Zahl als 80 % — das wäre eine Lockerung nach `AGENTS.md` §3.6 und gehört nicht zu den Fragen a) bis
+  d). Die Ausnahme je JDBC-Klasse ist eine Vorgabe des Operators, die
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 als die nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 8 verlangte ADR festhält;
+  gebaut wird sie nicht hier, sondern mit dem ersten Slice, der eine Klasse ausnimmt
+  ([slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)).
 
 ## 2. Definition of Done
 
@@ -146,7 +150,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `docs/plan/adr/` (neue ADR, Index) | neu | Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Rolle: Architect |
 | `spec/specification.md` | update | Festlegung der Entscheidung, Historie |
-| `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh` | update | Herkunftszeile nur für eine gemessene Einheit aus `make test` (`test-<Projekt>-jdk<Übersetzungsziel>`, dieselbe Regel wie `gemessen` in `tools/repo/stempel.sh`), sonst Exit 2; Fall `fremde-einheit` |
+| `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`, `tools/repo/stempel.sh` | update | Herkunftszeile nur für eine Einheit des letzten `make test` (`build/stempel/einheiten`), die gemessen ist; das entscheidet `stempel.sh gemessen` mit wählbarer Zieldatei, keine Kopie; Fälle mit eigener Liste und Zieldatei |
+| `tools/repo/kante-des-durchstichs.sh`, `repo.mk` | neu, update | `make durchstich-kante-check` mit Probe in `make gates`: keine weitere Testquelle auf der Kante der Durchstiche |
+| `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Träger der Ausnahme nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), ergänzt um die Testquellen |
+| `docs/plan/planning/open/slice-347-…` | update | Folgepflicht: Ausnahme je JDBC-Klasse bauen |
+| `docs/plan/planning/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
 | `stempel/fixtures-coverage-check` | update | schreibt allein der Lauf von `make gates` fort (`AGENTS.md` §3.8) |
 | `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Bindung an die Folge-ADR, Exit-2-Zweig des Gates |
 
@@ -176,10 +184,25 @@ a), b) und d) fest und begründet sie, c) ist Randbedingung:
   sie nur. Der Pflichtlauf der drei Durchstich-Targets bleibt; ihre Träger in `.claude/` ändern sich nicht.
 - d) Das Skript aus slice-327 bleibt; der Vergleich mit `JacocoReport` auf demselben Stand entfällt mit der Vorgabe.
 - Spezifikation: `SPEC-538` nennt die Bezugsgröße, `SPEC-539` dieselbe Größe für die Untergrenze; `SPEC-537` Anm. 8
-  Nr. 6 und Nr. 9 nennen den Exit 2 für eine Kennung der Herkunft, die keine gemessene Einheit ist, und den Fall; je
-  eine Zeile in der Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die Entscheidung unverändert.
-- Gebaut wird nach b) und d) nichts: kein Anlass, keine Untergrenze, kein neues Werkzeug; `gradle/`, `build-logic/`,
-  `repo.mk` und `tools/repo/durchstich-abdeckung.sh` bleiben unberührt. Gebaut wird allein die Nachrüstung des Gates
+  Nr. 6 und Nr. 9 nennen den Exit 2 für eine Kennung der Herkunft, die keine gemessene Einheit des letzten
+  `make test` ist, und die Fälle; `SPEC-541` mit Anm. 10 legt `make durchstich-kante-check` fest; je eine Zeile in der
+  Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die Entscheidung unverändert.
+- JDBC-Rand (Nr. 7, Nr. 8 der ADR, Vorgabe des Operators): Naht hinter schmalen Interfaces, Ausnahme je
+  verzweigungsfreier JDBC-Klasse mit Pfad und „trägt der Durchstich“. Die Konfiguration des Gates kann heute keine
+  Klasse ausnehmen (Einträge je Modul, allein `testkit`); Eintrag, Auswertung, Exit 2 bei einem Zweig und Fälle baut
+  der erste Slice mit einer Ausnahme. a-check hält „keine Verzweigung“ nicht genau: Es prüft Text je Pfadzone und
+  Build-Dateien, kein Bytecode, und nimmt `src/test/` aus; ein Textmuster für `if`, `when`, `?:` verfehlte vom
+  Compiler erzeugte Zweige. Die Regel hält deshalb die Zählung der Zweige durch JaCoCo im Gate; „nur Abfrage und
+  Zuordnung“ darüber hinaus hält der Reviewer.
+- Testquellen (Nr. 9 der ADR, Vorgabe des Operators): zweite Teilablösung von
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Durchgesehen: alle
+  Build-Dateien und `build-logic`, Quellsatz `durchstich` samt Ressourcen, Compose-Dateien und `keycloak/` der
+  Referenzanwendung, Hauptcode von `blf-testing`, `tools/repo/durchstich*.sh`, `tools/repo/gradle.sh`, `repo.mk`.
+  Einzige gelesene Testquelle ist `blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv`. a-check
+  kann die Build-Kante nicht halten: `referenzanwendung/build.gradle.kts` hat keine Form in `.a-check.yml`, und die
+  Skripte und der Quellsatz `durchstich` liegen außerhalb seiner Zonen. Die Kante hält deshalb das eigene Gate.
+- Gebaut wird nach b) und d) nichts: kein Anlass, keine Untergrenze, kein neues Werkzeug; `gradle/`, `build-logic/`
+  und `tools/repo/durchstich-abdeckung.sh` bleiben unberührt. Gebaut wird allein die Nachrüstung des Gates
   aus dem Design-Review der ADR (F-1): Die Fitness Function sagt zu, dass `make coverage-check` keine Messdatei der
   Durchstiche liest; das Gate prüfte die Kennung der Herkunftszeile nicht. Die Mechanik trägt
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 4 und Nr. 6 („je

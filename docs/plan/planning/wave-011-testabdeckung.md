@@ -147,20 +147,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Nr. | Slice | Ist (Bericht 2026-12-10) | Ziel des Slice |
 |---|---|---|---|
-| 1 | slice-329 | `blf-catalog` 77,6 %; `blf-model` 78,3 %; `open-iam-api` 71,7 %; `open-iam-domain` 73,7 % | `blf-catalog` ≥ 80 %; `blf-model` ≥ 80 %; `open-iam-api` ≥ 80 %; `open-iam-domain` ≥ 80 % |
+| 1 | slice-329 | `blf-catalog` 77,6 %; `blf-model` 78,2 %; `open-iam-api` 71,7 %; `open-iam-domain` 73,6 % | `blf-catalog` ≥ 80 %; `blf-model` ≥ 80 %; `open-iam-api` ≥ 80 %; `open-iam-domain` ≥ 80 % |
 | 2 | slice-343 | `blf-policy` 15,1 % | `blf-policy` Untergrenze anheben |
 | 3 | slice-330 | `blf-policy` beim Start messen | `blf-policy` Untergrenze anheben |
 | 4 | slice-331 | `blf-policy` beim Start messen | `blf-policy` ≥ 80 % |
 | 5 | slice-332 | `blf-security` 29,1 % | `blf-security` Untergrenze anheben |
 | 6 | slice-344 | `blf-security` beim Start messen | `blf-security` ≥ 80 % |
-| 7 | slice-345 | `open-iam-identity` 9,7 % | `open-iam-identity` Untergrenze anheben |
-| 8 | slice-333 | `open-iam-identity` beim Start messen; `open-iam-access` 59,4 % | `open-iam-identity` ≥ 80 %; `open-iam-access` ≥ 80 % |
+| 7 | slice-345 | `open-iam-identity` 9,6 % | `open-iam-identity` Untergrenze anheben |
+| 8 | slice-333 | `open-iam-identity` beim Start messen; `open-iam-access` 59,3 % | `open-iam-identity` ≥ 80 %; `open-iam-access` ≥ 80 % |
 | 9 | slice-334 | `blf-engine` 64,2 % | `blf-engine` Untergrenze anheben |
 | 10 | slice-335 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 11 | slice-346 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 12 | slice-336 | `blf-engine` beim Start messen | `blf-engine` ≥ 80 % |
 | 13 | slice-337 | `blf-process` 67,6 %; `blf-engine` beim Start messen | `blf-process` ≥ 80 %; `blf-engine` hält 80 %, Untergrenze anheben |
-| 14 | slice-347 | `blf-persistence-postgresql` 23,3 % | `blf-persistence-postgresql` Untergrenze anheben |
+| 14 | slice-347 | `blf-persistence-postgresql` 23,2 % | `blf-persistence-postgresql` Untergrenze anheben |
 | 15 | slice-348 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 16 | slice-338 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 17 | slice-349 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
@@ -168,7 +168,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 19 | slice-340 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 20 | slice-350 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` ≥ 80 % |
 | 21 | slice-341 | `blf-archive-postgresql` 0,0 % | `blf-archive-postgresql` ≥ 80 % |
-| 22 | slice-351 | `referenzanwendung` 19,1 % | `referenzanwendung` Untergrenze anheben |
+| 22 | slice-351 | `referenzanwendung` 19,0 % | `referenzanwendung` Untergrenze anheben |
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
 | 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
 

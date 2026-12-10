@@ -124,8 +124,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste
   ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
-  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
+  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -133,6 +133,13 @@ Aussagen-Berührung steht hier gar nicht.
 - Testnähte: Keine erwartet. Die Fälle laufen gegen Doubles von JDBC aus `java.lang.reflect.Proxy` im Testquellsatz, wie
   `PostgresAuditLogTest` und `PostgresUnitOfWorkTest` sie schon führen; keine neue Abhängigkeit und keine eingebettete
   Datenbank — beides bräuchte Pin und Herkunft nach `AGENTS.md` §3.1 und eine Entscheidung.
+- Folge aus [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 (JDBC-Rand), vor dem
+  Start mit dem Planner abzugleichen: Liegt der JDBC-Zugriff hinter schmalen Interfaces, bekommt die Logik darüber
+  Fälle gegen Fakes, und eine verzweigungsfreie JDBC-Klasse darf ausgenommen werden. Nimmt dieser Slice die erste
+  Klasse aus, baut er die Ausnahme je Klasse: Eintrag mit Pfad und „trägt der Durchstich“ in der Konfiguration des
+  Gates, Auswertung ohne die Klasse, Exit 2 bei einem Zweig der Klasse, bei einem Eintrag ohne übersetzte Klasse und
+  außerhalb der drei Module, Fälle in `make coverage-fixtures`, Festlegung in `SPEC-537` und `SPEC-539`. Die Naht
+  ändert Produktionscode; die Closure fährt dann die Durchstiche. Ohne Ausnahme gilt der Ausschluss oben.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Sperre ohne `FOR UPDATE`; Mandant der Verbindung
   nicht gesetzt; Versionskonflikt als Erfolg gemeldet; in jeder Bedingung der Abbildung jedes Glied einzeln.
 
