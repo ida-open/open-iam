@@ -8,6 +8,9 @@
 # setzt den Kopf der Einheit test-beispiel-jdk21 davor. Die Faelle testkit und doppelt fahren mit eigener Liste der
 # Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich, byte-ordnung und fremde-einheit mit
 # eigener Messdatei; fremde-einheit stellt die Messdatei eines Durchstichs (Kennung durchstich, hash -) neben die Einheit.
+# Jeder Fall laeuft mit eigener Liste der Einheiten (EINHEITEN, sonst einheiten) und eigener Zieldatei (ZIELE, sonst
+# ziele mit default=21 und sonder=25), nie mit build/stempel/einheiten oder gradle/jvm-targets.properties; die Faelle
+# der Kennung stellen je eine Herkunftszeile mit kopierter Messdatei und passendem Kopf neben die Einheit.
 # Zusage: Exit 0 genau dann, wenn jeder Aufruf von `fall` mit seinem Exit endet und seine Ausgabe die genannte Zeile
 # traegt, die Messdatei genau die Klassen beispiel/a/Gedeckt und beispiel/b/Teil fuehrt und der JSON-Bericht des Falls
 # unter der Untergrenze status FAIL, der XML-Bericht einen failure traegt. Exit 1 sonst. Exit 2, wenn der Aufbau
@@ -50,6 +53,9 @@ mv "$k/alle/beispiel/b" "$k/b/beispiel/b"
 messdatei="$arbeit/$kennung.abdeckung"
 { printf 'format 1\neinheit %s\nhash %s\n' "$kennung" "$hash" && cat "$arbeit/text"; } >"$messdatei"
 printf 'alpha\t%s\nbeta\t%s\n' "$k/a" "$k/b" >"$arbeit/module"
+printf '%s\n' test-beispiel-jdk21 test-beispiel-jdk25 test-fehlt-jdk21 test-zweite-jdk21 test-sonder-jdk21 \
+	test-sonder-jdk25 beispiel-jdk21 test-beispiel-jdk21x fixtures-coverage-check >"$arbeit/einheiten"
+printf 'supported=21,25\ndefault=21\nsonder=25\n' >"$arbeit/ziele"
 
 fehler=0
 klassen="$(cut -d' ' -f3 "$arbeit/text" | tr '\n' ' ')"
@@ -66,7 +72,8 @@ fall() {
 	printf '%s' "${5-$kennung	gelaufen	$hash	PASS	$messdatei
 }" >"$arbeit/herkunft"
 	bash "$pruefer" --herkunft "$arbeit/herkunft" --module "${MODULE:-$arbeit/module}" --werkzeug "$werkzeug" \
-		--konfiguration "$arbeit/konfiguration" --bericht "$arbeit/bericht" >"$arbeit/aus" 2>&1 || rc=$?
+		--konfiguration "$arbeit/konfiguration" --einheiten "${EINHEITEN:-$arbeit/einheiten}" \
+		--jvm-ziele "${ZIELE:-$arbeit/ziele}" --bericht "$arbeit/bericht" >"$arbeit/aus" 2>&1 || rc=$?
 	if [ "$rc" -ne "$soll" ] || ! grep -qF -- "$zeile" "$arbeit/aus"; then
 		echo "coverage-fixtures: $name: Exit $rc, erwartet $soll mit der Zeile '$zeile'"
 		sed 's/^/  /' "$arbeit/aus"
@@ -135,12 +142,34 @@ fall fremde-einheit 2 "durchstich ist keine gemessene Einheit aus make test" "al
 	"$kennung	gelaufen	$hash	PASS	$messdatei
 durchstich	nicht-stempelbar	-	PASS	$durchstich
 "
+# kennung <name> <exit> <zeile> <kennung>: die Einheit und daneben <kennung> mit einer Kopie ihrer Messdaten.
+kennung() {
+	local d="$arbeit/kennung-$1.abdeckung"
+	{ printf 'format 1\neinheit %s\nhash -\n' "$4" && tail -n +4 "$messdatei"; } >"$d"
+	fall "$1" "$2" "$3" "alpha 100, beta 50" "$kennung	gelaufen	$hash	PASS	$messdatei
+$4	nicht-stempelbar	-	PASS	$d
+"
+}
+kennung gibtsnicht 2 "test-gibtsnicht-jdk21 ist keine Einheit des letzten make test" test-gibtsnicht-jdk21
+kennung test-durchstich 2 "test-durchstich-jdk21 ist keine Einheit des letzten make test" test-durchstich-jdk21
+kennung falsches-jdk 2 "test-beispiel-jdk25 ist keine gemessene Einheit aus make test" test-beispiel-jdk25
+kennung ziel-je-projekt 0 "; 2 Messdateien;" test-sonder-jdk25
+kennung default-statt-ziel 2 "test-sonder-jdk21 ist keine gemessene Einheit aus make test" test-sonder-jdk21
+kennung ohne-praefix 2 "beispiel-jdk21 ist keine gemessene Einheit aus make test" beispiel-jdk21
+kennung angehaengt 2 "test-beispiel-jdk21x ist keine gemessene Einheit aus make test" test-beispiel-jdk21x
+kennung satz 2 "fixtures-coverage-check ist keine gemessene Einheit aus make test" fixtures-coverage-check
+printf 'supported=21,25\nsonder=25\n' >"$arbeit/ziele-ohne-default"
+ZIELE="$arbeit/ziele-ohne-default" kennung ohne-ziel 2 "stempel.sh gemessen scheitert fuer test-beispiel-jdk21" test-gibtsnicht-jdk21
+ZIELE="$arbeit/keine-ziele" fall ohne-zieldatei 2 "keine-ziele fehlt" "alpha 100, beta 50"
+EINHEITEN="$arbeit/keine-einheiten" fall ohne-einheiten 2 "keine-einheiten fehlt" "alpha 100, beta 50"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "coverage-fixtures: Messdatei mit beispiel/a/Gedeckt und beispiel/b/Teil; unter der Untergrenze Exit 1," \
 		"auf ihr, mit Hinweis und mit Ausnahme testkit Exit 0; testkit an einem anderen Modul, ohne Messdatei, fremde" \
 		"Klassen-Kennung, ohne PASS, Modul ohne Eintrag, Eintrag ohne Modul, fremder Kopf, leere Herkunft, Klasse in" \
-		"zwei Modulen, unvertraegliche Messdaten, Messdatei ausser Byte-Ordnung und eine Einheit, die keine" \
-		"gemessene aus make test ist, Exit 2"
+		"zwei Modulen, unvertraegliche Messdaten, Messdatei ausser Byte-Ordnung, eine Kennung, die keine gemessene" \
+		"Einheit ist (Form, Praefix, Anhang, falsches JDK, Ziel je Projekt, Satz) oder keine Einheit des letzten" \
+		"make test, kein Uebersetzungsziel, Zieldatei oder Liste der Einheiten fehlt, Exit 2; Ziel je Projekt" \
+		"angenommen, Exit 0"
 fi
 exit "$fehler"

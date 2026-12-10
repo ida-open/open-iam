@@ -115,14 +115,15 @@ bericht_vorhanden() {
 		[ ! -L "$root/stempel/$1.bericht.xml" ]
 }
 
-# gemessen <kennung>: wahr fuer test-<projekt>-jdk<z> mit <z> = Uebersetzungsziel des Projekts.
+# gemessen <kennung> [<zieldatei>]: wahr fuer test-<projekt>-jdk<z> mit <z> = Uebersetzungsziel des Projekts nach
+# <zieldatei> (sonst gradle/jvm-targets.properties). Auch Unterbefehl: tools/repo/coverage-check.sh fragt ihn so.
 gemessen() {
-	local projekt jdk ziel
+	local projekt jdk ziel datei="${2:-$root/gradle/jvm-targets.properties}"
 	[[ "$1" =~ ^test-(.+)-jdk([0-9]+)$ ]] || return 1
 	projekt="${BASH_REMATCH[1]}" jdk="${BASH_REMATCH[2]}"
 	ziel="$(awk -F '=' -v p="$projekt" '$1 == p { z = $2 } $1 == "default" && d == "" { d = $2 }
-		END { print (z != "" ? z : d) }' "$root/gradle/jvm-targets.properties")" || die "awk scheitert"
-	[[ "$ziel" =~ ^[0-9]+$ ]] || die "kein Uebersetzungsziel fuer $projekt in gradle/jvm-targets.properties"
+		END { print (z != "" ? z : d) }' "$datei")" || die "awk scheitert"
+	[[ "$ziel" =~ ^[0-9]+$ ]] || die "kein Uebersetzungsziel fuer $projekt in $datei"
 	[ "$jdk" = "$ziel" ]
 }
 
@@ -933,5 +934,6 @@ plan) [ $# -eq 2 ] || die "Aufruf: stempel.sh plan <lauf>" && plan "$2" ;;
 abschluss) [ $# -eq 3 ] || die "Aufruf: stempel.sh abschluss <lauf> <rc>" && abschluss "$2" "$3" ;;
 satz) [ $# -eq 2 ] || die "Aufruf: stempel.sh satz <kennung>" && satz "$2" ;;
 check) check ;;
-*) die "Aufruf: stempel.sh selbstprobe|werte <lauf>|plan <lauf>|abschluss <lauf> <rc>|satz <kennung>|check" ;;
+gemessen) [ $# -eq 3 ] || die "Aufruf: stempel.sh gemessen <kennung> <zieldatei>" && gemessen "$2" "$3" ;;
+*) die "Aufruf: stempel.sh selbstprobe|werte <lauf>|plan <lauf>|abschluss <lauf> <rc>|satz <kennung>|check|gemessen <kennung> <zieldatei>" ;;
 esac

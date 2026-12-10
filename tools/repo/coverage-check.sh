@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # coverage-check.sh — das Gate `make coverage-check` (SPEC-537, SPEC-538, SPEC-539, SPEC-081; ADR-0099).
 # Aufruf: coverage-check.sh [--herkunft <datei>] [--module <datei>] [--werkzeug <datei>] [--konfiguration <datei>]
-#                           [--bericht <verz>]
+#                           [--einheiten <datei>] [--jvm-ziele <datei>] [--bericht <verz>]
 # Vorgaben: herkunft, module und werkzeug unter build/stempel/abdeckung/ (make test schreibt sie, tools/repo/stempel.sh
-# abschluss), Konfiguration tools/repo/coverage/untergrenzen.txt, Bericht build/reports/coverage-check/.
+# abschluss), Konfiguration tools/repo/coverage/untergrenzen.txt, Einheiten des letzten make test
+# build/stempel/einheiten, Uebersetzungsziele gradle/jvm-targets.properties, Bericht build/reports/coverage-check/.
 # Herkunft: je gemessener Einheit `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`; ein
 # relativer Pfad gilt ab der Wurzel. Module: je Zeile Name und Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
 # Zeilen `java TAB <JDK>` und `klassenpfad TAB <Pfade>` der Auswertung openiam.abdeckung.Abdeckung.
@@ -15,8 +16,8 @@
 # Zusage: Exit 0, wenn jedes Modul ausser testkit seine Untergrenze haelt (gedeckt * 100 >= Untergrenze * gesamt);
 # Exit 1, wenn eines darunter liegt, mit Modul, Ist und Untergrenze; Exit 2 (SPEC-121 Nr. 4), wenn eine Datei fehlt oder
 # unlesbar ist, die Konfiguration nicht dieser Form folgt, ein anderes Modul als TESTKITS testkit traegt, eine Einheit
-# der Herkunft keine gemessene Einheit aus make test ist (test-<Projekt>-jdk<z>, <z> das Uebersetzungsziel des Projekts
-# nach gradle/jvm-targets.properties) oder nicht PASS ist, ihre Messdatei fehlt oder einen anderen Kopf (format 1,
+# der Herkunft keine gemessene Einheit ist (tools/repo/stempel.sh gemessen: test-<Projekt>-jdk<z>, <z> das
+# Uebersetzungsziel des Projekts nach der Zieldatei) oder keine Einheit des letzten make test, oder nicht PASS ist, ihre Messdatei fehlt oder einen anderen Kopf (format 1,
 # einheit, hash) traegt, die
 # Herkunft leer ist, die Auswertung scheitert oder einen Befund meldet (unlesbare Messdatei, auch ausser Byte-Ordnung,
 # fremde Klassen-Kennung, unvertraegliche Messdaten, Klasse in zwei Modulen), ein Modul mit Hauptcode keinen Eintrag hat
@@ -36,6 +37,7 @@ module="$root/build/stempel/abdeckung/module"
 werkzeug="$root/build/stempel/abdeckung/werkzeug"
 konfiguration="$root/tools/repo/coverage/untergrenzen.txt"
 jvm_ziele="$root/gradle/jvm-targets.properties"
+einheiten="$root/build/stempel/einheiten"
 bericht="$root/build/reports/coverage-check"
 ziel=80
 TESTKITS=" blf-testing open-iam-testing "
@@ -57,12 +59,14 @@ while [ $# -gt 0 ]; do
 	--module) module="$2" ;;
 	--werkzeug) werkzeug="$2" ;;
 	--konfiguration) konfiguration="$2" ;;
+	--einheiten) einheiten="$2" ;;
+	--jvm-ziele) jvm_ziele="$2" ;;
 	--bericht) bericht="$2" ;;
 	*) die "unbekannte Option $1" ;;
 	esac
 	shift 2
 done
-for name in herkunft module werkzeug konfiguration bericht; do
+for name in herkunft module werkzeug konfiguration einheiten jvm_ziele bericht; do
 	[[ "${!name}" == /* ]] || printf -v "$name" '%s/%s' "$PWD" "${!name}"
 done
 rm -rf "$bericht" || die "rm $bericht scheitert"
@@ -106,20 +110,9 @@ klassenpfad="$(awk -F '\t' '$1 == "klassenpfad" { print $2 }' "$werkzeug")"
 [ -x "$java_home/bin/java" ] && [ -n "$klassenpfad" ] || die "$werkzeug nennt kein JDK oder keinen Klassenpfad"
 [ -f "$module" ] || die "$module fehlt — make test"
 
-# gemessen <kennung>: wahr fuer test-<projekt>-jdk<z> mit <z> = Uebersetzungsziel des Projekts, wie in
-# tools/repo/stempel.sh (gemessen).
-gemessen() {
-	local projekt jdk ziel
-	[[ "$1" =~ ^test-(.+)-jdk([0-9]+)$ ]] || return 1
-	projekt="${BASH_REMATCH[1]}" jdk="${BASH_REMATCH[2]}"
-	ziel="$(awk -F '=' -v p="$projekt" '$1 == p { z = $2 } $1 == "default" && d == "" { d = $2 }
-		END { print (z != "" ? z : d) }' "$jvm_ziele")" || die "$jvm_ziele ist nicht lesbar"
-	[[ "$ziel" =~ ^[0-9]+$ ]] || die "kein Uebersetzungsziel fuer $projekt in $jvm_ziele"
-	[ "$jdk" = "$ziel" ]
-}
-
 # (3) Herkunft: jede Einheit eine gemessene aus make test, PASS, mit Messdatei ihres Hashs.
 [ -f "$jvm_ziele" ] || die "$jvm_ziele fehlt"
+[ -f "$einheiten" ] || die "$einheiten fehlt — make test"
 [ -f "$herkunft" ] || die "$herkunft fehlt — make test (ein gruener Lauf legt sie ab)"
 : >"$arbeit/einheiten"
 declare -a messdateien=()
@@ -129,8 +122,14 @@ while IFS=$'\t' read -r kennung entscheidung hash ergebnis datei rest || [ -n "$
 	case "$entscheidung" in gelaufen | stichprobe | uebernommen | nicht-stempelbar) ;;
 	*) die "$herkunft: $kennung mit unbekannter Entscheidung $entscheidung" ;;
 	esac
-	gemessen "$kennung" ||
-		die "$herkunft: $kennung ist keine gemessene Einheit aus make test (test-<Projekt>-jdk<Uebersetzungsziel>)"
+	rc=0
+	bash "$root/tools/repo/stempel.sh" gemessen "$kennung" "$jvm_ziele" || rc=$?
+	case "$rc" in
+	0) ;;
+	1) die "$herkunft: $kennung ist keine gemessene Einheit aus make test (test-<Projekt>-jdk<Uebersetzungsziel>)" ;;
+	*) die "$herkunft: stempel.sh gemessen scheitert fuer $kennung" ;;
+	esac
+	grep -qxF -- "$kennung" "$einheiten" || die "$herkunft: $kennung ist keine Einheit des letzten make test ($einheiten)"
 	[ "$ergebnis" = PASS ] || die "$kennung ist $ergebnis, nicht PASS — gemessen ist nur eine Einheit mit PASS"
 	[[ "$datei" == /* ]] || datei="$root/$datei"
 	[ -f "$datei" ] && [ ! -L "$datei" ] || die "$kennung: Messdatei $datei fehlt"

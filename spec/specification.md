@@ -8222,9 +8222,12 @@ Anm. 8: Abdeckung der Hauptquellen.
    die Ausgabe nennt Projekt, Ist und Untergrenze. 2 nach SPEC-121 Nr. 4, nie grün: Herkunft, Module, Werkzeug oder
    Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5, darunter `testkit` an einem anderen
    Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Kennung der Herkunft ist
-   keine gemessene Einheit nach Nr. 1, etwa die Messdatei eines Durchstichs; eine Einheit der Herkunft ist
-   nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash; eine Messdatei folgt nicht
-   Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten Klasse gleichen Namens; Messdaten derselben Klasse sind
+   keine gemessene Einheit nach Nr. 1 (Form `test-<Projekt>-jdk<z>`, `<z>` das Übersetzungsziel des Projekts nach
+   `gradle/jvm-targets.properties`) oder keine Einheit des letzten `make test` nach `build/stempel/einheiten`, etwa die
+   Messdatei eines Durchstichs; die Liste der Einheiten fehlt, die Datei der Übersetzungsziele fehlt oder nennt für ein
+   Projekt kein Ziel; eine Einheit der Herkunft ist nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre
+   Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
+   Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
    kein Projekt mit Hauptcode; die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
@@ -8242,8 +8245,13 @@ Anm. 8: Abdeckung der Hauptquellen.
    Untergrenze nach der Regel (Hinweis, Exit 0), `testkit` an `blf-testing` (Exit 0); je Exit 2 `testkit` an einem
    anderen Projekt, eine fehlende Messdatei, eine fremde Klassen-Kennung, eine Einheit ohne `PASS`, ein Projekt ohne
    Eintrag, ein Eintrag ohne Projekt, ein Kopf mit anderem Hash als die Herkunft, eine leere Herkunft, eine Klasse in
-   zwei Projekten, unverträgliche Messdaten zweier Messdateien, eine Messdatei außer Byte-Ordnung und eine
-   Herkunftszeile `durchstich` mit `hash -` neben der gemessenen Einheit.
+   zwei Projekten, unverträgliche Messdaten zweier Messdateien, eine Messdatei außer Byte-Ordnung, neben der
+   gemessenen Einheit eine Herkunftszeile mit passendem Kopf und `hash -` unter einer Kennung, die keine gemessene
+   Einheit ist (`durchstich`, ohne Präfix `test-`, mit Anhang nach der JDK, mit anderem JDK als dem Ziel, eines Projekts
+   mit eigenem Ziel unter dem Standard, ein Fixture-Satz), oder keine Einheit des letzten `make test`
+   (`test-gibtsnicht-jdk21`, `test-durchstich-jdk21`), eine Zieldatei ohne Standard, eine fehlende Zieldatei und eine
+   fehlende Liste der Einheiten; je Exit 0 die Einheit eines Projekts mit eigenem Ziel. Die Fälle lesen eine eigene
+   Zieldatei und eine eigene Liste der Einheiten.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsatz `durchstich`) zählen im Gate nicht, ihre Abdeckung berichtet `make durchstich-abdeckung`
     ohne Schwelle (Anm. 9); für die Adapter mit Durchstich hält das Gate die Untergrenze aus den Tests ohne
@@ -22926,3 +22934,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Abdeckung durch die Durchstiche als Werkzeug ohne Schwelle: Ablauf, Messung, Messdaten unter `build/`, dreifache Auswertung, Bericht, Exit-Codes, Grenze; Verweise auf die Nummern der Anm. 8 einheitlich (SPEC-540, SPEC-537 Anm. 8 Nr. 1 und 10, SPEC-513 Anm. 6, SPEC-024) |
 | 2026-12-10 | Ziel der Zeilenabdeckung gemessen allein an `make test`, ohne Tests mit Testumgebung; Untergrenzen auf derselben Größe (SPEC-538, SPEC-539) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft, die keine gemessene Einheit ist, ist Exit 2; Beispiel dazu (SPEC-537 Anm. 8 Nr. 6 und 9) |
+| 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
