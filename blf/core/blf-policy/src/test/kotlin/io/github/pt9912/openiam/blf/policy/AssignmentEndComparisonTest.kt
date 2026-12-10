@@ -60,4 +60,12 @@ class AssignmentEndComparisonTest {
 
         assertFalse(AssignmentEndComparison.favours(now, setOf("reports.limited"), listOf(limited, other), ended(other)))
     }
+
+    @Test
+    fun `eine Luecke allein vor dem Zeitpunkt der Aenderung ist kein Wegfall`() {
+        val limited = assignment("a", setOf("reports.limited"), from = now.minusSeconds(120))
+        val since = assignment("b", setOf("reports.limited"), from = now.minusSeconds(60))
+
+        assertFalse(AssignmentEndComparison.favours(now, setOf("reports.limited"), listOf(limited, since), ended(limited)))
+    }
 }
