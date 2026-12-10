@@ -57,20 +57,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] ObjectWriter.prepare bestimmt die Sperrart aus dem aktiven Modell und den Regelständen. Die Komposition
+- [x] ObjectWriter.prepare bestimmt die Sperrart aus dem aktiven Modell und den Regelständen. Die Komposition
       prüft die vorbereitete Version unter der Sperre und beginnt bei Abweichung neu.
-- [ ] Aufrufer und Writer binden die Mitschreibenden, den MutationGuard und den RightsChangeGuard in der
+- [x] Aufrufer und Writer binden die Mitschreibenden, den MutationGuard und den RightsChangeGuard in der
       vorgesehenen Reihenfolge. Eine abgewiesene Änderung hinterlässt keine Teilmutation.
-- [ ] Erlaubte und abgewiesene rechtewirksame Änderungen einschließlich konkurrierender Aktivierung belegen
+- [x] Erlaubte und abgewiesene rechtewirksame Änderungen einschließlich konkurrierender Aktivierung belegen
       Objekt, Aufträge, Outbox und Audit am produktiven Einstieg.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -201,7 +201,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Beim Wechsel des aktiven Modells darf eine Mutation die zuvor bestimmte Sperrklasse nicht mit dem neuen Modell
-  weiterverwenden.
+  weiterverwenden. — **Ausgang:** entfallen: `verify` gleicht Modell, Regelstände und Abbildungen unter der Sperre ab,
+  ein `CONFLICT` startet mit neuer Vorbereitung; der PostgreSQL-Fall zum Modellwechsel läuft erst mit `SHARED`, dann
+  mit `ADVANCE`.
 
 ## 7. Closure-Notiz
 
@@ -217,7 +219,64 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Die Abgleichstabelle in §3 nannte je Liefer-Punkt den fehlenden Fall und die Mutation, die
+  ihn rot färbt, bevor weiterer Code entstand. Die Mutationsproben in `blf-engine` sind rot beobachtet; die
+  PostgreSQL-Fälle belegen Objekt, Relation, Aufträge, Outbox und Audit für zulässige und abgewiesene Änderungen,
+  Modellwechsel und Regelpaket-Aktivierung zwischen Vorbereitung und Sperre.
+- **Was ging anders als geplant:** Der erste Review fand, dass das Rückschreiben einer Erstbestimmung aus der Anlage
+  das Objekt als bestehendes prüfte (F-1, HIGH). Die Korrektur nahm einer ohne Vorherbild geplanten Identität die
+  Rolle als Handelnde (N-1), die zweite Korrektur gab sie ihr zurück. Die Verifikation fand den Vergleich der
+  Urheber ohne Fall für die Herkunftsart (V-2); `9173e4b37` nimmt sie in den Vergleich, die Mutation ist in §3 rot
+  beobachtet. Nach einem Zusammenführen von `main` in den Zweig waren Fälle von `make durchstich` rot, ohne dass
+  `make gates` es meldete.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-10-slice-291-code.md) ·
+  [Nachschau](../../../reviews/2026-12-10-slice-291-code-r2.md) ·
+  [Zweite Nachschau](../../../reviews/2026-12-10-slice-291-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-10-slice-291-verifikation.md).
+- **Belege mit Commit** (`AGENTS.md` §6): `make gates` ist grün auf `44156ebea`, dem Merge in `main`; sein Baum ist
+  gleich dem von `9173e4b37`. `make durchstich` (365 Fälle), `make durchstich-keycloak` (13) und
+  `make durchstich-ganzer-weg` (1) liefen grün auf dem Inhalt von `5c2a4a912`, einem Vorgänger auf `main`; die
+  JUnit-Berichte binden sich über Zeitstempel an diesen Stand (V-6). Bis `9173e4b37` ändern sich danach die Reports
+  `2026-12-10-slice-291-code-r3.md` und `2026-12-10-slice-291-verifikation.md`, dieser Plan,
+  `RecalculationRightCheckTest` (`src/test` von `blf-engine`, gefahren in `make test`) und Stempel unter `stempel/`;
+  dazu bringt `39458eb8d` den Plan von `slice-320` aus `main`. Keine Datei unter `src/main` oder `src/durchstich`
+  ändert sich.
+- **Schalter `tenantPolicyEnabled`** (V-4, Review F-7): Die `Basiskomposition` bindet Objektpfad, Vorschau und den
+  Guard des Rückschreibens nur mit `tenantPolicyEnabled = true`; der Default ist `false`, und mit ihm bleibt der Weg
+  fail-closed (`PORT_NOT_CONFIGURED` bei der Modellaktivierung, `POLICY_UNAVAILABLE` bei aktivem Modell). Den Wegfall
+  des Defaults trägt [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) mit DoD 2; §1
+  dort nennt den Schalter. Die Startprüfung ohne `identity` oder `role` hat keinen Fall; sie gehört zu derselben
+  Umstellung.
+- **Träger der Kriterien ohne Fall** (§3, Verifikation V-1 und V-8):
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ für
+  Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiten Principal und „dieselbe Änderung für
+  eine andere Person gelingt“ —
+  [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
+  (Hintergrundverarbeitung)“ —
+  [Slice 323](../open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
+  Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary
+  (Zusammenwirken)“ — [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md). Löschen,
+  Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 —
+  [Slice 321](../open/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
+  Slice 073.
+- **Entscheidung zu V-3** (Lesart von SPEC-386 Nr. 4 e) Satz 2): keine Lücke der Spezifikation. Die Bedingung des
+  Satzes ist die Gleichheit der Urheber mit denen der Anlage bei erster Bestimmung, nicht die Herkunft des Auftrags.
+  Ein späterer Befehl mit denselben Urhebern ist nach Nr. 4 f) selbst mit dem Objekt als bestehendem geprüft, ein
+  ungeprüfter Vorteil entsteht nicht; ein Aktivierungsauftrag fällt über die Herkunftsart `ACTIVATION` nicht unter
+  die Ausnahme (I-1). Der dritte Fall von `RecalculationRightCheckTest` hält diese Lesart.
+- **Entscheidung zu V-5:** Spezifikation und Code nennen den Vorschauvertrag verschieden; die Festlegung trifft der
+  Architect in [Slice 326](../open/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md).
+- **Steering-Loop-Eintrag:** Nach dem Zusammenführen von `main` in einen Slice-Zweig mit Kotlin-Änderungen fährt der
+  Lauf die drei Durchstiche, bevor er auf dem Stand weiterbaut oder ihn ins Review gibt; `make gates` meldet ihren
+  Bruch nicht ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1). Auslöser:
+  `BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot` (slice-291 — 1×), gezählt, nicht verkörpert.
+- **Beobachtungs-Register:**
+  [neu](../observations/BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot/evidence/slice-291.md) ·
+  Beleg in `BEO-ALL/auslassung-ohne-benennung`
+  ([V-1](../observations/BEO-ALL/auslassung-ohne-benennung/evidence/slice-291.md); der Eintrag ist verkörpert, die
+  Regel griff hier nicht).
+- **Folge-Slices:** Slice 321, 322, 323 und 326 in `wave-004-kern`; Slice 324 und 325, vorgesehen für `wave-005-iam`.
+- **Risiken aus §6:** Das eine Risiko ist entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
