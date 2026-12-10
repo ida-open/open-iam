@@ -1,0 +1,52 @@
+# `make durchstich-abdeckung` — misst die Abdeckung der Hauptquellen durch die Durchstiche
+
+## Vertrag
+
+Ein Werkzeug, kein Gate: Es berichtet und hat keine Schwelle, es ist nie gestempelt. Vertrag nach
+[`SPEC-540`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9); Entscheidung
+[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Der Lauf
+ist ein Diagnosewerkzeug: Er zeigt je Modul, wie viele Zeilen die Durchstiche über `make test` hinaus erreichen, und
+läuft bei Bedarf, ohne
+Pflichtlauf an der Closure nach
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 (Entscheid des
+Operators; die Folge-ADR aus `slice-328` hält ihn fest). Er ersetzt die
+Pflichtläufe von `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` an der Closure nicht:
+Er fährt sie mit Agent.
+
+Ablauf ([Skript](../../tools/repo/durchstich-abdeckung.sh)):
+
+1. `make test` läuft zuerst (Ordnungskante in `repo.mk`) und legt Herkunft, Module und Werkzeug unter
+   `build/stempel/abdeckung/` ab. Das Skript prüft je Einheit der Herkunft `PASS` und den Kopf ihrer Messdatei.
+2. Nacheinander `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh` und
+   `tools/repo/durchstich-keycloak.sh ganzer-weg`, jeder mit seiner eigenen Testumgebung. Die Umgebungsvariable
+   `OPENIAM_DURCHSTICH_ABDECKUNG` lässt `tools/repo/gradle.sh` die Gradle-Eigenschaft `openiam.durchstich.abdeckung`
+   setzen; nur dann hängt `openiam.stempel` den Agent an `durchstichTest`, `keycloakTest` und `ganzerWegTest`.
+3. Je Target die Messdatei `build/durchstich-abdeckung/<Target>.abdeckung` mit Kopf `format 1`, `einheit <Target>`,
+   `hash -`; nie unter `stempel/`.
+4. Dreimal `openiam.abdeckung.Abdeckung auswerten` gegen die Module aus `make test`: Durchstiche allein, `make test`
+   allein, vereinigt.
+
+Bericht unter `build/reports/durchstich-abdeckung/`: `bericht.tsv` (Stand mit Commit und Arbeitsbaum, je Modul mit
+Hauptcode Zeilen und Zweige gesamt und gedeckt für Durchstiche, `make test` und vereinigt) und `roh-*.txt` der drei
+Auswertungen; je Modul eine Zeile in Prozent auf stdout.
+
+## Ausgänge
+
+- Exit 0 mit Bericht.
+- Exit 2 ohne `bericht.tsv`: ein Aufruf mit Argument; Herkunft, Module oder Werkzeug fehlen (ohne vorigen
+  `make test`); eine Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf; ein
+  Durchstich endet mit einem Exit außer 0 (kein Bericht über einen roten Lauf); die Messdatei eines Durchstichs fehlt
+  oder nennt keine Klasse (der Agent lief nicht oder erfasste nichts); eine Auswertung scheitert oder meldet einen
+  Befund, etwa eine fremde Klassen-Kennung; die drei Auswertungen zählen verschiedene Gesamtwerte; die Durchstiche
+  decken keine Zeile.
+- `make` selbst endet mit 2, wenn `make test` rot ist; das Skript läuft dann nicht.
+
+## Grenze
+
+- Prozesse, die ein Durchstich-Test startet (der zweite Prozess der Regelaktivierung, die Prüfung der Auditkette),
+  laufen ohne Agent; ihr Code zählt nicht.
+- Gemessen wird auf der JDK, auf der die Durchstiche fahren. Der Bericht nennt die drei Targets vereinigt; einen Wert
+  je Target und die Zeilen, die allein ein Target erreicht, nennt er nicht.
+- `make test` vor dem Lauf kann Stempel unter `stempel/` neu schreiben, wie jeder `make test`.
+- Direkt aufgerufen, ohne vorigen `make test`, liest das Skript die Herkunft des letzten Laufs: Eine seither geänderte
+  Klasse fällt als fremde Klassen-Kennung auf (Exit 2), ein geänderter Test bei unveränderten Klassen nicht.

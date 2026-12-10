@@ -44,8 +44,10 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 
 ## Grenze
 
-- Die Durchstiche messen nicht. Für `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung`
-  hält das Gate die Untergrenze aus den Tests ohne Testumgebung — eine Sperrklinke, kein Maß ihrer Prüfung.
+- Die Durchstiche zählen im Gate nicht; ihre Abdeckung berichtet
+  [`make durchstich-abdeckung`](durchstich-abdeckung.md) ohne Schwelle. Für `blf-persistence-postgresql`,
+  `blf-archive-postgresql` und `referenzanwendung` hält das Gate die Untergrenze aus den Tests ohne Testumgebung —
+  eine Sperrklinke, kein Maß ihrer Prüfung.
 - Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht.
 - Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre Einheit trifft oder ein Eingang
   sich ändert; `make stempel-check` prüft nur ihre Form.
@@ -53,5 +55,3 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 - Das erste Element des Klassenpfads in `build/stempel/abdeckung/werkzeug` ist die Kopie von `build-logic.jar` im
   Cache von Gradle, eine interne Lage, die jedes `make test` neu schreibt. Fehlt sie bei einem einzeln gerufenen
   `make coverage-check` (Cache bereinigt, anderer Arbeitsbaum), endet das Gate mit Exit 2, nie grün.
-- Für `build-logic` und die Skripte dieses Gates gilt keine Grenze der Zeilenlänge; die Grenze von 120 Zeichen des
-  Reviews gilt allein für `src/main` unter `blf/` und `iam/`.
