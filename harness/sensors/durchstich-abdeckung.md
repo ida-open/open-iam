@@ -4,11 +4,11 @@
 
 Ein Werkzeug, kein Gate: Es berichtet und hat keine Schwelle, es ist nie gestempelt. Vertrag nach
 [`SPEC-540`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9); Entscheidung
-[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Die
-Einordnung des Laufs gegenüber den Closure-Pflichten nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) entscheidet `slice-328`;
-bis dahin gilt Nr. 3 der ADR wörtlich: Jede Closure mit Codeänderung fährt diesen Lauf zusätzlich zu den drei
-Pflichtläufen und nennt sein Ergebnis. Der Lauf ersetzt die
+[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Der Lauf
+ist ein Diagnosewerkzeug: Er zeigt, welche Zeilen bisher allein die Durchstiche erreichen, und läuft bei Bedarf, ohne
+Pflichtlauf an der Closure nach
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 (Entscheid des
+Operators; die Folge-ADR aus `slice-328` hält ihn fest). Er ersetzt die
 Pflichtläufe von `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` an der Closure nicht:
 Er fährt sie mit Agent.
 

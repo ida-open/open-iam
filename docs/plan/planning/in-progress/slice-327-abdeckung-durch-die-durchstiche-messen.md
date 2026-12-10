@@ -152,12 +152,13 @@ Entscheidung der ADR):
   Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen anderen Kopf; ein Durchstich endet nicht mit 0;
   die Messdatei eines Durchstichs fehlt oder nennt keine Klasse; die Auswertung scheitert oder meldet einen Befund; die
   Durchstiche decken zusammen keine Zeile.
-- **Einordnung.** Offen: Wie sich der Lauf zu den Closure-Pflichten nach
-  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) verhält, entscheidet der Architect in
-  `slice-328` mit der Festlegung des Abdeckungsziels (Entscheid des Operators nach dem Code-Review, F-1). Bis dahin
-  gilt Nr. 3 der ADR wörtlich: Jede Closure mit Codeänderung fährt `make durchstich-abdeckung` zusätzlich zu den drei
-  Pflichtläufen (Folge des Entscheids zu F-1; Nachschau F-9/F-10). Der Lauf ersetzt die drei Pflichtläufe nach Nr. 3
-  nicht, weil er mit Agent fährt.
+- **Einordnung.** Der Operator hat nach den Nachschauen des Code-Reviews (Reports `2026-12-10-slice-327-code-r2.md`
+  und `-r3.md` unter `docs/reviews/`, Befunde F-1, F-10 und F-12) entschieden: `make durchstich-abdeckung` ist ein
+  Diagnosewerkzeug ohne Pflichtlauf an der Closure nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3. Das Abdeckungsziel misst
+  allein die Unit-Tests aus `make test`; dass Module vor allem über Durchstiche getestet sind, ist historisch und wird
+  mit Unit-Tests aufgeholt. Die Folge-ADR aus `slice-328` hält das fest. Der Lauf ersetzt die drei Pflichtläufe nach
+  Nr. 3 nicht, weil er mit Agent fährt.
 - **Spezifikation.** Neue Kennung `SPEC-540` in §7 mit eigener Anm. 9 (Gegenstand, Messung, Messdaten und Ort,
   Vereinigung, Bericht, Exit, Grenze). `SPEC-537` Anm. 8 Nr. 1 und Nr. 10 nennen den Lauf; die Verweise in `SPEC-024`
   und `SPEC-513` Anm. 6 lauten „`SPEC-537` Anm. 8 Nr. …“. Die Spezifikation nennt keine ADR und keinen Slice.
