@@ -44,7 +44,8 @@ Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Sch
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Zuweisungsschranke und Entzug am Prozessbefehl —
-  [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie; dieser Slice nutzt sie.
+  [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie;
+  dieser Slice nutzt sie.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [Slice 061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Entscheiden auf dem Stand des Ereignisses —
