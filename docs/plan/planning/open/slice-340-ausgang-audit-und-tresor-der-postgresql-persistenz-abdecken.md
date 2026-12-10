@@ -45,7 +45,7 @@ slice-328 mit Fällen zu `SPEC-026`, `SPEC-222` und `SPEC-236` belegt.
 - Keine Fälle ohne Testumgebung, die einen Durchstich nur für die Prozentzahl wiederholen — was der Bericht aus
   slice-327 schon deckt, bekommt keinen zweiten Fall.
 - Kein Weg zum Ziel außer dem, den die Folge-ADR aus
-  [slice-328](../next/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt.
+  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz

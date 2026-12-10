@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine Matrix zeigt je Festlegung aus Spezifikation (`SPEC-<NNN>`) und Lastenheft (`LH-FA-<NN>`,
 `LH-QA-<NN>`, bei Bedarf je Kriterium Happy, Boundary, Negative), welche bestandenen Tests sie nachweisen und welche
 ohne Nachweis sind. Die Welle braucht beide Messgrößen: Die Zeilenabdeckung
-([slice-328](../next/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die Matrix sagt,
+([slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die Matrix sagt,
 welche Festlegung ein Test meint. Sie ist die Grundlage, von der der Neuschnitt der Fall-Slices ausgeht.
 
 Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
@@ -72,7 +72,7 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
 - Keine neuen Fälle für Festlegungen ohne Nachweis — die Matrix nennt sie; die Fälle tragen die Fall-Slices nach ihrem
   Neuschnitt.
 - Keine Zeilenabdeckung und keine Entscheidung über die Messung der Durchstiche — das trägt
-  [slice-328](../next/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
+  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
 - Kein Wegfall der Stempel und kein Lauf der Durchstiche in `make gates` — die Laufzeit von `make gates` hängt an den
   Stempeln ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)), die Testumgebung bleibt außerhalb
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)).
