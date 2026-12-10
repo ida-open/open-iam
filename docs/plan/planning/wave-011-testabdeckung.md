@@ -31,12 +31,12 @@ angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle
 Spezifikation; ein Modul, dessen ungedeckte Zeilen keine Zusage tragen, bleibt mit benannter Spec-Lücke darunter, statt
 Fälle ohne Prüfung zu bekommen.
 
-Der Bericht von [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand `0999b2e7d`, bis zu
-dessen Closure allein auf dem Zweig `slice-327`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
+Der Bericht von [slice-327](done/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand
+`0999b2e7d`, mit dem Merge `f1dc964a1` auf `main`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
 Modul mit Hauptcode über 80 % der Zeilen außer `open-iam-api` (71,9 %). Ausgeführt heißt nicht geprüft; deshalb
 zählen die Durchstiche nicht zum Ziel. Dass viele Module vor allem über die Durchstiche getestet sind, ist historisch;
-die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose, welche Zeilen
-bisher allein die Durchstiche erreichen.
+die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose je Modul, wie
+viele Zeilen die Durchstiche über `make test` hinaus erreichen.
 
 Stand der Messung allein durch `make test` am 2026-12-10 (`2352b6a44`), Zeilen: `blf-policy` 15,1 %, `blf-security`
 29,1 %, `blf-engine` 64,2 %, `blf-process` 67,6 %, `blf-catalog` 77,6 %, `blf-model` 78,2 %, `open-iam-identity` 9,6 %,
@@ -90,7 +90,7 @@ vergessen wird.
 
 | Slice | Titel | Module | Bezug |
 |---|---|---|---|
-| [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) | Abdeckung durch die Durchstiche messen | Messlauf der Durchstiche (`build-logic`, `tools/repo/`) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-327](done/slice-327-abdeckung-durch-die-durchstiche-messen.md) | Abdeckung durch die Durchstiche messen | Messlauf der Durchstiche (`build-logic`, `tools/repo/`) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) | Abdeckung der Festlegungen durch Tests belegen | ADR, Spezifikation, Erzeuger der Matrix, Tags im Bestand | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0094](../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) |
 | [slice-329](open/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |

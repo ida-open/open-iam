@@ -51,6 +51,13 @@ baut [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belege
 - **zu d):** Das Skript aus slice-327 bleibt; kein Umbau auf `JacocoReport` und `org.jacoco.ant`. Es rechnet mit
   derselben Auswertung wie das Gate.
 
+**Aus der Closure von slice-327** (Reports unter `docs/reviews/`): Der Bericht nennt je Modul Zählwerte, nicht die
+Zeilen selbst; die Folge-ADR beschreibt das Werkzeug wie `harness/sensors/durchstich-abdeckung.md` („zeigt je Modul, wie
+viele Zeilen die Durchstiche über `make test` hinaus erreichen“) und übernimmt „welche Zeilen“ aus der Vorgabe zu b)
+nicht (V-6 in `2026-12-10-slice-327-verifikation-r2.md`). Der Haken der Messung liegt in `openiam.stempel.gradle.kts`
+und `tools/repo/gradle.sh`, Eingängen jeder Einheit: Jede Änderung am Messlauf lässt alle Einheiten fahren; die
+Folge-ADR nennt diese Kosten bei Frage d) (F-8 in `2026-12-10-slice-327-code.md`).
+
 - **a) Bezugsgröße.** Bezieht sich das Ziel von 80 % nach `SPEC-538` auf die Abdeckung durch `make test` zusammen mit
   den Durchstichen?
 - **b) Regelmäßiger Lauf.** Wann wird die Messung der Durchstiche gefahren und woran gehalten, etwa an jeder
@@ -74,9 +81,9 @@ baut [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belege
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
 
 **Grundlage** ist der erste Bericht von `make durchstich-abdeckung` aus
-[slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
+[slice-327](../done/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
 `durchstiche` der Belege zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
-(Stand `0999b2e7d`). Zeilen, zusammen mit den Durchstichen gegen
+(Stand `0999b2e7d`, mit dem Merge `f1dc964a1` auf `main`). Zeilen, zusammen mit den Durchstichen gegen
 `make test` allein, auf ein Zehntel abgeschnitten wie der Bericht: Jedes Modul mit Hauptcode liegt zusammen über 80 %
 außer `open-iam-api` (71,9 % gegen 71,7 %, die Durchstiche decken dort fast nichts dazu); etwa `blf-policy` 84,7 % gegen
 15,1 %, `blf-security` 96,1 % gegen 29,1 %, `open-iam-identity` 94,5 % gegen 9,6 %, `blf-persistence-postgresql` 95,5 %
