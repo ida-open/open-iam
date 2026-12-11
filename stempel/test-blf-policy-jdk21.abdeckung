@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-policy-jdk21
-hash 7ada20a1499371cb764f4da0f275d52716649755a4cca5f1b2d9caed162d71ff
+hash 82c442cd4e7c067be5dcc60b9895dd85c0a997921e15be922856d7770dadae59
 klasse f9eb6c0c32c01db1 io/github/pt9912/openiam/blf/api/AssignmentState 110000100000000000000000000000000000
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11010001000100000000000000000000000000
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 110111
@@ -29,7 +29,7 @@ klasse d38480bde8cde2a3 io/github/pt9912/openiam/blf/api/PackageRef 111110001011
 klasse d4a38f7fe0098e0a io/github/pt9912/openiam/blf/api/PathDirection 100111
 klasse a7d7fd446938dd49 io/github/pt9912/openiam/blf/api/PlannedChange 1110000000000000000
 klasse 313526837c0c9598 io/github/pt9912/openiam/blf/api/PlannedObjectChange 1110000000000000000000
-klasse 814bb9395323cad7 io/github/pt9912/openiam/blf/api/PolicyDecision 111111111100000001010111111000000000000001
+klasse 814bb9395323cad7 io/github/pt9912/openiam/blf/api/PolicyDecision 111111111110000001010111111000000000000001
 klasse 7729346a5cecca01 io/github/pt9912/openiam/blf/api/PolicyDecision$Outcome 100011
 klasse 8dd3055fa2e566a8 io/github/pt9912/openiam/blf/api/PolicyProcess 1100000000000001111
 klasse a570f8d9ec68b4b2 io/github/pt9912/openiam/blf/api/PolicyRequest 1101111111000000010101100101011000000000000000
