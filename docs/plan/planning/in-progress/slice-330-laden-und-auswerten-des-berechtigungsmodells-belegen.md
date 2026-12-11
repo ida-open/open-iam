@@ -173,11 +173,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Nicht Gegenstand, mit Träger: Die Zusammenfassungen des aktiven Modells für die Rechtewirkung (`activeReadReferences`,
   `mutationModel`, `mutationAttributes`, `calculatedSubjectAttributes`, `resourceReferences`) und `ModelPath.ends`
   speisen allein Sperrwahl, Neuberechnung und Änderungsvergleich nach `SPEC-386`; ihr Träger ist slice-331 (§1:
-  Änderungsvergleich). `principal.*` in einer Bedingung nimmt der Leser nicht an (slice-366), ein pseudonymisiertes
-  Attribut in einer Bedingung ebenso nicht (slice-364); die Zweige der Auswertung dafür (`principal.*`,
-  `proposedProtected`, `PseudonymizedValue`) erreicht kein geladenes Modell und bekommen dort ihre Fälle. Den Rest
-  `TENANT` bzw. `RECORD` mit `path` und den Fehlerzweig unbekannter Operatoren erreicht kein vom Leser angenommenes
-  Modell; die Mutationstabelle nennt sie mit dieser Begründung.
+  Änderungsvergleich). Welche Zweige der Auswertung ohne Fall bleiben, steht nach der Prüfung gegen Anfrage und Sicht
+  im Absatz **Lauf** darunter.
 - Testnähte: keine. Kein Hauptcode ändert sich.
 - Mutationsproben laufen nach dem Commit der Fälle in einem eigenen Arbeitsbaum auf diesem Commit, je Probe
   `:blf-policy:test` mit den neuen Klassen. Gegenstand sind die Bedingungen in `ModelEvaluation.kt` (`ModelRules`,
@@ -188,11 +185,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Lauf (2026-12-11).** 64 Fälle in vier Klassen (Fixture `DecisionFixture`), Commits efb3e53f7, 3eb3c9aec und
 a43c25c2a; kein Hauptcode geändert. Fünf Proben gegen die Spezifikation liefen als nicht eingecheckte Fälle auf
-efb3e53f7 und sind rot gegen das Ist: Sie stehen in §6, keine schreibt das Ist fest. Die Zweige für `principal.*`,
-`proposedProtected` und `PseudonymizedValue`, der Rest `TENANT` bzw. `RECORD` in `path` und die Fehlerzweige
-unbekannter Operatoren und Vergleiche bleiben ohne Fall und ohne Probe: Kein vom Leser angenommenes Modell erreicht
-sie. `decideInstallation` verweigert, weil das Profil kein Modell der Installation führt; dieses Modell trägt
-`wave-005-iam` (Mandantenverwaltung).
+efb3e53f7 und sind rot gegen das Ist: Sie stehen in §6, keine schreibt das Ist fest. `decideInstallation` verweigert,
+weil das Profil kein Modell der Installation führt; dieses Modell trägt `wave-005-iam` (Mandantenverwaltung).
+
+Erreichbarkeit der Zweige ohne Fall, je Zweig gegen Modell, Anfrage und Sicht geprüft (Nachschau zum Code-Review):
+
+- `principal.principalId`, `principal.principalType`, `principal.systemRoles` in `read`: Der Name kommt allein aus
+  einem Ausdruck des Modells, und der Parser in `blf-model` weist diese Namen ab; unerreichbar bis
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- `PseudonymizedValue` aus der Sicht: Die Sicht liefert eine Form allein für ein pseudonymisiertes Attribut
+  (`SPEC-388` Nr. 7 b)), und eine Bedingung darüber weist der Leser ab; Träger
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Rest `TENANT` bzw. `RECORD` in `path`: unerreichbar. `Resource` lässt bei `TENANT` und `RECORD` keinen Typ zu, eine
+  Regel mit Typ passt deshalb nicht; `path` bei `TENANT` weist der Leser ab (`SPEC-384` Nr. 3), eine Regel mit
+  `recordKind` nimmt er nicht an ([slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md)).
+- Fehlerzweig unbekannter Operatoren in `apply`: unerreichbar. Der Operator kommt allein aus dem Modell, und der Leser
+  nimmt nur Operatoren an, die `operation` oder `apply` führen.
+- Korrektur: `proposedProtected` mit `exists` und `isNull` erreicht eine Anfrage `NEW`; den Zweig belegt der Fall
+  `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` (`SPEC-385` Nr. 8 c)). Der Fehlerzweig der
+  Vergleiche erreicht ein Wert der Sicht gegen die Signatur; ihn belegt der Fall
+  `Typfehler ueber einen Wert der Sicht ergibt FAILED` (`SPEC-385` Nr. 6).
 
 **Ist nach dem Lauf (2026-12-11).** `make gates` auf eac46f9b4: `blf-policy` deckt 920 von 1208 Zeilen (76,16 %,
 beim Start 846, 70,0 %), Zweige 965 von 1509, Abstand zum Ziel 3,9 Prozentpunkte. Die Regel nach
@@ -389,6 +401,20 @@ Eine grüne Probe nennt ihre Äquivalenz oder den Punkt aus §6.
 | C15 | `ModelCaseState.kt` | `dormant` immer falsch | rot: `relations liefert je Art und Ende nach relationId hinter after`, `ruhende Beziehung allein erlaubt nicht` u. a. (3) |
 | C16 | `ModelCaseState.kt` | Ende einer Beziehung vertauscht | rot: `count zaehlt je Art und Ende`, `relations liefert je Art und Ende nach relationId hinter after` u. a. (20) |
 
+**Mutationen der Nachschau (2026-12-11).** Q1, Q7 und Q8 sind die Proben des Code-Reviews; Q9 bis Q12 treffen die
+neu belegten Zweige. Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 53d28ebbe, Q11 ein zweites Mal auf a7199defb
+mit gelöschtem Übersetzungsstand; a7199defb fügt allein Zusicherungen hinzu. Der Arbeitsbaum ist danach entfernt.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| Q1 | `ModelPath.kt` | Warteschlange allein nach Kennung statt nach Tiefe, dann Kennung | rot: `Tiefe zaehlt auf dem kuerzesten Weg` |
+| Q7 | `TenantModelPolicy.kt` | `PackageFormatException` aus `reader.read` in `checkedActive` als kein Modell | rot: `Stand mit nicht registrierter Kennung ist POLICY_UNAVAILABLE` |
+| Q8 | `ModelEvaluation.kt` | Ordnungsvergleich ohne Zahl, Text, Zeitpunkt ergibt `0` | rot: `Typfehler ueber einen Wert der Sicht ergibt FAILED` |
+| Q9 | `ModelEvaluation.kt` | `exists` über `proposedProtected` falsch | rot: `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` |
+| Q10 | `ModelEvaluation.kt` | `isNull` über `proposedProtected` wahr | rot: `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` |
+| Q11 | `ModelEvaluation.kt` | Wert aus `proposedProtected` nicht unbestimmt | auf 53d28ebbe grün; rot auf a7199defb: `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` |
+| Q12 | `ModelEvaluation.kt` | `not` über einen Nicht-`BOOLEAN` als falsch statt Typfehler | rot: `Typfehler ueber einen Wert der Sicht ergibt FAILED` |
+
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
 
@@ -453,7 +479,8 @@ dasteht.
   erreichen kann.
 
 **Spec-Lücken und Abweichungen aus dem Lauf (2026-12-11).** Keiner dieser Punkte hat einen Fall, der das Ist
-festschreibt; die Proben der Abweichungen liefen nicht eingecheckt auf efb3e53f7. Jeder nennt seinen Träger.
+festschreibt; die Proben der Abweichungen liefen nicht eingecheckt auf efb3e53f7. Jeder nennt seinen Träger. Den
+Digest führt die Nachschau zum Code-Review als Abweichung; Paket, Version und Form bleiben Lücke.
 
 Abweichungen (die Spezifikation sagt es, der Code tut anderes):
 
@@ -467,6 +494,12 @@ Abweichungen (die Spezifikation sagt es, der Code tut anderes):
   Identität beginnt die Kette ohne Wiederholung mit dieser Beziehung; der Code nimmt als Anfang allein vorgeschlagene
   Beziehungen der Art des ersten Schritts. Probe: `ALLOW` statt `DENY`. Träger: die Closure legt einen Slice in
   `open/` an.
+- Digest des geladenen Stands: `SPEC-041` d) prüft beim Laden den `digest`, e) nennt einen falschen
+  `RULE_PACKAGE_INTEGRITY_FAILED`, und `SPEC-382` Nr. 1 b) setzt `rejectedStand`, wenn die Prüfung eines gespeicherten
+  Stands beim Laden scheitert; ohne die Angabe entsteht kein Audit-Ereignis nach `SPEC-041` i). Liefert der Katalog
+  einen Stand, dessen Inhalt nicht zu seinem Digest passt, ist `decide` `FAILED` mit `POLICY_UNAVAILABLE` ohne
+  `rejectedStand`. Probe: `rejectedStand` fehlt. Der Fall `Inhalt eines anderen Stands wird nicht ausgewertet` prüft
+  `rejectedStand` nicht. Träger: die Closure legt einen Slice in `open/` an.
 - Ausfall der Sicht mit `POLICY_LIMIT_EXCEEDED`: Nach `SPEC-382` Nr. 1 b) ist ein Ausfall beim Lesen durch die Sicht
   `FAILED` mit `POLICY_UNAVAILABLE`. Wirft die Sicht eine `BlfException` mit `POLICY_LIMIT_EXCEEDED`, übernimmt
   `TenantModelPolicy` diesen Code. Probe: `POLICY_LIMIT_EXCEEDED` statt `POLICY_UNAVAILABLE`. Träger: die Closure legt
@@ -474,13 +507,13 @@ Abweichungen (die Spezifikation sagt es, der Code tut anderes):
 
 Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 
-- `rejectedStand` bei der Prüfung in `TenantModelPolicy`: Liefert der Katalog einen Stand, dessen Inhalt nicht zu
-  `packageId`, `version` oder Digest passt oder nicht kanonisch ist, ist `decide` `FAILED` mit `POLICY_UNAVAILABLE` ohne
-  `rejectedStand` (Probe). Ob diese Prüfung die Prüfung eines gespeicherten Stands beim Laden nach `SPEC-382` Nr. 1 b)
-  und `SPEC-041` i) ist, die `rejectedStand` setzt, oder allein dem Katalog gehört, legt die Spezifikation nicht fest;
-  der Fall `Inhalt eines anderen Stands wird nicht ausgewertet` prüft `rejectedStand` nicht. Den Bericht von
-  `checkCandidate` dafür trägt [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md). Träger: die
-  Closure legt einen Slice in `open/` an.
+- `rejectedStand` bei Paket, Version und Form: Liefert der Katalog einen Stand, dessen Inhalt ein anderes `packageId`
+  oder eine andere `version` nennt oder nicht kanonisch ist, ist `decide` `FAILED` mit `POLICY_UNAVAILABLE` ohne
+  `rejectedStand`. `SPEC-041` d) nennt beim Laden den `digest`, `installationId`, `scope` und die Unterschriften; ob
+  diese Abgleiche zur Prüfung beim Laden zählen und `rejectedStand` tragen, legt der Wortlaut nicht fest. Der Fall
+  `Inhalt eines anderen Stands wird nicht ausgewertet` prüft `rejectedStand` nicht. Den Bericht von `checkCandidate`
+  dafür trägt [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md). Träger: die Closure legt einen
+  Slice in `open/` an.
 - Identität mit `active` wahr, die die Sicht nicht kennt: `SPEC-382` Nr. 1 c) setzt `active` nur für eine vorhandene
   Identität. Was die Policy bei dieser Anfrage entscheidet, legt die Spezifikation nicht fest; der Code ergibt `DENY`,
   die Behandlung als fehlende Identität nach `SPEC-385` Nr. 3 bleibt grün (E07). Träger: die Closure legt einen Slice in
@@ -491,6 +524,10 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 - Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: Ob das Ergebnis `DENY` oder `FAILED` ist,
   legt die Spezifikation nicht fest; der Fall lässt beides zu, der Code ergibt `DENY`. Träger: die Closure legt einen
   Slice in `open/` an.
+- `DECIMAL` über 38 Stellen aus der Sicht: `SPEC-460` Nr. 7 a) nennt ein `DECIMAL`-Ergebnis mit mehr als 38 Stellen
+  `EVALUATION_ERROR`; für einen gelesenen Wert legt die Spezifikation nichts fest. Der Code prüft jeden Wert
+  (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 des Code-Reviews, die diese Prüfung entfernt, bleibt grün.
+  Träger: die Closure legt einen Slice in `open/` an.
 
 ## 7. Closure-Notiz
 
