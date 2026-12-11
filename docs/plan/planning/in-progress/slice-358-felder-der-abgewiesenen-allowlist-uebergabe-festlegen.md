@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und 3 (Erfassung) · `SPEC-123` (Audit-Ereignis).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-358`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
