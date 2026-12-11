@@ -43,3 +43,7 @@ Disziplin.
 **In diesem Repo:** Findet eine Nachschau wieder einen Befund derselben Klasse wie eine Runde davor, nennt der Report
 die Klasse und verlangt ihre vollständige Abdeckung statt einer Einzelkorrektur. · seit slice-330 — Durchsetzung:
 Review; permanent.
+
+Bei einem Review an einer Spezifikation blockieren allein ein Widerspruch zu ADR oder Lastenheft, ein Verstoß gegen die
+Decken-Regel und eine Zusage ohne Prüfform; jeder andere Befund geht an den Verfasser oder einen Folge-Slice.
+· seit slice-382 — Durchsetzung: Review; permanent.

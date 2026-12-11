@@ -87,12 +87,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Closure fährt keine Durchstiche
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) gilt für Diffs außerhalb
       der Doku).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -301,7 +301,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Ergebnis:** `SPEC-542` (Anm. 10) legt die drei Teststufen nach
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) fest; `SPEC-024`, `SPEC-513`, `SPEC-054`, `SPEC-088`
+  und `SPEC-540` sind nachgezogen. Kein Code, kein Target, kein Stempel.
+- **Belege:** `make gates` Exit 0 auf `68c364c09` (Verifikation; Vorgänger auf `main` `012351320`). Durchstiche
+  entfallen: Der Diff ändert allein Dokumente
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+- **Doku-Update:** Die Spezifikation ist der Gegenstand; kein weiterer öffentlicher Vertrag berührt.
+- **Review:** [r1](../../../reviews/2026-12-11-slice-382-spec.md) ·
+  [Nachschau](../../../reviews/2026-12-11-slice-382-nachschau.md) ·
+  [r3](../../../reviews/2026-12-11-slice-382-review-r3.md); die blockierenden Befunde R-1, R-2 und R-4 sind in
+  `da30f9a3f` behoben. **Verifikation:** [bestanden](../../../reviews/2026-12-11-slice-382-verifikation.md), ein LOW
+  ohne Auflage.
+- **[ADR-0103](../../adr/0103-e2e-an-der-slice-closure-je-betroffener-komposition.md)** bleibt `Proposed`; die
+  Spezifikation folgt ihr nicht.
+- **Risiken aus §6:**
+  - Übersehene Stellen: eingetreten (R-4 behoben; R-5 und R-6) → slice-383.
+  - Begriff „Integration“ gegen „Integrations-E2E“ und Lücken des Lastenhefts: weiter offen bis zum Change Request →
+    `BEO-ALL/lastenheft-wortlaut-wartet-auf-change-request`.
+  - Befunde der dritten Runde: R-3 eingetreten → slice-384; R-5 und R-6 → slice-383; R-8 → slice-389; R-7 weiter
+    offen, Change Request zum Lastenheft → derselbe Register-Eintrag; R-12 entfallen für diesen Slice: Die
+    Spezifikation folgt der ADR zur Slice-Closure je Komposition nicht, der Hinweis gilt ihrer Annahme und steht im
+    Review r3.
+- **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Drei Review-Runden an der Spezifikation brachten vor allem
+  Formulierungsbefunde. Bei einem Review an einer Spezifikation blockieren allein ein Widerspruch zu ADR oder
+  Lastenheft, ein Verstoß gegen die Decken-Regel und eine Zusage ohne Prüfform.
+  — liegt in `.claude/agents/reviewer.md`, „In diesem Repo“ · seit slice-382.
+- **Beobachtungs-Register:** `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`
+  ([Beleg](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-382.md); 2×) · neu
+  `BEO-ALL/lastenheft-wortlaut-wartet-auf-change-request`
+  ([Beleg](../observations/BEO-ALL/lastenheft-wortlaut-wartet-auf-change-request/evidence/slice-382.md); 1×). Kein
+  Eintrag erreicht mit diesem Slice 3×.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
