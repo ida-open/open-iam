@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -21,6 +24,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
+import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.decimal
 import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
@@ -275,6 +279,39 @@ class ChangeEvaluationGuardTest {
             world.selections.single().pendingCandidates,
         )
     }
+
+    /**
+     * E8 mit SPEC-386 Nr. 4 a) und d): Die über eine geänderte Beziehung erreichten `x` gelten je Identität, je Sicht
+     * mit und ohne ruhende Beziehungen und je Weg der Regel und ihres Ziels. Erreicht der Handelnde [OWN] nach dem
+     * Dritten [THIRD], erreicht die Bestätigung einer ruhenden Beziehung das Dokument allein in der Sicht ohne ruhende
+     * und erreicht die neue Zuordnung zur Einheit allein den Weg des Ziels, ist die Erlaubnis jeweils ein Vorteil.
+     */
+    @Test
+    fun `erreichte x gelten je Identitaet Sicht und Weg`() {
+        val reachedFree = DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY)
+            .put("document", REACHED, name("frei"))
+        val byPerson = GuardWorld(listOf(freeRule), reachedFree)
+        val linking = change(relations = listOf(added("document_owner", REACHED, IDENTITY)))
+        assertEquals(ownAdvantage, byPerson.check(linking, THIRD, OWN), "je Identität")
+
+        val dormant = DecisionFixture.state().put("document", REACHED, name("frei"))
+            .link("document_owner", REACHED, IDENTITY, dormant = true)
+        val confirming = change(relations = listOf(
+            PlannedRelationChange(RelationRef("document_owner", REACHED, IDENTITY), RelationState(true), RelationState(false)),
+        ))
+        assertEquals(ownAdvantage, GuardWorld(listOf(freeRule), dormant).check(confirming, OWN), "je Sicht")
+
+        val relate = rule("relate", "relation.create") + mapOf(
+            "permission" to PERMISSION, "path" to ownerPath, "relationTypes" to listOf("document_unit"),
+            "target" to mapOf("path" to listOf(step("identity_unit", "REVERSE"))),
+        )
+        val targeted = GuardWorld(listOf(relate), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        assertEquals(ownAdvantage, targeted.check(joining, OWN), "je Weg des Ziels")
+    }
+
+    private val freeRule = rule("r", "object.read") +
+        mapOf("permission" to PERMISSION, "path" to ownerPath, "condition" to free)
 
     private companion object {
         val UNKNOWN: UUID = UUID.fromString("00000000-0000-4000-8000-0000000000f1")
