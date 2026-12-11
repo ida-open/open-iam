@@ -58,8 +58,8 @@ Typen, bleiben Ableitung, Generator-Einheit und Integrationseinheit grün; die I
 aus der Ausgabe des Quellsatzes `test`.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
-`grundschema` und `referenzschema`. Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` und die
-Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL.
+`grundschema` und `referenzschema`. Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` und
+die Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
