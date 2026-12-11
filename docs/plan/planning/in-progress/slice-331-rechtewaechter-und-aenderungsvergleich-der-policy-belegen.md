@@ -136,6 +136,64 @@ Aussagen-Berührung steht hier gar nicht.
   nicht; Relation weg zählt nicht als rechterelevant; Grenze nach `SPEC-386` Nr. 5 um eins verschoben; in der Bedingung
   des Wächters jedes Glied einzeln.
 
+**Plan des Laufs (2026-12-11, vor dem ersten Fall).**
+
+- Ist beim Start: Messdatei `stempel/test-blf-policy-jdk21.abdeckung` auf 5ca89f22a, ausgewertet mit JaCoCo je
+  Quelldatei: `blf-policy` 923 von 1208 Zeilen (76,41 %); ungedeckt `ModelRightsChangeGuard` 134 von 141,
+  `MutationModelComparison` 37 von 121, `MutationCondition` 30 von 64, `TenantModelPolicy` 39 (darunter die
+  Zusammenfassungen für `SPEC-386`, die der Wächter ruft). Für 80 % fehlen 44 Zeilen.
+- Eingang ist `RightsChangeGuard.open` und `check` einer `ModelRightsChangeGuard` mit einer `TenantModelPolicy` über
+  einem Katalog je Mandant (wie `DecisionFixture`), einer Lesesicht aus `ModelCaseState` und Doubles für
+  `PrincipalIdentity.identitiesOfActors`, `CalculatedValuePreview`, `EffectiveRoleSource.unended` und
+  `PlannedRelationSource`. Nur so sind Code, Positionen, Sperre und Vorschau beobachtbar. Die dreiwertige Logik prüfen
+  Fälle zusätzlich an `MutationConditionReader` direkt, weil dort der Restausdruck selbst beobachtbar ist.
+- Zustandsmatrix aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle hat einen Fall oder steht darunter als
+  Ausnahme mit Grund.
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| W1 | eigene Person, Änderung zu Gunsten | `Reject(OWN_ADVANTAGE_REJECTED)` | `SPEC-386` Nr. 3 bis 5 |
+| W2 | dieselbe Änderung durch einen Dritten | `Allow({0})` | `SPEC-386` Nr. 3, `SPEC-388` Nr. 1 a) |
+| W3 | zwei gleiche Einträge eines Dritten; Dritter und eigene Person | `Allow({0, 1})`; `Reject(OWN_ADVANTAGE_REJECTED)` | `SPEC-388` Nr. 1 a) |
+| W4 | ohne aktives Modell | `Allow(∅)` | `SPEC-386` Nr. 1, `SPEC-388` Nr. 1 a) |
+| W5 | Handle einer anderen Instanz, einer anderen Transaktion desselben Mandanten, zweite Nutzung | `IllegalArgumentException` vor jedem Datenzugriff | `SPEC-388` Nr. 1 a) |
+| W6 | `open` und `check` in der Transaktion eines anderen Mandanten; Objekt eines anderen Mandanten im Delta | `ScopeViolation` vor jedem Datenzugriff | `SPEC-388` Nr. 1 |
+| W7 | `open` | nimmt den Zähler der Zuordnungen des Mandanten | `SPEC-386` Nr. 6 |
+| W8 | Grenze 0, Prüfung braucht Schritte | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-386` Nr. 5 |
+| W9 | Beenden einer Zuweisung (Verarbeitung): Name eines Verbots entfällt an eigener Identität; dasselbe an einem Dritten; Name ohne Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow`; `Allow` | `SPEC-386` Nr. 7 b) |
+| W10 | Typfehler eines Werts der Sicht in einer Bedingung | `Reject(POLICY_UNAVAILABLE)` | `SPEC-386` Nr. 5, `SPEC-385` Nr. 6, `SPEC-389` |
+| W11 | Grenze ohne Angabe | `POLICY_CHANGE_CHECK_EFFORT` = 100000 | `SPEC-392` |
+| A1 | Attribut eines Objekts: Erlaubnis wird möglich; Erlaubnis entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4, 4 d), `SPEC-389` |
+| A2 | Attribut: Verbot vorher sicher, nachher nicht sicher; Verbot kommt hinzu | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 |
+| A3 | Relation hinzu: Weg zur Identität entsteht unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
+| A4 | Relation weg: Verbotsweg entfällt; Erlaubnisweg entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
+| A5 | Relation einer Art, die kein Weg nennt | `Allow` | `SPEC-386` Nr. 1 |
+| A6 | Wert `subject.*` an der eigenen Identität | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 b) |
+| L1 | `false and offen`, `offen and false`, `true or offen`; `true and offen`, `false or offen` | falsch; falsch; wahr; offen; offen | `SPEC-386` Nr. 4 a) |
+| L2 | Verbot mit `call.*`: gleicher Restausdruck vorher und nachher; geänderter | `Allow`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a) |
+| L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss) | bestimmt in den drei Funktionen, sonst unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
+| L4 | unbekannt im Verbot vorher, nachher falsch; unbekannt in der Erlaubnis | `OWN_ADVANTAGE_REJECTED`; nicht möglich | `SPEC-386` Nr. 4 a) |
+| L5 | `eq` bis `ge` je Art: Text nach Bytes, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl | Ordnung und Gleichheit der Werte | `SPEC-385` Nr. 4, `AGENTS.md` §3.9 |
+| L6 | `containsItem` über eine Liste mit n Elementen | 3 Knoten und n Schritte | `SPEC-172`, `SPEC-386` Nr. 5 |
+| V1 | `Values` mit einem Wert zu Gunsten; derselbe ohne Änderung | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 f), `SPEC-388` Nr. 1 d) |
+| V2 | `MissingInput` | `Reject(POLICY_UNAVAILABLE)` | `SPEC-388` Nr. 1 d) |
+| V3 | `LimitExceeded` | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-388` Nr. 1 d) |
+| V4 | `remainingEffort` | Grenze minus Verbrauch davor: bei Grenze gleich Verbrauch null, eins darunter keine Vorschau und `POLICY_LIMIT_EXCEEDED` | `SPEC-388` Nr. 1 d) |
+| V5 | Summe aus übriger Prüfung und `effort` genau an der Grenze; eins darüber | `Allow`; `POLICY_LIMIT_EXCEEDED` | `SPEC-386` Nr. 4 f) und 5, `SPEC-388` Nr. 1 d) |
+| V6 | ohne erreichte ruhende Beziehung, `all` gleich `withoutDormant`, zu Gunsten | `OWN_ADVANTAGE_REJECTED` | `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 a) |
+| V7 | Weg nur über ruhende Beziehung: `all` zu Gunsten, `withoutDormant` ohne Änderung; umgekehrt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), `SPEC-388` Nr. 1 d) |
+| V8 | berechneter Wert `subject.*`, gespeichert falsch, nachher wahr | Regel bleibt in der Vorprüfung, `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 f), g) |
+
+- V4 und V5 messen den Verbrauch vor der Vorschau aus `remainingEffort` und den der ganzen Prüfung als kleinste Grenze,
+  bei der sie mit `effort` null besteht; dass `effort` ihn um genau seinen Wert erhöht, folgt aus der Spezifikation.
+  Kein Fall nennt eine Schrittzahl des Ist: Die Spezifikation zählt Beziehungen und Ausdrucksknoten, legt aber nicht
+  fest, ob die Sicht ohne ruhende Beziehungen ohne erreichte ruhende Beziehung erneut zählt.
+- Ausnahmen ohne Fall: Die Kontexte `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED` sowie Rollen-, Zuweisungs-
+  und Datensatzdeltas im unmittelbaren Befehl weist der Wächter mit `POLICY_UNAVAILABLE` ab; die Wege nach `SPEC-386`
+  Nr. 2 außerhalb von `ObjectCommandPort` trägt die Zeile `wave-005-iam` der
+  [Roadmap](roadmap.md). Kein Fall schreibt die Abweisung fest.
+- Testnähte: keine. Kein Hauptcode ändert sich.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
