@@ -58,32 +58,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuordnung: Die Tabelle in §3 nennt je Datei des Quellsatzes `durchstich` die Stufe (Unit mit Modul · Integration
+- [x] Zuordnung: Die Tabelle in §3 nennt je Datei des Quellsatzes `durchstich` die Stufe (Unit mit Modul · Integration
       mit Adapter · E2E) oder, bei einer Hilfsklasse, die Klassen, die sie nutzen; je Zeile ein Satz Grund nach Nr. 1
       der ADR. Eine Klasse mit Fällen verschiedener Stufen ist je Methode geteilt. Summen je Stufe: Zahl der `@Test` und
       Dauer aus den JUnit-Berichten eines Laufs der drei Durchstich-Targets auf dem genannten Startstand.
-- [ ] Kanten: §3 listet jedes Fixture, das ein Fall außerhalb seiner Stufe liest (Dateien unter `src/test/` eines
+- [x] Kanten: §3 listet jedes Fixture, das ein Fall außerhalb seiner Stufe liest (Dateien unter `src/test/` eines
       Moduls, Testtypen, Compose- und Schemadateien), mit lesendem Fall, und jeden Adapter mit Integrationsfällen außer
       Archiv, Persistenz und Keycloak; für jeden solchen Adapter liegt ein Folge-Slice dieser Welle in `open/`, oder §3
       begründet, warum seine Fälle E2E sind.
-- [ ] Angleichung nach Nr. 7 der ADR (Folgepflicht des Planners): Schritt 12 von `.claude/commands/implement-slice.md`
+- [x] Angleichung nach Nr. 7 der ADR (Folgepflicht des Planners): Schritt 12 von `.claude/commands/implement-slice.md`
       trägt die Regel, nach der ein Slice, der neue Fälle im Quellsatz `durchstich` plant, vor dem ersten Code deren
       Stufe in §3 nennt und einen Adapterfall vor der Umstellung seines Adapters dort als „Integration“ markiert; die
       offenen Pläne bleiben unverändert (Begründung in §3).
-- [ ] Befund R-5 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 nennt für `POL-E2E-019` (`SPEC-399`) die Stufe
+- [x] Befund R-5 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 nennt für `POL-E2E-019` (`SPEC-399`) die Stufe
       nach seiner Bindung.
-- [ ] Befund R-6 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 ordnet einen Test mehrerer Module ohne
+- [x] Befund R-6 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 ordnet einen Test mehrerer Module ohne
       Testumgebung und einen Test zweier Adapter ohne Core einer Stufe zu und meldet dem Architect, was `SPEC-542` Anm.
       10 Nr. 1 dafür braucht.
-- [ ] `make gates` grün. Der Diff ändert allein Dokumente; die Closure fährt keine Durchstiche
+- [x] `make gates` grün. Der Diff ändert allein Dokumente; die Closure fährt keine Durchstiche
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) gilt für Diffs außerhalb
       der Doku). Der Messlauf des ersten Liefer-Punkts ist Messung, kein Closure-Beleg.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -464,8 +464,13 @@ dasteht.
 
 - Ein Fall prüft Logik des Core nur über ein Verhalten der Datenbank (Sperre, Transaktion); seine Zuordnung zu Unit
   verlöre die Zusicherung, seine Zuordnung zu Integration bräuchte den Core im Klassenpfad, den Nr. 1 b) ausschließt.
+  — **Ausgang: eingetreten.** Solche Fälle sind E2E (Abgrenzung in §3); sie ziehen mit `slice-389` um.
 - Helfer und Fixtures werden von Fällen mehrerer Stufen genutzt; ihr Umzug zieht die Fälle anderer Slices mit.
+  — **Ausgang: eingetreten.** 15 der 19 Hilfsklassen dienen mehr als einer Stufe (§3, Hilfsklassen und Kanten); der
+  jeweils umziehende Slice ersetzt sie in seiner Stufe und lässt sie für die übrigen stehen.
 - Ein offener Plan, der heute neue Durchstich-Fälle plant, startet vor seiner Angleichung.
+  — **Ausgang: entfallen.** Die Regel in Schritt 12 von `.claude/commands/implement-slice.md` greift beim Start, vor
+  dem ersten Code.
 
 ## 7. Closure-Notiz
 
@@ -481,7 +486,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Ergebnis:** Die Zuordnung in §3 gibt jedem der 442 `@Test` im Quellsatz `durchstich` eine Stufe: Unit 151,
+  Integration 138 (Persistenz 131, Archiv 6, Keycloak 1), E2E 153. Kein weiterer Adapter hat Integrationsfälle.
+  `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen Unit-Module.
+- **Regel beim Start:** Schritt 12 von `.claude/commands/implement-slice.md` lässt einen Slice, der neue
+  Durchstich-Fälle plant, deren Stufe vor dem ersten Code in §3 nennen; sie ersetzt die Angleichung der offenen Pläne
+  (Entscheidung des Menschen, 2026-12-11).
+- **Belege:** `make gates` Exit 0 auf `81a69e7c5` (Verifikation). Durchstiche entfallen: Der Diff ändert allein
+  Dokumente ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)); der Messlauf
+  der drei Targets steht in §3 und ist Messung, kein Closure-Beleg.
+- **Doku-Update:** kein öffentlicher Vertrag berührt.
+- **Review:** [Bericht](../../../reviews/2026-12-11-slice-383-review.md), drei LOW, behoben in `81a69e7c5`.
+  **Verifikation:** [bestanden](../../../reviews/2026-12-11-slice-383-verifikation.md); beide Auflagen sind erfüllt.
+- **Träger der Fragen an den Architect:** R-5 (Zeile `POL-E2E-019` in `SPEC-399`) als Start-Bedingung von `slice-390`;
+  R-6 a) bis c) als Start-Bedingung von `slice-395`.
+- **Risiken aus §6:** je mit Ausgang dort.
+- **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Die Stufe eines Falls folgt aus seiner Zusicherung, nicht
+  aus seinem Aufbau: 30 von 71 Klassen tragen Fälle zweier oder dreier Stufen, und Komposition oder Schemaableitung im
+  Aufbau sind Kanten. Ein neuer Durchstich-Fall bekommt seine Stufe deshalb beim Plan vor Code, nicht nachträglich.
+  — liegt in `.claude/commands/implement-slice.md` Schritt 12 · seit slice-383.
+- **Beobachtungs-Register:** neu `BEO-ALL/exit-eines-gates-hinter-einer-pipe-verloren`
+  ([Beleg](../observations/BEO-ALL/exit-eines-gates-hinter-einer-pipe-verloren/evidence/slice-383.md); 1×). Kein
+  Eintrag erreicht mit diesem Slice 3×.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
