@@ -219,7 +219,7 @@ Aussagen-Berührung steht hier gar nicht.
 - Ausnahmen ohne Fall: Die Kontexte `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED` sowie Rollen-, Zuweisungs-
   und Datensatzdeltas im unmittelbaren Befehl weist der Wächter mit `POLICY_UNAVAILABLE` ab, in der Verarbeitung jedes
   Zuweisungsdelta außer dem Beenden (P6, P7); die Wege nach `SPEC-386` Nr. 2 außerhalb von `ObjectCommandPort` trägt
-  die Zeile `wave-005-iam` der [Roadmap](roadmap.md). Kein Fall schreibt die Abweisung fest.
+  die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md). Kein Fall schreibt die Abweisung fest.
 - Testnähte: keine. Kein Hauptcode ändert sich.
 
 **Satztabelle.** Jeder Satz und Teilsatz der Spec-Stellen, die Matrix, Proben und KDoc zitieren, gegen die Matrix
@@ -232,7 +232,7 @@ der Rechtewirkung in `TenantModelPolicy`). Zellen aus `AssignmentEndComparisonTe
 |---|---|---|---|
 | S1 | `SPEC-386` Kopf | Mit eigener Umsetzung entfällt die Prüfung; Zähler, Urheber, Vermerk gelten bei jeder | Grund: andere Umsetzungen, Persistenz und Engine |
 | S2 | `SPEC-386` Nr. 1 | Relationsarten der Wege, auch der Ziele, sind rechterelevant | Zelle A3, A5, A15, T1 |
-| S3 | `SPEC-386` Nr. 1 | bei `roleOwner` das Attribut `owners`, bei `reviewer` die Prüfenden | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md), Wege nach `SPEC-384` Nr. 2 c)) |
+| S3 | `SPEC-386` Nr. 1 | bei `roleOwner` das Attribut `owners`, bei `reviewer` die Prüfenden | Ausnahme · Träger `wave-005-iam` ([Roadmap](../in-progress/roadmap.md), Wege nach `SPEC-384` Nr. 2 c)) |
 | S4 | `SPEC-386` Nr. 1 | Attribute, die eine Bedingung als `subject.*`, `resource.*`, `target.*` liest | Zelle A1, A6, A15, T1; Probe P8 (`activeReadReferences`) · Träger slice-391 E7 |
 | S5 | `SPEC-386` Nr. 1 | Berechtigungsnamen, die eine Regel nennt | Zelle A7, W9 |
 | S6 | `SPEC-386` Nr. 1 | bei berechneten Attributen alles, was ihre Berechnung laut `dependencyGraph` liest | Grund: bestimmt die Vorschau in `blf-engine` (`SPEC-388` Nr. 1 d)); der Wächter nimmt ihr Ergebnis (V1) |
@@ -240,7 +240,7 @@ der Rechtewirkung in `TenantModelPolicy`). Zellen aus `AssignmentEndComparisonTe
 | S8 | `SPEC-386` Nr. 1 | Ohne aktives Modell ist nichts rechterelevant | Zelle W4, T1, T2 |
 | S9 | `SPEC-386` Nr. 2 | Geschützte Änderung unterliegt der Policy des Ports und ist auditiert | Grund: Anwendungsfall des Ports |
 | S10 | `SPEC-386` Nr. 2 | geprüft: Objekt- und Relationsports | Zelle W1, A1 bis A5 |
-| S11 | `SPEC-386` Nr. 2 | geprüft: Organisationsbefehle, `IdentityPort.create`, `assignResponsible`, Rollenänderung, Beenden oder Verkürzen durch eine Person, Zugriffsanfragen und -angebote, Bestätigen ruhender Beziehungen und unbestimmter Werte | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md), übrige Wege aus `SPEC-386` Nr. 2); Probe P6 |
+| S11 | `SPEC-386` Nr. 2 | geprüft: Organisationsbefehle, `IdentityPort.create`, `assignResponsible`, Rollenänderung, Beenden oder Verkürzen durch eine Person, Zugriffsanfragen und -angebote, Bestätigen ruhender Beziehungen und unbestimmter Werte | Ausnahme · Träger `wave-005-iam` ([Roadmap](../in-progress/roadmap.md), übrige Wege aus `SPEC-386` Nr. 2); Probe P6 |
 | S12 | `SPEC-386` Nr. 2 | geprüft: jede Verarbeitung nach `SPEC-382` Nr. 5 f) | Zelle W9, W16 |
 | S13 | `SPEC-386` Nr. 2 | Konten und Zuordnungen in Zielen: `SPEC-404` | Grund: anderer Vertrag |
 | S14 | `SPEC-386` Nr. 2 | Wer zu `actors` gehört | Grund: stellt der Anwendungsfall zusammen (`SPEC-388` Nr. 1 b)); jeder Eintrag zählt (W3) |
@@ -274,7 +274,7 @@ der Rechtewirkung in `TenantModelPolicy`). Zellen aus `AssignmentEndComparisonTe
 | S42 | `SPEC-386` Nr. 4 d) | geänderter Wert eines Objekts: allein dieses | Zelle A1, A13 |
 | S43 | `SPEC-386` Nr. 4 d) | gleiche Enden vorher und nachher: keine Wirkung, keine Objektsuche | Zelle A12 |
 | S44 | `SPEC-386` Nr. 4 d) | sonst rückwärts, je `x` aufsteigend nach Typ und Kennung, Abbruch beim ersten Vorteil | Zelle A14 |
-| S45 | `SPEC-386` Nr. 4 d) | Weg mit `beneficiary`, `requestedRole`, `requestedTarget` | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md)) |
+| S45 | `SPEC-386` Nr. 4 d) | Weg mit `beneficiary`, `requestedRole`, `requestedTarget` | Ausnahme · Träger `wave-005-iam` ([Roadmap](../in-progress/roadmap.md)) |
 | S46 | `SPEC-386` Nr. 4 d) | Weg eines `target`: `x` ist das Ziel, die Quelle offen | Zelle A15 |
 | S47 | `SPEC-386` Nr. 4 d) | Aufwand für Unbeteiligte unabhängig von der Zahl der Objekte | Zelle A12 |
 | S48 | `SPEC-386` Nr. 4 e) | angelegtes `x` zählt nicht, auch keine angelegte Identität als `x` | Zelle A16 |
