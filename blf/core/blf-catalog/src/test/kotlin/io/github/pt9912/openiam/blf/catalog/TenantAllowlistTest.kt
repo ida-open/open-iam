@@ -277,6 +277,50 @@ class TenantAllowlistTest {
         assertEquals(AllowlistState(1, true), apply(listOf(c), to = TransactionScope.Tenant(foreign)))
         assertEquals(listOf(c), current(foreign).entries)
         assertEquals(setOf(a, b), current().entries.toSet())
+        assertEquals(listOf(c), fixture.read { tx -> port.historical(tx, foreign, 1) }!!.entries)
+        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 1) }!!.entries.toSet())
+        val event = fixture.audit.last()
+        assertEquals(foreign, event.tenantId)
+        assertEquals(ObjectRef("ALLOWLIST", null, foreign.value, 1), event.objectRef)
+    }
+
+    /** LH-FA-36, SPEC-336 Nr. 1: Maßgeblich ist der Zustand des Mandanten, dessen Liste übernommen wird. */
+    @Test
+    fun `der Zustand eines fremden Mandanten haelt die Uebernahme nicht auf`() {
+        val foreign = TenantId("b")
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.SUSPENDED)
+
+        assertEquals(ErrorCode.TENANT_SUSPENDED, code { apply(listOf(c), to = TransactionScope.Tenant(foreign)) })
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+    }
+
+    /**
+     * LH-FA-36, SPEC-336 Nr. 5: Eine gescheiterte Übernahme sperrt die Aktivierung im Mandanten, in dem sie scheiterte;
+     * ein anderer Mandant bleibt aktivierbar. Erst eine gelungene Übergabe im selben Mandanten hebt die Sperre auf, eine
+     * in einem anderen Mandanten nicht.
+     */
+    @Test
+    fun `die Sperre nach gescheiterter Uebernahme gilt allein im Mandanten der Uebernahme`() {
+        val foreign = TenantId("b")
+        val there = TransactionScope.Tenant(foreign)
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)
+
+        fixture.conflicts = 5
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(c), to = there) })
+        assertFalse(port.canActivate(foreign))
+        assertTrue(port.canActivate(tenant))
+
+        fixture.conflicts = 5
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a)) })
+        assertFalse(port.canActivate(tenant))
+
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+        assertTrue(port.canActivate(tenant))
+        assertFalse(port.canActivate(foreign))
+
+        assertEquals(AllowlistState(1, true), apply(listOf(c), to = there))
+        assertTrue(port.canActivate(foreign))
+        assertTrue(port.canActivate(tenant))
     }
 
     /**

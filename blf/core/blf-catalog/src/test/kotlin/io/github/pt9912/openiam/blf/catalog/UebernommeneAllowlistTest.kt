@@ -151,4 +151,42 @@ class UebernommeneAllowlistTest {
         adopt(fixture.allowlist)
         assertEquals(stand, activate(stand))
     }
+
+    /**
+     * LH-FA-36, SPEC-336 Nr. 4 und 5, SPEC-041 d): Die gescheiterte Übernahme sperrt die Aktivierung allein in ihrem
+     * Mandanten. Ein anderer Mandant nimmt ein Paket gegen seinen eigenen Stand entgegen, aktiviert und lädt es gegen
+     * seine eigene Schlüsselhistorie; seine gelungene Übernahme hebt die Sperre im ersten Mandanten nicht auf.
+     */
+    @Test
+    fun `die Sperre und der Stand der Schluessel gelten je Mandant`() {
+        val foreign = TenantId("b")
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)
+        adopt(fixture.allowlist)
+        val stand = submit()
+        fixture.conflicts = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, fixture.code { adopt(fixture.allowlist.reversed()) })
+
+        val by = Signer(fixture.authorKey, "k-author-b")
+        val approvedBy = Signer(fixture.approverKey, "k-approver-b")
+        adopt(
+            listOf(
+                fixture.authorKey.entry(by.keyId, Actor(ISSUER, "autorin-b")),
+                fixture.approverKey.entry(approvedBy.keyId, Actor(ISSUER, "freigeber-b")),
+            ),
+            of = foreign,
+        )
+        val there = fixture.context().copy(tenantId = foreign.value)
+        val file = fixture.pkg()
+        val foreignStand = catalog.submit(
+            there, file, fixture.approval(file, by, approvedBy, scope = TransactionScope.Tenant(foreign)),
+        ).stand
+
+        assertEquals(foreignStand, catalog.activate(there, foreignStand.packageId, foreignStand.version, foreignStand.digest))
+        assertEquals(listOf(foreignStand), fixture.read { tx -> catalog.activeStands(tx, foreign) })
+        val loaded = fixture.read { tx -> catalog.standContent(tx, foreign, foreignStand.packageId, foreignStand.version) }
+        assertEquals(foreignStand, loaded!!.stand)
+
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, fixture.code { activate(stand) })
+        assertEquals(emptyList<RuleStand>(), active())
+    }
 }

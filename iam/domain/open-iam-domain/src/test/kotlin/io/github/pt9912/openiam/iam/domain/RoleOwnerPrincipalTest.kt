@@ -10,10 +10,8 @@ import org.junit.jupiter.api.Test
  * `[issuer, principalId]`, kanonisch in der Form nach RFC 8785 wie in SPEC-463 Nr. 3. Allein diese Form nennt einen
  * Principal.
  *
- * Für jede andere Form prüfen die Fälle, dass `read` `null` liefert und nicht wirft.
- *
- * Grenze: Was mit einem Eintrag in anderer Form geschieht, sagt SPEC-308 Nr. 1 b) nicht. Dass `read` dann `null`
- * liefert und nicht wirft, ist die Erwartung aus dem Ist, keine Zusage der Spezifikation.
+ * Für jede andere Form prüfen die Fälle, dass `read` keinen Principal liefert; `null` und ein Wurf gelten beide als
+ * kein Principal.
  */
 class RoleOwnerPrincipalTest {
     /** SPEC-308 Nr. 1 b): Das kanonische Array aus zwei Zeichenketten nennt Aussteller und Principal. */
@@ -27,7 +25,7 @@ class RoleOwnerPrincipalTest {
     @Test
     fun `eine nicht kanonische Schreibweise desselben Arrays nennt keinen Principal`() {
         listOf("""[ "i","u"]""", """["i", "u"]""", """["i","u"] """, "[\"i\",\"\\u0075\"]").forEach { text ->
-            assertNull(RoleOwnerPrincipal.read(text), text)
+            assertNoPrincipal(text)
         }
     }
 
@@ -38,7 +36,7 @@ class RoleOwnerPrincipalTest {
             """[]""", """["i"]""", """["i","u","x"]""", """[1,"u"]""", """["i",2]""", """[null,"u"]""", """["i",null]""",
             """{"issuer":"i","principalId":"u"}""", """"i"""",
         ).forEach { text ->
-            assertNull(RoleOwnerPrincipal.read(text), text)
+            assertNoPrincipal(text)
         }
     }
 
@@ -46,15 +44,23 @@ class RoleOwnerPrincipalTest {
     @Test
     fun `ein Text ohne JSON nennt keinen Principal`() {
         listOf("""["i","u"""", "", "i,u").forEach { text ->
-            assertNull(RoleOwnerPrincipal.read(text), text)
+            assertNoPrincipal(text)
         }
     }
 
-    /** RFC 8785 verlangt wohlgeformten Text: ein einzelnes Surrogat im Aussteller oder im Principal ist kein Eintrag. */
+    /**
+     * SPEC-308 Nr. 1 b) mit SPEC-463 Nr. 3: Die kanonische Form nach RFC 8785 verlangt wohlgeformten Text; ein einzelnes
+     * Surrogat im Aussteller oder im Principal ist kein Eintrag.
+     */
     @Test
     fun `ein einzelnes Surrogat in Aussteller oder Principal nennt keinen Principal`() {
-        assertNull(RoleOwnerPrincipal.read("[\"i\uD800\",\"u\"]"))
-        assertNull(RoleOwnerPrincipal.read("[\"i\",\"u\uDC00\"]"))
+        assertNoPrincipal("[\"i\uD800\",\"u\"]")
+        assertNoPrincipal("[\"i\",\"u\uDC00\"]")
         assertEquals(Actor("i😀", "u"), RoleOwnerPrincipal.read("[\"i😀\",\"u\"]"))
+    }
+
+    /** Aus [text] wird kein Principal: `read` liefert `null` oder wirft. */
+    private fun assertNoPrincipal(text: String) {
+        assertNull(runCatching { RoleOwnerPrincipal.read(text) }.getOrNull(), text)
     }
 }
