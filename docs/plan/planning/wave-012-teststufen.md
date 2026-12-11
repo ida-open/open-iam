@@ -116,6 +116,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Je Zeitpunkt hält höchstens ein Slice dieser Welle eine Komponente in `in-progress/`. Alle Integrations-Slices
   schreiben das Aggregat, die Liste der umgestellten Adapter und `harness/README.md` §Sensors; zwei parallele Läufe
   führen `main` vor der Closure zusammen und fahren das Aggregat auf dem zusammengeführten Stand.
+- Vorrang vor `wave-004-kern` und `wave-011-testabdeckung`: Bis `slice-389` in `done/` liegt, startet aus ihnen nur ein
+  Slice mit Sicherheitsbezug.
 - Läuft neben `wave-011-testabdeckung` und `wave-004-kern`. Ein Slice dieser Welle startet nicht, solange ein Slice
   dieser Wellen an derselben Komponente in `in-progress/` liegt, und umgekehrt: `slice-384` nicht neben `slice-341`;
   `slice-386` und `slice-387` nicht neben `slice-338` bis `slice-340` und `slice-347` bis `slice-350`; `slice-385` nicht
