@@ -76,9 +76,64 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` SPEC-388 Nr. 1 d) und Historie | update | Festlegung des Vertrags |
-| `spec/architecture.md` `ARC-085` und Vertragstabelle | update | Sicht folgt der Spezifikation |
-| `CalculatedValuePreview`, `CalculatedObjectValuePreview`, `RuleGraphCalculationPreview`, Signaturstand | update | Code folgt der Entscheidung |
+| `spec/specification.md` SPEC-388 Nr. 1 d), Fall `CVP-CT-01` in SPEC-304 und Historie | update (Architect, erledigt) | Festlegung des Vertrags |
+| `spec/architecture.md` `ARC-085` und Vertragstabelle | keine Änderung | Beide nennen schon `CalculatedValuePreview` in `blf-engine` |
+| `blf-api` `CalculatedValuePreview.kt` | update | `PreviewValues` trägt `ObjectValue?` |
+| `blf-api` `CalculatedObjectValuePreview.kt` | delete | Zweiter Name und skalare Projektion entfallen |
+| `blf-engine` `RuleGraphCalculationPreview` | update | Setzt `CalculatedValuePreview.preview` um |
+| `blf-policy` `ModelRightsChangeGuard`, `MutationModelComparison`, `MutationModelComparisonTest` | update | Typnamen; kein Verhalten |
+| `blf-testing` `CalculatedValuePreviewContract`, `memory/MemoryPreview`, `memory/PolicyDefect`, `PolicyViolationTest` | update | `CVP-CT-01` mit Listenwert, Gegenprobe |
+| `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
+
+**Vermerk des Architects (2026-12-11).** Entschieden ist Variante 2: `CalculatedValuePreview` ist der einzige
+Vorschauvertrag, `PreviewValues` trägt `ObjectValue?`; `CalculatedObjectValuePreview` mit `ObjectValuePreviewResult`,
+`PreviewedObjectValue` und `ObjectPreviewValues` entfällt. Festgelegt in SPEC-388 Nr. 1 d) und im Fall `CVP-CT-01`
+(SPEC-304), Historie 2026-12-11. Keine ADR: Die Entscheidung bringt den Code auf die schon spezifizierte Form eines
+Vertrags in `blf-api` und ändert weder Modulabhängigkeiten noch Schichtung noch Fitness Functions.
+
+Verglichen:
+
+- Variante 1, die Spezifikation nennt beide Verträge — verworfen. Die skalare Projektion bildet jeden Listenwert auf
+  `MissingInput` ab (`TypedValue` hat keine Listenvariante, SPEC-001); die Spezifikation müsste dieser Antwort eine
+  zweite Bedeutung neben der fehlenden Referenz geben. Einziger Aufrufer des skalaren Vertrags sind der Fallkatalog und
+  die Speicher-Umsetzung in `blf-testing`; die Fälle prüften damit eine Form, die `blf-policy` nicht verwendet.
+- Variante 2 — gewählt. Ein Name in Spezifikation, Sicht, Code und Fallkatalog; `blf-policy` ändert nur Typnamen,
+  `blf-engine` den Methodennamen. `TypedValue` ist Untertyp von `ObjectValue`, die bestehenden Erwartungen der Fälle
+  bleiben gültig.
+- Spezifikation übernimmt den Namen `CalculatedObjectValuePreview` — verworfen. Gleiche Codeänderung wie Variante 2,
+  dazu Spezifikation, Sicht, Fallkennung `calculated-value-preview` und `docs/user/eigenen-adapter-schreiben.md`
+  umbenannt, ohne Gewinn.
+- Skalarer Vertrag bleibt als Hilfe in `blf-testing` — verworfen. Der Fallkatalog prüfte weiter eine Projektion statt
+  des Vertrags (§6).
+
+**Rückführung nach §4 tritt nicht ein.** Der Wegfall des skalaren Vertrags trifft allein `blf-testing`, dessen
+Umstellung §6 verlangt; `blf-policy` verwendet schon die Objektform und bekommt nur Typnamen, die Referenzanwendung
+baut `RuleGraphCalculationPreview` und bleibt unverändert.
+
+**Schritte des Implementers:**
+
+1. `blf-api`: In `CalculatedValuePreview.kt` `PreviewValues(before: ObjectValue?, after: ObjectValue?)`; KDoc nennt,
+   dass jede Form nach SPEC-001 steht. `CalculatedObjectValuePreview.kt` löschen.
+2. `blf-engine`: `RuleGraphCalculationPreview : CalculatedValuePreview`, `previewObjectValues` wird `preview` mit
+   `PreviewResult`, `PreviewedValue`, `PreviewValues`. Kein Verhalten ändert sich.
+3. `blf-policy`: Konstruktorparameter `preview: CalculatedValuePreview`, Aufruf `preview.preview(...)`, Typen in
+   `MutationModelComparison` und `MutationModelComparisonTest` nachziehen.
+4. `blf-testing`: `PreviewWorld.activateStand` legt zusätzlich ein berechnetes Attribut `PreviewContract.SCORES`
+   (`IntegerList`, Wert `[score]`) an, KDoc nachziehen. `CVP-CT-01` wählt `score` und `SCORES` und erwartet für
+   `SCORES` die Paare als `ObjectValue.IntegerList`; `ISO-01` bleibt bei `score`. `MemoryPreview` berechnet `SCORES`.
+5. Gegenprobe: neuer `PolicyDefect.PREVIEW_LIST_AS_MISSING` (Speicher-Umsetzung liefert `MissingInput`, sobald ein
+   Listenwert vorkommt) und `PREVIEW_LIST_AS_SCALAR` (liefert `TypedValue.Integer` des ersten Elements); beide als
+   Zeilen in `PolicyViolationTest`, erwartet rot in `CVP-CT-01`.
+6. `make port-signaturen-schreiben`, danach `make port-signaturen-check`; `grep -rn CalculatedObjectValuePreview`
+   außerhalb von `docs/plan/planning/done/` und `docs/reviews/` ist leer.
+7. `make test`, `make contract-test`, `make gates`.
+
+**Muss rot werden:** die beiden Defekte aus Schritt 5 in `CVP-CT-01`; eine Erwartung von `SCORES` als
+`TypedValue` statt `IntegerList` (Mutation im Fallkatalog, `sameEntries` meldet die Abweichung); die bestehenden
+Defekte der Vorschau in `PolicyViolationTest` bleiben rot. Nicht rot werden kann ein Fehler in
+`RuleGraphCalculationPreview`: Der Fallkatalog läuft allein gegen die Speicher-Umsetzung. Fälle gegen die Engine
+schließt §1 aus (Verhalten), und `slice-334` schließt sie mit Verweis auf diesen Slice aus; die Closure nennt deshalb
+ihren Träger.
 
 ## 4. Trigger
 

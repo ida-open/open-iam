@@ -5206,6 +5206,10 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      PreviewValues { before: ObjectValue?, after: ObjectValue? }
      ```
 
+     `CalculatedValuePreview` ist der einzige Vertrag der Vorschau. `before` und `after` tragen jeden Wert in seiner
+     Form nach SPEC-001, auch eine Liste. `MissingInput` folgt allein einer fehlenden Referenz, nie der Form eines
+     Werts.
+
      Der Aufrufer wählt die nach SPEC-386 Nr. 4 f) und SPEC-404 Nr. 3–4 zu prüfenden Attributdefinitionen und
      die im Vergleich gelesenen Kandidaten für ausstehende Neuberechnung (SPEC-386 Nr. 4 g)). Die Vorschau
      liefert je ausgewählter Definition die von der Änderung betroffenen Werte nach den aktiven Regelständen,
@@ -10362,7 +10366,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `EffectiveRoleSource`, `ISO-01` | Dieselben Identitäts- und Rollenkennungen in A und B mit verschiedenen Rollenberechtigungen, Zuweisungen und offenen `ASSIGN`-Anfragen. Identität allein in B und unbekannte Identität. | `effective` und `unended` liefern je die Einträge des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle mischt Rollen, Zeiträume oder Anfragen der Mandanten oder liefert Einträge zur allein fremden Identität. |
    | `PlannedRelationSource`, `ISO-01` | Dieselbe Identitätskennung in A und B mit verschiedenen vorgemerkten Zugriffen und offenen Anfragen. Derselbe `requestId` in A und B, zusätzlich eine Identität allein in B und eine unbekannte Identität. | Je Mandant die eigenen Tripel, selbst bei gleichen Kennungen. Das übergebene `excludedRequestId` entfernt allein den Beitrag der Anfrage des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle nimmt Tripel eines fremden Mandanten auf, filtert nach einer fremden Anfrage oder liefert Einträge zur allein fremden Identität. |
    | `ResponsibilitySource`, `ISO-01` | Dieselben Rollen- und Identitätskennungen in A und B mit verschiedenen Paaren und Ruhemarken. Darüber hinaus gibt es Kennungen allein in B sowie unbekannte Kennungen. | Beide Richtungen liefern ausschließlich die Paare und Ruhemarken ihres Mandanten. `count` entspricht der Zahl dieser Paare. Beide Arten unter A fehlender Kennung ergeben keine Einträge und `count = 0`. | Quelle nimmt Paare, Zahl oder Ruhemarken aus dem fremden Mandanten oder liefert Einträge zur allein fremden Kennung. |
-   | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d). Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert oder erzeugt eine Nebenwirkung. |
+   | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. Einer der ausgewählten berechneten Werte ist eine Liste. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d), die Liste in ihrer Form. Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert, erzeugt eine Nebenwirkung oder liefert für die Liste `MissingInput` oder einen Einzelwert. |
 
 2. **Schemaableitung:** `make test` (SPEC-024) prüft zusätzlich zur byte-gleichen Ableitung (SPEC-256 Nr. 6), dass jede
    mandantengebundene Tabelle `tenant_id` trägt, dass `tenant_id` im Primärschlüssel steht und dass jeder Index auf
@@ -22941,3 +22945,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-11 | Abdeckung: Beispiele für relative Pfade der Zieldatei und der Liste der Einheiten (SPEC-537 Anm. 8 Nr. 9) |
 | 2026-12-11 | Untergrenzen der Zeilenabdeckung angehoben nach der Regel: `blf-catalog` 90, `blf-model` 85, `open-iam-api` 80, `open-iam-domain` 95 (SPEC-539) |
+| 2026-12-11 | Vorschau berechneter Werte: `CalculatedValuePreview` ist der einzige Vertrag, seine Werte tragen jede Form nach SPEC-001, auch Listen; `MissingInput` allein bei fehlender Referenz; Fall `CVP-CT-01` mit einem Listenwert (SPEC-388 Nr. 1 d), SPEC-304 Nr. 1) |
