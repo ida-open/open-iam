@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Matrix der Argumente einer Bedingung nach SPEC-460 Nr. 10 a) bis d), SPEC-340 Nr. 7 a) und b) und SPEC-385 Nr. 2, 4
+ * Matrix der Argumente einer Bedingung nach SPEC-460 Nr. 10 a) bis d), SPEC-340 Nr. 7 b) und SPEC-385 Nr. 2, 4
  * und 6 ([LH-FA-50] b) und g)): je Funktion und Argumentstelle der Wert der Bedingung, wenn das Argument vorhanden ist,
  * fehlt, unbestimmt ist oder an einem Auswertungsfehler scheitert.
  *
@@ -37,7 +37,12 @@ import org.junit.jupiter.api.Test
  * „vorhanden“ ist die Kontrolle ohne Fehler. Eine Funktion mit Zahlenergebnis steht unter `isNull`, damit ein fehlendes
  * Ergebnis (`wahr`) von einem unbekannten unterscheidbar ist.
  *
- * Grenze: Funktionen, die der Leser nicht annimmt, und ein unbestimmter Wert neben einem Fehler sind nicht geprüft.
+ * Die Paarmatrix setzt zwei Argumente in alle 16 Paare der Stände; die Erwartung bildet die Rangfolge Fehler vor
+ * unbestimmt vor fehlt (SPEC-460 Nr. 10 b), SPEC-385 Nr. 2, SPEC-340 Nr. 7 b)), die Gruppe trägt allein den Wert bei
+ * „vorhanden“ und „fehlt“ (SPEC-460 Nr. 10 a) und c)).
+ *
+ * Grenze: Funktionen, die der Leser nicht annimmt, sind nicht geprüft; den Fehler eines `attr`-Knotens am Größenlimit
+ * belegt [ModelPathDecisionTest].
  */
 class ModelConditionMatrixTest {
     private val readAll = rule("read_all", "object.read")
@@ -97,7 +102,7 @@ class ModelConditionMatrixTest {
         rows.forEach { (label, condition) -> assertEquals(expected, row(condition), label) }
 
     /**
-     * SPEC-460 Nr. 10 a), b) und e), SPEC-340 Nr. 7 a) und b), SPEC-385 Nr. 4: Logik und Vergleich an jeder Stelle.
+     * SPEC-460 Nr. 10 a), b) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 4: Logik und Vergleich an jeder Stelle.
      * Ein fehlendes Argument macht die Bedingung unbekannt, auch hinter dem Glied, das `and` (falsch) oder `or` (wahr)
      * schon entscheidet, und unter `not`; ein unbestimmtes ebenso; ein Fehler ergibt `FAILED`.
      */
@@ -133,7 +138,7 @@ class ModelConditionMatrixTest {
     }
 
     /**
-     * SPEC-460 Nr. 10 a) bis c), SPEC-340 Nr. 7 a), SPEC-385 Nr. 2 und 6: Rechnen an jeder Stelle und `isNull`. Ein
+     * SPEC-460 Nr. 10 a) bis c), SPEC-340 Nr. 7 b), SPEC-385 Nr. 2 und 6: Rechnen an jeder Stelle und `isNull`. Ein
      * fehlendes Argument lässt das Ergebnis fehlen (`isNull` wahr), ein unbestimmtes macht es unbekannt, auch unter
      * `isNull`; ein Fehler ergibt `FAILED`.
      */
@@ -159,7 +164,7 @@ class ModelConditionMatrixTest {
     }
 
     /**
-     * SPEC-460 Nr. 10 b) und c), SPEC-340 Nr. 7 a): `coalesce` überspringt ein fehlendes Argument und liefert das erste
+     * SPEC-460 Nr. 10 b) und c), SPEC-340 Nr. 7 b): `coalesce` überspringt ein fehlendes Argument und liefert das erste
      * nicht fehlende; fehlen alle, fehlt das Ergebnis. Ein unbestimmter Wert und ein Fehler zählen an jeder Stelle,
      * auch hinter dem gewählten Argument.
      */
@@ -208,13 +213,14 @@ class ModelConditionMatrixTest {
     }
 
     /**
-     * SPEC-460 Nr. 10 a), c) und Nr. 7 a), SPEC-340 Nr. 7 a), SPEC-385 Nr. 3: Stellen ohne erzeugbaren Fehler im
-     * Argument. `exists` ist bei fehlendem Wert falsch; `containsItem` und `toNumber` sind bei fehlendem Text unbekannt
-     * bzw. fehlen, `min` und `max` über einer fehlenden oder leeren Liste fehlen; ein unbestimmter Wert macht jede
-     * unbekannt. `toNumber` über einem nicht lesbaren Text ergibt `FAILED`, mit einem lesbaren als Kontrolle.
+     * SPEC-460 Nr. 10 a), c) und Nr. 7 a), SPEC-340 Nr. 7 b), SPEC-385 Nr. 3: Stellen, deren Argument ein `attr`-Knoten
+     * ist; seinen Fehler am Größenlimit belegt [ModelPathDecisionTest]. `exists` ist bei fehlendem Wert falsch;
+     * `containsItem` und `toNumber` sind bei fehlendem Text unbekannt bzw. fehlen, `min` und `max` über einer fehlenden
+     * oder leeren Liste fehlen; ein unbestimmter Wert macht jede unbekannt. `toNumber` über einem nicht lesbaren Text
+     * ergibt `FAILED`, mit einem lesbaren als Kontrolle.
      */
     @Test
-    fun `Stellen ohne erzeugbaren Fehler folgen fehlendem und unbestimmtem Wert`() {
+    fun `Stellen mit attr-Knoten folgen fehlendem und unbestimmtem Wert`() {
         val exists = op("exists", amount)
         assertEquals(listOf("wahr", "falsch", "unbekannt"), listOf(present, absent, undetermined).map {
             valueOf(exists, it)
@@ -237,5 +243,160 @@ class ModelConditionMatrixTest {
                 document("rates" to ObjectValue.DecimalList(emptyList())), document("rates" to UndeterminedValue),
             ).map { valueOf(rates, it) }, extremum)
         }
+    }
+
+    private enum class Stand { VORHANDEN, FEHLT, UNBESTIMMT, FEHLER }
+
+    /** `div(attribute, d)`: der Wert des Attributs, mit `d` = 0 beim Stand [Stand.FEHLER] ein Auswertungsfehler. */
+    private fun slot(attribute: String, stand: Stand) =
+        op("div", attr("resource", attribute), decimal(if (stand == Stand.FEHLER) "0" else "1"))
+
+    private fun entry(attribute: String, stand: Stand, value: ObjectValue): Pair<String, ObjectValue>? = when (stand) {
+        Stand.FEHLT -> null
+        Stand.UNBESTIMMT -> attribute to UndeterminedValue
+        else -> attribute to value
+    }
+
+    /** `amount` = 4 im Stand [first], `rank` = 7 im Stand [second]. */
+    private fun pairState(first: Stand, second: Stand) = document(
+        *listOfNotNull(
+            entry("amount", first, ObjectValue.Decimal(BigDecimal("4"))), entry("rank", second, TypedValue.Integer(7)),
+        ).toTypedArray(),
+    )
+
+    /**
+     * Erwartung nach der Rangfolge: ein Fehler `FAILED`, sonst ein unbestimmter Wert `unbekannt`, sonst der Wert
+     * der Gruppe aus den vorhandenen (4 bzw. 7) und fehlenden (`null`) Argumenten.
+     */
+    private fun expected(first: Stand, second: Stand, value: (Int?, Int?) -> String) = when {
+        Stand.FEHLER in listOf(first, second) -> "FAILED"
+        Stand.UNBESTIMMT in listOf(first, second) -> "unbekannt"
+        else -> value(4.takeIf { first == Stand.VORHANDEN }, 7.takeIf { second == Stand.VORHANDEN })
+    }
+
+    /** Prüft [conditions] über alle 16 Paare und gibt die Zahl der geprüften Paare zurück. */
+    private fun pairs(conditions: List<Pair<String, (Map<String, Any>, Map<String, Any>) -> Map<String, Any>>>,
+        value: Map<String, (Int?, Int?) -> String>): Int {
+        var checked = 0
+        conditions.forEach { (label, condition) ->
+            Stand.entries.forEach { first ->
+                Stand.entries.forEach { second ->
+                    val expr = condition(slot("amount", first), slot("rank", second))
+                    val actual = valueOf(expr, pairState(first, second))
+                    assertEquals(expected(first, second, value.getValue(label)), actual, "$label $first $second")
+                    checked++
+                }
+            }
+        }
+        return checked
+    }
+
+    private fun known(first: Int?, second: Int?, value: Boolean) =
+        if (first == null || second == null) "unbekannt" else if (value) "wahr" else "falsch"
+
+    private fun missing(first: Int?, second: Int?) = if (first == null || second == null) "wahr" else "falsch"
+
+    /**
+     * SPEC-460 Nr. 10 a), b), d) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 2 und 4: `and` und `or` über alle 16 Paare,
+     * mit wahren, falschen und gemischten Gliedern; ein fehlendes Glied macht sie unbekannt, auch neben dem
+     * entscheidenden.
+     */
+    @Test
+    fun `Paarmatrix der Logik`() {
+        val t4 = { a: Map<String, Any> -> op("eq", a, four) }
+        val f4 = { a: Map<String, Any> -> op("eq", a, decimal("5")) }
+        val t7 = { b: Map<String, Any> -> op("eq", b, decimal("7")) }
+        val f7 = { b: Map<String, Any> -> op("eq", b, decimal("8")) }
+        val conditions = listOf("and", "or").flatMap { name ->
+            listOf(
+                "$name ww" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, t4(a), t7(b)) },
+                "$name ff" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, f4(a), f7(b)) },
+                "$name wf" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, t4(a), f7(b)) },
+                "$name fw" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, f4(a), t7(b)) },
+            )
+        }
+        val value = conditions.associate { (label, _) ->
+            val and = label.startsWith("and")
+            val left = label.endsWith("ww") || label.endsWith("wf")
+            val right = label.endsWith("ww") || label.endsWith("fw")
+            label to { a: Int?, b: Int? -> known(a, b, if (and) left && right else left || right) }
+        }
+        assertEquals(128, pairs(conditions, value))
+    }
+
+    /** SPEC-460 Nr. 10 a), b), d) und e), SPEC-340 Nr. 7 b): Vergleiche in beiden Argumentfolgen über alle 16 Paare. */
+    @Test
+    fun `Paarmatrix der Vergleiche`() {
+        val results = mapOf("eq" to (false to false), "ne" to (true to true), "lt" to (true to false),
+            "le" to (true to false), "gt" to (false to true), "ge" to (false to true))
+        val conditions = results.keys.flatMap { name ->
+            listOf(
+                "$name ab" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, a, b) },
+                "$name ba" to { a: Map<String, Any>, b: Map<String, Any> -> op(name, b, a) },
+            )
+        }
+        val value = results.flatMap { (name, result) ->
+            listOf("$name ab" to { a: Int?, b: Int? -> known(a, b, result.first) },
+                "$name ba" to { a: Int?, b: Int? -> known(a, b, result.second) })
+        }.toMap()
+        assertEquals(192, pairs(conditions, value))
+    }
+
+    /** SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): Rechenarten unter `isNull` in beiden Argumentfolgen. */
+    @Test
+    fun `Paarmatrix der Rechenarten`() {
+        val conditions = listOf("add", "sub", "mul", "div").flatMap { name ->
+            listOf(
+                "$name ab" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op(name, a, b)) },
+                "$name ba" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op(name, b, a)) },
+            )
+        }
+        assertEquals(128, pairs(conditions, conditions.associate { (label, _) -> label to ::missing }))
+    }
+
+    /**
+     * SPEC-460 Nr. 10 b) bis d), SPEC-340 Nr. 7 b): `coalesce` liefert das erste nicht fehlende Argument; ein
+     * unbestimmter Wert und ein Fehler zählen auch neben dem gewählten.
+     */
+    @Test
+    fun `Paarmatrix von coalesce`() {
+        val conditions = listOf(
+            "isNull ab" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op("coalesce", a, b)) },
+            "isNull ba" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op("coalesce", b, a)) },
+            "eq ab" to { a: Map<String, Any>, b: Map<String, Any> -> op("eq", op("coalesce", a, b), four) },
+            "eq ba" to { a: Map<String, Any>, b: Map<String, Any> -> op("eq", op("coalesce", b, a), decimal("7")) },
+        )
+        val chosen = { first: Int?, second: Int?, wanted: Int ->
+            when (first ?: second) {
+                null -> "unbekannt"
+                wanted -> "wahr"
+                else -> "falsch"
+            }
+        }
+        val value = mapOf<String, (Int?, Int?) -> String>(
+            "isNull ab" to { a, b -> if (a == null && b == null) "wahr" else "falsch" },
+            "isNull ba" to { a, b -> if (a == null && b == null) "wahr" else "falsch" },
+            "eq ab" to { a, b -> chosen(a, b, 4) },
+            "eq ba" to { a, b -> chosen(b, a, 7) },
+        )
+        assertEquals(64, pairs(conditions, value))
+    }
+
+    /** SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): `min` und `max` mit zwei Argumenten über alle 16 Paare. */
+    @Test
+    fun `Paarmatrix von min und max`() {
+        val conditions = listOf("min", "max").flatMap { name ->
+            listOf(
+                "$name ab" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op(name, a, b)) },
+                "$name ba" to { a: Map<String, Any>, b: Map<String, Any> -> isNull(op(name, b, a)) },
+                "$name eq" to { a: Map<String, Any>, b: Map<String, Any> ->
+                    op("eq", op(name, a, b), if (name == "min") four else decimal("7"))
+                },
+            )
+        }
+        val value = conditions.associate { (label, _) ->
+            label to if (label.endsWith("eq")) { a: Int?, b: Int? -> known(a, b, true) } else ::missing
+        }
+        assertEquals(96, pairs(conditions, value))
     }
 }
