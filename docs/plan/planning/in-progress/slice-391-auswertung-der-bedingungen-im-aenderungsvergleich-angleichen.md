@@ -349,6 +349,8 @@ Die Fangstelle steht seit dem Lauf von `make gates` unverändert in `outcome` st
 `SPEC-178`); die Proben K9, K10 und K24 trafen denselben Text. K12 „fremder Mandant anders als unbekannt“ ist keine
 Mutation am Code: Der Wächter liest allein die Sicht des Mandanten des Handles; der Fall E6 belegt beide Kennungen.
 
+Durchstiche: an der Closure.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
