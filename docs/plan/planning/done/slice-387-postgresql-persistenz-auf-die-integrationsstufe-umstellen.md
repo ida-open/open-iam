@@ -186,13 +186,13 @@ und die Ausnahme in Planner, Verifier und `implement-slice` nennt allein „Umge
 
 **Benannt statt gebaut:** Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` laufen hier
 nicht (§1, Träger
-[slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)); bis
-dahin nennt `ports` sie nicht, und der Vergleich nach Nr. 2 sieht sie nicht. Kriterien der `LH-*` im Bezug:
+[slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md));
+bis dahin nennt `ports` sie nicht, und der Vergleich nach Nr. 2 sieht sie nicht. Kriterien der `LH-*` im Bezug:
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) Negative „ein
 fehlender, nicht ausgeführter Contract-Test“ hält der Vergleich der Vertragsfälle für die Ports der Datei `ports`;
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) hält jeder Port über
-seine Fälle `ISO-*`; [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) hält
-weiter [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md).
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) hält jeder Port über seine
+Fälle `ISO-*`; [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) hält weiter
+[slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md).
 
 **Durchstiche: an der Closure** (Auftrag). Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
 `make gates`.
@@ -257,8 +257,8 @@ dasteht.
 - Rückführung „zu groß“ eingetreten (2026-12-11, vor dem Code): Die Klassen brauchen Grundschema, `Referenzschema`
   und mindestens fünf Migrations-DDL als Fixtures. Geteilt: Dieser Slice trägt die Vertragsfälle auf Grundschema und
   `Referenzschema`;
-  [slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) trägt
-  die Systemfälle mit den Migrations-DDL, die übrigen Vertragsfälle und die Zeile „Snapshot gegen den Core“ aus
+  [slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+  trägt die Systemfälle mit den Migrations-DDL, die übrigen Vertragsfälle und die Zeile „Snapshot gegen den Core“ aus
   [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md). Die Risiken „Systemfall braucht
   den Core“ und „Einheit wird lang“ gehen mit den Systemfällen dorthin.
 - Liste vor den Systemfällen: entfallen. Die Persistenz steht in „Teilweise umgestellte Adapter“ (§3, Review F-1); ein
