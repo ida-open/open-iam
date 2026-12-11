@@ -6,6 +6,10 @@ plugins {
     id("openiam.library")
 }
 
+// DdlFixtureCoreTest liest die Snapshots aus DdlFixtureQuellen in der Testausgabe der Persistenz.
+evaluationDependsOn(":blf-persistence-postgresql")
+val persistenzTests = project(":blf-persistence-postgresql").the<SourceSetContainer>().named("test").get().output
+
 dependencies {
     implementation(project(":blf-api"))
     implementation(libs.snakeyaml.engine)
@@ -26,6 +30,7 @@ dependencies {
     implementation(project(":open-iam-identity-types"))
     testImplementation(project(":open-iam-access-types"))
     testImplementation(project(":open-iam-provisioning-types"))
+    testImplementation(persistenzTests)
 }
 
 tasks.register<JavaExec>("referenzschema") {

@@ -1,22 +1,40 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.DdlFixtureQuellen
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Snapshot der DDL-Fixtures der Persistenz gegen den Core (SPEC-542 Anm. 10 Nr. 8 a)): Die Typregistratur leitet aus
- * den Testtypen mit den Schemaressourcen der Module des Core das neutrale Schema ab, und es gleicht `schema.yaml` der
- * Paare `referenzschema` und `policydaten` unter `src/integration/fixtures/ddl/` von `blf-persistence-postgresql` Byte
- * für Byte. Jede Kopie unter `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte für Byte. Die
- * Fixtures liegen als Testressourcen unter `persistenz/ddl/` (`build.gradle.kts`, `processTestResources`).
- * Kopplung: `DdlFixtureTest` der Persistenz hält dieselben Dateien gegen ihren Snapshot.
+ * Snapshot der DDL-Fixtures der Persistenz gegen den Core (SPEC-542 Anm. 10 Nr. 8 a)). Die Snapshots
+ * `registryStoreTypes` und `policyDataTypes` von `DdlFixtureQuellen` gleichen in jedem Feld außer `version` denen, die
+ * die Typregistratur aus den Testtypen bildet; `version` ist im Core der Hash über die übrigen Felder und im Fixture
+ * leer. Aus den Testtypen und den Schemaressourcen der Module des Core leitet der Adapter ein neutrales Schema ab, das
+ * `schema.yaml` der Paare `referenzschema` und `policydaten` Byte für Byte gleicht. Jede Kopie unter
+ * `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte für Byte. Die Fixtures liegen als
+ * Testressourcen unter `persistenz/ddl/` (`build.gradle.kts`, `processTestResources`), `DdlFixtureQuellen` liegt in
+ * der Testausgabe der Persistenz. Kopplung: `DdlFixtureTest` der Persistenz hält dieselben Dateien gegen ihren
+ * Snapshot.
  */
 class DdlFixtureCoreTest {
+    @Test
+    fun `der Snapshot des Referenzschemas gleicht dem der Typregistratur`() {
+        val core = TypeRegistry.register(listOf(RegistryStoreTestTypes)).snapshots
+        assertEquals(ohneVersion(core), ohneVersion(DdlFixtureQuellen.registryStoreTypes))
+    }
+
+    @Test
+    fun `der Snapshot der Policydaten gleicht dem der Typregistratur`() {
+        val core = TypeRegistry.register(listOf(PolicyDatenTestTypes)).snapshots
+        assertEquals(ohneVersion(core), ohneVersion(DdlFixtureQuellen.policyDataTypes))
+    }
+
     @Test
     fun `das Referenzschema der Persistenz gleicht der Ableitung aus dem Core`() {
         val core = Referenzschema.registry(TypeRegistry.register(listOf(RegistryStoreTestTypes))).toByteArray()
@@ -42,6 +60,9 @@ class DdlFixtureCoreTest {
     }
 
     private companion object {
+        fun ohneVersion(snapshots: List<SchemaSnapshot>): List<SchemaSnapshot> =
+            snapshots.map { it.copy(version = "") }.sortedBy { it.typeId }
+
         val DDL: Path = Path.of(checkNotNull(DdlFixtureCoreTest::class.java.getResource("/persistenz/ddl")).toURI())
     }
 }

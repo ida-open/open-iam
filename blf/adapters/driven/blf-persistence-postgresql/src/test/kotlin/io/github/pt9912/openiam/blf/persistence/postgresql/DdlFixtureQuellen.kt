@@ -19,9 +19,10 @@ import java.util.Enumeration
  * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`. Schemaressourcen von
  * Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
- * Kopplung: `referenzschema` gleicht `Referenzschema.registry` der Referenzanwendung für `RegistryStoreTestTypes`,
- * `policydaten` der Ableitung für `PdsTypes`; beide Typmodule liegen unter `src/test/` der Referenzanwendung, deren
- * `DdlFixtureCoreTest` die beiden `schema.yaml` und die Kopien unter `ddl/referenzschema/module/` gegen den Core hält.
+ * Kopplung: [registryStoreTypes] und [policyDataTypes] gleichen außer in `version` den Snapshots der Typregistratur
+ * für `RegistryStoreTestTypes` und `PolicyDatenTestTypes` unter `src/test/` der Referenzanwendung. Deren
+ * `DdlFixtureCoreTest` hält beide Snapshots, die zwei `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
+ * gegen den Core.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  */
 object DdlFixtureQuellen {
@@ -67,7 +68,7 @@ object DdlFixtureQuellen {
         ),
     )
 
-    /** Snapshot der Typen `contract_object` und `contract_other_object`, wie die Typregistratur sie bildet. */
+    /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */
     val registryStoreTypes: List<SchemaSnapshot> = listOf(
         SchemaSnapshot(
             "contract_object", "",

@@ -1,17 +1,17 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash b06b6915822f63bd38111460203c56acc861d3f9f8cb100ffd1f08b314e3860a
+hash bff26af535724572aaaea37e2abf09a1ffaead7a050edf51a92dce72136a36bd
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100111
 klasse 2ad9daf7b7307e34 io/github/pt9912/openiam/blf/api/BindingKind 100011
 klasse 5f4dc29d2419d737 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 110011
-klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000000
+klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000001
 klasse 7fb68bc078b7a354 io/github/pt9912/openiam/blf/api/Endpoint 110000000000000000000000
 klasse 8b1b015578061c2e io/github/pt9912/openiam/blf/api/ErrorCode 1000111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse bd4ed241bcaf026c io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
 klasse b6c591c8931fc3b2 io/github/pt9912/openiam/blf/api/OperatorBinding 111001100100010110101011000000010000000000000000000000000000000000000000000000000000000000000000000000000000
-klasse 0301320190654923 io/github/pt9912/openiam/blf/api/PropertyDefinition 1111110111011111010101111111111111100000000000010101010101010110010101011000000000000000000000000001
+klasse 0301320190654923 io/github/pt9912/openiam/blf/api/PropertyDefinition 1111110111111111111111111111111111100000000000010101010101010110010101011000000000000000000000000001
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 100011
 klasse 8a99bb8d3d0f52c7 io/github/pt9912/openiam/blf/api/PseudonymizationMode 110011
 klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1111110000000000000000000000001
@@ -72,6 +72,7 @@ klasse deeda249b049eb7f io/github/pt9912/openiam/blf/model/Sha256 11111111
 klasse 2662379c4dbcb724 io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml 111110101110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111111111
 klasse 8ae4e9b8710052fa io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$1 11111
 klasse 63633f53f779238f io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$2 11111
+klasse 8b33526a44c4621f io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen 1001100000000000000000011111111111111111111111111111111111111111
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 110000000101010110000000000000000000000000111
 klasse e870e4120437a27c io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings$Companion 1001
 klasse 728a1e34d0c10c5d io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCommandStore 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001

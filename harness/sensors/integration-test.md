@@ -53,11 +53,14 @@ Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
 Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Ersetzungsregel), sieht sie nicht.
 
-Den Snapshot der Persistenz (Typen im Testquelltext, Schemaressourcen der Core-Module als Kopie unter
-`ddl/referenzschema/module/`) hält `DdlFixtureCoreTest` der Referenzanwendung in `make test` gegen den Core: Die
-Typregistratur leitet aus den Testtypen unter `referenzanwendung/src/test/` mit den Ressourcen des Core `schema.yaml`
-von `referenzschema` und `policydaten` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Die Testtypen
-selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressource von `satztabellen` gehört keinem Modul des Core.
+Den Snapshot der Persistenz (`registryStoreTypes` und `policyDataTypes` in `DdlFixtureQuellen`, Schemaressourcen der
+Core-Module als Kopie unter `ddl/referenzschema/module/`) hält `DdlFixtureCoreTest` der Referenzanwendung in
+`make test` gegen den Core: Beide Snapshots gleichen in jedem Feld außer `version` denen, die die Typregistratur aus
+den Testtypen unter `referenzanwendung/src/test/` bildet; aus den Testtypen und den Ressourcen des Core leitet der
+Adapter `schema.yaml` von `referenzschema` und `policydaten` byte-gleich ab, und jede Kopie gleicht der Ressource ihres
+Moduls. `version` vergleicht der Fall nicht: Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die
+Testtypen selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressource von `satztabellen` gehört keinem
+Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten` und `referenzschema`; das DDL `satztabellen` legt sie als Vorlage an, ohne Fall. Die
