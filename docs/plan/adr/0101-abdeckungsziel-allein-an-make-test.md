@@ -1,6 +1,6 @@
 # ADR-0101: Abdeckungsziel allein an `make test`, Messlauf der Durchstiche als Diagnose
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-10
 
@@ -313,6 +313,7 @@ gemessen: ein Vergleich von D1 und D2 auf demselben Stand (Zahlen je Modul, Lauf
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-10 | Proposed | slice-328 |
+| 2026-12-11 | Accepted (Operator, nach Nachschau r4) | slice-328 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
