@@ -141,7 +141,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ModelPackageReadTest.kt` | `SPEC-384` Nr. 1 (Struktur, kein `rules`/`segregationRules` neben `policyModel`), Nr. 2 a) bis g), Nr. 3 (jede genannte Abweisung, `POLICY_RELATION_TARGET_MISSING`), `SPEC-463` Nr. 1 d) und Nr. 2 (unbekanntes Feld), `SPEC-460` Nr. 3 b), Nr. 5 und Nr. 6 (Quellen, Typprüfung, Signaturen), `SPEC-186` Nr. 5 (pseudonymisiert im Vergleich) |
 | `ModelCaseReadTest.kt` | `SPEC-384` Nr. 4 a) bis d) (Kennungen als kanonische `UUID`, Werte in der Textform nach `SPEC-460` Nr. 4, genau eines von `principal` und `process`, Principal ohne Eintrag, Verweise auf nicht geführte Objekte), Ergebnis: `passed` bei gleichem und abweichendem Ergebnis, `FAILED` nicht erwartbar, Reihenfolge |
 
-- Mutationsproben laufen nach dem Commit der Fälle in `../open-iam-mut-343` auf diesem Commit, je Probe der Test-Task
+- Mutationsproben laufen nach dem Commit der Fälle in open-iam-mut-343 auf diesem Commit, je Probe der Test-Task
   `:blf-policy:test` mit den neuen Klassen. Gegenstand sind die Bedingungen in `ModelPackageReader.kt`
   (`ModelPackageReader`, `ModelField`, `process`, `property`), `ModelCaseReader.kt` (`ModelCaseReader`, `ModelCase`),
   den Lesefunktionen von `ModelRelations.kt` (`path`, `outgoing`, `targets`, `declared`, `permissionName`) und in
@@ -152,7 +152,15 @@ Aussagen-Berührung steht hier gar nicht.
   Mutationstabelle nennt die Spec-Lücke aus §6. Ein Verhalten gegen eine Spec-Stelle wird nicht festgeschrieben.
 - Testnähte: keine. Kein Produktionscode ändert sich.
 
-**Mutationstabelle (2026-12-11).** Gelaufen in `../open-iam-mut-343`, einem eigenen Arbeitsbaum. Der erste Lauf stand
+**Ist nach dem Lauf (2026-12-11).** `make gates` auf 35fdfa535 mit den Fällen aus b753f820d: `blf-policy` deckt 822
+von 1208 Zeilen (68,05 %, beim Start 186 von 1208, 15,40 %), Abstand zum Ziel 12 Prozentpunkte. Die Regel nach
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ergibt 65; so stehen
+`untergrenzen.txt` und `SPEC-539`. Ungedeckt bleiben vor allem Zeilen außerhalb von §1 (JaCoCo je Datei aus der
+Messdatei unter `stempel/`): `ModelRightsChangeGuard` 134, `TenantModelPolicy` 79, `MutationModelComparison` 56,
+`MutationCondition` 32, `ModelEvaluation` 28; im Gegenstand `ModelCaseReader` 16, `ModelPackageReader` 17,
+`ModelRelations` 4.
+
+**Mutationstabelle (2026-12-11).** Gelaufen im eigenen Arbeitsbaum open-iam-mut-343. Der erste Lauf stand
 auf f642e8380 und 6eb3c43f9, der zweite auf b753f820d; je Probe lief `:blf-policy:test` mit `ModelPackageReadTest` und
 `ModelCaseReadTest`. Jede Probe ersetzt genau eine Stelle; rot heißt: mindestens ein Fall schlägt fehl. Der zweite
 Lauf wiederholt mit gelöschtem Übersetzungsstand jede Probe, die im ersten grün blieb oder nicht übersetzte, und
