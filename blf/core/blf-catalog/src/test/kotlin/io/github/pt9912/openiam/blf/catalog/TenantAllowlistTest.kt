@@ -1,0 +1,436 @@
+package io.github.pt9912.openiam.blf.catalog
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AllowlistChange
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
+import io.github.pt9912.openiam.blf.api.AllowlistState
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.math.BigInteger
+import java.time.Instant
+import java.util.Base64
+
+/** Übernahme der Freigeberschlüssel eines Mandanten nach SPEC-336 Nr. 1 bis 5 über `AllowlistPort`. */
+class TenantAllowlistTest {
+    private val fixture = CatalogFixture()
+    private val tenant = fixture.tenant
+    private var initialized = true
+    private val port = fixture.allowlistPort { initialized }
+    private val scope = TransactionScope.Tenant(tenant)
+    private val officer = Actor(ISSUER, "security-officer")
+
+    private val keyA = TestKey()
+    private val keyB = TestKey()
+    private val keyC = TestKey(KeyAlgorithm.ECDSA_P256)
+    private val a = keyA.entry("k-a", Actor(ISSUER, "anna"))
+    private val b = keyB.entry("k-b", Actor(ISSUER, "bernd"))
+    private val c = keyC.entry("k-c", Actor(ISSUER, "clara"))
+
+    private fun apply(entries: List<AllowlistEntry>, changedBy: Actor? = officer, to: TransactionScope = scope) =
+        port.apply(to, entries, changedBy)
+
+    private fun current(of: TenantId = tenant) = fixture.read { tx -> port.current(tx, of) }
+
+    private fun code(block: () -> Unit) = fixture.code(block)
+
+    /**
+     * SPEC-336 Nr. 2 und Nr. 3: Die erste gespeicherte Version ist 1; das Ereignis `ALLOWLIST_CHANGE` trägt `EXECUTED`,
+     * `changedBy` als `actor`, `objectRef { ALLOWLIST, tenantId, version }` und die hinzugekommenen Schlüssel.
+     */
+    @Test
+    fun `die erste Uebernahme speichert Version 1 und erfasst ALLOWLIST_CHANGE mit changedBy`() {
+        assertEquals(AllowlistState(1, true), apply(listOf(b, a)))
+
+        assertEquals(1, current().version)
+        assertEquals(setOf(a, b), current().entries.toSet())
+        val event = fixture.audit.single()
+        assertEquals("ALLOWLIST_CHANGE", event.action)
+        assertEquals("EXECUTED", event.outcome)
+        assertNull(event.reasonCode)
+        assertEquals(officer, event.actor)
+        assertEquals(ObjectRef("ALLOWLIST", null, tenant.value, 1), event.objectRef)
+        assertEquals(AllowlistChange(listOf("k-a", "k-b"), emptyList(), emptyList()), event.allowlistChange)
+    }
+
+    /** SPEC-336 Nr. 2: Verglichen wird je `keyId` ohne Bedeutung der Reihenfolge; gleicht die Liste dem Stand, geschieht nichts. */
+    @Test
+    fun `dieselbe Liste in anderer Reihenfolge aendert nichts und erfasst nichts`() {
+        apply(listOf(a, b))
+
+        assertEquals(AllowlistState(1, false), apply(listOf(b, a), changedBy = null))
+
+        assertEquals(1, fixture.audit.size)
+        assertEquals(1, current().version)
+    }
+
+    /** SPEC-336 Nr. 2: Eine leere Übergabe vor der ersten Übernahme meldet Version 0 ohne Änderung; nichts wird gespeichert. */
+    @Test
+    fun `eine leere Uebergabe vor der ersten Uebernahme ist Version 0 ohne Aenderung`() {
+        assertEquals(AllowlistState(0, false), apply(emptyList()))
+
+        assertEquals(0, fixture.stored())
+        assertEquals(emptyList<Any>(), fixture.audit)
+    }
+
+    /**
+     * SPEC-336 Nr. 2 bis 4: Jede Übernahme erhöht die Version um eins; geändert ist ein Eintrag mit anderem Feld, auch
+     * mit anderem Principal oder `revokedAt`; ohne `changedBy` ist der Actor `system/allowlist`; die vorige Version
+     * bleibt als Schlüsselhistorie lesbar. Der übernommene Stand trägt jedes Feld, sodass dieselbe Liste danach nichts
+     * ändert.
+     */
+    @Test
+    fun `entfernter, neuer und geaenderter Schluessel ergeben die naechste Version mit Systemactor und Historie`() {
+        apply(listOf(a, b))
+        val bernd2 = b.copy(principal = Actor(ISSUER, "bernd-2"))
+
+        assertEquals(AllowlistState(2, true), apply(listOf(c, bernd2), changedBy = null))
+
+        val event = fixture.audit.last()
+        assertEquals(Actor("system", "allowlist"), event.actor)
+        assertEquals(ObjectRef("ALLOWLIST", null, tenant.value, 2), event.objectRef)
+        assertEquals(AllowlistChange(listOf("k-c"), listOf("k-a"), listOf("k-b")), event.allowlistChange)
+        assertEquals(setOf(c, bernd2), current().entries.toSet())
+        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 1) }!!.entries.toSet())
+        assertNull(fixture.read { tx -> port.historical(tx, tenant, 3) })
+
+        val revoked = c.copy(revokedAt = Instant.parse("2026-12-01T00:00:00Z"))
+        assertEquals(AllowlistState(3, true), apply(listOf(revoked, bernd2)))
+        assertEquals(AllowlistChange(emptyList(), emptyList(), listOf("k-c")), fixture.audit.last().allowlistChange)
+        assertEquals(setOf(revoked, bernd2), current().entries.toSet())
+        assertEquals(AllowlistState(3, false), apply(listOf(bernd2, revoked)))
+        assertEquals(AllowlistState(4, true), apply(emptyList()))
+        assertEquals(AllowlistChange(emptyList(), listOf("k-b", "k-c"), emptyList()), fixture.audit.last().allowlistChange)
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Eine ungültige Liste wird mit `ALLOWLIST_INVALID` nicht übernommen und als `ALLOWLIST_CHANGE` mit
+     * `REJECTED` erfasst; der übernommene Stand gilt weiter, Aktivierungen gegen ihn bleiben möglich.
+     */
+    private fun rejected(entries: List<AllowlistEntry>) {
+        val before = current()
+        val events = fixture.audit.size
+        assertEquals(ErrorCode.ALLOWLIST_INVALID, code { apply(entries) }, entries.joinToString { it.keyId })
+        assertEquals(before, current())
+        assertEquals(events + 1, fixture.audit.size)
+        val event = fixture.audit.last()
+        assertEquals("ALLOWLIST_CHANGE" to "REJECTED", event.action to event.outcome)
+        assertEquals(ErrorCode.ALLOWLIST_INVALID.name, event.reasonCode)
+        assertNull(event.allowlistChange)
+        assertTrue(port.canActivate(tenant))
+    }
+
+    /** SPEC-336 Nr. 1: `keyId` ist eindeutig. */
+    @Test
+    fun `eine doppelte keyId macht die Liste ungueltig`() {
+        apply(listOf(a))
+        rejected(listOf(a, b.copy(keyId = "k-a")))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Ein öffentlicher Schlüssel trägt in allen Einträgen, auch unter mehreren `keyId`, denselben
+     * Principal oder in allen keinen. Derselbe Schlüssel unter zwei `keyId` mit demselben Principal ist gültig.
+     */
+    @Test
+    fun `ein Schluessel unter zwei keyId mit zwei Principals oder einmal ohne Principal ist ungueltig`() {
+        rejected(listOf(a, a.copy(keyId = "k-a2", principal = Actor(ISSUER, "zweite"))))
+        rejected(listOf(a, a.copy(keyId = "k-a2", principal = null)))
+        rejected(listOf(c, c.copy(keyId = "k-c2", principal = Actor(ISSUER, "zweite"))))
+
+        assertEquals(AllowlistState(1, true), apply(listOf(a, a.copy(keyId = "k-a2"), b.copy(principal = null))))
+    }
+
+    /** SPEC-336 Nr. 1, SPEC-463 Nr. 6 c): `publicKey` ist Base64 mit Auffüllzeichen in kanonischer Form. */
+    @Test
+    fun `ein nicht kanonisch kodierter oeffentlicher Schluessel macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = Kodierung.ohneAuffuellzeichen(a.publicKey))))
+        rejected(listOf(a.copy(publicKey = Kodierung.mitRestbits(a.publicKey))))
+        rejected(listOf(a.copy(publicKey = "kein Base64")))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 bzw. EC auf P-256 passend zu
+     * `algorithm`; ein Ed25519-Schlüssel mit NULL-Parametern ist keine DER-Form nach RFC 8410.
+     */
+    @Test
+    fun `Algorithmus, Kurve und DER-Form passen zum Schluessel, sonst ist die Liste ungueltig`() {
+        rejected(listOf(a.copy(algorithm = KeyAlgorithm.ECDSA_P256)))
+        rejected(listOf(c.copy(algorithm = KeyAlgorithm.ED25519)))
+        rejected(listOf(TestKey(KeyAlgorithm.ECDSA_P256, "secp384r1").entry("k-p384", Actor(ISSUER, "dritte"))))
+        rejected(listOf(a.copy(publicKey = keyA.publicKeyWithNullParameters)))
+    }
+
+    /**
+     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Ein Ed25519-Schlüssel ist ein Punkt, der nach RFC 8032 §5.1.3 dekodiert:
+     * `y` kleiner als p, `x` aus `y` berechenbar, und `x = 0` nie mit gesetztem Vorzeichenbit.
+     */
+    @Test
+    fun `ein Ed25519-Punkt, der nach RFC 8032 nicht dekodiert, macht die Liste ungueltig`() {
+        val field = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
+        rejected(listOf(a.copy(publicKey = ed25519(field, odd = false))))
+        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.TWO, odd = false))))
+        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = true))))
+    }
+
+    /** SPEC-336 Nr. 1: EC auf der benannten Kurve P-256 — ein Punkt außerhalb der Kurve ist kein solcher Schlüssel. */
+    @Test
+    fun `ein P-256-Punkt ausserhalb der Kurve macht die Liste ungueltig`() {
+        val encoded = Base64.getDecoder().decode(c.publicKey)
+        encoded[encoded.size - 1] = (encoded[encoded.size - 1].toInt() xor 1).toByte()
+        rejected(listOf(c.copy(publicKey = Base64.getEncoder().encodeToString(encoded))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1 (EC auf der benannten Kurve P-256, `publicKey` in kanonischer Form) mit AGENTS.md §3.9: Die
+     * Koordinaten eines Punkts sind Elemente des Körpers, also kleiner als p. Derselbe Punkt mit `x` bzw. `y` um p
+     * erhöht ist eine zweite Kodierung desselben Werts und macht die Liste ungültig, allein wie unter einer zweiten
+     * `keyId` mit anderem Principal; die Kodierung mit Koordinaten unter p ist gültig.
+     */
+    @Test
+    fun `eine P-256-Koordinate ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
+        val five = c.copy(keyId = "k-x", publicKey = p256(X5, Y_OF_X5))
+        val one = c.copy(keyId = "k-y", principal = Actor(ISSUER, "dora"), publicKey = p256(X_OF_Y1, Y1))
+        assertEquals(AllowlistState(1, true), apply(listOf(five, one)))
+
+        rejected(listOf(five.copy(publicKey = p256(X5_PLUS_P, Y_OF_X5))))
+        rejected(listOf(one.copy(publicKey = p256(X_OF_Y1, Y1_PLUS_P))))
+        rejected(listOf(five, five.copy(keyId = "k-x2", principal = Actor(ISSUER, "zweite"), publicKey = p256(X5_PLUS_P, Y_OF_X5))))
+        rejected(listOf(one, one.copy(keyId = "k-y2", principal = Actor(ISSUER, "zweite"), publicKey = p256(X_OF_Y1, Y1_PLUS_P))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Verglichen werden öffentliche Schlüssel. Ein Punkt und sein Negatives sind zwei Schlüssel, bei P-256
+     * mit gleichem `x`, bei Ed25519 mit gleichem `y` und gesetztem Vorzeichenbit im letzten Byte (RFC 8032 §5.1.2);
+     * unter zwei `keyId` mit zwei Principals ist die Liste gültig.
+     */
+    @Test
+    fun `ein Punkt und sein Negatives sind zwei Schluessel`() {
+        val p = BigInteger(P256_P, 16)
+        val negY = (p - BigInteger(Y_OF_X5, 16)).toString(16).padStart(64, '0')
+        val p256 = c.copy(keyId = "k-p", publicKey = p256(X5, Y_OF_X5))
+        val p256Negative = c.copy(keyId = "k-p-neg", principal = Actor(ISSUER, "dora"), publicKey = p256(X5, negY))
+        val base = a.copy(keyId = "k-b", publicKey = ed25519Raw(ED25519_B))
+        val baseNegative = a.copy(
+            keyId = "k-b-neg", principal = Actor(ISSUER, "emil"), publicKey = ed25519Raw(ED25519_B.dropLast(2) + "e6"),
+        )
+        assertEquals(AllowlistState(1, true), apply(listOf(p256, p256Negative, base, baseNegative)))
+    }
+
+    /**
+     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Punkte der Untergruppe, die nach RFC 8032 §5.1.3 dekodieren, sind gültig —
+     * mit und ohne den Schritt mit der Wurzel aus -1 und mit beiden Vorzeichen von `x` (B, 3B, 5B, 10B zum Basispunkt).
+     */
+    @Test
+    fun `Ed25519-Punkte dekodieren auf beiden Wegen der Wurzel und mit beiden Vorzeichen`() {
+        val points = listOf(ED25519_B, ED25519_3B, ED25519_5B, ED25519_10B).mapIndexed { index, raw ->
+            a.copy(keyId = "k-$index", principal = Actor(ISSUER, "p-$index"), publicKey = ed25519Raw(raw))
+        }
+        assertEquals(AllowlistState(1, true), apply(points))
+    }
+
+    /**
+     * SPEC-336 Nr. 1, SPEC-302: Für einen unbekannten oder gelöschten Mandanten ist das `TENANT_UNKNOWN`, für einen
+     * gesperrten oder zur Löschung anstehenden `TENANT_SUSPENDED`; übernommen wird nichts.
+     */
+    @Test
+    fun `ein nicht aktiver Mandant uebernimmt nichts`() {
+        listOf(
+            null to ErrorCode.TENANT_UNKNOWN,
+            TenantState.DELETED to ErrorCode.TENANT_UNKNOWN,
+            TenantState.SUSPENDED to ErrorCode.TENANT_SUSPENDED,
+            TenantState.DELETION_PENDING to ErrorCode.TENANT_SUSPENDED,
+        ).forEach { (state, expected) ->
+            fixture.tenantStates = state?.let { mapOf(tenant to it) }.orEmpty()
+            assertEquals(expected, code { apply(listOf(a)) }, state.toString())
+        }
+        assertEquals(0, fixture.stored())
+    }
+
+    /** SPEC-336 Nr. 1: Vor der Initialisierung ist die Übergabe `NOT_INITIALIZED`. */
+    @Test
+    fun `vor der Initialisierung ist die Uebergabe NOT_INITIALIZED`() {
+        initialized = false
+        assertEquals(ErrorCode.NOT_INITIALIZED, code { apply(listOf(a)) })
+        assertEquals(0, fixture.stored())
+    }
+
+    /**
+     * LH-FA-36, SPEC-336 Nr. 2: Maßgeblich ist der Stand des Mandanten; die Übernahme in einem Mandanten lässt den eines
+     * anderen leer, und dessen erste Übernahme ist wieder Version 1.
+     */
+    @Test
+    fun `der Stand eines Mandanten gilt nicht fuer einen fremden Mandanten`() {
+        val foreign = TenantId("b")
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)
+        apply(listOf(a, b))
+
+        assertEquals(AdoptedAllowlist(0, emptyList()), current(foreign))
+        assertEquals(AllowlistState(1, true), apply(listOf(c), to = TransactionScope.Tenant(foreign)))
+        assertEquals(listOf(c), current(foreign).entries)
+        assertEquals(setOf(a, b), current().entries.toSet())
+        assertEquals(listOf(c), fixture.read { tx -> port.historical(tx, foreign, 1) }!!.entries)
+        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 1) }!!.entries.toSet())
+        val event = fixture.audit.last()
+        assertEquals(foreign, event.tenantId)
+        assertEquals(ObjectRef("ALLOWLIST", null, foreign.value, 1), event.objectRef)
+    }
+
+    /** LH-FA-36, SPEC-336 Nr. 1: Maßgeblich ist der Zustand des Mandanten, dessen Liste übernommen wird. */
+    @Test
+    fun `der Zustand eines fremden Mandanten haelt die Uebernahme nicht auf`() {
+        val foreign = TenantId("b")
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.SUSPENDED)
+
+        assertEquals(ErrorCode.TENANT_SUSPENDED, code { apply(listOf(c), to = TransactionScope.Tenant(foreign)) })
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+    }
+
+    /**
+     * LH-FA-36, SPEC-336 Nr. 5: Eine gescheiterte Übernahme sperrt die Aktivierung im Mandanten, in dem sie scheiterte;
+     * ein anderer Mandant bleibt aktivierbar. Erst eine gelungene Übergabe im selben Mandanten hebt die Sperre auf, eine
+     * in einem anderen Mandanten nicht.
+     */
+    @Test
+    fun `die Sperre nach gescheiterter Uebernahme gilt allein im Mandanten der Uebernahme`() {
+        val foreign = TenantId("b")
+        val there = TransactionScope.Tenant(foreign)
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)
+
+        fixture.conflicts = 5
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(c), to = there) })
+        assertFalse(port.canActivate(foreign))
+        assertTrue(port.canActivate(tenant))
+
+        fixture.conflicts = 5
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a)) })
+        assertFalse(port.canActivate(tenant))
+
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+        assertTrue(port.canActivate(tenant))
+        assertFalse(port.canActivate(foreign))
+
+        assertEquals(AllowlistState(1, true), apply(listOf(c), to = there))
+        assertTrue(port.canActivate(foreign))
+        assertTrue(port.canActivate(tenant))
+    }
+
+    /**
+     * SPEC-441 Nr. 2 e), SPEC-336 Nr. 5: Bei `CONFLICT` läuft die Übernahme erneut, insgesamt höchstens
+     * `TRANSACTION_MAX_ATTEMPTS` (5) mal; danach ist sie `PERSISTENCE_UNAVAILABLE`, der Stand bleibt, und die Instanz
+     * weist Aktivierungen ab, bis eine Übergabe gelingt.
+     */
+    @Test
+    fun `nach fuenf CONFLICT ist die Uebernahme PERSISTENCE_UNAVAILABLE und sperrt die Aktivierung bis zur naechsten`() {
+        fixture.conflicts = 4
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+        assertEquals(5, fixture.executions)
+
+        fixture.executions = 0
+        fixture.conflicts = 5
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a, b)) })
+        assertEquals(5, fixture.executions)
+        assertEquals(listOf(a), current().entries)
+        assertFalse(port.canActivate(tenant))
+
+        assertEquals(AllowlistState(1, false), apply(listOf(a)))
+        assertTrue(port.canActivate(tenant))
+    }
+
+    /**
+     * SPEC-336 Nr. 3 mit SPEC-441 Nr. 2 e): Die Übernahme schreibt per Compare-and-Set auf die `version`. Hat ein anderer
+     * Schreiber die nächste Version nach dem Lesen festgeschrieben, scheitert das Schreiben als `CONFLICT`; der erneute
+     * Lauf baut auf dessen Stand auf, der unverändert bleibt.
+     */
+    @Test
+    fun `eine schon geschriebene naechste Version ist CONFLICT, der erneute Lauf baut auf ihr auf`() {
+        apply(listOf(a))
+        apply(listOf(a, b))
+        fixture.executions = 0
+        fixture.records.staleReads = 1
+
+        assertEquals(AllowlistState(3, true), apply(listOf(a, c)))
+
+        assertEquals(2, fixture.executions)
+        assertEquals(listOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 2) }!!.entries)
+        assertEquals(listOf(a, c), current().entries)
+        assertEquals(AllowlistChange(listOf("k-c"), listOf("k-b"), emptyList()), fixture.audit.last().allowlistChange)
+        assertEquals(3, fixture.audit.size)
+    }
+
+    /**
+     * SPEC-441 Nr. 2 e), SPEC-336 Nr. 5: Ein anderer Fehlschlag als `CONFLICT` läuft nicht erneut; die Transaktion
+     * schreibt nichts fest, die Übergabe ist `PERSISTENCE_UNAVAILABLE` und sperrt die Aktivierung.
+     */
+    @Test
+    fun `ein Fehler beim Schreiben laeuft nicht erneut und sperrt die Aktivierung`() {
+        fixture.auditFailure = IllegalStateException("Audit nicht erreichbar")
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a)) })
+
+        assertEquals(1, fixture.executions)
+        assertEquals(0, fixture.stored())
+        assertEquals(emptyList<Any>(), fixture.audit)
+        assertFalse(port.canActivate(tenant))
+    }
+
+    /**
+     * Lesart von SPEC-336 Nr. 1 und Nr. 5: Eine ungültige Liste ist keine Übernahme; scheitert auch ihre Erfassung, gilt
+     * der übernommene Stand weiter, und Aktivierungen gegen ihn bleiben möglich.
+     */
+    @Test
+    fun `scheitert die Erfassung einer ungueltigen Liste, bleibt die Aktivierung moeglich`() {
+        apply(listOf(a))
+        fixture.auditFailure = IllegalStateException("Audit nicht erreichbar")
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a, a.copy(keyId = "k-a2", principal = null))) })
+
+        assertTrue(port.canActivate(tenant))
+        assertEquals(listOf(a), current().entries)
+    }
+
+    /** P-256-Schlüssel in DER `SubjectPublicKeyInfo` mit dem unkomprimierten Punkt aus [x] und [y] (je 64 Hexziffern). */
+    private fun p256(x: String, y: String): String {
+        val header = "3059301306072a8648ce3d020106082a8648ce3d03010703420004"
+        return Base64.getEncoder().encodeToString((header + x + y).chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+    }
+
+    /** Ed25519-Schlüssel in DER `SubjectPublicKeyInfo` aus den 32 Bytes [raw] nach RFC 8032 §5.1.2 in Hexziffern. */
+    private fun ed25519Raw(raw: String): String {
+        val point = raw.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val header = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
+        return Base64.getEncoder().encodeToString(header + point)
+    }
+
+    /** Ed25519-Schlüssel in DER `SubjectPublicKeyInfo` aus dem Wert [y] und dem Vorzeichenbit von x (RFC 8032 §5.1.2). */
+    private fun ed25519(y: BigInteger, odd: Boolean): String {
+        val point = ByteArray(32)
+        val big = y.toByteArray().reversedArray()
+        big.copyInto(point, 0, 0, minOf(32, big.size))
+        if (odd) point[31] = (point[31].toInt() or 0x80).toByte()
+        val header = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
+        return Base64.getEncoder().encodeToString(header + point)
+    }
+
+    private companion object {
+        const val P256_P = "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff"
+        const val X5 = "0000000000000000000000000000000000000000000000000000000000000005"
+        const val X5_PLUS_P = "ffffffff00000001000000000000000000000001000000000000000000000004"
+        const val Y_OF_X5 = "459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc"
+        const val X_OF_Y1 = "09e78d4ef60d05f750f6636209092bc43cbdd6b47e11a9de20a9feb2a50bb96c"
+        const val Y1 = "0000000000000000000000000000000000000000000000000000000000000001"
+        const val Y1_PLUS_P = "ffffffff00000001000000000000000000000001000000000000000000000000"
+        const val ED25519_B = "5866666666666666666666666666666666666666666666666666666666666666"
+        const val ED25519_3B = "d4b4f5784868c3020403246717ec169ff79e26608ea126a1ab69ee77d1b16712"
+        const val ED25519_5B = "edc876d6831fd2105d0b4389ca2e283166469289146e2ce06faefe98b22548df"
+        const val ED25519_10B = "2c7be86ab07488ba43e8e03d85a67625cfbf98c8544de4c877241b7aaafc7fe3"
+    }
+}
