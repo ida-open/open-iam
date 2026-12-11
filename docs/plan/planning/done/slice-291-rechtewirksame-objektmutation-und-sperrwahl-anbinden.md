@@ -265,7 +265,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ungeprüfter Vorteil entsteht nicht; ein Aktivierungsauftrag fällt über die Herkunftsart `ACTIVATION` nicht unter
   die Ausnahme (I-1). Der dritte Fall von `RecalculationRightCheckTest` hält diese Lesart.
 - **Entscheidung zu V-5:** Spezifikation und Code nennen den Vorschauvertrag verschieden; die Festlegung trifft der
-  Architect in [Slice 326](../next/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md).
+  Architect in [Slice 326](../in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md).
 - **Steering-Loop-Eintrag:** Nach dem Zusammenführen von `main` in einen Slice-Zweig mit Kotlin-Änderungen fährt der
   Lauf die drei Durchstiche, bevor er auf dem Stand weiterbaut oder ihn ins Review gibt; `make gates` meldet ihren
   Bruch nicht ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1). Auslöser:
