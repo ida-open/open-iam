@@ -59,9 +59,9 @@ unverändertem Bestand und Audit `REJECTED` sind der Gewinn eines Rechts und der
 Objektbefehl, bei Gruppe und Vorgesetzten auch der Gewinn über `createRelation` und der Wegfall über `deleteRelation`
 und über das Löschen des Objekts, das die Relation trägt. Dieselben Änderungen für eine andere Person mit derselben
 Berechtigung gelingen mit erhöhtem Rechtezähler, Outbox, Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und
-Relationsbefehlen mit Auftrag. An der Gruppe werden dieselben vier Befehle auch über den Principal der vom Handelnden
-verantworteten Dienstidentität und über einen zweiten Principal seiner Identität abgewiesen, ebenso zugunsten der
-Dienstidentität.
+Relationsbefehlen mit Auftrag. An Gruppe und Vorgesetzten werden Objektbefehl, `createRelation`, `deleteRelation` und
+das Löschen, an der Abteilung der Objektbefehl auch über den Principal der vom Handelnden verantworteten
+Dienstidentität und über einen zweiten Principal seiner Identität abgewiesen, ebenso zugunsten der Dienstidentität.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit

@@ -194,6 +194,78 @@ class MutationRightsSourcesPostgresTest {
     fun `Löschen der verbietenden Gruppe der verantworteten Dienstidentität wird abgewiesen`() =
         edge(GROUP_SHAPE, Change.DELETE_OBJECT, Party.SERVICE, rejected = true)
 
+    @Test
+    fun `Vorgesetzter über Objektbefehl zugunsten der Dienstidentität wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.ADD_BY_UPDATE, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Vorgesetzter über createRelation zugunsten der Dienstidentität wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.CREATE_RELATION, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Vorgesetztenverbot entfällt über deleteRelation zugunsten der Dienstidentität wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_RELATION, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Vorgesetztenverbot entfällt über delete zugunsten der Dienstidentität wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_OBJECT, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Handelnder als Vorgesetzter über Objektbefehl durch den Dienstprincipal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.ADD_BY_UPDATE, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Handelnder als Vorgesetzter über createRelation durch den Dienstprincipal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.CREATE_RELATION, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Vorgesetztenverbot des Handelnden entfällt über deleteRelation durch den Dienstprincipal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_RELATION, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Vorgesetztenverbot des Handelnden entfällt über delete durch den Dienstprincipal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_OBJECT, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Handelnder als Vorgesetzter über Objektbefehl durch den zweiten Principal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.ADD_BY_UPDATE, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
+    @Test
+    fun `Handelnder als Vorgesetzter über createRelation durch den zweiten Principal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.CREATE_RELATION, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
+    @Test
+    fun `Vorgesetztenverbot des Handelnden entfällt über deleteRelation durch den zweiten Principal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_RELATION, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
+    @Test
+    fun `Vorgesetztenverbot des Handelnden entfällt über delete durch den zweiten Principal wird abgewiesen`() =
+        edge(MANAGER_SHAPE, Change.DELETE_OBJECT, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
+    @Test
+    fun `Abteilung der verantworteten Dienstidentität auf die erlaubende ändern wird abgewiesen`() =
+        department(prohibition = false, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Abteilung der verantworteten Dienstidentität aus der verbotenen ändern wird abgewiesen`() =
+        department(prohibition = true, Party.SERVICE, rejected = true)
+
+    @Test
+    fun `Abteilung des Handelnden durch den Dienstprincipal auf die erlaubende ändern wird abgewiesen`() =
+        department(prohibition = false, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Abteilung des Handelnden durch den Dienstprincipal aus der verbotenen ändern wird abgewiesen`() =
+        department(prohibition = true, Party.ACTOR, rejected = true, SERVICE_PRINCIPAL)
+
+    @Test
+    fun `Abteilung des Handelnden durch den zweiten Principal auf die erlaubende ändern wird abgewiesen`() =
+        department(prohibition = false, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
+    @Test
+    fun `Abteilung des Handelnden durch den zweiten Principal aus der verbotenen ändern wird abgewiesen`() =
+        department(prohibition = true, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
+
     /**
      * Aktiviert die Regel der Quelle [shape] (Erlaubnis beim Hinzufügen, sonst Verbot), legt ihren Träger mit seiner
      * festen Relation an, bei einem Entfernen und Löschen auch die Relation [Shape.variable] auf [party], und führt
@@ -249,16 +321,20 @@ class MutationRightsSourcesPostgresTest {
 
     /**
      * Aktiviert die Regel der Abteilung, mit [prohibition] als Verbot auf `gesperrt`, sonst als Erlaubnis auf `review`,
-     * und ändert `x_department` der Identität von [party] aus dem Aufbauwert `gesperrt` auf `frei` bzw. `review`.
+     * und ändert über den Principal [principalId], ohne ihn über `operator`, `x_department` der Identität von [party]
+     * aus dem Aufbauwert `gesperrt` auf `frei` bzw. `review`.
      */
-    private fun department(prohibition: Boolean, party: Party, rejected: Boolean) {
-        fixture("department-$prohibition-${party.name}".lowercase()).use { test ->
+    private fun department(prohibition: Boolean, party: Party, rejected: Boolean, principalId: String? = null) {
+        fixture("department-$prohibition-$party-${principalId ?: "operator"}".lowercase()).use { test ->
             test.activateSource(Source.DEPARTMENT, prohibition)
+            val actor = principalId?.let(test::contextOf) ?: test.context
             val identity = party.of(test)
             val objects = listOf("identity" to identity)
             val before = test.holdingsOf(objects, emptyList())
             val value = if (prohibition) "frei" else "review"
-            val run = { test.updateObject("identity", identity, mapOf("x_department" to TypedValue.Text(value))) }
+            val run = {
+                test.updateObject("identity", identity, mapOf("x_department" to TypedValue.Text(value)), actor = actor)
+            }
             if (rejected) {
                 assertRejected(test, "OBJECT_UPDATE", before, { run() }) { test.holdingsOf(objects, emptyList()) }
                 return
