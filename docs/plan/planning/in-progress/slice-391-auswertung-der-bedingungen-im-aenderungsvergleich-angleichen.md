@@ -147,34 +147,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegungen: Der Architect-Durchgang hat die vier Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
+- [x] Festlegungen: Der Architect-Durchgang hat die vier Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
       Frage 1 steht in §3 mit Grund oder als ADR, die zu Frage 2 und 3 in `SPEC-388`, die zu Frage 4 in `SPEC-386`, je
       mit Zeile in der Historie, ohne ADR-, Slice- oder Commit-Verweis.
-- [ ] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
+- [x] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
       Wortlaut, mit einem Fall je Zelle direkt am Reader und je Glied L3, L5 und L7 aus §1 einem Fall durch
       `RightsChangeGuard.check`, darunter P2c mit `OWN_ADVANTAGE_REJECTED`; B6 nach der Festlegung zu Frage 4. Ohne
       offene Teile ergeben Reader und
       `decide` in B1 bis B3, B5 und B7 denselben Wert — durch die Mitbenutzung nach Frage 1 oder durch einen Fall-Satz,
       der beide gegen dieselben Zellen fährt.
-- [ ] Ergebnis von `check` und der Zusammenfassungen: In jeder Zelle E1 bis E8 der Matrix in §3 ist das Ergebnis die
+- [x] Ergebnis von `check` und der Zusammenfassungen: In jeder Zelle E1 bis E8 der Matrix in §3 ist das Ergebnis die
       Erwartung aus der Spec-Stelle der Zelle und den Festlegungen zu Frage 2 und 3, je Zelle ein Fall; W12 aus
       slice-331 bleibt grün.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
+- [x] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
       einzeln mutiert und mit einem roten Fall beobachtet, in einem eigenen Arbeitsbaum des committeten Stands
       (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht in §3. Eine Mutation, die grün bleibt,
       bekommt einen Fall, einen Äquivalenzbeleg oder steht in §7 als Spec-Lücke mit Träger.
-- [ ] `make gates` grün, darunter `make coverage-check` mit `blf-policy` nicht unter seiner Untergrenze. Der Hauptcode
+- [x] `make gates` grün, darunter `make coverage-check` mit `blf-policy` nicht unter seiner Untergrenze. Der Hauptcode
       ändert sich, also fährt die Closure die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls die Festlegung zu Frage 2 einen öffentlichen Vertrag in `blf-api` berührt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update, falls die Festlegung zu Frage 2 einen öffentlichen Vertrag in `blf-api` berührt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -416,7 +416,44 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Ein gemeinsames `ExpressionValues` für `decide` und den Vergleich (Frage 1) schloss L3 bis
+  L7 an der Ursache statt Zelle für Zelle. Die Fälle aus slice-330 und slice-331 liefen unverändert grün mit, und
+  P2c, P5, P8 und P9 enden nicht mehr in `Allow`. Jede Mutation aus §3 ist rot, außer K6 (entfällt mit B6) und K23
+  (äquivalent).
+- **Was ging anders als geplant:** B6 und K6 entfallen: Ein Wechsel von `INTEGER` nach `DECIMAL` an derselben Stelle
+  lässt sich mit dem geladenen Modell nicht herstellen (Frage 4). Die Fangstelle zog nach den Mutationsproben von
+  `check` nach `outcome` um, wegen der Komplexität (V-2). K9, K10 und K24 trafen denselben Text.
+- **Doku-Update:** KDoc von `RightsChangeGuard.check` nach Frage 2 und 3; `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 1 a)
+  mit je einer Zeile in der Historie.
+- **Review:** [Review](../../../reviews/2026-12-11-slice-391-review.md), nicht Merge-blockierend.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-391-verifikation.md), fachlich konform. Ihre
+  einzige Auflage V-1 (HIGH, vier unverlinkte Kennungen im Review-Bericht) ist in `00e232cca` behoben; ihr Gate-Lauf
+  ist der unten.
+- **Belege mit Commit:** Auf `a88b2b194`, dem letzten Merge von `main` in den Zweig, liefen `make gates` (Exit 0)
+  und nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 434 Fälle, 757 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 84 s) und
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 69 s), je ohne Fehlschlag. Danach ändern die Commits des Zweigs
+  allein `docs/` und `stempel/`. `main` ist seit dem Merge bis `c8f4158e0` gewachsen, allein unter `docs/`.
+- **Spec-Lücke mit Träger:** `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in Entscheidung und
+  Vergleich falsch bzw. wahr statt Typfehler. Beide Seiten werten gleich, ein eigener Vorteil entsteht daraus nicht.
+  Träger: [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- **Risiken aus §6:**
+  - Gemeinsame Auswertung ändert `decide` unbemerkt: **entfallen** — die Fälle aus slice-330 liefen unverändert grün,
+    und K8c ist in `ModelPathDecisionTest` rot.
+  - Verbote mit fehlenden Werten gelten öfter als sicher: **entfallen** — die drei Durchstiche sind grün, keine Fixture
+    stieß darauf.
+  - Spätere Änderungen an `ModelEvaluation` durch slice-364, slice-365, slice-366, slice-375 und slice-378:
+    **weiter offen** bei diesen Slices; mit der Mitbenutzung wirkt ihre Änderung über `ExpressionValues` auch im
+    Wächter, und die Fälle dieses Slice laufen mit.
+- **Lerneintrag (benannte Spec-Lücke und geschärfte Regel):** Zwei Auswertungen derselben Ausdrücke drifteten in L3 bis
+  L7 auseinander. Die Drift endete erst mit einer gemeinsamen Auswertung, nicht mit einem Fall je Zelle. Ein Wächter,
+  der eine Entscheidung nachrechnet, benutzt deren Auswertung mit oder hält sie mit einem gemeinsamen Fall-Satz
+  gleich. Die Pflicht für die Folge-Slices steht in ihrem §1. Benannte Spec-Lücke: `eq`/`ne` Text gegen Zahl, Träger
+  slice-364.
+- **Beobachtungs-Register:** neu
+  [`BEO-ALL/bericht-einer-rolle-ohne-gate-lauf`](../observations/BEO-ALL/bericht-einer-rolle-ohne-gate-lauf/observation.md)
+  (1×, V-1). Gesichtet und ohne neue Evidenz: `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (Frage 2
+  folgt `decide`) und `BEO-ALL/fitness-mutation-wirkungslos` (Proben in eigenem Arbeitsbaum, jede rot beobachtet).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
