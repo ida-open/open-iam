@@ -431,21 +431,63 @@ Nachschau r2 (Q13 entfernt in `missingSource` die Zeile `principal.`, Q14 liest 
 | Q13 | `ModelEvaluation.kt` | Fehlen nicht geprüft | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 | Q14 | `ModelEvaluation.kt` | liest `principalId` | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 
-**Mutationen nach der Verifikation (2026-12-11).** V04 ist die Probe des Verifikationsreports, V04b dieselbe Frage
-für `or`, V04c die Probe der Nachverifikation r2. Zuletzt gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf
-56dca9383, danach entfernt. Die Regel nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 10 b): Ohne Kurzschluss zählt jeder
-fehlende Wert und jeder Fehler hinter dem Glied, das das Ergebnis schon entscheidet, bei jeder Funktion außer `exists`,
-`isNull` und `coalesce` und in jeder Schachtelung. Ein fehlender Wert macht die Bedingung unbekannt, auch unter `not`;
-ein Fehler dahinter macht die Entscheidung `FAILED` mit `POLICY_UNAVAILABLE`. Der Fall zum Kurzschluss nimmt deshalb
-neben `and` unter einem Verbot und `or` unter einer Erlaubnis die Proben P1 (`not(and(falsch, fehlend))` unter einer
-Erlaubnis) und P2 (`not(or(wahr, fehlend))` unter einem Verbot) auf: Sie tragen mehr, weil kein anderer Fall `not` über
-einem unbekannten Argument prüft. Die Probe P3 ist der Fall `ein Fehler hinter einem fehlenden Argument ergibt FAILED`.
+**Mutationen nach der Verifikation (2026-12-11).** V04 ist die Probe des Verifikationsreports, V04b dieselbe Frage für
+`or`, V04c die Probe der Nachverifikation r2. Zuletzt gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 56dca9383,
+danach entfernt. Die Regel nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 10 steht je Funktion in der Matrix unten: Ohne
+Kurzschluss zählt jeder fehlende Wert, außer bei `exists`, `isNull` und `coalesce`, und jeder Fehler bei jeder Funktion,
+auch hinter dem Glied, das das Ergebnis schon entscheidet, und in jeder Schachtelung. Der Fall zum Kurzschluss nimmt
+deshalb neben `and` unter einem Verbot und `or` unter einer Erlaubnis die Proben P1 (`not(and(falsch, fehlend))` unter
+einer Erlaubnis) und P2 (`not(or(wahr, fehlend))` unter einem Verbot) auf: Sie tragen mehr, weil kein anderer Fall `not`
+über einem unbekannten Argument prüft. Die Probe P3 ist der Fall `ein Fehler hinter einem fehlenden Argument ergibt
+FAILED`.
 
 | Probe | Datei | Mutation | Ergebnis |
 |---|---|---|---|
 | V04 | `ModelEvaluation.kt` | `and` hört nach dem ersten `false` auf | rot: `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied` |
 | V04b | `ModelEvaluation.kt` | `or` hört nach dem ersten `true` auf | rot: derselbe Fall und `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
 | V04c | `ModelEvaluation.kt` | jede Funktion außer `exists`, `isNull`, `coalesce` hört nach dem ersten fehlenden oder unbestimmten Argument auf | rot: `ein Fehler hinter einem fehlenden Argument ergibt FAILED` |
+
+**Plan nach der Nachverifikation r3 (2026-12-11, vor den Fällen).** Grundlage ist der Report
+`docs/reviews/2026-12-11-slice-330-verifikation-r3.md`. Die Regel ohne Kurzschluss wird nicht mehr in einem Satz,
+sondern je Funktion und Argumentstelle festgehalten, in der Matrix unten. Ein neuer Testfall
+`ModelConditionMatrixTest` prüft sie in wenigen Schleifen: Jede Zeile wird an vier Ständen ausgewertet (Wert
+vorhanden, fehlt, unbestimmt, Fehler im Argument), und der Stand „vorhanden“ ist zugleich die Kontrolle ohne Fehler.
+Den Wert einer Bedingung liest der Fall aus zwei Modellen ab: Eine Erlaubnis allein mit ihr trifft bei „wahr“ zu, ein
+Verbot neben `read_all` bei „falsch“ nicht; „unbekannt“ verweigert in beiden, ein Fehler ergibt `FAILED` mit
+`POLICY_UNAVAILABLE`. Das Argument ist `div(amount, d)` über das `DECIMAL`-Attribut `amount` mit dem Wert 4: Mit
+`d` = 1 liefert es 4, mit `d` = 0 scheitert es an der Division (Auswertungsfehler, kein Typfehler); ein boolesches
+Argument ist `eq(div(amount, d), 4)`. Eine Funktion mit Zahlenergebnis steht unter `isNull`, damit „fehlt“ von
+„unbekannt“ unterscheidbar ist. Eine zweite Schleife setzt je zweistelliger Funktion an die andere Stelle ein fehlendes
+Argument (`add(rank, 0)` bzw. `eq(rank, 1)` mit fehlendem `rank`): Der Fehler dahinter und davor zählt. Danach laufen
+V04 bis V04d und je Funktionsgruppe eine Mutation „hört nach dem ersten entscheidenden Argument auf“ im eigenen
+Arbeitsbaum.
+
+Matrix nach `SPEC-460` Nr. 10 über die Funktionen von `SPEC-186` Nr. 2 und 3. Kürzel: „10 a)“ ist `SPEC-460` Nr. 10
+a), „7 b)“ `SPEC-340` Nr. 7 b), „385/2“ `SPEC-385` Nr. 2 und 6. „unbekannt“ heißt: Eine Erlaubnis trifft nicht zu, ein
+Verbot zu (`SPEC-385` Nr. 4). Ein Fehler zählt bei jeder Funktion und an jeder Stelle, auch hinter dem Argument, das
+`and`, `or` oder `coalesce` schon entscheidet (10 b)); ausgenommen sind `exists`, `isNull` und `coalesce` allein beim
+fehlenden Wert (10 a), c)).
+
+| Funktion | Stelle | Wert fehlt | Wert unbestimmt | Fehler im Argument |
+|---|---|---|---|---|
+| `and`, `or` | jede, auch hinter `false` bzw. `true` | Ergebnis fehlt, unbekannt (10 a), e), 385/4) | unbekannt (7 a), b)) | `FAILED` (10 b), 385/2) |
+| `not` | 0 | unbekannt (10 a), e)) | unbekannt, auch verneint (7 b)) | `FAILED` (10 b)) |
+| `eq`, `ne`, `lt`, `le`, `gt`, `ge` | 0, 1 | unbekannt (10 a), e)) | unbekannt (7 a), b)) | `FAILED` (10 b)) |
+| `containsItem` | 0 (`call.permissions`) | Quelle fehlt, unbekannt (`SPEC-385` Nr. 3) | nicht erzeugbar: die Quelle trägt keinen | nicht erzeugbar: kein angenommener Ausdruck vom Typ `LIST<TEXT>` scheitert |
+| `containsItem` | 1 | unbekannt (10 a), e)) | unbekannt (7 a)) | nicht erzeugbar: kein angenommener Ausdruck vom Typ `TEXT` scheitert |
+| `add`, `sub`, `mul`, `div` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
+| `abs`, `floor`, `ceil`, `round` | 0 (bei `round` 1 allein Literal) | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
+| `min`, `max` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
+| `min`, `max` | 0 als Liste | Liste fehlt oder ist leer: fehlt (10) | unbekannt (7 a)) | nicht erzeugbar: kein angenommener Ausdruck vom Typ Liste scheitert |
+| `toNumber` | 0 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | Argument nicht erzeugbar; ein nicht lesbarer Text ist `FAILED` (`SPEC-460` Nr. 7 a)) |
+| `coalesce` | 0, 1, auch hinter dem gewählten | übersprungen; fehlen alle, fehlt das Ergebnis (10 c)) | unbekannt, auch hinter dem gewählten (7 a)) | `FAILED`, auch hinter dem gewählten (10 b)) |
+| `isNull` | 0 | wahr (10 c)) | unbekannt (7) | `FAILED` (10 b)) |
+| `exists` | 0 (`attr`-Knoten) | falsch (10 c)) | unbekannt (7); bei `NEW` mit geschütztem Vorschlag wahr (`SPEC-385` Nr. 8 c)) | nicht erzeugbar: das Argument ist ein `attr`-Knoten |
+| `in`, `if`, Text, `size`, `isEmpty`, `distinct`, `dateAdd`, `dateDiff`, `toText` | jede | wie oben nach 10 a) bis c); `if` wertet den nicht gewählten Zweig aus (10 b)) | unbekannt (7 a)) | `FAILED` (10 b)) |
+
+Die letzte Zeile ist nicht erreichbar: Der Leser nimmt diese Funktionen nicht an; die Abweichung trägt
+[slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md). Die Matrix nimmt eine Zelle nicht auf:
+ein unbestimmter Wert neben einem Fehler. Welche der beiden Regeln dann gilt, steht in §6.
 
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
