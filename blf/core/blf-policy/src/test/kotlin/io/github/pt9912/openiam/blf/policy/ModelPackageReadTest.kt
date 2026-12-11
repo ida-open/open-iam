@@ -203,9 +203,10 @@ class ModelPackageReadTest {
     }
 
     /**
-     * Jedes Feld, das die Struktur ohne `?` führt, fehlt einzeln und ist ein Verstoß mit seinem Schlüssel im Feldpfad:
-     * der Kopf der Datei (SPEC-463 Nr. 1), `policyModel` mit `rules` und `protectedAttributes`, ein geschütztes
-     * Attribut, eine Regel mit `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt
+     * Jedes Feld, das die Struktur in SPEC-463 Nr. 1 bzw. SPEC-384 Nr. 1 ohne `?` führt, fehlt einzeln und ist ein
+     * Verstoß mit seinem Schlüssel im Feldpfad: der Kopf der Datei (SPEC-463 Nr. 1), `policyModel` mit `rules` und
+     * `protectedAttributes`, ein geschütztes Attribut, eine Regel mit `resource.typeId`, ein Pfadschritt und `process`
+     * (SPEC-384 Nr. 1). In einer Regel nennt
      * der Verstoß ihre `ruleId` (Nr. 3), außer wenn `ruleId` selbst fehlt.
      * Grenze: `testCases` fehlt in keinem Fall, weil der Code es gegen die Struktur optional liest (Abweichung im Plan,
      * §6).

@@ -294,9 +294,10 @@ class ModelCaseReadTest {
     }
 
     /**
-     * Jedes Feld eines Prüffalls, das SPEC-384 Nr. 4 ohne `?` führt und der Leser als Pflicht liest, fehlt einzeln
-     * und ist ein Verstoß mit seinem Schlüssel im Feldpfad (Nr. 4 d)): Fall, Identität, Principal, Objekt, Beziehung,
-     * Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder `process`, Ressource und vorgeschlagene Beziehung.
+     * Jedes Feld eines Prüffalls, das die Struktur in SPEC-384 Nr. 4 ohne `?` führt und der Leser als Pflicht liest,
+     * fehlt einzeln und ist ein Verstoß mit seinem Schlüssel im Feldpfad: Fall, Identität, Principal, Objekt,
+     * Beziehung, Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder `process`, Ressource und vorgeschlagene
+     * Beziehung.
      * Grenze: Die Listen der Ausgangslage, `undetermined` eines Objekts, `systemRoles` eines Principals und `owners`
      * einer Rolle fehlen in keinem Fall, weil der Code sie gegen die Struktur optional liest (Abweichung im Plan, §6).
      */

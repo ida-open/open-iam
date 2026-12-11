@@ -168,8 +168,13 @@ dieses Ergebnis. Eine grüne Probe nennt ihre Äquivalenz oder den Punkt aus §6
 würde, ist nicht angelegt. Eine Probe, die nicht übersetzt, nennt ihren Ersatz.
 `F*`, `G*` und `E*` machen je ein Pflichtfeld einer Struktur nach `SPEC-384` Nr. 1 und Nr. 4 bzw. `SPEC-463` Nr. 1 zu
 einem optionalen Feld mit Ersatzwert: `F*` und `G*` an `ModelField.required`, beschränkt auf Schlüssel und Struktur,
-`E*` am Kopf in `PackageEnvelope` (`blf-model`). Die Felder, die der Code schon optional liest, stehen in §6 unter den
-Abweichungen und haben keine Probe.
+`E*` am Kopf in `PackageEnvelope` (`blf-model`). Der Ersatzwert ist jeweils ein gültiger Wert des Felds, sodass der
+Leser ohne Verstoß weiterliest. Die Felder, die der Code schon optional liest, stehen in §6 unter den Abweichungen und
+haben keine Probe.
+Ersetzt eine Probe ein fehlendes Behälterfeld (`policyModel`, `resource` einer Regel, `request` oder `resource` einer
+Anfrage) dagegen durch `{}`, bleiben die Fälle grün: Der Verstoß fällt dann an einem Kindfeld, und dessen Pfad
+enthält den Schlüssel des Behälters. Solange die Form des Feldpfads eine Lücke ist (§6), sind beide Abweisungen
+gleichwertig.
 `TenantModelPolicy` ist hier nur mit den Zweigen des Berichts vertreten (`T*`); Prüfung des Stands,
 `rightsRelevant` und Auswertung gehören zu slice-330 und slice-331.
 
