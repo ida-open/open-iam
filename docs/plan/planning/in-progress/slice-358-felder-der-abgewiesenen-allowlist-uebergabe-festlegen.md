@@ -95,6 +95,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest`) | update | Fälle zu [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und `SPEC-336` Nr. 1 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/AllowlistScenarios.kt` | update | KDoc von `AllowlistChange` (Zeile 19–21) nennt die Felder für beide Ausgänge; `ALW-SC-06` prüft sie je Geltungsraum |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryAllowlist.kt` | update | Referenzadapter der Szenarien folgt dem Satz; Defekte für die neuen Prüfungen |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/memory/DrivingDefect.kt` | update | Neue Verletzungen der Abweisung |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/DrivingViolationTest.kt` | update | Rote Szenarien je Verletzung, `ALW-SC-06` für die Felder der Abweisung |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/TenantAllowlistPostgresTest.kt` | update | Felder der Abweisung nach dem Weg durch PostgreSQL; nicht erfassbare Abweisung |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -205,6 +207,38 @@ Je Prüfung von `ALW-SC-06` eine Verletzung des Testdoubles, die sie rot färbt 
 `AL_REJECTION_VERSION_NEXT` (neu); leere Mengen `AL_REJECTION_NAMES_KEYS` (neu). Die vorhandenen Verletzungen dieser
 Liste und `AL_EVENT_VERSION_STALE` und `AL_SCOPES_SHARE_STATE` färben neben ihren bisherigen Szenarien jetzt auch
 `ALW-SC-06` rot.
+
+Der Durchstich `Abweisung nennt …` prüft die Felder je Zelle einzeln (`assertAll`) und die Kette des Mandanten mit der
+produktiven Prüfung (`OK` ohne Befund); das ist der Beleg für den Ausgang des Risikos in §6.
+
+### Mutationen (Implementer)
+
+In einer Wegwerfkopie (`git worktree` neben dem Repo, danach entfernt) auf dem committeten Stand, je Zeile ein Lauf
+mit Exit ungleich 0: `blf-catalog` mit `make test` auf b0e63675d, die Durchstich-Zeilen mit `make durchstich` auf
+8277a5ec4.
+
+| Mutation an `TenantAllowlist` bzw. am Fall | Zelle | rot |
+|---|---|---|
+| Abweisung mit `SYSTEM` statt `actor` (Ist vor dem Slice) | Z1, Z3 | Matrixfall (Z1), `eine doppelte keyId …` (Z3) und jeder Fall ungültiger Listen mit `officer` |
+| Abweisung mit falschem Systemactor, nur vor der ersten Übernahme | Z2 | Matrixfall |
+| dasselbe, nur nach einer Übernahme | Z4 | Matrixfall |
+| `version.takeIf { it > 0 }` (Ist vor dem Slice) | Z1, Z2 | Matrixfall, `ein Schluessel unter zwei keyId …` und die Fälle ungültiger Listen vor der ersten Übernahme |
+| Abweisung mit `version + 1`, nur nach einer Übernahme | Z3, Z4 | Matrixfall, `eine doppelte keyId …`, `eine P-256-Koordinate ab p …` |
+| `objectRef.id` der Abweisung `allowlist` | Z1–Z4 | Matrixfall und alle Fälle ungültiger Listen |
+| `allowlistChange` bei der Abweisung gesetzt | Z1–Z4 | Matrixfall und alle Fälle ungültiger Listen |
+| `tenantId` der Abweisung ein anderer Mandant | Z1–Z4 | Matrixfall und alle Fälle ungültiger Listen |
+| Sperre auch bei gescheiterter Erfassung einer Abweisung | Z5 | `scheitert die Erfassung einer ungueltigen Liste …` |
+| Durchstich: Actor vertauscht (`changedBy` → `system`, `system` → fremd), `version` ohne 0, nach einer Übernahme + 1 | Z1–Z4 | `Abweisung nennt …`: acht Befunde, `actor` und `objectRef` je Zelle |
+| Durchstich: `correlation_id` der Kette des Mandanten vor der Prüfung geändert | Kette | `Abweisung nennt …`: `FINDINGS` mit `HASH_MISMATCH` |
+| Durchstich: Sperre auch bei gescheiterter Erfassung einer Abweisung | Z5 | `nicht erfassbare Abweisung …`: Aktivierung abgewiesen |
+
+Im Lauf der beiden letzten Zeilen wurden außerdem zwei Fälle von `NeuberechnungTest` rot (`PERSISTENCE_UNAVAILABLE`
+im Worker), die keine der Mutationen berührt. `reasonCode`, `allowlistChange` und `tenantId` der Abweisung prüft der
+Durchstich ohne eigene Mutation; ihr Verhalten ändert der Slice nicht, die Mutationen in `blf-catalog` färben die Fälle
+dort rot. Die Prüfungen von `ALW-SC-06` färbt die Liste der Verletzungen oben rot (`DrivingViolationTest` in jedem
+`make test`).
+
+Durchstiche: an der Closure.
 
 ## 4. Trigger
 
