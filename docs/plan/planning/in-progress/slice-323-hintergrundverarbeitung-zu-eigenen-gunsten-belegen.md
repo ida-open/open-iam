@@ -1,4 +1,4 @@
-# Slice slice-322: Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung belegen
+# Slice slice-323: Hintergrundverarbeitung zu eigenen Gunsten belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,11 +12,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
-[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-386 Nr. 2, 3 und 4 · SPEC-348 Nr. 5
+**Berührte Spec-Stellen:** SPEC-386 Nr. 4 f) und Nr. 8 · SPEC-401 Nr. 3 · SPEC-402
 
-**Verantwortlich:** Claude (Zweig `slice-322`).
+**Verantwortlich:** Claude (Zweig `slice-323`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -31,30 +33,23 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Am produktiven Objektbefehl und an `createRelation`, `deleteRelation` und `delete` hält PostgreSQL das
-Kriterium [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ in den
-Teilen, die [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) ohne Fall lassen:
-Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, die Änderung über einen zweiten Principal und
-zugunsten einer verantworteten Dienstidentität; dazu gelingt dieselbe Änderung für eine andere Person.
+**Ziel:** PostgreSQL hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary
+(Hintergrundverarbeitung)“: Neuberechnung und ein Prozess, der eine Beziehung anlegt, laufen für eine auslösende Person
+unter einem Modell ohne Erlaubnis dafür. Zugunsten einer anderen Person wirken beide, zugunsten der auslösenden wird die
+Änderung abgewiesen und auditiert, auch über mehrere Verarbeitungsschritte.
 
-Slice 291 hält das Kriterium für die Relation eines Wegs am Objektbefehl; sein zulässiger Fall nutzt ein Modell ohne
-Recht, nicht eine andere Person (Verifikation V-8). Slice 321 bindet die Relationsbefehle und das Löschen an dieselbe
-Prüfung und hält das Kriterium dort für die Relation eines Wegs; dieser Slice belegt die übrigen Quellen an allen vier
-Befehlen. Das Abteilungsattribut ändert allein der Objektbefehl; an den Relationsbefehlen und am Löschen wirken die
-Relationsquellen Gruppe und Vorgesetzte sowie Relationen zu einem zweiten Principal und zu einer Dienstidentität. Das
-Objekt, das diese Relationen im Modell des Durchstichs trägt, ist nicht teilnehmerpflichtig; `delete` erreicht an ihm
-die Rechteprüfung (§6).
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) bindet den
+Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Schritte.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Relation eines Wegs und Anlegen zu eigenen Gunsten — Slice 291 hält beide am Objektbefehl, Slice 321 die Relation
-  eines Wegs an `createRelation`, `deleteRelation` und `delete`.
-- Bindung der Relationsbefehle und des Löschens an die Rechteprüfung — Slice 321 baut sie; dieser Slice ändert den
-  Objektpfad nur nach §3.
-- Löschen teilnehmerpflichtiger Typen — `delete` weist sie bei aktivem Modell mit `POLICY_UNAVAILABLE` ab; Träger ist
-  die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger.
-- Gruppen- und Organisationsbefehle der IAM-Module — `wave-005-iam`, dieselbe Roadmap-Zeile mit Trigger.
+- Zuweisungsschranke und Entzug am Prozessbefehl —
+  [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie;
+  dieser Slice nutzt sie.
+- Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
+  [Slice 061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+- Entscheiden auf dem Stand des Ereignisses —
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 ## 2. Definition of Done
 
@@ -63,18 +58,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Das Modell des Durchstichs leitet Rechte aus Gruppenmitgliedschaft, Vorgesetztenverhältnis und Abteilungsattribut
-      ab. Je Quelle werden der Gewinn eines Rechts und der Wegfall eines Verbots des Handelnden ohne
-      Zustandsänderung abgewiesen und auditiert: am Objektbefehl für alle drei Quellen, für Gruppe und Vorgesetzte
-      zusätzlich der Gewinn an `createRelation` und der Wegfall an `deleteRelation` und an `delete` des Objekts, das
-      die Relation trägt.
-- [ ] Dieselbe Änderung für eine andere Person gelingt je Quelle und Befehl aus Punkt 1 unter demselben Modell mit
-      Objekt bzw. Relation, Outbox und Audit `EXECUTED`, bei Objektbefehl und Relationsbefehlen mit Aufträgen. Der Fall
-      wird rot, wenn die Prüfung jede rechtewirksame Änderung abweist.
-- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine zugunsten einer vom Handelnden
-      verantworteten Dienstidentität werden ohne Zustandsänderung abgewiesen und auditiert: der Gewinn eines Rechts am
-      Objektbefehl und an `createRelation`, der Wegfall eines Verbots an `deleteRelation` und an `delete` des
-      Objekts, das die Relation trägt.
+- [ ] Ein freigegebenes Regelpaket mit berechnetem Attribut und ein Prozess, der eine Beziehung anlegt, laufen am
+      produktiven Einstieg zugunsten einer anderen Person: Wert und Beziehung stehen mit Aufträgen, Outbox und Audit.
+- [ ] Zugunsten der auslösenden Person werden Rückschreiben und Prozessbefehl abgewiesen und auditiert, ohne Wert und
+      Beziehung, mit mindestens zwei Verarbeitungsschritten zwischen Auslöser und Wirkung.
+- [ ] Eine Gegenprobe, die die Urheber an einem der Schritte verliert, macht den Fall rot; sie steht mit Ergebnis in §3.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -94,24 +82,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `MutationRightsModel`, `MutationRightsFixture` | update | Wege über Gruppe, Vorgesetzte und Abteilung; zweiter Principal und verantwortete Dienstidentität; Relationen, die `createRelation`, `deleteRelation` und `delete` ändern |
-| `MutationRightsPostgresTest` | update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
-
-Code im Objektpfad ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
+| Regelpaket und Prozessdefinition des Durchstichs | neu | Berechnetes Attribut und Prozess mit Beziehung |
+| PostgreSQL-Durchstich der Hintergrundverarbeitung | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 291 und Slice 321 liegen in `done/`.
+**Start** (`next` → `in-progress`): Slices 291 und 300 liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Fall zeigt eine Lücke im Objektpfad, deren Behebung
-  über die Fälle hinausgeht; dann trägt ein eigener Slice den Code.
-- `in-progress` → `open` (blockiert): Die Principal-Sicht liefert keine zweite Zuordnung zu derselben Person im
-  Mandanten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Prozess braucht eine Activity, die keine registrierte
+  ausführt; dann wartet der Slice auf
+  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+- `in-progress` → `open` (blockiert): Die Urheber gehen zwischen zwei Schritten verloren, und die Spezifikation legt
+  den Träger nicht fest; dann entscheidet der Architect zuerst.
 
 ## 5. Closure-Trigger
 
@@ -129,10 +116,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Fall mit mehreren Quellen im selben Modell ist grün, weil eine andere Quelle das Recht schon gibt; jeder Fall
-  braucht ein Modell, in dem allein seine Quelle wirkt.
-- Ein Löschfall ist grün, weil der Typ des Objekts teilnehmerpflichtig ist und `delete` ihn vor der Rechteprüfung mit
-  `POLICY_UNAVAILABLE` abweist; der Fall verlangt die Abweisung der Rechteprüfung, nicht irgendeine.
+- Die Reihenfolge der Worker im Durchstich ist nicht erzwungen; ein Fall, der nur in einer Reihenfolge läuft, belegt
+  die Zwischenschritte nicht.
 
 ## 7. Closure-Notiz
 
@@ -167,6 +152,7 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice bleibt im Durchstich der
 Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten, darunter
+[Verhalten erst im ganzen Weg](../observations/BEO-ALL/verhalten-erst-im-ganzen-weg/state.md).
 
 Alle berührten Sub-Areas GF.
