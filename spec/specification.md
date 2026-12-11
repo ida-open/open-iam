@@ -8338,14 +8338,15 @@ Anm. 10: Teststufen.
      Integrations-E2E der Ziele ([LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) und
      die gleichlautenden Anforderungen der übrigen Ziele) sind Szenarien dieser Stufe. Ein Test, der den Core und
      mindestens einen Adapter gegen eine Testumgebung bindet, ist weder a) noch b) und damit E2E: ein Testaufbau aus
-     Core und Adaptern (`START-E2E`, `MSG-E2E`, SPEC-307), der unter `referenzanwendung/` liegt, und eine externe
-     Anwendung mit den veröffentlichten Artefakten (`LIB-E2E`, SPEC-105; `make consumer-smoke`, SPEC-064).
+     Core und Adaptern (`START-E2E`, `MSG-E2E`, SPEC-307) und eine externe Anwendung mit den veröffentlichten
+     Artefakten (`LIB-E2E`, SPEC-105; `make consumer-smoke`, SPEC-064). Ein solcher Testaufbau liegt unter
+     `referenzanwendung/`.
    - d) **Zuordnung nach Bindung:** Ein Vertragsfall des Testkits (`<Port>-CT`, `OWN-ADAPTER`) ist gegen einen Fake
      oder einen Beispiel-Adapter im Speicher Unit, gegen das echte System eines Adapters Integration; so ist
      `OWN-ADAPTER` (SPEC-299 Nr. 5) Unit und `OBS-CT` gegen den Test-Empfänger (SPEC-455 Nr. 7) Integration. Die
      Spalte „E2E“ in SPEC-307 nennt den Nachweis je Baustein; jeder ihrer Fälle hat die Stufe seiner Bindung. Ein Fall
-     anderer Bindung im Quellsatz der E2E oder in einem Target der Tabelle unten ist ein Befund der Inventur, kein
-     E2E. „Integration“ und „E2E“ nennen in dieser Spezifikation eine Stufe nur, wo der Satz es sagt; die
+     anderer Bindung gehört in die Stufe seiner Bindung, auch im Quellsatz der E2E; das hält das Review (Nr. 11).
+     „Integration“ und „E2E“ nennen in dieser Spezifikation eine Stufe nur, wo der Satz es sagt; die
      „Integrationen“ für Spring Boot und Micronaut (SPEC-432, „je Integration“ in SPEC-307) sind Bausteine,
      „Integrationsschnittstellen“ und „Referenzintegration“ sind Gegenstände, und „Integrations-E2E“ ist der Name des
      Lastenhefts für E2E nach c).
@@ -8435,8 +8436,8 @@ Anm. 10: Teststufen.
    oder Durchstich-Lauf, eine Einheit, deren Compose-Datei die Form nach Nr. 3 verletzt, und eine Abweichung der
    Zeile „Umgestellte Adapter“ (Nr. 9) von den Projekten mit Quellsatz `integration`.
 6. **Pflichtläufe** nach der vollständigen Umstellung; davor Nr. 9. Dateien der Ausnahme nach SPEC-054 („Stufen vor
-   dem Release“: unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede Markdown-Datei, auch unter
-   `referenzanwendung/`) sind in keinem Zustand ein Auslöser nach b) oder Nr. 9.
+   dem Release“: unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede Markdown-Datei) sind in keinem
+   Zustand ein Auslöser nach Nr. 9; nach b) löst jede Datei unter `referenzanwendung/` aus, auch Markdown (Nr. 7).
    - a) **Slice-Closure, Integration:** Am Stand der Verifikation ist der Stempel jeder Einheit nach Nr. 2 und Nr. 8
      b) gültig, an jeder Slice-Closure, auch an der eines Diffs allein aus Dateien der Ausnahme. Ist einer ungültig,
      fährt der Implementer `make integration-test` und committet die Stempel, die es schreibt. Beleg sind die gültigen
@@ -8448,8 +8449,8 @@ Anm. 10: Teststufen.
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
      Tabelle in Nr. 1 nach seiner Spalte „Release“; ein übernommenes Ergebnis zählt dort nicht.
-7. **Auslöser der E2E an der Slice-Closure**, geschlossen, ohne die Dateien der Ausnahme nach Nr. 6: jede Datei unter
-   `referenzanwendung/` (Komposition, Quellsatz der E2E, Testaufbauten nach Nr. 1 c), Compose-Dateien); der Rahmen
+7. **Auslöser der E2E an der Slice-Closure**, geschlossen: jede Datei unter `referenzanwendung/`, auch Markdown
+   (Komposition, Quellsatz der E2E, Testaufbauten nach Nr. 1 c), Compose-Dateien); der Rahmen
    nach SPEC-513 Anm. 6 Satz 3; die Skripte unter `tools/repo/`, die ein E2E-Target ruft, mit den Skripten, die sie
    rufen: `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh` und `tools/repo/durchstich-schema.sh`. Das
    Skript eines weiteren E2E-Targets wird Auslöser mit seiner Nennung in diesem Satz. Kein anderer Pfad löst E2E aus,
@@ -8463,7 +8464,7 @@ Anm. 10: Teststufen.
      eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`. Ihr Lauf erzeugt mit dem Image des
      Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und vergleicht es byte-gleich mit
-     dem eingecheckten; eine Abweichung ist Exit 1. Das Image steht allein in
+     dem eingecheckten; eine Abweichung ist Exit 1. Die Einheit liest das Image allein aus
      `tools/repo/integration/compose-generator.yaml`, die der Form nach Nr. 3 folgt. Eingänge sind neutrales
      Schema, DDL, diese Datei samt den Dateien, auf die sie nach Nr. 3 c) zeigt, Aufruf- und Laufskript und die
      Hash-Funktion samt Eingangsliste; der Digest geht wie in Nr. 3 c) ein. Sie ist gestempelt wie Nr. 3 und Nr. 4,
@@ -8481,7 +8482,7 @@ Anm. 10: Teststufen.
    Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält und `make help` jedes
    E2E-Target nach Nr. 1 nennt; ihr Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation
    dieser Closure hält die Bedingung. Ab ihr gilt Nr. 6 ohne die Regeln dieser Nummer; ein später in den Quellsatz der
-   E2E gelegter Fall anderer Bindung ist ein Befund der Inventur und macht sie nicht rückgängig. Bis dahin kommt in den
+   E2E gelegter Fall anderer Bindung macht sie nicht rückgängig. Bis dahin kommt in den
    Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein
    Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
@@ -8523,12 +8524,11 @@ Anm. 10: Teststufen.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
-    Slice-Closure mit E2E auf, im Übergang an der nächsten Closure mit Durchstich-Targets; ebenso eine Markdown-Datei
-    unter `referenzanwendung/`, die ein Szenario liest. Die Pflichtläufe nach Nr. 6 und Nr. 9 und die Bedingung der
-    vollständigen Umstellung hält kein Gate, sondern die Verifikation der Slice- und der Welle-Closure. Das Image des
-    Generators steht in `tools/repo/integration/compose-generator.yaml` und bis zur vollständigen Umstellung auch in
-    `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält das Review. Die Zuordnung eines Tests zu
-    seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
+    Slice-Closure mit E2E auf, im Übergang an der nächsten Closure mit Durchstich-Targets. Die Pflichtläufe nach
+    Nr. 6 und Nr. 9 und die Bedingung der vollständigen Umstellung hält kein Gate, sondern die Verifikation der
+    Slice- und der Welle-Closure. Das Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
+    bis zur vollständigen Umstellung auch in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
+    das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -9940,11 +9940,11 @@ echten Adapter aus;
 und ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht. Die Slice-Closure ist die Closure jedes Slice;
 an ihr sind die Stempel der Integrations- und Generator-Einheiten gültig (SPEC-542 Anm. 10 Nr. 6 a)), auch wenn der
 Diff allein Dateien der Ausnahme ändert. Die Ausnahme der Slice-Closure sind die Dateien unter `docs/`, `spec/`,
-`stempel/`, `.claude/` und `.harness/` und jede Markdown-Datei, auch unter `referenzanwendung/`; keine davon löst eine
-weitere Prüfung mit Testumgebung aus. Welche läuft, sagen SPEC-542 Anm. 10 Nr. 6 b) und, im Übergang, Nr. 9. Die
-Welle-Closure ist die Closure jeder Welle; an ihr laufen die E2E auf einem frischen Klon des Closure-Stands und, wenn
-es eine Integrations- oder Generator-Einheit gibt, `make integration-test` (SPEC-542 Anm. 10 Nr. 6 c), im Übergang
-Nr. 9). Grenze: Die Übernahme
+`stempel/`, `.claude/` und `.harness/` und jede Markdown-Datei; keine davon löst eine weitere Prüfung mit
+Testumgebung aus, außer eine Datei unter `referenzanwendung/` die E2E (SPEC-542 Anm. 10 Nr. 7). Welche läuft,
+sagen SPEC-542 Anm. 10 Nr. 6 b) und, im Übergang, Nr. 9. Die Welle-Closure ist die Closure jeder Welle; an ihr
+laufen die E2E auf einem frischen Klon des Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt,
+`make integration-test` (SPEC-542 Anm. 10 Nr. 6 c), im Übergang Nr. 9). Grenze: Die Übernahme
 in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `make hooks-install` der Hook
 `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf `main` nur durch, wenn HEAD
 gepusht wird, der Arbeitsbaum sauber ist, sich seit der Basis kein Dateimodus, Symlink oder Gitlink geändert hat und

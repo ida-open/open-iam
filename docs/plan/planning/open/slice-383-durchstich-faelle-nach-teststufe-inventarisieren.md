@@ -69,6 +69,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Angleichung nach Nr. 7 der ADR (Folgepflicht des Planners): Jeder Plan in `open/` und `next/`, der neue Fälle im
       Quellsatz `durchstich` plant, nennt in §1 und §3 deren Stufe; ein Adapterfall vor der Umstellung seines Adapters
       ist dort als „Integration“ markiert. §7 listet die angeglichenen Pläne.
+- [ ] Befund R-5 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 nennt für `POL-E2E-019` (`SPEC-399`) die Stufe
+      nach seiner Bindung.
+- [ ] Befund R-6 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 ordnet einen Test mehrerer Module ohne
+      Testumgebung und einen Test zweier Adapter ohne Core einer Stufe zu und meldet dem Architect, was `SPEC-542` Anm.
+      10 Nr. 1 dafür braucht.
 - [ ] `make gates` grün. Der Diff ändert allein Dokumente; die Closure fährt keine Durchstiche
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) gilt für Diffs außerhalb
       der Doku). Der Messlauf des ersten Liefer-Punkts ist Messung, kein Closure-Beleg.

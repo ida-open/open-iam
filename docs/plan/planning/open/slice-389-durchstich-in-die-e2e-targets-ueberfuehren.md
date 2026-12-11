@@ -69,6 +69,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       dem Gegenstand nach Nr. 6 (Integrationseinheiten und E2E-Targets).
 - [ ] Beleg: Alle E2E-Targets enden auf dem Closure-Stand mit Exit 0, das Aggregat mit gültigen Stempeln; §7 nennt die
       Dauer der E2E-Targets zusammen und die des Aggregats mit lauter ungültigen Stempeln (Trigger der ADR).
+- [ ] Befund R-8 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: Vor der Closure nennt `make help` jedes
+      E2E-Target nach `SPEC-542` Anm. 10 Nr. 1, sonst ist sie nicht die vollständige Umstellung.
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der

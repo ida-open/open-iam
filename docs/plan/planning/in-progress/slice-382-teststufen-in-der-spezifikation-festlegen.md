@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** neuer Eintrag in `specification.md` §7 mit der nächsten freien `SPEC`-Kennung (Teststufen,
 vergeben: `SPEC-542` mit Anm. 10) · `SPEC-024` · `SPEC-513` Anm. 6 · `SPEC-054` · `SPEC-088` · `SPEC-540` Anm. 9 ·
-gefunden nach §3: `SPEC-537` Anm. 8 Nr. 10 · `SPEC-111` · `SPEC-280`.
+gefunden nach §3: `SPEC-537` Anm. 8 Nr. 10 · `SPEC-111` · `SPEC-280` · `SPEC-307`.
 
 **Verantwortlich:** Claude (Zweig `slice-382`).
 
@@ -136,9 +136,9 @@ Integrations-E2E des Lastenhefts ordnet Nr. 1 c) ausdrücklich der Stufe E2E zu.
 **Matrix der Pflichtläufe an der Slice-Closure** (Anm. 10 Nr. 6 und Nr. 9; „6 a)“ heißt: jeder Stempel einer
 Integrations- und Generator-Einheit ist gültig, sonst `make integration-test`; es gilt in jeder Zelle, nach Nr. 4 a)
 der ADR ohne Ausnahme; „Durchstiche“ heißt `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`
-auf dem Stand der Closure). Dateien der Ausnahme der Slice-Closure nach `SPEC-054` (auch Markdown unter
-`referenzanwendung/`) zählen in keiner Diff-Art und in keinem Umstellungsstand mit; sie lösen keinen Lauf nach Nr. 6 b)
-oder Nr. 9 aus, 6 a) gilt für sie wie für jeden Diff.
+auf dem Stand der Closure). Dateien der Ausnahme der Slice-Closure nach `SPEC-054` zählen in keiner Diff-Art und in
+keinem Umstellungsstand mit; sie lösen keinen Lauf nach Nr. 9 aus, 6 a) gilt für sie wie für jeden Diff. Eine Datei
+unter `referenzanwendung/`, auch Markdown, ist Auslöser nach Nr. 7.
 
 | Umstellungsstand | Allein Core | Umgestellte Adapter und Core | Übrige mit Code | Allein Doku |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ Integration“, „nie gestempelt“, „mit Testumgebung“):**
 | `SPEC-299` Nr. 5 (`OWN-ADAPTER`), `SPEC-105` (`LIB-E2E`), `SPEC-455` Nr. 7 (`OBS-CT`) | unberührt: die Stufe folgt aus der Bindung (Anm. 10 Nr. 1 c) und d)), der Wortlaut nennt keine Stufe |
 | `SPEC-050`, `SPEC-098`, `SPEC-036`, `SPEC-037`, `SPEC-064`, `SPEC-203`, `SPEC-065` | unberührt: Stufe und Pflichtlauf jedes ihrer Targets stehen in der Tabelle von Anm. 10 Nr. 1 (N-2); `SPEC-054` nennt `make security-negative-test` an beiden Closure-Arten statt „schneller Negativtests“ |
 | `SPEC-513` Anm. 6 Satz 6 | nachgezogen (N-9): `STICHPROBE` mit einer Kennung einer Integrations- oder Generator-Einheit ist Exit 2; das tut `tools/repo/stempel.sh` heute schon, weil `make test` diese Einheiten nicht kennt |
-| `SPEC-399` `POL-E2E-019` (Orakel `POL-CT-05` über `OWN-ADAPTER-04`) | unberührt: ein Fall der Bindung Unit unter den E2E-Szenarien, nach Anm. 10 Nr. 1 d) ein Befund der Inventur (ADR §Übergang, zweiter Schritt), kein E2E |
+| `SPEC-399` `POL-E2E-019` (Orakel `POL-CT-05` über `OWN-ADAPTER-04`) | unberührt; Träger slice-383 (R-5) |
 | `SPEC-540` Anm. 9 Nr. 1 | nachgezogen (F-10): der Messlauf schreibt keinen Stempel |
 | `SPEC-136` | unberührt: sagt allein, dass die Spezifikation das Soll der Gates beschreibt |
 | `SPEC-441` Nr. 7 (5) „Der PostgreSQL-Durchstich liest …“, `ARCH-NEG-30` „Referenz-Durchstich“ | unberührt: nennen einen Fall bzw. eine Zone, keine Stufe oder Pflicht; die Stufe des Falls legt die Inventur fest |
@@ -279,6 +279,13 @@ dasteht.
   - [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), Messmethode:
     Konkurrenz- und Crash-Fixtures ohne Stufe; Anm. 10 Nr. 1 b) nennt Konkurrenz und Abbruch eines Adapters als Fälle
     der Integration, ohne die E2E-Assertions der Anforderung zu ersetzen.
+
+- Befunde der dritten Runde `docs/reviews/2026-12-11-slice-382-review-r3.md` und ihr Träger:
+  - R-3: slice-384, §2.
+  - R-5 und R-6: slice-383, §2.
+  - R-8: slice-389, §2.
+  - R-7: Change Request zum Lastenheft (Testkit ohne E2E-Lauf nach dem Wortlaut „seine E2E“).
+  - R-12: Hinweis an [ADR-0103](../../adr/0103-e2e-an-der-slice-closure-je-betroffener-komposition.md) vor der Annahme.
 
 ## 7. Closure-Notiz
 
