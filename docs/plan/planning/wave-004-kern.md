@@ -301,7 +301,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
   Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
 - Slice 321 bindet Löschen und Relationsbefehle an den Rechtevergleich aus Slice 291 und geht Slice 073 voraus.
-  Slice 322 und Slice 326 folgen auf Slice 291, Slice 323 auf Slice 291 und Slice 300.
+  Slice 322 folgt auf Slice 291 und Slice 321, Slice 326 auf Slice 291, Slice 323 auf Slice 291 und Slice 300.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
   Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.

@@ -45,6 +45,11 @@ einer gelesenen Relation unter aktivem Modell voraus.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Anlegen und Ändern mit eingebetteten Relationen — Slice 291 hat sie gebunden.
+- Eigene Vorteile über Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, einen zweiten Principal und
+  eine verantwortete Dienstidentität an den drei Operationen —
+  [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) belegt sie an
+  Objektbefehl, `createRelation`, `deleteRelation` und `delete`, gestartet nach diesem Slice. Dieser Slice liefert die
+  gebundene Prüfung und belegt sie für die Relation eines Wegs.
 - Gemeinsamer Rollenweg mit Keycloak und Umstellung der Referenzkomposition — Slice 073.
 - Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — die IAM-Module, die sie
   anbieten, entstehen in `wave-005-iam`. Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), Trigger: Start
@@ -201,8 +206,10 @@ unverändert lässt; der Reihenfolgefall hält es je Operation, und M11 bis M13 
 
 **Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
 „Negative (eigene Vorteile)“: Der Slice hält es für die Relation eines Wegs an den drei Operationen samt „dieselbe
-Änderung für eine andere Person gelingt“; Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut und zweiter
-Principal bleiben bei [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md).
+Änderung für eine andere Person gelingt“; Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiter
+Principal und Dienstidentität belegt
+[Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) an denselben
+Operationen (§1).
 „Negative (Beziehung)“ (Änderung ohne Erlaubnis) hält die Autorisierung in Schritt e), die der Slice nicht ändert und
 deren Abweisung der Rechteprüfung vorausgeht.
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary“ (Versionskonflikt)
