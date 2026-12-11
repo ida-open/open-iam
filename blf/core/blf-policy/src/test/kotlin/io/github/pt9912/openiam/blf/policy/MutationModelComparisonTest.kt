@@ -54,10 +54,12 @@ class MutationModelComparisonTest {
 
     private val document = ObjectInstance(tenant, UUID(0, 21), "doc", "", 1, mapOf("secret" to TypedValue.Text("ja")))
 
-    /** Verbot gegen den Handelnden am Objekt über eine Bedingung auf `resource.*`, ohne Weg. */
+    /**
+     * Verbot gegen den Handelnden am Objekt über eine Bedingung auf `resource.*`, ohne Weg. `exists` ist auch ohne
+     * Objekt bestimmt; ein Vergleich wäre dort unbestimmt und zählte als Verbot.
+     */
     private val prohibition = ModelRule(
-        "doc", setOf("object.read"), null, true,
-        Expr.Call("eq", listOf(Expr.Attr("resource.secret"), Expr.Literal(AttributeType.TEXT, TypedValue.Text("ja")))),
+        "doc", setOf("object.read"), null, true, Expr.Call("exists", listOf(Expr.Attr("resource.secret"))),
         null, emptyList(), null, null, null,
     )
 
@@ -75,7 +77,7 @@ class MutationModelComparisonTest {
     @Test
     fun `gelöschtes Objekt mit Verbot gegen den Handelnden zählt nicht als x`() {
         assertDoesNotThrow { compareDocument(null) }
-        val lifted = document.copy(version = 2, properties = mapOf("secret" to TypedValue.Text("nein")))
+        val lifted = document.copy(version = 2, properties = emptyMap())
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, assertThrows<BlfException> { compareDocument(lifted) }.code)
     }
 
