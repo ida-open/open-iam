@@ -119,7 +119,7 @@ vergessen wird.
 | [slice-318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) | Schlüsselbestand und Siegelzeile | SPEC-236, SPEC-237 |
 | [slice-319](done/slice-319-portable-neuberechnungsbasis-speichern.md) | Portable Ausgangswerte für Neuberechnungsvermerke | SPEC-386, SPEC-441 |
 | [slice-321](done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) | Löschen und Relationsbefehle unter aktivem Modell | SPEC-386, SPEC-440, SPEC-441 |
-| [slice-322](open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) | Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung | SPEC-348, SPEC-386 |
+| [slice-322](next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) | Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung | SPEC-348, SPEC-386 |
 | [slice-323](open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) | Hintergrundverarbeitung zu eigenen Gunsten | SPEC-386, SPEC-401, SPEC-402 |
 | [slice-326](in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
 | [slice-357](open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |

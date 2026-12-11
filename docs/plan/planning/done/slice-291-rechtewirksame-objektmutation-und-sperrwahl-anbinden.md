@@ -251,7 +251,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ für
   Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiten Principal und „dieselbe Änderung für
   eine andere Person gelingt“ —
-  [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
+  [Slice 322](../next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
   (Hintergrundverarbeitung)“ —
   [Slice 323](../open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
   Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary

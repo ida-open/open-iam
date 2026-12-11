@@ -47,7 +47,7 @@ einer gelesenen Relation unter aktivem Modell voraus.
 - Anlegen und Ändern mit eingebetteten Relationen — Slice 291 hat sie gebunden.
 - Eigene Vorteile über Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, einen zweiten Principal und
   eine verantwortete Dienstidentität an den drei Operationen —
-  [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) belegt sie an
+  [Slice 322](../next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) belegt sie an
   Objektbefehl, `createRelation`, `deleteRelation` und `delete`, gestartet nach diesem Slice. Dieser Slice liefert die
   gebundene Prüfung und belegt sie für die Relation eines Wegs.
 - Gemeinsamer Rollenweg mit Keycloak und Umstellung der Referenzkomposition — Slice 073.
@@ -213,7 +213,7 @@ unverändert lässt; der Reihenfolgefall hält es je Operation, und M11 bis M13 
 „Negative (eigene Vorteile)“: Der Slice hält es für die Relation eines Wegs an den drei Operationen samt „dieselbe
 Änderung für eine andere Person gelingt“; Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiter
 Principal und Dienstidentität belegt
-[Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) an denselben
+[Slice 322](../next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) an denselben
 Operationen (§1).
 „Negative (Beziehung)“ (Änderung ohne Erlaubnis) hält die Autorisierung in Schritt e), die der Slice nicht ändert und
 deren Abweisung der Rechteprüfung vorausgeht.
@@ -327,7 +327,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-1: behoben; `SPEC-386` Nr. 4 e) präzisiert, Fall in `MutationModelComparisonTest` unter R3 rot.
   - F-2, F-6: behoben laut Nachschau (Wiederholungsfall, KDoc der Sperrwahl).
   - F-3: Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), je mit Trigger (§1).
-  - F-4, N-2: behoben; [slice-322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md)
+  - F-4, N-2: behoben; [slice-322](../next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md)
     trägt die Relationsbefehle und das Löschen, Liefer-Punkt 3 auch den Wegfall eines Verbots über zweiten Principal
     und Dienstidentität.
   - F-5: Sensor-Beschreibung behoben; der Teil zur Zeile in `harness/README.md` entfällt als Fehlbefund (Nachschau).
@@ -378,7 +378,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen Klassen lagen schon über der
   Schwelle oder bleiben darunter.
 - **Folge-Slices:** [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) (ohne
-  Welle). [slice-322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) kann starten,
+  Welle). [slice-322](../next/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) kann starten,
   sein Trigger ist dieser Slice in `done/`.
 - **Risiken aus §6:** eines, weiter offen mit Register und Träger slice-359, siehe §6.
 
