@@ -43,6 +43,10 @@ Disziplin.
 dem Stand, der nach `main` geht
 ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Das geht der Regel
 vor, Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
+An jeder Slice-Closure bestätigt die Verifikation ohne Docker, dass `make stempel-check` keine Integrations- oder
+Generator-Einheit ohne gültigen Stempel nennt; nennt es eine, ist das ein Befund (§Übergang von
+[ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). Durchsetzung: Verifikation;
+Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit slice-384
 
 Die Verifikation vergleicht jede Zeile der DoD mit den Listen „Benannt statt gebaut“ und „Ausdrücklich NICHT“ des Plans
 und mit den benannten Grenzen der Vorgänger-Slices; eine Zeile, die zusagt, was dort steht, ist ein Befund an der DoD,

@@ -8402,10 +8402,11 @@ Anm. 10: Teststufen.
    Port-Modul, `blf-model`, das Testkit), die `make architecture-check` hält (SPEC-076). Die Einheit startet ihre
    Testumgebung aus der Datei `src/integration/compose.yaml` ihres Projekts, je Lauf unter eigenem Projektnamen, und
    entfernt sie danach. Sie legt ihre Fälle als Bericht nach SPEC-081 unter `build/reports/integration-test/<Kennung>/`
-   ab. Weicht die Menge ihrer Vertragsfälle je Port (`portId`, `ruleId`) von der des Fake-Laufs im Bericht von
-   `make contract-test` ab, ist sie `FAIL`. `make integration-test-<Name des Gradle-Projekts>` fährt die Einheiten
-   eines Projekts, die Generator-Einheit nach Nr. 8 vor der Integrationseinheit; `make integration-test` fährt alle
-   (Aggregat). Beide brauchen Docker und gehören nicht zu `make gates`.
+   ab. Die Ports der Einheit nennt die Datei `src/integration/ports` ihres Projekts, je Zeile eine `portId`; nennt der
+   Bericht andere Ports oder weicht die Menge ihrer Vertragsfälle je Port (`portId`, `ruleId`) von der des Fake-Laufs
+   im Bericht von `make contract-test` ab, ist sie `FAIL`. `make integration-test-<Name des Gradle-Projekts>` fährt
+   die Einheiten eines Projekts, die Generator-Einheit nach Nr. 8 vor der Integrationseinheit; `make integration-test`
+   fährt alle (Aggregat). Beide brauchen Docker und gehören nicht zu `make gates`.
 3. **Eingänge** einer Integrationseinheit:
    - a) der Rahmen nach SPEC-513 Anm. 6 Satz 3;
    - b) das Verzeichnis jedes Projekts ihrer Hülle ohne Build-Ausgaben: das Projekt und jedes Projekt, das Gradle in
@@ -8414,25 +8415,32 @@ Anm. 10: Teststufen.
    - c) die Dateien, die `src/integration/compose.yaml` einbringt. Geschlossen sind die Formen, die eine Datei
      einbringen: `volumes` eines Dienstes in kurzer Form mit Pfad als Quelle und in langer Form mit `type: bind` und
      `source`, `env_file` eines Dienstes und `file` eines Eintrags unter `configs` und unter `secrets`. Jede solche
-     Datei, bei einem Verzeichnis jede Datei darin, ist Eingang, auch außerhalb der Verzeichnisse nach b). Ein Image
+     Datei, bei einem Verzeichnis jede Datei darin, ist Eingang, auch außerhalb der Verzeichnisse nach b); sie liegt im
+     Repository und ist versioniert. Material, das ein Lauf erzeugt (Schlüssel, Zertifikate, Zugangsdaten), bringt die
+     Datei nicht ein: Die Einheit legt ihre Dienste mit `up --no-start` an, kopiert es mit `docker compose cp` hinein
+     und startet sie danach; es ist kein Eingang. Statisches Material liegt eingecheckt unter `src/integration/` und
+     kommt allein über diese Formen herein. Ein Image
      steht allein als `image:` mit `@sha256:` und 64 Hex-Zeichen, die `make compose-pin-check` hält; der Lauf erhält
      jeden Digest allein aus diesem Text, der Digest geht deshalb mit der Datei in den Hash ein, als Pfad, Art und
      SHA-256 nach SPEC-513 Anm. 6 Satz 4, ohne eigenen Wert;
    - d) Aufruf- und Laufskript der Einheit;
    - e) die Hash-Funktion samt Eingangsliste (`tools/repo/stempel.sh`).
 
-   **Form der Compose-Datei**, geschlossen: Auf oberster Ebene stehen allein `services`, `networks`, `volumes` ohne
-   `driver`, `driver_opts` und `external`, `configs` und `secrets` allein mit `file`, und Schlüssel `x-*`. Ein Dienst
-   trägt allein `image`, `command`, `entrypoint`, `environment`, `env_file`, `ports`, `expose`, `volumes`, `tmpfs`,
-   `healthcheck`, `depends_on`, `networks`, `configs`, `secrets`, `user`, `working_dir`, `shm_size`, `ulimits`,
-   `labels` und Schlüssel `x-*`. Jeder andere Schlüssel, darunter `build`, `extends`, `include` und `name`, verletzt
-   die Form. Die Hash-Funktion liest die Datei vor der Berechnung; verletzt sie die Form, endet der Lauf der Einheit
-   mit Exit 2 vor Docker, ohne Stempel, und nennt Datei und Schlüssel, und `make stempel-check` ist für die Einheit rot
-   (Nr. 5). Der Lauf ruft Compose allein mit `-f` auf diese Datei und ohne `COMPOSE_FILE`; keine weitere
-   Compose-Datei geht in die Testumgebung ein. Die Referenzanwendung, der Core und der Schema-Generator sind kein
-   Eingang. Stempel und Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel
-   trägt die Einheit nicht (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem
-   `PASS`, kein anderer Lauf der Einheit.
+   **Form der Compose-Datei**, geschlossen: Die Datei ist ein Dokument in Block-Schreibweise. Fluss-Schreibweise (`{…}`,
+   `[…]`), Anker, Aliase, Tags und eine Interpolation (jedes `$` außer `$$`, darunter `${…}`) verletzen die Form. Auf
+   oberster Ebene stehen allein `services`, `networks`, `volumes` ohne `driver`, `driver_opts` und `external`, `configs`
+   und `secrets` allein mit `file`, und Schlüssel `x-*`. Ein Dienst trägt allein `image`, `command`, `entrypoint`,
+   `environment`, `env_file`, `ports`, `expose`, `volumes`, `tmpfs`, `healthcheck`, `depends_on`, `networks`, `configs`,
+   `secrets`, `user`, `working_dir`, `shm_size`, `ulimits`, `labels`, als skalare Werte `mem_limit` und `cpus`, und
+   Schlüssel `x-*`. Ein Eintrag unter `volumes` eines Dienstes in langer Form trägt `type: bind`, `volume` oder `tmpfs`;
+   `type: image` verletzt die Form. Jeder andere Schlüssel, darunter `build`, `extends`, `include` und `name`, verletzt
+   die Form. Die Hash-Funktion liest die Datei vor der Berechnung; verletzt sie die Form, endet der Lauf der Einheit mit
+   Exit 2 vor Docker, ohne Stempel, und nennt Datei und Schlüssel, und `make stempel-check` ist für die Einheit rot
+   (Nr. 5). Der Lauf ruft Compose allein mit `-f` auf diese Datei und ohne `COMPOSE_FILE`; keine weitere Compose-Datei
+   geht in die Testumgebung ein. Die Referenzanwendung, der Core und der Schema-Generator sind kein Eingang. Stempel und
+   Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel trägt die Einheit nicht
+   (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem `PASS`, kein anderer Lauf
+   der Einheit.
 4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen:
    die Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit
    `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
@@ -8478,7 +8486,9 @@ Anm. 10: Teststufen.
    nicht.
    - a) **Ableitung in `make test`:** Ein Unit-Test im Projekt des Adapters leitet aus den Testtypen der Einheit, dort
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
-     eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker.
+     eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
+     Adapter sein neutrales Schema als Ressource aus, statt es aus Typen abzuleiten, vergleicht der Test das
+     eingecheckte byte-gleich mit dieser Ressource.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`. Ihr Lauf erzeugt mit dem Image des
      Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und vergleicht es byte-gleich mit
      dem eingecheckten; eine Abweichung ist Exit 1. Die Einheit liest das Image allein aus
@@ -8503,7 +8513,7 @@ Anm. 10: Teststufen.
    Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein
    Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** keine.
+   **Umgestellte Adapter:** `blf-archive-postgresql`.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -8529,7 +8539,8 @@ Anm. 10: Teststufen.
     Docker, ebenso mit einer fremden Kennung in `STICHPROBE_INTEGRATION`, und `make test` mit einer Kennung nach Nr. 2
     in `STICHPROBE` (Nr. 4); je eine gestellte `src/integration/compose.yaml` mit jeder Form nach Nr. 3 c) ändert den
     Hash, wenn ein Byte der Datei, die sie einbringt, sich ändert, und je eine mit `build`, `extends`, `include`, einem
-    Dienst-Schlüssel außerhalb der Form und einem Volume mit `driver_opts` endet mit Exit 2 vor Docker (Nr. 3);
+    Dienst-Schlüssel außerhalb der Form, einem Volume mit `driver_opts`, einem Volume mit `type: image`, einem Dienst
+    in Fluss-Schreibweise und einer Quelle mit `${…}` endet mit Exit 2 vor Docker (Nr. 3);
     `make stempel-check` nennt einen ungültigen Integrationsstempel mit Exit 0 und ist rot für einen Stempel
     `durchstich` und `e2e-embedded`, für eine Einheit, deren Compose-Datei die Form verletzt, für ein Projekt der Zeile
     ohne Quellsatz `integration` und für ein Projekt mit dem Quellsatz außerhalb der Zeile (Nr. 5, Nr. 9). Ein
@@ -9235,6 +9246,9 @@ und Aufbewahrung (SPEC-441 Nr. 7, SPEC-481, SPEC-482).
 `ARCH-NEG-30` Ein Anwendungsfall oder eine fachfremde Referenzklasse nennt `AuditLog` oder `PostgresAuditLog`
 außerhalb der Zone des zentralen Append-Schreibers (SPEC-440 Nr. 6). Anwendungsfälle schreiben über `AuditWriter`.
 
+`ARCH-NEG-31` Die Build-Datei eines Adapters mit Quellsatz `integration` führt in einer Konfiguration des Quellsatzes
+eine Projektkante außerhalb ihrer Allowlist, etwa die Ablage auf `blf-engine`; Regel nach SPEC-542 Anm. 10 Nr. 2.
+
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
 Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
@@ -9266,6 +9280,7 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-28` | Build-Datei von `open-iam-testing` mit der Kante `project(":open-iam-identity")` neben den erlaubten Kanten zu `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` |
 | `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
+| `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -23222,6 +23237,9 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Teststufe allein nach der Bindung; geschlossene Tabelle der Targets mit Testumgebung mit Stufe und Pflichtlauf je Closure-Art, darunter `make security-negative-test` als E2E-Target an Slice- und Welle-Closure; Ausnahme der Slice-Closure für Markdown in jedem Zustand gleich; geschlossene Form der Compose-Datei einer Integrations- oder Generator-Einheit mit Exit 2 und Befund in `make stempel-check`; vollständige Umstellung als Slice-Closure mit eigener Zeile; `STICHPROBE` und `STICHPROBE_INTEGRATION` gegenseitig ausgeschlossen; Kennung mit dem Wert von `default`; Stufe der Fälle der Spalte „E2E“ in SPEC-307 (SPEC-542 Anm. 10, SPEC-054, SPEC-088, SPEC-307, SPEC-513 Anm. 6 Satz 6) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 90 (SPEC-539) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 95 (SPEC-539) |
+| 2026-12-11 | Form der Compose-Datei einer Integrations- oder Generator-Einheit: Block-Schreibweise ohne Interpolation, Anker, Aliase und Tags; `type: image` unter `volumes` abgewiesen; `mem_limit` und `cpus` als skalare Werte; Material eines Laufs über `docker compose cp` statt über die Datei (SPEC-542 Anm. 10 Nr. 3 und Nr. 10) |
+| 2026-12-11 | Negativbeispiel `ARCH-NEG-31`: Projektkante außerhalb der Allowlist im Quellsatz `integration` (SPEC-082) |
+| 2026-12-11 | Ports einer Integrationseinheit aus `src/integration/ports`; Vergleich mit dem ausgelieferten neutralen Schema, wenn ein Adapter es nicht aus Typen ableitet (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 a)) |
 | 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |

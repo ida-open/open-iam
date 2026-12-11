@@ -1,0 +1,480 @@
+#!/usr/bin/env bash
+# integration-probe.sh — Faelle des Rahmens der Integrationsstufe (SPEC-542 Anm. 10 Nr. 1 a), 2 bis 5, 8 b) und 9;
+# ADR-0102).
+# Aufruf: integration-probe.sh
+# Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einem Adapter `adapter`, dessen
+# Huelle (build/stempel/integration/), Dateien ausserhalb der Huelle, die die Compose-Datei einbringt (gemeinsam/), und
+# dem Bericht von make contract-test; das Laufskript der Einheiten ist ein
+# Stellvertreter, der seine Aufrufe protokolliert und mit PROBE_RC endet, `docker` ein Stellvertreter, der seinen Aufruf
+# vermerkt. Geprueft werden: die Form der Compose-Datei (stempel.sh form) je verbotener Form und die erlaubten; der Hash
+# je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
+# stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme, Stichprobe, Loeschen
+# und die Reihenfolge Generator vor Integration; STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeile
+# „Umgestellte Adapter“; der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
+# `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
+# (openiam.integration) an einem gestellten Gradle-Build.
+# Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
+# Aufrufer: make stempel-probe, nie uebernommen.
+# Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
+# Grenze: Docker laeuft nicht; dass integration-test.sh Compose, Gradle und den Generator richtig ruft, belegt allein
+# make integration-test.
+set -euo pipefail
+
+wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+tmp="$(mktemp -d)"
+fehler=0
+faelle=0
+trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1
+	echo "integration-probe: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+unset STICHPROBE STICHPROBE_INTEGRATION
+
+ki=integration-adapter-jdk21
+kd=ddl-adapter
+bild='postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f'
+kopf='{"gate":"contract-test","status":"PASS","befunde":['
+
+# ist <Name> <Ist> <Soll>: ein Fall.
+ist() {
+	faelle=$((faelle + 1))
+	[ "$2" = "$3" ] || { echo "integration-probe: $1: \"$2\", erwartet \"$3\"" >&2; fehler=$((fehler + 1)); }
+}
+
+# compose_gut: eine Compose-Datei mit jeder Form, die eine Datei einbringt, und den erlaubten Schreibweisen.
+compose_gut() {
+	cat <<EOF
+# Kommentar mit \$ und { [
+x-gemeinsam:
+  hinweis: frei
+services:
+  archive:
+    image: $bild
+    mem_limit: 512m
+    cpus: 1
+    env_file:
+      - ../../../gemeinsam/umgebung.env
+    environment:
+      ESCAPE: "\$\$HOME"
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        exec docker-entrypoint.sh "\$\$@"
+    volumes:
+      - daten:/var/lib/postgresql
+      - ../../../gemeinsam/pg_hba.conf:/etc/pg_hba.conf:ro
+      - ../../../gemeinsam/verzeichnis:/verzeichnis:ro
+      - type: bind
+        source: ../../../gemeinsam/lang.conf
+        target: /lang.conf
+      - type: tmpfs
+        target: /tmp
+    configs:
+      - eintrag
+    secrets:
+      - geheim
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready
+volumes:
+  daten:
+configs:
+  eintrag:
+    file: ../../../gemeinsam/conf.txt
+secrets:
+  geheim:
+    file: ../../../gemeinsam/geheim.txt
+EOF
+}
+
+# baum: ein frischer Baum mit stempel.sh, Stellvertreter-Laufskript, dem Adapter, Huelle, Bericht und Spezifikation;
+# $t ist seine Wurzel, $a das Integrationsverzeichnis, $p das Protokoll, $d der Vermerk des docker-Aufrufs.
+baum() {
+	t="$tmp/baum"
+	a="$t/adapter/src/integration"
+	p="$tmp/protokoll"
+	d="$tmp/docker-gerufen"
+	rm -rf "$t" "$p" "$d"
+	mkdir -p "$t/tools/repo/integration" "$a/fixtures/ddl" "$t/gemeinsam/verzeichnis" "$t/stempel" "$t/spec" "$t/anderes" \
+		"$t/build/stempel/integration" "$t/build/reports/contract-test"
+	cp "$wurzel/tools/repo/stempel.sh" "$t/tools/repo/stempel.sh"
+	cat >"$t/tools/repo/integration-test.sh" <<'EOF'
+printf '%s\n' "$*" >>"$PROBE_PROTOKOLL"
+exit "${PROBE_RC:-0}"
+EOF
+	printf 'services:\n  generator:\n    image: %s\n' "$bild" >"$t/tools/repo/integration/compose-generator.yaml"
+	compose_gut >"$a/compose.yaml"
+	for datei in pg_hba.conf umgebung.env lang.conf conf.txt geheim.txt verzeichnis/eins; do
+		printf '%s\n' "$datei" >"$t/gemeinsam/$datei"
+	done
+	printf 'schema\n' >"$a/fixtures/ddl/schema.yaml"
+	printf 'ddl\n' >"$a/fixtures/ddl/schema.sql"
+	printf 'quelle\n' >"$t/adapter/Quelle.kt"
+	printf 'anders\n' >"$t/anderes/Datei.kt"
+	printf '   **Umgestellte Adapter:** `adapter`.\n' >"$t/spec/specification.md"
+	printf 'build/\n' >"$t/.gitignore"
+	mkdir -p "$t/gradle"
+	printf 'default=21\nsupported=21\n' >"$t/gradle/jvm-targets.properties"
+	git -C "$t" init -q
+	git -C "$t" add -A
+	printf 'projekt\t:adapter\tadapter\nnutzt\tadapter\n' >"$t/build/stempel/integration/$ki"
+	printf '%s\n' "$ki" "$kd" >"$t/build/stempel/einheiten"
+	echo 0 >"$t/build/reports/contract-test/laufstatus"
+	printf '%s\n]}\n' "$kopf" >"$t/build/reports/contract-test/contract-test.json"
+	mkdir -p "$tmp/bin"
+	printf '#!/bin/sh\n: >"%s"\nexit 0\n' "$d" >"$tmp/bin/docker"
+	chmod +x "$tmp/bin/docker"
+}
+
+# lauf [<argumente>]: stempel.sh integration; Ausgabe in $AUS, Exit in $RC.
+lauf() {
+	RC=0
+	AUS="$(PATH="$tmp/bin:$PATH" PROBE_PROTOKOLL="$p" bash "$t/tools/repo/stempel.sh" integration "$@" 2>&1)" || RC=$?
+}
+
+# meldung <Name> <Text>: $AUS enthaelt den Text.
+meldung() {
+	ist "$1: Meldung" "$(grep -qF -- "$2" <<<"$AUS" && echo ja || echo nein)" ja
+}
+
+# docker_gerufen <Name> <ja|nein>
+docker_gerufen() {
+	local ist=nein
+	[ ! -e "$d" ] || ist=ja
+	ist "$1: docker gerufen" "$ist" "$2"
+}
+
+# stempel_stand: Inhalt von stempel/ als eine Zeile je Datei mit Pruefsumme.
+stempel_stand() {
+	(cd "$t/stempel" && find . -type f -exec sha256sum {} + | sort)
+}
+
+# hash <kennung>: Hash der Einheit ohne Lauf.
+hash() {
+	bash "$t/tools/repo/stempel.sh" integration-hash "$1"
+}
+
+# --- Form der Compose-Datei (Nr. 3) ---
+
+# form_fall <Name> <Soll-Exit> <Meldung> : Compose-Datei aus stdin.
+form_fall() {
+	local rc=0 aus
+	cat >"$a/compose.yaml"
+	git -C "$t" add adapter/src/integration/compose.yaml
+	aus="$(bash "$t/tools/repo/stempel.sh" form adapter/src/integration/compose.yaml 2>&1)" || rc=$?
+	ist "Form $1: Exit" "$rc" "$2"
+	[ -z "$3" ] || ist "Form $1: Meldung" "$(grep -qF -- "$3" <<<"$aus" && echo ja || echo nein)" ja
+}
+
+baum
+form_fall "erlaubte Formen" 0 "quelle gemeinsam/pg_hba.conf" < <(compose_gut)
+for quelle in umgebung.env lang.conf conf.txt geheim.txt verzeichnis; do
+	form_fall "Quelle $quelle" 0 "quelle gemeinsam/$quelle" < <(compose_gut)
+done
+# verletzt <Name> <Meldung> <sed-Ausdruck auf die erlaubte Datei>
+verletzt() {
+	form_fall "$1" 2 "$2" < <(compose_gut | sed "$3")
+}
+verletzt "build" "Dienst-Schluessel build" 's|^    image: .*|&\n    build: .|'
+verletzt "extends" "Dienst-Schluessel extends" 's|^    image: .*|&\n    extends: anderer|'
+verletzt "fremder Dienst-Schluessel" "Dienst-Schluessel privileged" 's|^    image: .*|&\n    privileged: true|'
+verletzt "include" "Schluessel include auf oberster Ebene" 's|^services:|include:\n  - andere.yaml\n&|'
+verletzt "name" "Schluessel name auf oberster Ebene" 's|^services:|name: fremd\n&|'
+verletzt "driver_opts" "Volume-Schluessel driver_opts" 's|^  daten:|&\n    driver_opts:\n      type: none|'
+verletzt "external" "Volume-Schluessel external" 's|^  daten:|&\n    external: true|'
+verletzt "type image" "Volume type image" 's|^      - type: tmpfs|      - type: image|'
+verletzt "Fluss-Mapping" "Fluss-Schreibweise" 's|^    cpus: 1|    cpus: 1\n    labels: {a: b}|'
+verletzt "Fluss-Liste" "Fluss-Schreibweise" 's|^        - CMD-SHELL|        - [CMD-SHELL]|'
+verletzt "Fluss-Dienst" "Fluss-Schreibweise" 's|^services:|&\n  zweiter: {image: x}|'
+verletzt "\${...}" "Interpolation" 's|- ../../../gemeinsam/pg_hba.conf:|- ${OPENIAM_DIR:?}/pg_hba.conf:|'
+verletzt "\$NAME" "Interpolation" 's|ESCAPE: "\$\$HOME"|ESCAPE: "$HOME"|'
+verletzt "Anker" "Anker" 's|^x-gemeinsam:|x-gemeinsam: \&gemeinsam|'
+verletzt "Tag" "Tag" 's|^    cpus: 1|    cpus: !!str 1|'
+verletzt "mem_limit als Liste" "mem_limit" 's|^    mem_limit: 512m|    mem_limit:\n      - 512m|'
+verletzt "configs ohne file" "configs" 's|^    file: ../../../gemeinsam/conf.txt|    content: frei|'
+verletzt "Quelle ausserhalb" "liegt nicht versioniert im Repository" 's|- ../../../gemeinsam/pg_hba.conf:|- ../../../../pg_hba.conf:|'
+verletzt "absolute Quelle" "liegt nicht versioniert im Repository" 's|- ../../../gemeinsam/pg_hba.conf:|- /etc/pg_hba.conf:|'
+baum
+printf 'neu\n' >"$a/unversioniert.conf"
+form_fall "unversionierte Quelle" 2 "liegt nicht versioniert" < <(compose_gut | sed 's|- ../../../gemeinsam/pg_hba.conf:|- ./unversioniert.conf:|')
+
+# --- Eingaenge (Nr. 3 c), Nr. 8 b)) ---
+
+# eingang <Name> <Kennung> <Pfad unter $t> <aendert|gleich>
+eingang() {
+	local vorher nachher
+	baum
+	vorher="$(hash "$2")"
+	printf '# x\n' >>"$t/$3"
+	nachher="$(hash "$2")"
+	ist "Eingang $1" "$([ "$vorher" != "$nachher" ] && echo aendert || echo gleich)" "$4"
+}
+eingang "kurze Form" "$ki" gemeinsam/pg_hba.conf aendert
+eingang "Verzeichnis" "$ki" gemeinsam/verzeichnis/eins aendert
+eingang "lange Form" "$ki" gemeinsam/lang.conf aendert
+eingang "env_file" "$ki" gemeinsam/umgebung.env aendert
+eingang "configs" "$ki" gemeinsam/conf.txt aendert
+eingang "secrets" "$ki" gemeinsam/geheim.txt aendert
+eingang "Compose-Datei" "$ki" adapter/src/integration/compose.yaml aendert
+eingang "Huelle" "$ki" adapter/Quelle.kt aendert
+eingang "Laufskript" "$ki" tools/repo/integration-test.sh aendert
+eingang "ausserhalb" "$ki" anderes/Datei.kt gleich
+eingang "Generator: Schema" "$kd" adapter/src/integration/fixtures/ddl/schema.yaml aendert
+eingang "Generator: DDL" "$kd" adapter/src/integration/fixtures/ddl/schema.sql aendert
+eingang "Generator: Image" "$kd" tools/repo/integration/compose-generator.yaml aendert
+eingang "Generator: Laufskript" "$kd" tools/repo/integration-test.sh aendert
+eingang "Generator: ausserhalb" "$kd" adapter/Quelle.kt gleich
+
+# --- Vorbedingungen (Nr. 4): Exit 2 vor docker, stempel/ unveraendert ---
+
+# vorbedingung <Name> <Meldung> : Aenderung am Baum vorher ueber $1-spezifische Befehle des Aufrufers.
+vorbedingung() {
+	local vorher
+	vorher="$(stempel_stand)"
+	lauf
+	ist "Vorbedingung $1: Exit" "$RC" 2
+	meldung "Vorbedingung $1" "$2"
+	docker_gerufen "Vorbedingung $1" nein
+	ist "Vorbedingung $1: stempel/" "$(stempel_stand)" "$vorher"
+	ist "Vorbedingung $1: keine Einheit gefahren" "$([ -e "$p" ] && echo ja || echo nein)" nein
+}
+baum
+printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$ki" "$(printf '%064d' 1)" >"$t/stempel/$ki"
+rm -rf "$t/build/stempel/integration"
+vorbedingung "ohne Huelle" "build/stempel/integration fehlt"
+baum
+rm "$t/build/reports/contract-test/laufstatus"
+vorbedingung "ohne laufstatus" "laufstatus ist nicht 0"
+baum
+echo 1 >"$t/build/reports/contract-test/laufstatus"
+vorbedingung "laufstatus 1" "laufstatus ist nicht 0"
+baum
+printf '{"gate":"contract-test","status":"FAIL","befunde":[\n]}\n' >"$t/build/reports/contract-test/contract-test.json"
+vorbedingung "Bericht ohne PASS" "keinen Status PASS"
+baum
+rm "$t/build/reports/contract-test/contract-test.json"
+vorbedingung "ohne Bericht" "keinen Status PASS"
+baum
+export STICHPROBE_INTEGRATION=test-blf-testing-jdk21
+vorbedingung "fremde Kennung in STICHPROBE_INTEGRATION" "keine Integrations- oder Generator-Einheit"
+unset STICHPROBE_INTEGRATION
+baum
+compose_gut | sed 's|- type: tmpfs|- type: image|' >"$a/compose.yaml"
+vorbedingung "Form verletzt" "Volume type image"
+baum
+compose_gut | sed 's|^    image: .*|&\n    build: .|' >"$a/compose.yaml"
+vorbedingung "Form verletzt (build)" "Dienst-Schluessel build"
+baum
+RC=0
+AUS="$(PATH="$tmp/bin:$PATH" bash "$t/tools/repo/stempel.sh" integration anderer 2>&1)" || RC=$?
+ist "Vorbedingung Projekt ohne Huelle: Exit" "$RC" 2
+meldung "Vorbedingung Projekt ohne Huelle" "keine Huelle einer Einheit von anderer"
+
+# STICHPROBE in make test nennt keine Einheit nach Nr. 2 oder Nr. 8 b).
+for k in "$ki" "$kd"; do
+	baum
+	mkdir -p "$tmp/lauf/huelle"
+	: >"$tmp/lauf/werte"
+	printf '%s\n' "$k" >"$tmp/lauf/stichprobe"
+	RC=0
+	AUS="$(bash "$t/tools/repo/stempel.sh" plan "$tmp/lauf" 2>&1)" || RC=$?
+	ist "STICHPROBE $k in make test: Exit" "$RC" 2
+	meldung "STICHPROBE $k in make test" "STICHPROBE_INTEGRATION mit make integration-test"
+	rm -rf "$tmp/lauf"
+done
+
+# --- Lauf, Uebernahme, Stichprobe, Loeschen (Nr. 4, Nr. 8 b)) ---
+
+baum
+lauf
+ist "Lauf ohne Stempel: Exit" "$RC" 0
+ist "Lauf ohne Stempel: Reihenfolge" "$(cut -d ' ' -f1 "$p" | tr '\n' ' ')" "ddl integration "
+ist "Lauf ohne Stempel: Stempel Integration" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+ist "Lauf ohne Stempel: Stempel Generator" "$(sed -n 's/^hash //p' "$t/stempel/$kd")" "$(hash "$kd")"
+ist "Lauf ohne Stempel: kein Bericht neben dem Stempel" "$(ls "$t/stempel" | tr '\n' ' ')" "$kd $ki "
+docker_gerufen "Lauf ohne Stempel" ja
+rm -f "$p" "$d"
+lauf
+ist "Aggregat mit Stempeln: Exit" "$RC" 0
+ist "Aggregat mit Stempeln: eine Stichprobe" "$(wc -l <"$p")" 1
+meldung "Aggregat mit Stempeln" "uebernommen PASS"
+rm -f "$p" "$d"
+lauf adapter
+ist "Projekt mit Stempeln: Exit" "$RC" 0
+ist "Projekt mit Stempeln: keine Einheit gefahren" "$([ -e "$p" ] && echo ja || echo nein)" nein
+docker_gerufen "Projekt mit Stempeln" nein
+rm -f "$p"
+STICHPROBE_INTEGRATION="$ki" PROBE_RC=1 lauf
+ist "Stichprobe FAIL: Exit" "$RC" 1
+ist "Stichprobe FAIL: gefahren" "$(cut -d ' ' -f1 "$p")" integration
+ist "Stichprobe FAIL: Stempel geloescht" "$([ -e "$t/stempel/$ki" ] && echo ja || echo nein)" nein
+ist "Stichprobe FAIL: anderer Stempel bleibt" "$([ -e "$t/stempel/$kd" ] && echo ja || echo nein)" ja
+rm -f "$p"
+PROBE_RC=3 lauf
+ist "Lauf ERROR: Exit" "$RC" 2
+ist "Lauf ERROR: kein Stempel" "$([ -e "$t/stempel/$ki" ] && echo ja || echo nein)" nein
+baum
+lauf
+printf 'x' >>"$t/gemeinsam/pg_hba.conf"
+rm -f "$p"
+lauf adapter
+ist "Eingang geaendert: gefahren" "$(cut -d ' ' -f1 "$p")" integration
+ist "Eingang geaendert: neuer Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+
+# --- make stempel-check (Nr. 5, Nr. 9) ---
+
+# check_fall <Name> <Soll-Exit> <Meldung>
+check_fall() {
+	local rc=0 aus
+	aus="$(bash "$t/tools/repo/stempel.sh" check 2>&1)" || rc=$?
+	ist "check $1: Exit" "$rc" "$2"
+	[ -z "$3" ] || ist "check $1: Meldung" "$(grep -qF -- "$3" <<<"$aus" && echo ja || echo nein)" ja
+}
+baum
+lauf
+check_fall "gueltige Stempel" 0 ""
+printf 'x' >>"$t/gemeinsam/pg_hba.conf"
+check_fall "ungueltiger Stempel" 0 "$ki Stempel ungueltig"
+rm "$t/stempel/$kd"
+check_fall "fehlender Stempel" 0 "$kd ohne Stempel"
+baum
+lauf
+for fremd in durchstich-referenzanwendung-jdk21 e2e-embedded-referenzanwendung; do
+	printf 'format 1\neinheit %s\nhash %064d\nergebnis PASS\n' "$fremd" 1 >"$t/stempel/$fremd"
+	check_fall "Stempel $fremd" 1 "ist kein Stempel einer Einheit"
+	rm "$t/stempel/$fremd"
+done
+compose_gut | sed 's|- type: tmpfs|- type: image|' >"$a/compose.yaml"
+check_fall "Form verletzt" 1 "Form der Compose-Datei verletzt"
+baum
+lauf
+printf '   **Umgestellte Adapter:** keine.\n' >"$t/spec/specification.md"
+check_fall "Quellsatz ohne Zeile" 1 "fehlt unter Umgestellte Adapter"
+printf '   **Umgestellte Adapter:** `adapter`, `zweiter`.\n' >"$t/spec/specification.md"
+check_fall "Zeile ohne Quellsatz" 1 "nennt zweiter unter Umgestellte Adapter"
+rm "$t/spec/specification.md"
+check_fall "Zeile fehlt" 1 "Zeile Umgestellte Adapter fehlt"
+
+# --- Vergleich der Vertragsfaelle (Nr. 2) ---
+
+fall_zeile() { printf '{"ruleId":"%s","portId":"%s","modul":"%s","ergebnis":"PASS"}\n' "$1" "$2" "$3"; }
+{
+	printf '%s\n' "$kopf"
+	fall_zeile DL-01 deletion-log-archive memory
+	fall_zeile DL-02 deletion-log-archive memory
+	fall_zeile MA-01 durable-mark-archive memory
+	fall_zeile AN-01 anderer-port memory
+	printf ']}\n'
+} >"$tmp/fake.json"
+# vergleich_fall <Name> <Soll-Exit> <ruleId:portId ...>
+vergleich_fall() {
+	local name="$1" soll="$2" rc=0 f
+	shift 2
+	{
+		printf '%s\n' "$kopf"
+		for f in "$@"; do fall_zeile "${f%%:*}" "${f#*:}" postgresql; done
+		printf ']}\n'
+	} >"$tmp/integration.json"
+	bash "$wurzel/tools/repo/integration-test.sh" vergleich "$tmp/integration.json" "$tmp/fake.json" "$tmp/ports" \
+		>/dev/null 2>&1 || rc=$?
+	ist "Vergleich $name" "$rc" "$soll"
+}
+printf 'deletion-log-archive\ndurable-mark-archive\n' >"$tmp/ports"
+vergleich_fall "gleich" 0 DL-01:deletion-log-archive DL-02:deletion-log-archive MA-01:durable-mark-archive
+vergleich_fall "Fall fehlt" 1 DL-01:deletion-log-archive MA-01:durable-mark-archive
+vergleich_fall "Fall zu viel" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive DL-03:deletion-log-archive \
+	MA-01:durable-mark-archive
+vergleich_fall "Port nicht im Fake-Lauf" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive \
+	MA-01:durable-mark-archive XX-01:fremder-port
+vergleich_fall "ohne Fall" 1
+vergleich_fall "Port fehlt" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive
+: >"$tmp/ports"
+vergleich_fall "ohne Liste der Ports" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive MA-01:durable-mark-archive
+
+# --- Test-Tasks von make test ohne Docker (Nr. 1 a)) ---
+
+# Ein Baum mit der echten tools/repo/gradle.sh, den Werkzeugen des Klons und Stellvertretern fuer gradlew und
+# stempel.sh; `gradle.sh test` startet den Stellvertreter von gradlew, der in seiner Umgebung `docker` und den Socket
+# zu erreichen versucht. Im PATH und in DOCKER_HOST des Aufrufers liegen ein `docker`, der seinen Aufruf vermerkt,
+# und der Standard-Socket.
+w="$tmp/wrapper-baum"
+mkdir -p "$w/tools/repo" "$w/gradle" "$w/.harness/state"
+cp "$wurzel/tools/repo/gradle.sh" "$wurzel/tools/repo/tool-pins.txt" "$w/tools/repo/"
+cp -R "$wurzel/gradle/wrapper" "$w/gradle/wrapper"
+cp "$wurzel/gradle/jvm-targets.properties" "$w/gradle/"
+ln -s "$(cd -P "$wurzel/.harness/state/tools" && pwd)" "$w/.harness/state/tools"
+printf 'exit 0\n' >"$w/tools/repo/stempel.sh"
+{
+	printf '#!/bin/sh\n{\n'
+	printf '\tif command -v docker >/dev/null 2>&1; then docker info >/dev/null 2>&1; echo "docker gefunden"; '
+	printf 'else echo "docker fehlt"; fi\n'
+	printf '\techo "DOCKER_HOST $DOCKER_HOST"\n'
+	printf '\t[ -S "${DOCKER_HOST#unix://}" ] && echo "Socket da" || echo "Socket fehlt"\n'
+	printf '} >"%s"\n' "$tmp/gradlew-umgebung"
+} >"$w/gradlew"
+chmod +x "$w/gradlew"
+rm -f "$d"
+RC=0
+PATH="$tmp/bin:$PATH" DOCKER_HOST=unix:///var/run/docker.sock bash "$w/tools/repo/gradle.sh" test >/dev/null 2>&1 ||
+	RC=$?
+ist "make test ohne Docker: Exit" "$RC" 0
+ist "make test ohne Docker: docker im PATH des Test-Tasks" "$(sed -n 1p "$tmp/gradlew-umgebung" 2>/dev/null)" \
+	"docker fehlt"
+ist "make test ohne Docker: DOCKER_HOST zeigt ins Laufverzeichnis" \
+	"$(sed -n 's|^DOCKER_HOST unix://.*/kein-docker.sock$|leer|p' "$tmp/gradlew-umgebung" 2>/dev/null)" leer
+ist "make test ohne Docker: Socket" "$(sed -n 3p "$tmp/gradlew-umgebung" 2>/dev/null)" "Socket fehlt"
+docker_gerufen "make test ohne Docker" nein
+
+# --- Stufengrenze des Klassenpfads (Nr. 2): ein gestellter Gradle-Build mit je einem Adapter je Fall ---
+
+g="$tmp/gradle-bau"
+mkdir -p "$g/gradle"
+cp -R "$wurzel/build-logic" "$g/build-logic"
+rm -rf "$g/build-logic/build" "$g/build-logic/.gradle"
+cp "$wurzel/gradle/libs.versions.toml" "$wurzel/gradle/verification-metadata.xml" "$g/gradle/"
+printf 'default=21\nsupported=21\n' >"$g/gradle/jvm-targets.properties"
+{
+	printf 'pluginManagement { includeBuild("build-logic") }\nrootProject.name = "gestellt"\n'
+	printf 'fun projekt(name: String, verz: String) { include(name); project(":$name").projectDir = file(verz) }\n'
+} >"$g/settings.gradle.kts"
+# projekt <name> <verzeichnis> <Build-Datei>
+projekt() {
+	mkdir -p "$g/$2"
+	printf '%s\n' "$3" >"$g/$2/build.gradle.kts"
+	printf 'projekt("%s", "%s")\n' "$1" "$2" >>"$g/settings.gradle.kts"
+}
+# adapter <name> <Kante>: ein Adapter mit dem Plugin unter blf/adapters/driven/<name>.
+adapter() {
+	projekt "$1" "blf/adapters/driven/$1" "$(printf 'plugins {\n    java\n    id("openiam.integration")\n}\n')
+dependencies { $2 }"
+}
+projekt referenzanwendung referenzanwendung 'plugins { `java-library` }'
+projekt kern blf/core/kern 'plugins { `java-library` }'
+projekt anwendung iam/application/anwendung 'plugins { `java-library` }'
+projekt helfer blf/testing/helfer 'plugins { `java-library` }'
+projekt anderer-adapter iam/adapters/driven/anderer-adapter 'plugins { `java-library` }'
+projekt helfer-mit-kern blf/testing/helfer-mit-kern 'plugins { `java-library` }
+dependencies { api(project(":kern")) }'
+adapter erlaubt '"integrationImplementation"(project(":helfer"))'
+adapter komposition '"integrationImplementation"(project(":referenzanwendung"))'
+adapter kern-direkt '"integrationImplementation"(project(":kern"))'
+adapter anwendung-laufzeit '"integrationRuntimeOnly"(project(":anwendung"))'
+adapter kern-transitiv '"integrationImplementation"(project(":helfer-mit-kern"))'
+adapter kern-haupt '"implementation"(project(":kern"))'
+adapter zweiter '"integrationRuntimeOnly"(project(":anderer-adapter"))'
+RC=0
+AUS="$(bash "$wurzel/tools/repo/gradle.sh" gestellt "$g" 2>&1)" || RC=$?
+grep -qF "SPEC-542 Anm. 10 Nr. 2" <<<"$AUS" || { printf '%s\n' "$AUS" | tail -20 >&2 && exit 2; }
+ist "Klassenpfad: Konfiguration endet mit Fehler" "$([ "$RC" -ne 0 ] && echo rot || echo gruen)" rot
+for m in ":komposition -> :referenzanwendung (Komposition)" ":kern-direkt -> :kern (Core)" \
+	":anwendung-laufzeit -> :anwendung (Core)" ":kern-transitiv -> :kern (Core)" ":kern-haupt -> :kern (Core)" \
+	":zweiter -> :anderer-adapter (zweiter Adapter)"; do
+	meldung "Klassenpfad $m" "$m"
+done
+for m in ":erlaubt ->" ":kern-transitiv -> :helfer-mit-kern"; do
+	ist "Klassenpfad ohne Befund $m" "$(grep -qF -- "$m" <<<"$AUS" && echo ja || echo nein)" nein
+done
+
+echo "integration-probe: $faelle Faelle, $fehler anders als erwartet"
+[ "$fehler" -eq 0 ] || exit 1

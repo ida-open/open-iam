@@ -1,0 +1,59 @@
+# Testumgebung der Integrationseinheit des Archivs (SPEC-542 Anm. 10 Nr. 2 und Nr. 3): die Ablage mit TLS und eine
+# zweite Datenbank als fremde Datenhaltung, die die Ablage abweisen muss. Schluessel, Zertifikate und das Kennwort
+# kopieren die Faelle je Lauf mit docker compose cp nach /archive-input; pg_hba.conf liegt eingecheckt daneben.
+services:
+  archive:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    mem_limit: 512m
+    cpus: 1
+    environment:
+      POSTGRES_DB: archive
+      POSTGRES_PASSWORD_FILE: /run/postgres-tls/admin.password
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        mkdir -p /run/postgres-tls
+        install -o postgres -g postgres -m 0600 /archive-input/admin.password /run/postgres-tls/admin.password
+        install -o postgres -g postgres -m 0600 /archive-input/server.key /run/postgres-tls/server.key
+        install -o postgres -g postgres -m 0644 /archive-input/server.pem /run/postgres-tls/server.pem
+        exec docker-entrypoint.sh "$$@"
+      - archive
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/postgres-tls/server.pem
+      - -c
+      - ssl_key_file=/run/postgres-tls/server.key
+      - -c
+      - hba_file=/archive-static/pg_hba.conf
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - archivdaten:/var/lib/postgresql
+      - ./pg_hba.conf:/archive-static/pg_hba.conf:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U postgres -d archive
+      interval: 1s
+      retries: 60
+  datenhaltung:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    mem_limit: 256m
+    cpus: 1
+    environment:
+      POSTGRES_DB: datenhaltung
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1::5432"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U postgres -d datenhaltung
+      interval: 1s
+      retries: 60
+volumes:
+  archivdaten:

@@ -8,6 +8,9 @@
 #         stempel.sh satz <kennung>          (Target des Fixture-Satzes, nach make test)
 #         stempel.sh check                   (make stempel-check)
 #         stempel.sh gemessen <kennung> <zieldatei>   (tools/repo/coverage-check.sh)
+#         stempel.sh integration [<projekt>]  (make integration-test, make integration-test-<projekt>)
+#         stempel.sh form <compose-datei>     (Formpruefung allein; tools/repo/stempel-probe.sh)
+#         stempel.sh integration-hash <kennung>  (Hash einer Integrations- oder Generator-Einheit; Probe)
 # Einheiten sind (1) ein Test-Task `test` oder `testJdk<n>` eines Projekts mit Testquellen, Kennung
 # test-<projekt>-jdk<n>, und (2) jeder Fixture-Satz aus SATZ_LAUF. Eingang einer Test-Einheit sind RAHMEN, diese Datei
 # und die Verzeichnisse der Projekte ihrer Huelle; die Huelle schreibt jedes Projekt nach <lauf>/huelle/ (build-logic,
@@ -44,6 +47,16 @@
 # OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz und check; tools/repo/contract-test.sh liest herkunft und Berichte,
 # tools/repo/coverage-check.sh liest build/stempel/abdeckung/ und ruft gemessen. abschluss legt den Plan der Saetze
 # unter build/stempel/saetze ab, satz liest ihn.
+# Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 bis 5 und Nr. 8 b)): Die Huelle je Einheit schreibt
+# build-logic (openiam.integration) nach <lauf>/integration/; abschluss legt sie unter build/stempel/integration/ ab
+# und nimmt die Kennungen in build/stempel/einheiten auf. Ein Projekt mit Huelle hat die Einheit
+# integration-<projekt>-jdk<z>, mit src/integration/fixtures/ddl/schema.yaml dazu ddl-<projekt>. Eingang der
+# Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
+# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit neutrales Schema, DDL, GENERATOR_COMPOSE samt
+# eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft compose_form die Form
+# der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
+# Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
+# PASS den Stempel und loescht ihn sonst.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -75,6 +88,11 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml
 	gradle/jvm-targets.properties tools/repo/tool-pins.txt tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
+# Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
+INTEGRATION="$root/build/stempel/integration"
+INTEGRATION_LAUF=tools/repo/integration-test.sh
+GENERATOR_COMPOSE=tools/repo/integration/compose-generator.yaml
+SPEC_DATEI=spec/specification.md
 # Werte der Einheit, die einheit_hash gerade rechnet, je Eintrag name=wert; leer bei Test-Einheiten.
 WERTE=()
 
@@ -321,6 +339,373 @@ selbstprobe_in() {
 		die "Selbstprobe: ein ignoriertes Verzeichnis ausserhalb der Eingaenge aendert einen Glob-Eingang (${GRUND:-Hash})"
 }
 
+# compose_form <datei>: Form der Compose-Datei (relativ zur Wurzel) nach SPEC-542 Anm. 10 Nr. 3. Setzt FORM (je Befund
+# eine Zeile `datei:zeile: grund`, leer ohne Befund), QUELLEN (die eingebrachten Dateien relativ zur Wurzel) und BILD
+# (das erste `image`). Eine Quelle ausserhalb des Repositorys oder ohne versionierte Datei ist ein Befund.
+compose_form() {
+	local datei="$1" art a b basis pfad
+	FORM="" QUELLEN=() BILD=""
+	if [ ! -f "$root/$datei" ] || [ -L "$root/$datei" ]; then
+		FORM="$datei:0: Compose-Datei fehlt oder ist keine regulaere Datei"
+		return 0
+	fi
+	awk "$COMPOSE_FORM_AWK" "$root/$datei" >"$TMP/form" || die "awk scheitert"
+	basis="${datei%/*}"
+	while read -r art a b; do
+		case "$art" in
+		befund) FORM+="$datei:$a: $b"$'\n' ;;
+		image) [ -n "$BILD" ] || BILD="$b" ;;
+		quelle)
+			pfad="$(pfad_normal "$basis" "$a")"
+			if [ -z "$pfad" ] || [ -z "$(git -C "$root" ls-files -- "$pfad")" ]; then
+				FORM+="$datei:0: Quelle $a liegt nicht versioniert im Repository"$'\n'
+			else
+				QUELLEN+=("$pfad")
+			fi
+			;;
+		esac
+	done <"$TMP/form"
+	FORM="${FORM%$'\n'}"
+}
+
+# pfad_normal <basis> <pfad>: <pfad> relativ zu <basis> (beide relativ zur Wurzel) als Pfad relativ zur Wurzel ohne
+# `.` und `..`; leer, wenn er absolut ist oder die Wurzel verlaesst.
+pfad_normal() {
+	local teil
+	local -a aus=() ein=()
+	case "$2" in /* | ~*) return 0 ;; esac
+	IFS='/' read -r -a ein <<<"$1/$2"
+	for teil in "${ein[@]}"; do
+		case "$teil" in
+		'' | .) ;;
+		..) [ "${#aus[@]}" -gt 0 ] || return 0; unset 'aus[-1]' ;;
+		*) aus+=("$teil") ;;
+		esac
+	done
+	local IFS=/
+	echo "${aus[*]}"
+}
+
+COMPOSE_FORM_AWK='
+	# Formpruefung der Compose-Datei (SPEC-542 Anm. 10 Nr. 3). Ausgabe je Zeile: `befund <zeile> <grund>`,
+	# `quelle <pfad>` je eingebrachter Datei (relativ zur Compose-Datei) und `image <dienst> <wert>`.
+	function befund(grund) { printf "befund %d %s\n", NR, grund; schlecht = 1 }
+	function wert(v) {
+		sub(/^[ ]+/, "", v); sub(/[ ]+#.*$/, "", v); sub(/[ ]+$/, "", v)
+		if (v ~ /^".*"$/ || v ~ ("^" Q ".*" Q "$")) v = substr(v, 2, length(v) - 2)
+		return v
+	}
+	function erlaubt_dienst(k) {
+		return k ~ /^x-/ || k ~ /^(image|command|entrypoint|environment|env_file|ports|expose|volumes|tmpfs|healthcheck|depends_on|networks|configs|secrets|user|working_dir|shm_size|ulimits|labels|mem_limit|cpus)$/
+	}
+	function kurz_volume(v, quelle) {
+		quelle = v; sub(/:.*/, "", quelle)
+		if (quelle ~ /^[.\/~]/) print "quelle " quelle
+	}
+	BEGIN { tiefe = 0; block = -1; Q = "\047" }
+	{
+		zeile = $0
+		sub(/\r$/, "", zeile)
+		if (zeile ~ /\t/) befund("Tabulator")
+		ohne = zeile; gsub(/\$\$/, "", ohne)
+		if (zeile !~ /^[ ]*#/ && index(ohne, "$") > 0) befund("Interpolation ($)")
+		match(zeile, /^[ ]*/); ein = RLENGTH
+		if (block >= 0) { if (zeile ~ /^[ ]*$/ || ein > block) next; block = -1 }
+		if (zeile ~ /^[ ]*(#.*)?$/) next
+		if (zeile ~ /^(---|\.\.\.)/) { befund("mehrere Dokumente"); next }
+		rest = substr(zeile, ein + 1)
+		seq = 0
+		if (rest ~ /^- /) { seq = 1; rest = substr(rest, 3); sub(/^[ ]+/, "", rest); ein_inhalt = ein + 2 } else ein_inhalt = ein
+		if (rest == "-") { befund("leerer Eintrag"); next }
+		schluessel = ""; v = rest
+		if (match(rest, /^[A-Za-z0-9_.\/-]+:( |$)/)) {
+			schluessel = substr(rest, 1, RLENGTH); sub(/:[ ]*$/, "", schluessel)
+			v = substr(rest, RLENGTH + 1)
+		} else if (match(rest, /^"[^"]*":( |$)/) || match(rest, "^" Q "[^" Q "]*" Q ":( |$)")) {
+			schluessel = substr(rest, 2, RLENGTH - 1); sub("[\"" Q "]:[ ]*$", "", schluessel)
+			v = substr(rest, RLENGTH + 1)
+		}
+		w = wert(v)
+		if (w ~ /^[{\[]/ || (schluessel == "" && rest ~ /^[{\[]/)) { befund("Fluss-Schreibweise"); next }
+		if (w ~ /^[&*!]/ || rest ~ /^[&*!]/) { befund("Anker, Alias oder Tag"); next }
+		if (schluessel == "<<") { befund("Merge-Schluessel"); next }
+		if (w ~ /^[|>]/) block = ein
+		# Stapel der Schluessel: Ebene je Einrueckung.
+		if (seq) {
+			while (tiefe > 0 && (ein_t[tiefe] > ein || (ein_t[tiefe] == ein && k_t[tiefe] ~ /^#/))) tiefe--
+			eltern = pfad_bis(tiefe)
+			if (schluessel == "") { eintrag(eltern, w); next }
+			# Abbildung in einer Folge: neue Ebene mit dem Eintrag als Index.
+			n_seq[eltern]++
+			tiefe++; ein_t[tiefe] = ein; k_t[tiefe] = "#" n_seq[eltern]
+			tiefe++; ein_t[tiefe] = ein_inhalt; k_t[tiefe] = schluessel
+			schluessel_pruefen(pfad_bis(tiefe - 1), schluessel, w)
+			next
+		}
+		while (tiefe > 0 && ein_t[tiefe] >= ein) tiefe--
+		if (schluessel == "") { befund("keine Abbildung"); next }
+		eltern = pfad_bis(tiefe)
+		tiefe++; ein_t[tiefe] = ein; k_t[tiefe] = schluessel
+		schluessel_pruefen(eltern, schluessel, w)
+	}
+	function pfad_bis(t,   i, p) { p = ""; for (i = 1; i <= t; i++) p = p "/" k_t[i]; return p }
+	# eintrag <eltern> <wert>: ein skalarer Eintrag einer Folge.
+	function eintrag(eltern, w) {
+		if (eltern ~ /^\/services\/[^\/]+\/volumes$/) kurz_volume(w)
+		else if (eltern ~ /^\/services\/[^\/]+\/env_file$/) print "quelle " w
+	}
+	function schluessel_pruefen(eltern, k, w,   n) {
+		n = split(eltern, t, "/") - 1
+		if (eltern == "") {
+			if (k !~ /^(services|networks|volumes|configs|secrets)$/ && k !~ /^x-/) befund("Schluessel " k " auf oberster Ebene")
+		} else if (eltern ~ /^\/services\/[^\/]+$/) {
+			if (!erlaubt_dienst(k)) befund("Dienst-Schluessel " k)
+			else if ((k == "mem_limit" || k == "cpus") && (w == "" || w ~ /^[|>]/)) befund(k " nicht skalar")
+			else if (k == "image") print "image " t[3] " " w
+			else if (k == "env_file" && w != "") print "quelle " w
+		} else if (eltern ~ /^\/volumes\/[^\/]+$/) {
+			if (k ~ /^(driver|driver_opts|external)$/) befund("Volume-Schluessel " k)
+		} else if (eltern ~ /^\/(configs|secrets)\/[^\/]+$/) {
+			if (k != "file") befund(t[2] "-Schluessel " k)
+			else print "quelle " w
+		} else if (eltern ~ /^\/services\/[^\/]+\/volumes\/#[0-9]+$/) {
+			if (k == "type" && w !~ /^(bind|volume|tmpfs)$/) befund("Volume type " w)
+			if (k == "type") typ[eltern] = w
+			if (k == "source") quelle_lang[eltern] = w
+		} else if (eltern ~ /^\/services\/[^\/]+\/env_file\/#[0-9]+$/) {
+			if (k == "path") print "quelle " w
+		}
+	}
+	END {
+		for (e in quelle_lang) if (typ[e] == "bind") print "quelle " quelle_lang[e]
+		for (e in quelle_lang) if (!(e in typ)) printf "befund 0 Volume ohne type\n"
+		if (!(NR > 0)) print "befund 0 leere Datei"
+	}
+
+'
+
+# integration_einheiten: liest die Huellen unter INTEGRATION nach I_KENNUNGEN (Generator-Einheiten zuerst), I_VERZ,
+# I_NAME, I_NUTZT und I_AUSSEN je Kennung.
+declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=()
+I_KENNUNGEN=()
+integration_einheiten() {
+	local datei kennung art a b name verz
+	local -a ddl=() integ=()
+	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_KENNUNGEN=()
+	[ -d "$INTEGRATION" ] || return 0
+	for datei in "$INTEGRATION"/integration-*; do
+		[ -f "$datei" ] || continue
+		kennung="${datei##*/}" name="" verz=""
+		while IFS=$'\t' read -r art a b; do
+			case "$art" in
+			projekt) name="${a##*:}" verz="$b" ;;
+			nutzt) I_NUTZT[$kennung]+="$a"$'\n' ;;
+			aussen) I_AUSSEN[$kennung]="$a" ;;
+			*) die "$datei: unbekannte Zeile $art" ;;
+			esac
+		done <"$datei"
+		[[ "$kennung" =~ ^integration-(.+)-jdk[0-9]+$ ]] && [ "${BASH_REMATCH[1]}" = "$name" ] ||
+			die "$datei nennt nicht das Projekt seiner Kennung"
+		I_VERZ[$kennung]="$verz" I_NAME[$kennung]="$name"
+		integ+=("$kennung")
+		if [ -f "$root/$verz/src/integration/fixtures/ddl/schema.yaml" ]; then
+			I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
+			ddl+=("ddl-$name")
+		fi
+	done
+	I_KENNUNGEN=("${ddl[@]}" "${integ[@]}")
+}
+
+# integration_hash <kennung> <os> <arch>: Form der Compose-Datei nach FORM; ohne Befund HASH oder GRUND der Einheit.
+integration_hash() {
+	local kennung="$1" verz="${I_VERZ[$1]}" q compose
+	local -a pfade=()
+	HASH="" GRUND=""
+	WERTE=()
+	if [[ "$kennung" == ddl-* ]]; then
+		compose_form "$GENERATOR_COMPOSE"
+		pfade=("$verz/src/integration/fixtures/ddl/schema.yaml" "$verz/src/integration/fixtures/ddl/schema.sql"
+			"$GENERATOR_COMPOSE" "$INTEGRATION_LAUF" tools/repo/stempel.sh ':(glob)*.mk' ':(glob)harness/mk/*.mk')
+	else
+		compose="$verz/src/integration/compose.yaml"
+		compose_form "$compose"
+		pfade=("${RAHMEN[@]}" "$INTEGRATION_LAUF")
+		[ -z "${I_AUSSEN[$kennung]:-}" ] || GRUND="Quellverzeichnis ausserhalb von $verz: ${I_AUSSEN[$kennung]}"
+		while IFS= read -r q; do
+			[ -z "$q" ] || pfade+=("$q")
+		done <<<"${I_NUTZT[$kennung]:-}"
+	fi
+	[ -z "$FORM" ] || return 0
+	pfade+=("${QUELLEN[@]}")
+	[ -z "$GRUND" ] || return 0
+	einheit_hash "$root" "$kennung" "$2" "$3" "${pfade[@]}"
+}
+
+# vertrag_vorbedingung: der Bericht von make contract-test mit laufstatus 0 und Status PASS (SPEC-081), sonst Exit 2.
+vertrag_vorbedingung() {
+	local bericht="$root/build/reports/contract-test"
+	[ -f "$bericht/laufstatus" ] && [ "$(cat "$bericht/laufstatus")" = 0 ] ||
+		die "Vorbedingung: build/reports/contract-test/laufstatus ist nicht 0 — make test und make contract-test"
+	bericht_pass "$bericht/contract-test.json" ||
+		die "Vorbedingung: build/reports/contract-test/contract-test.json fehlt oder traegt keinen Status PASS — make contract-test"
+}
+
+# integration [<projekt>]: Lauf der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 4).
+integration() {
+	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0 i
+	local -a gewaehlt=() passend=() formfehler=()
+	declare -A ENTSCHEIDUNG=() H=() G=()
+	if entzug_offen; then die "offener Belegentzug — make test"; fi
+	selbstprobe
+	[ -d "$INTEGRATION" ] || die "Vorbedingung: $INTEGRATION fehlt — make test"
+	integration_einheiten
+	for kennung in "${I_KENNUNGEN[@]}"; do
+		[ -n "$auswahl" ] && [ "${I_NAME[$kennung]}" != "$auswahl" ] || gewaehlt+=("$kennung")
+	done
+	if [ -n "$auswahl" ] && [ "${#gewaehlt[@]}" -eq 0 ]; then
+		die "Vorbedingung: keine Huelle einer Einheit von $auswahl aus make test"
+	fi
+	if [ -n "${STICHPROBE_INTEGRATION:-}" ] && [ -z "${I_VERZ[$STICHPROBE_INTEGRATION]+x}" ]; then
+		die "STICHPROBE_INTEGRATION: $STICHPROBE_INTEGRATION ist keine Integrations- oder Generator-Einheit"
+	fi
+	vertrag_vorbedingung
+	tabelle "$root"
+	os="$(uname -s)" || die "uname scheitert"
+	arch="$(uname -m)" || die "uname scheitert"
+	for kennung in "${gewaehlt[@]}"; do
+		integration_hash "$kennung" "$os" "$arch"
+		if [ -n "$FORM" ]; then
+			formfehler+=("$FORM")
+			continue
+		fi
+		H[$kennung]="$HASH" G[$kennung]="$GRUND"
+		if [ -n "$GRUND" ]; then
+			ENTSCHEIDUNG[$kennung]=nicht-stempelbar
+			continue
+		fi
+		stempel_lesen "$root/stempel/$kennung" "$kennung"
+		if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "$HASH" ]; then
+			ENTSCHEIDUNG[$kennung]=uebernommen
+			passend+=("$kennung")
+		else
+			ENTSCHEIDUNG[$kennung]=gelaufen
+		fi
+	done
+	if [ "${#formfehler[@]}" -gt 0 ]; then
+		printf 'integration: Form der Compose-Datei verletzt (SPEC-542 Anm. 10 Nr. 3):\n' >&2
+		printf '%s\n' "${formfehler[@]}" >&2
+		exit 2
+	fi
+	# Stichprobe allein im Aggregat: STICHPROBE_INTEGRATION legt sie fest, sonst der Hash des Arbeitsbaums.
+	if [ -z "$auswahl" ]; then
+		if [ -n "${STICHPROBE_INTEGRATION:-}" ]; then
+			[ -z "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]+x}" ] || ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
+		elif [ "${#passend[@]}" -gt 0 ]; then
+			arbeitsbaum_hash
+			i=$((16#${HASH:0:8} % ${#passend[@]}))
+			ENTSCHEIDUNG[${passend[$i]}]=stichprobe
+		fi
+	fi
+	for kennung in "${gewaehlt[@]}"; do
+		[ "${ENTSCHEIDUNG[$kennung]}" = uebernommen ] && continue
+		docker info >/dev/null 2>&1 || die "Docker fehlt oder antwortet nicht"
+		break
+	done
+	for kennung in "${gewaehlt[@]}"; do
+		case "${ENTSCHEIDUNG[$kennung]}" in
+		uebernommen)
+			echo "integration: $kennung uebernommen PASS (stempel/$kennung, ${H[$kennung]})"
+			continue
+			;;
+		esac
+		rc=0
+		if [[ "$kennung" == ddl-* ]]; then
+			compose_form "$GENERATOR_COMPOSE"
+			bash "$root/$INTEGRATION_LAUF" ddl "${I_VERZ[$kennung]}" "$BILD" || rc=$?
+		else
+			bash "$root/$INTEGRATION_LAUF" integration "${I_NAME[$kennung]}" "$kennung" "${I_VERZ[$kennung]}" || rc=$?
+		fi
+		case "$rc" in 0) status=PASS ;; 1) status=FAIL ;; *) status=ERROR ;; esac
+		if [ "${ENTSCHEIDUNG[$kennung]}" = nicht-stempelbar ]; then
+			echo "integration: $kennung nicht stempelbar (${G[$kennung]}) $status"
+		else
+			echo "integration: $kennung ${ENTSCHEIDUNG[$kennung]} $status (${H[$kennung]})"
+			mkdir -p "$root/stempel"
+			if [ "$status" = PASS ]; then
+				printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "${H[$kennung]}" \
+					>"$root/stempel/$kennung"
+			else
+				loeschen "$kennung" "${ENTSCHEIDUNG[$kennung]}" "${H[$kennung]}" "ist $status" || fehler=1
+			fi
+		fi
+		case "$status" in PASS) ;; FAIL) rot=1 ;; *) [ "$rot" -eq 2 ] || rot=2 ;; esac
+	done
+	[ "$fehler" -eq 0 ] || die "Stempel konnte nicht geloescht werden"
+	[ "$rot" -ne 2 ] || exit 2
+	[ "$rot" -eq 0 ] || exit 1
+	echo "integration: ${#gewaehlt[@]} Einheit(en) PASS"
+}
+
+# umgestellte_adapter: setzt UMGESTELLT auf die Namen der Zeile „Umgestellte Adapter“ der Spezifikation, je Zeile
+# einer; Rueckgabe 1, wenn die Datei oder die Zeile fehlt.
+umgestellte_adapter() {
+	local zeile
+	UMGESTELLT=""
+	zeile="$(grep -m 1 '^   \*\*Umgestellte Adapter:\*\* ' "$root/$SPEC_DATEI" 2>/dev/null)" || return 1
+	zeile="${zeile#*:\*\* }"
+	[ "$zeile" != keine. ] || return 0
+	UMGESTELLT="$(grep -oE '`[^`]+`' <<<"$zeile" | tr -d '`')" || true
+}
+
+# integration_check: Teil von check fuer die Einheiten nach SPEC-542 Anm. 10 Nr. 5 und die Liste nach Nr. 9; setzt
+# BEFUND_I auf 1 bei einem Befund.
+integration_check() {
+	local kennung os arch name
+	BEFUND_I=0
+	integration_einheiten
+	if ! umgestellte_adapter; then
+		[ "${#I_KENNUNGEN[@]}" -gt 0 ] || return 0
+		echo "stempel-check: Zeile Umgestellte Adapter fehlt in $SPEC_DATEI" >&2
+		BEFUND_I=1
+	fi
+	[ "${#I_KENNUNGEN[@]}" -gt 0 ] || [ -n "$UMGESTELLT" ] || return 0
+	os="$(uname -s)" || die "uname scheitert"
+	arch="$(uname -m)" || die "uname scheitert"
+	for kennung in "${I_KENNUNGEN[@]}"; do
+		integration_hash "$kennung" "$os" "$arch"
+		if [ -n "$FORM" ]; then
+			echo "stempel-check: $kennung: Form der Compose-Datei verletzt" >&2
+			printf '%s\n' "$FORM" >&2
+			BEFUND_I=1
+			continue
+		fi
+		stempel_lesen "$root/stempel/$kennung" "$kennung"
+		if [ -n "$GRUND" ]; then
+			echo "stempel-check: $kennung nicht stempelbar ($GRUND)"
+		elif [ -z "$STEMPEL_HASH" ]; then
+			echo "stempel-check: $kennung ohne Stempel — make integration-test"
+		elif [ "$STEMPEL_HASH" != "$HASH" ]; then
+			echo "stempel-check: $kennung Stempel ungueltig ($STEMPEL_HASH, Eingang $HASH) — make integration-test"
+		fi
+	done
+	declare -A MIT=()
+	for kennung in "${I_KENNUNGEN[@]}"; do
+		[[ "$kennung" == integration-* ]] && MIT[${I_NAME[$kennung]}]=1
+	done
+	while IFS= read -r name; do
+		[ -n "$name" ] || continue
+		if [ -z "${MIT[$name]+x}" ]; then
+			echo "stempel-check: $SPEC_DATEI nennt $name unter Umgestellte Adapter, es hat keinen Quellsatz integration" >&2
+			BEFUND_I=1
+		fi
+		unset 'MIT[$name]'
+	done <<<"$UMGESTELLT"
+	for name in "${!MIT[@]}"; do
+		echo "stempel-check: $name hat den Quellsatz integration und fehlt unter Umgestellte Adapter in $SPEC_DATEI" >&2
+		BEFUND_I=1
+	done
+}
+
 # stempel_lesen <datei> <kennung>: Hash eines gueltigen Stempels nach STEMPEL_HASH, sonst Befund nach STEMPEL_BEFUND.
 stempel_lesen() {
 	local datei="$1" kennung="$2" zeile n=0
@@ -453,6 +838,9 @@ plan() {
 	if [ -s "$lauf/stichprobe" ]; then
 		IFS=',' read -r -a stichprobe <"$lauf/stichprobe"
 		for kennung in "${stichprobe[@]}"; do
+			case "$kennung" in
+			integration-* | ddl-*) die "STICHPROBE: $kennung ist eine Integrations- oder Generator-Einheit — STICHPROBE_INTEGRATION mit make integration-test" ;;
+			esac
 			[ "${ENTSCHEIDUNG[$kennung]:-}" = uebernommen ] || die "STICHPROBE: $kennung hat keinen passenden Stempel"
 		done
 		echo fest >"$lauf/stichprobe.art"
@@ -744,6 +1132,9 @@ abschluss() {
 	[ "$ausgabefehler" -eq 0 ] || die "Testabschluss: Ausgabe oder Entwertung fehlgeschlagen"
 	mkdir -p "$root/build/stempel" "$root/stempel" "$ziel" || die "Ausgabeverzeichnisse konnten nicht angelegt werden"
 	berichte_ablage "$ziel" "${berichte[@]}" || die "Vertragsberichte konnten nicht abgelegt werden"
+	integration_ablage "$lauf" || die "Huellen der Integrationseinheiten konnten nicht abgelegt werden"
+	integration_einheiten
+	for kennung in "${I_KENNUNGEN[@]}"; do einheiten+="$kennung"$'\n'; done
 	printf '%s' "$saetze" >"$root/build/stempel/saetze.neu"
 	printf '%s' "$einheiten" >"$root/build/stempel/einheiten.neu"
 	mv "$root/build/stempel/saetze.neu" "$root/build/stempel/saetze"
@@ -766,6 +1157,14 @@ abschluss() {
 		mv "$ziel/laufstatus.neu" "$ziel/laufstatus" || die "Abschlussstatus konnte nicht abgelegt werden"
 	fi
 	return "$rot"
+}
+
+# integration_ablage <lauf>: ersetzt INTEGRATION durch <lauf>/integration/ (Huellen der Integrationseinheiten aus
+# build-logic, openiam.integration); ohne dieses Verzeichnis entfaellt INTEGRATION.
+integration_ablage() {
+	rm -rf "$INTEGRATION" || return 1
+	[ -d "$1/integration" ] || return 0
+	mkdir -p "${INTEGRATION%/*}" && cp -R "$1/integration" "$INTEGRATION"
 }
 
 # messung_ablage <lauf> <herkunft> [<messdatei einer nicht stempelbaren Einheit>]...: build/stempel/abdeckung/ mit
@@ -925,6 +1324,9 @@ check() {
 			befund=1
 		fi
 	done
+	tabelle "$root"
+	integration_check
+	[ "$BEFUND_I" -eq 0 ] || befund=1
 	[ "$befund" -eq 0 ] || exit 1
 	echo "stempel-check: Selbstprobe und Stempel gueltig"
 }
@@ -937,5 +1339,21 @@ abschluss) [ $# -eq 3 ] || die "Aufruf: stempel.sh abschluss <lauf> <rc>" && abs
 satz) [ $# -eq 2 ] || die "Aufruf: stempel.sh satz <kennung>" && satz "$2" ;;
 check) check ;;
 gemessen) [ $# -eq 3 ] || die "Aufruf: stempel.sh gemessen <kennung> <zieldatei>" && gemessen "$2" "$3" ;;
-*) die "Aufruf: stempel.sh selbstprobe|werte <lauf>|plan <lauf>|abschluss <lauf> <rc>|satz <kennung>|check|gemessen <kennung> <zieldatei>" ;;
+integration) [ $# -le 2 ] || die "Aufruf: stempel.sh integration [<projekt>]" && integration "${2:-}" ;;
+form)
+	[ $# -eq 2 ] || die "Aufruf: stempel.sh form <compose-datei>"
+	compose_form "$2"
+	[ -z "$FORM" ] || { printf '%s\n' "$FORM" >&2 && exit 2; }
+	for q in "${QUELLEN[@]}"; do printf 'quelle %s\n' "$q"; done
+	;;
+integration-hash)
+	[ $# -eq 2 ] || die "Aufruf: stempel.sh integration-hash <kennung>"
+	integration_einheiten
+	[ -n "${I_VERZ[$2]+x}" ] || die "keine Einheit $2"
+	tabelle "$root"
+	integration_hash "$2" "$(uname -s)" "$(uname -m)"
+	[ -z "$FORM" ] || { printf '%s\n' "$FORM" >&2 && exit 2; }
+	echo "${HASH:-nicht-stempelbar ($GRUND)}"
+	;;
+*) die "Aufruf: stempel.sh selbstprobe|werte <lauf>|plan <lauf>|abschluss <lauf> <rc>|satz <kennung>|check|gemessen <kennung> <zieldatei>|integration [<projekt>]|form <datei>|integration-hash <kennung>" ;;
 esac

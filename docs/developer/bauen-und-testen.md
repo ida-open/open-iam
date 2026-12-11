@@ -25,9 +25,9 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | Target | Wirkung | Netz |
 |---|---|---|
 | `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
-| `make test` | übersetzt alle Artefakte und fährt die Tests, übernimmt gestempelte (unten); Teil von `make gates` | nein |
+| `make test` | übersetzt alle Artefakte samt Quellsätzen `integration` und fährt die Tests ohne Docker (`PATH` ohne `docker`, `DOCKER_HOST` ins Leere), übernimmt gestempelte (unten); Teil von `make gates` | nein |
 | `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test` und `make architecture-fixtures`; Teil von `make gates` | nein |
-| `make stempel-probe` | fährt die Berichts-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien); ohne Docker; Teil von `make gates` | nein |
+| `make stempel-probe` | fährt die Berichts-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien) und die Fälle des Rahmens der Integrationsstufe ([Beispiele](../../harness/sensors/integration-test.md#beispiele)); ohne Docker, nie übernommen; Teil von `make gates` | nein |
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
@@ -37,6 +37,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
+| `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte und fährt eine als Stichprobe; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
 | `make durchstich` | fährt den Durchstich der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-ganzer-weg` | fährt den ganzen Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |

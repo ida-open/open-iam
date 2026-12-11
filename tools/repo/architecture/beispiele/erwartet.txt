@@ -59,3 +59,4 @@ B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung
 B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/B35AusserhalbVerdrahtung.kt:3: construct-leak
 B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/B35ErlaubteVerdrahtung.kt:0: ohne-befund
 B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/B35GespiegelterPfad.kt:0: ohne-befund
+B36 blf/adapters/driven/blf-archive-postgresql/build.gradle.kts:6: shape-unlisted
