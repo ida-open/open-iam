@@ -181,13 +181,17 @@ durchstich-abdeckung: | test
 
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
-.PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql
+.PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \
+	integration-test-open-iam-connector-keycloak
 
 integration-test: ## Alle Integrations- und Generator-Einheiten ohne passenden Stempel und eine Stichprobe; braucht Docker — KEIN Gate
 	@bash tools/repo/stempel.sh integration
 
 integration-test-blf-archive-postgresql: ## Generator- und Integrationseinheit von blf-archive-postgresql; braucht Docker — KEIN Gate
 	@bash tools/repo/stempel.sh integration blf-archive-postgresql
+
+integration-test-open-iam-connector-keycloak: ## Integrationseinheit des Keycloak-Connectors gegen Keycloak; braucht Docker — KEIN Gate
+	@bash tools/repo/stempel.sh integration open-iam-connector-keycloak
 
 integration-ddl-schreiben-blf-archive-postgresql: ## Neutrales Schema und DDL des Archivs neu schreiben; braucht Docker — KEIN Gate
 	@bash tools/repo/integration-test.sh ddl-schreiben blf/adapters/driven/blf-archive-postgresql \

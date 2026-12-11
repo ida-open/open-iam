@@ -40,7 +40,22 @@ Vergleich der Vertragsfälle, die Umgebung, mit der `tools/repo/gradle.sh test` 
 `gradlew` findet kein `docker` und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem
 gestellten Gradle-Build.
 
+## Einheiten
+
+- `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung; Generator-Einheit für das
+  DDL.
+- `open-iam-connector-keycloak`: Connector gegen Keycloak allein. Der Connector spricht mit einem HTTPS-Proxy im Test.
+  Der Proxy leitet weiter, schreibt die schreibenden Aufrufe mit und spielt die Störungen der Vertragsfälle ein. Die
+  Fälle laufen mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
+  ([`SPEC-450`](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10). Dazu
+  kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe) und der Realm
+  `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit.
+
 ## Grenze
+
+Keycloak spricht in der Einheit des Connectors HTTP. TLS endet am Proxy; die TLS-Einrichtung von Keycloak selbst prüft
+der Durchstich.
+
 
 Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den Generator richtig ruft, belegt allein
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten

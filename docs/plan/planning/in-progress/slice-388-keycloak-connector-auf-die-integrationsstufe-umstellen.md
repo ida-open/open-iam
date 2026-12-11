@@ -19,8 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 b), §Übergang Schritt 6) ·
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md).
 
-**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-117` ·
-`SPEC-170`.
+**Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 9 (Liste der umgestellten Adapter) · `SPEC-450` Nr. 5 und Nr. 10.
 
 **Verantwortlich:** Claude (Zweig `slice-388`).
 
@@ -98,9 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/` (Integrations-Quellsatz, Compose-Datei der Einheit, Build-Datei) | neu, update | Fälle gegen Keycloak allein |
 | `referenzanwendung/src/durchstich/` (Fälle des Connectors) | update, entfernt | Umzug ohne Doppelung |
+| `iam/testing/open-iam-testing/` (`ProvisioningTargetContract`, Fälle der Kennzeichen) | update, neu | Fähigkeiten des Ziels im Vertrag |
 | Konfiguration von a-check (`shapes`) | update | Allowlist der Projektkanten |
-| `spec/specification.md` (Liste, Historie) | update | Eintrag des Connectors |
-| `harness/README.md` §Sensors, `harness/sensors/` | update | Target der Einheit |
+| `spec/specification.md` (`SPEC-450` Nr. 5 und Nr. 10, Liste, Historie) | update | Kennzeichen, Eintrag des Connectors |
+| `repo.mk`, `harness/README.md` §Sensors, `harness/sensors/integration-test.md` | update | Target der Einheit |
 | `stempel/` | update | Stempel der Läufe |
 
 - Kandidaten nach Namen beim Planen: `KeycloakDurchstichTest` und `BetreibergebundenesKeycloakZielTest`; was davon
@@ -159,6 +159,9 @@ Kennzeichen im Testkit prüft der Test-Task von `open-iam-testing` als Unit.
 
 **Durchstiche:** Sie laufen an der Closure. Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
 `make gates`.
+
+**Gelesen wurden:** `SPEC-135` (Klassen der Antworten), `SPEC-170` (Linie und Digest des Images), `SPEC-212`
+(Pflichteinrichtung), `SPEC-220` (Realm `master`), `SPEC-299` Nr. 2 d) (Mittel der Fixture).
 
 **Benannt statt gebaut:** TLS von Keycloak selbst prüft die Einheit nicht, das tut der Durchstich. Rückruf und
 Namensprüfung belegen die Unit-Fälle gegen den lokalen Server. Die Integrations-E2E nach
