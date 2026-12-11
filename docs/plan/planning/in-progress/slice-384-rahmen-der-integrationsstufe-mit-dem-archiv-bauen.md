@@ -111,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `build-logic/src/main/kotlin/` | neu, update | Konvention des Integrations-Quellsatzes mit Wächter des Klassenpfads (Nr. 1 b)); Eingänge des Stempels (Nr. 2 b)) |
 | `tools/repo/gradle.sh` | update | Test-Tasks von `make test` ohne Docker (Nr. 1 a)) |
 | `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/integration/compose-generator.yaml` | update, neu | Einheitenart Integration und Generator, Formprüfung, `make stempel-check`, Aggregat, Stichprobe, Vergleich der Vertragsfälle |
-| `tools/repo/integration-probe.sh` (Satz `fixtures-integration`, `make integration-probe`) | neu | Proben der neuen Zweige ohne Docker, Klassenpfad an gestellten Builds; eigener Satz statt `stempel-probe.sh`, weil er Gradle fährt und gestempelt wird |
+| `tools/repo/integration-probe.sh` (aus `make stempel-probe`, nie übernommen) | neu | Proben der neuen Zweige ohne Docker, `gradle.sh test` gegen einen Stellvertreter von `gradlew`, Klassenpfad an einem gestellten Build |
 | `repo.mk` | update | Target je Einheit und Aggregat, kein Gate |
 | Konfiguration von a-check (`shapes`) und ihre Beispiele | update | Allowlist der Projektkanten des Adapters mit Integrations-Quellsatz |
 | `blf/adapters/driven/blf-archive-postgresql/` (Build-Datei, Integrations-Quellsatz, Compose-Datei der Einheit) | update, neu | erster umgestellter Adapter |

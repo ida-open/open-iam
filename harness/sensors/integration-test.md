@@ -33,14 +33,20 @@ Quellsatz `integration`.
 
 ## Beispiele
 
-`make integration-probe` (Fixture-Satz `fixtures-integration`, gestempelt, in `make gates`) fährt
-`tools/repo/integration-probe.sh` ohne Docker: Form je verbotener und erlaubter Schreibweise, Hash je eingebrachter
-Form und je Eingang der Generator-Einheit, Vorbedingungen ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und
-Löschen, `STICHPROBE` in `make test`, `make stempel-check`, der Vergleich der Vertragsfälle, der `PATH` ohne `docker`
-des Test-Tasks und die Stufengrenze des Klassenpfads an gestellten Gradle-Builds.
+`make stempel-probe` (in `make gates`, nie übernommen) fährt `tools/repo/integration-probe.sh` ohne Docker: Form je
+verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang der Generator-Einheit, Vorbedingungen
+ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, `STICHPROBE` in `make test`, `make stempel-check`, der
+Vergleich der Vertragsfälle, die Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von
+`gradlew` findet kein `docker` und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem
+gestellten Gradle-Build.
 
 ## Grenze
 
 Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den Generator richtig ruft, belegt allein
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
 Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Ersetzungsregel), sieht sie nicht.
+
+Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
+`docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
+ob eine Bibliothek wie Testcontainers nach der fehlgeschlagenen Strategie über `DOCKER_HOST` auf den Standard-Socket
+zurückgreift, ist nicht belegt.

@@ -3,7 +3,6 @@
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht>
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
-#         gradle.sh ohne-docker <verzeichnis>
 #         gradle.sh gestellt <verzeichnis>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
@@ -32,8 +31,8 @@
 # Netz: HTTP und HTTPS des Wrappers zeigen auf einen geschlossenen Port.
 # `test` startet Gradle ohne Docker (SPEC-542 Anm. 10 Nr. 1 a)): PATH ist <lauf>/pfad, darin je Name die erste
 # ausfuehrbare Datei des PATH als Verknuepfung, ausser Namen, die mit docker beginnen; DOCKER_HOST nennt den Socket
-# <lauf>/kein-docker.sock, den es nicht gibt. `ohne-docker <verzeichnis>` legt dieselbe Umgebung unter <verzeichnis> an
-# und faehrt nichts; Aufrufer ist tools/repo/integration-probe.sh.
+# <lauf>/kein-docker.sock, den es nicht gibt.
+# tools/repo/integration-probe.sh prueft diese Umgebung an einem Stellvertreter von gradlew.
 # `integration` faehrt den Task integrationTest des Projekts (openiam.integration) mit dem Compose-Projekt und dem
 # Verzeichnis des Berichts als Eigenschaften, ohne Netz; Aufrufer ist tools/repo/integration-test.sh, das die
 # Testumgebung entfernt.
@@ -82,11 +81,6 @@ ohne_docker() {
 
 command="${1:-}"
 case "$command" in
-ohne-docker)
-	[ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh ohne-docker <verzeichnis>"
-	ohne_docker "$2"
-	exit 0
-	;;
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;

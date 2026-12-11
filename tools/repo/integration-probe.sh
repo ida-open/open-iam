@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # integration-probe.sh — Faelle des Rahmens der Integrationsstufe (SPEC-542 Anm. 10 Nr. 1 a), 2 bis 5, 8 b) und 9;
-# ADR-0102). Lauf des Fixture-Satzes fixtures-integration (tools/repo/stempel.sh satz).
+# ADR-0102).
 # Aufruf: integration-probe.sh
 # Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einem Adapter `adapter`, dessen
 # Huelle (build/stempel/integration/), Dateien ausserhalb der Huelle, die die Compose-Datei einbringt (gemeinsam/), und
@@ -10,9 +10,11 @@
 # je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
 # stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme, Stichprobe, Loeschen
 # und die Reihenfolge Generator vor Integration; STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeile
-# „Umgestellte Adapter“; der Vergleich der Vertragsfaelle (integration-test.sh vergleich); der PATH ohne docker
-# (gradle.sh ohne-docker); die Stufengrenze des Klassenpfads (openiam.integration) an gestellten Gradle-Builds.
+# „Umgestellte Adapter“; der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
+# `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
+# (openiam.integration) an einem gestellten Gradle-Build.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
+# Aufrufer: make stempel-probe, nie uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Docker laeuft nicht; dass integration-test.sh Compose, Gradle und den Generator richtig ruft, belegt allein
 # make integration-test.
@@ -390,16 +392,41 @@ vergleich_fall "Port fehlt" 1 DL-01:deletion-log-archive DL-02:deletion-log-arch
 : >"$tmp/ports"
 vergleich_fall "ohne Liste der Ports" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive MA-01:durable-mark-archive
 
-# --- PATH ohne docker im Test-Task (Nr. 1 a)) ---
+# --- Test-Tasks von make test ohne Docker (Nr. 1 a)) ---
 
-mkdir -p "$tmp/od"
-PATH="$tmp/bin:$PATH" bash "$wurzel/tools/repo/gradle.sh" ohne-docker "$tmp/od"
-ist "PATH ohne docker: docker fehlt" "$(env -i PATH="$tmp/od/pfad" bash -c 'command -v docker' >/dev/null 2>&1 &&
-	echo da || echo fehlt)" fehlt
-ist "PATH ohne docker: sed da" "$(env -i PATH="$tmp/od/pfad" bash -c 'command -v sed' >/dev/null 2>&1 &&
-	echo da || echo fehlt)" da
+# Ein Baum mit der echten tools/repo/gradle.sh, den Werkzeugen des Klons und Stellvertretern fuer gradlew und
+# stempel.sh; `gradle.sh test` startet den Stellvertreter von gradlew, der in seiner Umgebung `docker` und den Socket
+# zu erreichen versucht. Im PATH und in DOCKER_HOST des Aufrufers liegen ein `docker`, der seinen Aufruf vermerkt,
+# und der Standard-Socket.
+w="$tmp/wrapper-baum"
+mkdir -p "$w/tools/repo" "$w/gradle" "$w/.harness/state"
+cp "$wurzel/tools/repo/gradle.sh" "$wurzel/tools/repo/tool-pins.txt" "$w/tools/repo/"
+cp -R "$wurzel/gradle/wrapper" "$w/gradle/wrapper"
+cp "$wurzel/gradle/jvm-targets.properties" "$w/gradle/"
+ln -s "$(cd -P "$wurzel/.harness/state/tools" && pwd)" "$w/.harness/state/tools"
+printf 'exit 0\n' >"$w/tools/repo/stempel.sh"
+{
+	printf '#!/bin/sh\n{\n'
+	printf '\tif command -v docker >/dev/null 2>&1; then docker info >/dev/null 2>&1; echo "docker gefunden"; '
+	printf 'else echo "docker fehlt"; fi\n'
+	printf '\techo "DOCKER_HOST $DOCKER_HOST"\n'
+	printf '\t[ -S "${DOCKER_HOST#unix://}" ] && echo "Socket da" || echo "Socket fehlt"\n'
+	printf '} >"%s"\n' "$tmp/gradlew-umgebung"
+} >"$w/gradlew"
+chmod +x "$w/gradlew"
+rm -f "$d"
+RC=0
+PATH="$tmp/bin:$PATH" DOCKER_HOST=unix:///var/run/docker.sock bash "$w/tools/repo/gradle.sh" test >/dev/null 2>&1 ||
+	RC=$?
+ist "make test ohne Docker: Exit" "$RC" 0
+ist "make test ohne Docker: docker im PATH des Test-Tasks" "$(sed -n 1p "$tmp/gradlew-umgebung" 2>/dev/null)" \
+	"docker fehlt"
+ist "make test ohne Docker: DOCKER_HOST zeigt ins Laufverzeichnis" \
+	"$(sed -n 's|^DOCKER_HOST unix://.*/kein-docker.sock$|leer|p' "$tmp/gradlew-umgebung" 2>/dev/null)" leer
+ist "make test ohne Docker: Socket" "$(sed -n 3p "$tmp/gradlew-umgebung" 2>/dev/null)" "Socket fehlt"
+docker_gerufen "make test ohne Docker" nein
 
-# --- Stufengrenze des Klassenpfads (Nr. 2): gestellte Gradle-Builds ---
+# --- Stufengrenze des Klassenpfads (Nr. 2): ein gestellter Gradle-Build mit je einem Adapter je Fall ---
 
 g="$tmp/gradle-bau"
 mkdir -p "$g/gradle"
@@ -407,52 +434,47 @@ cp -R "$wurzel/build-logic" "$g/build-logic"
 rm -rf "$g/build-logic/build" "$g/build-logic/.gradle"
 cp "$wurzel/gradle/libs.versions.toml" "$wurzel/gradle/verification-metadata.xml" "$g/gradle/"
 printf 'default=21\nsupported=21\n' >"$g/gradle/jvm-targets.properties"
-cat >"$g/settings.gradle.kts" <<'EOF'
-pluginManagement { includeBuild("build-logic") }
-rootProject.name = "gestellt"
-fun projekt(name: String, verz: String) { include(name); project(":$name").projectDir = file(verz) }
-projekt("referenzanwendung", "referenzanwendung")
-projekt("kern", "blf/core/kern")
-projekt("anwendung", "iam/application/anwendung")
-projekt("helfer", "blf/testing/helfer")
-projekt("helfer-mit-kern", "blf/testing/helfer-mit-kern")
-projekt("anderer-adapter", "iam/adapters/driven/anderer-adapter")
-projekt("adapter", "blf/adapters/driven/adapter")
-EOF
-for v in referenzanwendung blf/core/kern iam/application/anwendung blf/testing/helfer iam/adapters/driven/anderer-adapter; do
-	mkdir -p "$g/$v"
-	printf 'plugins { `java-library` }\n' >"$g/$v/build.gradle.kts"
-done
-mkdir -p "$g/blf/testing/helfer-mit-kern" "$g/blf/adapters/driven/adapter"
-printf 'plugins { `java-library` }\ndependencies { api(project(":kern")) }\n' \
-	>"$g/blf/testing/helfer-mit-kern/build.gradle.kts"
-# gradle_fall <Name> <Soll gruen|rot> <Kanten des Quellsatzes> [<Meldung> ...]
-gradle_fall() {
-	local name="$1" soll="$2" kanten="$3" rc=0 aus m
-	shift 3
-	printf 'plugins {\n    java\n    id("openiam.integration")\n}\ndependencies {\n%s}\n' "$kanten" \
-		>"$g/blf/adapters/driven/adapter/build.gradle.kts"
-	aus="$(bash "$wurzel/tools/repo/gradle.sh" gestellt "$g" 2>&1)" || rc=$?
-	ist "Klassenpfad $name" "$([ "$rc" -eq 0 ] && echo gruen || echo rot)" "$soll"
-	for m in "$@"; do
-		ist "Klassenpfad $name: $m" "$(grep -qF -- "$m" <<<"$aus" && echo ja || echo nein)" ja
-	done
-	[ "$soll" = gruen ] || [ "$rc" -eq 0 ] || grep -qF "SPEC-542 Anm. 10 Nr. 2" <<<"$aus" ||
-		{ printf '%s\n' "$aus" | tail -20 >&2 && exit 2; }
+{
+	printf 'pluginManagement { includeBuild("build-logic") }\nrootProject.name = "gestellt"\n'
+	printf 'fun projekt(name: String, verz: String) { include(name); project(":$name").projectDir = file(verz) }\n'
+} >"$g/settings.gradle.kts"
+# projekt <name> <verzeichnis> <Build-Datei>
+projekt() {
+	mkdir -p "$g/$2"
+	printf '%s\n' "$3" >"$g/$2/build.gradle.kts"
+	printf 'projekt("%s", "%s")\n' "$1" "$2" >>"$g/settings.gradle.kts"
 }
-gradle_fall "erlaubte Kanten" gruen '    "integrationImplementation"(project(":helfer"))
-'
-gradle_fall "verbotene Kanten" rot '    "integrationImplementation"(project(":referenzanwendung"))
-    "integrationImplementation"(project(":kern"))
-    "integrationRuntimeOnly"(project(":anwendung"))
-    "integrationImplementation"(project(":helfer-mit-kern"))
-    "integrationRuntimeOnly"(project(":anderer-adapter"))
-' ":adapter -> :referenzanwendung (Komposition)" ":adapter -> :kern (Core)" ":adapter -> :anwendung (Core)" \
-	":adapter -> :anderer-adapter (zweiter Adapter)"
-gradle_fall "Core ueber die Kante eines anderen Projekts" rot '    "integrationImplementation"(project(":helfer-mit-kern"))
-' ":adapter -> :kern (Core)"
-gradle_fall "Core ueber implementation" rot '    "implementation"(project(":kern"))
-' ":adapter -> :kern (Core)"
+# adapter <name> <Kante>: ein Adapter mit dem Plugin unter blf/adapters/driven/<name>.
+adapter() {
+	projekt "$1" "blf/adapters/driven/$1" "$(printf 'plugins {\n    java\n    id("openiam.integration")\n}\n')
+dependencies { $2 }"
+}
+projekt referenzanwendung referenzanwendung 'plugins { `java-library` }'
+projekt kern blf/core/kern 'plugins { `java-library` }'
+projekt anwendung iam/application/anwendung 'plugins { `java-library` }'
+projekt helfer blf/testing/helfer 'plugins { `java-library` }'
+projekt anderer-adapter iam/adapters/driven/anderer-adapter 'plugins { `java-library` }'
+projekt helfer-mit-kern blf/testing/helfer-mit-kern 'plugins { `java-library` }
+dependencies { api(project(":kern")) }'
+adapter erlaubt '"integrationImplementation"(project(":helfer"))'
+adapter komposition '"integrationImplementation"(project(":referenzanwendung"))'
+adapter kern-direkt '"integrationImplementation"(project(":kern"))'
+adapter anwendung-laufzeit '"integrationRuntimeOnly"(project(":anwendung"))'
+adapter kern-transitiv '"integrationImplementation"(project(":helfer-mit-kern"))'
+adapter kern-haupt '"implementation"(project(":kern"))'
+adapter zweiter '"integrationRuntimeOnly"(project(":anderer-adapter"))'
+RC=0
+AUS="$(bash "$wurzel/tools/repo/gradle.sh" gestellt "$g" 2>&1)" || RC=$?
+grep -qF "SPEC-542 Anm. 10 Nr. 2" <<<"$AUS" || { printf '%s\n' "$AUS" | tail -20 >&2 && exit 2; }
+ist "Klassenpfad: Konfiguration endet mit Fehler" "$([ "$RC" -ne 0 ] && echo rot || echo gruen)" rot
+for m in ":komposition -> :referenzanwendung (Komposition)" ":kern-direkt -> :kern (Core)" \
+	":anwendung-laufzeit -> :anwendung (Core)" ":kern-transitiv -> :kern (Core)" ":kern-haupt -> :kern (Core)" \
+	":zweiter -> :anderer-adapter (zweiter Adapter)"; do
+	meldung "Klassenpfad $m" "$m"
+done
+for m in ":erlaubt ->" ":kern-transitiv -> :helfer-mit-kern"; do
+	ist "Klassenpfad ohne Befund $m" "$(grep -qF -- "$m" <<<"$AUS" && echo ja || echo nein)" nein
+done
 
 echo "integration-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

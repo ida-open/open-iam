@@ -8389,10 +8389,11 @@ Anm. 10: Teststufen.
    Port-Modul, `blf-model`, das Testkit), die `make architecture-check` hält (SPEC-076). Die Einheit startet ihre
    Testumgebung aus der Datei `src/integration/compose.yaml` ihres Projekts, je Lauf unter eigenem Projektnamen, und
    entfernt sie danach. Sie legt ihre Fälle als Bericht nach SPEC-081 unter `build/reports/integration-test/<Kennung>/`
-   ab. Weicht die Menge ihrer Vertragsfälle je Port (`portId`, `ruleId`) von der des Fake-Laufs im Bericht von
-   `make contract-test` ab, ist sie `FAIL`. `make integration-test-<Name des Gradle-Projekts>` fährt die Einheiten
-   eines Projekts, die Generator-Einheit nach Nr. 8 vor der Integrationseinheit; `make integration-test` fährt alle
-   (Aggregat). Beide brauchen Docker und gehören nicht zu `make gates`.
+   ab. Die Ports der Einheit nennt die Datei `src/integration/ports` ihres Projekts, je Zeile eine `portId`; nennt der
+   Bericht andere Ports oder weicht die Menge ihrer Vertragsfälle je Port (`portId`, `ruleId`) von der des Fake-Laufs
+   im Bericht von `make contract-test` ab, ist sie `FAIL`. `make integration-test-<Name des Gradle-Projekts>` fährt
+   die Einheiten eines Projekts, die Generator-Einheit nach Nr. 8 vor der Integrationseinheit; `make integration-test`
+   fährt alle (Aggregat). Beide brauchen Docker und gehören nicht zu `make gates`.
 3. **Eingänge** einer Integrationseinheit:
    - a) der Rahmen nach SPEC-513 Anm. 6 Satz 3;
    - b) das Verzeichnis jedes Projekts ihrer Hülle ohne Build-Ausgaben: das Projekt und jedes Projekt, das Gradle in
@@ -8472,7 +8473,9 @@ Anm. 10: Teststufen.
    nicht.
    - a) **Ableitung in `make test`:** Ein Unit-Test im Projekt des Adapters leitet aus den Testtypen der Einheit, dort
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
-     eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker.
+     eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
+     Adapter sein neutrales Schema als Ressource aus, statt es aus Typen abzuleiten, vergleicht der Test das
+     eingecheckte byte-gleich mit dieser Ressource.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`. Ihr Lauf erzeugt mit dem Image des
      Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und vergleicht es byte-gleich mit
      dem eingecheckten; eine Abweichung ist Exit 1. Die Einheit liest das Image allein aus
@@ -23223,3 +23226,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 95 (SPEC-539) |
 | 2026-12-11 | Form der Compose-Datei einer Integrations- oder Generator-Einheit: Block-Schreibweise ohne Interpolation, Anker, Aliase und Tags; `type: image` unter `volumes` abgewiesen; `mem_limit` und `cpus` als skalare Werte; Material eines Laufs über `docker compose cp` statt über die Datei (SPEC-542 Anm. 10 Nr. 3 und Nr. 10) |
 | 2026-12-11 | Negativbeispiel `ARCH-NEG-31`: Projektkante außerhalb der Allowlist im Quellsatz `integration` (SPEC-082) |
+| 2026-12-11 | Ports einer Integrationseinheit aus `src/integration/ports`; Vergleich mit dem ausgelieferten neutralen Schema, wenn ein Adapter es nicht aus Typen ableitet (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 a)) |
