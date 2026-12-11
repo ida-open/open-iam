@@ -303,6 +303,51 @@ slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
 - `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in beiden Auswertungen falsch bzw. wahr statt
   Typfehler; die Zelle E1 nimmt für „Vergleich“ die Ordnung. Träger: slice-364 (Werte des Modells).
 
+**Mutationsproben (gelaufen 2026-12-11, Wegwerf-Arbeitsbaum auf 389ed34c4, je Probe die ganze Testeinheit von
+`blf-policy`).** Die Fälle aus slice-331 und slice-330 liefen in jeder Probe mit. M: `MutationConditionMatrixTest`,
+G: `ChangeEvaluationGuardTest`.
+
+| Probe | Stelle | Mutation | roter Fall |
+|---|---|---|---|
+| K1a | `ExpressionValues.operation` | `and`/`or` absorbiert vor dem unbestimmten Wert | G P2c (B4), M B1, G E1, Paarmatrix der Logik in `ModelConditionMatrixTest` |
+| K1b | `MutationConditionReader.logical` | Absorption vor der Prüfung auf M und U | M offener Teil neben fehlendem Wert (B1 mit drei Gliedern) |
+| K2 | `ExpressionValues.operation` | M in `and`, `or`, `not` als falsch | M B1, M B2 |
+| K2b | `logical` | M neben offenem Teil nicht unbekannt | M B1, M offener Teil |
+| K3 | `ExpressionValues.operation` | U in `exists`, `isNull`, `coalesce` wie M | M B3, Paarmatrizen in `ModelConditionMatrixTest` |
+| K4 | `MutationConditionReader.read` | Glieder nach absorbierendem nicht ausgewertet | M B8, G E2, G P2c |
+| K5a | `ExpressionValues.apply` | `eq`/`ne` nach Typ | M B5, M B7, G L5 |
+| K5b | `ExpressionValues.apply` | Ordnung nur bei gleichem Typ | M B5, G L5 |
+| K6 | — | entfällt mit B6 (Frage 4) | — |
+| K7 | `ExpressionValues.operation` | Arithmetik ergibt `POLICY_UNAVAILABLE` | M B7, G L7, G E3 |
+| K8a | `NumericExpressions` | Grenze 39 statt 38 Stellen | M E3, G E3, M Grenzen je Knoten |
+| K8b | `NumericExpressions.represent` | `toLong` statt `longValueExact` | M E3, G E3 |
+| K8c | `ExpressionValues.checked` | Wertgröße eins darüber | M Grenzen je Knoten, `ModelPathDecisionTest` |
+| K8d | `MutationConditionReader.readAttribute` | gelesener Wert ohne `checked` | M Grenzen je Knoten |
+| K9 | `ModelRightsChangeGuard.check` | Fangstelle `RuntimeException` entfernt | G E1, G E2, G E4 |
+| K10a | `check` | `TransactionFailed` nicht durchgereicht | W12 in `RightsChangeGuardTest` |
+| K10b | `check` | `ScopeViolation` nicht durchgereicht | G E4 |
+| K11 | `compare` | jede Position in `Allow` | G E5 |
+| K12a | `requirePresent` | Objekte mit Vorherbild nicht geprüft | G E6 |
+| K12b | `requirePresent` | Enden von Beziehungen nicht geprüft | G E6 |
+| K12c | `requirePresent` | im Delta angelegte Enden nicht ausgenommen | G E6, `ChangeKindGuardTest` |
+| K12d | `requirePresent` | fehlendes Objekt nicht abgewiesen | G E6 |
+| K12e | `compare` | Prüfung des Vorliegens nicht gerufen | G E6 |
+| K13 | `activeReadReferences` | allein Attribute des Ressourcentyps | E7 in `RightsRelevanceTest` |
+| K14 | `values` | erreichte `x` nicht in `pendingCandidates` | G E8 |
+| K15 | `MutationConditionReader.evaluate` | M in `coalesce` neben offenem Teil unbekannt | M offener Teil |
+| K16 | `evaluate` | M in der Arithmetik unbekannt statt fehlend | M offener Teil |
+| K17 | `evaluate` | U neben offenem Teil nicht unbekannt | M offener Teil |
+| K18 | `logical` | Typfehler neben offenem Teil nicht erkannt | M offener Teil |
+| K19 | `PathKey` | Weg der Regel und des Ziels geteilt | G erreichte x, `ChangeKindGuardTest` |
+| K20 | `PathKey` | Identität nicht im Schlüssel | G erreichte x |
+| K21 | `PathKey` | Ruhenssicht nicht im Schlüssel | G erreichte x, `ChangeKindGuardTest` |
+| K22 | `compare` | keine erreichten `x` bestimmt | G E8 |
+| K23 | `reached` | Typfilter `rule.typeId in types` entfernt | grün: äquivalent, `values` nimmt allein Kandidaten mit gewähltem Attribut ihres Typs, und der Aufwand zählt über den Schlüssel einmal |
+| K24 | `check` | Fangstelle `BlfException` entfernt | 32 Fälle, darunter G P2c und W12 |
+
+K12 „fremder Mandant anders als unbekannt“ ist keine Mutation am Code: Der Wächter liest allein die Sicht des Mandanten
+des Handles; der Fall E6 belegt beide Kennungen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
