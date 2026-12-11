@@ -155,10 +155,7 @@ ist eine Lifecycle-Rücksprungkante (11).
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
     **In diesem Repo:** Ändert der Diff eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und
-    `.harness/`, die keine Markdown-Datei ist und weder unter `src/test/` eines Moduls liegt noch
-    `tools/repo/coverage/untergrenzen.txt` ist ([ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 9;
-    `blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv` zählt nicht als Testquelle, der
-    Durchstich liest sie), gehören `make durchstich`, `make durchstich-keycloak` und
+    `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
     `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
     ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
     Vor der Behauptung steht der Abgleich: jede DoD-Zeile gegen die Listen „Benannt statt gebaut“ und „Ausdrücklich

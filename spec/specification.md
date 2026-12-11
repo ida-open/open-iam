@@ -7853,7 +7853,6 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
 | `SPEC-537` | `make coverage-check`, `make coverage-fixtures` | Anm. 8 |
 | `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
-| `SPEC-541` | `make durchstich-kante-check` | Anm. 10 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -8293,29 +8292,6 @@ Anm. 9: Abdeckung durch die Durchstiche.
    Zeilen, die allein ein Target erreicht, nennt er nicht. Läuft das
    Skript ohne vorigen `make test` auf einer Herkunft eines früheren Stands, fällt eine geänderte Klasse als fremde
    Klassen-Kennung auf (Exit 2), ein geänderter Test bei unveränderten Klassen nicht.
-
-Anm. 10: Kante der Durchstiche zu den Testquellen.
-1. **Gegenstand:** die versionierten Dateien, über die die Durchstiche Eingaben beziehen: jede Build-Datei
-   (`*.gradle.kts`), die Quellen von `build-logic`, der Quellsatz `durchstich` der Referenzanwendung samt Ressourcen,
-   ihre Compose-Dateien und `referenzanwendung/keycloak/`, der Hauptcode von `blf-testing`,
-   `tools/repo/durchstich*.sh`, `tools/repo/gradle.sh` und `repo.mk`. Je Zeile gesucht sind ein Pfad unter `src/test`,
-   `testFixtures` und der Quellsatz `test` (`sourceSets.test`, `sourceSets["test"]`, `getByName("test")`,
-   `TEST_SOURCE_SET_NAME`).
-2. **Erlaubt** sind genau diese Fundstellen, je als Paar aus Pfad und Zeile ohne Leerraum am Rand: in
-   `referenzanwendung/build.gradle.kts` die Zeile mit
-   `blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv`, die einzige Datei unter `src/test`, die
-   ein Durchstich liest; in `build-logic` die zwei Zeilen der Test-Tasks weiterer JDK und die Zeile der Hülle einer
-   Test-Einheit, die die Test-Tasks von `make test` einrichten, nicht die Durchstiche.
-3. **Exit:** 0, wenn jede Fundstelle erlaubt ist und jede erlaubte vorkommt. 1 mit `pfad:zeile: durchstich-kante` je
-   weiterer Fundstelle. 2 nach SPEC-121 Nr. 4: eine erlaubte Fundstelle fehlt, die Wurzel ist kein git-Baum, falscher
-   Aufruf.
-4. **Probe:** Vor dem Bestand fährt das Target seine Fälle in Wegwerf-Bäumen: der Baum mit den erlaubten Zeilen und
-   eine Fundstelle in einer Testquelle außerhalb des Gegenstands je Exit 0; eine weitere Fundstelle in der Build-Datei
-   der Referenzanwendung, im Quellsatz `durchstich`, als `testFixtures` und als Quellsatz `test` in einer Build-Datei,
-   im Hauptcode von `blf-testing`, in einem Skript der Durchstiche und in einer Compose-Datei je Exit 1; eine fehlende
-   erlaubte Zeile und ein Verzeichnis ohne git je Exit 2. Nie gestempelt.
-5. **Grenze:** Textprüfung je Zeile. Ein zusammengesetzter Pfad, ein Lesen über eine Umgebungsvariable und eine Datei
-   außerhalb des Gegenstands fallen nicht auf.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -22959,4 +22935,3 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Ziel der Zeilenabdeckung gemessen allein an `make test`, ohne Tests mit Testumgebung; Untergrenzen auf derselben Größe (SPEC-538, SPEC-539) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft, die keine gemessene Einheit ist, ist Exit 2; Beispiel dazu (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
-| 2026-12-10 | Kante der Durchstiche zu den Testquellen als Gate mit Probe: Gegenstand, erlaubte Fundstellen, Exit, Grenze (SPEC-541) |

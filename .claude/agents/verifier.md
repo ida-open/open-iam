@@ -39,9 +39,7 @@ Disziplin.
      im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
 
 **In diesem Repo:** Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und
-`.harness/`, die keine Markdown-Datei ist und weder unter `src/test/` eines Moduls liegt noch
-`tools/repo/coverage/untergrenzen.txt` ist ([ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 9; `blf/core/blf-security/src/test/resources/`
-`audit-checkpoint-signatures.tsv` zählt nicht als Testquelle, der Durchstich liest sie), bestätigt die Verifikation den Beleg der drei Durchstich-Targets
+`.harness/`, die keine Markdown-Datei ist, bestätigt die Verifikation den Beleg der drei Durchstich-Targets
 (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, Exit 0 auf dem verifizierten Stand); fehlt
 er, ist das ein Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
 
