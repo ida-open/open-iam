@@ -148,9 +148,9 @@ dasteht.
 - Rückführung „zu groß“ eingetreten (2026-12-11, vor dem Code): Die Klassen brauchen Grundschema, `Referenzschema`
   und mindestens fünf Migrations-DDL als Fixtures. Beim Neustart umfasst dieser Slice die Vertragsfälle auf
   Grundschema und `Referenzschema` aus
-  [slice-386](../in-progress/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Systemfälle mit den
+  [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Systemfälle mit den
   Migrations-DDL schneidet der Planner dann als eigenen Slice, der den Eintrag in die Liste trägt.
-- Aus [slice-386](../in-progress/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md): Kein Lauf hält den
+- Aus [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md): Kein Lauf hält den
   Snapshot (`DdlFixtureQuellen`, Modulkopien) gegen den Core; weicht er ab, prüft die Integration gegen einen alten
   Stand. Der Neustart entscheidet, ob ein Fall den Snapshot gegen die Ableitung des Core hält.
 
