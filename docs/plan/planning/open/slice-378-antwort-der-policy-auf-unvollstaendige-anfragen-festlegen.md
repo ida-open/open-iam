@@ -1,0 +1,175 @@
+# Slice slice-378: Antwort der Policy auf unvollständige Anfragen festlegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 c) · `SPEC-385` Nr. 3 und Nr. 7.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Spezifikation legt fest, was die Policy auf drei Anfragen antwortet, die etwas nennen, was Sicht oder
+Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Architect-Durchgang** drei Punkte fest:
+
+- Eine Anfrage mit `active` wahr für eine Identität, die die Sicht nicht kennt. `SPEC-382` Nr. 1 c) setzt `active`
+  nur für eine vorhandene Identität.
+- `explicit` an einer Frage außerhalb von `attribute.*` und `relation.*`. `SPEC-385` Nr. 7 nennt es allein für
+  Attribute und Relationen; offen ist, ob es dort ohne Wirkung bleibt, die Anfrage abweist oder wirkt.
+- Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: `DENY` oder `FAILED`, mit welcher
+  Kennung.
+
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+r6, Auflage A-2), drei Lücken. Der Code ergibt in allen drei Fällen `DENY`. Die Mutationen E07 (unbekannte Identität wie
+eine fehlende nach `SPEC-385` Nr. 3) und E35 (`explicit` wirkt wie bei einer Relation) bleiben grün, und der Fall zur
+Relationsfrage lässt `DENY` und `FAILED` zu.
+
+**Zustandsraum:** Die Identität vorhanden und aktiv, vorhanden und nicht aktiv, unbekannt mit `active` wahr und
+unbekannt ohne `active`. `explicit` gesetzt und nicht gesetzt, je Art der Frage. Das Ziel der Relationsfrage vorhanden,
+fehlend und unbekannt. Je Zelle sind Ergebnis und Kennung erwartet, unter einer Erlaubnis und unter einem Verbot.
+
+**Bündelung:** Alle drei sind Lücken derselben Frage: Was antwortet die Policy, wenn die Anfrage etwas nennt, das
+Stand oder Sicht nicht tragen? Ein Architect-Durchgang über `SPEC-382` Nr. 1 und `SPEC-385` legt sie in einem Zug fest;
+die Fälle stehen in `ModelDecisionTest` und `TenantModelPolicyTest`. Kein vorhandener Slice trägt diese Stellen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
+  eine solche Anfrage stellen darf, ist nicht Gegenstand.
+- Keine Änderung am Lastenheft — alle drei Punkte sind technische Festlegungen.
+- Kein Aufwand der Relationsauswertung — [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Festlegung: Eine Entscheidung des Architects legt die drei Antworten in `SPEC-382` Nr. 1 c) und `SPEC-385` Nr. 3
+      und Nr. 7 fest, mit Zeile in der Historie; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit der
+      Stelle in `Schärft:`.
+- [ ] Fälle: Je Zelle der Matrix ein Fall zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit
+      genau einer Erwartung nach der Festlegung, unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot.
+- [ ] Code: `blf-policy` folgt der Festlegung; jedes Glied der geänderten Bedingungen ist einzeln mutiert in einem
+      eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-382` Nr. 1 c), `SPEC-385` Nr. 3 und 7, Historie) | update | Festlegung des Architects |
+| `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `TenantModelPolicy`) | update | Antwort nach der Festlegung |
+| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `TenantModelPolicyTest`) | update | Fälle je Zelle der Matrix |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Vor dem Code: §3 trägt die Matrix mit der Erwartung je Zelle und ihrer Spec-Stelle.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
+`wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine Antwort verlangt eine neue Fehlerkennung im Vertrag von
+  `PolicyPort`; dann teilt der Planner nach Punkt.
+- `in-progress` → `open` (blockiert): Eine Antwort braucht eine Änderung des Lastenhefts; dann wartet der Slice auf den
+  Change Request.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
+  einen Fall unter einem Verbot.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy` und
+`spec/specification.md`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/zusage-als-spec-luecke-gefuehrt` (offen, 2×) — vor der Festlegung gegen den Wortlaut prüfen, ob eine Stelle
+die Antwort schon trägt; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren.
+
+Alle berührten Sub-Areas GF.

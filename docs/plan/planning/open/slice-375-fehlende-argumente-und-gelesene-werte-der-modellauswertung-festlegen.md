@@ -1,0 +1,190 @@
+# Slice slice-375: Fehlende Argumente und gelesene Werte der Modellauswertung festlegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 · `SPEC-460` Nr. 7 a) und Nr. 10 a), c).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Auswertung einer `condition` folgt bei einem fehlenden Argument und bei einem aus der Sicht gelesenen
+`DECIMAL` einer festgelegten Lesart. Zuerst legt ein **Architect-Durchgang** zwei Stellen fest:
+
+- Die Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ in `SPEC-385` Nr. 4. Als „nicht darin
+  geschachtelt“ fehlt das Ergebnis einer Funktion mit fehlendem Argument nach `SPEC-460` Nr. 10 a); `isNull` ist dann
+  wahr, und `coalesce` liefert das nächste Argument (Nr. 10 c)). Als „von einer anderen Funktion gebraucht“ ist ein
+  Vergleich mit fehlendem Argument unbekannt, auch unter `isNull` und `coalesce`.
+- Ob die Grenze von 38 Stellen aus `SPEC-460` Nr. 7 a), die ein Ergebnis betrifft, auch für einen gelesenen Wert gilt
+  und mit welchem Ergebnis.
+
+Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
+
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+r6, Auflage A-2). Abweichung A1: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben
+`DENY`, wo die erste Lesart `ALLOW` sagt; die Mutation E80 bleibt grün. Lücke: Der Code prüft jeden gelesenen Wert auf
+38 Stellen (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 bleibt grün.
+
+**Zustandsraum:** Die Schachtelungsmatrix aus slice-330 §3 mit 14 inneren Funktionen unter `isNull`, `coalesce(innen,
+x)`, `coalesce(x, innen)` und `not`, je in den Ständen vorhanden, fehlt, unbestimmt und Fehler. slice-330 prüft 182
+Zellen und nimmt die 42 Zellen „fehlt“ unter `isNull` und `coalesce` aus (3 × 14). Dieser Slice gibt diesen 42 Zellen
+ihre Erwartung nach der Lesart. Für den gelesenen `DECIMAL` sind es die Stände 38 und 39 Stellen, je unter Vergleich,
+Rechenart und `isNull`.
+
+**Bündelung:** Beide Punkte liegen in der Auswertung von `ModelEvaluation` unter `SPEC-460`, und beide brauchen vor dem
+Code dieselbe Art Entscheidung: Wie weit trägt eine Regel für Ergebnisse auch Argumente und gelesene Werte? Ein
+Architect-Durchgang legt sie in einem Zug fest, die Fälle stehen in derselben Matrix.
+[slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne Architect-Durchgang
+an, was `SPEC-186` und `SPEC-460` schon festlegen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Operatoren, Funktionen oder Typen des Profils —
+  [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Keine Quellen `principal.*` — [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
+- Keine Änderung am Lastenheft — beide Punkte sind technische Festlegungen; verlangt die Lesart eine Änderung des
+  Lastenhefts, greift die Rückführung in §4.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Festlegung: Eine Entscheidung des Architects legt die Lesart von `SPEC-385` Nr. 4 fest und in `SPEC-460` Nr. 7 a),
+      ob die 38 Stellen für einen gelesenen Wert gelten, je mit Zeile in der Historie; eine ADR nur, wenn der Weg
+      Architektur-Wirkung hat, dann mit der Stelle in `Schärft:`.
+- [ ] Fehlendes Argument: Die 42 Zellen „fehlt“ unter `isNull`, `coalesce(innen, x)` und `coalesce(x, innen)` tragen
+      in `ModelConditionNestingTest` ihre Erwartung nach der Lesart mit Spec-Stelle; die Ausnahme im Fall entfällt, und
+      er prüft 224 Zellen gegen die Zahl. Der Code folgt der Lesart, E80 ist rot, jedes Glied der geänderten Bedingung
+      ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
+      Erwartung nach der Festlegung zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); Q6 ist rot, oder
+      die Prüfung entfällt nach der Festlegung und ein Fall mit 39 Stellen belegt das.
+- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7 a), Historie) | update | Festlegung des Architects |
+| `blf/core/blf-policy/src/main/` (`ModelEvaluation`) | update | fehlendes Argument und gelesener Wert nach der Festlegung |
+| `blf/core/blf-policy/src/test/` (`ModelConditionNestingTest`, `ModelDecisionTest`) | update | 42 Zellen, Fälle zu 38 und 39 Stellen |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Vor dem Code: §3 trägt die Matrix der 42 Zellen und der Stände des gelesenen `DECIMAL` mit der Erwartung je Zelle
+  und ihrer Spec-Stelle.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
+`wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Lesart verlangt eine Änderung außerhalb von
+  `ModelEvaluation`, etwa im Parser von `blf-model`; dann teilt der Planner nach Stelle im Code.
+- `in-progress` → `open` (blockiert): Die Lesart braucht eine Änderung des Lastenhefts; dann wartet der Slice auf den
+  Change Request.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die erste Lesart ändert, wann ein Verbot mit `isNull` oder `coalesce` über einem Vergleich zutrifft; ein Verbot, das
+  heute bei fehlendem Argument zutrifft, träfe dann nicht mehr zu, und ein Recht würde gewährt. Jede Zelle, deren
+  Ergebnis sich ändert, braucht deshalb einen Fall unter einem Verbot.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy` und
+`spec/specification.md`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren;
+`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (offen, 1×; Regel in `.claude/agents/` schon verkörpert) — die
+Matrix steht vor dem ersten Fall;
+`BEO-ALL/zusage-als-spec-luecke-gefuehrt` (offen, 2×) — „Lücke“ erst, wenn der Wortlaut den Punkt nicht trägt.
+
+Alle berührten Sub-Areas GF.
