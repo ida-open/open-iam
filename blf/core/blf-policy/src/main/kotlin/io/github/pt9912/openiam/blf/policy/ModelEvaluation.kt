@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
-import io.github.pt9912.openiam.blf.model.NumericExpressions
 import java.util.UUID
 
 internal data class ModelRule(
@@ -131,6 +130,7 @@ private class ModelEvaluation(
     includeDormant: Boolean,
 ) {
     private var effort = 0
+    private val expressions = ExpressionValues(::step)
     val graph = ModelPath(view, includeDormant) { step() }
 
     fun path(steps: List<ModelPathStep>, identity: UUID?, prohibited: Boolean): Boolean {
@@ -198,8 +198,7 @@ private class ModelEvaluation(
             is Expr.Attr -> read(expr.name)
             is Expr.Call -> operation(expr)
         }
-        checkSize(value)
-        return value
+        return expressions.checked(value)
     }
 
     private fun read(name: String): ObjectValue? = when (name) {
@@ -229,51 +228,7 @@ private class ModelEvaluation(
             if (expr.op == "exists") return TypedValue.Bool(true)
             if (expr.op == "isNull") return TypedValue.Bool(false)
         }
-        if (args.any { it == UndeterminedValue }) return UndeterminedValue
-        if (expr.op == "coalesce") return args.firstOrNull { it != null }
-        if (expr.op == "exists") return TypedValue.Bool(hasValue(args.single()))
-        if (expr.op == "isNull") return TypedValue.Bool(args.single() == null)
-        if (expr.op in NumericExpressions.arithmetic) {
-            if (args.any { it == null }) return null
-            return NumericExpressions.evaluate(expr.op, args.filterNotNull())
-        }
-        if (args.any { it == null }) return UndeterminedValue
-        return apply(expr.op, args.filterNotNull())
-    }
-
-    private fun hasValue(value: ObjectValue?): Boolean = when (value) {
-        null -> false
-        is ObjectValue.TextList -> value.values.isNotEmpty()
-        is ObjectValue.IntegerList -> value.values.isNotEmpty()
-        is ObjectValue.DecimalList -> value.values.isNotEmpty()
-        else -> true
-    }
-
-    private fun apply(op: String, args: List<ObjectValue>): TypedValue.Bool {
-        val actual = when (op) {
-            "eq", "ne" -> NumericExpressions.equal(args[0], args[1]) == (op == "eq")
-            in NumericExpressions.ordering -> NumericExpressions.ordered(
-                op, NumericExpressions.compare(args[0], args[1]) ?: compare(args),
-            )
-            "not" -> !(args.single() as TypedValue.Bool).value
-            "and" -> args.all { (it as TypedValue.Bool).value }
-            "or" -> args.any { (it as TypedValue.Bool).value }
-            "containsItem" -> {
-                val list = (args[0] as ObjectValue.TextList).values
-                step(list.size)
-                (args[1] as TypedValue.Text).value in list
-            }
-            else -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-        }
-        return TypedValue.Bool(actual)
-    }
-
-    private fun compare(args: List<ObjectValue>): Int = when (val left = args[0]) {
-        is ObjectValue.DateTime -> left.value.compareTo((args[1] as ObjectValue.DateTime).value)
-        is TypedValue.Text -> java.util.Arrays.compareUnsigned(
-            left.value.toByteArray(Charsets.UTF_8), (args[1] as TypedValue.Text).value.toByteArray(Charsets.UTF_8),
-        )
-        else -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        return expressions.operation(expr.op, args)
     }
 
     private fun step(count: Int = 1) {
@@ -281,21 +236,7 @@ private class ModelEvaluation(
         if (effort > MAX_EFFORT) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
     }
 
-    private fun checkSize(value: ObjectValue?) {
-        val bytes = when (value) {
-            is TypedValue.Text -> value.value.toByteArray(Charsets.UTF_8).size.toLong()
-            is ObjectValue.DateTime, is TypedValue.Integer, is ObjectValue.Decimal -> 8L
-            is ObjectValue.IntegerList -> value.values.size * 8L
-            is ObjectValue.DecimalList -> value.values.size * 8L
-            is ObjectValue.TextList -> value.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
-            else -> 0
-        }
-        if (bytes > MAX_VALUE_BYTES) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
-        NumericExpressions.checkDigits(value)
-    }
-
     private companion object {
         const val MAX_EFFORT = 10_000
-        const val MAX_VALUE_BYTES = 1_048_576
     }
 }
