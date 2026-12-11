@@ -88,8 +88,12 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `ObjectComponent` (`delete`, `createRelation`, `deleteRelation`), `ObjectMutationRights` | update | Vorbereitung, Sperre und Abgleich wie beim Objektbefehl statt `checkActiveModel` |
-| `ModelRightsChangeGuard`, `MutationModelComparison` | update | Vorher- und Nachherbild für gelöschte Objekte und Relationen |
-| Fälle in `blf-engine` und `MutationRightsPostgresTest` | neu / update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| `EngineObjectWriter` (`prepareDeletion`, `prepareRelation`) | update | Relationsarten des Löschens aus den Deklarationen des Typs; Mandantenbereich der Lesetransaktion |
+| `ObjectMutationCommandRightsTest` (`blf-engine`) | neu | Liefer-Punkte 1 und 2 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| `MutationRightsPostgresTest`, `MutationRightsFixture`, `MutationRightsModel` (Durchstich) | update | Liefer-Punkt 3; das Modell bekommt `object.delete`, `relation.delete` und zwei Verbote |
+
+`ModelRightsChangeGuard` und `MutationModelComparison` bleiben unverändert: Kein Fall verlangte eine Änderung dort
+(Schritt 17 des Abgleichs).
 
 **Abgleich vor dem Code** (Stand `9a47d8c42`). `delete`, `createRelation` und `deleteRelation` rufen `commandAccess`
 ohne Vorbereitung: Der Rechtezähler ist immer `SHARED`, der Guard öffnet nicht, und bei aktivem Modell weist
@@ -132,6 +136,49 @@ der Tabelle (Schritt 17).
 | 2 | Geplantes Delta an den Guard: Objekt ohne Nachherbild und alle entfernten Relationen, neue Relation, entfernte Relation mit Ruhenszustand; bestehende Relation ohne Prüfung | `ObjectMutationCommandRightsTest` | Delta ohne Relationen; Ruhenszustand fest; Prüfung ohne Änderung |
 | 2 | Wirkung mit geprüftem Schreibkontext und `rightsChange` | `ObjectMutationCommandRightsTest` | Schreibkontext vor der Prüfung |
 | 3 | Je Operation zulässig (Relation an eine andere Identität bzw. Objekt ohne Weg zum Handelnden) mit Bestand, Auftrag, Outbox, Audit `EXECUTED`, und abgewiesen zu eigenen Gunsten mit unverändertem Bestand und Audit `REJECTED`; `deleteRelation` lässt ein Verbot des Handelnden entfallen | `MutationRightsPostgresTest` (`make durchstich`) | — (Durchstich; die Mutationen laufen in `blf-engine`) |
+| 1 | Sperrwahl im Bereich des Mandanten | `ObjectMutationCommandRightsTest` | Wegfall der Bereichsprüfung |
+| 2 | Ohne gebundene Prüfung weist ein aktives Modell die drei Operationen mit `POLICY_UNAVAILABLE` ab | `ObjectMutationCommandRightsTest` | Wegfall von `checkActiveModel` |
+
+Das zulässige Löschen im Durchstich belegt keinen Auftrag: Ein anderes Objekt läse das gelöschte allein über eine
+eingehende Relation, und eine solche weist das Löschen mit `OBJECT_REFERENCED` ab (SPEC-125); das gelöschte Objekt
+selbst bekommt keinen. Aufträge belegen die beiden zulässigen Relationsbefehle.
+
+**Mutationen** (Wegwerfkopie auf `7c4ff35d5`; Sensor: `ObjectMutationCommandRightsTest`, `ObjectMutationRightsTest`,
+`ObjectMutationRightsOrderTest`; „rot durch“ nennt einen der roten Fälle):
+
+| # | Mutation | Ergebnis | rot durch |
+|---|---|---|---|
+| M01 | Sperrart konstant `SHARED` | rot | Sperrwahl Relationsbefehl, Löschen |
+| M02 | Sperrart konstant `ADVANCE` | rot | Sperrwahl Relationsbefehl, Löschen |
+| M03 | Wege des Modells fallen aus der Relationsmenge | rot | Sperrwahl Relationsbefehl, Löschen |
+| M04 | Lesewege der Regelstände zählen nicht | rot | Sperrwahl Relationsbefehl |
+| M05 | Löschen ohne rechterelevante Attribute | rot | Sperrwahl Löschen |
+| M06 | Löschen ohne ausgehende Relationsarten | rot | Sperrwahl Löschen |
+| M07 | Löschen ohne eingehende Relationsarten | rot | Sperrwahl Löschen |
+| M08 | Relationsbefehl ohne seine Relationsart | rot | Sperrwahl Relationsbefehl |
+| M09, M10 | Bereichsprüfung der Sperrwahl fehlt (Löschen, Relationsbefehl) | rot | Sperrwahl im Bereich des Mandanten |
+| M11–M13 | Komponente übergeht die Vorbereitung (`delete`, `createRelation`, `deleteRelation`) | rot | Reihenfolge der zulässigen Operationen |
+| M14, M16, M18 | Rechteprüfung vor `MutationGuard` (je Operation) | rot | Abweisung des `MutationGuard` endet vor der Rechteprüfung |
+| M15, M17 | Rechteprüfung vor der Versionsprüfung (`delete`, `deleteRelation`) | rot | veraltete Version endet vor der Rechteprüfung |
+| M19–M21 | Rechteprüfung entfällt (je Operation) | rot | Abweisung hinterlässt allein ihr Audit |
+| M22 | `createRelation` prüft auch ohne Änderung | rot | bestehende Relation prüft nicht |
+| M23–M25 | Schreiben mit ungeprüftem Kontext (je Operation) | rot | Delta-Fall der Operation |
+| M26, M27 | Wirkungsaudit ohne `rightsChange` (Löschen; Relationsbefehle) | rot | Delta-Fall der Operation |
+| M28 | Delta ohne Relationen | rot | Delta-Fälle aller drei Operationen |
+| M29 | Ruhenszustand der entfernten Relation fest `false` | rot | Löschen, Entfernen einer Relation |
+| M30 | neue Relation mit vertauschten Enden | rot | Anlegen einer Relation |
+| M31 | gelöschtes Objekt fehlt im Delta | rot | Löschen; Abweisung nennt die Attribute |
+| M32 | Abweisungsaudit ohne Attribute des gelöschten Objekts | rot | Abweisung des Löschens nennt die Attribute |
+| M33 | Abweisung ohne `rightsChange` | rot | Abweisung hinterlässt allein ihr Audit |
+| M34 | ohne gebundene Prüfung kein `checkActiveModel` | rot | ohne gebundene Prüfung weist ein aktives Modell ab |
+| M35 | Mandantenprüfung der Objekte im Delta entfällt | grün, äquivalent | — |
+| M36 | geprüfte Handelnde werden nicht markiert | rot | Delta-Fälle aller drei Operationen |
+| M37–M39 | Schreiben vor der Rechteprüfung (je Operation) | rot | Reihenfolge; Abweisung hinterlässt allein ihr Audit |
+
+M35 ist auf jedem Pfad der Komponente äquivalent: Jedes Objekt im Delta liest `delete` in der Transaktion des
+Mandanten (`prepareObjectRemoval`), und die Relationsbefehle geben kein Objekt. Die Prüfung sichert den Aufruf von
+`check` außerhalb der Komponente ab. Das Öffnen des Guards vor dem ersten Lesen liegt in `commandAccess`, das der Slice
+unverändert lässt; der Reihenfolgefall hält es je Operation, und M11 bis M13 zeigen ihn rot, sobald es entfällt.
 
 **Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
 „Negative (eigene Vorteile)“: Der Slice hält es für die Relation eines Wegs an den drei Operationen samt „dieselbe
