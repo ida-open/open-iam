@@ -489,6 +489,29 @@ Die letzte Zeile ist nicht erreichbar: Der Leser nimmt diese Funktionen nicht an
 [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md). Die Matrix nimmt eine Zelle nicht auf:
 ein unbestimmter Wert neben einem Fehler. Welche der beiden Regeln dann gilt, steht in §6.
 
+**Ergebnis der Matrix (2026-12-11).** `ModelConditionMatrixTest` mit fünf Fällen deckt jede erreichbare Zelle, auch
+jene, die der benachbarten gleicht; alle sind auf e255e32d1 grün, der Code weicht von keiner ab. Die bekannte
+Abweichung A1 in §6 betrifft ein fehlendes Ergebnis von Logik und Vergleich unter `isNull` und `coalesce`; die Matrix
+prüft Logik und Vergleich deshalb allein auf oberster Ebene. Die Mutationen liefen im eigenen Arbeitsbaum
+open-iam-mut-330 auf e255e32d1, danach entfernt; „hört auf“ heißt: wertet die übrigen Argumente nicht mehr aus.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| V04 | `ModelEvaluation.kt` | `and` hört nach dem ersten `false` auf | rot: `Logik und Vergleich zaehlen jedes Argument` und der Fall zum Kurzschluss |
+| V04b | `ModelEvaluation.kt` | `or` hört nach dem ersten `true` auf | rot: dieselben, `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle` u. a. |
+| V04c | `ModelEvaluation.kt` | jede Funktion außer `exists`, `isNull`, `coalesce` hört nach dem ersten fehlenden oder unbestimmten Argument auf | rot: `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle`, `ein Fehler hinter einem fehlenden Argument ergibt FAILED` |
+| V04d | `ModelEvaluation.kt` | `coalesce` hört nach dem ersten vorhandenen Argument auf | rot: `coalesce zaehlt Fehler und unbestimmte Werte auch hinter dem gewaehlten Argument` |
+| V04e | `ModelEvaluation.kt` | `and` und `or` hören nach dem ersten fehlenden oder unbestimmten Argument auf | rot: `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle` |
+| V04f | `ModelEvaluation.kt` | Vergleiche und `containsItem` hören nach dem ersten fehlenden oder unbestimmten Argument auf | rot: derselbe Fall und `ein Fehler hinter einem fehlenden Argument ergibt FAILED` |
+| V04g | `ModelEvaluation.kt` | Rechenarten, `min`, `max`, `round`, `toNumber` u. a. hören nach dem ersten fehlenden oder unbestimmten Argument auf | rot: `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle` |
+| V04h | `ModelEvaluation.kt` | `coalesce` hört nach dem ersten vorhandenen, nicht unbestimmten Argument auf | rot: `coalesce zaehlt Fehler und unbestimmte Werte auch hinter dem gewaehlten Argument` |
+| V04i | `ModelEvaluation.kt` | `coalesce` wählt vor der Prüfung auf unbestimmt | rot: derselbe Fall |
+| V04j | `ModelEvaluation.kt` | `coalesce`, `exists` und `isNull` vor der Prüfung auf unbestimmt | rot: `Rechnen und isNull zaehlen jedes Argument`, `Stellen ohne erzeugbaren Fehler folgen fehlendem und unbestimmtem Wert` u. a. |
+| V04k | `ModelEvaluation.kt` | `and`, `or` und `not` hören nach dem ersten unbestimmten Argument auf | rot: `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle` |
+
+Einstellige Funktionen (`not`, `abs`, `floor`, `ceil`, `toNumber`, `isNull`) haben kein Argument hinter einem
+entscheidenden; für sie gibt es diese Mutation nicht. Die Lücke „unbestimmter Wert neben einem Fehler“ steht in §6.
+
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
 
@@ -623,6 +646,11 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 - Aufwand einer vorgeschlagenen Beziehung anderer Art: Bei `NEW` bucht der Code allein vorgeschlagene Beziehungen der
   Art des ersten Schritts (`SPEC-385` Nr. 6 und Nr. 8 c)); ob die übrigen als geprüft zählen, legt der Wortlaut nicht
   fest. Die Mutation V06, die jede bucht, bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
+- Unbestimmter Wert neben einem Fehler: `SPEC-460` Nr. 10 b) lässt jeden Fehler zählen, `SPEC-340` Nr. 7 b) lässt ein
+  Verbot zutreffen, sobald die Bedingung einen unbestimmten Wert nennt, „gleich ob verneint oder nicht“. Ob
+  `and(eq(rank, 1), eq(div(amount, 0), 1))` mit unbestimmtem `rank` `FAILED` oder unbekannt ist, legt der Wortlaut
+  nicht fest; der Code ergibt `FAILED`, weil er jedes Argument vor der Prüfung auf unbestimmt auswertet. Kein Fall hält
+  das fest. Träger: die Closure legt einen Slice in `open/` an.
 - `DECIMAL` über 38 Stellen aus der Sicht: `SPEC-460` Nr. 7 a) nennt ein `DECIMAL`-Ergebnis mit mehr als 38 Stellen
   `EVALUATION_ERROR`; für einen gelesenen Wert legt die Spezifikation nichts fest. Der Code prüft jeden Wert
   (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 des Code-Reviews, die diese Prüfung entfernt, bleibt grün.
