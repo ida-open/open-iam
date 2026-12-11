@@ -221,7 +221,7 @@ class TenantAllowlistTest {
      */
     @Test
     fun `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig`() {
-        rejectedEach("ord4", listOf(BigInteger.ZERO to false, BigInteger.ZERO to true))
+        rejectedEach(mapOf("ord4-0" to (BigInteger.ZERO to false), "ord4-1" to (BigInteger.ZERO to true)))
     }
 
     /**
@@ -231,7 +231,14 @@ class TenantAllowlistTest {
      */
     @Test
     fun `ein Ed25519-Punkt der Ordnung 8 macht die Liste ungueltig`() {
-        rejectedEach("ord8", listOf(Y_ORD8_A to false, Y_ORD8_A to true, Y_ORD8_B to false, Y_ORD8_B to true))
+        rejectedEach(
+            mapOf(
+                "ord8-0" to (Y_ORD8_A to false),
+                "ord8-1" to (Y_ORD8_A to true),
+                "ord8-2" to (Y_ORD8_B to false),
+                "ord8-3" to (Y_ORD8_B to true),
+            ),
+        )
     }
 
     /**
@@ -241,11 +248,16 @@ class TenantAllowlistTest {
      */
     @Test
     fun `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig`() {
-        rejectedEach("ord2L", listOf(FIELD - ED25519_B_Y to true))
-        rejectedEach("ord4L", listOf(hex(Y_ORD4L_A) to false, hex(Y_ORD4L_B) to true))
         rejectedEach(
-            "ord8L",
-            listOf(hex(Y_ORD8L_A) to false, hex(Y_ORD8L_B) to true, hex(Y_ORD8L_C) to true, hex(Y_ORD8L_D) to false),
+            mapOf(
+                "ord2L" to (FIELD - ED25519_B_Y to true),
+                "ord4L-0" to (hex(Y_ORD4L_A) to false),
+                "ord4L-1" to (hex(Y_ORD4L_B) to true),
+                "ord8L-0" to (hex(Y_ORD8L_A) to false),
+                "ord8L-1" to (hex(Y_ORD8L_B) to true),
+                "ord8L-2" to (hex(Y_ORD8L_C) to true),
+                "ord8L-3" to (hex(Y_ORD8L_D) to false),
+            ),
         )
     }
 
@@ -265,13 +277,26 @@ class TenantAllowlistTest {
             "oid-x25519" to spki(OID_X25519, base),
             "oid-ed448" to spki(OID_ED448, base.copyOf(57)),
         )
-        assertAll(keys.map { (name, key) -> Executable { rejected(listOf(a.copy(keyId = "k-$name", publicKey = key))) } })
+        rejectedEachKey(keys.toMap())
     }
 
-    /** Jeder Punkt aus [points] (`y`, Vorzeichenbit von `x`) allein in der Liste macht sie ungültig. */
-    private fun rejectedEach(name: String, points: List<Pair<BigInteger, Boolean>>) = assertAll(
-        points.mapIndexed { index, (y, odd) ->
-            Executable { rejected(listOf(a.copy(keyId = "k-$name-$index", publicKey = ed25519(y, odd)))) }
+    /** Jeder Punkt aus [points] (Name zu `y` und Vorzeichenbit von `x`) allein in der Liste macht sie ungültig. */
+    private fun rejectedEach(points: Map<String, Pair<BigInteger, Boolean>>) =
+        rejectedEachKey(points.mapValues { (_, point) -> ed25519(point.first, point.second) })
+
+    /**
+     * Jeder Schlüssel aus [keys] allein in der Liste macht sie ungültig; jeder ist eine eigene Zusicherung, und ein
+     * Bruch nennt den Namen des Schlüssels.
+     */
+    private fun rejectedEachKey(keys: Map<String, String>) = assertAll(
+        keys.map { (name, key) ->
+            Executable {
+                try {
+                    rejected(listOf(a.copy(keyId = "k-$name", publicKey = key)))
+                } catch (failure: AssertionError) {
+                    throw AssertionError("k-$name", failure)
+                }
+            }
         },
     )
 
