@@ -52,8 +52,9 @@ einer gelesenen Relation unter aktivem Modell voraus.
   gebundene Prüfung und belegt sie für die Relation eines Wegs.
 - Gemeinsamer Rollenweg mit Keycloak und Umstellung der Referenzkomposition — Slice 073.
 - Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — die IAM-Module, die sie
-  anbieten, entstehen in `wave-005-iam`. Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), Trigger: Start
-  des Slice, der den ersten Organisationsbefehl bzw. den jeweiligen Weg baut, spätestens Start dieser Welle.
+  anbieten, entstehen in `wave-005-iam`. Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md),
+  Trigger: Start des Slice, der den ersten Organisationsbefehl bzw. den jeweiligen Weg baut, spätestens Start dieser
+  Welle.
 - Löschen teilnehmerpflichtiger Typen (Identität) unter aktivem Modell — `delete` weist sie weiter mit
   `POLICY_UNAVAILABLE` ab (§3 Schritt 4), weil ihr IAM-Modul den Löschweg führt. Träger ist dieselbe Roadmap-Zeile,
   Trigger: Start des Slice, der das Löschen einer Identität über ihr IAM-Modul baut, spätestens Start dieser Welle.
@@ -137,7 +138,7 @@ der Tabelle (Schritt 17).
 3. Nach der Prüfung schreiben die Operationen mit dem geprüften Schreibkontext (Handelnde mit `checked`, Urheber) und
    tragen `rightsChange` in die Audit-Ereignisse der Wirkung und der Abweisung (SPEC-386 Nr. 2).
 4. Teilnehmerpflichtige Typen weist `delete` weiter mit `POLICY_UNAVAILABLE` ab (Identität; Träger: Zeile
-   `wave-005-iam` der [Roadmap](roadmap.md) mit Trigger, §1).
+   `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger, §1).
 
 **Fälle je Liefer-Punkt** (die Erwartung folgt der genannten Spec-Stelle, nicht der Ausgabe):
 
@@ -238,8 +239,8 @@ verliert ein Verbot, abgewiesen) hält der abgewiesene Löschfall in `MutationRi
 
 **Träger der Sperrwahl außerhalb des Ports (Review F-7).** Dass Löschen und Relationsbefehle den Modus nicht über
 `ObjectWriter.prepare` bestimmen (SPEC-440 Nr. 5 a) und Nr. 6 a)), bestand vor dem Slice und bleibt hier unentschieden.
-Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), Trigger: Start des Slice, der Löschen oder Relationen
-über `ObjectWriter` aus einem führenden Modul schreibt, spätestens Start dieser Welle.
+Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), Trigger: Start des Slice, der Löschen oder
+Relationen über `ObjectWriter` aus einem führenden Modul schreibt, spätestens Start dieser Welle.
 
 ## 4. Trigger
 
@@ -325,12 +326,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:**
   - F-1: behoben; `SPEC-386` Nr. 4 e) präzisiert, Fall in `MutationModelComparisonTest` unter R3 rot.
   - F-2, F-6: behoben laut Nachschau (Wiederholungsfall, KDoc der Sperrwahl).
-  - F-3: Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), je mit Trigger (§1).
+  - F-3: Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), je mit Trigger (§1).
   - F-4, N-2: behoben; [slice-322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md)
     trägt die Relationsbefehle und das Löschen, Liefer-Punkt 3 auch den Wegfall eines Verbots über zweiten Principal
     und Dienstidentität.
   - F-5: Sensor-Beschreibung behoben; der Teil zur Zeile in `harness/README.md` entfällt als Fehlbefund (Nachschau).
-  - F-7: Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md) mit Trigger (§3).
+  - F-7: Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger (§3).
   - F-8: weiter offen, Träger
     [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) (§6, Auflage A-2).
   - F-9: geschlossen ohne Befund; die Ausnahme des Löschens bei den Aufträgen folgt aus der Spezifikation
@@ -369,7 +370,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ([F-7](../observations/BEO-ALL/zugesagte-handlung-ohne-port/evidence/slice-321.md)) · neu
   `BEO-ALL/befund-behauptet-fehlen-ohne-blick-auf-den-ausgangsstand` ([F-5,
   Fehlbefund](../observations/BEO-ALL/befund-behauptet-fehlen-ohne-blick-auf-den-ausgangsstand/evidence/slice-321.md);
-  1×). Ohne Register-Eintrag: F-9 (geschlossen ohne Befund). Lese-Schritt: Mit diesem Slice erreicht allein
+  1×) · neu `BEO-ALL/praefixloser-verweis-auf-ein-geschwister-bricht-beim-move`
+  ([Move](../observations/BEO-ALL/praefixloser-verweis-auf-ein-geschwister-bricht-beim-move/evidence/slice-321.md); 1×).
+  Ohne Register-Eintrag: F-9 (geschlossen ohne Befund). Lese-Schritt: Mit diesem Slice erreicht allein
   `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` 3× (slice-001, slice-036, slice-321). Eine Prozessregel verkörpert
   sie nicht, sie ist ein ungemessenes Produktrisiko; ihr Ausgang ist `geplant` mit slice-359, und sie wandert in die
   Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen Klassen lagen schon über der
