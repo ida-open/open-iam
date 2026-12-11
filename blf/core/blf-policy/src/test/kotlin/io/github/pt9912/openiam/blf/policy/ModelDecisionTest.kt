@@ -262,20 +262,40 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 4 (ohne Kurzschluss, jeder genannte Wert zählt), SPEC-460 Nr. 10 b): Ein Verbot mit
-     * `and(falsch, fehlender Wert)` ist unbekannt und trifft zu; eine Erlaubnis mit `or(wahr, fehlender Wert)` trifft
-     * nicht zu. Bei `and` unter einer Erlaubnis und `or` unter einem Verbot ändert ein Kurzschluss kein Ergebnis.
+     * SPEC-385 Nr. 4 (ohne Kurzschluss, jeder genannte Wert zählt), SPEC-460 Nr. 10 b): Ein fehlender Wert hinter dem
+     * Glied, das `and` oder `or` schon entscheidet, macht die Bedingung unbekannt, auch unter `not`. Unbekannt trifft
+     * ein Verbot zu und eine Erlaubnis nicht: `and(falsch, fehlend)` und `not(or(wahr, fehlend))` unter einem Verbot
+     * ergeben `DENY`, `or(wahr, fehlend)` und `not(and(falsch, fehlend))` unter einer Erlaubnis ebenso; mit
+     * vorhandenem Wert `ALLOW`.
      */
     @Test
     fun `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied`() {
         val closed = eq(name, text("zu"))
+        val open = eq(name, text("offen"))
         val missing = eq(rank, integer("1"))
+        val present = document("rank" to five)
         assertEquals(Outcome.DENY, outcome(model(readAll, denyIf(op("and", closed, missing)))))
-        assertEquals(Outcome.ALLOW, outcome(model(readAll, denyIf(op("and", closed, missing))), state = document(
-            "rank" to five,
-        )))
-        assertEquals(Outcome.DENY, allowedIf(op("or", eq(name, text("offen")), missing)))
-        assertEquals(Outcome.ALLOW, allowedIf(op("or", eq(name, text("offen")), missing), "rank" to five))
+        assertEquals(Outcome.ALLOW, outcome(model(readAll, denyIf(op("and", closed, missing))), state = present))
+        val negatedOr = model(readAll, denyIf(op("not", op("or", open, missing))))
+        assertEquals(Outcome.DENY, outcome(negatedOr))
+        assertEquals(Outcome.ALLOW, outcome(negatedOr, state = present))
+        assertEquals(Outcome.DENY, allowedIf(op("or", open, missing)))
+        assertEquals(Outcome.ALLOW, allowedIf(op("or", open, missing), "rank" to five))
+        assertEquals(Outcome.DENY, allowedIf(op("not", op("and", closed, missing))))
+        assertEquals(Outcome.ALLOW, allowedIf(op("not", op("and", closed, missing)), "rank" to five))
+    }
+
+    /**
+     * SPEC-460 Nr. 10 b) (jedes Argument wird ausgewertet, ein Fehler darin zählt), SPEC-385 Nr. 2 und Nr. 6: Hinter
+     * einem fehlenden Argument scheitert die Division durch null; die Entscheidung ist `FAILED` mit
+     * `POLICY_UNAVAILABLE`, nicht die Verweigerung einer unbekannten Bedingung.
+     */
+    @Test
+    fun `ein Fehler hinter einem fehlenden Argument ergibt FAILED`() {
+        val failing = model(allowIf(eq(rank, op("div", attr("resource", "amount"), integer("0")))))
+        val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+        val values = document("amount" to TypedValue.Integer(1)).view()
+        assertEquals(failed, decide(failing, view = values).copy(model = null))
     }
 
     /** SPEC-460 Nr. 10 c): `exists` ist bei einer leeren Sammlung falsch, bei einem Element wahr. */
