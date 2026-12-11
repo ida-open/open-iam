@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-513` Anm. 6 ·
 `SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-136`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-384`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
