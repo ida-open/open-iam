@@ -511,7 +511,7 @@ open-iam-mut-330 auf e255e32d1, danach entfernt; „hört auf“ heißt: wertet 
 | V04k | `ModelEvaluation.kt` | `and`, `or` und `not` hören nach dem ersten unbestimmten Argument auf | rot: `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle` |
 
 Einstellige Funktionen (`not`, `abs`, `floor`, `ceil`, `toNumber`, `isNull`) haben kein Argument hinter einem
-entscheidenden; für sie gibt es diese Mutation nicht. Die Lücke „unbestimmter Wert neben einem Fehler“ steht in §6.
+entscheidenden; für sie gibt es diese Mutation nicht.
 
 **Plan nach der Nachverifikation r4 (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-verifikation-r4.md`. Die Einzelmatrix oben prüft jeden Stand eines Arguments allein;
@@ -523,7 +523,9 @@ b), in dieser Ordnung angewandt:
    Entscheidung `FAILED` (Nr. 10 b): jedes Argument wird ausgewertet; `SPEC-385` Nr. 2: eine gescheiterte Auswertung
    geht dem Verbot vor).
 2. **Unbestimmt:** Sonst ist eine Bedingung, die einen unbestimmten Wert nennt, unbekannt, bei jeder Funktion, auch
-   bei `exists`, `isNull` und `coalesce` und neben einem fehlenden Wert (`SPEC-340` Nr. 7 b), Nr. 10 d)).
+   bei `exists`, `isNull` und `coalesce` und neben einem fehlenden Wert (`SPEC-340` Nr. 7 b), Nr. 10 d)). Ausnahme
+   nach `SPEC-385` Nr. 8 c): Bei `NEW` ist `exists` über einem Attribut in `proposedProtected` wahr und `isNull`
+   falsch.
 3. **Fehlt:** Sonst gilt Nr. 10 a) und c): Das Ergebnis fehlt, außer bei `exists` (falsch), `isNull` (wahr) und
    `coalesce` (erstes nicht fehlendes Argument); ein fehlendes Ergebnis der Bedingung ist unbekannt (Nr. 10 e)).
 4. **Vorhanden:** Sonst der Wert der Funktion.
@@ -550,9 +552,9 @@ im eigenen Arbeitsbaum.
 Vergleiche` 192 (sechs Vergleiche in beiden Argumentfolgen), `Paarmatrix der Rechenarten` 128 (vier Rechenarten in
 beiden Argumentfolgen unter `isNull`), `Paarmatrix von coalesce` 64 (unter `isNull` und `eq`, beide Folgen), `Paarmatrix
 von min und max` 96; zusammen 608 Paare, je Fall gegen die Zahl geprüft. Alle sind auf 799523073 grün; der Code weicht
-von keiner Zelle der Paarmatrix ab. Damit trägt die Paarmatrix zusammen mit der Einzelmatrix und den Grenzfällen am
-`attr`-Knoten jede erreichbare Zelle beider Matrizen. Die Mutationen liefen im eigenen Arbeitsbaum open-iam-mut-330 auf
-799523073, danach entfernt.
+von keiner Zelle der Paarmatrix ab. Paarmatrix, Einzelmatrix und Grenzfälle am `attr`-Knoten tragen jede erreichbare
+Zelle auf oberster Ebene; die Schachtelung trägt die Schachtelungsmatrix unten. Die Mutationen liefen im eigenen
+Arbeitsbaum open-iam-mut-330 auf 799523073, danach entfernt.
 
 | Probe | Datei | Mutation | Ergebnis |
 |---|---|---|---|
@@ -564,6 +566,31 @@ von keiner Zelle der Paarmatrix ab. Damit trägt die Paarmatrix zusammen mit der
 | R4R | `ModelEvaluation.kt` | Rechenarten: unbestimmt vor Fehler | rot: `Paarmatrix der Rechenarten` |
 | R4C | `ModelEvaluation.kt` | `coalesce`: fehlt-Ausnahme vor unbestimmt (wählt vor der Prüfung auf unbestimmt) | rot: `Paarmatrix von coalesce` u. a. |
 | R4M | `ModelEvaluation.kt` | `min`, `max`: fehlt vor unbestimmt | rot: `Paarmatrix von min und max` |
+
+**Plan nach der Nachverifikation r5 (2026-12-11, vor den Fällen).** Grundlage ist der Report
+`docs/reviews/2026-12-11-slice-330-verifikation-r5.md`. Der Befund Z-1 (R5a: ein unbestimmter Vergleich wird unter
+`isNull` oder `coalesce` zu „fehlt“) wird an der ganzen Klasse geschlossen: jeder Stand des Arguments einer inneren
+Funktion aus Logik, Vergleich und `containsItem`, geschachtelt unter `isNull`, `coalesce` an beiden Stellen und `not`.
+
+Schachtelungsmatrix. Innen stehen `and`, `or`, `not`, `eq`, `ne`, `lt`, `le`, `gt`, `ge` über dem Argument
+`div(amount, d)` und `containsItem(call.permissions, name)` über `name`, jede mit einem Wert wahr und einem Wert falsch,
+damit die Weitergabe sichtbar ist. Das zweite Argument von `coalesce` ist das Gegenteil des inneren Werts. Der Stand
+Fehler ist bei `div(amount, d)` die Division durch null (`POLICY_UNAVAILABLE`), bei `name` ein Text über 1 MiB
+(`POLICY_LIMIT_EXCEEDED`, `SPEC-385` Nr. 6).
+
+| Stand des inneren Arguments | `isNull(innen)` | `coalesce(innen, x)` | `coalesce(x, innen)` | `not(innen)` |
+|---|---|---|---|---|
+| vorhanden | falsch (Nr. 10 c)) | Wert von innen (Nr. 10 c)) | `x` (Nr. 10 c)) | verneinter Wert |
+| fehlt | wahr (Nr. 10 a), c)); Abweichung A1 | `x` (Nr. 10 a), c)); Abweichung A1 | `x` (Nr. 10 c)); Abweichung A1 | unbekannt (Nr. 10 a), e)) |
+| unbestimmt | unbekannt (`SPEC-340` Nr. 7 b), Nr. 10 d)) | unbekannt (ebenda) | unbekannt (ebenda) | unbekannt, auch verneint (`SPEC-340` Nr. 7 b)) |
+| Fehler | `FAILED` (Nr. 10 b), `SPEC-385` Nr. 2) | `FAILED` (ebenda) | `FAILED`, auch hinter dem gewählten (ebenda) | `FAILED` (ebenda) |
+
+„Nr.“ ohne Präfix ist `SPEC-460`. Die drei Zellen „fehlt“ unter `isNull` und `coalesce` sind die Abweichung A1 in §6:
+Der Code macht das innere Ergebnis unbekannt statt fehlend. Sie bekommen keinen Fall, der das Ist festschreibt; A1
+gilt allein für den fehlenden Wert. Jede andere Zelle prüft der Fall `Schachtelungsmatrix unter isNull coalesce und
+not` in einem Durchlauf, mit dem Stand vorhanden als Kontrolle. Mutationen in der Wegwerfkopie: R5a des Reports und je
+Wrapper eine, die den inneren Stand falsch weiterreicht (`isNull` wertet unbestimmt als fehlend, `coalesce` überspringt
+unbestimmt, `not` verneint unbestimmt, jeder der drei verschluckt einen Fehler).
 
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
