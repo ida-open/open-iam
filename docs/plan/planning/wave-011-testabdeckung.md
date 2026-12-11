@@ -23,8 +23,9 @@ Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat e
 Form, Erzeuger und Matrix entscheidet und baut
 [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
 Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
-allein mit den Unit-Tests aus `make test`, die Durchstiche zählen nicht (Vorgabe des Operators vom 2026-12-10, die
-Folge-ADR aus [slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) hält sie fest), und
+allein mit den Unit-Tests aus `make test`, die Durchstiche zählen nicht (Vorgabe des Operators vom 2026-12-10,
+[ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) aus
+[slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) hält sie fest), und
 seine Untergrenze in `make coverage-check` ist nach
 [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf den erreichten Stand
 angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle prüfen Zusagen aus Lastenheft und
@@ -74,7 +75,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Trigger-Audit mit gemessenen Werten: [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (`make gates` im
   Mittel der Welle über 60 s; Einzelwert der Einführung rund 65 s, aus der Closure von `slice-320`),
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (`make coverage-check` über 15 s,
-  Messdateien über 5 MB) und die ADRs aus slice-328 und slice-342.
+  Messdateien über 5 MB), [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) (die drei Durchstich-Targets
+  zusammen über 20 Minuten; Messort sind die Dauern, die jede Closure eines Slice der Welle mit ihren Durchstichen
+  nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus slice-342.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -130,7 +133,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Dann `slice-328` (Zeilenabdeckung) und `slice-342` (Abdeckung der Festlegungen), nacheinander nach dem WIP-Limit
   unten, in beliebiger Folge. Danach die Modul-Slices in der Reihenfolge der Tabelle unten.
 - Die Modul-Slices beginnen, wenn `slice-328` in `done/` liegt und seine Folge-ADR `Accepted` ist; sie setzen die
-  Bezugsgröße voraus (allein `make test`). `slice-342` blockiert sie nicht: Findet seine Matrix Festlegungen ohne
+  Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
+  `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten, `slice-329` läuft mit Startvermerk.
+- Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
+  Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
+  vor dem Code in §1 und in der DoD. `slice-342` blockiert sie nicht: Findet seine Matrix Festlegungen ohne
   Nachweis, schneidet der Planner dafür eigene Fall-Slices; die Modul-Slices bleiben, wie sie sind.
 - Neuschnitt am 2026-12-10 nach den Vorgaben des Operators (Drift-Log der Roadmap): Jeder Modul-Slice bringt ein Modul
   oder eine kleine Gruppe von Modulen mit Unit-Tests auf mindestens 80 % der Zeilen oder hebt, wo ein Modul für einen
@@ -141,8 +149,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   ([ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
 - Begründung der Reihenfolge: zuerst `slice-329`, die kleinsten Abstände, als Erprobung des Ablaufs; dann die Module mit
   Sicherheitsfunktion nach Abstand (`blf-policy`, `blf-security`, `open-iam-identity` mit `open-iam-access`), dann der
-  Kern (`blf-engine`, `blf-process`); zuletzt die Adapter und die Referenzanwendung, deren Unit-Tests gegen Doubles von
-  JDBC und der Ports laufen und deren Weg am wenigsten erprobt ist. Innerhalb eines Moduls steht der Teil zuerst, der
+  Kern (`blf-engine`, `blf-process`); zuletzt die Adapter und die Referenzanwendung, deren Unit-Tests gegen Fakes
+  schmaler Interfaces und der Ports laufen ([ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7) und
+  deren Weg am wenigsten erprobt ist. Innerhalb eines Moduls steht der Teil zuerst, der
   den Testaufbau anlegt.
 
 | Nr. | Slice | Ist (Bericht 2026-12-10) | Ziel des Slice |
@@ -198,12 +207,14 @@ der Closure-Trigger unerreichbar wird.
   Konstruktor hinaus ist ein eigener Slice.
 - Keine Fälle zur Vorschau berechneter Werte in `blf-engine` — `slice-326` aus `wave-004-kern` legt ihren Vertrag fest;
   ihre Fälle bringt der Slice mit, der ihn baut.
-- Keine Fälle zu `EngineJfr`, `EngineMessmarken` und den Messklassen der Persistenz und der Referenzanwendung, außer die
-  Folge-ADR aus `slice-328` verlangt sie — sie tragen die Messung von `make skalierungsmessung`.
+- Keine Fälle zu `EngineJfr`, `EngineMessmarken` und den Messklassen der Persistenz und der Referenzanwendung — sie
+  tragen die Messung von `make skalierungsmessung`;
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) verlangt sie nicht.
 - Kein Ziel für Zweige und kein Mutationslauf als Gate —
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und Alternative D; die
   Mutationsproben der Slices sind gezielt und von Hand.
-- Keine Senkung eines Ziels und keine weitere Ausnahme neben den Testkits — beides braucht eine ADR (`AGENTS.md` §3.6,
+- Keine Senkung eines Ziels und keine weitere Ausnahme neben den Testkits und den JDBC-Klassen nach
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 — beides braucht eine ADR (`AGENTS.md` §3.6,
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 8).
 - Keine Module, die erst entstehen — sie bekommen ihre Untergrenze mit dem Slice, der sie anlegt.
 

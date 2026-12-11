@@ -87,7 +87,8 @@ Parallele Sessions:
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
 - `wave-011-testabdeckung` hat keine Vorgänger-Welle, ihr Trigger ist `slice-320` in `done/`; sie läuft neben
   `wave-004-kern`. Ein Slice der Testabdeckung startet nicht, solange ein Slice aus `wave-004-kern` an derselben
-  Komponente in `in-progress/` liegt; die Reihenfolge ihrer Slices steht in §5 der Welle.
+  Komponente in `in-progress/` liegt; die Reihenfolge ihrer Slices steht in §5 der Welle. Die Modul-Slices setzen
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) als `Accepted` voraus; die Bedingung ist erfüllt.
 
 ## Abgeschlossene Wellen
 

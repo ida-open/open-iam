@@ -37,7 +37,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Datensatzspeicher mit Spalten, Werten und Sperren in `blf-persistence-postgresql` ist mit Unit-Tests gegen
 Fakes schmaler Interfaces zu `SPEC-441` belegt. Der Slice zieht die ersten Nähte ein und legt den Testaufbau der Fakes
-an, den die weiteren Slices der Persistenz nutzen.
+an, den die weiteren Slices der Persistenz nutzen. Als erster Slice der Welle mit JDBC-Rand trägt er die Folgepflicht
+„erster Slice, der eine JDBC-Klasse ausnimmt“ aus [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md):
+Nimmt er eine Klasse aus, baut er die Ausnahme je Klasse nach Nr. 8 (§3); sonst geht die Folgepflicht an den nächsten
+Slice der Reihenfolge, der eine ausnimmt ([Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)).
 
 **Ist und Ziel:** `blf-persistence-postgresql` 23,3 % (740 von 3179 Zeilen, Untergrenze 20) im Bericht von
 `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 335 Zeilen. Ziel:
@@ -84,6 +87,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Spalten und Sperren: `RecordColumn` und `RecordLocks` haben Fälle zu `SPEC-441` und `SPEC-256`, darunter die
       Sperre vor dem Schreiben und der Mandant je Verbindung
       ([LH-FA-36.a](../../../../spec/specification.md#lh-fa-36a--mandantenkontext-und-isolation)).
+- [ ] Ausnahme je JDBC-Klasse, nur wenn der Slice eine Klasse ausnimmt: Eintrag, Auswertung, Exit 2 und Fälle nach
+      [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 wie in §3, Festlegung in `SPEC-537` und
+      `SPEC-539`. Nimmt er keine aus, nennt §7 das, und die Folgepflicht geht nach Welle §5 weiter.
 - [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
@@ -99,7 +105,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
+      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3 und, nimmt der Slice eine
+      JDBC-Klasse aus, die Dateien der Ausnahme je Klasse aus §3.
 - [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
