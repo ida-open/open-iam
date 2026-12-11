@@ -327,9 +327,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-1: behoben; `SPEC-386` Nr. 4 e) präzisiert, Fall in `MutationModelComparisonTest` unter R3 rot.
   - F-2, F-6: behoben laut Nachschau (Wiederholungsfall, KDoc der Sperrwahl).
   - F-3: Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), je mit Trigger (§1).
-  - F-4, N-2: behoben; [slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md)
-    trägt die Relationsbefehle und das Löschen, Liefer-Punkt 3 auch den Wegfall eines Verbots über zweiten Principal
-    und Dienstidentität.
+  - F-4, N-2: behoben;
+    [slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) trägt die
+    Relationsbefehle und das Löschen, Liefer-Punkt 3 auch den Wegfall eines Verbots über zweiten Principal und
+    Dienstidentität.
   - F-5: Sensor-Beschreibung behoben; der Teil zur Zeile in `harness/README.md` entfällt als Fehlbefund (Nachschau).
   - F-7: Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger (§3).
   - F-8: weiter offen, Träger
@@ -378,8 +379,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen Klassen lagen schon über der
   Schwelle oder bleiben darunter.
 - **Folge-Slices:** [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) (ohne
-  Welle). [slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) kann starten,
-  sein Trigger ist dieser Slice in `done/`.
+  Welle). [slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) kann
+  starten, sein Trigger ist dieser Slice in `done/`.
 - **Risiken aus §6:** eines, weiter offen mit Register und Träger slice-359, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

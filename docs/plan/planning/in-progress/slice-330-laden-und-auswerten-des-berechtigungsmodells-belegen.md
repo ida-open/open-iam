@@ -44,8 +44,8 @@ aus slice-343.
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 405 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
 derselben Module davor liegt. Ziel: `blf-policy` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make test`;
-die Durchstiche zählen nicht (Folge-ADR aus
+[slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make
+test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
