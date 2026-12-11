@@ -156,10 +156,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Die Modul-Slices beginnen, wenn `slice-328` in `done/` liegt und seine Folge-ADR `Accepted` ist; sie setzen die
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
   `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
-  [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen,
-  Nr. 2 [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und Nr. 3
-  [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) sind geschlossen; als
-  Nächstes startet Nr. 4 [slice-331](in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen, Nr. 2
+  [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und Nr. 3
+  [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) sind geschlossen; als Nächstes
+  startet Nr. 4 [slice-331](in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie

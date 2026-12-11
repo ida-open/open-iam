@@ -350,8 +350,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Code-Pfad je Listenart · Port weicht von der Wertform der Spezifikation ab (H-2, Folge-Slice slice-379) · H-3 Träger
     slice-331 (Untergrenze `blf-policy`) · Ausgangszahl eines offenen Slice überholt (H-4, wie N-1).
 - **Träger in offenen Slices** (A-3, A-4):
-  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) trägt im Liefer-Punkt
-  „Vorschau im Wächter“ die vier Punkte aus §6 Risiko 2;
+  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) trägt im
+  Liefer-Punkt „Vorschau im Wächter“ die vier Punkte aus §6 Risiko 2;
   [slice-334](../open/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) trägt im Liefer-Punkt „Vorschau“
   V-2 und V-3 mit je einem Fall, den die Probe V1 bzw. V2 rot macht, und in §1 die Zahlen aus N-1 und H-4.
 - **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Ein Merge von `main` in den Zweig ist ein eigener Stand und

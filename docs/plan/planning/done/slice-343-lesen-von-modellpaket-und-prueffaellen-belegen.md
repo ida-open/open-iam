@@ -39,8 +39,8 @@ Slice legt den Testaufbau eines Modells an, den slice-330 und slice-331 weiter n
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 387 Zeilen. Ziel: `blf-policy` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit
-[slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make
-test`; die Durchstiche zählen nicht (Folge-ADR aus
+[slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein
+`make test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -52,8 +52,8 @@ test`; die Durchstiche zählen nicht (Folge-ADR aus
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zur Auswertung des Modells, zum Mandanten, zum Wächter oder zum Änderungsvergleich — die tragen
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) und
-  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben getrennte
-  Zusagen (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
+  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben
+  getrennte Zusagen (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -536,7 +536,8 @@ dasteht.
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
   tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: weiter offen** — `blf-policy` steht bei 68,29 %;
   Träger sind [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Untergrenze
-  anheben) und [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) (≥ 80 %).
+  anheben) und [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) (≥ 80
+  %).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** — die Lücken und Abweichungen unten; Träger sind
   [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md) bis
