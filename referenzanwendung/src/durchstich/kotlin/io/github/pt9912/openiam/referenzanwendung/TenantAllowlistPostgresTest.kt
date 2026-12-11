@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -95,6 +96,67 @@ class TenantAllowlistPostgresTest {
                 List(bad.size) { ErrorCode.ALLOWLIST_INVALID.name },
                 events.filter { it.outcome == "REJECTED" }.map { it.reasonCode },
             )
+        }
+    }
+
+    /**
+     * LH-FA-06, LH-FA-36, SPEC-336 Nr. 1: Die abgewiesene Übergabe steht nach dem Weg durch PostgreSQL in der Kette des
+     * Mandanten der Übergabe mit `reasonCode = ALLOWLIST_INVALID`, als `actor` `changedBy`, ohne es `system/allowlist`,
+     * mit der `version` des weiter geltenden Stands — vor der ersten Übernahme 0 — und ohne `allowlistChange`; ein
+     * anderer Mandant bleibt ohne Ereignis, und die Aktivierung gegen den Stand gelingt.
+     */
+    @Test
+    fun `Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val foreign = tenant(application)
+            val port = application.allowlistPort
+            val officer = Actor("https://idp.example", "security-officer")
+            val invalid = freigabe.eintraege + freigabe.eintraege.first()
+            for (by in listOf(officer, null)) {
+                assertCode(ErrorCode.ALLOWLIST_INVALID) { port.apply(tenant, invalid, by) }
+            }
+            assertEquals(AllowlistState(1, true), port.apply(tenant, freigabe.eintraege))
+            assertEquals(AllowlistState(2, true), port.apply(tenant, freigabe.eintraege + ecKey()))
+            for (by in listOf(officer, null)) {
+                assertCode(ErrorCode.ALLOWLIST_INVALID) { port.apply(tenant, invalid, by) }
+            }
+            val stand = submit(application, tenant, "1.0.0")
+            assertEquals(stand, activate(application, tenant, stand))
+
+            val rejected = allowlistEvents(application, tenant).filter { it.outcome == "REJECTED" }
+            assertEquals(listOf(officer, SYSTEM, officer, SYSTEM), rejected.map { it.actor })
+            assertEquals(
+                listOf(0L, 0L, 2L, 2L).map { ObjectRef("ALLOWLIST", null, tenant.tenantId.value, it) },
+                rejected.map { it.objectRef },
+            )
+            assertEquals(List(4) { ErrorCode.ALLOWLIST_INVALID.name }, rejected.map { it.reasonCode })
+            assertEquals(List(4) { null }, rejected.map { it.allowlistChange })
+            assertEquals(List(4) { tenant.tenantId }, rejected.map { it.tenantId })
+            assertTrue(allowlistEvents(application, foreign).isEmpty())
+        }
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Kann PostgreSQL das `changedBy` einer abgewiesenen Liste nicht speichern, meldet die Übergabe
+     * `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eine Sperre nach Nr. 5 entsteht nicht, die Aktivierung gegen den Stand
+     * gelingt.
+     */
+    @Test
+    fun `nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, freigabe.eintraege)
+            val stand = submit(application, tenant, "1.0.0")
+
+            val actorWithInvalidAuditValue = Actor("https://idp.example", 0xD800.toChar().toString())
+            assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+                port.apply(tenant, freigabe.eintraege + freigabe.eintraege.first(), actorWithInvalidAuditValue)
+            }
+            assertEquals(listOf("EXECUTED"), allowlistEvents(application, tenant).map { it.outcome })
+            assertEquals(stand, activate(application, tenant, stand))
+            assertEquals(AllowlistState(1, false), port.apply(tenant, freigabe.eintraege))
         }
     }
 

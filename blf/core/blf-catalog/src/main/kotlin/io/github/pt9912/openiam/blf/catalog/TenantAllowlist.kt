@@ -107,7 +107,7 @@ class TenantAllowlist(
         val tenantId = scope.tenantId
         val before = current(tx, tenantId)
         if (entries == null) {
-            append(tx, scope, SYSTEM, before.version, null)
+            append(tx, scope, actor, before.version, null)
             return null
         }
         val after = entries.sortedBy(AllowlistEntry::keyId)
@@ -143,7 +143,7 @@ class TenantAllowlist(
             auditId = auditId,
             actor = actor,
             action = "ALLOWLIST_CHANGE",
-            objectRef = ObjectRef("ALLOWLIST", null, scope.tenantId.value, version.takeIf { it > 0 }),
+            objectRef = ObjectRef("ALLOWLIST", null, scope.tenantId.value, version),
             occurredAt = clock.now(),
             correlationId = auditId.toString(),
             outcome = if (change == null) "REJECTED" else "EXECUTED",
