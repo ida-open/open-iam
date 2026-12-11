@@ -170,6 +170,42 @@ Akzeptierte Negative, im Satz entschieden statt offen: `SEC-36` nennt die Felder
 `SPEC-336` Nr. 1 ist die Quelle, auf die der Fall zeigt; für die Installation in `blf-catalog` entsteht kein Fall vor
 der Zeile der Welle.
 
+### Satztabelle (Implementer)
+
+Jeder Satz und Teilsatz der zitierten Stellen gegen die Zeilen der Zustandsmatrix (Z1 bis Z4 in ihrer Reihenfolge, Z5
+die nicht erfassbare Abweisung). „Fall“ nennt den Träger je Ebene: `blf-catalog` (`TenantAllowlistTest`), Testkit
+(`ALW-SC-06` gegen `MemoryAllowlist`, Mandant und Installation), Durchstich (`TenantAllowlistPostgresTest`).
+
+| Stelle | Satz / Teilsatz | Zellen | Fall |
+|---|---|---|---|
+| `SPEC-336` Nr. 1 | ungültige Liste mit `ALLOWLIST_INVALID` nicht übernommen | Z1–Z4 | `rejected` (Code, Stand gleich) in jedem Fall ungültiger Listen; `ALW-SC-06` `rejects`; Durchstich „Abweisung“ |
+| `SPEC-336` Nr. 1 | `ALLOWLIST_CHANGE` mit `REJECTED` erfasst | Z1–Z4 | dieselben |
+| `SPEC-336` Nr. 1 | übernommener Stand gilt weiter, Aktivierungen bleiben möglich | Z1–Z4 | `rejected` (`canActivate`); `ALW-SC-06` (Stand, gleiche Liste ohne Änderung); Durchstich (Aktivierung) |
+| `SPEC-336` Nr. 1 | Ereignis im Audit des Mandanten der Übergabe bzw. der Installation | Z1–Z4 | Matrixfall: `tenantId` = A für jedes Ereignis, Mandant B ohne Stand; `ALW-SC-06` je Geltungsraum; Installation in `blf-catalog`: Ausnahme, Träger [wave-004-kern](../wave-004-kern.md) §4 |
+| `SPEC-336` Nr. 1 | `reasonCode = ALLOWLIST_INVALID` | Z1–Z4 | `rejected`; Durchstich. Testkit: Ausnahme — sein `AllowlistChange` führt kein `reasonCode`; Träger sind die beiden anderen Ebenen |
+| `SPEC-336` Nr. 1 | als `actor` `changedBy` | Z1, Z3 | Matrixfall und `rejected` (Vorgabe `officer`); `ALW-SC-06` „mit changedBy“ vor und nach der ersten Übernahme; Durchstich |
+| `SPEC-336` Nr. 1 | sonst `{ system, allowlist }` | Z2, Z4 | Matrixfall; `ALW-SC-06` ohne `changedBy`; Durchstich |
+| `SPEC-336` Nr. 1 | `objectRef { kind = ALLOWLIST, id, version }`, `id` wie nach Nr. 3 | Z1–Z4 | `rejected` (ganzes `ObjectRef`); `ALW-SC-06` (`objectId` = `tenantId`, in der Installation gleich dem der Übernahme) |
+| `SPEC-336` Nr. 1 | `version` des weiter geltenden Stands | Z3, Z4 | Matrixfall nach zwei Übernahmen (2, weder 1 noch 3); `ALW-SC-06`; Durchstich |
+| `SPEC-336` Nr. 1 | vor der ersten Übernahme 0 (Nr. 2) | Z1, Z2 | Matrixfall; `ALW-SC-06`; Durchstich |
+| `SPEC-336` Nr. 1 | kein `allowlistChange` | Z1–Z4 | `rejected` (`assertNull`); `ALW-SC-06` (drei leere Mengen) |
+| `SPEC-336` Nr. 1 | nicht erfassbar: `PERSISTENCE_UNAVAILABLE` | Z5 | `scheitert die Erfassung einer ungueltigen Liste …` (kein Ereignis, Stand 1); Durchstich mit `changedBy`, das PostgreSQL nicht speichert |
+| `SPEC-336` Nr. 1 | keine Sperre nach Nr. 5 | Z5 | derselbe Fall (`canActivate`); Durchstich (Aktivierung gelingt) |
+| `SPEC-123` a) | `allowlistChange` nur bei `ALLOWLIST_CHANGE` (Nr. 3) | Z1–Z4 | als „kein `allowlistChange`“ oben |
+| `SPEC-123` a) | `tenantId` ist der Mandant der Kette; die Installation trägt `installationId` | Z1–Z4 | als „im Audit des Mandanten …“ oben |
+| `SPEC-123` c) | `ALLOWLIST`: `id` = `tenantId` bzw. `installationId`, `version` des übernommenen Stands | Z1–Z4 | als `objectRef` oben; vor der ersten Übernahme gilt die 0 aus Nr. 1 (Kennung des ungespeicherten Anfangsstands, Nr. 2) |
+
+Die übrigen Sätze von Nr. 1 (Signatur des Ports, Prüfung der Liste, `NOT_INITIALIZED`, Mandantenzustand,
+`INSTALLATION_ID`) ändert der Slice nicht; ihre Fälle bleiben.
+
+Je Prüfung von `ALW-SC-06` eine Verletzung des Testdoubles, die sie rot färbt (`DrivingViolationTest`): `actor` mit
+`changedBy` `AL_REJECTION_ACTOR_SYSTEM` (neu) und `AL_EVENT_ACTOR_IGNORES_CHANGED_BY`; ohne `changedBy`
+`AL_EVENT_DEFAULT_ACTOR_WRONG`; `objectId` des Mandanten `AL_EVENT_OBJECT_WRONG`, der Installation
+`AL_REJECTION_INSTALLATION_ID_WRONG` (neu); `version` 0 `AL_REJECTION_INITIAL_VERSION_ONE` (neu), `version` n
+`AL_REJECTION_VERSION_NEXT` (neu); leere Mengen `AL_REJECTION_NAMES_KEYS` (neu). Die vorhandenen Verletzungen dieser
+Liste und `AL_EVENT_VERSION_STALE` und `AL_SCOPES_SHARE_STATE` färben neben ihren bisherigen Szenarien jetzt auch
+`ALW-SC-06` rot.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
