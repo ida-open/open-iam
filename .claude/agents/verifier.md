@@ -46,3 +46,8 @@ er, ist das ein Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebu
 Die Verifikation vergleicht jede Zeile der DoD mit den Listen „Benannt statt gebaut“ und „Ausdrücklich NICHT“ des Plans
 und mit den benannten Grenzen der Vorgänger-Slices; eine Zeile, die zusagt, was dort steht, ist ein Befund an der DoD,
 nicht am Code. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113
+
+Findet eine Nachverifikation wieder einen Befund derselben Klasse wie eine Runde davor, nennt der Bericht die Klasse und
+verlangt ihre vollständige Abdeckung statt einer Einzelkorrektur. Findet die dritte Nachrunde noch einen, legt der
+Bericht dem Menschen die Wahl vor: weiterarbeiten oder den Rest als Slice in `open/`. · seit slice-330 — Durchsetzung:
+Review; permanent.
