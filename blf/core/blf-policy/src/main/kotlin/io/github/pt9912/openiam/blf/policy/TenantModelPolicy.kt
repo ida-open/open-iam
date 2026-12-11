@@ -42,6 +42,12 @@ class TenantModelPolicy(
     snapshots: Collection<SchemaSnapshot> = emptyList(),
 ) : PolicyPort, PolicyModelCompiler {
     private val reader = ModelPackageReader(snapshot, snapshots)
+    private val relationEnds = snapshots.flatMap { type ->
+        type.relationDefinitions.map { it.relationId to (type.typeId to it.targetTypeId) }
+    }.toMap()
+
+    /** Typ von Quelle und Ziel einer registrierten Relationsart; für eine unbekannte nichts. */
+    internal fun relationEnds(relationTypeId: String): Pair<String, String>? = relationEnds[relationTypeId]
 
     override fun check(tx: Transaction, scope: TransactionScope, packageRef: PackageRef): ModelCheckReport? {
         checkScope(tx, scope)
@@ -99,15 +105,17 @@ class TenantModelPolicy(
         return evaluate(rules, request, view).copy(model = stand)
     }
 
-    /** Verifizierter Stand und seine typbezogenen Ressourcenlesereferenzen im TX des Workers. */
+    /**
+     * Verifizierter Stand und je Typ die Attribute, die eine Bedingung als `resource.*`, `subject.*` oder `target.*`
+     * liest (SPEC-386 Nr. 1), im TX des Workers.
+     */
     fun activeReadReferences(
         tx: Transaction, scope: TransactionScope.Tenant,
     ): Pair<ModelStand, Map<String, Set<String>>>? {
         checkScope(tx, scope)
         val (stand, rules) = checkedActive(tx, scope) ?: return null
-        val byType = rules.rules.groupBy { it.typeId }.mapNotNull { (type, entries) ->
-            type?.let { it to entries.flatMap { entry -> resourceReferences(entry.condition) }.toSet() }
-        }.filter { (_, attributes) -> attributes.isNotEmpty() }.toMap()
+        val byType = rules.rules.flatMap(::mutationAttributes)
+            .groupBy({ it.typeId }, { it.attributeId }).mapValues { it.value.toSet() }
         return stand to byType
     }
 
@@ -197,12 +205,6 @@ class TenantModelPolicy(
         rules.flatMap { rule -> (rule.path + rule.target?.path.orEmpty()).map { it.relationId } }.distinct().sorted(),
         rules.mapNotNull { it.permission }.distinct().sorted(),
     )
-
-    private fun resourceReferences(expr: Expr?): List<String> = when (expr) {
-        is Expr.Attr -> if ('.' in expr.name) emptyList() else listOf(expr.name)
-        is Expr.Call -> expr.args.flatMap(::resourceReferences)
-        else -> emptyList()
-    }
 
     private fun references(expr: Expr?): List<String> = when (expr) {
         is Expr.Attr -> if (expr.name.startsWith("call.") || expr.name.startsWith("principal.")) emptyList()

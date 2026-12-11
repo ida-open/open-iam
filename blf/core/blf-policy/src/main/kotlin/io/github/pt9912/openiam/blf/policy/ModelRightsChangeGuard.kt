@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.engine.MutationReadView
 import java.util.UUID
@@ -75,6 +76,12 @@ class ModelRightsChangeGuard(
                 ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
                 else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
             }
+        } catch (failure: TransactionFailed) {
+            throw failure
+        } catch (failure: ScopeViolation) {
+            throw failure
+        } catch (_: RuntimeException) {
+            RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
 
@@ -82,6 +89,7 @@ class ModelRightsChangeGuard(
         tx: Transaction, handle: Handle, model: ModelRules, change: RightsChange, actors: List<ActorRecord>,
     ): RightsCheck {
         val tenantId = handle.tenantId
+        requirePresent(handle.view, change)
         val memberships = principals.identitiesOfActors(tx, tenantId, actors, change.identityMembership)
         check(memberships.size == actors.size)
         val before = MutationReadView(handle.view, tenantId, change.planned, false)
@@ -95,8 +103,13 @@ class ModelRightsChangeGuard(
             model.rules.filter { rule -> relevant(rule, subject, before, after, calculated, budget) }
         }
         val attributes = selection.values.flatten().distinct().flatMap(policy::mutationAttributes).toSet()
-        val values = values(tx, handle, change, attributes, subjects.map { it.id }.toSet(), budget)
-        val comparison = MutationModelComparison(change.planned, before, after, values, budget)
+        val comparison = MutationModelComparison(change.planned, before, after, budget)
+        val reached = if (attributes.isEmpty()) emptySet() else subjects.flatMap { subject ->
+            val read = attributes.mapTo(mutableSetOf()) { it.typeId }
+            val permitted = model.rules.filter { eligible(it, subject) }
+            comparison.reached(subject.id, subject.before, subject.after, permitted, subject.access, read)
+        }.toSet()
+        comparison.use(values(tx, handle, change, attributes, subjects.map { it.id }.toSet(), reached, budget))
         for (subject in subjects) {
             val permitted = model.rules.filter { eligible(it, subject) }
             comparison.check(subject.id, subject.before, subject.after, permitted, subject.access)
@@ -192,7 +205,7 @@ class ModelRightsChangeGuard(
 
     private fun values(
         tx: Transaction, handle: Handle, change: RightsChange, attributes: Set<CalculatedAttributeRef>,
-        identities: Set<UUID>, budget: MutationEffort,
+        identities: Set<UUID>, reached: Set<PathNode>, budget: MutationEffort,
     ): PreviewResult.Values {
         if (change.context == RightsCheckContext.RECALCULATION_WRITE || attributes.isEmpty()) {
             return PreviewResult.Values(emptyList(), 0)
@@ -204,6 +217,10 @@ class ModelRightsChangeGuard(
         }.toSet() + identities.flatMap { id ->
             attributes.filter { it.typeId == "identity" }.map {
                 CalculatedObjectAttributeRef(it.typeId, id, it.attributeId)
+            }
+        } + reached.flatMap { node ->
+            attributes.filter { it.typeId == node.typeId }.map {
+                CalculatedObjectAttributeRef(it.typeId, node.id, it.attributeId)
             }
         }
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
@@ -221,6 +238,25 @@ class ModelRightsChangeGuard(
         for (entry in change.planned.objects) {
             val first = entry.before ?: entry.after ?: throw IllegalArgumentException("Leeres Objektdelta")
             require(entry.after?.let { it.id == first.id && it.typeId == first.typeId } != false)
+        }
+    }
+
+    /**
+     * SPEC-388 Nr. 1 a): Jedes Objekt mit Vorherbild im Delta und jedes Ende einer Beziehung im Delta, das nicht im
+     * Delta angelegt wird, liegt in der Mandantensicht; sonst ist das Ergebnis `POLICY_UNAVAILABLE`, für eine
+     * unbekannte und eine fremde Kennung gleich.
+     */
+    private fun requirePresent(view: PolicyReadView, change: RightsChange) {
+        val created = change.planned.objects.filter { it.before == null }.mapNotNull { it.after?.id }.toSet()
+        val existing = change.planned.objects.mapNotNull { entry -> entry.before?.let { it.typeId to it.id } } +
+            change.planned.relations.flatMap { entry ->
+                val relation = entry.relation
+                val (source, target) = policy.relationEnds(relation.relationTypeId)
+                    ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+                listOf(source to relation.sourceId, target to relation.targetId).filter { it.second !in created }
+            }
+        for ((typeId, id) in existing.distinct()) {
+            if (view.find(typeId, id) == null) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
 
