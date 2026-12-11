@@ -8,9 +8,10 @@ Schnittstelle überschreitet eine Schwelle aus `tools/repo/solid/detekt.yml`, oh
 Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht Felder, mit fremder Regel, mit einer Datei außerhalb der
 Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`; eine Konfiguration, die `excludes`, `includes` oder
 `ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der vier Regeln nicht genau einmal mit `active: true`
-führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei. Danach ist
-Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein Bericht fehlt, Konsist nicht genau die genannten Dateien liest
-oder Detekt eine unbekannte Regel meldet.
+führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad
+mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum; eine Wurzel des Repositorys mit `:` oder Leerraum.
+Danach ist Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein Bericht fehlt, Konsist nicht genau die genannten
+Dateien liest oder Detekt eine unbekannte Regel meldet.
 Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4;
 `make` selbst meldet jeden Fehlschlag eines Rezepts mit 2. Regeln nach
 [`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
@@ -37,9 +38,12 @@ Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-sta
 `.harness/`, Test- und Hauptquellen gleichermaßen. Detekt und Konsist laufen in einem eigenen Gradle-Build,
 `tools/repo/solid/pruefer`, gestartet über `tools/repo/gradle.sh solid`, netzlos; die Versionen stehen im Katalog
 `gradle/libs.versions.toml`, die Prüfsummen in `tools/repo/solid/pruefer/gradle/verification-metadata.xml`
-(`make build-checksums`, `make build-fetch`). Fehlt eines der gepinnten Artefakte im Cache, endet `make solid-check`
-mit Exit 2 und damit `make gates`; der Stempel von `fixtures-solid-check` kann dabei übernommen sein, denn der Zustand
-der Werkzeuge ist kein Eingang eines Stempels
+(`make build-checksums`, `make build-fetch`). Detekt erhält die Kotlin-Pfade in einer Argumentdatei (`@<datei>`), die
+der Task `detekt` schreibt: Zeile 1 `--input`, Zeile 2 die Pfade als `<Wurzel>/<Pfad>`, mit `:` verbunden. Ihre Länge
+hängt an keiner Grenze der Befehlszeile, weder an der Länge der Wurzel noch an der Zahl der Dateien. Detekt trennt die
+Zeilen der Datei an Leerraum; deshalb weist das Gate Leerraum in einem Kotlin-Pfad und in der Wurzel ab, wie `:`.
+Fehlt eines der gepinnten Artefakte im Cache, endet `make solid-check` mit Exit 2 und damit `make gates`; der Stempel
+von `fixtures-solid-check` kann dabei übernommen sein, denn der Zustand der Werkzeuge ist kein Eingang eines Stempels
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) §Konsequenzen).
 
 | Regel-ID | Prüft | Werkzeug und Ort |
@@ -77,8 +81,17 @@ Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldme
 Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder
 abgeschalteter Regel und eine Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den
 Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit
-Exit 2. Ohne Fall bleiben ein Pfad mit `:` und eine Datei, die Konsist nicht liest; beide setzen eine Datei im
-Arbeitsbaum voraus, die der Lauf nicht anlegt.
+Exit 2.
+
+Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
+Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
+`tools/repo/solid/detekt.yml`, Katalog, Wrapper und JDK-Ziele von Gradle, die Verknüpfung zu den Werkzeugen), mit
+`git init`. Darin liegen unter einem Verzeichnis aus drei Teilen mit je 200 Zeichen eine Kopie von `H02` und so viele
+Dateien ohne Befund, dass die Kotlin-Pfade als `<Wurzel>/<Pfad>`, mit `:` verbunden, mehr als 131072 Bytes ergeben, die
+Grenze eines einzelnen Arguments unter Linux; der Lauf misst die Länge an der Liste von git. `solid-check` muss dort mit
+Exit 1 und genau der Befundzeile von `H02` enden. Ein Kotlin-Pfad mit Leerraum, ein Pfad mit `:`, eine Wurzel mit
+Leerraum und eine mit `:` (beide über eine Verknüpfung) enden je für sich vor den Werkzeugen mit Exit 2 und der Meldung
+ihres Grundes. Ohne Fall bleibt eine Datei, die Konsist nicht liest.
 
 | Fall | Belegt |
 |---|---|

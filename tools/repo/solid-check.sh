@@ -17,7 +17,8 @@
 # Ausnahme ein leeres Feld, nicht acht Felder, eine fremde Regel, eine Datei ausserhalb der Pruefmenge, einen ungueltigen
 # Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, der
 # Regelsatz complexity oder eine der vier Regeln nicht genau einmal active: true ist oder TooManyFunctions ausser
-# Interfaces etwas begrenzt, wenn die Pruefmenge keine Kotlin-Datei oder einen Pfad mit ':' fuehrt; danach, wenn ein
+# Interfaces etwas begrenzt, wenn die Pruefmenge keine Kotlin-Datei, einen Pfad mit ':' oder Zeilenumbruch oder einen
+# Kotlin-Pfad mit Leerraum fuehrt oder die Wurzel ':' oder Leerraum enthaelt; danach, wenn ein
 # Werkzeug scheitert, keinen Bericht schreibt oder eine unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
 # Bericht: je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout; unter <bericht> befunde.txt
 # (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json (gate, status und je Befund ruleId, modul, datei, zeile,
@@ -78,7 +79,11 @@ mkdir -p "$bericht" || die "mkdir $bericht scheitert"
 arbeit="$(mktemp -d)" || die "mktemp scheitert"
 trap 'rm -rf "$arbeit"' EXIT
 
-# (1) die Pruefmenge
+# (1) die Pruefmenge; Detekt liest die Kotlin-Pfade als <Wurzel>/<Pfad>, mit ':' verbunden, aus einer Argumentdatei, deren
+# Zeilen an Leerraum getrennt werden.
+case "$root" in
+*:* | *[[:space:]]*) die "Wurzel mit ':' oder Leerraum: $root" ;;
+esac
 if [ -n "$quellen" ]; then
 	[ -d "$root/$quellen" ] || die "--quellen $quellen ist kein Verzeichnis unter $root"
 	git -C "$root" ls-files -co --exclude-standard -z -- "$quellen" >"$arbeit/alle" || die "git ls-files scheitert"
@@ -92,6 +97,7 @@ while IFS= read -r -d '' pfad; do
 	[ -f "$root/$pfad" ] || continue
 	case "$pfad" in
 	*:* | *$'\n'*) die "Pfad mit ':' oder Zeilenumbruch: $pfad" ;;
+	*[[:space:]]*.kt) die "Kotlin-Pfad mit Leerraum: $pfad" ;;
 	*.kt) printf '%s\n' "$pfad" >>"$arbeit/kotlin" ;;
 	*.java) printf '%s\n' "$pfad" >>"$arbeit/java" ;;
 	esac

@@ -9,7 +9,7 @@ sort|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness und make 
 cmp|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/solid-fixtures.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 curl|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, make traeger-fetch, .viper.sh|Die Pruefsumme sichert den Abruf, nicht die Version von curl
-tar|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, .viper.sh, tools/repo/architecture-fixtures.sh|GNU tar und bsdtar kennen --null und -T, jede Version genuegt
+tar|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, .viper.sh, tools/repo/architecture-fixtures.sh, tools/repo/solid-fixtures.sh|GNU tar und bsdtar kennen --null und -T, jede Version genuegt
 docker|Anwesenheit|pflicht|manifest:anwesend|Testumgebungen mit Docker Compose und der Bild-Weg der Gates|Die Bilder sind per Digest gepinnt, die Version des Daemons ist nicht festgelegt
 ls|Anwesenheit|pflicht|manifest:anwesend|gradlew, aufgerufen von tools/repo/gradle.sh|Jede Version genuegt
 tr|Anwesenheit|pflicht|manifest:anwesend|gradlew, tools/repo/architecture-fixtures.sh|Jede Version genuegt
@@ -20,7 +20,7 @@ mkdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/ar
 rm|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/gradle.sh, tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 mv|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 chmod|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/durchstich-keycloak.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
-ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh|Jede Version genuegt
+ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/solid-fixtures.sh|Jede Version genuegt
 id|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh|Jede Version genuegt
 cat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-check.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 cp|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh, tools/repo/ports/port-signaturen.sh|Genutzt wird POSIX-Verhalten mit -R, jede Version genuegt

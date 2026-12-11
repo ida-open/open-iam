@@ -15,7 +15,13 @@
 #       eine Pruefmenge allein aus Java, und eine Konfiguration mit fall_fremde_regel nach den Werkzeugen mit Exit 2 und
 #       der Meldung der unbekannten Regel endet, und
 #   (3) erwartet.txt genau die Faelle der Dateien unter beispiel/ fuehrt: jede Datei beginnt mit einem Fall
-#       <Buchstabe><zwei Ziffern>, und jeder Fall in erwartet.txt hat eine Datei.
+#       <Buchstabe><zwei Ziffern>, und jeder Fall in erwartet.txt hat eine Datei, und
+#   (4) ein Lauf aus einer Wurzel unter dem Arbeitsverzeichnis (Kopie der Dateien, die solid-check liest, samt
+#       tools/repo/solid/detekt.yml, mit git init), deren Kotlin-Pfade als <Wurzel>/<Pfad>, mit ':' verbunden, mehr
+#       als 131072 Bytes ergeben (eine Kopie von H02 und Dateien ohne Befund unter einem langen Verzeichnis; gemessen
+#       an der Liste von git), mit Exit 1 endet und genau die Befundzeile von H02 aus (1) meldet, mit dem langen
+#       Verzeichnis, und je ein Lauf mit einem Kotlin-Pfad mit Leerraum, einem Pfad mit ':', einer Wurzel mit Leerraum
+#       und einer mit ':' mit Exit 2 vor den Werkzeugen und der Meldung seines Grundes endet.
 # Exit 2, wenn ein Werkzeug scheitert (solid-check Exit 2 in (1)), Beispiele oder erwartet.txt fehlen.
 set -euo pipefail
 
@@ -170,9 +176,78 @@ while IFS= read -r fall; do
 	grep -q "^${fall}_" "$arbeit/dateien" || { echo "solid-fixtures: Fall $fall hat keine Datei"; fehler=1; }
 done <"$arbeit/faelle"
 
+# (4) Uebergabe ueber der Grenze eines Arguments: eine Wurzel aus den Dateien, die solid-check liest, darin unter einem
+# langen Verzeichnis die Kopie von H02 und Dateien ohne Befund, bis die Kotlin-Pfade als <Wurzel>/<Pfad>, mit ':'
+# verbunden, mehr als grenze Bytes ergeben.
+grenze=131072
+wurzel="$arbeit/wurzel"
+mkdir -p "$wurzel/.harness/state" || die "mkdir scheitert"
+git -C "$root" ls-files -co --exclude-standard -z -- tools/repo/solid-check.sh tools/repo/gradle.sh \
+	tools/repo/tool-pins.txt tools/repo/solid/pruefer tools/repo/solid/detekt.yml gradle/libs.versions.toml \
+	gradle/jvm-targets.properties gradle/wrapper gradlew >"$arbeit/wurzeldateien" || die "git ls-files scheitert"
+(cd "$root" && tar --null -T "$arbeit/wurzeldateien" -cf -) | tar -xf - -C "$wurzel" || die "Kopie der Wurzel scheitert"
+werkzeuge="$(cd -P "$root/.harness/state/tools" && pwd)" || die "$root/.harness/state/tools fehlt"
+ln -s "$werkzeuge" "$wurzel/.harness/state/tools" || die "ln scheitert"
+git -C "$wurzel" init -q || die "git init scheitert"
+segment="$(printf 'x%.0s' {1..200})"
+lang="lang/$segment/$segment/$segment"
+h02=H02_Funktionslaenge.kt
+{ mkdir -p "$wurzel/$lang" && cp "$beispiel/$h02" "$wurzel/$lang/"; } || die "Anlage des langen Verzeichnisses scheitert"
+laenge=$((${#wurzel} + 1 + ${#lang} + 1 + ${#h02}))
+n=0
+while [ "$laenge" -le "$grenze" ]; do
+	n=$((n + 1))
+	name="$(printf 'F%04d_Fuell.kt' "$n")"
+	printf 'package beispiel\n' >"$wurzel/$lang/$name" || die "$name scheitert"
+	laenge=$((laenge + 1 + ${#wurzel} + 1 + ${#lang} + 1 + ${#name}))
+done
+# Gemessen an der Liste, die git liefert, nicht an der Rechnung darueber.
+gemessen="$(git -C "$wurzel" ls-files -co --exclude-standard -- lang |
+	LC_ALL=C awk -v r="$wurzel" '{ s += length(r) + 1 + length($0) + 1 } END { print s - 1 }')"
+if [ "$gemessen" -le "$grenze" ]; then
+	echo "solid-fixtures: Uebergabe ueber der Grenze: $gemessen Bytes, erwartet mehr als $grenze"
+	fehler=1
+fi
+grep "/$h02:" "$arbeit/ist" | sed "s|^.*/$h02|$lang/$h02|" >"$arbeit/soll-lang" || true
+: >"$arbeit/leer"
+rc=0
+bash "$wurzel/tools/repo/solid-check.sh" --quellen lang --ausnahmen "$arbeit/leer" --bericht "$arbeit/bericht-l" \
+	--heute "$heute" >"$arbeit/ausgabe-l" 2>"$arbeit/fehler-l" || rc=$?
+if [ "$rc" -ne 1 ] || [ ! -s "$arbeit/soll-lang" ] || ! cmp -s "$arbeit/soll-lang" "$arbeit/ausgabe-l"; then
+	echo "solid-fixtures: Uebergabe ueber der Grenze ($gemessen Bytes): Exit $rc, erwartet 1 mit dem Befund von H02"
+	sed 's/^/  /' "$arbeit/ausgabe-l"
+	grep -v '^[[:space:]]*\[' "$arbeit/fehler-l" | tail -5 | sed 's/^/  /'
+	fehler=1
+fi
+# fall_wurzel <name> <skript> <quellen> <meldung>: Exit 2 vor dem Start der Werkzeuge, stderr enthaelt
+# `solid-check: <meldung>`.
+fall_wurzel() {
+	local rc=0
+	bash "$2" --quellen "$3" --ausnahmen "$arbeit/leer" --bericht "$arbeit/bericht-e" --heute "$heute" \
+		>"$arbeit/ausgabe-e" 2>"$arbeit/fehler-e" || rc=$?
+	if [ "$rc" -ne 2 ] || grep -q '^solid-check: Werkzeuge starten' "$arbeit/fehler-e" ||
+		! grep -qF -- "solid-check: $4" "$arbeit/fehler-e"; then
+		echo "solid-fixtures: $1: Exit $rc, erwartet 2 vor dem Start der Werkzeuge mit: $4"
+		sed 's/^/  /' "$arbeit/fehler-e"
+		fehler=1
+	fi
+}
+{
+	mkdir -p "$wurzel/leerraum" "$wurzel/doppelpunkt" &&
+		printf 'package beispiel\n' >"$wurzel/leerraum/Mit Leerraum.kt" &&
+		printf 'package beispiel\n' >"$wurzel/doppelpunkt/Mit:Doppelpunkt.kt" &&
+		ln -s "$wurzel" "$arbeit/wurzel mit leerraum" && ln -s "$wurzel" "$arbeit/wurzel:doppelpunkt"
+} || die "Anlage der Faelle zu Leerraum und ':' scheitert"
+fall_wurzel "Kotlin-Pfad mit Leerraum" "$wurzel/tools/repo/solid-check.sh" leerraum "Kotlin-Pfad mit Leerraum:"
+fall_wurzel "Pfad mit ':'" "$wurzel/tools/repo/solid-check.sh" doppelpunkt "Pfad mit ':' oder Zeilenumbruch:"
+fall_wurzel "Wurzel mit Leerraum" "$arbeit/wurzel mit leerraum/tools/repo/solid-check.sh" lang \
+	"Wurzel mit ':' oder Leerraum:"
+fall_wurzel "Wurzel mit ':'" "$arbeit/wurzel:doppelpunkt/tools/repo/solid-check.sh" lang "Wurzel mit ':' oder Leerraum:"
+
 if [ "$fehler" -eq 0 ]; then
 	echo "solid-fixtures: $(wc -l <"$arbeit/faelle" | tr -d ' ') Beispiele, $(wc -l <"$arbeit/ist" | tr -d ' ') Befunde" \
 		"wie erwartet; ${#faelle_ausnahme[@]} Ausnahme-, ${#faelle_konfig[@]} Konfigurationsfaelle und Pruefmenge ohne" \
-		"Kotlin Exit 2 vor den Werkzeugen, fremde Regel Exit 2 danach"
+		"Kotlin Exit 2 vor den Werkzeugen, fremde Regel Exit 2 danach; Uebergabe ueber $grenze Bytes ($gemessen) mit dem" \
+		"Befund von H02, Leerraum und ':' in Pfad und Wurzel Exit 2 vor den Werkzeugen"
 fi
 exit "$fehler"

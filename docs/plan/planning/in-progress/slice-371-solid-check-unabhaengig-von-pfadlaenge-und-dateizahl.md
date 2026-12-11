@@ -128,13 +128,73 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `tools/repo/solid/pruefer/detekt/build.gradle.kts` | update | Übergabe der Prüfmenge an Detekt nach der gewählten Option aus §1; Kommentar zu `:` nachziehen |
-| `tools/repo/solid-check.sh`, `tools/repo/gradle.sh` | update, falls nötig | nur wenn die Option eine weitere Datei oder Eigenschaft braucht (etwa die Argumentdatei) |
+| `tools/repo/solid-check.sh` | update | Exit 2 vor den Werkzeugen auch für Leerraum in einem Pfad der Prüfmenge und für `:` oder Leerraum in der Wurzel; die Argumentdatei trennt an Leerraum (unten). `tools/repo/gradle.sh` bleibt unverändert |
 | `tools/repo/solid-fixtures.sh`, `tools/repo/solid/fixtures/` | update | Liefer-Punkt 1 nach [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung): Eingabe über der Grenze (Boundary), gleicher Befund (Happy), Gegenprobe mit der heutigen Form (Negative) |
 | [`harness/sensors/solid-check.md`](../../../../harness/sensors/solid-check.md), `harness/README.md` §Sensors | update | Doku-Update der DoD |
+| `tools/repo/environment-inventory.txt` | update | `tar` und `ln` nennen `tools/repo/solid-fixtures.sh` als Nutzer (Teil (4) kopiert die Wurzel mit `tar` und legt Verknüpfungen an) |
 
 Der Implementer ergänzt vor dem Code: gewählte Option mit Begründung (bei (a) der Beleg, dass die gepinnte Version
 `@datei` expandiert, am Werkzeug geprüft), den Weg zur langen Eingabe im Beispiel und den Stand, an dem er die Berichte
 vor und nach dem Diff vergleicht. Die Zählung aus §1 wiederholt er am Start-Stand.
+
+**Ergänzung des Implementers (vor dem Code):**
+
+- **Zählung am Start-Stand `c97ee46f0`** (Liste wie `tools/repo/solid-check.sh`, Dateien, die es gibt): 893
+  Kotlin-Dateien; das `--input`-Argument ist im Hauptklon 121499 Bytes, im Arbeitsbaum
+  `/Development/ida-open/open-iam-slice-371` 130429 Bytes, also knapp unter 131072. Der Planner zählte am älteren
+  Stand `e3fd19785` mit einer Wurzel, die drei Zeichen länger war; die Verifikation von `slice-330` zählte fünf
+  Dateien mehr. Rot wird es hier mit der nächsten Datei von rund 650 Bytes oder einem Arbeitsbaum mit einem Zeichen
+  mehr im Namen.
+- **Gewählt: Option (a), Argumentdatei.** Beleg am geladenen Artefakt im Gradle-Cache, ohne Netz: das JAR detekt-cli
+  2.0.0-alpha.6 parst mit JCommander 1.85 (die Klasse dev.detekt.cli.JCommanderKt ruft `new JCommander`,
+  `setProgramName`, `parse`, aber nicht `setExpandAtSign`; Vorgabe ist die Expansion). `javap -c` von
+  `JCommander.readFile` im JAR jcommander 1.85: je Zeile `split("\\s")`, leere Zeilen und Zeilen, die getrimmt mit `#`
+  beginnen, fallen weg; keine Quotierung. Ein Probelauf im Klon am Start-Stand bestätigt die Expansion (unten). Keine
+  andere Version, keine ADR.
+- **Form:** Der Task `detekt` schreibt vor dem Start `--input` und in die zweite Zeile die Kotlin-Pfade, absolut, mit
+  `:` verbunden, in eine Datei in seinem `temporaryDir`; auf der Befehlszeile steht `@<datei>` statt
+  `--input <liste>`. Die Zeichenkette der Eingaben ist dieselbe wie heute, nur ihr Träger wechselt. Relative Pfade
+  scheiden aus: Detekt löst sie gegen das physische Arbeitsverzeichnis auf und relativiert gegen die logische
+  `--base-path`; unter einer Wurzel hinter einer symbolischen Verknüpfung meldete der Probelauf damit Dateien
+  „außerhalb der Prüfmenge“ (Exit 2).
+- **Folge der Trennung an Leerraum:** Ein Pfad mit Leerraum oder eine Wurzel mit Leerraum würde zerteilt; eine Wurzel
+  mit `:` zerteilt schon heute. `tools/repo/solid-check.sh` weist alle drei vor den Werkzeugen mit Exit 2 ab, wie
+  heute einen Pfad mit `:`. Eine Zeile, die mit `#` beginnt, entsteht nicht: Die Pfadzeile beginnt mit `/`.
+- **Beispiel über der Grenze** in `tools/repo/solid-fixtures.sh` als Teil (4): Der Lauf baut unter seinem
+  Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (`tools/repo/solid-check.sh`,
+  `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`, `gradle/libs.versions.toml`,
+  `gradle/jvm-targets.properties`, `gradle/wrapper/`, `gradlew`, die Verknüpfung `.harness/state/tools`), mit
+  `git init`. Darin liegt unter drei Verzeichnissen mit je 200 Zeichen eine Kopie von `H02_Funktionslaenge.kt` und so
+  viele Dateien ohne Befund, bis die Pfade in der heutigen Form über 131072 Bytes ergeben; der Lauf prüft die Länge
+  selbst. Erwartet: Exit 1 und genau die Befundzeile von `H02` aus Teil (1), mit dem langen Verzeichnis statt des
+  kurzen. Dazu je für sich mit Exit 2 vor den Werkzeugen: ein Pfad mit Leerraum, ein Pfad mit `:` (bisher ohne Fall),
+  die Wurzel über eine Verknüpfung mit Leerraum im Namen. Alle Dateien des Beispiels sind Stempel-Eingänge von
+  `fixtures-solid-check`.
+- **Gegenprobe:** `tools/repo/solid-fixtures.sh` mit der heutigen Form von `build.gradle.kts` in einer Wegwerfkopie
+  muss rot sein (Teil (4) Exit 2 statt 1).
+- **Vergleich der Berichte:** Klon von `c97ee46f0` unter einer kurzen Wurzel (Verknüpfung in das Scratch-
+  Verzeichnis), `solid-check.sh` vorher und nachher über dieselben Quellen; einmal am Stand, einmal mit eingespielten
+  Befunden (eine neue Datei mit `@Suppress`, zu langer Funktion und zu breiter Schnittstelle, eine bestehende Datei
+  mit zu komplexer Funktion). Verglichen werden stdout, `befunde.txt`, `solid-check.json`, `solid-check.xml`,
+  `detekt.xml`, `suppression.txt` byteweise.
+- **Gelesen wurden:** SPEC-081, SPEC-121 Nr. 4 (keine Änderung; die Gründe für Exit 2 zählt allein der Vertrag des
+  Gates in [`harness/sensors/solid-check.md`](../../../../harness/sensors/solid-check.md) auf).
+
+**Ergebnisse des Laufs** (Belege für Liefer-Punkt 1 und 2):
+
+- **Vergleich der Berichte** am Stand `c97ee46f0`, Klon unter einer kurzen Wurzel, vorher (heutige Form) und nachher
+  (Diff dieses Slice angewandt), über dieselben Quellen: am Stand Exit 0 und 0 Befunde in beiden Läufen; mit den
+  eingespielten Befunden Exit 1 und dieselben 4 Befunde (`MAX_CYCLOMATIC_COMPLEXITY`, `SOLID-SUP-01`,
+  `MAX_LINES_PER_FUNCTION`, `MAX_FUNCTIONS_PER_INTERFACE`) in beiden Läufen. stdout, `befunde.txt`,
+  `solid-check.json`, `solid-check.xml`, `detekt.xml` und `suppression.txt` sind in beiden Paaren byteweise gleich
+  (`cmp`).
+- **Beispiel über der Grenze:** `tools/repo/solid-fixtures.sh` Teil (4) misst 131307 Bytes (202 Kotlin-Dateien unter
+  der Wurzel des Laufs) und endet mit der Befundzeile von `H02`; der ganze Lauf Exit 0.
+- **Gegenprobe heutige Form:** derselbe Lauf mit `build.gradle.kts` vom Start-Stand im Klon: Exit 1, Teil (4) meldet
+  Exit 2 („A problem occurred starting process … java“, `solid-check: der Lauf von Detekt und Konsist scheiterte`).
+- **Gegenprobe Abweisung:** ohne die beiden neuen Zweige in `tools/repo/solid-check.sh` (Wurzel mit `:` oder Leerraum,
+  Kotlin-Pfad mit Leerraum) ist der Lauf rot: die drei Fälle enden erst nach dem Start der Werkzeuge mit Exit 2 und
+  ohne ihre Meldung. Ohne den bestehenden Zweig für `:` im Pfad ist der Fall „Pfad mit `:`“ ebenso rot.
 
 ## 4. Trigger
 
