@@ -57,6 +57,8 @@ class ModelPackageReadTest {
                 "attributes" to listOf("name"), "condition" to op("eq", attr("subject", "department"), text("review")),
             ),
             rule("relate_typed", "relation.create") + mapOf("relationTypes" to listOf("document_unit"), "target" to target),
+            rule("relate_type", "relation.create") +
+                mapOf("relationTypes" to listOf("document_unit"), "target" to mapOf("typeId" to "org_unit")),
             rule("relate_path", "relation.create") +
                 ("target" to mapOf("path" to listOf(step("identity_unit", "REVERSE")))),
             rule("relate_cond", "relation.create") + mapOf(
@@ -143,7 +145,7 @@ class ModelPackageReadTest {
             "exists ohne attr" to op("exists", text("x")),
             "coalesce ungleicher Typen" to op("eq", op("coalesce", attr("resource", "name"), integer("1")), integer("1")),
             "add über TEXT" to op("eq", op("add", attr("resource", "name"), integer("1")), integer("1")),
-            "unbekannte Quelle" to op("eq", attr("principal", "nope"), text("x")),
+            "principal.name ist keine Quelle, obwohl document name führt" to op("eq", attr("principal", "name"), text("x")),
             "unbekanntes Attribut der Identität" to op("eq", attr("subject", "nope"), text("x")),
             "unbekanntes Attribut der Ressource" to op("eq", attr("resource", "nope"), text("x")),
             "target außerhalb von target" to op("eq", attr("target", "name"), text("x")),
@@ -265,7 +267,8 @@ class ModelPackageReadTest {
     }
 
     /**
-     * Ziel einer Relationsregel (SPEC-384 Nr. 2 f), Nr. 3): Einer Erlaubnis für `relation.*` ohne `target` oder mit
+     * Ziel einer Relationsregel (SPEC-384 Nr. 2 f), Nr. 3): Einer Erlaubnis für `relation.*`, auch neben anderen
+     * Aktionen, ohne `target` oder mit
      * leerem `target` (kein `typeId`, kein nicht leerer `path`, keine `condition`) fehlt das Ziel
      * (`POLICY_RELATION_TARGET_MISSING` mit `ruleId`); ein Verbot mit leerem `target` ist `RULE_PACKAGE_REJECTED`, ein
      * Verbot ohne `target` gilt für jedes. `target` steht allein bei `relation.*`.
@@ -274,6 +277,7 @@ class ModelPackageReadTest {
     fun `Ziel einer Relationsregel fehlt leer oder unpassend`() {
         val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
         withRule(rule("bad", "relation.create")).rejected("target", "bad", code = missing)
+        withRule(rule("bad", "relation.create", "object.read")).rejected("target", "bad", code = missing)
         withRule(rule("bad", "relation.create") + ("target" to emptyMap<String, Any>()))
             .rejected("target", "bad", code = missing)
         withRule(rule("bad", "relation.create") + ("target" to mapOf("path" to emptyList<Any>())))

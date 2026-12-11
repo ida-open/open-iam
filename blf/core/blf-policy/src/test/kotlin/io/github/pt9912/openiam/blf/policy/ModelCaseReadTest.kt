@@ -336,6 +336,7 @@ class ModelCaseReadTest {
         withRequest(relate + ("targetRef" to unit)).rejected("request")
         val tenant = request("schema.read", mapOf("kind" to "TENANT"))
         withRequest(tenant + mapOf("relationTypeId" to "nope", "targetRef" to unit)).rejected("relationTypeId")
+        withRequest(tenant + ("attributeId" to "name")).rejected("attributeId")
     }
 
     /**
