@@ -138,6 +138,54 @@ Aussagen-Berührung steht hier gar nicht.
   ersten Schritt ab; Mandant des Modells ungeprüft; fehlendes Modell erlaubt; in jeder Regel mit mehreren Gliedern jedes
   Glied einzeln.
 
+**Plan des Laufs (2026-12-11, vor dem ersten Fall).**
+
+- Ist beim Start: `make test` und `make coverage-check` auf be01da063 melden für `blf-policy` 846 von 1208 Zeilen (70,0
+  %, Untergrenze 65, Hinweis auf 70). Ungedeckt je Datei (JaCoCo je Quelldatei aus der Messdatei unter `stempel/`):
+  `TenantModelPolicy` 76, `ModelEvaluation` 28, `ModelPath` 16, `ModelRelations` 4, `ModelCaseState` 3; außerhalb von §1
+  `ModelRightsChangeGuard` 134, `MutationModelComparison` 37, `MutationCondition` 30 (slice-331). Die vier Zeilen von
+  `ModelRelations` werfen in `malformed` und zählen bei JaCoCo nie als ausgeführt; die Fälle von slice-343 führen sie
+  aus.
+- Zwei Eingänge. Die Entscheidung prüfen die Fälle über `PolicyPort.decide` einer `TenantModelPolicy`, deren Katalog je
+  Mandant einen Stand in kanonischer Form liefert (`CatalogView.activeModel`, `SPEC-388` Nr. 7 e)), mit einer Lesesicht
+  aus `ModelCaseState` und einer Anfrage nach `SPEC-382` Nr. 1. Nur so sind Code und `model` der Entscheidung,
+  `explicit`, Lesesichten mit Fehlern und zwei Mandanten beobachtbar; ein Prüffall trägt sie nicht. `ModelCaseState`
+  prüfen Fälle über seine Sicht nach `SPEC-388` Nr. 7. Erwartungen folgen `SPEC-385`, `SPEC-382` Nr. 1 a), b) und k),
+  `SPEC-384` Nr. 7 und `SPEC-388` Nr. 1 c), Nr. 7.
+- Eine Aufzählung der Spezifikation läuft je Glied: die Ausgänge nach `SPEC-385` Nr. 2 (Scheitern, Verbot, Erlaubnis,
+  sonst), die fehlenden Quellen nach Nr. 3, die Formen nach Nr. 4 (`exists`, `isNull`, `coalesce`, fehlender Wert ohne
+  Kurzschluss), die Fälle a) bis c) von Nr. 7, a) bis d) von Nr. 8, die Grenzen nach Nr. 5 und Nr. 6 (Tiefe genau 16 und
+  17, Aufwand genau 10000 und 10001, Größe genau `ENGINE_MAX_VALUE_BYTES` und ein Byte darüber je Art des Werts), die
+  Ausnahmen nach `SPEC-382` Nr. 1 b) (`ScopeViolation`, `TransactionFailed`, `RejectedModelLoad`, `BlfException` mit
+  beiden Codes, andere Ausnahme, `java.lang.Error`, Dauer).
+- Mandant: zwei Mandanten mit je eigenem Stand und gleichen Kennungen; der Mandant der Anfrage, der Sicht und der
+  Transaktion wird je einzeln vertauscht (`SPEC-385` Nr. 11, `SPEC-388` Nr. 1 und Nr. 4). `ModelCaseState` trägt den
+  Mandanten seines Aufrufs in Objekt und Beziehung.
+
+| Datei (neu, `blf/core/blf-policy/src/test/kotlin/…/policy/`) | Stellen |
+|---|---|
+| DecisionFixture.kt | Typen aus `ModelFixture` mit drei weiteren Relationen (`document_parent`, `document_editor`, `org_unit_link`, ohne Obergrenze), Stand eines Modells in kanonischer Form, Katalog je Mandant, Lesesicht aus `ModelCaseState`, protokollierende Lesesicht, Anfrage nach `SPEC-382` Nr. 1 |
+| ModelDecisionTest.kt | `SPEC-385` Nr. 1 bis 4, Nr. 7 und Nr. 8 a), b), d); `SPEC-460` Nr. 7, 8, 10 in der Auswertung; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) bis d), Boundary „Verbot und fehlender Wert“, Negative „Sicherheitskontext“ und „Identität“ |
+| ModelPathDecisionTest.kt | `SPEC-385` Nr. 5, Nr. 6, Nr. 8 c), Nr. 9; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), Boundary „Grenze und Zyklus“ |
+| TenantModelPolicyTest.kt | Laden je Mandant, fehlendes Modell (`SPEC-384` Nr. 7), Stand in der Entscheidung, `SPEC-382` Nr. 1 a), b), g), k), `SPEC-388` Nr. 1 c) für `check`, Nr. 7 e) Budget, `decideInstallation` ohne Modell der Installation; [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b) |
+| ModelCaseStateTest.kt | `SPEC-388` Nr. 7 a) bis c) für die Sicht eines Prüffalls: Mandant, `page`, `count`, `relations` |
+
+- Nicht Gegenstand, mit Träger: Die Zusammenfassungen des aktiven Modells für die Rechtewirkung (`activeReadReferences`,
+  `mutationModel`, `mutationAttributes`, `calculatedSubjectAttributes`, `resourceReferences`) und `ModelPath.ends`
+  speisen allein Sperrwahl, Neuberechnung und Änderungsvergleich nach `SPEC-386`; ihr Träger ist slice-331 (§1:
+  Änderungsvergleich). `principal.*` in einer Bedingung nimmt der Leser nicht an (slice-366), ein pseudonymisiertes
+  Attribut in einer Bedingung ebenso nicht (slice-364); die Zweige der Auswertung dafür (`principal.*`,
+  `proposedProtected`, `PseudonymizedValue`) erreicht kein geladenes Modell und bekommen dort ihre Fälle. Den Rest
+  `TENANT` bzw. `RECORD` mit `path` und den Fehlerzweig unbekannter Operatoren erreicht kein vom Leser angenommenes
+  Modell; die Mutationstabelle nennt sie mit dieser Begründung.
+- Testnähte: keine. Kein Hauptcode ändert sich.
+- Mutationsproben laufen nach dem Commit der Fälle in einem eigenen Arbeitsbaum auf diesem Commit, je Probe
+  `:blf-policy:test` mit den neuen Klassen. Gegenstand sind die Bedingungen in `ModelEvaluation.kt` (`ModelRules`,
+  `ModelEvaluation`), `ModelPath.kt` (ohne `ends`), `ModelCaseState.kt` und in `TenantModelPolicy` `check`,
+  `checkCandidate` (Mandant), `decide`, `decideForAuthorization`, `decideFromActive`, `checkedActive`,
+  `checkedEnvelope`, `decideBatch`, `decideInstallation`, `checkScope`, `attempt`; je Bedingung jedes Glied, jeder
+  Vergleich, jede Grenze um eins und der Mandanten-Schlüssel fest auf einen Wert.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
