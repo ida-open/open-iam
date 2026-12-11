@@ -62,6 +62,14 @@ Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen mit Auf
 Handelnden verantworteten Dienstidentität, über einen zweiten Principal seiner Identität und zugunsten der
 Dienstidentität werden abgewiesen: an Gruppe und Vorgesetzten der Gewinn am Objektbefehl und über `createRelation`
 und der Wegfall über `deleteRelation` und über das Löschen, an der Abteilung Gewinn und Wegfall am Objektbefehl.
+Die Hintergrundverarbeitung läuft unter einem Modell ohne Erlaubnis für Rückschreiben und Zuweisung, mit einem
+Regelpaket aus zwei berechneten Attributen und einem Prozess, der aus dem Ereignis des ersten Rückschreibens eine Rolle
+zuweist. Statt des `DesiredStateRecorder` meldet die Zuweisung an einen Teilnehmer im Speicher. Setzt der Handelnde
+die Abteilung einer anderen Identität, wirken beide Rückschreiben und die Zuweisung samt Relation `role_assignment`
+und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheber. Setzt er die eigene, weist
+die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
+`REJECTED`). Nachdem ein Prozess aus der Änderung einer anderen Person ihm die Rolle zugewiesen hat, wird das zweite
+Rückschreiben mit seinen Urhebern abgewiesen: Der Wert ist unbestimmt, mit Vermerk und Audit `REJECTED`.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
@@ -231,6 +239,10 @@ Freigabe.
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.
 Die eingebundene Archivstrecke verwendet eine getrennte PostgreSQL-Instanz.
+Die Fälle der Hintergrundverarbeitung ersetzen den Teilnehmer für den Sollzustand: Mit dem `DesiredStateRecorder`
+der Referenzkomposition scheitert jede Prozess-Zuweisung der registrierten Rolle mit `ClassCastException`, die Instanz
+bleibt `RUNNING`; Träger ist slice-246. Ein Prozessbefehl auf eine Beziehung des Objektmodells ist nicht belegt, die
+Objektkomponente bindet für Prozesse keinen Relationsbefehl.
 Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make durchstich-keycloak` und
 `make durchstich-ganzer-weg`. Der Release-Nachweis folgt den zugehörigen E2E-Fällen und Gates.
 
