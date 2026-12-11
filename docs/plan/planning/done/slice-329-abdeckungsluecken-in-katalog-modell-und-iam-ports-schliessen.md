@@ -331,7 +331,7 @@ dasteht.
   Zusage und ohne Fall; die Prüfung verdeckt zugleich `y >= p` und die Wurzelprüfung, sodass ihr Wegfall bei einem
   Umbau keine Probe rot färbt. Gesucht ist ein Satz in `SPEC-336` Nr. 1, der die Untergruppe primer Ordnung verlangt
   oder ausdrücklich freistellt, und danach je Glied ein Fall. — **Ausgang:** eingetreten:
-  [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md), Architect-Durchgang, dann
+  [slice-357](../next/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md), Architect-Durchgang, dann
   Fälle je Glied.
 - Spec-Lücke 2 (abgewiesene Übergabe): `SPEC-336` Nr. 1 legt für das Ereignis `ALLOWLIST_CHANGE` mit `REJECTED` weder
   `actor` noch `objectRef` fest; der Code setzt `{ system, allowlist }` und `{ ALLOWLIST, tenantId, version }` mit der
@@ -396,7 +396,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Welle §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 - **Notizen mit Ausgang:**
   - F-1, F-2, F-4: behoben, neue Fälle mit roter Mutation (Nachschau, Tabelle der Mutationsproben).
-  - F-3: Lücke 1 und 2 → [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
+  - F-3: Lücke 1 und 2 → [slice-357](../next/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
     [slice-358](../open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) (Auflage A-2). Lücke 3
     (gescheiterte Erfassung einer ungültigen Liste) entfallen: Der Wortlaut von `SPEC-336` Nr. 1 („Aktivierungen gegen
     ihn bleiben möglich“) trägt sie, der Fall hält diese Lesart (F-3: tragfähig). Weitere Spec-Lücken nennen §3 und §6
@@ -447,7 +447,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Register-Eintrag, weil sie keine Klasse über den Befund hinaus zeigen: V-2 (Fall ohne Stelle im KDoc, die DoD-Zeile
   hält es, behoben), F-9 und H-1 (Abstand und Hinweise zur Untergrenze). Lese-Schritt: Kein Eintrag erreicht mit diesem
   Slice neu 3×; die Klassen über der Schwelle sind schon verkörpert.
-- **Folge-Slices:** [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
+- **Folge-Slices:** [slice-357](../next/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
   [slice-358](../open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) in `wave-004-kern`; Zeile zur
   Sperre `ordered` in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4; Fall zu H-2 in der DoD von
   [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
