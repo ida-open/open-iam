@@ -156,8 +156,8 @@ Aussagen-Berührung steht hier gar nicht.
 | W2 | dieselbe Änderung durch einen Dritten | `Allow({0})` | `SPEC-386` Nr. 3, `SPEC-388` Nr. 1 a) |
 | W3 | zwei gleiche Einträge eines Dritten; Dritter und eigene Person | `Allow({0, 1})`; `Reject(OWN_ADVANTAGE_REJECTED)` | `SPEC-388` Nr. 1 a) |
 | W4 | ohne aktives Modell | `Allow(∅)` | `SPEC-386` Nr. 1, `SPEC-388` Nr. 1 a) |
-| W5 | Handle einer anderen Instanz oder Umsetzung, einer anderen Transaktion desselben Mandanten, zweite Nutzung | `IllegalArgumentException` vor jedem Datenzugriff | `SPEC-388` Nr. 1 a) |
-| W6 | `open` und `check` in der Transaktion eines anderen Mandanten; Objekt eines anderen Mandanten im Delta, vorher oder allein nachher | `ScopeViolation` vor jedem Datenzugriff | `SPEC-388` Nr. 1 |
+| W5 | Handle einer anderen Instanz oder Umsetzung, einer anderen Transaktion desselben Mandanten, zweite Nutzung | `IllegalArgumentException` ohne Kennungen vor jedem Datenzugriff | `SPEC-388` Nr. 1 a) |
+| W6 | `open` und `check` in der Transaktion eines anderen Mandanten; Objekt eines anderen Mandanten im Delta, vorher oder allein nachher | `ScopeViolation` ohne Kennungen vor jedem Datenzugriff | `SPEC-388` Nr. 1 |
 | W7 | `open` | nimmt den Zähler der Zuordnungen des Mandanten | `SPEC-386` Nr. 6 |
 | W8 | Grenze 0, Prüfung braucht Schritte | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-386` Nr. 5 |
 | W9 | Beenden einer Zuweisung (Verarbeitung): Name eines Verbots entfällt an eigener Identität; dasselbe an einem Dritten; Name ohne Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow`; `Allow` | `SPEC-386` Nr. 7 b) |
@@ -174,15 +174,17 @@ Aussagen-Berührung steht hier gar nicht.
 | A7 | offene Anfrage `ASSIGN` mit dem Berechtigungsnamen; ohne | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 c) |
 | A8 | vorgemerkter Zugriff schließt den Weg zur eigenen Identität; ohne | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 c) |
 | A9 | Regel mit `process` | für die eigene Identität kein Vorteil, `Allow` | `SPEC-385` Nr. 1 |
-| A10 | in der Änderung angelegte Identität der eigenen Person gewinnt eine Erlaubnis | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 4 b) |
+| A10 | in der Änderung angelegte Identität der eigenen Person gewinnt eine Erlaubnis | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 4 b), e) |
 | A11 | Relation hinzu, Bedingung mit offenem Teil: unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), d) |
+| A12 | Relation hinzu, Menge der Enden vorher und nachher gleich, 1 und 20 Objekte unter dem Knoten | gleiche kleinste Grenze | `SPEC-386` Nr. 4 d) |
+| A13 | Wert eines Objekts geändert, 1 und 20 weitere Objekte an der Identität | gleiche kleinste Grenze | `SPEC-386` Nr. 4 d), f) |
 | L1 | `false and offen`, `offen and false`, `true or offen`; `true and offen`, `false or offen` | falsch; falsch; wahr; offen; offen | `SPEC-386` Nr. 4 a) |
 | L2 | Verbot mit `call.*`: gleicher Restausdruck vorher und nachher; geänderter | `Allow`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a) |
-| L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss); `exists` über eine leere Liste | bestimmt in den drei Funktionen, sonst unbekannt; falsch | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4, `SPEC-186` Nr. 10 c) |
+| L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss); `exists` über eine leere Liste | bestimmt in den drei Funktionen, sonst unbekannt; falsch | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 c) |
 | L4 | unbekannt im Verbot vorher, nachher falsch; unbekannt in der Erlaubnis | `OWN_ADVANTAGE_REJECTED`; nicht möglich | `SPEC-386` Nr. 4 a) |
-| L5 | `eq` bis `ge` je Art: Text nach Codepunkten, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl; ganze Zahl gegen Dezimal | Ordnung und Gleichheit der Werte; `1.0` gleicht `1` | `SPEC-385` Nr. 4, `SPEC-186` Nr. 7 und 8, `AGENTS.md` §3.9 |
+| L5 | `eq` bis `ge` je Art: Text nach Codepunkten, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl; ganze Zahl gegen Dezimal | Ordnung und Gleichheit der Werte; `1.0` gleicht `1` | `SPEC-186` Nr. 3 und 7, `SPEC-460` Nr. 7 und 8, `AGENTS.md` §3.9 |
 | L6 | `containsItem` über eine Liste mit n Elementen | 3 Knoten und n Schritte | `SPEC-172`, `SPEC-386` Nr. 5 |
-| L7 | arithmetischer Operator (`add`), den das Modell zulässt | ausgewertet wie in `SPEC-186` | `SPEC-385` Nr. 4, `SPEC-186` Nr. 7 |
+| L7 | arithmetischer Operator (`add`), den das Modell zulässt | ausgewertet nach `SPEC-460` Nr. 7 | `SPEC-186` Nr. 3 und 7, `SPEC-460` Nr. 7 |
 | V1 | `Values` mit einem Wert zu Gunsten; derselbe ohne Änderung | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 f), `SPEC-388` Nr. 1 d) |
 | V2 | `MissingInput` | `Reject(POLICY_UNAVAILABLE)` | `SPEC-388` Nr. 1 d) |
 | V3 | `LimitExceeded` | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-388` Nr. 1 d) |
@@ -209,7 +211,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Die Zeilen W12, A7 bis A10 und V9 kamen im Lauf zur Matrix, nachdem die Messung Zweige der Vorprüfung und der
   Identitäten als ungedeckt zeigte; W13, A11, V10, V11 und die leere Liste in L3 nach der ersten Runde der
-  Mutationsproben. Ihre Erwartungen stehen in derselben Spec-Stelle wie die übrigen Zellen. Die Matrix hat 42 Zellen.
+  Mutationsproben; A12, A13 und „ohne Kennungen“ in W5 und W6 nach dem Code-Review. Ihre Erwartungen stehen in
+  derselben Spec-Stelle wie die übrigen Zellen. Die Matrix hat 44 Zellen.
 - Fälle, neu unter `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/`: `GuardFixture`
   (Welt mit Sicht, Katalog und Doubles), `RightsChangeGuardTest` (W), `ChangeKindGuardTest` (A), `GuardPreviewTest`
   (V), `MutationConditionReaderTest` (L). Die Zellen W10, L3 (Glied neben einem bestimmten, ohne Kurzschluss), L5
@@ -333,28 +336,24 @@ dasteht.
   - L3: `and` und `or` werten mit Kurzschluss; `SPEC-385` Nr. 4 zählt jeden genannten Wert, und `SPEC-386` Nr. 4 a)
     verweist für fehlende Werte dorthin. Folge an einem Verbot (P2c): Ein Verbot, das vorher nach der Spezifikation
     unbekannt und damit sicher ist, gilt vorher als falsch; der Wegfall wird nicht als Vorteil erkannt.
-  - L5: Eine ganze Zahl gegen eine Dezimalzahl ist ungleich bzw. `ClassCastException`; `SPEC-186` Nr. 7 vergleicht
+  - L5: Eine ganze Zahl gegen eine Dezimalzahl ist ungleich bzw. `ClassCastException`; `SPEC-460` Nr. 7 vergleicht
     den Zahlenwert.
-  - L7: Ein arithmetischer Operator, den das Modell zulässt, ist `POLICY_UNAVAILABLE` statt ausgewertet.
+  - L7: Ein arithmetischer Operator, den das Modell zulässt (`SPEC-186` Nr. 3 und 7), ist `POLICY_UNAVAILABLE` statt
+    ausgewertet nach `SPEC-460` Nr. 7.
 
-  Kein Fall schreibt das Ist fest. Träger: ein neuer Slice in `open/`, den die Closure anlegt; die Kennung vergibt der
-  Planner, weil Slice-Nummern auf `main` parallel vergeben werden. Er trägt die ganze Klasse, je Zelle mit Fall und
-  Mutation, und kann mit [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
-  gebündelt werden, der Ausdrücke und Werte des Modells an `SPEC-186` Nr. 2, 3 und 5 angleicht. Die Änderung ist
-  Hauptcode und gehört nicht in diesen Slice (§1).
+  Kein Fall schreibt das Ist fest. Träger: slice-391. Er trägt die ganze Klasse, je Zelle mit Fall und Mutation. Die
+  Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
 - **Spec-Lücken aus dem Lauf, ohne Fall.**
   - Positionen ohne Identität (Probe M28): `SPEC-388` Nr. 1 a) nennt die Positionen, „für deren Einträge die
     Rechteprüfung … tatsächlich lief und bestand“. Ob sie für einen Eintrag ohne zugeordnete Identität lief, sagt der
-    Wortlaut nicht; das Ist lässt die Position weg. Kein Fall schreibt das fest.
+    Wortlaut nicht; das Ist lässt die Position weg. Kein Fall schreibt das fest. Die Folge ist begrenzt: `checked`
+    setzt der Anwendungsfall nach `SPEC-402` Nr. 9 c) allein an einem Eintrag, der eine Identität trägt; eine Position
+    ohne Identität in `Allow` setzt dort also nichts.
   - Ausnahme des Adapters im Wächter: Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die
     Sicht `POLICY_UNAVAILABLE`; für `RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` (W12) und
     `ScopeViolation`. Das Ist lässt jede andere Ausnahme durch.
   - Träger beider: der Spec-Slice, den die Closure für den Befund oben anlegt, oder ein eigener; die Entscheidung
     liegt beim Planner.
-- **Probe M30 grün, ohne Äquivalenzbeleg.** Ein Fall, der sie rot macht, braucht eine Änderung, die zugleich eine
-  Relation der Wegart und einen gelesenen Wert an einer Wurzel ändert, deren Treffer gleich bleibt. Ob dort nach
-  `SPEC-386` Nr. 4 („wo die Änderung den Weg oder einen Wert ändert, den `r` für `(i, x)` liest“) verglichen wird,
-  hängt an derselben Stelle; der Lauf hat sie nicht entschieden.
 
 ## 7. Closure-Notiz
 

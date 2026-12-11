@@ -95,7 +95,7 @@ class RightsChangeGuardTest {
     /**
      * W5: SPEC-388 Nr. 1 a) — ein Handle einer anderen Instanz, auch einer anderen Umsetzung, einer anderen
      * Transaktion desselben Mandanten und ein zweites Mal genutztes Handle weist der Wächter mit
-     * `IllegalArgumentException` ab, ohne auf Identitäten, Rollen oder Vorschau zuzugreifen.
+     * `IllegalArgumentException` ohne Kennungen ab, ohne auf Identitäten, Rollen oder Vorschau zuzugreifen.
      */
     @Test
     fun `fremdes oder verbrauchtes Handle ist IllegalArgumentException vor dem Datenzugriff`() {
@@ -104,42 +104,42 @@ class RightsChangeGuardTest {
         val tx = tx()
         val foreign = world.guard().open(tx, TENANT)
         val before = world.reads
-        assertThrows<IllegalArgumentException> { guard.check(tx, foreign, freeing, listOf(OWN)) }
+        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, foreign, freeing, listOf(OWN)) })
         val alien = object : RightsChangeHandle {}
-        assertThrows<IllegalArgumentException> { guard.check(tx, alien, freeing, listOf(OWN)) }
+        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, alien, freeing, listOf(OWN)) })
         val other = guard.open(tx(), TENANT)
-        assertThrows<IllegalArgumentException> { guard.check(tx, other, freeing, listOf(OWN)) }
+        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, other, freeing, listOf(OWN)) })
         assertEquals(before + 1, world.reads, "allein die Sicht von open")
         val handle = guard.open(tx, TENANT)
         assertEquals(RightsCheck.Allow(setOf(0)), guard.check(tx, handle, freeing, listOf(THIRD)))
         val used = world.reads
-        assertThrows<IllegalArgumentException> { guard.check(tx, handle, freeing, listOf(THIRD)) }
+        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, handle, freeing, listOf(THIRD)) })
         assertEquals(used, world.reads)
     }
 
     /**
      * W6: SPEC-388 Nr. 1 — `open` und `check` in der Transaktion eines anderen Mandanten und ein Objekt eines anderen
-     * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation`, ohne Sperre und ohne Zugriff auf die
-     * Daten.
+     * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation` ohne Kennungen, ohne Sperre und ohne
+     * Zugriff auf die Daten.
      */
     @Test
     fun `fremder Mandant ist ScopeViolation vor dem Datenzugriff`() {
         val world = world()
         val guard = world.guard()
-        assertThrows<ScopeViolation> { guard.open(tx(OTHER_TENANT), TENANT) }
+        withoutIds(assertThrows<ScopeViolation> { guard.open(tx(OTHER_TENANT), TENANT) })
         assertEquals(0, world.reads)
         assertEquals(emptyList<Any>(), world.locks)
         val tx = tx()
         val handle = guard.open(tx, TENANT)
         val opened = world.reads
-        assertThrows<ScopeViolation> { guard.check(tx(OTHER_TENANT), handle, freeing, listOf(OWN)) }
+        withoutIds(assertThrows<ScopeViolation> { guard.check(tx(OTHER_TENANT), handle, freeing, listOf(OWN)) })
         val foreign = instance("document", DOCUMENT, "name" to value("offen"), tenant = OTHER_TENANT)
         val crossing = change(listOf(updated(foreign, foreign.copy(properties = mapOf("name" to value("frei"))))))
         val second = guard.open(tx, TENANT)
-        assertThrows<ScopeViolation> { guard.check(tx, second, crossing, listOf(OWN)) }
+        withoutIds(assertThrows<ScopeViolation> { guard.check(tx, second, crossing, listOf(OWN)) })
         val moving = change(listOf(updated(document("name" to value("offen")), foreign)))
         val third = guard.open(tx, TENANT)
-        assertThrows<ScopeViolation> { guard.check(tx, third, moving, listOf(OWN)) }
+        withoutIds(assertThrows<ScopeViolation> { guard.check(tx, third, moving, listOf(OWN)) })
         assertEquals(opened + 2, world.reads, "allein die Sichten des zweiten und dritten open")
     }
 
@@ -234,5 +234,16 @@ class RightsChangeGuardTest {
         world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
         val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
+    }
+
+    /** Text der Ausnahme ohne Mandanten- und Objektkennung (SPEC-388 Nr. 1, Nr. 1 a)). */
+    private fun withoutIds(failure: Throwable) {
+        val text = failure.toString()
+        val tenants = listOf(TENANT.value, OTHER_TENANT.value)
+        assertTrue(tenants.none { it in text } && !UUID_TEXT.containsMatchIn(text), text)
+    }
+
+    private companion object {
+        val UUID_TEXT = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}")
     }
 }

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
 import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.THIRD
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -185,7 +187,7 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A10: SPEC-386 Nr. 3 und 4 b) — eine in dieser Änderung angelegte Identität der eigenen Person zählt als `i`;
+     * A10: SPEC-386 Nr. 3, 4 b) und e) — eine in dieser Änderung angelegte Identität der eigenen Person zählt als `i`;
      * vorher war für sie nichts möglich. Gewinnt sie mit ihren Werten eine Erlaubnis, ist es ein Vorteil.
      */
     @Test
@@ -199,4 +201,41 @@ class ChangeKindGuardTest {
         val creating = change(listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it")))))
         assertEquals(reject, world.check(creating, OWN))
     }
+
+    /**
+     * A12: SPEC-386 Nr. 4 d) — ist die Menge der objektseitigen Enden vorher und nachher gleich, wird kein Objekt
+     * gesucht: Eine hinzukommende Zugehörigkeit einer fremden Identität an einer Einheit, an der die eigene schon
+     * hängt, braucht bei 1 und bei 20 Dokumenten unter der Einheit dieselbe kleinste Grenze.
+     */
+    @Test
+    fun `gleiche Menge der Enden kostet unabhaengig von der Zahl der Dokumente gleich viel`() {
+        val joining = change(relations = listOf(added("identity_unit", OTHER_IDENTITY, UNIT)))
+        val needs = listOf(1, 20).map { count ->
+            val state = DecisionFixture.state().link("identity_unit", IDENTITY, UNIT)
+            documents(count).forEach { state.put("document", it, "name" to TypedValue.Text("offen"))
+                .link("document_unit", it, UNIT) }
+            GuardWorld(listOf(viaUnit("ALLOWANCE")), state).need(joining, OWN)
+        }
+        assertEquals(needs[0], needs[1])
+    }
+
+    /**
+     * A13: SPEC-386 Nr. 4 d) und f) — bei geändertem Wert eines Objekts zählt allein dieses, und die Vorprüfung sucht
+     * kein Objekt: Hängen an der eigenen Identität 1 oder 20 Dokumente, braucht die Änderung eines davon dieselbe
+     * kleinste Grenze.
+     */
+    @Test
+    fun `geaenderter Wert eines Objekts kostet unabhaengig von weiteren Objekten gleich viel`() {
+        val needs = listOf(1, 20).map { count ->
+            val state = DecisionFixture.state()
+            documents(count).forEach { state.put("document", it, "name" to TypedValue.Text("offen"))
+                .link("document_owner", it, IDENTITY) }
+            GuardWorld(listOf(named("ALLOWANCE", "frei")), state).need(renaming("offen", "zu"), OWN)
+        }
+        assertEquals(needs[0], needs[1])
+    }
+
+    /** [DOCUMENT] und weitere Dokumente, zusammen [count]. */
+    private fun documents(count: Int): List<UUID> =
+        listOf(DOCUMENT) + (1 until count).map { UUID.fromString("00000000-0000-4000-8000-%012x".format(0x700 + it)) }
 }

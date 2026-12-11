@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 /**
  * Dreiwertige Auswertung der Bedingungen im Vergleich vorher und nachher (SPEC-386 Nr. 4 a)): offene Teile nach der
  * Logik der drei Werte, der Restausdruck, fehlende und unbestimmte Werte wie in SPEC-385 Nr. 3 und 4, die Vergleiche
- * nach SPEC-186 Nr. 7 und 8 und der Aufwand nach SPEC-172; [LH-FA-50] g).
+ * nach SPEC-460 Nr. 7 und 8 und der Aufwand nach SPEC-172; [LH-FA-50] g).
  *
  * Offen sind hier die Namen `call.*`; Werte liefert [values], ein fehlender Name ist ein fehlender Wert.
  */
@@ -70,7 +70,7 @@ class MutationConditionReaderTest {
     /**
      * L3: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `exists`, `isNull` und `coalesce` bestimmen einen fehlenden Wert;
      * außerhalb von ihnen ist eine Bedingung über ihn unbekannt. `exists` über eine leere Liste ist falsch
-     * (SPEC-186 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
+     * (SPEC-460 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
      */
     @Test
     fun `fehlender Wert ist in exists isNull und coalesce bestimmt und sonst unbekannt`() {
@@ -87,7 +87,7 @@ class MutationConditionReaderTest {
     }
 
     /**
-     * L5: SPEC-186 Nr. 8 — Text vergleicht Codepunkte: U+FFFF liegt vor U+1F600, obwohl seine UTF-16-Einheit größer ist
+     * L5: SPEC-460 Nr. 8 — Text vergleicht Codepunkte: U+FFFF liegt vor U+1F600, obwohl seine UTF-16-Einheit größer ist
      * als das erste Surrogat von U+1F600.
      */
     @Test
@@ -98,7 +98,7 @@ class MutationConditionReaderTest {
     }
 
     /**
-     * L5: SPEC-186 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts;
+     * L5: SPEC-460 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts;
      * Zeitpunkte und ganze Zahlen ordnen nach ihrem Wert, je Grenze gleich und eins daneben.
      */
     @Test
