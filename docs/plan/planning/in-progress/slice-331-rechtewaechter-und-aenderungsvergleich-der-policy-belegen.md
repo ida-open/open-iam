@@ -229,7 +229,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Abdeckung nach `make gates` auf 94d306f4c: `blf-policy` 1136 von 1208 Zeilen (94,0 %), Zweige 81,1 %. Die
   Untergrenze steigt nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
-  von 75 auf 90, in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie.
+  von 75 auf 90, in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie. Auf
+  fcb4c7dae, mit den Fällen der zweiten Runde: 1138 von 1208 Zeilen (94,2 %), Zweige 82,1 %; `make gates` grün, die
+  Stempel liegen in ba2a5c9c1.
+- Durchstiche: Der Diff ändert Dateien außerhalb von `docs/`, `spec/`, `stempel/` und Markdown (Testquellen von
+  `blf-policy`, `tools/repo/coverage/untergrenzen.txt`), also gilt der Pflichtlauf nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Die Referenzanwendung
+  hängt allein an `:blf-policy` main (`implementation(project(":blf-policy"))`), keine ihrer Quellen liest die
+  Testquellen; die Ausnahme der ADR nennt diesen Fall nicht, deshalb liefen alle drei einmal auf ba2a5c9c1:
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`, je Exit 0.
 - Mutationsproben in einem Wegwerf-Arbeitsbaum neben dem Repo auf 94d306f4c, je Probe `:blf-policy:test`; Runde 2
   mit den Fällen W13, A11, V10, V11 und der leeren Liste in L3 für die Proben, die Runde 1 überlebten.
   `ModelRightsChangeGuard` ist G, `MutationModelComparison` C, `MutationConditionReader` R.
