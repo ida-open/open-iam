@@ -37,7 +37,7 @@ wie `SPEC-386` Nr. 9 es sagt, auch eine Liste. `RecalculationRightCheck.block` l
 einen Vermerk an, statt mit `POLICY_UNAVAILABLE` abzubrechen, und die Vorschau nach `SPEC-388` Nr. 1 d) liefert für
 diesen Wert die `baseline` als Vorherwert.
 
-Herkunft: [slice-326](../in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) §7, Verifikation
+Herkunft: [slice-326](../done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) §7, Verifikation
 H-2. Heute ist `RecalculationBlock.baseline` in `blf-api` (`Persistence.kt`) `TypedValue?`; `PortableRecalculationBlock`
 führt denselben Ausgangswert schon als `ObjectValue?`. Ein blockierter Listenwert erreicht die Vorschau nie, weil der
 Weg davor endet; die Zusage „auch eine Liste“ der Vorschau gilt für ihn nur deshalb.
@@ -109,7 +109,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-326](../in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) liegt in `done/`;
+[slice-326](../done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) liegt in `done/`;
 kein Slice, der `RecalculationRightCheck` ändert, liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
