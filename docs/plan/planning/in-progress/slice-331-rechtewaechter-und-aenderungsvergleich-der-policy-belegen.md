@@ -288,7 +288,10 @@ Aussagen-Berührung steht hier gar nicht.
 | R10, R11 | R | `le` und `ge` ohne Gleichheit | rot: L5 |
 | R12 | R | `exists` über eine leere Liste wahr | Runde 1 grün, Runde 2 rot: L3 |
 | M37 | G | Vorprüfung zählt die Beziehungen an der Identität einzeln statt über `count` | Runde 3 rot: A13 |
-| M38 | G | Ausnahme eines fremden Handles nennt den Mandanten | Runde 3 rot: W5 |
+| M38 | G | Ausnahme eines fremden Handles nennt den Mandanten | Runden 3 und 4 rot: W5 |
+| M40 | G | Ausnahme eines Handles fremder Umsetzung nennt den `principalId` des ersten Handelnden | Runde 4 rot: W5 |
+| M41 | G | Ausnahme eines fremden oder verbrauchten Handles nennt den Issuer | Runde 4 rot: W5 |
+| M42 | G | Ausnahme eines fremden oder verbrauchten Handles nennt den Typ des Objekts im Delta | Runde 4 rot: W5 |
 | M39 | C | jedes Objekt am Weg der Identität verglichen, nicht allein das geänderte | Runde 3 rot: A12, A13 |
 
 - Runde 3 nach dem Code-Review auf 4c5c8faf1, in einem neuen Wegwerf-Arbeitsbaum, danach entfernt. Die Klasse
@@ -296,9 +299,17 @@ Aussagen-Berührung steht hier gar nicht.
   Nr. 4 d) (gleiche Enden, A12; allein das geänderte Objekt, A13) und Nr. 4 f) (Vorprüfung ohne Objektsuche, A13).
   W8, W11, V4, V5 und L6 halten Grenze und Zählung je Knoten und Element an festen Ständen; eine Zusage, die den
   Aufwand von der Zahl der Objekte löst, tragen sie nicht.
-- Dateien seit fb2070f19: die drei Testdateien `ChangeKindGuardTest.kt`, `RightsChangeGuardTest.kt`,
-  `MutationConditionReaderTest.kt` unter `blf/core/blf-policy/src/test/`, dieser Plan, der Review-Bericht und
-  `stempel/`. Die Durchstiche laufen deshalb nicht neu; ihr Beleg auf ba2a5c9c1 bleibt.
+- Runde 4 nach der Nachschau auf 94b7e7725, in einem neuen Wegwerf-Arbeitsbaum, danach entfernt: `withoutIds` prüft
+  in W5 und W6 jede Kennung der Eingabe von `open` und `check` (Mandanten, Issuer, `principalId`, Identität und
+  Person der Handelnden, Kennung, Typ und Mandant der Objekte, Art und Enden der Relationen) und die Form einer UUID.
+  `ScopeViolation` hat einen festen Text; eine Kennung kann allein die `IllegalArgumentException` tragen, deshalb
+  zielen M38 und M40 bis M42 auf sie.
+- Dateien seit fb2070f19, Endstand: unter `blf/core/blf-policy/src/test/` `ChangeKindGuardTest.kt`,
+  `MutationConditionReaderTest.kt` und `RightsChangeGuardTest.kt`; dieser Plan; die Pläne slice-364, slice-365,
+  slice-366, slice-375, slice-378 und slice-391 in `open/` und `wave-004-kern.md`; die Review-Berichte
+  `2026-12-11-slice-331-code.md` und `2026-12-11-slice-331-nachschau.md`; unter `stempel/` Stempel und Messdateien
+  von `blf-policy` und der Referenzanwendung. Außerhalb der Testquellen sind das allein Markdown und `stempel/`, die
+  Durchstiche laufen deshalb nicht neu; ihr Beleg auf ba2a5c9c1 bleibt.
 
 ## 4. Trigger
 
