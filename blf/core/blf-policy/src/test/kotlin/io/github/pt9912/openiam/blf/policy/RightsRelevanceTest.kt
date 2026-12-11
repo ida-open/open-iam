@@ -60,7 +60,8 @@ class RightsRelevanceTest {
 
     /**
      * T2: SPEC-386 Nr. 1 — `activeReadReferences` nennt je Typ der Ressource die als `resource.*` gelesenen Attribute;
-     * ohne aktives Modell gibt es keinen Stand. Ob es daneben `subject.*` und `target.*` nennt, prüft der Fall nicht.
+     * ohne aktives Modell gibt es keinen Stand. Eine Transaktion eines anderen Mandanten ist `ScopeViolation`. Ob es
+     * daneben `subject.*` und `target.*` nennt, prüft der Fall nicht.
      */
     @Test
     fun `activeReadReferences nennt die als resource gelesenen Attribute je Typ`() {
@@ -68,5 +69,6 @@ class RightsRelevanceTest {
         val (_, byType) = checkNotNull(GuardWorld(listOf(read, called)).policy.activeReadReferences(tx(), scope))
         assertEquals(setOf("name"), byType["document"])
         assertNull(GuardWorld(null).policy.activeReadReferences(tx(), scope))
+        assertThrows<ScopeViolation> { GuardWorld(listOf(read)).policy.activeReadReferences(tx(OTHER_TENANT), scope) }
     }
 }

@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -290,8 +291,9 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A16: SPEC-386 Nr. 4 e) — ein in dieser Änderung angelegtes `x` zählt nicht: Ein neues Dokument mit Weg zur
-     * eigenen Identität, das eine Erlaubnis erfüllt, ist kein Vorteil.
+     * A16: SPEC-386 Nr. 4 e) — ein in dieser Änderung angelegtes `x` zählt nicht, auch keine neu angelegte Identität
+     * als `x`: Ein neues Dokument mit Weg zur eigenen Identität, das eine Erlaubnis erfüllt, ist kein Vorteil, ebenso
+     * eine neue Identität einer anderen Person in der Einheit der eigenen.
      */
     @Test
     fun `ein angelegtes Objekt zaehlt nicht als x`() {
@@ -302,6 +304,17 @@ class ChangeKindGuardTest {
             listOf(added("document_owner", fresh, IDENTITY)),
         )
         assertEquals(allow, GuardWorld(listOf(named("ALLOWANCE", "frei"))).check(creating, OWN))
+        val colleague = rule("allow_colleague", "object.read", resource = typed("identity")) + mapOf(
+            "permission" to PERMISSION,
+            "path" to listOf(step("identity_unit"), step("identity_unit", "REVERSE")),
+            "condition" to op("eq", attr("resource", "department"), text("it")),
+        )
+        val joining = change(
+            listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it"), id = fresh))),
+            listOf(added("identity_unit", fresh, UNIT)),
+        )
+        val world = GuardWorld(listOf(colleague), DecisionFixture.state().link("identity_unit", IDENTITY, UNIT))
+        assertEquals(allow, world.check(joining, OWN))
     }
 
     /**
