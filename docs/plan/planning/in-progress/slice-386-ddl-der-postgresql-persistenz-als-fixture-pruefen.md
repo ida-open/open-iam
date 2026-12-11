@@ -192,6 +192,8 @@ byte-gleich hält weiter der bestehende Fall nach `SPEC-024`; dieser Slice fügt
   `integration-blf-archive-postgresql-jdk21` gelaufen `PASS`; `make integration-test-blf-persistence-postgresql`
   danach Exit 0, übernommen.
 - `tools/repo/integration-probe.sh`: 207 Fälle, 0 anders.
+- Nach Review F-1 bis F-3 (`b72e517a8`): `make gates` Exit 0, `DdlFixtureTest` 6 Fälle grün; Stempel der
+  Integration weiter gültig.
 
 **Mutationen** (Wegwerf-Arbeitsbaum, entfernt):
 
@@ -206,6 +208,7 @@ byte-gleich hält weiter der bestehende Fall nach `SPEC-024`; dieser Slice fügt
 | nur das erste Paar verglichen (`integration-test.sh`) | `integration-probe.sh` | „Abweichung im zweiten Paar“ rot |
 | nur das erste Paar im Eingang (`stempel.sh`) | `integration-probe.sh` | „Eingang ohne Hülle zwei/…“ rot |
 | Allowlist ohne die zwei Anweisungen | `make architecture-check` | Exit 1, zwei `shape-unlisted` |
+| Paar `fremd/` ohne Eintrag in `ableitungen` (Review F-1, auf `b72e517a8`) | `make test` | `DdlFixtureTest` „jedes Paar unter ddl hat eine Ableitung …“ rot, allein dieser Fall |
 
 **Für `slice-387`:** Der Snapshot `DdlFixtureQuellen.registryStoreTypes` liegt im Testquelltext; die Fälle der
 Integration erreichen ihn, wenn der Quellsatz `integration` die Ausgabe von `test` sieht oder der Snapshot dorthin
