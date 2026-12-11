@@ -470,29 +470,30 @@ fehlenden Wert (10 a), c)).
 
 | Funktion | Stelle | Wert fehlt | Wert unbestimmt | Fehler im Argument |
 |---|---|---|---|---|
-| `and`, `or` | jede, auch hinter `false` bzw. `true` | Ergebnis fehlt, unbekannt (10 a), e), 385/4) | unbekannt (7 a), b)) | `FAILED` (10 b), 385/2) |
+| `and`, `or` | jede, auch hinter `false` bzw. `true` | Ergebnis fehlt, unbekannt (10 a), e), 385/4) | unbekannt (7 b)) | `FAILED` (10 b), 385/2) |
 | `not` | 0 | unbekannt (10 a), e)) | unbekannt, auch verneint (7 b)) | `FAILED` (10 b)) |
-| `eq`, `ne`, `lt`, `le`, `gt`, `ge` | 0, 1 | unbekannt (10 a), e)) | unbekannt (7 a), b)) | `FAILED` (10 b)) |
-| `containsItem` | 0 (`call.permissions`) | Quelle fehlt, unbekannt (`SPEC-385` Nr. 3) | nicht erzeugbar: die Quelle trägt keinen | nicht erzeugbar: kein angenommener Ausdruck vom Typ `LIST<TEXT>` scheitert |
-| `containsItem` | 1 | unbekannt (10 a), e)) | unbekannt (7 a)) | nicht erzeugbar: kein angenommener Ausdruck vom Typ `TEXT` scheitert |
-| `add`, `sub`, `mul`, `div` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
-| `abs`, `floor`, `ceil`, `round` | 0 (bei `round` 1 allein Literal) | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
-| `min`, `max` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | `FAILED` (10 b)) |
-| `min`, `max` | 0 als Liste | Liste fehlt oder ist leer: fehlt (10) | unbekannt (7 a)) | nicht erzeugbar: kein angenommener Ausdruck vom Typ Liste scheitert |
-| `toNumber` | 0 | Ergebnis fehlt (10 a)) | unbekannt (7 a)) | Argument nicht erzeugbar; ein nicht lesbarer Text ist `FAILED` (`SPEC-460` Nr. 7 a)) |
-| `coalesce` | 0, 1, auch hinter dem gewählten | übersprungen; fehlen alle, fehlt das Ergebnis (10 c)) | unbekannt, auch hinter dem gewählten (7 a)) | `FAILED`, auch hinter dem gewählten (10 b)) |
+| `eq`, `ne`, `lt`, `le`, `gt`, `ge` | 0, 1 | unbekannt (10 a), e)) | unbekannt (7 b)) | `FAILED` (10 b)) |
+| `containsItem` | 0 (`call.permissions`, `principal.systemRoles`) | `call.permissions`: Quelle fehlt, unbekannt (`SPEC-385` Nr. 3); `principal.systemRoles` fehlt nie | keine der Quellen trägt einen | `FAILED` aus dem `attr`-Knoten: Größenlimit, `POLICY_LIMIT_EXCEEDED` (`SPEC-385` Nr. 6) |
+| `containsItem` | 1 | unbekannt (10 a), e)) | unbekannt (7 b)) | `FAILED` aus dem `attr`-Knoten: Größenlimit (`SPEC-385` Nr. 6) |
+| `add`, `sub`, `mul`, `div` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 b)) | `FAILED` (10 b)) |
+| `abs`, `floor`, `ceil`, `round` | 0 (bei `round` 1 allein Literal) | Ergebnis fehlt (10 a)) | unbekannt (7 b)) | `FAILED` (10 b)) |
+| `min`, `max` | 0, 1 | Ergebnis fehlt (10 a)) | unbekannt (7 b)) | `FAILED` (10 b)) |
+| `min`, `max` | 0 als Liste | Liste fehlt oder ist leer: fehlt (10) | unbekannt (7 b)) | `FAILED` aus dem `attr`-Knoten: Größenlimit (`SPEC-385` Nr. 6), 38 Stellen (Lücke in §6) |
+| `toNumber` | 0 | Ergebnis fehlt (10 a)) | unbekannt (7 b)) | `FAILED` aus dem `attr`-Knoten: Größenlimit (`SPEC-385` Nr. 6); ein nicht lesbarer Text ist `FAILED` (`SPEC-460` Nr. 7 a)) |
+| `coalesce` | 0, 1, auch hinter dem gewählten | übersprungen; fehlen alle, fehlt das Ergebnis (10 c)) | unbekannt, auch hinter dem gewählten (7 b)) | `FAILED`, auch hinter dem gewählten (10 b)) |
 | `isNull` | 0 | wahr (10 c)) | unbekannt (7) | `FAILED` (10 b)) |
-| `exists` | 0 (`attr`-Knoten) | falsch (10 c)) | unbekannt (7); bei `NEW` mit geschütztem Vorschlag wahr (`SPEC-385` Nr. 8 c)) | nicht erzeugbar: das Argument ist ein `attr`-Knoten |
-| `in`, `if`, Text, `size`, `isEmpty`, `distinct`, `dateAdd`, `dateDiff`, `toText` | jede | wie oben nach 10 a) bis c); `if` wertet den nicht gewählten Zweig aus (10 b)) | unbekannt (7 a)) | `FAILED` (10 b)) |
+| `exists` | 0 (`attr`-Knoten) | falsch (10 c)) | unbekannt (7); bei `NEW` mit geschütztem Vorschlag wahr (`SPEC-385` Nr. 8 c)) | `FAILED` aus dem `attr`-Knoten: Größenlimit (`SPEC-385` Nr. 6), 38 Stellen (Lücke in §6) |
+| `in`, `if`, Text, `size`, `isEmpty`, `distinct`, `dateAdd`, `dateDiff`, `toText` | jede | wie oben nach 10 a) bis c); `if` wertet den nicht gewählten Zweig aus (10 b)) | unbekannt (7 b)) | `FAILED` (10 b)) |
 
 Die letzte Zeile ist nicht erreichbar: Der Leser nimmt diese Funktionen nicht an; die Abweichung trägt
-[slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md). Die Matrix nimmt eine Zelle nicht auf:
-ein unbestimmter Wert neben einem Fehler. Welche der beiden Regeln dann gilt, steht in §6.
+[slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md). Der Fehler aus einem `attr`-Knoten ist
+`FAILED` mit `POLICY_LIMIT_EXCEEDED`; ihn decken die Grenzfälle `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` und
+`Liste von Texten misst die Summe ihrer Bytes` am `attr`-Knoten. Zwei Stände nebeneinander regelt die Paarmatrix unten.
 
-**Ergebnis der Matrix (2026-12-11).** `ModelConditionMatrixTest` mit fünf Fällen deckt jede erreichbare Zelle, auch
-jene, die der benachbarten gleicht; alle sind auf e255e32d1 grün, der Code weicht von keiner ab. Die bekannte
-Abweichung A1 in §6 betrifft ein fehlendes Ergebnis von Logik und Vergleich unter `isNull` und `coalesce`; die Matrix
-prüft Logik und Vergleich deshalb allein auf oberster Ebene. Die Mutationen liefen im eigenen Arbeitsbaum
+**Ergebnis der Matrix (2026-12-11).** `ModelConditionMatrixTest` prüft jede Zelle der Einzelmatrix bis auf den Fehler
+aus dem `attr`-Knoten, den die Grenzfälle decken; alle sind auf e255e32d1 grün, der Code weicht von keiner ab. Die
+bekannte Abweichung A1 in §6 betrifft ein fehlendes Ergebnis von Logik und Vergleich unter `isNull` und `coalesce`; die
+Matrix prüft Logik und Vergleich deshalb allein auf oberster Ebene. Die Mutationen liefen im eigenen Arbeitsbaum
 open-iam-mut-330 auf e255e32d1, danach entfernt; „hört auf“ heißt: wertet die übrigen Argumente nicht mehr aus.
 
 | Probe | Datei | Mutation | Ergebnis |
@@ -511,6 +512,38 @@ open-iam-mut-330 auf e255e32d1, danach entfernt; „hört auf“ heißt: wertet 
 
 Einstellige Funktionen (`not`, `abs`, `floor`, `ceil`, `toNumber`, `isNull`) haben kein Argument hinter einem
 entscheidenden; für sie gibt es diese Mutation nicht. Die Lücke „unbestimmter Wert neben einem Fehler“ steht in §6.
+
+**Plan nach der Nachverifikation r4 (2026-12-11, vor den Fällen).** Grundlage ist der Report
+`docs/reviews/2026-12-11-slice-330-verifikation-r4.md`. Die Einzelmatrix oben prüft jeden Stand eines Arguments allein;
+die Paarmatrix prüft zwei Argumente in allen 16 Paaren der Stände vorhanden, fehlt, unbestimmt und Fehler, damit auch
+beide Reihenfolgen. Rangfolge der Stände nach `SPEC-460` Nr. 10 a) bis d), `SPEC-385` Nr. 2 und 4 und `SPEC-340` Nr. 7
+b), in dieser Ordnung angewandt:
+
+1. **Fehler:** Scheitert die Auswertung eines Arguments, an jeder Stelle und neben jedem anderen Stand, ist die
+   Entscheidung `FAILED` (Nr. 10 b): jedes Argument wird ausgewertet; `SPEC-385` Nr. 2: eine gescheiterte Auswertung
+   geht dem Verbot vor).
+2. **Unbestimmt:** Sonst ist eine Bedingung, die einen unbestimmten Wert nennt, unbekannt, bei jeder Funktion, auch
+   bei `exists`, `isNull` und `coalesce` und neben einem fehlenden Wert (`SPEC-340` Nr. 7 b), Nr. 10 d)).
+3. **Fehlt:** Sonst gilt Nr. 10 a) und c): Das Ergebnis fehlt, außer bei `exists` (falsch), `isNull` (wahr) und
+   `coalesce` (erstes nicht fehlendes Argument); ein fehlendes Ergebnis der Bedingung ist unbekannt (Nr. 10 e)).
+4. **Vorhanden:** Sonst der Wert der Funktion.
+
+Paarmatrix, je Paar in beiden Reihenfolgen. Die Argumente sind `div(amount, d)` und `div(rank, d)` mit `amount` = 4
+und `rank` = 7 (`d` = 0 beim Stand Fehler); Rechenarten und `min`/`max` stehen unter `isNull`, `coalesce` unter
+`isNull` und unter `eq(·, 4)`.
+
+| Paar | Logik `and`, `or` | Vergleich `eq` bis `ge` | Rechenarten unter `isNull` | `coalesce` | `min`, `max` unter `isNull` |
+|---|---|---|---|---|---|
+| vorhanden, vorhanden | Wert (Kontrolle) | Wert (Kontrolle) | falsch (Kontrolle) | erstes Argument (Kontrolle) | falsch (Kontrolle) |
+| vorhanden, fehlt | unbekannt (Regel 3) | unbekannt (Regel 3) | wahr: fehlt (Regel 3) | das vorhandene (Regel 3) | wahr: fehlt (Regel 3) |
+| fehlt, fehlt | unbekannt | unbekannt | wahr | fehlt: `isNull` wahr, `eq` unbekannt | wahr |
+| unbestimmt neben vorhanden, fehlt oder unbestimmt | unbekannt (Regel 2) | unbekannt | unbekannt | unbekannt | unbekannt |
+| Fehler neben jedem Stand | `FAILED` (Regel 1) | `FAILED` | `FAILED` | `FAILED` | `FAILED` |
+
+Fälle: je Gruppe ein Durchlauf über alle 16 Paare in `ModelConditionMatrixTest`. Die Erwartung jeder Zelle bildet die
+Rangfolge oben, die Gruppe trägt allein den Wert bei „vorhanden“ und „fehlt“. Gelesen wird der Wert über Erlaubnis und
+Verbot wie bisher. Mutationen: R4b und R4c des Reports und je Gruppe eine, die zwei Stände der Rangfolge vertauscht,
+im eigenen Arbeitsbaum.
 
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
@@ -646,11 +679,6 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 - Aufwand einer vorgeschlagenen Beziehung anderer Art: Bei `NEW` bucht der Code allein vorgeschlagene Beziehungen der
   Art des ersten Schritts (`SPEC-385` Nr. 6 und Nr. 8 c)); ob die übrigen als geprüft zählen, legt der Wortlaut nicht
   fest. Die Mutation V06, die jede bucht, bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
-- Unbestimmter Wert neben einem Fehler: `SPEC-460` Nr. 10 b) lässt jeden Fehler zählen, `SPEC-340` Nr. 7 b) lässt ein
-  Verbot zutreffen, sobald die Bedingung einen unbestimmten Wert nennt, „gleich ob verneint oder nicht“. Ob
-  `and(eq(rank, 1), eq(div(amount, 0), 1))` mit unbestimmtem `rank` `FAILED` oder unbekannt ist, legt der Wortlaut
-  nicht fest; der Code ergibt `FAILED`, weil er jedes Argument vor der Prüfung auf unbestimmt auswertet. Kein Fall hält
-  das fest. Träger: die Closure legt einen Slice in `open/` an.
 - `DECIMAL` über 38 Stellen aus der Sicht: `SPEC-460` Nr. 7 a) nennt ein `DECIMAL`-Ergebnis mit mehr als 38 Stellen
   `EVALUATION_ERROR`; für einen gelesenen Wert legt die Spezifikation nichts fest. Der Code prüft jeden Wert
   (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 des Code-Reviews, die diese Prüfung entfernt, bleibt grün.
