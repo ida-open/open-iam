@@ -291,7 +291,7 @@ class MutationRightsPostgresTest {
 
     /**
      * Das gelöschte Objekt zeigt über [LINK] auf die zweite Identität; das Verbot über [LINK] trifft sie, nicht den
-     * Handelnden. Einen Auftrag belegt der Fall nicht: Ein anderes Objekt läse das gelöschte allein über eine
+     * Handelnden. Einen Auftrag belegt der Fall nicht: Ein anderes Objekt liest das gelöschte allein über eine
      * eingehende Relation, und eine solche weist das Löschen mit `OBJECT_REFERENCED` ab (SPEC-125).
      */
     @Test

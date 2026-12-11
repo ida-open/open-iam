@@ -149,7 +149,7 @@ der Tabelle (Schritt 17).
 | 1 | Sperrwahl im Bereich des Mandanten | `ObjectMutationCommandRightsTest` | Wegfall der Bereichsprüfung |
 | 2 | Ohne gebundene Prüfung weist ein aktives Modell die drei Operationen mit `POLICY_UNAVAILABLE` ab | `ObjectMutationCommandRightsTest` | Wegfall von `checkActiveModel` |
 
-Das zulässige Löschen im Durchstich belegt keinen Auftrag: Ein anderes Objekt läse das gelöschte allein über eine
+Das zulässige Löschen im Durchstich belegt keinen Auftrag: Ein anderes Objekt liest das gelöschte allein über eine
 eingehende Relation, und eine solche weist das Löschen mit `OBJECT_REFERENCED` ab (SPEC-125); das gelöschte Objekt
 selbst bekommt keinen. Aufträge belegen die beiden zulässigen Relationsbefehle.
 
@@ -197,7 +197,7 @@ oben):
 | R6a, R7a, R8a | dieselben lesen ein anderes Ergebnis (Version 0) | rot | Wiederholung, je an der eigenen Operation |
 
 Der Fall zu R3 nutzt `exists`: Ein Vergleich auf einem Attribut des gelöschten Objekts ist nachher unbestimmt, und
-ein unbestimmter Wert lässt ein Verbot greifen (`MutationCondition.certain`); so bliebe R3 grün.
+ein unbestimmter Wert lässt ein Verbot greifen (`MutationCondition.certain`); mit einem Vergleich bleibt R3 grün.
 
 M35 ist auf jedem Pfad der Komponente äquivalent: Jedes Objekt im Delta liest `delete` in der Transaktion des
 Mandanten (`prepareObjectRemoval`), und die Relationsbefehle geben kein Objekt. Die Prüfung sichert den Aufruf von

@@ -97,7 +97,8 @@ import java.util.UUID
  * Relationsänderungen werden in derselben Transaktion geschrieben (SPEC-440 Nr. 2 c)).
  *
  * Mit gebundener [ObjectMutationRights] prüfen Anlegen, Ändern, Löschen und die Relationsbefehle auf eigene Vorteile
- * (SPEC-440 Nr. 5 k)); ohne sie weist ein aktives Modell eine Änderung mit `POLICY_UNAVAILABLE` ab.
+ * (SPEC-440 Nr. 5 k)). Ohne sie weist ein aktives Modell mit `POLICY_UNAVAILABLE` ab: Löschen und Entfernen einer
+ * Relation stets, Anlegen und Ändern mit Relationsänderung und Anlegen einer noch nicht bestehenden Relation.
  * Grenze: Geschützte Schreibwerte und synchrone Validierungsregeln liegen außerhalb des geteilten Schreibpfads.
  * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).

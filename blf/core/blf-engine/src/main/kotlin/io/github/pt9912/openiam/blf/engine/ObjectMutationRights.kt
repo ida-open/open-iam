@@ -70,7 +70,7 @@ class ObjectMutationRights(
 
     /**
      * Löschen eines Objekts des Typs [typeId]: [relationTypes] sind die deklarierten aus- und eingehenden
-     * Relationsarten des Typs, und jedes rechterelevante Attribut des Typs zählt als geändert.
+     * Relationsarten des Typs, und jedes gezählte Attribut des Typs gilt als geändert.
      */
     internal fun prepareDeletion(
         tx: Transaction, tenantId: TenantId, typeId: String, relationTypes: Set<String>,
@@ -81,9 +81,10 @@ class ObjectMutationRights(
         prepare(tx, tenantId, null, setOf(relationTypeId)) { false }
 
     /**
-     * `ADVANCE`, wenn eine Relationsart aus [relationTypes] auf einem Weg des Modells oder einem Leseweg einer Regel der
-     * aktiven Regelstände liegt, deren Ausgabe rechterelevant ist, oder [changes] ein rechterelevantes Attribut des Typs
-     * [typeId] nennt (SPEC-386 Nr. 1, Nr. 6). Lesewege von Regeln mit nicht rechterelevanter Ausgabe zählen nicht.
+     * Die gezählten Attribute sind die des Modells und die Eingaben der Abbildungen, dazu jedes Attribut, das eine
+     * Regel der aktiven Regelstände für ein gezähltes liest (SPEC-386 Nr. 1 und Nr. 6, SPEC-404 Nr. 1). `ADVANCE`, wenn
+     * eine Relationsart aus [relationTypes] auf einem Weg des Modells oder auf einem Leseweg einer Regel liegt, die ein
+     * gezähltes Attribut schreibt, oder wenn [changes] ein gezähltes Attribut des Typs [typeId] nennt; sonst `SHARED`.
      */
     private fun prepare(
         tx: Transaction, tenantId: TenantId, typeId: String?, relationTypes: Set<String>, changes: (String) -> Boolean,
@@ -137,8 +138,8 @@ class ObjectMutationRights(
     }
 
     /**
-     * Prüft das Delta aus [objects] und [relations] (SPEC-440 Nr. 5 k)). Eine entfernte Relation trägt ihren
-     * Ruhenszustand, eine neue geht von [source] aus.
+     * Prüft das Delta aus [objects] und [relations] (SPEC-440 Nr. 5 k)). Eine entfernte Relation trägt den
+     * Ruhenszustand aus [restricted], ohne ihn nicht ruhend; eine neue, noch nicht bestehende geht von [source] aus.
      */
     internal fun check(
         tx: Transaction, prepared: Prepared, handle: RightsChangeHandle, at: Instant, write: WriteContext,
