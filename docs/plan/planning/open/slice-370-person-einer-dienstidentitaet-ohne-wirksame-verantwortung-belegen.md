@@ -40,7 +40,7 @@ Identität ruht oder ihr Austritt fällig ist ([LH-FA-50](../../../../spec/laste
 „Negative (eigene Vorteile)“).
 
 Herkunft: §6 Eintrag 3 von
-[slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md), Ausgang „weiter
+[slice-322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md), Ausgang „weiter
 offen“ (Code-Review F-1, Verifikation Auflage A-1).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -101,7 +101,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-322](../in-progress/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) liegt in
+[slice-322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) liegt in
 `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
