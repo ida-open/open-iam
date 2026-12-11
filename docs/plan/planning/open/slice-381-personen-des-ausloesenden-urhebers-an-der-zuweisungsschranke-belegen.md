@@ -36,12 +36,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 „weder beim Stand des Auslösens noch heute“ zur Person eines für sie auslösenden Urhebers. Heute hält das allein die
 Form von `RecordPrincipalIdentity.belongsTo`: Es vereinigt die beim Auslösen festgehaltene Person (`actor.personId`,
 Person von `actor.identityId`) mit der heutigen über die Principal-Zuordnung. Die Gegenprobe G2 der Verifikation von
-[slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) (Vergleich allein mit der
+[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) (Vergleich allein mit der
 festgehaltenen Person) bleibt in allen Fällen der Schranke grün; `AssignmentGateTest` ersetzt `AssignmentPeople` durch
 eine Attrappe, und `open-iam-identity` hat keinen Fall zu `belongsTo`. Die festgehaltene Person hält G1 nur über einen
 Fall von `PrincipalIdentityDurchstichTest`, nicht über die Schranke.
 
-Herkunft: Verifikation von [slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md),
+Herkunft: Verifikation von [slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md),
 V-2 und Auflage A-2 (Code-Review F-5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) liegt in `done/`.
+[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

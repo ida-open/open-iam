@@ -38,11 +38,11 @@ Objektkomponente stellt die Objekt- und Relationsbefehle“; angebunden sind heu
 `END_ASSIGNMENT` der Zuweisungsschranke. Ein Regelpaket mit `CREATE_RELATION` weist schon das Lesen ab („kein Befehl
 dieses Wegs“, `RulePackage.commandStep`). Damit hält der Slice den Teil von
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“, den
-[slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) als Abweichung offen ließ:
+[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) als Abweichung offen ließ:
 einen Prozess, „der eine Beziehung anlegt“, der zugunsten einer anderen Person wirkt und zugunsten der auslösenden mit
 den Urhebern der Instanz abgewiesen wird (SPEC-386 Nr. 4 d)).
 
-Herkunft: §6 Eintrag 2 von [slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md),
+Herkunft: §6 Eintrag 2 von [slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md),
 Ausgang „eingetreten“ (Code-Review F-1, Nachschau N-1, Verifikation Auflage A-3). Die Objektbefehle stehen im selben
 Satz von Nr. 3 b) und haben ebenfalls keinen Handler; sie gehen denselben Weg über die Objektkomponente und kommen
 deshalb mit.
@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/durchstich.md` | update | Fall und §Grenze (heute: fehlender Relationsbefehl) |
 
 Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 9 b) und §3 von
-[slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) („Abgleich vor dem Code“,
+[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) („Abgleich vor dem Code“,
 „Befund beim ersten Lauf“). Die Fälle folgen dem Wortlaut der Spezifikation, nicht der Ausgabe.
 
 ## 4. Trigger
@@ -119,7 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) liegt in `done/`.
+[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

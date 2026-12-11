@@ -320,8 +320,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     und Objektbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre Prüfung nach SPEC-386 Nr. 4 d); §6 nennt ihn.
     Die Objektbefehle stehen im selben Satz von Nr. 3 b), haben ebenfalls keinen Handler und kommen darum mit.
   - A-4: Träger von „Konto oder Zuordnung im Ziel als Vorteil (SPEC-404)“ aus „Benannt statt gebaut“ ist
-    `DerivedEffectGuard` in der Zeile `wave-005-iam` der [Roadmap](roadmap.md#nächste-wellen), dort mit slice-324
-    und slice-325.
+    `DerivedEffectGuard` in der Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md#nächste-wellen), dort
+    mit slice-324 und slice-325.
   - A-5: Jedes Risiko aus §6 trägt seinen Ausgang; die Finding-Klassen stehen oben.
 - **Notizen mit Ausgang:**
   - F-1, N-1: behoben in DoD und §1 (`2685e5d44`, `2f7c12ad8`); die Abweichung trägt
