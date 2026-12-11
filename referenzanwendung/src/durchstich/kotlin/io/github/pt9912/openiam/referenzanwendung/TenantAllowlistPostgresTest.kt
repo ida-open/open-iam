@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
@@ -39,12 +40,14 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.function.Executable
 
 /** Übernahme, Freigabe und Schlüsselhistorie über die Referenzkomposition mit PostgreSQL (SPEC-336). */
 class TenantAllowlistPostgresTest {
@@ -103,7 +106,8 @@ class TenantAllowlistPostgresTest {
      * LH-FA-06, LH-FA-36, SPEC-336 Nr. 1: Die abgewiesene Übergabe steht nach dem Weg durch PostgreSQL in der Kette des
      * Mandanten der Übergabe mit `reasonCode = ALLOWLIST_INVALID`, als `actor` `changedBy`, ohne es `system/allowlist`,
      * mit der `version` des weiter geltenden Stands — vor der ersten Übernahme 0 — und ohne `allowlistChange`; ein
-     * anderer Mandant bleibt ohne Ereignis, und die Aktivierung gegen den Stand gelingt.
+     * anderer Mandant bleibt ohne Ereignis, die Aktivierung gegen den Stand gelingt, und die Prüfung der Kette des
+     * Mandanten endet `OK` ohne Befund.
      */
     @Test
     fun `Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands`() {
@@ -125,15 +129,25 @@ class TenantAllowlistPostgresTest {
             assertEquals(stand, activate(application, tenant, stand))
 
             val rejected = allowlistEvents(application, tenant).filter { it.outcome == "REJECTED" }
-            assertEquals(listOf(officer, SYSTEM, officer, SYSTEM), rejected.map { it.actor })
-            assertEquals(
-                listOf(0L, 0L, 2L, 2L).map { ObjectRef("ALLOWLIST", null, tenant.tenantId.value, it) },
-                rejected.map { it.objectRef },
-            )
-            assertEquals(List(4) { ErrorCode.ALLOWLIST_INVALID.name }, rejected.map { it.reasonCode })
-            assertEquals(List(4) { null }, rejected.map { it.allowlistChange })
-            assertEquals(List(4) { tenant.tenantId }, rejected.map { it.tenantId })
-            assertTrue(allowlistEvents(application, foreign).isEmpty())
+            assertEquals(4, rejected.size)
+            val cells = listOf(officer to 0L, SYSTEM to 0L, officer to 2L, SYSTEM to 2L)
+            val fields = cells.withIndex().flatMap { (cell, expected) ->
+                val event = rejected[cell]
+                val objectRef = ObjectRef("ALLOWLIST", null, tenant.tenantId.value, expected.second)
+                listOf(
+                    Executable { assertEquals(expected.first, event.actor, "actor der Abweisung $cell") },
+                    Executable { assertEquals(objectRef, event.objectRef, "objectRef der Abweisung $cell") },
+                    Executable { assertEquals(ErrorCode.ALLOWLIST_INVALID.name, event.reasonCode, "reasonCode $cell") },
+                    Executable { assertEquals(null, event.allowlistChange, "allowlistChange der Abweisung $cell") },
+                    Executable { assertEquals(tenant.tenantId, event.tenantId, "tenantId der Abweisung $cell") },
+                )
+            }
+            val chain = Executable {
+                val verification = AuditVerifierPostgresFixture(url).apply { keys.enable(tenant) }.verifier()
+                    .verifyChain(tenant.tenantId, null)
+                assertEquals(VerificationResult.OK to emptyList<Any>(), verification.result to verification.findings)
+            }
+            assertAll(fields + Executable { assertTrue(allowlistEvents(application, foreign).isEmpty()) } + chain)
         }
     }
 
