@@ -132,6 +132,7 @@ vergessen wird.
 | [slice-365](open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen und Datensätze im Modell | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
+| [slice-379](open/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -324,6 +325,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf Slice 322
   und belegt die Person einer Dienstidentität ohne wirksame Verantwortung. Slice 326 folgt auf Slice 291, Slice 323
   auf Slice 291 und Slice 300.
+  [slice-379](open/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) folgt auf Slice 326.
 - Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der wellenlose
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.
