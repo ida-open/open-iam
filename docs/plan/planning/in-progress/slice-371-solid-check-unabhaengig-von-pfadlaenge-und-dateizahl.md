@@ -21,7 +21,7 @@ Welle verlangt `make gates` grün auf `main` und lässt mit ihren Fällen die Pr
 SPEC-111 (Regeln, unverändert) · SPEC-080 (Ausnahmen, unverändert) · SPEC-121 Nr. 4 (Exit 2). Vertrag des Gates:
 [`harness/sensors/solid-check.md`](../../../../harness/sensors/solid-check.md).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-371`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
