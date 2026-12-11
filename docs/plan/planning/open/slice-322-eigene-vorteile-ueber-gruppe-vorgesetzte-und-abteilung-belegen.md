@@ -44,8 +44,8 @@ andere Person (Verifikation V-8).
 
 - Relation eines Wegs und Anlegen zu eigenen Gunsten — Slice 291 hält beide.
 - Dieselben Änderungen über `createRelation` und `deleteRelation` —
-  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet die Relationsbefehle;
-  dieser Slice nutzt eingebettete Relationen am Objektbefehl.
+  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet die
+  Relationsbefehle; dieser Slice nutzt eingebettete Relationen am Objektbefehl.
 - Gruppen- und Organisationsbefehle der IAM-Module — `wave-005-iam`.
 
 ## 2. Definition of Done
