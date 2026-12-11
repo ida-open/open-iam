@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
 
-**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (DDL-Fixture, Ableitung, Generator-Einheit) ·
+**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (`SPEC-542` Anm. 10 Nr. 8: DDL-Fixture, Ableitung,
+Generator-Einheit) ·
 `SPEC-256` · `SPEC-470` · `SPEC-513` Anm. 6.
 
 **Verantwortlich:** Claude (Zweig `slice-386`).
@@ -93,9 +94,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz mit Fixtures, Unit-Test der Ableitung) | neu | Nr. 8 a) der ADR |
-| `tools/repo/` (Generator-Einheit, Schreibtarget), `repo.mk` | neu, update | Nr. 8 b) der ADR; Targets ohne Gate |
-| `tools/repo/stempel-probe.sh` | update | Proben der Generator-Einheit ohne Docker |
+| `blf/adapters/driven/blf-persistence-postgresql/` (Fixtures unter `src/integration/fixtures/ddl/`, Build-Datei, Unit-Test der Ableitung) | neu, update | Nr. 8 a) der ADR |
+| `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/gradle.sh`, `repo.mk` | update | Nr. 8 b) der ADR; Targets ohne Gate |
+| `tools/repo/integration-probe.sh` | update | Proben der Generator-Einheit ohne Docker (`make stempel-probe`) |
+| `.a-check.yml` | update | Allowlist der Build-Datei der Persistenz |
+| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 8, Historie) | update | mehrere DDL je Projekt, Einheit ohne Quellsatz |
 | `harness/README.md` §Sensors, `harness/sensors/` | update, neu | Zeilen und Beschreibung |
 | `stempel/` | update | Stempel der Läufe |
 
@@ -104,6 +107,66 @@ Aussagen-Berührung steht hier gar nicht.
 - Das Image des Generators ist das, das `tools/repo/durchstich-schema.sh` heute ruft; Aufruf und Digest übernimmt die
   Einheit, sie ruft es ohne Netz.
 - Mutationsproben: ein Byte im DDL, ein Feld der Testtypen, ein anderer Digest; je eine wird rot.
+
+### Plan des Laufs (Implementer, 2026-12-11)
+
+**Umfang** (Festlegung des Koordinators, 2026-12-11, weil `slice-387` darauf aufbaut): zwei DDL in einer gemeinsamen
+Mechanik unter `src/integration/fixtures/ddl/` der Persistenz, je mit Ableitung nach Nr. 8 a) und in der
+Generator-Einheit nach Nr. 8 b):
+
+- `grundschema/` — `PostgresSchema.derive(emptyList(), …, emptyList())`, das Grundschema des Adapters ohne Typen und
+  Module;
+- `referenzschema/` — das Schema, das `Referenzschema.registry` (Referenzanwendung) für die Typen von
+  `RegistryStoreTestTypes` liefert: Typen und Schema-Ressourcen der sechs Core-Module als Snapshot. Die Typen stehen als
+  `SchemaSnapshot` im Testquelltext des Adapters, die sechs Ressourcen als Kopie unter `referenzschema/module/`.
+
+Die Migrations-DDL (`generatePostgresMigration`) sind nicht Gegenstand; sie kommen mit den Systemfällen. Ein weiteres
+DDL ist ein weiteres Verzeichnis mit `schema.yaml` und `schema.sql` und ein Eintrag in der Liste der Ableitung, ohne
+Umbau von Einheit, Schreibtarget oder Stempel.
+
+**Gebaut** (die Datei-Tabelle oben gilt mit diesen Pfaden):
+
+- Generator-Einheit ohne Quellsatz `integration`: `tools/repo/stempel.sh` (`integration_einheiten`) findet
+  `ddl-<Projekt>` an jedem Projekt mit einer versionierten `schema.yaml` unter `src/integration/fixtures/ddl/`, auch
+  ohne Hülle; Projektname ist der Name des Verzeichnisses (`settings.gradle.kts`). Ohne Hülle gibt es keine
+  Integrationseinheit, und die Zeile „Umgestellte Adapter“ bleibt ohne die Persistenz, bis `slice-387` sie umstellt.
+  Eingang der Einheit sind alle Paare `schema.yaml`/`schema.sql` darunter; beim Archiv ist es dasselbe eine Paar.
+- `tools/repo/integration-test.sh`: `ddl` erzeugt und vergleicht jedes Paar samt Gegenprobe; `ddl-schreiben` nimmt
+  eine Datei (ein Paar, Archiv) oder ein Verzeichnis mit `<name>/schema.yaml` (je ein Paar) und schreibt erst, wenn
+  alle erzeugt sind.
+- Persistenz: Build-Datei mit `src/integration/fixtures` als Ressourcen von `test` (dasselbe, das `openiam.integration`
+  tut; `slice-387` ersetzt die Zeile durch das Plugin) und Task `ddlAbleitung` (JavaExec über den Klassenpfad von
+  `test`) für das Schreibtarget; Allowlist der Build-Datei in `.a-check.yml` um genau diese zwei Anweisungen.
+  Testquelltext: `DdlFixtureQuellen` (Snapshot, Ableitung je DDL, `main` für den Task), `DdlFixtureTest` (Nr. 8 a)).
+- `tools/repo/gradle.sh ddl-ableitung <projekt> <ausgabe>`; `repo.mk`:
+  `make integration-test-blf-persistence-postgresql` und `make integration-ddl-schreiben-blf-persistence-postgresql`,
+  kein Gate.
+- `SPEC-542` Anm. 10 Nr. 8: mehrere Paare je Projekt und die Einheit ohne Quellsatz; Historie.
+- Proben in `tools/repo/integration-probe.sh` (aus `make stempel-probe`): Einheit ohne Hülle gefunden, gefahren,
+  gestempelt, übernommen; Eingang je Paar; `integration-test.sh ddl` gegen einen Stellvertreter von `docker`: zwei Paare
+  gleich Exit 0, Abweichung im zweiten Exit 1, Gegenprobe; `ddl-schreiben` aus einem Verzeichnis.
+
+**Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): `DdlFixtureTest` ist Unit im
+Test-Task des Adapters; kein Fall kommt in den Quellsatz `durchstich`.
+
+**Matrix der Zusagen** (`SPEC-542` Anm. 10):
+
+| Zusage | Erwartung | Stelle | Beleg |
+|---|---|---|---|
+| Nr. 8 a) je DDL | Ableitung gleich dem Fixture; Kopie mit geändertem Byte ungleich | Nr. 8 a), Nr. 10 | `DdlFixtureTest`; Mutation: Byte im Fixture, Feld im Snapshot, Byte einer Modulkopie |
+| Nr. 8 b) je Paar | Erzeugnis gleich `schema.sql`, sonst Exit 1; Gegenprobe greift nicht: Exit 2 | Nr. 8 b), Nr. 10 | Probe mit Stellvertreter; Lauf des Targets; Mutation: Byte im DDL |
+| Einheit ohne Hülle | `ddl-blf-persistence-postgresql` in der Liste, Lauf, Stempel, Übernahme; keine Integrationseinheit | Nr. 8 b), Nr. 9 | Proben |
+| Eingänge | jedes Paar und der Digest ändern den Hash, eine Modulkopie nicht | Nr. 8 b) | Proben; Mutation: anderer Digest |
+| Schreibtarget | beide Dateien je DDL neu, bei Exit 2 unverändert | Nr. 8 | Probe `ddl-schreiben`; Lauf des Targets |
+
+**Benannt statt gebaut:** Kein Lauf hält den Snapshot gegen den Core: Typen und Modulkopien können vom Core abweichen,
+ohne dass `make test` rot wird; dann prüft die Integration die Persistenz gegen einen alten Stand, der Durchstich
+leitet weiter frisch ab. Die Gleichheit bei Anlage belegt ein einmaliger Vergleich mit der Ableitung des Core (§7).
+Kriterien der `LH-*` im Bezug:
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) — die Ableitung zweimal
+byte-gleich hält weiter der bestehende Fall nach `SPEC-024`; dieser Slice fügt die Bindung des Fixtures hinzu.
+
+**Durchstiche: an der Closure** (Auftrag). Der Lauf belegt `make test`, die Proben, die Mutationen und `make gates`.
 
 ## 4. Trigger
 
