@@ -11,11 +11,13 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.function.Executable
 import java.math.BigInteger
 import java.time.Instant
 import java.util.Base64
@@ -170,16 +172,133 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Ein Ed25519-Schlüssel ist ein Punkt, der nach RFC 8032 §5.1.3 dekodiert:
-     * `y` kleiner als p, `x` aus `y` berechenbar, und `x = 0` nie mit gesetztem Vorzeichenbit.
+     * SPEC-336 Nr. 1 mit AGENTS.md §3.9: `y` eines Ed25519-Punkts ist kleiner als p. `y = p + 1` ist die zweite Kodierung
+     * des neutralen Punkts, `y = p` die zweite Kodierung eines Punkts der Ordnung 4; beide machen die Liste ungültig,
+     * bevor Schlüssel verglichen werden.
      */
     @Test
-    fun `ein Ed25519-Punkt, der nach RFC 8032 nicht dekodiert, macht die Liste ungueltig`() {
-        val field = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
-        rejected(listOf(a.copy(publicKey = ed25519(field, odd = false))))
-        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.TWO, odd = false))))
+    fun `ein Ed25519-y ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD + BigInteger.ONE, odd = false))))
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD, odd = false))))
+    }
+
+    /** SPEC-336 Nr. 1: Zu `y = 1` ist `x = 0`; mit gesetztem Vorzeichenbit dekodiert der Punkt nicht (RFC 8032 §5.1.3). */
+    @Test
+    fun `ein Ed25519-Punkt mit x gleich 0 und gesetztem Vorzeichenbit macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = true))))
     }
+
+    /**
+     * SPEC-336 Nr. 1: Zu `y` gibt es ein `x` auf der Kurve. Für `y` = 2, 7, 11 und 13 gibt der Dekodierschritt
+     * `Ed25519PublicPoint.recoverX` mit beiden Vorzeichenbits kein `x`, zum Basispunkt dessen `x`; die Liste mit einem
+     * dieser `y` ist ungültig.
+     */
+    @Test
+    fun `zu einem Ed25519-y ohne Wurzel gibt es kein x, und die Liste ist ungueltig`() {
+        assertEquals(ED25519_B_X, Ed25519PublicPoint.recoverX(ED25519_B_Y, odd = false))
+        for (y in listOf(2L, 7L, 11L, 13L).map(BigInteger::valueOf)) {
+            assertNull(Ed25519PublicPoint.recoverX(y, odd = false), "y = $y")
+            assertNull(Ed25519PublicPoint.recoverX(y, odd = true), "y = $y")
+            rejected(listOf(a.copy(publicKey = ed25519(y, odd = false))))
+        }
+    }
+
+    /** SPEC-336 Nr. 1: Der neutrale Punkt (`x = 0`, `y = 1`) dekodiert und liegt in der Untergruppe, ist aber ungültig. */
+    @Test
+    fun `der neutrale Ed25519-Punkt macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = false))))
+    }
+
+    /** SPEC-336 Nr. 1: Der Punkt der Ordnung 2 (`x = 0`, `y = p - 1`) dekodiert und liegt nicht in der Untergruppe. */
+    @Test
+    fun `ein Ed25519-Punkt der Ordnung 2 macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD - BigInteger.ONE, odd = false))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Beide Punkte der Ordnung 4 (`y = 0`, `x` eine Wurzel aus -1 mit Vorzeichenbit 0 bzw. 1) dekodieren
+     * und liegen nicht in der Untergruppe; jeder macht die Liste ungültig.
+     */
+    @Test
+    fun `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig`() {
+        rejectedEach(mapOf("ord4-0" to (BigInteger.ZERO to false), "ord4-1" to (BigInteger.ZERO to true)))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Die vier Punkte der Ordnung 8 (zwei Werte von `y`, je mit Vorzeichenbit 0 und 1) dekodieren und
+     * liegen nicht in der Untergruppe; jeder macht die Liste ungültig. Mit den Punkten der Ordnung 1, 2 und 4 sind das die
+     * acht Punkte kleiner Ordnung.
+     */
+    @Test
+    fun `ein Ed25519-Punkt der Ordnung 8 macht die Liste ungueltig`() {
+        rejectedEach(
+            mapOf(
+                "ord8-0" to (Y_ORD8_A to false),
+                "ord8-1" to (Y_ORD8_A to true),
+                "ord8-2" to (Y_ORD8_B to false),
+                "ord8-3" to (Y_ORD8_B to true),
+            ),
+        )
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Der Basispunkt plus je einer der sieben Punkte kleiner Ordnung außer dem neutralen hat gemischte
+     * Ordnung — 2L mit dem Punkt der Ordnung 2 (`y = p - 4/5`, `x` ungerade), 4L mit denen der Ordnung 4, 8L mit denen
+     * der Ordnung 8. Jeder dekodiert, liegt nicht in der Untergruppe und macht die Liste ungültig.
+     */
+    @Test
+    fun `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig`() {
+        rejectedEach(
+            mapOf(
+                "ord2L" to (FIELD - ED25519_B_Y to true),
+                "ord4L-0" to (hex(Y_ORD4L_A) to false),
+                "ord4L-1" to (hex(Y_ORD4L_B) to true),
+                "ord8L-0" to (hex(Y_ORD8L_A) to false),
+                "ord8L-1" to (hex(Y_ORD8L_B) to true),
+                "ord8L-2" to (hex(Y_ORD8L_C) to true),
+                "ord8L-3" to (hex(Y_ORD8L_D) to false),
+            ),
+        )
+    }
+
+    /**
+     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 passend zu
+     * `algorithm`. Keine solche Form sind ein Punkt mit 31 oder 33 statt 32 Bytes, gültiges Base64 aus den 32 Bytes des
+     * Basispunkts ohne `SubjectPublicKeyInfo`, und die OID von X25519 (1.3.101.110) bzw. Ed448 (1.3.101.113) statt
+     * Ed25519 (1.3.101.112); jede macht die Liste ungültig.
+     */
+    @Test
+    fun `ein Ed25519-Schluessel mit falscher Punktlaenge, ohne SPKI oder mit fremder OID macht die Liste ungueltig`() {
+        val base = hexBytes(ED25519_B)
+        val keys = listOf(
+            "laenge-31" to spki(OID_ED25519, base.copyOf(31)),
+            "laenge-33" to spki(OID_ED25519, base.copyOf(33)),
+            "ohne-spki" to Base64.getEncoder().encodeToString(base),
+            "oid-x25519" to spki(OID_X25519, base),
+            "oid-ed448" to spki(OID_ED448, base.copyOf(57)),
+        )
+        rejectedEachKey(keys.toMap())
+    }
+
+    /** Jeder Punkt aus [points] (Name zu `y` und Vorzeichenbit von `x`) allein in der Liste macht sie ungültig. */
+    private fun rejectedEach(points: Map<String, Pair<BigInteger, Boolean>>) =
+        rejectedEachKey(points.mapValues { (_, point) -> ed25519(point.first, point.second) })
+
+    /**
+     * Jeder Schlüssel aus [keys] allein in der Liste macht sie ungültig; jeder ist eine eigene Zusicherung, und ein
+     * Bruch nennt den Namen des Schlüssels.
+     */
+    private fun rejectedEachKey(keys: Map<String, String>) = assertAll(
+        keys.map { (name, key) ->
+            Executable {
+                try {
+                    rejected(listOf(a.copy(keyId = "k-$name", publicKey = key)))
+                } catch (failure: AssertionError) {
+                    throw AssertionError("k-$name", failure)
+                }
+            }
+        },
+    )
 
     /** SPEC-336 Nr. 1: EC auf der benannten Kurve P-256 — ein Punkt außerhalb der Kurve ist kein solcher Schlüssel. */
     @Test
@@ -410,6 +529,16 @@ class TenantAllowlistTest {
         return Base64.getEncoder().encodeToString(header + point)
     }
 
+    /** DER `SubjectPublicKeyInfo` mit der OID 1.3.101.[oid] ohne Parameter und dem Punkt [point], Base64-kodiert. */
+    private fun spki(oid: Int, point: ByteArray): String {
+        val header = byteArrayOf(0x30, (point.size + 10).toByte(), 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, oid.toByte(), 0x03)
+        return Base64.getEncoder().encodeToString(header + byteArrayOf((point.size + 1).toByte(), 0x00) + point)
+    }
+
+    private fun hexBytes(hex: String) = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    private fun hex(value: String) = BigInteger(value, 16)
+
     /** Ed25519-Schlüssel in DER `SubjectPublicKeyInfo` aus dem Wert [y] und dem Vorzeichenbit von x (RFC 8032 §5.1.2). */
     private fun ed25519(y: BigInteger, odd: Boolean): String {
         val point = ByteArray(32)
@@ -432,5 +561,19 @@ class TenantAllowlistTest {
         const val ED25519_3B = "d4b4f5784868c3020403246717ec169ff79e26608ea126a1ab69ee77d1b16712"
         const val ED25519_5B = "edc876d6831fd2105d0b4389ca2e283166469289146e2ce06faefe98b22548df"
         const val ED25519_10B = "2c7be86ab07488ba43e8e03d85a67625cfbf98c8544de4c877241b7aaafc7fe3"
+        val FIELD: BigInteger = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
+        val ED25519_B_Y: BigInteger = (BigInteger.valueOf(4) * BigInteger.valueOf(5).modInverse(FIELD)).mod(FIELD)
+        val ED25519_B_X = BigInteger("15112221349535400772501151409588531511454012693041857206046113283949847762202")
+        val Y_ORD8_A = BigInteger("55188659117513257062467267217118295137698188065244968500265048394206261417927")
+        val Y_ORD8_B = BigInteger("2707385501144840649318225287225658788936804267575313519463743609750303402022")
+        const val Y_ORD4L_A = "159a6849e44c3c7f061b3d570fc4ed5b5d14c8ba4253df49cc7edf80f533ad9b"
+        const val Y_ORD4L_B = "6a6597b61bb3c380f9e4c2a8f03b12a4a2eb3745bdac20b63381207f0acc5252"
+        const val Y_ORD8L_A = "19781bd860b93c90ecf04a5a9b638ba2c59c3ed25c1bb53352995bf3ad9e5198"
+        const val Y_ORD8L_B = "620308f05df6a41a9b5b75999f23eeca8ee75990ba5fa235decd29a58be299da"
+        const val Y_ORD8L_C = "6687e4279f46c36f130fb5a5649c745d3a63c12da3e44accad66a40c5261ae55"
+        const val Y_ORD8L_D = "1dfcf70fa2095be564a48a6660dc11357118a66f45a05dca2132d65a741d6613"
+        const val OID_ED25519 = 0x70
+        const val OID_X25519 = 0x6e
+        const val OID_ED448 = 0x71
     }
 }

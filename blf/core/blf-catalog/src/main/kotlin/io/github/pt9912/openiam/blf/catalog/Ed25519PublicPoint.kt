@@ -13,7 +13,11 @@ internal object Ed25519PublicPoint {
         return point != IDENTITY && multiplyByGroupOrder(point) == IDENTITY
     }
 
-    private fun recoverX(y: BigInteger, odd: Boolean): BigInteger? {
+    /**
+     * Dekodierschritt nach RFC 8032 §5.1.3 zu [y] und dem Vorzeichenbit [odd]: das `x` auf der Kurve, oder `null`, wenn
+     * es zu `y` keine Wurzel gibt oder `x = 0` mit gesetztem Vorzeichenbit steht.
+     */
+    internal fun recoverX(y: BigInteger, odd: Boolean): BigInteger? {
         val ySquared = square(y)
         val xSquared = ((ySquared - BigInteger.ONE) * (D * ySquared + BigInteger.ONE).mod(FIELD).modInverse(FIELD))
             .mod(FIELD)
