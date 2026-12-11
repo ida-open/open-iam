@@ -120,9 +120,21 @@ vergessen wird.
 | [slice-351](open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) | Basiskomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) |
 | [slice-352](open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
+| [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
+
+`slice-371` ist kein Modul-Slice: Er hebt keine Untergrenze und hat keine Mutationsprobe als Closure-Pflicht. Er steht
+hier, weil keine offene Welle die Gates trägt und diese Welle sie braucht: Ihr Closure-Trigger verlangt `make gates`
+grün auf `main`, ihre Modul-Slices lassen die Prüfmenge von `make solid-check` wachsen, und jeder ihrer Läufe in einem
+eigenen Arbeitsbaum (`AGENTS.md` §6) stieß an die Länge der Eingabe von Detekt (Befund W-3 aus der Verifikation von
+`slice-330`). Er startet sofort, vor dem nächsten Modul-Slice, und zählt nicht gegen das WIP-Limit in §5, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Seine Closure (§7 des Plans) belegt die Übergabe per
+Argumentdatei: Die Länge der Wurzel und die Zahl der Kotlin-Dateien begrenzen `make solid-check` nicht mehr, und
+`make solid-fixtures` prüft eine Eingabe über der Grenze. Für die Modul-Slices bleibt aus ihr: Ein Liefer-Punkt, der
+einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
+(`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen`).
 
 ## 5. Abhängigkeiten
 

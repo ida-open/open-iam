@@ -41,3 +41,8 @@ Disziplin.
 <!-- ANPASSEN: Dieser Typ beschreibt einen Kontext-Zuschnitt, keinen Repo-Inhalt. Trage hier die
      Sensoren ein, die DEIN Repo neben `make gates` führt (Smoke, Mutations-Sensor, Integrations-
      Lauf). Der Name im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
+
+**In diesem Repo:** Bei einem Test-Slice stehen in §3 vor dem ersten Fall die Matrix der Stände aus der DoD und die
+Erwartung je Zelle mit Spec-Stelle. Ein Befund aus Review oder Verifikation zu einer Zelle wird an der ganzen Klasse
+geschlossen, zu der die Zelle gehört, mit Fall und Mutation je Zelle der Klasse. · seit slice-330 — Durchsetzung:
+Review; permanent.

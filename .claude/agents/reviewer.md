@@ -39,3 +39,7 @@ Disziplin.
 <!-- ANPASSEN: Dieser Typ beschreibt einen Kontext-Zuschnitt, keinen Repo-Inhalt. Trage hier die
      Quellen ein, die DEIN Repo für diese Rolle führt (Skill-Datei, Report-Vorlage, Adaptions-
      Block). Der Name im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
+
+**In diesem Repo:** Findet eine Nachschau wieder einen Befund derselben Klasse wie eine Runde davor, nennt der Report
+die Klasse und verlangt ihre vollständige Abdeckung statt einer Einzelkorrektur. · seit slice-330 — Durchsetzung:
+Review; permanent.
