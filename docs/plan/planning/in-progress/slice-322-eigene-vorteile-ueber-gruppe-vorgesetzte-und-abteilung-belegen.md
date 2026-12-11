@@ -149,9 +149,9 @@ und Nr. 5, nicht der Ausgabe):
 | 1 | Vorgesetzte: dieselben fünf Fälle mit `A` als Vorgesetzter von `E` | wie oben |
 | 1 | Abteilung: Objektbefehl ändert `x_department` von `A` auf `review` (Erlaubnis) bzw. `frei` (Verbot) | geänderte `subject.*` am Handelnden zählen nicht (Nr. 4 b)) |
 | 2 | Dieselben zwölf Änderungen mit `O` statt `A` gelingen: Bestand geändert, Zähler erhöht, Outbox, Aufzeichnung, Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen neue Aufträge | Prüfung weist jede rechtewirksame Änderung ab; `P` umfasst jede Identität |
-| 3 | Gruppe über `operator-dienst` (Principal der Dienstidentität derselben Person) zugunsten von `A`: Objektbefehl und `createRelation` (Erlaubnis), `deleteRelation` und `delete` (Verbot), je abgewiesen wie in Punkt 1 | Person einer Dienstidentität ohne `identity_responsible` |
-| 3 | dieselben vier über `operator-zweit` (zweiter Principal derselben Identität) zugunsten von `A` | — (Principal-Auflösung; die Probe zeigt, dass der zweite Principal zur Identität `A` führt) |
-| 3 | dieselben vier über `operator` zugunsten von `S` | Dienstidentität fehlt unter den Identitäten der Person |
+| 3 | Gruppe und Vorgesetzte über `operator-dienst` (Principal der Dienstidentität derselben Person) zugunsten von `A`: Objektbefehl und `createRelation` (Erlaubnis), `deleteRelation` und `delete` (Verbot); Abteilung: Objektbefehl mit Erlaubnis und mit Verbot; je abgewiesen wie in Punkt 1 | Person einer Dienstidentität ohne `identity_responsible` |
+| 3 | dieselben zehn über `operator-zweit` (zweiter Principal derselben Identität) zugunsten von `A` | Zuordnung des zweiten Principals fehlt (P2) |
+| 3 | dieselben zehn über `operator` zugunsten von `S`; an der Abteilung ändert sich `subject.x_department` der Dienstidentität (Nr. 4 b) mit `i` gleich `S`) | Dienstidentität fehlt unter den Identitäten der Person; geänderte `subject.*` zählen nicht (Abteilung) |
 
 Je Fall eine eigene Mandanten-Fixture; die abgewiesenen Löschfälle verlangen `OWN_ADVANTAGE_REJECTED`, nicht irgendeine
 Abweisung (§6, zweites Risiko).
@@ -182,13 +182,24 @@ verantwortete Dienstidentität, auch über einen zweiten Principal (Punkt 3), di
 | M6 | `RecordIdentityDirectory.personIds` | Person einer Dienstidentität ist sie selbst | rot (8) | alle Fälle über den Principal der Dienstidentität und zugunsten der Dienstidentität |
 | M7 | `RecordIdentityDirectory.members` | Dienstidentitäten fehlen unter den Identitäten der Person | rot (4) | die Fälle zugunsten der Dienstidentität |
 | M8 | `ModelRightsChangeGuard.compare` | jede Änderung mit Objekt oder Relation im Delta wird abgewiesen | rot (12) | jeder Fall der anderen Person (Punkt 2) |
+| P1 | `ModelRightsChangeGuard.subjects` | jede Identität mit Zuweisung, die das Delta als Relationsziel oder geändertes Objekt nennt, zählt zu `P` | rot (12, Lauf des Code-Reviews auf `3b0f25478`) | genau die Fälle der anderen Person (Punkt 2): `P` umfasst nicht jede Identität |
+
+Nach dem Code-Review kamen 18 Fälle dazu (Liefer-Punkt 3 an Vorgesetzten und Abteilung). Wegwerfkopie auf `e938e374b`,
+derselbe Filter, 54 Fälle; M0 ohne Mutation: 0 rot:
+
+| # | Stelle | Mutation | Ergebnis | rot durch |
+|---|---|---|---|---|
+| M1 | wie oben | wie oben | rot (8) | jeder abgewiesene Abteilungsfall, auch mit `i` gleich `S` und über beide zweiten Principals |
+| M6 | wie oben | wie oben | rot (20) | alle Fälle über `operator-dienst` und zugunsten von `S`, an allen drei Quellen |
+| M7 | wie oben | wie oben | rot (10) | alle Fälle zugunsten von `S`, an allen drei Quellen |
+| P2 | `MutationRightsFixture.seed` | ohne die Zuordnung von `operator-zweit` | rot (10) | alle Fälle über `operator-zweit`: ohne Identität hat der Principal keine Person, und die Änderung gelingt |
 
 Die Löschfälle bleiben unter M4 und M5 grün: Das Löschen entfernt mit dem Träger auch die Relation des ersten Schritts
 (`rights_group_owns`, `rights_report_employee`), deren Vergleich unverändert ist; die übrigen Fälle derselben Quelle
 zeigen M4 und M5 rot. Unter M7 bleiben die Fälle über den Principal der Dienstidentität grün: Dessen Person ist `A`,
 und `A` ist ohne die Dienstidentität in `P`. Die Fälle über `operator-zweit` färbt keine Mutation der Prüfung allein:
-Der zweite Principal führt zur Identität `A` wie `operator`; sie belegen die Zuordnung mehrerer Principals zu einer
-Identität (SPEC-346 Nr. 1 a)) am Befehl, nicht eine eigene Bedingung der Prüfung.
+Der zweite Principal führt zur Identität `A` wie `operator`; rot werden sie, wenn seine Zuordnung fehlt (P2). Sie
+belegen die Zuordnung mehrerer Principals zu einer Identität (SPEC-346 Nr. 1 a)) am Befehl.
 
 ## 4. Trigger
 
@@ -224,6 +235,17 @@ dasteht.
   braucht ein Modell, in dem allein seine Quelle wirkt.
 - Ein Löschfall ist grün, weil der Typ des Objekts teilnehmerpflichtig ist und `delete` ihn vor der Rechteprüfung mit
   `POLICY_UNAVAILABLE` abweist; der Fall verlangt die Abweisung der Rechteprüfung, nicht irgendeine.
+- Ohne Fall bleibt die Dienstidentität, deren Verantwortung nicht wirksam ist; ihre Person ist trotzdem das Ziel von
+  `identity_responsible` (SPEC-348 Nr. 5). Ein Fall braucht einen Lebenszyklus-Übergang der verantwortlichen Identität
+  und ein Recht, das die Dienstidentität ohne wirksame Verantwortung gewinnen kann. Die Zuweisungsschranke verlangt
+  für ihre Zuweisungen eine wirksame Verantwortung (`DirectoryAssignee.responsibleEffective`); der Fall braucht also
+  eine Regel ohne Berechtigung, und die liegt außerhalb des Aufbaus dieses Slice. Träger: die Closure legt einen Slice
+  in `open/` an (Code-Review F-1).
+- Ohne Fall bleibt eine zweite Identität der Art `PERSON` desselben Menschen. Das Framework erkennt sie nicht als
+  dieselbe Person; [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nimmt das unter Konsequenzen hin, mit
+  Erneut-prüfen-Bedingung „eine Person über zwei Principals, die das Framework nicht als dieselbe erkennt, sich ein
+  Recht verschafft“. Ein Fall hielte das Ist einer hingenommenen Schwäche fest, keine Zusage. Träger: die Closure legt
+  einen Slice in `open/` an, der die Bedingung der ADR beobachtbar macht (Code-Review F-1).
 
 ## 7. Closure-Notiz
 
