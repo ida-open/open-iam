@@ -1,0 +1,113 @@
+name: open-iam
+schema_format: '1.1'
+tables:
+  iam_identity_lifecycle:
+    columns:
+      ever_active: { required: true, type: boolean }
+      exit_date: { type: date }
+      identity_id: { required: true, type: text }
+      kind: { required: true, type: text }
+      reason: { type: text }
+      since: { required: true, type: text }
+      state: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, identity_id]
+  iam_assignment_revision:
+    columns:
+      identity_id: { required: true, type: uuid }
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, identity_id]
+  iam_org_revision:
+    columns:
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
+  iam_principal_link:
+    columns:
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      link_id: { required: true, type: uuid }
+      person_id: { type: uuid }
+      principal_key: { max_length: 64, required: true, type: text }
+      principal_pair: { type: json }
+      principal_pair_lookup: { max_length: 64, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, principal_pair], name: iam_principal_link_pair, type: equality, unique: true }
+      - { columns: [tenant_id, principal_pair_lookup], name: iam_principal_link_lookup }
+      - { columns: [tenant_id, key_id, principal_key], name: iam_principal_link_key, unique: true }
+      - { columns: [tenant_id, identity_id], name: iam_principal_link_identity }
+    primary_key: [tenant_id, link_id]
+  iam_principal_state:
+    columns:
+      bootstrap_closed_at: { timezone: true, type: datetime }
+      first_person_id: { type: uuid }
+      had_person: { required: true, type: boolean }
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
+  iam_dormant_link:
+    columns:
+      entry_id: { required: true, type: uuid }
+      identity_id: { required: true, type: uuid }
+      key_id: { type: text }
+      kind: { required: true, type: text }
+      link_key: { required: true, type: text }
+      party_person_ids: { required: true, type: json }
+      principal_key: { max_length: 64, type: text }
+      ref: { type: text }
+      relation_type_id: { type: text }
+      since: { required: true, timezone: true, type: datetime }
+      source_id: { type: uuid }
+      target_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, identity_id, link_key], name: iam_dormant_link_identity, unique: true }
+      - { columns: [tenant_id, link_key], name: iam_dormant_link_key }
+      - { columns: [tenant_id, kind, ref], name: iam_dormant_link_position }
+      - { columns: [tenant_id, relation_type_id, source_id, target_id], name: iam_dormant_link_relation }
+    primary_key: [tenant_id, entry_id]
+  iam_tenant_time_zone:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      zone: { required: true, type: text }
+    primary_key: [tenant_id]
+  iam_source:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      state: { required: true, type: text }
+      effective_version: { type: biginteger }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, source_id]
+  iam_source_configuration:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      config_version: { required: true, type: biginteger }
+      columns: { required: true, type: json }
+    primary_key: [tenant_id, source_id, config_version]
+  iam_source_link:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      link_id: { required: true, type: uuid }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      correlation_mac: { required: true, type: text }
+      missing_since: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, link_id]
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_source_link_identity, unique: true }
+      - { columns: [tenant_id, key_id, correlation_mac], name: iam_source_link_mac }
+  iam_source_revision:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      revision: { required: true, type: biginteger }
+    primary_key: [tenant_id]
+version: '1.0.0'

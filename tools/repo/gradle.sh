@@ -3,6 +3,7 @@
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht>
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
+#         gradle.sh ddl-ableitung <projekt> <ausgabe>
 #         gradle.sh gestellt <verzeichnis>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
@@ -23,6 +24,8 @@
 # ist tools/repo/durchstich-abdeckung.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
+# `ddl-ableitung` faehrt den Task ddlAbleitung des Projekts: je DDL-Fixture das abgeleitete neutrale Schema als
+# <ausgabe>/<verzeichnis>/schema.yaml (SPEC-542 Anm. 10 Nr. 8); Aufrufer ist das Schreibtarget in repo.mk.
 # `audit-chain-verify` bezieht den Klassenpfad und reicht den Status der Operator-JVM unveraendert weiter.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
 # Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
@@ -82,6 +85,7 @@ ohne_docker() {
 command="${1:-}"
 case "$command" in
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
+ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
 schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
@@ -144,7 +148,7 @@ dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wra
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
 	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ] ||
-	[ "$command" = integration ] || [ "$command" = gestellt ]; then
+	[ "$command" = integration ] || [ "$command" = gestellt ] || [ "$command" = ddl-ableitung ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -186,6 +190,7 @@ integration)
 		"-Popeniam.integration.composeProjekt=$3" "-Popeniam.integration.bericht=$4")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+ddl-ableitung) args+=(--offline --dependency-verification strict ":$2:ddlAbleitung" "-Popeniam.ddl.ausgabe=$3") ;;
 gestellt) args=(-p "$2" --no-daemon --console=plain --offline --dependency-verification strict
 	"-Dorg.gradle.java.installations.paths=$paths" -Pkotlin.compiler.execution.strategy=in-process help) ;;
 schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema

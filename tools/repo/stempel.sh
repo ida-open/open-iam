@@ -50,10 +50,12 @@
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 bis 5 und Nr. 8 b)): Die Huelle je Einheit schreibt
 # build-logic (openiam.integration) nach <lauf>/integration/; abschluss legt sie unter build/stempel/integration/ ab
 # und nimmt die Kennungen in build/stempel/einheiten auf. Ein Projekt mit Huelle hat die Einheit
-# integration-<projekt>-jdk<z>, mit src/integration/fixtures/ddl/schema.yaml dazu ddl-<projekt>. Eingang der
-# Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
-# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit neutrales Schema, DDL, GENERATOR_COMPOSE samt
-# eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft compose_form die Form
+# integration-<projekt>-jdk<z>. Die Einheit ddl-<projekt> hat jedes Projekt mit einer versionierten schema.yaml unter
+# src/integration/fixtures/ddl/, mit oder ohne Huelle; ohne Huelle ist <projekt> der Name seines Verzeichnisses. Eingang
+# der Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
+# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema (schema.yaml) und DDL
+# (schema.sql daneben), GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die
+# Make-Dateien. Vor dem Hash prueft compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
 # PASS den Stempel und loescht ihn sonst.
@@ -484,15 +486,29 @@ COMPOSE_FORM_AWK='
 
 '
 
-# integration_einheiten: liest die Huellen unter INTEGRATION nach I_KENNUNGEN (Generator-Einheiten zuerst), I_VERZ,
-# I_NAME, I_NUTZT und I_AUSSEN je Kennung.
-declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=()
+# integration_einheiten: liest die Huellen unter INTEGRATION und die Paare der Generator-Einheiten nach I_KENNUNGEN
+# (Generator-Einheiten zuerst), I_VERZ, I_NAME, I_NUTZT und I_AUSSEN je Kennung; I_PAARE je Generator-Einheit die
+# Pfade ihrer Paare, je Zeile einer.
+declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=()
 I_KENNUNGEN=()
 integration_einheiten() {
 	local datei kennung art a b name verz
 	local -a ddl=() integ=()
-	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_KENNUNGEN=()
-	[ -d "$INTEGRATION" ] || return 0
+	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=() I_KENNUNGEN=()
+	# Paare: jede versionierte oder nicht ignorierte schema.yaml unter src/integration/fixtures/ddl/, schema.sql daneben.
+	liste "$TMP/paare" -C "$root" ls-files -co --exclude-standard -z -- \
+		':(glob)**/src/integration/fixtures/ddl/**/schema.yaml'
+	while IFS= read -r -d '' datei; do
+		verz="${datei%%/src/integration/fixtures/ddl/*}"
+		name="${verz##*/}"
+		[ -n "${I_VERZ[ddl-$name]+x}" ] || ddl+=("ddl-$name")
+		I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
+		I_PAARE[ddl-$name]+="$datei"$'\n'"${datei%schema.yaml}schema.sql"$'\n'
+	done < <(LC_ALL=C sort -z "$TMP/paare")
+	if [ ! -d "$INTEGRATION" ]; then
+		I_KENNUNGEN=("${ddl[@]}")
+		return 0
+	fi
 	for datei in "$INTEGRATION"/integration-*; do
 		[ -f "$datei" ] || continue
 		kennung="${datei##*/}" name="" verz=""
@@ -508,10 +524,8 @@ integration_einheiten() {
 			die "$datei nennt nicht das Projekt seiner Kennung"
 		I_VERZ[$kennung]="$verz" I_NAME[$kennung]="$name"
 		integ+=("$kennung")
-		if [ -f "$root/$verz/src/integration/fixtures/ddl/schema.yaml" ]; then
-			I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
-			ddl+=("ddl-$name")
-		fi
+		[ -z "${I_VERZ[ddl-$name]+x}" ] || [ "${I_VERZ[ddl-$name]}" = "$verz" ] ||
+			die "$datei: Projekt $name liegt nicht unter ${I_VERZ[ddl-$name]}"
 	done
 	I_KENNUNGEN=("${ddl[@]}" "${integ[@]}")
 }
@@ -524,8 +538,10 @@ integration_hash() {
 	WERTE=()
 	if [[ "$kennung" == ddl-* ]]; then
 		compose_form "$GENERATOR_COMPOSE"
-		pfade=("$verz/src/integration/fixtures/ddl/schema.yaml" "$verz/src/integration/fixtures/ddl/schema.sql"
-			"$GENERATOR_COMPOSE" "$INTEGRATION_LAUF" tools/repo/stempel.sh ':(glob)*.mk' ':(glob)harness/mk/*.mk')
+		while IFS= read -r q; do
+			[ -z "$q" ] || pfade+=("$q")
+		done <<<"${I_PAARE[$kennung]}"
+		pfade+=("$GENERATOR_COMPOSE" "$INTEGRATION_LAUF" tools/repo/stempel.sh ':(glob)*.mk' ':(glob)harness/mk/*.mk')
 	else
 		compose="$verz/src/integration/compose.yaml"
 		compose_form "$compose"

@@ -9,8 +9,11 @@
 # vermerkt. Geprueft werden: die Form der Compose-Datei (stempel.sh form) je verbotener Form und die erlaubten; der Hash
 # je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
 # stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme, Stichprobe, Loeschen
-# und die Reihenfolge Generator vor Integration; STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeile
-# „Umgestellte Adapter“; der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
+# und die Reihenfolge Generator vor Integration; die Generator-Einheit eines Projekts ohne Huelle mit zwei Paaren
+# (Eingaenge, Lauf, Uebernahme, Abweichung); STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeile
+# „Umgestellte Adapter“; integration-test.sh ddl und ddl-schreiben gegen einen Stellvertreter von docker, der das
+# Schema als DDL kopiert (Paare, Abweichung, Gegenprobe, Schreiben aus Datei und Verzeichnis); der Vergleich der
+# Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
 # `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
 # (openiam.integration) an einem gestellten Gradle-Build.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
@@ -355,6 +358,129 @@ printf '   **Umgestellte Adapter:** `adapter`, `zweiter`.\n' >"$t/spec/specifica
 check_fall "Zeile ohne Quellsatz" 1 "nennt zweiter unter Umgestellte Adapter"
 rm "$t/spec/specification.md"
 check_fall "Zeile fehlt" 1 "Zeile Umgestellte Adapter fehlt"
+
+# --- Generator-Einheit ohne Huelle und mit zwei Paaren (Nr. 8 b)) ---
+
+# baum_p: baum mit einem Projekt zweig/persistenz ohne Huelle, Paaren eins/ und zwei/ und einer Datei daneben.
+kp=ddl-persistenz
+baum_p() {
+	local q="$t/zweig/persistenz/src/integration/fixtures/ddl"
+	baum
+	mkdir -p "$q/eins" "$q/zwei/module"
+	printf 'eins\n' >"$q/eins/schema.yaml"
+	printf 'ddl eins\n' >"$q/eins/schema.sql"
+	printf 'zwei\n' >"$q/zwei/schema.yaml"
+	printf 'ddl zwei\n' >"$q/zwei/schema.sql"
+	printf 'modul\n' >"$q/zwei/module/modul.yaml"
+	git -C "$t" add -A
+	printf '%s\n' "$ki" "$kd" "$kp" >"$t/build/stempel/einheiten"
+}
+for f in eins/schema.yaml:aendert eins/schema.sql:aendert zwei/schema.yaml:aendert zwei/schema.sql:aendert \
+	zwei/module/modul.yaml:gleich; do
+	baum_p
+	vorher="$(hash "$kp")"
+	printf '# x\n' >>"$t/zweig/persistenz/src/integration/fixtures/ddl/${f%%:*}"
+	ist "Eingang ohne Huelle ${f%%:*}" "$([ "$vorher" != "$(hash "$kp")" ] && echo aendert || echo gleich)" "${f#*:}"
+done
+baum_p
+vorher="$(hash "$kp")"
+sed -i 's/sha256:c/sha256:d/' "$t/tools/repo/integration/compose-generator.yaml"
+ist "Eingang ohne Huelle: Digest" "$([ "$vorher" != "$(hash "$kp")" ] && echo aendert || echo gleich)" aendert
+baum_p
+lauf
+ist "ohne Huelle: Exit" "$RC" 0
+ist "ohne Huelle: Reihenfolge" "$(cut -d ' ' -f1,2 "$p" | tr '\n' ' ')" \
+	"ddl adapter ddl zweig/persistenz integration adapter "
+ist "ohne Huelle: Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$kp")" "$(hash "$kp")"
+ist "ohne Huelle: keine Integrationseinheit" "$(ls "$t/stempel" | tr '\n' ' ')" "$kd $kp $ki "
+check_fall "ohne Huelle, Zeile ohne das Projekt" 0 ""
+rm -f "$p" "$d"
+lauf persistenz
+ist "ohne Huelle, Projekt mit Stempel: Exit" "$RC" 0
+meldung "ohne Huelle, Projekt mit Stempel" "$kp uebernommen PASS"
+docker_gerufen "ohne Huelle, Projekt mit Stempel" nein
+STICHPROBE_INTEGRATION="$kp" PROBE_RC=1 lauf
+ist "ohne Huelle, Abweichung: Exit" "$RC" 1
+ist "ohne Huelle, Abweichung: Stempel geloescht" "$([ -e "$t/stempel/$kp" ] && echo ja || echo nein)" nein
+check_fall "ohne Huelle, ohne Stempel" 0 "$kp ohne Stempel"
+
+# --- integration-test.sh ddl und ddl-schreiben gegen einen Stellvertreter von docker (Nr. 8 b)) ---
+
+# Der Stellvertreter schreibt schema.sql als Kopie von schema.yaml des eingebundenen Verzeichnisses; mit PROBE_GEN_RC
+# ungleich 0 scheitert er.
+mkdir -p "$tmp/gen/bin"
+cat >"$tmp/gen/bin/docker" <<'STELLVERTRETER'
+#!/bin/sh
+[ "$1" = image ] && exit 0
+[ "${PROBE_GEN_RC:-0}" -eq 0 ] || exit "$PROBE_GEN_RC"
+for a in "$@"; do
+	case "$a" in type=bind,source=*) q="${a#type=bind,source=}" && q="${q%%,target=*}" ;; esac
+done
+cp "$q/schema.yaml" "$q/schema.sql"
+STELLVERTRETER
+chmod +x "$tmp/gen/bin/docker"
+g2="$tmp/gen/baum"
+gf="$g2/proj/src/integration/fixtures/ddl"
+# gen_baum: Laufskript und Projekt proj mit den Paaren eins/ und zwei/, je DDL gleich dem Schema.
+gen_baum() {
+	rm -rf "${g2:?}"
+	mkdir -p "$g2/tools/repo" "$gf/eins" "$gf/zwei"
+	cp "$wurzel/tools/repo/integration-test.sh" "$g2/tools/repo/integration-test.sh"
+	for n in eins zwei; do
+		printf '%s\n' "$n" >"$gf/$n/schema.yaml"
+		printf '%s\n' "$n" >"$gf/$n/schema.sql"
+	done
+}
+# gen <Argumente>: integration-test.sh mit dem Stellvertreter; Ausgabe in $AUS, Exit in $RC.
+gen() {
+	RC=0
+	AUS="$(PATH="$tmp/gen/bin:$PATH" bash "$g2/tools/repo/integration-test.sh" "$@" 2>&1)" || RC=$?
+}
+gen_baum
+gen ddl proj bild
+ist "ddl zwei Paare gleich: Exit" "$RC" 0
+ist "ddl zwei Paare gleich: keine Meldung" "$AUS" ""
+printf 'anders\n' >"$gf/zwei/schema.sql"
+gen ddl proj bild
+ist "ddl Abweichung im zweiten Paar: Exit" "$RC" 1
+meldung "ddl Abweichung im zweiten Paar" "ddl/zwei/schema.yaml weicht von schema.sql ab"
+ist "ddl Abweichung: erstes Paar nicht genannt" "$(grep -c "ddl/eins/schema.yaml weicht" <<<"$AUS" || true)" 0
+gen_baum
+printf 'xa\n' >"$gf/eins/schema.yaml"
+printf 'Qa\n' >"$gf/eins/schema.sql"
+gen ddl proj bild
+ist "ddl Gegenprobe greift nicht: Exit" "$RC" 2
+meldung "ddl Gegenprobe greift nicht" "Gegenprobe"
+gen_baum
+rm -f "${gf:?}/zwei/schema.sql"
+gen ddl proj bild
+ist "ddl ohne schema.sql: Exit" "$RC" 2
+meldung "ddl ohne schema.sql" "schema.sql fehlt neben schema.yaml"
+gen_baum
+rm -rf "${gf:?}"
+gen ddl proj bild
+ist "ddl ohne Paar: Exit" "$RC" 2
+meldung "ddl ohne Paar" "kein Paar schema.yaml und schema.sql"
+gen_baum
+mkdir -p "$tmp/gen/quelle/eins" "$tmp/gen/quelle/drei"
+printf 'neu eins\n' >"$tmp/gen/quelle/eins/schema.yaml"
+printf 'neu drei\n' >"$tmp/gen/quelle/drei/schema.yaml"
+gen ddl-schreiben proj "$tmp/gen/quelle" bild
+ist "ddl-schreiben Verzeichnis: Exit" "$RC" 0
+ist "ddl-schreiben Verzeichnis: Paare" "$(cat "$gf"/{drei,eins}/schema.{yaml,sql} | tr '\n' ' ')" \
+	"neu drei neu drei neu eins neu eins "
+ist "ddl-schreiben Verzeichnis: anderes Paar bleibt" "$(cat "$gf/zwei/schema.sql")" zwei
+gen_baum
+PROBE_GEN_RC=1 gen ddl-schreiben proj "$tmp/gen/quelle" bild
+ist "ddl-schreiben Generator scheitert: Exit" "$RC" 2
+ist "ddl-schreiben Generator scheitert: unveraendert" "$(cat "$gf/eins/schema.yaml"; ls "$gf" | tr '\n' ' ')" \
+	"eins
+eins zwei "
+gen_baum
+printf 'datei\n' >"$tmp/gen/datei.yaml"
+gen ddl-schreiben proj "$tmp/gen/datei.yaml" bild
+ist "ddl-schreiben Datei: Exit" "$RC" 0
+ist "ddl-schreiben Datei: Paar" "$(cat "$gf"/schema.{yaml,sql} | tr '\n' ' ')" "datei datei "
 
 # --- Vergleich der Vertragsfaelle (Nr. 2) ---
 
