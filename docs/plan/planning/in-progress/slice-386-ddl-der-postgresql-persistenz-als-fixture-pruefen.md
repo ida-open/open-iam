@@ -62,27 +62,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Fixture und Ableitung: Neutrales Schema und DDL liegen im Integrations-Quellsatz von `blf-persistence-postgresql`;
+- [x] Fixture und Ableitung: Neutrales Schema und DDL liegen im Integrations-Quellsatz von `blf-persistence-postgresql`;
       ein Unit-Test des Adapters leitet aus den Testtypen der Einheit, als Snapshot gegeben, das neutrale Schema ab und
       vergleicht es byte-gleich mit dem Fixture; er braucht allein `blf-model`, keinen Core und kein Docker, und wird
       rot, wenn ein Byte des Fixtures oder ein Feld der Testtypen abweicht.
-- [ ] Generator-Einheit: Ein Lauf außerhalb von `make gates` erzeugt ohne Netz mit dem gepinnten Image aus dem neutralen
+- [x] Generator-Einheit: Ein Lauf außerhalb von `make gates` erzeugt ohne Netz mit dem gepinnten Image aus dem neutralen
       Schema das DDL und vergleicht es byte-gleich mit dem Fixture, Exit 1 bei Abweichung; er ist eine gestempelte
       Einheit mit den Eingängen neutrales Schema, DDL, Digest des Images, Aufruf- und Laufskript und Hash-Funktion und
       fährt im Aggregat vor den Einheiten, die das DDL lesen. Proben von Abweichung und Übernahme ohne Docker in
       `make stempel-probe`.
-- [ ] Schreibtarget: Ein Target außerhalb von `make gates` erzeugt neutrales Schema und DDL neu; Zeilen in
+- [x] Schreibtarget: Ein Target außerhalb von `make gates` erzeugt neutrales Schema und DDL neu; Zeilen in
       `harness/README.md` §Sensors (Werkzeug) samt Sensor-Beschreibung.
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -267,6 +267,40 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Die Mechanik aus
+  [slice-384](../done/slice-384-rahmen-der-integrationsstufe-mit-dem-archiv-bauen.md) trug zwei DDL der
+  Persistenz ohne Umbau; ein weiteres DDL ist ein Verzeichnis und ein Eintrag.
+- **Was ging anders als geplant:** Zwei DDL statt eines (Festlegung des Koordinators, §3); die Generator-Einheit kam
+  ohne Quellsatz `integration` aus, `SPEC-542` Anm. 10 Nr. 8 und Nr. 10 sind nachgezogen.
+- **Doku-Update:** `SPEC-542` Anm. 10 Nr. 8 und Nr. 10 mit Historie; `harness/README.md` §Sensors und
+  [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
+- **Review:** [Review](../../../reviews/2026-12-11-slice-386-review.md), Merge-blockierend wegen F-1 (MEDIUM),
+  behoben; F-2 (LOW) und F-3 (INFO) angenommen. Finding-Klassen: Geschlossene Menge nur in einer Richtung geprüft ·
+  Historie unvollständig · Festlegung nur im Plan.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-386-verifikation.md), bestätigt.
+- **Belege mit Commit:** Auf `daa3f043c`, dem letzten Merge von `main` in den Zweig, lief `make gates` (Exit 0, 103 s,
+  ohne neue Stempel); danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Übergang `make durchstich` (Exit 0, 430 Fälle, 674 s),
+  `make durchstich-keycloak` (Exit 0, 13 Fälle, 62 s), `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 53 s) und
+  `make integration-test` (Exit 0, 3 Einheiten `PASS`, `ddl-blf-persistence-postgresql` per Stichprobe, 4 s), je ohne
+  Fehlschlag. `make stempel-check` danach grün, ohne Einheit ohne gültigen Stempel; kein Stempel geändert. Danach
+  ändern die Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:**
+  - Neutrales Schema hängt von mehr ab als den Testtypen: **entfallen** — die Ableitung aus Snapshot und Modulkopien
+    ist byte-gleich mit der des Core (Belege des Laufs, §3); was sie liest, hält `DdlFixtureTest`.
+  - Generator nicht byte-stabil: **entfallen** — zweimaliges Schreiben ließ die Fixtures unverändert (`sha256sum`),
+    die Stichprobe der Generator-Einheit fand `PASS`.
+  - Snapshot gegen den Core (benannt in §3, Restrisiko): **weiter offen** — Träger §6 von
+    [slice-387](../next/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+- **Lerneintrag (benannte Spec-Lücke):** Eine Ableitung aus einem Snapshot hält das Fixture gegen den Snapshot, nicht
+  den Snapshot gegen seine Quelle. Nr. 8 a) von `SPEC-542` Anm. 10 nennt allein die Testtypen als Snapshot und sagt
+  nicht, was ihn an den Core bindet; das entscheidet der Neustart von
+  [slice-387](../next/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+- **Beobachtungs-Register:** F-1 als Vorgang zu
+  [`BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung`](../observations/BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung/observation.md)
+  (2×); keine neue Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

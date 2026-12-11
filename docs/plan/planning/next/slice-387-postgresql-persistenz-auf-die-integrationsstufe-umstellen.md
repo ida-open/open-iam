@@ -150,6 +150,9 @@ dasteht.
   Grundschema und `Referenzschema` aus
   [slice-386](../in-progress/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Systemfälle mit den
   Migrations-DDL schneidet der Planner dann als eigenen Slice, der den Eintrag in die Liste trägt.
+- Aus [slice-386](../in-progress/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md): Kein Lauf hält den
+  Snapshot (`DdlFixtureQuellen`, Modulkopien) gegen den Core; weicht er ab, prüft die Integration gegen einen alten
+  Stand. Der Neustart entscheidet, ob ein Fall den Snapshot gegen die Ableitung des Core hält.
 
 ## 7. Closure-Notiz
 
