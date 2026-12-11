@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-513` Anm. 6 ·
 `SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-136`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-384`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -84,6 +84,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       behalten ihre Zusicherungen; der Adapter steht in der Liste der Spezifikation;
       `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` führen die Regel je Adapter nach §Übergang;
       `harness/README.md` §Sensors hat die Zeilen der neuen Targets samt Sensor-Beschreibung (`AGENTS.md` §4).
+- [ ] Befund R-3 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: Die Formprüfung der Compose-Datei weist `volumes`
+      mit `type: image`, Fluss-Schreibweise und `${…}` in einer Quelle ab; den Nachzug von `SPEC-542` Anm. 10 Nr. 3
+      schreibt der Architect vor dem Start.
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der

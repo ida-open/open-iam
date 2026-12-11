@@ -45,7 +45,7 @@ Testaufbau aus slice-343. Die übrigen Kriterien dort (Erklärung, Listen) errei
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 405 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
 derselben Module davor liegt. Ziel: `blf-policy` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein
+[slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein
 `make test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -58,7 +58,7 @@ derselben Module davor liegt. Ziel: `blf-policy` hebt seine Untergrenze nach der
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen
   [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
-  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Keine Änderung der Zuteilung der Policy — `slice-073` aus `wave-004-kern` ändert sie; die Fälle hier prüfen den
   Vertrag nach `SPEC-385`.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -684,7 +684,7 @@ dasteht.
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
   tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang:** weiter offen. `blf-policy` steht bei 76,4 % (923
   von 1208 Zeilen), Untergrenze 75; die 80 % trägt
-  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang:** eingetreten. Vier Abweichungen und sieben Lücken unten, jede mit Träger in `open/`.
 

@@ -36,9 +36,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jeder Fall, den `slice-383` als Unit führt, läuft gegen Fakes in `make test` im Modul seiner Logik und nicht
-mehr im Quellsatz `durchstich`; Logik des Core zuerst, weil ein Core-Slice ab der Umstellung des ersten Adapters keine
-Durchstiche mehr fährt ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Konsequenzen).
+**Ziel:** Jeder Fall, den `slice-383` als Unit von `blf-policy` führt, läuft gegen Fakes in `make test` dieses Moduls
+und nicht mehr im Quellsatz `durchstich`; Logik des Core zuerst, weil ein Core-Slice ab der Umstellung des ersten
+Adapters keine Durchstiche mehr fährt ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Konsequenzen).
+`blf-policy` hat im Core die meisten Unit-Fälle; die übrigen Module tragen die Folge-Slices aus dem Schnitt von
+`slice-383`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -52,6 +54,7 @@ Durchstiche mehr fährt ([ADR-0102](../../adr/0102-teststufen-unit-integration-e
 - Kein Umbau des Hauptcodes über eine Testnaht (Sichtbarkeit, Konstruktor) hinaus — ein Umbau ist ein eigener Slice; ein
   Fall, der ihn bräuchte, bleibt bis dahin im Durchstich und steht in §6.
 - Keine E2E-Fälle — `slice-389`.
+- Keine Unit-Fälle anderer Module — `slice-392` bis `slice-395`, je Bereich ein Slice nach dem Schnitt von `slice-383`.
 
 ## 2. Definition of Done
 
@@ -60,11 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Core: Jeder Fall, den `slice-383` als Unit eines Projekts unter `blf/core/` oder `iam/application/` führt, läuft
-      in `make test` dieses Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit
-      Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
-- [ ] Übrige Unit-Fälle: Jeder weitere Fall, den die Inventur als Unit führt (Logik eines Adapters ohne System, Logik
-      der Referenzanwendung), läuft in `make test` seines Moduls und ist aus dem Quellsatz `durchstich` entfernt.
+- [ ] `blf-policy`: Jeder Fall, den `slice-383` als Unit von `blf-policy` führt, läuft in `make test` dieses Moduls
+      gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit
+      besteht sie (Nr. 1 a)).
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -105,15 +106,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-383` liegt in `done/`, und seine Tabelle führt Unit-Fälle; kein Slice aus
-`wave-011-testabdeckung` oder `wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Vor dem Start
-schneidet der Planner nach der Inventur: Trägt der Gegenstand mehr als einen Lauf, teilt er ihn je Modul in Folge-Slices
-dieser Welle, und dieser Slice behält den Core. Läuft neben `slice-384`, `slice-386`, `slice-387` und `slice-388`,
-soweit die Module verschieden sind.
+`wave-011-testabdeckung` oder `wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Den Schnitt je Modul
+hat `slice-383` gemacht: dieser Slice behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen Module. Läuft
+neben `slice-384`, `slice-386`, `slice-387`, `slice-388` und den Folge-Slices, soweit die Module verschieden sind.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Gegenstand eines Moduls passt nicht in den Lauf; dann
-  teilt der Planner nach Modulen.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Gegenstand passt nicht in den Lauf; dann teilt der
+  Planner nach Klassen.
 - `in-progress` → `open` (blockiert): Ein Fall braucht einen Fake, für dessen Port das Testkit keine Vertragsfälle
   führt, oder eine Naht über Sichtbarkeit oder Konstruktor hinaus; dann bekommt die Lücke einen Träger (Architect bzw.
   eigener Slice), und der Fall bleibt bis dahin im Durchstich.

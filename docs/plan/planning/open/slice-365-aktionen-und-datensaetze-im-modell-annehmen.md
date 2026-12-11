@@ -44,6 +44,15 @@ grün. Der Slice gleicht den Code an; kein Architect-Durchgang.
 Datensätze, und ein Prüffall zu ihr braucht `records` in der Ausgangslage. Aus demselben Punkt „Profil des Modells“ in
 slice-343 §6 trägt [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) den Ausdruck.
 
+**Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
+`MutationConditionReader` aus;
+[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) legt in seiner
+Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses Slice an der
+Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung. Nicht
+mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle durch
+`RightsChangeGuard.check`. Betroffen sind die Felder eines Datensatzes als `resource.<field>`, die der Vergleich für
+einen Datensatz `x` liest (`SPEC-386` Nr. 4).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Operatoren und Typen im Ausdruck — [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
@@ -95,8 +104,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
-`wave-011-testabdeckung` hält weder slice-330 noch slice-331 `in-progress/`.
+**Start** (`next` → `in-progress`):
+[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
+weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in
+`in-progress/`; aus `wave-011-testabdeckung` hält weder slice-330 noch slice-331 `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

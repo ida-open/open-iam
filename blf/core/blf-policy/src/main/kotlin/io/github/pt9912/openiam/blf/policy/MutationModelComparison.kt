@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -22,12 +23,52 @@ internal class MutationModelComparison(
     private val change: PlannedChange,
     private val before: PolicyReadView,
     private val after: PolicyReadView,
-    preview: PreviewResult.Values,
     private val budget: MutationEffort,
 ) {
-    private val values = preview.entries.associateBy { it.ref }
-    private val roots = change.objects.mapNotNull { it.before?.let { node -> PathNode(node.typeId, node.id) } }
-        .toSet() + values.keys.map { PathNode(it.typeId, it.objectId) }
+    private var values: Map<CalculatedObjectAttributeRef, PreviewedValue> = emptyMap()
+    private var roots: Set<PathNode> = emptySet()
+
+    /** Bestimmte Enden je Identität, Weg und Ruhenssicht; [reached] und [check] zählen jedes einmal. */
+    private val pathRoots = HashMap<PathKey, Set<PathNode>>()
+
+    constructor(
+        change: PlannedChange, before: PolicyReadView, after: PolicyReadView, preview: PreviewResult.Values,
+        budget: MutationEffort,
+    ) : this(change, before, after, budget) {
+        use(preview)
+    }
+
+    /** Werte der Vorschau; erst danach vergleicht [check]. */
+    fun use(preview: PreviewResult.Values) {
+        values = preview.entries.associateBy { it.ref }
+        roots = change.objects.mapNotNull { it.before?.let { node -> PathNode(node.typeId, node.id) } }
+            .toSet() + values.keys.map { PathNode(it.typeId, it.objectId) }
+    }
+
+    /**
+     * SPEC-386 Nr. 4 g): die `x`, die der Vergleich über eine geänderte Beziehung an Wegen der Regeln [rules] für
+     * [identity] erreicht, beschränkt auf Objekte der Typen [types]; in beiden Ruhenssichten.
+     */
+    fun reached(
+        identity: UUID, was: Boolean, will: Boolean, rules: List<ModelRule>, access: List<RelationRef>,
+        types: Set<String>,
+    ): Set<PathNode> {
+        if (rules.isEmpty()) return emptySet()
+        val previous = withAccess(before, access)
+        val planned = withAccess(after, access)
+        return buildSet {
+            for (includeDormant in listOf(true, false)) {
+                val old = Side(previous, false, includeDormant)
+                val new = Side(planned, true, includeDormant)
+                for (rule in rules) {
+                    if (rule.typeId == null) continue
+                    if (rule.typeId in types) addAll(changedPathRoots(rule, false, identity, was, will, old, new))
+                    if (rule.target == null) continue
+                    addAll(changedPathRoots(rule, true, identity, was, will, old, new).filter { it.typeId in types })
+                }
+            }
+        }
+    }
     /** Ohne Vorherbild geplante Objekte; sie zählen nicht als `x`, als `i` aber weiter (SPEC-386 Nr. 4 e)). */
     private val created = change.objects.mapNotNull { entry ->
         entry.after?.takeIf { entry.before == null }?.let { PathNode(it.typeId, it.id) }
@@ -59,7 +100,7 @@ internal class MutationModelComparison(
 
         val typeId = rule.typeId ?: return
         val affected = roots.filterTo(mutableSetOf()) { it.typeId == typeId }
-        affected += changedPathRoots(rule.path, identity, was, will, old, new)
+        affected += changedPathRoots(rule, false, identity, was, will, old, new)
         for (resource in affected.sortedBy { it.id.toString() }) {
             if (resource in outside) continue
             val left = old.condition(rule, subject, resource, null, was)
@@ -69,7 +110,7 @@ internal class MutationModelComparison(
 
         rule.target?.let { target ->
             val typed = roots.filterTo(mutableSetOf()) { target.typeId == null || it.typeId == target.typeId }
-            typed += changedPathRoots(target.path, identity, was, will, old, new)
+            typed += changedPathRoots(rule, true, identity, was, will, old, new)
             for (node in (typed - outside).sortedWith(compareBy({ it.typeId }, { it.id.toString() }))) {
                 val left = old.condition(rule, subject, null, node, was)
                 val right = new.condition(rule, subject, null, node, will)
@@ -79,6 +120,13 @@ internal class MutationModelComparison(
     }
 
     private fun changedPathRoots(
+        rule: ModelRule, target: Boolean, identity: UUID, was: Boolean, will: Boolean, old: Side, new: Side,
+    ): Set<PathNode> = pathRoots.getOrPut(PathKey(identity, rule, target, old.includeDormant)) {
+        val path = if (target) rule.target?.path.orEmpty() else rule.path
+        changedPathRootsOnce(path, identity, was, will, old, new)
+    }
+
+    private fun changedPathRootsOnce(
         path: List<ModelPathStep>, identity: UUID, was: Boolean, will: Boolean, old: Side, new: Side,
     ): Set<PathNode> = buildSet {
         path.forEachIndexed { index, step ->
@@ -124,10 +172,21 @@ internal class MutationModelComparison(
         return null
     }
 
+    /** Schlüssel je Regel als Objekt: Zwei gleiche Regeln eines Modells zählen ihren Aufwand je für sich. */
+    private class PathKey(
+        val identity: UUID, val rule: ModelRule, val target: Boolean, val includeDormant: Boolean,
+    ) {
+        override fun equals(other: Any?): Boolean = other is PathKey && identity == other.identity &&
+            rule === other.rule && target == other.target && includeDormant == other.includeDormant
+
+        override fun hashCode(): Int =
+            java.util.Objects.hash(identity, System.identityHashCode(rule), target, includeDormant)
+    }
+
     private inner class Side(
         private val view: PolicyReadView,
         private val later: Boolean,
-        private val includeDormant: Boolean,
+        val includeDormant: Boolean,
     ) {
         val graph = ModelPath(view, includeDormant) { budget.step() }
 

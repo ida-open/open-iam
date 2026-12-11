@@ -115,12 +115,23 @@ emittierten Durchsetzungsschicht):
 12. **Den Ist-Zustand gegen den Slice-Plan messen, bevor du editierst** (`grep`/`diff`, nicht
     `edit`) — Geschwister-Slices lassen Pläne altern (gelöschte Pfade, verschobene
     Lifecycle-Dateien). Drift zuerst abgleichen; keinen veralteten Plan blind abarbeiten.
+    **In diesem Repo:** Plant der Slice neue Fälle im Quellsatz `referenzanwendung/src/durchstich/`, nennt §3 vor dem
+    ersten Code je Fall seine Stufe nach Nr. 1 von
+    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) (Unit mit Modul, Integration mit Adapter,
+    E2E). In den Quellsatz kommt nur ein Fall der Stufe E2E oder ein Adapterfall, dessen Adapter noch nicht umgestellt
+    ist; dieser steht in §3 als „Integration“. Jeder andere Fall kommt in seine Stufe. Ein Plan, der das nicht sagt,
+    wird dafür nicht vorab umgeschrieben; die Stufe trägt der Lauf hier nach. · seit slice-383 — Durchsetzung: Review;
+    Auflösungs-Trigger: vollständige Umstellung nach §Übergang von
+    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
     **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
     gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes
     Boundary- und Negative-Kriterium der `LH-*` im Bezug gegen den Weg: je Kriterium ein Fall, der unter seinem Bruch
     rot wird, oder eine Zeile in der Liste, die es als ungehaltenes Verbot nennt. Ergänzt der Lauf die Liste, prüft
     er die DoD im selben Commit. · seit wave-010-durchstich
+    Legt Code eine Eigenschaft des Builds oder der Gates fest, die über den Slice hinaus wirkt (Prozessmodell, Caches,
+    Parallelität, Werkzeugaufruf), hält der Lauf vor dem Code an und meldet sie für eine ADR; er legt sie nicht im Code
+    fest, auch nicht mit einem Kommentar als Begründung. · seit slice-396 — Durchsetzung: Review; permanent.
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
@@ -154,14 +165,11 @@ ist eine Lifecycle-Rücksprungkante (11).
     *Eingabe* des Verifiers — **nicht** das finale DoD-Urteil (Modul 11: „Behauptung ohne
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
-    **In diesem Repo:** Ändert der Diff eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und
-    `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
-    `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
-    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
-    Sie laufen je Slice einmal, auf dem Endstand nach dem letzten Merge von `main` in den Zweig; danach kommt bis zum
-    Merge nach `main` kein Merge mehr in den Zweig. Ändert sich der Stand danach, nennt der Beleg den belegten Commit
-    und die Dateien, die sich bis zum neuen Stand ändern (AGENTS.md §6); gefahren wird neu, wenn darunter eine Datei
-    ist, die die Durchstiche lesen. Durchsetzung: Review und Verifikation; permanent. · seit slice-330
+    **In diesem Repo:** Die Durchstiche (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`)
+    fährt der Implementer nicht; sie laufen je Slice einmal an der Closure auf dem Stand, der nach `main` geht
+    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Seine
+    Belege sind `make test`, die Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`.
+    Durchsetzung: Review; permanent. · seit slice-330
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
