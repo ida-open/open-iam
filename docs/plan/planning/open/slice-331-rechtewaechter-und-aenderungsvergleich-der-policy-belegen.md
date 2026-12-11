@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-386` (Änderungen rechterelevanter Beziehungen und Attribute) · `SPEC-388` · `SPEC-389`
-· `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-386` (Änderungen rechterelevanter Beziehungen und Attribute) · `SPEC-388` Nr. 1 d) ·
+`SPEC-389` · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -74,6 +74,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Änderung durch einen Dritten zugelassen, Aufwandsgrenze nach `SPEC-386` Nr. 5.
 - [ ] Vergleich: `MutationModelComparison` und `MutationConditionReader` haben Fälle zu jeder rechterelevanten Art der
       Änderung (Attribut, Relation hinzu, Relation weg) mit Fehlercode nach `SPEC-389`.
+- [ ] Vorschau im Wächter (aus slice-326 §6, Review F-5), Erwartungen aus `SPEC-388` Nr. 1 d) und `SPEC-386` Nr. 4
+      und 5, je Zelle ein Fall: Ergebnis der Vorschau `Values`, `MissingInput` und `LimitExceeded` — `MissingInput`
+      ergibt `POLICY_UNAVAILABLE`, `LimitExceeded` ergibt `POLICY_LIMIT_EXCEEDED`; der gemeldete `effort` geht in das
+      Budget der Prüfung ein, `remainingEffort` ist der unverbrauchte Rest, und die Summe genau an der Grenze und eins
+      darüber ist je ein Fall; `MutationModelComparison` wählt `all` und `withoutDormant` richtig, mit und ohne
+      erreichte ruhende Beziehung, wobei sich beide Sichten im Ergebnis unterscheiden. Die Proben M3 des Code-Reviews
+      von slice-326 (Fehlerkennungen vertauscht), Aufwand nicht verbucht, Vorschau übersprungen und Sichten vertauscht
+      sind rot.
 - [ ] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der

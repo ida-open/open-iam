@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-testing-jdk21
-hash 23ce99d8d1fa3bea9e0dcbb49dd319ef182e9d321f3fc188fae9dbf550a991e3
+hash 099e75c888ea69bbc3cca214b16677dad12eb60a115bcd7cd584fc8116b99245
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111001100000000111010111011111111011110100000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1101000000001111111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000101011111010101111111101011000110001
@@ -49,8 +49,8 @@ klasse ab5265425352d975 io/github/pt9912/openiam/blf/api/Bound 11110000000000000
 klasse c176ee3167a89b82 io/github/pt9912/openiam/blf/api/BrokerConsumers 11100000000000
 klasse 99da5be21a4757b1 io/github/pt9912/openiam/blf/api/BrokerVerdict 100011
 klasse 209b117124b7012d io/github/pt9912/openiam/blf/api/BrokerVerification 1111001011010000000
-klasse 87a43ed44ba2b1f7 io/github/pt9912/openiam/blf/api/CalculatedAttributeRef 1100000000000000001
-klasse ebd36cf31611384a io/github/pt9912/openiam/blf/api/CalculatedObjectAttributeRef 110100000000000011000001
+klasse 87a43ed44ba2b1f7 io/github/pt9912/openiam/blf/api/CalculatedAttributeRef 1100000000000100011
+klasse ebd36cf31611384a io/github/pt9912/openiam/blf/api/CalculatedObjectAttributeRef 110110000000000011000001
 klasse a5c0a472b7c044c3 io/github/pt9912/openiam/blf/api/Call 110110000000000001000001
 klasse 5d3e23c8e1c9d48f io/github/pt9912/openiam/blf/api/Caller 1101111100000000000000000000000000
 klasse ff0db16034e8eaa7 io/github/pt9912/openiam/blf/api/CallerIdentity 111010000000000001000001
@@ -147,6 +147,7 @@ klasse 5b41aed7bfc65370 io/github/pt9912/openiam/blf/api/ObjectUpdate 1111111111
 klasse 76dc2d078fa3614b io/github/pt9912/openiam/blf/api/ObjectValue$Date 11000000001010
 klasse ce045cbb1d196917 io/github/pt9912/openiam/blf/api/ObjectValue$DateTime 11000000001010
 klasse fdd87adb665e4a45 io/github/pt9912/openiam/blf/api/ObjectValue$Decimal 1110011110
+klasse b5fe8b2b8e481c7e io/github/pt9912/openiam/blf/api/ObjectValue$IntegerList 1111001011
 klasse 8abbbc2c4550cd0d io/github/pt9912/openiam/blf/api/ObjectValueKt 1110111
 klasse 12a901e12f29386f io/github/pt9912/openiam/blf/api/ObjectWriteChange$Create 11111000101011010000000000
 klasse 09606ee4af26ea1f io/github/pt9912/openiam/blf/api/ObjectWriteChange$Update 111111100000101010101101000000000000
@@ -177,11 +178,11 @@ klasse 924542e1c7208d3c io/github/pt9912/openiam/blf/api/PolicyLimits 1110000000
 klasse 8dd3055fa2e566a8 io/github/pt9912/openiam/blf/api/PolicyProcess 1100000000001110010
 klasse a570f8d9ec68b4b2 io/github/pt9912/openiam/blf/api/PolicyRequest 1101111111000000011101010111011011101000000001
 klasse de02c0d771c7a88b io/github/pt9912/openiam/blf/api/PreviewResult$LimitExceeded 1101001
-klasse bb0f067ee1e5e2b7 io/github/pt9912/openiam/blf/api/PreviewResult$MissingInput 1001001
+klasse bb0f067ee1e5e2b7 io/github/pt9912/openiam/blf/api/PreviewResult$MissingInput 1101001
 klasse fef825023902c93b io/github/pt9912/openiam/blf/api/PreviewResult$Values 1111000000001001001
-klasse bb743e63756f8ff2 io/github/pt9912/openiam/blf/api/PreviewSelection 111110001010110100000000
-klasse fb5dc51f533d4b8a io/github/pt9912/openiam/blf/api/PreviewValues 1010000000010101100101
-klasse 3de57ca7d0e99d39 io/github/pt9912/openiam/blf/api/PreviewedValue 11110000000000000000110001001
+klasse bb743e63756f8ff2 io/github/pt9912/openiam/blf/api/PreviewSelection 111110001110111100000000
+klasse 7d8c1096a3737091 io/github/pt9912/openiam/blf/api/PreviewValues 1110000000010101100101
+klasse 3de57ca7d0e99d39 io/github/pt9912/openiam/blf/api/PreviewedValue 11111000001011010011110001001
 klasse 3730d39a4232c35d io/github/pt9912/openiam/blf/api/Principal 11110000000000000011100001
 klasse 734d618978d8df16 io/github/pt9912/openiam/blf/api/ProcessAdvance 11100110000101111000000000000000001
 klasse 73387822672da4a5 io/github/pt9912/openiam/blf/api/ProcessAdvance$Companion 11
@@ -469,9 +470,9 @@ klasse 896e3f0b4edaad2a io/github/pt9912/openiam/blf/testing/BackgroundWorkScena
 klasse 568f8992485369c4 io/github/pt9912/openiam/blf/testing/BackgroundWorkSubject 110111111
 klasse 52c9e3bc2ef36eef io/github/pt9912/openiam/blf/testing/BindingChange 111111110000000000000000000000100000000
 klasse fd010470d4f880f3 io/github/pt9912/openiam/blf/testing/CalculatedSeed 1100000001110000000000010000000
-klasse 1bb4748b3b6ee0fc io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract 11111111111111101111111111111111111111000100010111111111111110101111111111111011111111111111111111111111111111110000111010001111111111111111111111111111111111111111111
-klasse b441c4d73d3169a7 io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract$run$1 1111
-klasse 14ac79c29b20441b io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract$run$2 1111
+klasse c4271f9e15318a64 io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract 111110111111111111110111111111111111111111110001000101111111111111101011111111111110111111111111111111111111111111111100001110100011111111111111111111111111111111111111111111111111
+klasse 3295f14b201ea385 io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract$run$1 1111
+klasse 92784c5e860f8e39 io/github/pt9912/openiam/blf/testing/CalculatedValuePreviewContract$run$2 1111
 klasse b366168d52d87c57 io/github/pt9912/openiam/blf/testing/Call 1101011110110000000000000000010000011111101
 klasse cc574c1aa88f5829 io/github/pt9912/openiam/blf/testing/CaseResult 110110111111100000000000000000000100000000000000
 klasse ef987cabe524c6ad io/github/pt9912/openiam/blf/testing/ClockContract 1111111111111110111
@@ -844,8 +845,8 @@ klasse f22e54d955f68a42 io/github/pt9912/openiam/blf/testing/PolicyShapeCases$ca
 klasse f499982536789b50 io/github/pt9912/openiam/blf/testing/PolicyShapeCases$cases$9 1111
 klasse 2fb094914a4a034d io/github/pt9912/openiam/blf/testing/PolicySubject 11111111
 klasse c831b6c5d2321ab1 io/github/pt9912/openiam/blf/testing/PreparedModelStand 1111000000000000000
-klasse 0f00af220909a71b io/github/pt9912/openiam/blf/testing/PreviewState 11111100000000000000000000000
-klasse 8c201562f23f139c io/github/pt9912/openiam/blf/testing/PreviewSubject 1111111
+klasse 5591697fda049a13 io/github/pt9912/openiam/blf/testing/PreviewState 11111100000000000000000000000
+klasse 7fec59c7179973bd io/github/pt9912/openiam/blf/testing/PreviewSubject 1111111
 klasse a0897bcf720c39cb io/github/pt9912/openiam/blf/testing/ProcessExecutionContract 111111111111111111011111101110111111111111111111111111111111111111111111111111111111111111110111100111111111111111111111111111111111
 klasse 880887b64c17b654 io/github/pt9912/openiam/blf/testing/ProcessExecutionContract$Rig 1111111111111111111111111111111111111111111111111
 klasse 460e95e3fe2ca67f io/github/pt9912/openiam/blf/testing/ProcessExecutionContract$cases$1 1111

@@ -121,7 +121,7 @@ vergessen wird.
 | [slice-321](done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) | Löschen und Relationsbefehle unter aktivem Modell | SPEC-386, SPEC-440, SPEC-441 |
 | [slice-322](done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) | Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung | SPEC-348, SPEC-386 |
 | [slice-323](in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) | Hintergrundverarbeitung zu eigenen Gunsten | SPEC-386, SPEC-401, SPEC-402 |
-| [slice-326](in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
+| [slice-326](done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
 | [slice-357](open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |
 | [slice-358](open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) | Felder der abgewiesenen Allowlist-Übergabe | SPEC-336, SPEC-123 |
 | [slice-360](open/slice-360-bericht-der-modellpruefung-festlegen.md) | Bericht der Modellprüfung | SPEC-387, SPEC-384 |
@@ -136,6 +136,7 @@ vergessen wird.
 | [slice-376](open/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
 | [slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
+| [slice-379](open/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -328,6 +329,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf Slice 322
   und belegt die Person einer Dienstidentität ohne wirksame Verantwortung. Slice 326 folgt auf Slice 291, Slice 323
   auf Slice 291 und Slice 300.
+  [slice-379](open/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) folgt auf Slice 326.
 - Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der wellenlose
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.

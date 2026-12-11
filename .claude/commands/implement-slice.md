@@ -162,6 +162,10 @@ ist eine Lifecycle-Rücksprungkante (11).
     Merge nach `main` kein Merge mehr in den Zweig. Ändert sich der Stand danach, nennt der Beleg den belegten Commit
     und die Dateien, die sich bis zum neuen Stand ändern (AGENTS.md §6); gefahren wird neu, wenn darunter eine Datei
     ist, die die Durchstiche lesen. Durchsetzung: Review und Verifikation; permanent. · seit slice-330
+    Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
+    grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
+    des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
+    · seit slice-326
     Vor der Behauptung steht der Abgleich: jede DoD-Zeile gegen die Listen „Benannt statt gebaut“ und „Ausdrücklich
     NICHT“ des eigenen Plans; eine Zeile, die zusagt, was dort steht, wird eingeschränkt oder der Rest bekommt einen
     Träger. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113

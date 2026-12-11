@@ -17,7 +17,7 @@ sealed interface PreviewResult {
     /** Je Wert ein Eintrag ohne festgelegte Reihenfolge; der Aufwand liegt in 0..remainingEffort. */
     data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
 
-    /** Eine erforderliche bestehende Referenz fehlt im Mandanten. */
+    /** Eine erforderliche bestehende Referenz fehlt im Mandanten; die Form eines Werts löst `MissingInput` nie aus. */
     data object MissingInput : PreviewResult
 
     /** Der erste Schritt über der Aufwandsgrenze beendet die Vorschau. */
@@ -32,8 +32,11 @@ data class PreviewedValue(
     val pending: Boolean,
 )
 
-/** `null` bedeutet abwesender Wert. Ein unbestimmter Wert bleibt unbestimmt. */
-data class PreviewValues(val before: TypedValue?, val after: TypedValue?)
+/**
+ * Jeder Wert in seiner Form nach SPEC-001, auch eine Liste. `null` bedeutet abwesender Wert; ein unbestimmter Wert
+ * bleibt unbestimmt (SPEC-388 Nr. 1 d)).
+ */
+data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)
 
 /** Berechnet die Vorschau im Lesestand des Aufrufers (SPEC-388 Nr. 1 d)). */
 interface CalculatedValuePreview {

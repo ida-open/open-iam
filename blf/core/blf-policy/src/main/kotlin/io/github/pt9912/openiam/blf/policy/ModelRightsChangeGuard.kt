@@ -5,13 +5,13 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
-import io.github.pt9912.openiam.blf.api.CalculatedObjectValuePreview
+import io.github.pt9912.openiam.blf.api.CalculatedValuePreview
 import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
-import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.RelationEnd
@@ -40,7 +40,7 @@ class ModelRightsChangeGuard(
     private val policy: TenantModelPolicy,
     private val data: PolicyDataSource,
     private val principals: PrincipalIdentity,
-    private val preview: CalculatedObjectValuePreview,
+    private val preview: CalculatedValuePreview,
     private val roles: EffectiveRoleSource,
     private val plannedAccess: PlannedRelationSource,
     private val restricted: RestrictedRelationSource,
@@ -193,9 +193,9 @@ class ModelRightsChangeGuard(
     private fun values(
         tx: Transaction, handle: Handle, change: RightsChange, attributes: Set<CalculatedAttributeRef>,
         identities: Set<UUID>, budget: MutationEffort,
-    ): ObjectValuePreviewResult.Values {
+    ): PreviewResult.Values {
         if (change.context == RightsCheckContext.RECALCULATION_WRITE || attributes.isEmpty()) {
-            return ObjectValuePreviewResult.Values(emptyList(), 0)
+            return PreviewResult.Values(emptyList(), 0)
         }
         val candidates = change.planned.objects.mapNotNull { it.before }.flatMap { item ->
             attributes.filter { it.typeId == item.typeId }.map {
@@ -207,10 +207,10 @@ class ModelRightsChangeGuard(
             }
         }
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
-        return when (val result = preview.previewObjectValues(tx, handle.tenantId, change.planned, selection)) {
-            is ObjectValuePreviewResult.Values -> result.also { budget.step(it.effort) }
-            ObjectValuePreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-            ObjectValuePreviewResult.LimitExceeded -> throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        return when (val result = preview.preview(tx, handle.tenantId, change.planned, selection)) {
+            is PreviewResult.Values -> result.also { budget.step(it.effort) }
+            PreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            PreviewResult.LimitExceeded -> throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
         }
     }
 

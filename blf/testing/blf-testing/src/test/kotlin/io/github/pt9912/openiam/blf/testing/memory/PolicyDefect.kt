@@ -338,4 +338,10 @@ enum class PolicyDefect {
     PREVIEW_REMOVES_JOBS_IN_OWN_TENANT,
     PREVIEW_CREATES_EVENT,
     PREVIEW_CREATES_AUDIT,
+
+    /** `preview` liefert `MissingInput`, sobald ein Eintrag eine Liste trägt. */
+    PREVIEW_LIST_AS_MISSING,
+
+    /** `preview` liefert für jede Liste `TypedValue.Integer` ihres ersten Elements. */
+    PREVIEW_LIST_AS_SCALAR,
 }

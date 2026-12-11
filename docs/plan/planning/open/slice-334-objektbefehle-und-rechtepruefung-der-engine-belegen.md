@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
 **Berührte Spec-Stellen:** [LH-FA-02.a](../../../../spec/specification.md#lh-fa-02a--objektänderung) · `SPEC-440`
-(Objekt- und Relationsports) · `SPEC-126` · `SPEC-386` · `SPEC-539` (Untergrenzen).
+(Objekt- und Relationsports) · `SPEC-126` · `SPEC-386` · `SPEC-388` Nr. 1 d) · `SPEC-172` ·
+`SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -39,8 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die Rechteprüfung der Neuberechnung in `blf-engine` sind mit Unit-Tests zu
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) belegt.
 
-**Ist und Ziel:** `blf-engine` 64,2 % (2020 von 3146 Zeilen, Untergrenze 60) im Bericht von `make coverage-check` auf
-`main` am 2026-12-10; ungedeckt im Gegenstand rund 182 Zeilen. Ziel: `blf-engine` hebt seine Untergrenze nach der
+**Ist und Ziel:** `blf-engine` 2278 von 3178 Zeilen (71,68 %, Untergrenze 70) im Bericht von `make coverage-check` auf
+dem Closure-Stand von slice-326 am 2026-12-11; die Zahlen von 2026-12-10 (2020 von 3146, Untergrenze 60) sind mit den
+Fällen der Vorschau überholt (Nachschau N-1 und Verifikation H-4 von slice-326). Ungedeckt im Gegenstand waren beim
+Neuschnitt rund 182 Zeilen; der Lauf misst beim Start neu. Ziel: `blf-engine` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit [slice-336](slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein
 `make test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
@@ -52,8 +55,9 @@ Sperrklinke; 80 % erreicht es mit [slice-336](slice-336-nachrichteneingang-der-e
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Keine Fälle zur Vorschau berechneter Werte (`RuleGraphCalculationPreview`, `PreviewTargets`, `PreviewEffort`) —
-  `slice-326` aus `wave-004-kern` legt ihren Vertrag fest (Welle §6).
+- Keine Fälle zur Vorschau berechneter Werte (`RuleGraphCalculationPreview`, `PreviewTargets`, `PreviewEffort`) außer
+  den beiden aus slice-326 §7 (Verifikation V-2 und V-3, Liefer-Punkt „Vorschau“) — `slice-326` aus `wave-004-kern`
+  hat ihren Vertrag festgelegt und ihre übrigen Fälle gebracht (Welle §6).
 - Keine Fälle zu `EngineJfr` und `EngineMessmarken` — sie tragen die Messung, `make skalierungsmessung` prüft sie (Welle
   §6).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -78,6 +82,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (Relationen des gelöschten Objekts).
 - [ ] Rechte: `RecalculationRightCheck` hat Fälle zu `SPEC-126` und
       [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
+- [ ] Vorschau (aus slice-326 §7): Fälle in `RuleGraphCalculationPreviewTest` zu `SPEC-388` Nr. 1 d). Das Objekt
+      eines Werts mit den Ständen vorhanden und fehlend in der Vorher- und in der Nachhersicht, je Paar ein Fall:
+      beide vorhanden ergibt Werte, nur nachher (geplante Anlage) `before = null`, nur vorher (Löschung)
+      `after = null`, keines `MissingInput`; die Probe V1 der Verifikation von slice-326 (`&&` zu `||`) ist rot. Der
+      Aufwand ist aus `SPEC-172` gerechnet (jede geprüfte Beziehung, jeder ausgewertete Ausdrucksknoten; ohne und
+      mit erreichter ruhender Beziehung, die die zweite Auswertung mitzählt), nicht aus einem Lauf übernommen; die
+      Probe V2 (Ausdrucksknoten zählen nicht) ist rot.
 - [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der

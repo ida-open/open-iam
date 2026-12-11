@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedValuePreview
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
@@ -33,7 +34,9 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
     PreviewWorld, PreviewStateReader, CalculatedValuePreview {
     private data class Link(val tenantId: TenantId, val relation: RelationRef, val dormant: Boolean)
     private data class Entry(val instance: ObjectInstance, val pending: Boolean)
-    private data class Read(val id: UUID, val before: ObjectInstance?, val after: ObjectInstance?)
+    private data class Read(
+        val id: UUID, val attributeId: String, val before: ObjectInstance?, val after: ObjectInstance?,
+    )
 
     private val factors = LinkedHashMap<TenantId, Long>()
     private val objects = LinkedHashMap<Pair<TenantId, UUID>, Entry>()
@@ -98,22 +101,42 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
             results += values(tenantId, read, current, later)
         }
         applyDefect(tenantId, results, change.objects.mapNotNull { it.after?.id }.toSet())
-        return PreviewResult.Values(results, effort)
+        return listDefect(results, effort)
+    }
+
+    private fun listDefect(results: List<PreviewedValue>, effort: Long): PreviewResult = when (defect) {
+        PolicyDefect.PREVIEW_LIST_AS_MISSING ->
+            if (results.any { it.all.hasList() || it.withoutDormant.hasList() }) PreviewResult.MissingInput
+            else PreviewResult.Values(results, effort)
+        PolicyDefect.PREVIEW_LIST_AS_SCALAR -> PreviewResult.Values(
+            results.map { it.copy(all = it.all.scalar(), withoutDormant = it.withoutDormant.scalar()) }, effort,
+        )
+        else -> PreviewResult.Values(results, effort)
+    }
+
+    private fun PreviewValues.hasList() = before is ObjectValue.IntegerList || after is ObjectValue.IntegerList
+
+    private fun PreviewValues.scalar() = PreviewValues(before?.first(), after?.first())
+
+    private fun ObjectValue.first(): ObjectValue = if (this is ObjectValue.IntegerList) {
+        TypedValue.Integer(values.first())
+    } else {
+        this
     }
 
     private fun reads(tenantId: TenantId, change: PlannedChange, selection: PreviewSelection): List<Read> {
-        val selectionIncludesScore = CalculatedAttributeRef(PreviewContract.TYPE, PreviewContract.SCORE) in
-            selection.affectedAttributes
-        val changed = if (selectionIncludesScore) change.objects.map {
-            Read(requireNotNull(it.after ?: it.before).id, it.before, it.after)
-        } else {
-            emptyList()
+        val selected = listOf(PreviewContract.SCORE, PreviewContract.SCORES).filter {
+            CalculatedAttributeRef(PreviewContract.TYPE, it) in selection.affectedAttributes
+        }
+        val changed = selected.flatMap { attributeId ->
+            change.objects.map { Read(requireNotNull(it.after ?: it.before).id, attributeId, it.before, it.after) }
         }
         val candidates = selection.pendingCandidates.mapNotNull { candidate ->
             val entry = objects[tenantId to candidate.objectId] ?: return@mapNotNull null
-            if (pending(tenantId, candidate.objectId)) Read(candidate.objectId, entry.instance, entry.instance) else null
+            if (!pending(tenantId, candidate.objectId)) return@mapNotNull null
+            Read(candidate.objectId, candidate.attributeId, entry.instance, entry.instance)
         }
-        val visible = (changed + candidates).distinctBy { it.id }
+        val visible = (changed + candidates).distinctBy { it.id to it.attributeId }
         return if (defect == PolicyDefect.PREVIEW_AFFECTED_ACROSS_TENANTS) {
             visible + visible.filter { read -> objects.keys.any { it.first != tenantId && it.second == read.id } }
         } else {
@@ -152,34 +175,40 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
         val factor = if (defect == PolicyDefect.PREVIEW_STAND_FROM_OTHER_TENANT) factors.values.last() else
             factors.getValue(tenantId)
         val pending = pending(tenantId, read.id)
-        val all = PreviewValues(before(read, factor, current.size, pending), score(read.after, factor, later.size))
+        val all = PreviewValues(
+            before(read, factor, current.size, pending), value(read.attributeId, read.after, factor, later.size),
+        )
         val withoutDormant = if (defect == PolicyDefect.PREVIEW_REUSES_DORMANT_VALUES) all else PreviewValues(
             before(read, factor, current.count { !it.dormant }, pending),
-            score(read.after, factor, later.count { !it.dormant }),
+            value(read.attributeId, read.after, factor, later.count { !it.dormant }),
         )
         return PreviewedValue(
-            CalculatedObjectAttributeRef(PreviewContract.TYPE, read.id, PreviewContract.SCORE), all, withoutDormant,
-            pending,
+            CalculatedObjectAttributeRef(PreviewContract.TYPE, read.id, read.attributeId), all, withoutDormant, pending,
         )
     }
 
-    private fun before(read: Read, factor: Long, count: Int, pending: Boolean): TypedValue? =
+    private fun before(read: Read, factor: Long, count: Int, pending: Boolean): ObjectValue? =
         if (pending && defect == PolicyDefect.PREVIEW_PENDING_USES_STORED) {
-            read.before?.properties?.get(PreviewContract.SCORE)?.let { it as TypedValue }
+            read.before?.properties?.get(read.attributeId)
         } else {
-            score(read.before, factor, count)
+            value(read.attributeId, read.before, factor, count)
         }
 
-    private fun score(instance: ObjectInstance?, factor: Long, count: Int): TypedValue.Integer? =
-        instance?.let { TypedValue.Integer((it.properties.getValue(PreviewContract.INPUT) as TypedValue.Integer).value * factor + count) }
+    /** score ist input · factor + count, scores die Liste mit dem einen Element score. */
+    private fun value(attributeId: String, instance: ObjectInstance?, factor: Long, count: Int): ObjectValue? =
+        instance?.let {
+            val score = (it.properties.getValue(PreviewContract.INPUT) as TypedValue.Integer).value * factor + count
+            if (attributeId == PreviewContract.SCORES) ObjectValue.IntegerList(listOf(score))
+            else TypedValue.Integer(score)
+        }
 
     private fun applyDefect(tenantId: TenantId, results: List<PreviewedValue>, changedIds: Set<UUID>) {
         for (value in results.filter { it.ref.objectId in changedIds }) {
             val id = value.ref.objectId
             when (defect) {
-                PolicyDefect.PREVIEW_WRITES_IN_OWN_TENANT -> writeScore(tenantId, id, requireNotNull(value.all.after))
+                PolicyDefect.PREVIEW_WRITES_IN_OWN_TENANT -> write(tenantId, value)
                 PolicyDefect.PREVIEW_WRITES_IN_ALL_TENANTS -> factors.keys.forEach {
-                    if (it != tenantId) writeScore(it, id, requireNotNull(value.all.after))
+                    if (it != tenantId) write(it, value)
                 }
                 PolicyDefect.PREVIEW_CHANGES_VERSION -> objects.computeIfPresent(tenantId to id) { _, e ->
                     e.copy(instance = e.instance.copy(version = e.instance.version + 1))
@@ -193,9 +222,10 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
         }
     }
 
-    private fun writeScore(tenantId: TenantId, id: UUID, score: TypedValue) {
-        objects.computeIfPresent(tenantId to id) { _, e ->
-            e.copy(instance = e.instance.copy(properties = e.instance.properties + (PreviewContract.SCORE to score)))
+    private fun write(tenantId: TenantId, value: PreviewedValue) {
+        val written = value.ref.attributeId to requireNotNull(value.all.after)
+        objects.computeIfPresent(tenantId to value.ref.objectId) { _, e ->
+            e.copy(instance = e.instance.copy(properties = e.instance.properties + written))
         }
     }
 

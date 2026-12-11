@@ -3,7 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
-import io.github.pt9912.openiam.blf.api.CalculatedObjectValuePreview
+import io.github.pt9912.openiam.blf.api.CalculatedValuePreview
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -12,10 +12,10 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
-import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
-import io.github.pt9912.openiam.blf.api.ObjectPreviewValues
-import io.github.pt9912.openiam.blf.api.PreviewedObjectValue
+import io.github.pt9912.openiam.blf.api.PreviewValues
+import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -40,10 +40,10 @@ class RuleGraphCalculationPreview(
     private val jobs: RecalculationStore,
     private val data: PolicyDataSource,
     private val restricted: RestrictedRelationSource,
-) : CalculatedObjectValuePreview {
-    override fun previewObjectValues(
+) : CalculatedValuePreview {
+    override fun preview(
         tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection,
-    ): ObjectValuePreviewResult {
+    ): PreviewResult {
         val scope = TransactionScope.Tenant(tenantId)
         if (tx.scope != scope || change.plannedForeignObject(tenantId)) throw ScopeViolation()
         val budget = PreviewEffort(selection.remainingEffort)
@@ -67,11 +67,11 @@ class RuleGraphCalculationPreview(
             val result = references.mapNotNull { ref ->
                 previewed(ref, ref in changes, first, second, before, after, budget)
             }
-            ObjectValuePreviewResult.Values(result, budget.consumed)
+            PreviewResult.Values(result, budget.consumed)
         } catch (_: PreviewLimit) {
-            ObjectValuePreviewResult.LimitExceeded
+            PreviewResult.LimitExceeded
         } catch (_: PreviewMissing) {
-            ObjectValuePreviewResult.MissingInput
+            PreviewResult.MissingInput
         }
     }
 
@@ -91,19 +91,19 @@ class RuleGraphCalculationPreview(
     private fun previewed(
         ref: CalculatedObjectAttributeRef, affected: Boolean, before: PreviewImage, after: PreviewImage,
         beforeView: PolicyReadView, afterView: PolicyReadView, budget: PreviewEffort,
-    ): PreviewedObjectValue? {
+    ): PreviewedValue? {
         if (beforeView.find(ref.typeId, ref.objectId) == null && afterView.find(ref.typeId, ref.objectId) == null) {
             throw PreviewMissing()
         }
         val dormantReads = before.dormantReads + after.dormantReads
         val pending = before.pending(ref)
         if (!affected && !pending) return null
-        val all = ObjectPreviewValues(before.value(ref, baseline = true), after.value(ref, baseline = false))
-        val active = if (before.dormantReads + after.dormantReads == dormantReads) all else ObjectPreviewValues(
+        val all = PreviewValues(before.value(ref, baseline = true), after.value(ref, baseline = false))
+        val active = if (before.dormantReads + after.dormantReads == dormantReads) all else PreviewValues(
             before.withoutDormant(beforeView, budget).value(ref, baseline = true),
             after.withoutDormant(afterView, budget).value(ref, baseline = false),
         )
-        return PreviewedObjectValue(ref, all, active, pending)
+        return PreviewedValue(ref, all, active, pending)
     }
 
     private inner class PreviewImage(

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedValuePreview
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
@@ -25,6 +26,7 @@ interface PreviewWorld {
     /**
      * Aktiviert die Regel für score: Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
      * erreichten Identitäten mit einem Eingabewert. Die Relation ist eine nicht verwaltete Relation mit max > 1.
+     * Dazu das berechnete Attribut scores vom Typ `IntegerList` mit dem einen Element score desselben Objekts.
      */
     fun activateStand(tenantId: TenantId, factor: Long)
 
@@ -66,6 +68,7 @@ class PreviewSubject(
 object PreviewContract {
     const val TYPE = "contract-scored"
     const val SCORE = "score"
+    const val SCORES = "scores"
     const val INPUT = "input"
     const val DEPENDENCY = "contract-dependency"
 }
@@ -92,17 +95,25 @@ object CalculatedValuePreviewContract {
         setOf(ref(pending)),
         BUDGET,
     )
+    private val withList = selection.copy(
+        affectedAttributes = selection.affectedAttributes +
+            CalculatedAttributeRef(PreviewContract.TYPE, PreviewContract.SCORES),
+    )
 
     fun run(adapterId: String, factory: () -> PreviewSubject): ContractReport = runCases(
         PORT_ID, adapterId, factory,
         listOf(ContractCase("ISO-01", ::isolation), ContractCase("CVP-CT-01", ::noWrites)),
     )
 
-    private fun ref(id: UUID) = CalculatedObjectAttributeRef(PreviewContract.TYPE, id, PreviewContract.SCORE)
+    private fun ref(id: UUID, attributeId: String = PreviewContract.SCORE) =
+        CalculatedObjectAttributeRef(PreviewContract.TYPE, id, attributeId)
 
     private fun instance(tenantId: TenantId, id: UUID, score: Long) = ObjectInstance(
         tenantId, id, PreviewContract.TYPE, OBJECT_SCHEMA, 1,
-        mapOf(PreviewContract.INPUT to TypedValue.Integer(INPUT), PreviewContract.SCORE to TypedValue.Integer(score)),
+        mapOf(
+            PreviewContract.INPUT to TypedValue.Integer(INPUT), PreviewContract.SCORE to TypedValue.Integer(score),
+            PreviewContract.SCORES to ObjectValue.IntegerList(listOf(score)),
+        ),
     )
 
     private fun update(before: ObjectInstance) = PlannedChange(
@@ -120,6 +131,9 @@ object CalculatedValuePreviewContract {
 
     private fun pair(before: Long, after: Long) = PreviewValues(TypedValue.Integer(before), TypedValue.Integer(after))
 
+    private fun listPair(before: Long, after: Long) =
+        PreviewValues(ObjectValue.IntegerList(listOf(before)), ObjectValue.IntegerList(listOf(after)))
+
     private fun values(result: PreviewResult, what: String, expected: Set<PreviewedValue>): PreviewResult.Values {
         if (result !is PreviewResult.Values) throw ContractViolation("$what liefert $result, erwartet Werte")
         sameEntries(what, result.entries, expected)
@@ -131,6 +145,10 @@ object CalculatedValuePreviewContract {
     private val expectedA = setOf(
         PreviewedValue(ref(changed), pair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1),
             pair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1), false),
+    )
+    private val expectedListA = expectedA + PreviewedValue(
+        ref(changed, PreviewContract.SCORES), listPair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1),
+        listPair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1), false,
     )
     private val expectedB = setOf(
         PreviewedValue(ref(changed), pair(INPUT * FACTOR_B + 1, NEW_INPUT * FACTOR_B + 1),
@@ -210,6 +228,10 @@ object CalculatedValuePreviewContract {
         }
     }
 
+    /**
+     * `CVP-CT-01`: Die Vorschau unter A liefert score als Einzelwert und scores als `IntegerList` in ihrer Form
+     * (SPEC-388 Nr. 1 d)); Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich.
+     */
     private fun noWrites(subject: PreviewSubject) = with(subject) {
         populate()
         val pendingInA = contractId(8)
@@ -219,8 +241,8 @@ object CalculatedValuePreviewContract {
         val before = tenants.associateWith { tenantId ->
             state.snapshot(tenantId).also { requireInventory(tenantId, it) }
         }
-        val result = ask(A, update(inA))
-        values(result, "preview vor bestätigtem Commit", expectedA)
+        val result = ask(A, update(inA), withList)
+        values(result, "preview vor bestätigtem Commit", expectedListA)
         for ((tenant, snapshot) in before) {
             val after = state.snapshot(tenant)
             oracle(after.objects == snapshot.objects) { "nach Vorschau sind Werte oder Versionen in $tenant geändert" }
