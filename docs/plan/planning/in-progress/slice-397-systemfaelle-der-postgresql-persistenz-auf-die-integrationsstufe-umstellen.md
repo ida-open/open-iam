@@ -97,10 +97,10 @@ nicht die Antwort.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Paare, `ports`) | neu, update | Systemfälle, Vertragsfälle, Migrations-DDL |
-| `referenzanwendung/src/durchstich/` (Fälle der Persistenz) | update, entfernt | Umzug ohne Doppelung |
-| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Persistenz nach „Umgestellte Adapter“ |
-| `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
+| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Paare, `ports`, `DdlFixtureQuellen`) | neu, update | Vertragsfälle, Paare `policydaten` und `satztabellen` |
+| `blf/testing/blf-testing/` (`ObjectStoreContract`) | update | Lücke `object-store` in `PERS-CT-04` |
+| `referenzanwendung/` (`build.gradle.kts`, `src/test/`, `src/durchstich/`) | neu, update, entfernt | Snapshot-Fall, Testtypen, Umzug des PDS-Falls |
+| `harness/sensors/integration-test.md` | update | Inhalt der Einheit, Grenze des Snapshots |
 | `stempel/` | update | Stempel der Läufe |
 
 - Die Fälle nennt die Zuordnungstabelle von `slice-383` (Stufe `I P`), abzüglich der Liste in §3 von `slice-387`.
@@ -172,6 +172,22 @@ Planner; die Persistenz bleibt unter „Teilweise umgestellte Adapter“. Lücke
 Logs ist über keinen Port sichtbar — `AuditLog` und `AuditChainStore` geben sie nicht heraus, `records` ordnet nach
 ihr; eine Sequenz `+ 2` ändert kein Ergebnis eines Ports. Ein Vertragsfall kann sie nicht prüfen; die Mutation ist für
 den Port gleichwertig.
+
+**Ergebnis des Laufs** (Mutationen in einem Wegwerf-Arbeitsbaum auf 9cffe8b08, danach entfernt):
+
+- Einheit grün auf 9cffe8b08: `make integration-test` Exit 0, `integration-blf-persistence-postgresql-jdk21` und
+  `integration-blf-archive-postgresql-jdk21` gelaufen `PASS`; Bericht der Persistenz 100 Fälle über 12 Ports
+  (`policy-data-source` 6, `unit-of-work` 3). `make test` und `make gates` Exit 0.
+- Mutation je Port im Hauptcode, ein Lauf der Einheit, je `FAIL` mit Fall: `unit-of-work` (Fehler beim Commit
+  `UNAVAILABLE` statt `OUTCOME_UNKNOWN`, `PERS-CT-03`), `policy-data-source` (`count` `+ 1`, `PDS-CT-02`, `PDS-CT-05`,
+  `ISO-01`), `object-store` (Versionsprüfung `>=` beim Ändern, `PERS-CT-04` „update mit einer Version unter der
+  gespeicherten ist true“; im Lauf von `slice-387` grün).
+- Snapshot, ein Lauf von `make test`, je Fall rot auf JDK 21 und 25: `@Indexed` an `amount` von
+  `RegistryStoreTestTypes` entfernt → Referenzschema-Fall; `@Calculated` an `calculated` von `PolicyDatenTestTypes`
+  entfernt → Policydaten-Fall; eine Kommentarzeile in der Kopie `blf-catalog.yaml` → Fall der Modulkopien.
+- Der erste Lauf des Testkits zeigte, dass `HISTORY_NOT_WRITTEN_ON_UPDATE` und `HISTORY_KEEPS_LATEST_ONLY` den
+  ergänzten Schritt rot färbten; der Schritt prüft deshalb allein den Stand, nicht die Zahl der Versionen, und die
+  Sollmenge von `ContractViolationTest` bleibt.
 
 ## 4. Trigger
 
