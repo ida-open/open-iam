@@ -165,6 +165,9 @@ Aussagen-Berührung steht hier gar nicht.
 | W11 | Grenze ohne Angabe | `POLICY_CHANGE_CHECK_EFFORT` = 100000 | `SPEC-392` |
 | W12 | `TransactionFailed` beim Lesen durch die Sicht | erreicht den Aufrufer | `SPEC-388`, `SPEC-441` Nr. 2 |
 | W13 | Beenden einer Zuweisung an einer Identität, die der Person allein vorher zugeordnet ist | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 7 b) |
+| W14 | Beenden einer Zuweisung mit dem Namen eines Verbots, daneben eine offene Anfrage `ASSIGN` mit demselben Namen | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 7 |
+| W15 | Eintrag ohne zugeordnete Identität vorher und nachher, Änderung zu Gunsten | `Allow`, Positionen ungeprüft (§6) | `SPEC-386` Nr. 3 |
+| W16 | Zurückschreiben (`RECALCULATION_WRITE`): `score` steigt über 3; sinkt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 |
 | A1 | Attribut eines Objekts: Erlaubnis wird möglich; Erlaubnis entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4, 4 d), `SPEC-389` |
 | A2 | Attribut: Verbot vorher sicher, nachher nicht sicher; Verbot kommt hinzu | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 |
 | A3 | Relation hinzu: Weg zur Identität entsteht unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
@@ -178,6 +181,13 @@ Aussagen-Berührung steht hier gar nicht.
 | A11 | Relation hinzu, Bedingung mit offenem Teil: unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), d) |
 | A12 | Relation hinzu, Menge der Enden vorher und nachher gleich, 1 und 20 Objekte unter dem Knoten | gleiche kleinste Grenze | `SPEC-386` Nr. 4 d) |
 | A13 | Wert eines Objekts geändert, 1 und 20 weitere Objekte an der Identität | gleiche kleinste Grenze | `SPEC-386` Nr. 4 d), f) |
+| A14 | Relation hinzu, 20 Objekte unter dem Knoten, Vorteil am ersten in aufsteigender Reihenfolge; allein an einem späteren | je `OWN_ADVANTAGE_REJECTED`, die kleinste Grenze ist im ersten Stand kleiner | `SPEC-386` Nr. 4 d) |
+| A15 | Weg eines `target` entsteht an der eigenen Identität unter Erlaubnis; unter Verbot; `target.*` wird unter Erlaubnis wahr; unter Verbot falsch | `OWN_ADVANTAGE_REJECTED`; `Allow`; `OWN_ADVANTAGE_REJECTED`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 1, 4 d), `SPEC-385` Nr. 1 |
+| A16 | angelegtes Dokument mit Weg zur eigenen Identität erfüllt eine Erlaubnis; angelegte Identität einer anderen Person als `x` | `Allow`; `Allow` | `SPEC-386` Nr. 4 e) |
+| A17 | gelöschtes Dokument mit Verbot gegen die eigene Identität | `Allow` | `SPEC-386` Nr. 4 e) |
+| A18 | allein das Ruhen der Beziehung zur eigenen Identität endet, Erlaubnis | `OWN_ADVANTAGE_REJECTED` | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a) |
+| A19 | Relation hinzu, Bedingung über `principal.*`: unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a) |
+| A20 | Berechtigungsname allein aus einer noch nicht begonnenen Zuweisung, Erlaubnis wird möglich | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 c), 7 |
 | L1 | `false and offen`, `offen and false`, `true or offen`; `true and offen`, `false or offen` | falsch; falsch; wahr; offen; offen | `SPEC-386` Nr. 4 a) |
 | L2 | Verbot mit `call.*`: gleicher Restausdruck vorher und nachher; geänderter | `Allow`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a) |
 | L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss); `exists` über eine leere Liste | bestimmt in den drei Funktionen, sonst unbekannt; falsch | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 c) |
@@ -196,28 +206,218 @@ Aussagen-Berührung steht hier gar nicht.
 | V9 | Regel durch die Vorprüfung ausgeschlossen: ohne Berechtigungsnamen, `subject.*` vorher und nachher falsch, kein Wegende an der Identität | keine Auswahl an die Vorschau | `SPEC-386` Nr. 4 f) |
 | V10 | Wegende allein über einen vorgemerkten Zugriff | Auswahl an die Vorschau | `SPEC-386` Nr. 4 c), f) |
 | V11 | Bedingung des Ziels über `subject.*` falsch; wahr | keine Auswahl; Auswahl | `SPEC-386` Nr. 4 f) |
+| V12 | Weg in beiden Sichten, daneben eine erreichte ruhende Beziehung; `all` ohne Änderung, `withoutDormant` zu Gunsten | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a), `SPEC-388` Nr. 1 d) |
+| V13 | Vorprüfung schließt alle Regeln aus (kein Wegende an der Identität) | `Allow({0})`, keine Auswahl | `SPEC-388` Nr. 1 a) |
+| V14 | gelesener berechneter Wert des geänderten Objekts | steht in `pendingCandidates` | `SPEC-386` Nr. 4 g), `SPEC-388` Nr. 1 d) |
+| T1 | `mutationModel` über Regeln mit Weg, Weg des Ziels, `resource.*`, `subject.*`, `target.*` und `call.*`; ohne Modell; Transaktion eines anderen Mandanten | Relationsarten beider Wege, Attribute je Typ ohne `call.*`; `null`; `ScopeViolation` | `SPEC-386` Nr. 1 und 6 |
+| T2 | `activeReadReferences` über `resource.*` und `call.*`; ohne Modell | `name` am Dokument; `null` | `SPEC-386` Nr. 1 |
 
 - V4 und V5 messen den Verbrauch vor der Vorschau aus `remainingEffort` und den der ganzen Prüfung als kleinste Grenze,
   bei der sie mit `effort` null besteht; dass `effort` ihn um genau seinen Wert erhöht, folgt aus der Spezifikation.
   Kein Fall nennt eine Schrittzahl des Ist: Die Spezifikation zählt Beziehungen und Ausdrucksknoten, legt aber nicht
   fest, ob die Sicht ohne ruhende Beziehungen ohne erreichte ruhende Beziehung erneut zählt.
 - Ausnahmen ohne Fall: Die Kontexte `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED` sowie Rollen-, Zuweisungs-
-  und Datensatzdeltas im unmittelbaren Befehl weist der Wächter mit `POLICY_UNAVAILABLE` ab; die Wege nach `SPEC-386`
-  Nr. 2 außerhalb von `ObjectCommandPort` trägt die Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md). Kein Fall schreibt die Abweisung fest.
+  und Datensatzdeltas im unmittelbaren Befehl weist der Wächter mit `POLICY_UNAVAILABLE` ab, in der Verarbeitung jedes
+  Zuweisungsdelta außer dem Beenden (P6, P7); die Wege nach `SPEC-386` Nr. 2 außerhalb von `ObjectCommandPort` trägt
+  die Zeile `wave-005-iam` der [Roadmap](roadmap.md). Kein Fall schreibt die Abweisung fest.
 - Testnähte: keine. Kein Hauptcode ändert sich.
+
+**Satztabelle.** Jeder Satz und Teilsatz der Spec-Stellen, die Matrix, Proben und KDoc zitieren, gegen die Matrix
+gehalten; die Liste der Stellen kommt aus einer Suche nach `SPEC-` über die Testquellen von `blf-policy` und diesen
+Plan. Ausgang je Zeile genau einer: **Zelle** (mit Fall), **Probe** (rot gegen das Ist, mit Träger), **Ausnahme** (mit
+Träger) oder **Grund** (gehört nicht zum Gegenstand: Wächter `ModelRightsChangeGuard`, Vergleich, Zusammenfassungen
+der Rechtewirkung in `TenantModelPolicy`). Zellen aus `AssignmentEndComparisonTest` liegen seit slice-300 vor.
+
+| # | Stelle | Satz oder Teilsatz | Ausgang |
+|---|---|---|---|
+| S1 | `SPEC-386` Kopf | Mit eigener Umsetzung entfällt die Prüfung; Zähler, Urheber, Vermerk gelten bei jeder | Grund: andere Umsetzungen, Persistenz und Engine |
+| S2 | `SPEC-386` Nr. 1 | Relationsarten der Wege, auch der Ziele, sind rechterelevant | Zelle A3, A5, A15, T1 |
+| S3 | `SPEC-386` Nr. 1 | bei `roleOwner` das Attribut `owners`, bei `reviewer` die Prüfenden | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md), Wege nach `SPEC-384` Nr. 2 c)) |
+| S4 | `SPEC-386` Nr. 1 | Attribute, die eine Bedingung als `subject.*`, `resource.*`, `target.*` liest | Zelle A1, A6, A15, T1; Probe P8 (`activeReadReferences`) · Träger slice-391 E7 |
+| S5 | `SPEC-386` Nr. 1 | Berechtigungsnamen, die eine Regel nennt | Zelle A7, W9 |
+| S6 | `SPEC-386` Nr. 1 | bei berechneten Attributen alles, was ihre Berechnung laut `dependencyGraph` liest | Grund: bestimmt die Vorschau in `blf-engine` (`SPEC-388` Nr. 1 d)); der Wächter nimmt ihr Ergebnis (V1) |
+| S7 | `SPEC-386` Nr. 1 | `checkModel` nennt sie | Grund: Modellprüfung, slice-330 |
+| S8 | `SPEC-386` Nr. 1 | Ohne aktives Modell ist nichts rechterelevant | Zelle W4, T1, T2 |
+| S9 | `SPEC-386` Nr. 2 | Geschützte Änderung unterliegt der Policy des Ports und ist auditiert | Grund: Anwendungsfall des Ports |
+| S10 | `SPEC-386` Nr. 2 | geprüft: Objekt- und Relationsports | Zelle W1, A1 bis A5 |
+| S11 | `SPEC-386` Nr. 2 | geprüft: Organisationsbefehle, `IdentityPort.create`, `assignResponsible`, Rollenänderung, Beenden oder Verkürzen durch eine Person, Zugriffsanfragen und -angebote, Bestätigen ruhender Beziehungen und unbestimmter Werte | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md), übrige Wege aus `SPEC-386` Nr. 2); Probe P6 |
+| S12 | `SPEC-386` Nr. 2 | geprüft: jede Verarbeitung nach `SPEC-382` Nr. 5 f) | Zelle W9, W16 |
+| S13 | `SPEC-386` Nr. 2 | Konten und Zuordnungen in Zielen: `SPEC-404` | Grund: anderer Vertrag |
+| S14 | `SPEC-386` Nr. 2 | Wer zu `actors` gehört | Grund: stellt der Anwendungsfall zusammen (`SPEC-388` Nr. 1 b)); jeder Eintrag zählt (W3) |
+| S15 | `SPEC-386` Nr. 2 | Läufe führender Quellen, zeitgesteuerte Übergänge | Grund: Anwendungsfall und Engine |
+| S16 | `SPEC-386` Nr. 3 | `P`: Identitäten der Personen vor oder nach der Änderung | Zelle W13, A10 |
+| S17 | `SPEC-386` Nr. 3 | darunter verantwortete Dienstidentitäten | Grund: Antwort von `identitiesOfActors` (`SPEC-348` Nr. 7) |
+| S18 | `SPEC-386` Nr. 3 | auch eine in derselben Änderung angelegte | Zelle A10 |
+| S19 | `SPEC-386` Nr. 3 | ein Urheber zählt nur, soweit er für `i` auslösend ist | Grund: Auswahl der Einträge durch den Anwendungsfall |
+| S20 | `SPEC-386` Nr. 3 | Ein Principal ohne zugeordnete Identität hat keine | Zelle W15; Positionen: Spec-Lücke §6 · Träger slice-391 E5 |
+| S21 | `SPEC-386` Nr. 4 | Erlaubnis nachher möglich und vorher nicht sicher | Zelle W1, A1, A3, A11 |
+| S22 | `SPEC-386` Nr. 4 | Verbot vorher möglich und nachher nicht sicher | Zelle A2, A4, L4 |
+| S23 | `SPEC-386` Nr. 4 | Ausnahme für Zustimmende (`SPEC-425` Nr. 3 f)) | Ausnahme · Träger `wave-005-iam` (Zugriffsanfragen) |
+| S24 | `SPEC-386` Nr. 4 | beide offen mit gleichem Restausdruck: kein Vorteil | Zelle L2 |
+| S25 | `SPEC-386` Nr. 4 | Verglichen nur, wo die Änderung Weg oder Wert ändert, den `r` liest | Zelle A5, A13 |
+| S26 | `SPEC-386` Nr. 4 | geänderte Berechtigungsnamen folgen Nr. 7 | Zelle W9 |
+| S27 | `SPEC-386` Nr. 4 a) | dreiwertig; `call.*` und `principal.*` offen | Zelle L1, L2, A19 |
+| S28 | `SPEC-386` Nr. 4 a) | offene Teile nach den drei Werten | Zelle L1, A11 |
+| S29 | `SPEC-386` Nr. 4 a) | fehlende und unbestimmte Werte wie `SPEC-385` Nr. 3 und 4 | Zelle L3, L4; Probe P2 · Träger slice-391 B1 bis B4 |
+| S30 | `SPEC-386` Nr. 4 a) | möglich: wahr oder offen; sicher: wahr; beim Verbot auch unbekannt | Zelle L4, A11 |
+| S31 | `SPEC-386` Nr. 4 a) | Restausdruck aus `permission`, Weg, `condition`, `target`, allein nach drei Werten vereinfacht | Zelle L1, L2 |
+| S32 | `SPEC-386` Nr. 4 a) | gleich nur bei gleichen Operatoren, Werten und Typen, ohne Umformung | Zelle L2; Zahlen: Frage 4 · Träger slice-391 B6 |
+| S33 | `SPEC-386` Nr. 4 a) | gleich allein, was in beiden Sichten vorher und nachher gleich ist | Zelle V7, V12, A18 |
+| S34 | `SPEC-386` Nr. 4 b) | `subject.*` an `i` geändert: `resource.*`, `target.*` und Weg offen, sofern `permission` zutrifft | Zelle A6 |
+| S35 | `SPEC-386` Nr. 4 b) | ein `x` braucht dafür keines | Zelle A6 (ohne Objekt) |
+| S36 | `SPEC-386` Nr. 4 b) | bei neu angelegtem `i` war vorher nichts möglich | Zelle A10 |
+| S37 | `SPEC-386` Nr. 4 c) | alle nicht beendeten Zuweisungen, auch noch nicht begonnene | Zelle A20 |
+| S38 | `SPEC-386` Nr. 4 c) | offene Anfragen `ASSIGN` wie Zuweisungen | Zelle A7 |
+| S39 | `SPEC-386` Nr. 4 c) | vorgemerkte Zugriffe und Anfragen auf Zugriffe wie bestehende Beziehungen | Zelle A8, V10 |
+| S40 | `SPEC-386` Nr. 4 c) | auch für die vorab bestimmten Werte, ohne Rücksicht auf ihren Zustand | Grund: Vorschau in `blf-engine` und Quelle `PlannedRelationSource` |
+| S41 | `SPEC-386` Nr. 4 c) | mit den ruhenden Beziehungen nach `SPEC-385` Nr. 9 | Zelle V7, V12, A18 |
+| S42 | `SPEC-386` Nr. 4 d) | geänderter Wert eines Objekts: allein dieses | Zelle A1, A13 |
+| S43 | `SPEC-386` Nr. 4 d) | gleiche Enden vorher und nachher: keine Wirkung, keine Objektsuche | Zelle A12 |
+| S44 | `SPEC-386` Nr. 4 d) | sonst rückwärts, je `x` aufsteigend nach Typ und Kennung, Abbruch beim ersten Vorteil | Zelle A14 |
+| S45 | `SPEC-386` Nr. 4 d) | Weg mit `beneficiary`, `requestedRole`, `requestedTarget` | Ausnahme · Träger `wave-005-iam` ([Roadmap](roadmap.md)) |
+| S46 | `SPEC-386` Nr. 4 d) | Weg eines `target`: `x` ist das Ziel, die Quelle offen | Zelle A15 |
+| S47 | `SPEC-386` Nr. 4 d) | Aufwand für Unbeteiligte unabhängig von der Zahl der Objekte | Zelle A12 |
+| S48 | `SPEC-386` Nr. 4 e) | angelegtes `x` zählt nicht, auch keine angelegte Identität als `x` | Zelle A16 |
+| S49 | `SPEC-386` Nr. 4 e) | angelegte Identität aus `P` zählt als `i` | Zelle A10 |
+| S50 | `SPEC-386` Nr. 4 e) | aus der Anlage erstmals berechnetes Attribut zählt beim Zurückschreiben als angelegt | Grund: Darstellung im Delta durch den Anwendungsfall der Neuberechnung (Urheber nach Nr. 8 b)); die Anlage selbst ist A16 |
+| S51 | `SPEC-386` Nr. 4 e) | gelöschtes Objekt zählt nicht als `x`, auch mit Verbot | Zelle A17 |
+| S52 | `SPEC-386` Nr. 4 e) | übrige `x` über entfernte Beziehungen oder berechnete Werte nach d) und f) | Zelle A4, V1 |
+| S53 | `SPEC-386` Nr. 4 f) | Befehl bestimmt betroffene berechnete Attribute über `CalculatedValuePreview` und prüft samt Werten | Zelle V1, V2, V3 |
+| S54 | `SPEC-386` Nr. 4 f) | Vorfilter, Vorschau und Vergleich teilen die Grenze | Zelle V4, V5 |
+| S55 | `SPEC-386` Nr. 4 f) | Vorfilter ohne Objektsuche: `permission`, `subject.*`, Beziehung am Ende des Wegs | Zelle V8, V9, V10, V11, A13 |
+| S56 | `SPEC-386` Nr. 4 f) | bestimmt werden die Werte, die eine so mögliche Regel liest | Zelle V1, V9 |
+| S57 | `SPEC-386` Nr. 4 f) | daneben die nach `SPEC-404` Nr. 3 | Grund: anderer Vertrag |
+| S58 | `SPEC-386` Nr. 4 f) | für gelesene Werte mit ausstehender Neuberechnung gilt g) | Zelle V14; Probe P9 · Träger slice-391 E8 |
+| S59 | `SPEC-386` Nr. 4 f) | bei blockiertem Wert ist `baseline` der Stand vorher | Grund: Vorschau (`SPEC-388` Nr. 1 d)) |
+| S60 | `SPEC-386` Nr. 4 f) | über der Grenze auch bei Unbeteiligten abgewiesen | Zelle W8 |
+| S61 | `SPEC-386` Nr. 4 f) | zu Gunsten: Befehl ohne Zustandsänderung abgewiesen, Lauf unterbleibt | Grund: Anwendungsfall |
+| S62 | `SPEC-386` Nr. 4 f) | geschrieben allein von der Neuberechnung | Grund: Engine |
+| S63 | `SPEC-386` Nr. 4 f) | scheitert eine Regel im Speicher, zählt der bisherige Wert | Grund: Vorschau |
+| S64 | `SPEC-386` Nr. 4 f) | Aktivierung und zeitgesteuerte Übergänge prüft erst die Berechnung | Grund: Engine |
+| S65 | `SPEC-386` Nr. 4 f) | eine Zuweisung weist diese Prüfung nicht ab | Ausnahme · Träger `wave-005-iam` (Zuweisungsdeltas im Befehl) |
+| S66 | `SPEC-386` Nr. 4 g) | wann eine Neuberechnung aussteht | Grund: Datenhaltung und Vorschau (`pending`) |
+| S67 | `SPEC-386` Nr. 4 g) | liest die Prüfung, auch der Vorfilter, einen solchen Wert, bestimmt sie ihn im Speicher; zählt zur Grenze | Zelle V8, V14, V5; Probe P9 · Träger slice-391 E8 |
+| S68 | `SPEC-386` Nr. 4 g) | gilt auch für `SPEC-404` Nr. 3 und 10; blockierter Wert nach Nr. 9 | Grund: anderer Vertrag bzw. Vorschau |
+| S69 | `SPEC-386` Nr. 5 | zu Gunsten ist `OWN_ADVANTAGE_REJECTED` | Zelle W1 |
+| S70 | `SPEC-386` Nr. 5 | mehr als `POLICY_CHANGE_CHECK_EFFORT` ist `POLICY_LIMIT_EXCEEDED` | Zelle W8, W11, V4, V5 |
+| S71 | `SPEC-386` Nr. 5 | nicht auswertbares Modell ist `POLICY_UNAVAILABLE` | Zelle V2; Probe P1 · Träger slice-391 E1 |
+| S72 | `SPEC-386` Nr. 5 | Abweisung ohne Zustandsänderung, ohne Auftrag, mit Audit | Grund: Anwendungsfall |
+| S73 | `SPEC-386` Nr. 5 | direkte Rechte sind Beziehungen | Zelle A3 |
+| S74 | `SPEC-386` Nr. 6 | Rechtezähler, Erhöhung, geteilte Sperre, Sperrreihenfolge, Deadlock | Grund: Persistenzadapter und Anwendungsfall |
+| S75 | `SPEC-386` Nr. 6 | Sperre vorab aus dem aktiven Modell bestimmt | Zelle T1 |
+| S76 | `SPEC-386` Nr. 6 | die Prüfung nimmt den Zähler der Zuordnungen | Zelle W7 |
+| S77 | `SPEC-386` Nr. 7 | Namen aus nicht beendeten Zuweisungen, auch noch nicht begonnenen, je Zeitraum | Zelle A20; `AssignmentEndComparisonTest` (noch nicht begonnene Zuweisung) |
+| S78 | `SPEC-386` Nr. 7 | ein Name kommt hinzu oder entfällt je Zeitraum | Zelle `AssignmentEndComparisonTest` (Lücke im Zeitraum) |
+| S79 | `SPEC-386` Nr. 7 | Hinzukommen: auch offene Anfragen `ASSIGN` | Zelle A7 |
+| S80 | `SPEC-386` Nr. 7 | Entfallen: allein Zuweisungen | Zelle W14 |
+| S81 | `SPEC-386` Nr. 7 | Zeitraum ab `at`; allein vor `at` weder hinzu noch weg | Zelle `AssignmentEndComparisonTest` (Lücke allein vor dem Zeitpunkt) |
+| S82 | `SPEC-386` Nr. 7 a) | Rollenänderung | Ausnahme · Träger `wave-005-iam` (Rollendeltas) |
+| S83 | `SPEC-386` Nr. 7 b) | Beenden: Vorteil, wenn ein Name eines Verbots entfällt | Zelle W9, W13 |
+| S84 | `SPEC-386` Nr. 7 b) | Verkürzen | Probe P6 · Ausnahme, Träger `wave-005-iam` |
+| S85 | `SPEC-386` Nr. 7 b) | erfasste Wege außer `END_ASSIGNMENT` | Ausnahme · Träger `wave-005-iam` |
+| S86 | `SPEC-386` Nr. 7 b) | Beenden durch einen Prozess (`END_ASSIGNMENT`) | Zelle W9 |
+| S87 | `SPEC-386` Nr. 7 b) | eine Verlängerung verkürzt nicht | Probe P7 · Ausnahme, Träger `wave-005-iam` |
+| S88 | `SPEC-388` Nr. 1 | Vertragstabelle, `PORT_NOT_CONFIGURED`, Bindung in der Komposition | Grund: Komposition |
+| S89 | `SPEC-388` Nr. 1 | fremder Mandant in Instanz oder Geltungsraum: `ScopeViolation` vor Datenzugriff ohne Kennungen | Zelle W6 |
+| S90 | `SPEC-388` Nr. 1 | `TransactionFailed` erreicht den Aufrufer | Zelle W12 |
+| S91 | `SPEC-388` Nr. 1 | Listen vollständig | Grund: Quellen |
+| S92 | `SPEC-388` Nr. 1 a) | `open` nach dem Rechtezähler und vor dem ersten Lesen | Grund: Aufrufer |
+| S93 | `SPEC-388` Nr. 1 a) | `open` bindet die Mandantensicht | Zelle W5, W12 |
+| S94 | `SPEC-388` Nr. 1 a) | Handle für genau eine Prüfung in derselben Instanz und Transaktion | Zelle W5 |
+| S95 | `SPEC-388` Nr. 1 a) | `check` bindet den Mandanten aus dem Handle, prüft vor dem Schreiben, verbraucht das Handle | Zelle W5, W6 |
+| S96 | `SPEC-388` Nr. 1 a) | abweichender Geltungsraum: `ScopeViolation` | Zelle W6 |
+| S97 | `SPEC-388` Nr. 1 a) | fremdes oder verbrauchtes Handle: `IllegalArgumentException` vor Datenzugriff ohne Kennungen | Zelle W5 |
+| S98 | `SPEC-388` Nr. 1 a) | ein erneuter Versuch eröffnet erneut | Grund: Aufrufer |
+| S99 | `SPEC-388` Nr. 1 a) | `Allow` oder `Reject` mit drei Codes | Zelle W1, W8, V2 |
+| S100 | `SPEC-388` Nr. 1 a) | `evaluatedActorIndexes`: genau die Positionen mit gelaufener und bestandener Prüfung | Zelle W2, W3; ohne Identität: Spec-Lücke §6 · Träger slice-391 E5 |
+| S101 | `SPEC-388` Nr. 1 a) | Vorprüfung, die alle Regeln ausschließt, zählt | Zelle V13 |
+| S102 | `SPEC-388` Nr. 1 a) | Eintrag und Position unterscheidbar bei gleicher Person | Zelle W3 |
+| S103 | `SPEC-388` Nr. 1 a) | ohne aktives Modell leer | Zelle W4 |
+| S104 | `SPEC-388` Nr. 1 a) | gescheiterte Berechnung zählt nicht als bestanden | Zelle V2 |
+| S105 | `SPEC-388` Nr. 1 a) | Anwendungsfall verwendet die Positionen | Grund: Anwendungsfall (`SPEC-402` Nr. 9 c)) |
+| S106 | `SPEC-388` Nr. 1 a) | fehlende bestehende Referenz in der Mandantensicht: `POLICY_UNAVAILABLE` | Probe P5a, P5b · Träger slice-391 E6 |
+| S107 | `SPEC-388` Nr. 1 a) | gleich für unbekannte und allein fremd bekannte Kennung | Probe (Teil von P5) · Träger slice-391 E6; die Welt führt keine Sicht je Mandant |
+| S108 | `SPEC-388` Nr. 1 a) | Existenzaussagen trifft der Driving Port | Grund: Anwendungsfall |
+| S109 | `SPEC-388` Nr. 1 a) | `open` und `check` schreiben nicht | Grund: Der Wächter erhält allein lesende Verträge und die Sperre (W7); es gibt keinen Schreibweg, den ein Fall beobachten könnte |
+| S110 | `SPEC-388` Nr. 1 a) | Änderungen und Audit gehören dem Anwendungsfall | Grund: Anwendungsfall |
+| S111 | `SPEC-388` Nr. 1 b) | Überlagerung der Lesesicht; unveränderte Einträge aus ihr | Zelle A1 bis A4 |
+| S112 | `SPEC-388` Nr. 1 b) | jede Kennung höchstens einmal; wenigstens eine Seite; Typ und Kennung bleiben | Grund: Vorgabe an den Aufrufer, eine Antwort des Wächters sagt die Stelle nicht zu |
+| S113 | `SPEC-388` Nr. 1 b) | fehlender Eintrag bedeutet Anlage bzw. Wegfall | Zelle A3, A4, A16, A17 |
+| S114 | `SPEC-388` Nr. 1 b) | Mandant bleibt vorher und nachher | Zelle W6 |
+| S115 | `SPEC-388` Nr. 1 b) | Tripel; vorgemerkte Beziehungen; Änderung allein des Ruhens | Zelle A8, A18 |
+| S116 | `SPEC-388` Nr. 1 b) | vollständiger Delta-Ausschnitt; Rollen, Zuweisungen, Datensätze | Grund: Aufrufer; Rollen- und Datensatzdeltas Ausnahme · Träger `wave-005-iam` |
+| S117 | `SPEC-388` Nr. 1 b) | Zugriffsantrag: Tripel in `planned`, `excludedRequestId` | Ausnahme · Träger `wave-005-iam` |
+| S118 | `SPEC-388` Nr. 1 b) | `at` ist der Prüfzeitpunkt | Zelle W9; `AssignmentEndComparisonTest` |
+| S119 | `SPEC-388` Nr. 1 b) | `actors`, `exemptAt`, Vorgabe für fehlende Urheber, `accessException` | Grund: Aufrufer; `exemptAt` und `accessException` Ausnahme · Träger `wave-005-iam` |
+| S120 | `SPEC-388` Nr. 1 b) | Personen und Identitäten je Eintrag von `identitiesOfActors`, auch neue | Zelle W13, A10 |
+| S121 | `SPEC-388` Nr. 1 b) | ohne Identitätsverwaltung keine Personen | Grund: Komposition; der leere Eintrag ist W15 |
+| S122 | `SPEC-388` Nr. 1 b) | `context` und Zweig nach `SPEC-402` Nr. 9 | Zelle W9, W16, W1; übrige Kontexte Ausnahme · Träger `wave-005-iam` |
+| S123 | `SPEC-388` Nr. 1 b) | Konten und Zuordnungen: `SPEC-404` | Grund: anderer Vertrag |
+| S124 | `SPEC-388` Nr. 1 c) | Modellprüfung, jeder Satz | Grund: `PolicyModelCompiler`, slice-330 |
+| S125 | `SPEC-388` Nr. 1 d) | einziger Vertrag der Vorschau; Form der Werte; `MissingInput` allein bei fehlender Referenz | Grund: Umsetzung der Vorschau |
+| S126 | `SPEC-388` Nr. 1 d) | Aufrufer wählt Attributdefinitionen und Kandidaten | Zelle V1, V9 bis V11, V14; Probe P9 · Träger slice-391 E8 |
+| S127 | `SPEC-388` Nr. 1 d) | betroffene Werte, je Schlüssel ein Eintrag, ohne Reihenfolge; `pending` im Vorherstand | Grund: Vorschau |
+| S128 | `SPEC-388` Nr. 1 d) | `all` und `withoutDormant` sind die Werte der beiden Sichten | Zelle V6, V7, V12 |
+| S129 | `SPEC-388` Nr. 1 d) | ohne erreichte ruhende Beziehung beide Paare gleich; `null`, unbestimmt, blockiert, gescheitert | Grund: Vorschau; V1 und V6 nehmen gleiche Paare als Eingang |
+| S130 | `SPEC-388` Nr. 1 d) | `remainingEffort` ist der unverbrauchte Teil der Grenze | Zelle V4 |
+| S131 | `SPEC-388` Nr. 1 d) | Verbrauch über Vorschau und übrige Prüfung addiert der Aufrufer | Zelle V5 |
+| S132 | `SPEC-388` Nr. 1 d) | `effort` in seinen Grenzen; zweite Auswertung bei ruhender Beziehung | Grund: Vorschau |
+| S133 | `SPEC-388` Nr. 1 d) | `LimitExceeded`: der Aufrufer meldet `POLICY_LIMIT_EXCEEDED` | Zelle V3 |
+| S134 | `SPEC-388` Nr. 1 d) | `MissingInput`: `POLICY_UNAVAILABLE` | Zelle V2 |
+| S135 | `SPEC-388` Nr. 1 d) | die Vorschau schreibt nicht | Grund: Vorschau |
+| S136 | `SPEC-385` Nr. 1 | Regel mit `process` passt allein auf die Frage ihres Prozesses | Zelle A9 |
+| S137 | `SPEC-385` Nr. 1 | jede Regel vollständig, ohne Abbruch beim ersten Treffer | Grund: Entscheidung; der Vergleich bricht nach `SPEC-386` Nr. 4 d) ab (A14) |
+| S138 | `SPEC-385` Nr. 1 | bei `relation.*` gehört `target` zur Regel | Zelle A15 |
+| S139 | `SPEC-385` Nr. 3 | ohne Identität, ohne `call`, ohne `principal` | Grund: im Vergleich ist `i` eine Identität, `call.*` und `principal.*` sind offen (`SPEC-386` Nr. 4 a)); der Eintrag ohne Identität ist W15 |
+| S140 | `SPEC-385` Nr. 4 | unbekannt bei unbestimmtem Wert | Zelle L3, L4 |
+| S141 | `SPEC-385` Nr. 4 | fehlender Wert außerhalb `exists`, `isNull`, `coalesce`, ohne Kurzschluss | Probe P2 · Träger slice-391 B1 |
+| S142 | `SPEC-385` Nr. 4 | bei unbekannt trifft eine Erlaubnis nicht zu und ein Verbot zu | Zelle L4 |
+| S143 | `SPEC-385` Nr. 6 | jede Beziehung und jeder Knoten zählt | Zelle L6, W8, V4 |
+| S144 | `SPEC-385` Nr. 6 | Wertgröße `ENGINE_MAX_VALUE_BYTES` | Ausnahme · Träger slice-391 Frage 1 |
+| S145 | `SPEC-385` Nr. 6 | Auswertungsfehler ist `POLICY_UNAVAILABLE` | Probe P1 · Träger slice-391 E1, E3 |
+| S146 | `SPEC-385` Nr. 6 | nicht registrierte Kennung im Stand | Grund: Laden des Modells, slice-330 |
+| S147 | `SPEC-385` Nr. 6 | nicht lesbare Datenhaltung | Zelle W12; andere Ausnahme: Spec-Lücke §6 · Träger slice-391 E4 |
+| S148 | `SPEC-385` Nr. 6 | Dauer über `POLICY_MAX_DURATION` | Grund: `SPEC-386` Nr. 5 nennt für den Vergleich allein die Grenze |
+| S149 | `SPEC-385` Nr. 9 | mit allen und ohne die ruhenden Beziehungen | Zelle V7, V12, A18 |
+| S150 | `SPEC-389` | Codes `OWN_ADVANTAGE_REJECTED`, `POLICY_LIMIT_EXCEEDED`, `POLICY_UNAVAILABLE` | Zelle W1, W8, V2 |
+| S151 | `SPEC-392` | `POLICY_CHANGE_CHECK_EFFORT` ist 100000 | Zelle W11 |
+| S152 | `SPEC-172` | Zählung der Knoten und Elemente | Zelle L6 |
+| S153 | `SPEC-186` Nr. 3 und 7 | arithmetische Operatoren der Bedingung | Probe P4 · Träger slice-391 B7 |
+| S154 | `SPEC-460` Nr. 6 | Ordnung über Zahlen, `TEXT`, `DATETIME`; `eq` über Werte desselben Typs | Zelle L5; `DATE`: Grund, slice-364 |
+| S155 | `SPEC-460` Nr. 7 | verglichen wird der Zahlenwert | Probe P3 · Träger slice-391 B5 |
+| S156 | `SPEC-460` Nr. 7 a), b) | Ränder, Rundung von `div` | Ausnahme · Träger slice-391 B7, E3 |
+| S157 | `SPEC-460` Nr. 7 c) | `precision` und `scale` eines berechneten Werts | Grund: Berechnung, nicht Bedingung |
+| S158 | `SPEC-460` Nr. 8 | `eq` und Ordnung nach Codepunkten | Zelle L5 |
+| S159 | `SPEC-460` Nr. 8 | Textfunktionen | Grund: slice-364 |
+| S160 | `SPEC-460` Nr. 10 c) | `exists`, `isNull`, `coalesce` | Zelle L3 |
+| S161 | `SPEC-001` | `DATETIME` ist ein Zeitpunkt in UTC | Zelle L5 |
+| S162 | `SPEC-441` Nr. 2 | `TransactionFailed` erreicht den Aufrufer | Zelle W12 |
+| S163 | `SPEC-382` Nr. 1 b) | Ausnahme der Sicht bei `decide` ist `POLICY_UNAVAILABLE` | Grund: `decide`; für den Wächter Spec-Lücke §6 · Träger slice-391 E4 |
+| S164 | `SPEC-402` Nr. 9 c) | `checked` allein an einem Eintrag mit Identität | Grund: Anwendungsfall; begrenzt die Lücke der Positionen (§6) |
+| S165 | `SPEC-539` | Untergrenze `blf-policy` | Grund: Festlegung aus dem Lauf, kein Fall; `make docs-check` hält `untergrenzen.txt` und `SPEC-539` gleich |
+
+Die Tabelle hat 165 Zeilen. Ausgänge nach dem ersten Eintrag der Zeile: 98 Zelle, 49 Grund, 10 Ausnahme mit Träger,
+8 Probe mit Träger. In 10 Zeilen mit Zelle trägt ein Teilsatz daneben eine Probe, eine Ausnahme oder eine Spec-Lücke
+mit Träger; eine Probe nennen 15 Zeilen. Neu als Zelle aus der
+Tabelle: W14 bis W16, A14 bis A20, V12 bis V14, T1 und T2; neu als Probe: P5 bis P9.
 
 **Lauf (2026-12-11).**
 
 - Die Zeilen W12, A7 bis A10 und V9 kamen im Lauf zur Matrix, nachdem die Messung Zweige der Vorprüfung und der
   Identitäten als ungedeckt zeigte; W13, A11, V10, V11 und die leere Liste in L3 nach der ersten Runde der
   Mutationsproben; A12, A13 und „ohne Kennungen“ in W5 und W6 nach dem Code-Review. Ihre Erwartungen stehen in
-  derselben Spec-Stelle wie die übrigen Zellen. Die Matrix hat 44 Zellen.
+  derselben Spec-Stelle wie die übrigen Zellen. Nach der Verifikation kamen W14 bis W16, A14 bis A20, V12 bis V14,
+  T1 und T2 aus der Satztabelle darunter. Die Matrix hat 59 Zellen.
+- Die Sicht der Welt (`GuardFixture`) führt seit der Verifikation die Identitäten, das Dokument und die Einheit der
+  Fälle. Ohne sie fehlte in fast jedem Fall eine bestehende Referenz der Änderung in der Mandantensicht, und nach
+  `SPEC-388` Nr. 1 a) wäre das Ergebnis `POLICY_UNAVAILABLE`; die Fälle hielten damit das Ist von P5 fest. Alle Fälle
+  bleiben mit der vollständigen Sicht grün.
 - Fälle, neu unter `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/`: `GuardFixture`
   (Welt mit Sicht, Katalog und Doubles), `RightsChangeGuardTest` (W), `ChangeKindGuardTest` (A), `GuardPreviewTest`
   (V), `MutationConditionReaderTest` (L). Die Zellen W10, L3 (Glied neben einem bestimmten, ohne Kurzschluss), L5
   (ganze Zahl gegen Dezimal) und L7 haben keinen eingecheckten Fall: Sie sind rot gegen das Ist und stehen in §6.
-- Proben gegen das Ist, nicht eingecheckt, je rot gelaufen am Stand der Fälle:
+- Proben gegen das Ist, nicht eingecheckt, je rot gelaufen am Stand der Fälle; P5 bis P9 aus der Satztabelle am Stand
+  2562f179f, mit der Probeklasse der Verifikation für P5:
 
 | Probe | Zelle | Stand | Erwartet | Ist |
 |---|---|---|---|---|
@@ -229,6 +429,12 @@ Aussagen-Berührung steht hier gar nicht.
 | P3b | L5 | `lt(1, 1.5)` | wahr | `ClassCastException` |
 | P3c | L5, W10 | Bedingung `score < 1.5` im Wächter | Ergebnis nach `SPEC-386` | `ClassCastException` verlässt `check` |
 | P4 | L7 | `add(score, 1)` in einer Bedingung | ausgewertet | `Reject(POLICY_UNAVAILABLE)` |
+| P5a | S106 | neue Relation `identity_unit` von der eigenen Identität auf eine Einheit, die die Sicht nicht führt | `Reject(POLICY_UNAVAILABLE)` | `Allow({0})` |
+| P5b | S106 | Änderung eines Dokuments, das in der Sicht fehlt, mit Weg zur eigenen Identität | `Reject(POLICY_UNAVAILABLE)` | `Allow({0})` |
+| P6 | S84 | Verkürzen einer Zuweisung (Verarbeitung), Name eines Verbots entfällt ab dem neuen Ende | `OWN_ADVANTAGE_REJECTED` | `Reject(POLICY_UNAVAILABLE)` |
+| P7 | S87 | Verlängern einer Zuweisung mit dem Namen eines Verbots | `Allow` | `Reject(POLICY_UNAVAILABLE)` |
+| P8 | S4 | `activeReadReferences` über eine Bedingung mit `subject.department` | `identity` nennt `department` | leere Abbildung |
+| P9 | S58 | Relation hinzu, Regel liest `score` des erreichten Dokuments | `score` des Dokuments in `pendingCandidates` | fehlt |
 
 - Abdeckung nach `make gates` auf 94d306f4c: `blf-policy` 1136 von 1208 Zeilen (94,0 %), Zweige 81,1 %. Die
   Untergrenze steigt nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
@@ -239,8 +445,9 @@ Aussagen-Berührung steht hier gar nicht.
   `blf-policy`, `tools/repo/coverage/untergrenzen.txt`), also gilt der Pflichtlauf nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Die Referenzanwendung
   hängt allein an `:blf-policy` main (`implementation(project(":blf-policy"))`), keine ihrer Quellen liest die
-  Testquellen; die Ausnahme der ADR nennt diesen Fall nicht, deshalb liefen alle drei einmal auf ba2a5c9c1:
-  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`, je Exit 0.
+  Testquellen; die Ausnahme der ADR nennt diesen Fall nicht. Beleg ist der Lauf auf f0d73f4e6, dem Stand nach dem
+  Merge von `main`: `make durchstich` (`durchstichTest` 434 Fälle), `make durchstich-keycloak` (`keycloakTest` 13) und
+  `make durchstich-ganzer-weg` (`ganzerWegTest` 1 Fall), je Exit 0.
 - Mutationsproben in einem Wegwerf-Arbeitsbaum neben dem Repo auf 94d306f4c, je Probe `:blf-policy:test`; Runde 2
   mit den Fällen W13, A11, V10, V11 und der leeren Liste in L3 für die Proben, die Runde 1 überlebten.
   `ModelRightsChangeGuard` ist G, `MutationModelComparison` C, `MutationConditionReader` R.
@@ -293,12 +500,35 @@ Aussagen-Berührung steht hier gar nicht.
 | M41 | G | Ausnahme eines fremden oder verbrauchten Handles nennt den Issuer | Runde 4 rot: W5 |
 | M42 | G | Ausnahme eines fremden oder verbrauchten Handles nennt den Typ des Objekts im Delta | Runde 4 rot: W5 |
 | M39 | C | jedes Objekt am Weg der Identität verglichen, nicht allein das geänderte | Runde 3 rot: A12, A13 |
+| G8 | C | Vergleich allein in der Sicht mit allen Beziehungen (`listOf(true)`) | Runde 5 rot: V12, A18 |
+| G9 | C | `x` absteigend statt aufsteigend nach Kennung | Runde 5 rot: A14 |
+| G10 | C | kein Abbruch beim ersten Vorteil, Abweisung nach dem letzten `x` | Runde 5 rot: A14 |
+| G11 | C | Weg eines `target` nicht verfolgt | Runde 5 rot: A15 |
+| G12 | C | geändertes Objekt nicht als Ziel verglichen | Runde 5 rot: A15 |
+| G13 | C | angelegtes Objekt zählt als `x` | Runde 5 rot: A16; Runde 5b rot allein mit dem Teil der angelegten Identität |
+| G14 | C | gelöschtes Objekt zählt als `x` | Runde 5 rot: A17 |
+| G15 | C | `principal.*` nicht offen | Runde 5 rot: A19 |
+| G16 | G | noch nicht begonnene Zuweisung verleiht keinen Namen | Runde 5 rot: A20 |
+| G17 | G | offene Anfrage hält beim Beenden den Namen | Runde 5 rot: W14 |
+| G18 | G | Eintrag ohne Identität erhält die Identität des `ActorRecord` | Runde 5 rot: W15 |
+| G19 | G | `RECALCULATION_WRITE` mit `POLICY_UNAVAILABLE` abgewiesen | Runde 5 rot: W16 |
+| G20 | G | Position allein mit einer Regel nach der Vorprüfung | Runde 5 rot: V13 |
+| G21 | G | Kandidaten leer | Runde 5 rot: V14 |
+| G22 | T | `mutationModel` ohne Relationsarten des Wegs eines Ziels | Runde 5 rot: T1 |
+| G23, G24 | T | `mutationModel` ohne `subject.*` bzw. ohne `target.*` | Runde 5 rot: T1 |
+| G25 | T | `activeReadReferences` ohne `resource.*` | Runde 5 rot: T2 |
+| G26, G27 | T | Prüfung des Geltungsraums in `mutationModel` bzw. `activeReadReferences` entfernt | Runde 5 rot: T1; G27 Runde 5 grün, Runde 5b rot: T2 |
 
 - Runde 3 nach dem Code-Review auf 4c5c8faf1, in einem neuen Wegwerf-Arbeitsbaum, danach entfernt. Die Klasse
   „Aufwand unabhängig von der Zahl der Objekte“ ist an jeder Zusage der Matrix zum Aufwand geprüft: `SPEC-386`
   Nr. 4 d) (gleiche Enden, A12; allein das geänderte Objekt, A13) und Nr. 4 f) (Vorprüfung ohne Objektsuche, A13).
   W8, W11, V4, V5 und L6 halten Grenze und Zählung je Knoten und Element an festen Ständen; eine Zusage, die den
   Aufwand von der Zahl der Objekte löst, tragen sie nicht.
+- Runde 5 nach der Verifikation auf 8b44ffd07, in einem neuen Wegwerf-Arbeitsbaum: alle Proben M1 bis M42, R1 bis
+  R12 erneut, weil die Sicht der Welt jetzt jede Referenz führt, und G8 bis G27 für die neuen Zellen;
+  `TenantModelPolicy` ist T. M13, M28, R6 und R9 bleiben grün mit dem Ausgang von oben, jede andere ist rot. Runde 5b
+  auf 2562f179f wiederholt G13 und G27 nach der Ergänzung von A16 und T2; G13 ist auch allein mit dem Teil der
+  angelegten Identität rot (Teil des Dokuments entfernt). Der Arbeitsbaum ist danach entfernt.
 - Runde 4 nach der Nachschau auf 94b7e7725, in einem neuen Wegwerf-Arbeitsbaum, danach entfernt: `withoutIds` prüft
   in W5 und W6 jede Kennung der Eingabe von `open` und `check` (Mandanten, Issuer, `principalId`, Identität und
   Person der Handelnden, Kennung, Typ und Mandant der Objekte, Art und Enden der Relationen) und die Form einer UUID.
@@ -367,6 +597,18 @@ dasteht.
   Kein Fall schreibt das Ist fest. Träger:
   [slice-391](../open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md). Er trägt die ganze
   Klasse, je Zelle mit Fall und Mutation. Die Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
+- **Befund aus der Verifikation und der Satztabelle (Klasse: Teilsatz einer Zusage ohne Zelle).** Drei Teilsätze des
+  Vertrags weichen ab (Proben in §3), keiner hat einen eingecheckten Fall:
+  - P5 (V-1): Eine fehlende bestehende Referenz in der Mandantensicht ergibt `Allow` statt `POLICY_UNAVAILABLE`
+    (`SPEC-388` Nr. 1 a)).
+  - P8: `activeReadReferences` nennt die als `subject.*` und `target.*` gelesenen Attribute nicht (`SPEC-386` Nr. 1).
+    `mutationModel` und der Teil `resource.*` von `activeReadReferences` haben die Fälle T1 und T2 (V-3).
+  - P9: Die Kandidaten der Vorschau fehlen für ein `x`, das der Vergleich über eine geänderte Beziehung erreicht
+    (`SPEC-386` Nr. 4 g), `SPEC-388` Nr. 1 d)).
+
+  Träger: slice-391, Zellen E6 bis E8 mit Mutationen K12 bis K14 und dem Ausgang der Bedrohung in seinem §1.
+  Verkürzen und Verlängern einer Zuweisung (P6, P7) weist der Wächter mit `POLICY_UNAVAILABLE` ab; sie gehören zur
+  Ausnahme der Zuweisungsdeltas in §3, Träger `wave-005-iam`.
 - **Spec-Lücken aus dem Lauf, ohne Fall.**
   - Positionen ohne Identität (Probe M28): `SPEC-388` Nr. 1 a) nennt die Positionen, „für deren Einträge die
     Rechteprüfung … tatsächlich lief und bestand“. Ob sie für einen Eintrag ohne zugeordnete Identität lief, sagt der

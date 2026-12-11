@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-386` Nr. 4 a) und 5 · `SPEC-385` Nr. 4 und 6 · `SPEC-460` Nr. 7 · `SPEC-186` Nr. 3
-und 7 · `SPEC-388` Nr. 1 a).
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 1, 4 a), 4 g) und 5 · `SPEC-385` Nr. 4 und 6 · `SPEC-460` Nr. 7 ·
+`SPEC-186` Nr. 3 und 7 · `SPEC-388` Nr. 1 a) und d).
 
 **Verantwortlich:** —
 
@@ -52,10 +52,35 @@ Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus sli
 - **W10:** Ein Typfehler verlässt `check` als `ClassCastException`, gegen `SPEC-385` Nr. 6 und `SPEC-386` Nr. 5 (P1);
   `check` fängt allein `BlfException`.
 
+Dazu aus der [Verifikation](../../../reviews/2026-12-11-slice-331-verifikation.md) V-1 und der Satztabelle in
+slice-331 §3 drei Teilsätze des Vertrags `RightsChangeGuard`, deren Proben rot liefen:
+
+- **P5:** Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der Mandantensicht, ist das Ergebnis
+  `Allow` statt `Reject(POLICY_UNAVAILABLE)` (`SPEC-388` Nr. 1 a)): eine neue Relation `identity_unit` auf eine
+  Einheit, die die Sicht nicht führt (P5a), und die Änderung eines Dokuments, das in der Sicht fehlt, mit Weg zur
+  eigenen Identität (P5b). `validateScope` prüft Mandant und Kennung, nicht das Vorliegen in der Sicht.
+- **P8:** `activeReadReferences` nennt allein die als `resource.*` gelesenen Attribute; `SPEC-386` Nr. 1 zählt auch die
+  als `subject.*` und `target.*` gelesenen zu den rechterelevanten. `mutationModel` nennt sie.
+- **P9:** Die Auswahl der Vorschau nennt als Kandidaten für ausstehende Neuberechnung allein die berechneten Werte der
+  Objekte mit Vorherbild im Delta und der Identitäten aus `P`, nicht die eines `x`, das der Vergleich über eine
+  geänderte Beziehung erreicht und dessen Wert er liest (`SPEC-386` Nr. 4 g), `SPEC-388` Nr. 1 d)).
+
 **Bedrohung:** Eine Person hebt mit einer eigenen Änderung ein Verbot gegen sich auf, und der Wächter lässt sie zu
 (L3). Ausgang mit diesem Slice: *offen*, Träger ist diese Datei; nach der Closure *gemindert* über
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) mit dem Fall aus P2c (Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang).
+
+**Bedrohung (P5):** Eine Person ändert Rechte zu eigenen Gunsten über eine Referenz, die in der Mandantensicht fehlt,
+weil sie unbekannt ist oder allein einem anderen Mandanten gehört, und der Wächter lässt die Änderung zu, statt sie mit
+`POLICY_UNAVAILABLE` abzuweisen. Ausgang mit diesem Slice: *offen*, Träger ist diese Datei; nach der Closure
+*gemindert* über [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) mit den Fällen der Zelle E6.
+
+**Bedrohung (P8, P9):** Ein Vorteil über einen berechneten Wert bleibt unerkannt, weil die Neuberechnung einen als
+`subject.*` oder `target.*` gelesenen Wert nicht als rechterelevant führt (P8) oder weil der Vergleich an einem über
+eine neue Beziehung erreichten Objekt einen gespeicherten Wert mit ausstehender Neuberechnung liest (P9). Ausgang mit
+diesem Slice: *offen*, Träger ist diese Datei; nach der Closure *gemindert* über
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) mit den Fällen der Zellen E7 und E8.
 
 **Architect-Durchgang zu Beginn** — vier Fragen, beantwortet vor dem ersten Code:
 
@@ -83,7 +108,9 @@ in `SPEC-388`, die zu 4 in `SPEC-386`, je mit Zeile in der Historie.
 
 **Bündelung:** Die vier Glieder sind eine Klasse — Auswertung der Ausdrücke im Änderungsvergleich — in
 `MutationCondition.kt` und der Fangstelle von `ModelRightsChangeGuard.check`. Frage 2 gehört hierher, weil W10 genau
-diese Fangstelle ändert: Ohne Festlegung entschiede der Fix still, was mit jeder anderen Ausnahme geschieht. Frage 3
+diese Fangstelle ändert: Ohne Festlegung entschiede der Fix still, was mit jeder anderen Ausnahme geschieht. P5, P8
+und P9 sind Teilsätze desselben Vertrags (`SPEC-388` Nr. 1 a) und d), `SPEC-386` Nr. 1) an derselben Prüfung; die
+Verifikation von slice-331 hat sie hierher gegeben, damit die Abweichungen des Wächters einen Träger haben. Frage 3
 ist ein Vertragsschnitt ohne eigene Zusage und mit kleinem Diff am selben Vertrag `RightsChangeGuard` in derselben
 Welle; ihre Folge ist begrenzt, weil `checked` nach `SPEC-402` Nr. 9 c) allein an einem Eintrag mit Identität
 gesetzt wird.
@@ -129,8 +156,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       offene Teile ergeben Reader und
       `decide` in B1 bis B3, B5 und B7 denselben Wert — durch die Mitbenutzung nach Frage 1 oder durch einen Fall-Satz,
       der beide gegen dieselben Zellen fährt.
-- [ ] Ergebnis von `check`: In jeder Zelle E1 bis E5 der Matrix in §3 ist das Ergebnis die Erwartung aus `SPEC-385`
-      Nr. 6, `SPEC-386` Nr. 5 und den Festlegungen zu Frage 2 und 3, je Zelle ein Fall; W12 aus slice-331 bleibt grün.
+- [ ] Ergebnis von `check` und der Zusammenfassungen: In jeder Zelle E1 bis E8 der Matrix in §3 ist das Ergebnis die
+      Erwartung aus der Spec-Stelle der Zelle und den Festlegungen zu Frage 2 und 3, je Zelle ein Fall; W12 aus
+      slice-331 bleibt grün.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
 - [ ] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
@@ -159,10 +187,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-policy/src/main/kotlin/…/policy/MutationCondition.kt` | update | B1 bis B8: Logik ohne Kurzschluss, Zahlen, Arithmetik, Typfehler |
-| `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow` |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow`; E6: Referenzen in der Sicht; E8: Kandidaten der Vorschau |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/TenantModelPolicy.kt` | update | E7: `activeReadReferences` |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelEvaluation.kt` | refactor, nur nach Frage 1 | gemeinsame Auswertung der Werte; ihr Ergebnis in `decide` bleibt |
 | `spec/specification.md` (`SPEC-388`, `SPEC-386`, Historie) | update | Festlegungen zu Frage 2, 3 und 4 |
-| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`) | update | Zellen B1 bis B8 und E1 bis E5 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`, `GuardPreviewTest`, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Eingang der Fälle ist die Welt aus slice-331 (`GuardFixture`); P1 bis P4 aus slice-331 §3 werden Fälle, ihre
@@ -200,10 +229,15 @@ Umformung; wie beide zusammengehen, ist Frage 4.
 | E3 | INTEGER-Ergebnis `2^63 - 1` und eins darüber, `-2^63` und eins darunter; DECIMAL-Ergebnis mit 38 und 39 Stellen; Division durch null | je Wert, dann `Reject(POLICY_UNAVAILABLE)`; Wert, dann `Reject(POLICY_UNAVAILABLE)`; `Reject(POLICY_UNAVAILABLE)` | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
 | E4 | Ausnahme der Sicht beim Lesen: `TransactionFailed`; `ScopeViolation`; eine andere `RuntimeException` | erreicht den Aufrufer; erreicht den Aufrufer; nach der Festlegung zu Frage 2 | `SPEC-388` |
 | E5 | Eintrag ohne zugeordnete Identität neben einem mit Identität, Prüfung besteht | Positionen in `Allow` nach der Festlegung zu Frage 3 | `SPEC-388` Nr. 1 a) |
+| E6 | Bestehende Referenz der Änderung fehlt in der Mandantensicht: Objekt mit Vorherbild im Delta (P5b), Ende einer neuen und einer entfernten Beziehung (P5a), je mit einer überall unbekannten Kennung und einer, die allein ein anderer Mandant führt; daneben eine im selben Delta angelegte Referenz | `Reject(POLICY_UNAVAILABLE)`, für beide Kennungen gleich; die angelegte Referenz fehlt nicht, das Ergebnis folgt `SPEC-386` | `SPEC-388` Nr. 1 a) und b) |
+| E7 | `activeReadReferences` über Bedingungen mit `resource.*`, `subject.*` und `target.*` | nennt je Typ jedes gelesene Attribut: das der Ressource, der Identität und des Ziels | `SPEC-386` Nr. 1 |
+| E8 | Vergleich liest einen berechneten Wert an einem über eine neue Beziehung erreichten `x` (P9); an einem Objekt mit Vorherbild im Delta; an einer Identität aus `P` | der Wert steht in jedem Stand in `pendingCandidates` | `SPEC-386` Nr. 4 g), `SPEC-388` Nr. 1 d) |
 
 - Die Erwartung von B6, E4 und E5 steht erst nach dem Architect-Durchgang fest; vorher bekommen sie keinen Fall.
 - Ein Typfehler aus einem Literal tritt nicht auf: Das Modell prüft den Ausdruck beim Laden (`SPEC-384`). E1 nimmt
   deshalb Werte der Sicht.
+- Die Welt aus slice-331 führt eine Sicht für jeden Mandanten mit denselben Objekten; die Kennung eines anderen
+  Mandanten in E6 braucht eine Sicht je Mandant in `GuardFixture`. Das ist Testcode, keine Naht.
 
 **Mutationsproben (Ausgangspunkt, je mit dem roten Fall, den sie verlangen).** Dazu laufen die Proben R1 bis R12 aus
 slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
@@ -221,6 +255,9 @@ slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
 | K9 | Fangstelle für Auswertungsfehler in `check` entfernt | E1 (P1), E3 |
 | K10 | Fangstelle fängt `TransactionFailed` oder `ScopeViolation`; andere Ausnahme gegen die Festlegung | E4, W12 aus slice-331 |
 | K11 | Positionen ohne Identität gegen die Festlegung | E5 |
+| K12 | Prüfung des Vorliegens in der Sicht je Art der Referenz (Objekt, Ende einer Beziehung) einzeln entfernt; fremder Mandant anders als unbekannt | E6 (P5a, P5b) |
+| K13 | `activeReadReferences` ohne `subject.*` bzw. ohne `target.*` | E7 (P8) |
+| K14 | Kandidaten allein aus dem Delta und den Identitäten | E8 (P9) |
 
 ## 4. Trigger
 
