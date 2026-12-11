@@ -78,7 +78,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       darunter ein gespeicherter Eintrag in `owners`, aus dem `RoleOwnerPrincipal.read` keinen Principal liest: Der
       Fall prüft die Folge in `RoleResponsibilities` gegen die Spezifikation und wird rot, wenn `read` statt `null` zu
       liefern wirft (Mutation R07, Grenze der Äquivalenz aus
-      [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) §7); sagt
+      [slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) §7); sagt
       die Spezifikation dazu nichts, nennt §7 die Spec-Lücke mit Träger.
 - [ ] Untergrenze: Die Zeilen von `open-iam-identity` und `open-iam-access` in `tools/repo/coverage/untergrenzen.txt`
       und `SPEC-539` sind nach der Sperrklinke

@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `SPEC-336` Nr. 1 sagt, ob ein Ed25519-Schlüssel der Allowlist einen Punkt der Untergruppe primer Ordnung
 tragen muss und ob der neutrale Punkt abgewiesen wird; die Prüfung in `blf-catalog` und ihre Fälle folgen dem Satz.
 
-Spec-Lücke 1 aus [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
+Spec-Lücke 1 aus [slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
 §6 (Code-Review F-3): `SPEC-336` Nr. 1 verlangt für einen Ed25519-Schlüssel die SPKI-Form, nicht die Untergruppe primer
 Ordnung und nicht die Abweisung des neutralen Punkts. `Ed25519PublicPoint` weist beides ab, ohne Zusage und ohne Fall.
 Die Prüfung der Gruppenordnung verdeckt zugleich `y >= p` und die Wurzelprüfung: Mutiert man eines davon allein, bleibt

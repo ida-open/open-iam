@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `SPEC-336` Nr. 1 legt für das Ereignis `ALLOWLIST_CHANGE` mit `REJECTED` `actor` und `objectRef` fest; die
 Erfassung in `blf-catalog` und ein Fall folgen dem Satz.
 
-Spec-Lücke 2 aus [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
+Spec-Lücke 2 aus [slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
 §6 (Code-Review F-3): Nr. 3 legt `actor` (`changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`) und
 `objectRef` (`{ kind = ALLOWLIST, id, version }`) allein für die Übernahme mit `EXECUTED` fest. Für die abgewiesene
 Übergabe nach Nr. 1 nennt die Spezifikation beide Felder nicht. `TenantAllowlist` setzt dort `{ system, allowlist }`

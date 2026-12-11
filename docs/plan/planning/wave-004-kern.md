@@ -266,7 +266,7 @@ vergessen wird.
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
-- aus [slice-329](in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) weiter
+- aus [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) weiter
   offen: die Reihenfolge von Übernahme und Aktivierung desselben Mandanten (`SPEC-336` Nr. 5). Die Sperre `ordered` in
   `TenantAllowlist`, `PackageApprovals` und `RulePackageCatalog` hält sie; kein Fall läuft nebenläufig, und eine
   fehlende oder zu feine Sperre bleibt unter allen Fällen grün. Belegt wird: Eine Aktivierung, die während einer
