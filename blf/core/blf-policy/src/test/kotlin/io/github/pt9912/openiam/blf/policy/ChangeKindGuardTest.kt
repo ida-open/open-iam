@@ -89,6 +89,20 @@ class ChangeKindGuardTest {
     }
 
     /**
+     * A11: SPEC-386 Nr. 4 a) und d) — mit einem offenen Teil (`call.permissions`) ist `false and offen` falsch: Vor der
+     * Relation ist die Regel nicht möglich. Entsteht der Weg, ist eine Erlaubnis nachher möglich, wenn auch nicht
+     * sicher, und damit ein Vorteil; ein Verbot war vorher nicht möglich, also keiner.
+     */
+    @Test
+    fun `Relation hinzu mit offenem Teil weist unter einer Erlaubnis ab und unter einem Verbot nicht`() {
+        val open = "condition" to op("containsItem", attr("call", "permissions"), text("x"))
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        val state = { DecisionFixture.state().link("document_unit", DOCUMENT, UNIT) }
+        assertEquals(reject, GuardWorld(listOf(viaUnit("ALLOWANCE") + open), state()).check(joining, OWN))
+        assertEquals(allow, GuardWorld(listOf(viaUnit("PROHIBITION") + open), state()).check(joining, OWN))
+    }
+
+    /**
      * A4: SPEC-386 Nr. 4 d) — eine entfallende Relation, über die ein Verbot die eigene Identität erreichte, ist ein
      * Vorteil; trug sie eine Erlaubnis, keiner.
      */

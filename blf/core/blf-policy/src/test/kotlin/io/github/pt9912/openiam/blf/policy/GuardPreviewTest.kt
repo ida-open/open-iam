@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
@@ -178,5 +179,40 @@ class GuardPreviewTest {
         val possible = world()
         possible.check(renaming, OWN)
         assertEquals(1, possible.selections.size)
+    }
+
+    /**
+     * V10: SPEC-386 Nr. 4 c) und f) — ein vorgemerkter Zugriff zählt in der Vorprüfung wie eine bestehende Beziehung:
+     * Endet der Weg allein über ihn an der Identität, ist die Regel möglich, und die Vorschau bestimmt ihre Werte.
+     */
+    @Test
+    fun `vorgemerkter Zugriff macht die Regel in der Vorpruefung moeglich`() {
+        val proposed = GuardWorld(listOf(scored))
+        proposed.access[IDENTITY] = listOf(RelationRef("document_owner", DOCUMENT, IDENTITY))
+        proposed.check(renaming, OWN)
+        assertEquals(1, proposed.selections.size)
+    }
+
+    /**
+     * V11: SPEC-386 Nr. 4 f) — auch die Bedingung des Ziels gehört zur Vorprüfung: Ist sie über `subject.*` vorher und
+     * nachher falsch, ist die Regel nicht möglich, und die Vorschau wählt nichts; ist sie wahr, bestimmt die Vorschau
+     * die Werte der Regel.
+     */
+    @Test
+    fun `falsche Bedingung des Ziels schliesst die Regel in der Vorpruefung aus`() {
+        val targeted = rule("relate_scored", "relation.create") + mapOf(
+            "permission" to PERMISSION, "path" to listOf(step("document_owner")),
+            "relationTypes" to listOf("document_owner"),
+            "condition" to op("gt", attr("resource", "score"), integer("3")),
+            "target" to mapOf("condition" to op("eq", attr("subject", "department"), text("it"))),
+        )
+        val selected = listOf("hr", "it").map { department ->
+            val state = DecisionFixture.state().put("identity", IDENTITY, "department" to TypedValue.Text(department))
+                .link("document_owner", DOCUMENT, IDENTITY)
+            val world = GuardWorld(listOf(targeted), state)
+            world.check(renaming, OWN)
+            world.selections.size
+        }
+        assertEquals(listOf(0, 1), selected)
     }
 }

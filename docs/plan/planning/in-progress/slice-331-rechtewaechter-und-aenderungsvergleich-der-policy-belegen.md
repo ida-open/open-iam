@@ -164,6 +164,7 @@ Aussagen-Berührung steht hier gar nicht.
 | W10 | Typfehler eines Werts der Sicht in einer Bedingung | `Reject(POLICY_UNAVAILABLE)` | `SPEC-386` Nr. 5, `SPEC-385` Nr. 6, `SPEC-389` |
 | W11 | Grenze ohne Angabe | `POLICY_CHANGE_CHECK_EFFORT` = 100000 | `SPEC-392` |
 | W12 | `TransactionFailed` beim Lesen durch die Sicht | erreicht den Aufrufer | `SPEC-388`, `SPEC-441` Nr. 2 |
+| W13 | Beenden einer Zuweisung an einer Identität, die der Person allein vorher zugeordnet ist | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 7 b) |
 | A1 | Attribut eines Objekts: Erlaubnis wird möglich; Erlaubnis entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4, 4 d), `SPEC-389` |
 | A2 | Attribut: Verbot vorher sicher, nachher nicht sicher; Verbot kommt hinzu | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 |
 | A3 | Relation hinzu: Weg zur Identität entsteht unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
@@ -174,9 +175,10 @@ Aussagen-Berührung steht hier gar nicht.
 | A8 | vorgemerkter Zugriff schließt den Weg zur eigenen Identität; ohne | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 c) |
 | A9 | Regel mit `process` | für die eigene Identität kein Vorteil, `Allow` | `SPEC-385` Nr. 1 |
 | A10 | in der Änderung angelegte Identität der eigenen Person gewinnt eine Erlaubnis | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 4 b) |
+| A11 | Relation hinzu, Bedingung mit offenem Teil: unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), d) |
 | L1 | `false and offen`, `offen and false`, `true or offen`; `true and offen`, `false or offen` | falsch; falsch; wahr; offen; offen | `SPEC-386` Nr. 4 a) |
 | L2 | Verbot mit `call.*`: gleicher Restausdruck vorher und nachher; geänderter | `Allow`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a) |
-| L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss) | bestimmt in den drei Funktionen, sonst unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
+| L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss); `exists` über eine leere Liste | bestimmt in den drei Funktionen, sonst unbekannt; falsch | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4, `SPEC-186` Nr. 10 c) |
 | L4 | unbekannt im Verbot vorher, nachher falsch; unbekannt in der Erlaubnis | `OWN_ADVANTAGE_REJECTED`; nicht möglich | `SPEC-386` Nr. 4 a) |
 | L5 | `eq` bis `ge` je Art: Text nach Codepunkten, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl; ganze Zahl gegen Dezimal | Ordnung und Gleichheit der Werte; `1.0` gleicht `1` | `SPEC-385` Nr. 4, `SPEC-186` Nr. 7 und 8, `AGENTS.md` §3.9 |
 | L6 | `containsItem` über eine Liste mit n Elementen | 3 Knoten und n Schritte | `SPEC-172`, `SPEC-386` Nr. 5 |
@@ -190,6 +192,8 @@ Aussagen-Berührung steht hier gar nicht.
 | V7 | Weg nur über ruhende Beziehung: `all` zu Gunsten, `withoutDormant` ohne Änderung; umgekehrt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), `SPEC-388` Nr. 1 d) |
 | V8 | berechneter Wert `subject.*`, gespeichert falsch, nachher wahr | Regel bleibt in der Vorprüfung, `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 f), g) |
 | V9 | Regel durch die Vorprüfung ausgeschlossen: ohne Berechtigungsnamen, `subject.*` vorher und nachher falsch, kein Wegende an der Identität | keine Auswahl an die Vorschau | `SPEC-386` Nr. 4 f) |
+| V10 | Wegende allein über einen vorgemerkten Zugriff | Auswahl an die Vorschau | `SPEC-386` Nr. 4 c), f) |
+| V11 | Bedingung des Ziels über `subject.*` falsch; wahr | keine Auswahl; Auswahl | `SPEC-386` Nr. 4 f) |
 
 - V4 und V5 messen den Verbrauch vor der Vorschau aus `remainingEffort` und den der ganzen Prüfung als kleinste Grenze,
   bei der sie mit `effort` null besteht; dass `effort` ihn um genau seinen Wert erhöht, folgt aus der Spezifikation.
@@ -204,7 +208,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Lauf (2026-12-11).**
 
 - Die Zeilen W12, A7 bis A10 und V9 kamen im Lauf zur Matrix, nachdem die Messung Zweige der Vorprüfung und der
-  Identitäten als ungedeckt zeigte; ihre Erwartungen stehen in derselben Spec-Stelle wie die übrigen Zellen.
+  Identitäten als ungedeckt zeigte; W13, A11, V10, V11 und die leere Liste in L3 nach der ersten Runde der
+  Mutationsproben. Ihre Erwartungen stehen in derselben Spec-Stelle wie die übrigen Zellen. Die Matrix hat 42 Zellen.
 - Fälle, neu unter `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/`: `GuardFixture`
   (Welt mit Sicht, Katalog und Doubles), `RightsChangeGuardTest` (W), `ChangeKindGuardTest` (A), `GuardPreviewTest`
   (V), `MutationConditionReaderTest` (L). Die Zellen W10, L3 (Glied neben einem bestimmten, ohne Kurzschluss), L5
@@ -221,6 +226,56 @@ Aussagen-Berührung steht hier gar nicht.
 | P3b | L5 | `lt(1, 1.5)` | wahr | `ClassCastException` |
 | P3c | L5, W10 | Bedingung `score < 1.5` im Wächter | Ergebnis nach `SPEC-386` | `ClassCastException` verlässt `check` |
 | P4 | L7 | `add(score, 1)` in einer Bedingung | ausgewertet | `Reject(POLICY_UNAVAILABLE)` |
+
+- Abdeckung nach `make gates` auf 94d306f4c: `blf-policy` 1136 von 1208 Zeilen (94,0 %), Zweige 81,1 %. Die
+  Untergrenze steigt nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
+  von 75 auf 90, in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie.
+- Mutationsproben in einem Wegwerf-Arbeitsbaum neben dem Repo auf 94d306f4c, je Probe `:blf-policy:test`; Runde 2
+  mit den Fällen W13, A11, V10, V11 und der leeren Liste in L3 für die Proben, die Runde 1 überlebten.
+  `ModelRightsChangeGuard` ist G, `MutationModelComparison` C, `MutationConditionReader` R.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| M1 | G | Codes von `MissingInput` und `LimitExceeded` vertauscht | rot: V2, V3 |
+| M2 | G | `effort` der Vorschau nicht gebucht | rot: V5 |
+| M3 | G | Vorschau übersprungen | rot: V1, V2, V3, V8 |
+| M4 | C | `all` und `withoutDormant` vertauscht | rot: V7 |
+| M5 | G | Vorschau erhält die volle Grenze statt des Rests | rot: V4, W11 |
+| M6, M7, M8 | G | Prüfung des Handles: Besitzer, Transaktion, zweite Nutzung je allein entfernt | rot: W5 |
+| M9 | G | Mandant allein vorher im Delta geprüft | rot: W6 |
+| M10, M11 | G | Prüfung des Geltungsraums in `check` bzw. `open` entfernt | rot: W6 |
+| M12 | G | Sperre in `open` entfernt | rot: W7 |
+| M13 | G | Abweisung der Kontexte außer `COMMAND` und `RECALCULATION_WRITE` entfernt | grün, Ausnahme oben (Kontexte) |
+| M14 | G | Weg für beendete Zuweisungen nie gewählt | rot: W9 |
+| M15 | G | ohne Modell eine Position statt leerer Menge | rot: W4 |
+| M16, M17, M18 | G | Vorprüfung: Berechtigungsname, Wegende, `subject.*` je durch wahr ersetzt | rot: V9 |
+| M19, M20 | G | `process` bzw. Regel ohne Berechtigungsnamen nicht beachtet | rot: A9; A2, L2 |
+| M21, M22 | G | Anfrage `ASSIGN` bzw. vorgemerkter Zugriff nicht gezählt | rot: A7; A8 |
+| M23 | G | vorgemerkter Zugriff im Wegende der Vorprüfung nicht gezählt | Runde 1 grün, Runde 2 rot: V10 |
+| M24 | C | gleicher Restausdruck zählt als Änderung | rot: L2 |
+| M25 | G | Identität außerhalb von `P` beim Beenden mitgeprüft | rot: W9 |
+| M26 | G | Grenze um eins verschoben (`<=`) | rot: V4 |
+| M27 | G | `POLICY_CHANGE_CHECK_EFFORT` 100001 | rot: W11 |
+| M28 | G | `Allow` mit allen Positionen statt der geprüften | grün, Spec-Lücke in §6 |
+| M29 | C | `false` in `combine` nicht absorbierend | Runde 1 grün, Runde 2 rot: A11 |
+| M30 | C | Wurzeln eines Wegs auch bei gleichem Treffer vorher und nachher | grün, in §6 |
+| M31 | C | Verbot vorher sicher statt möglich | rot: L2 |
+| M32 | C | Erlaubnis nachher sicher statt möglich | Runde 1 grün, Runde 2 rot: A11 |
+| M33 | G | Bedingung des Ziels in der Vorprüfung nicht gelesen | Runde 1 grün, Runde 2 rot: V11 |
+| M34 | G | berechnete `subject.*` in der Vorprüfung bestimmt | rot: V8 |
+| M35 | G | `P` beim Beenden allein nachher | Runde 1 grün, Runde 2 rot: W13 |
+| M36 | G | Identitäten allein vorher | rot: A10 |
+| R1 | R | `false and offen` ohne Absorption | rot: L1, V9 |
+| R2 | R | unbekannt im Verbot nicht sicher | rot: L4 |
+| R3 | R | offen nicht möglich | rot: L2 |
+| R4 | R | unbestimmter Wert nicht weitergegeben | rot: L3 |
+| R5 | R | `containsItem` ohne Schritt je Element | rot: L6 |
+| R6 | R | Dezimalzahlen mit `==` statt `compareTo` | grün, äquivalent: `ObjectValue.Decimal` normalisiert den Wert |
+| R7 | R | Text nach UTF-16-Einheiten | rot: L5 |
+| R8 | R | Knoten ohne Schritt | rot: V4, L6, W8 |
+| R9 | R | `and` aus lauter wahr nicht im Kurzschluss | grün, äquivalent: die Auswertung danach liefert denselben Wert |
+| R10, R11 | R | `le` und `ge` ohne Gleichheit | rot: L5 |
+| R12 | R | `exists` über eine leere Liste wahr | Runde 1 grün, Runde 2 rot: L3 |
 
 ## 4. Trigger
 
@@ -279,6 +334,19 @@ dasteht.
   Mutation, und kann mit [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
   gebündelt werden, der Ausdrücke und Werte des Modells an `SPEC-186` Nr. 2, 3 und 5 angleicht. Die Änderung ist
   Hauptcode und gehört nicht in diesen Slice (§1).
+- **Spec-Lücken aus dem Lauf, ohne Fall.**
+  - Positionen ohne Identität (Probe M28): `SPEC-388` Nr. 1 a) nennt die Positionen, „für deren Einträge die
+    Rechteprüfung … tatsächlich lief und bestand“. Ob sie für einen Eintrag ohne zugeordnete Identität lief, sagt der
+    Wortlaut nicht; das Ist lässt die Position weg. Kein Fall schreibt das fest.
+  - Ausnahme des Adapters im Wächter: Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die
+    Sicht `POLICY_UNAVAILABLE`; für `RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` (W12) und
+    `ScopeViolation`. Das Ist lässt jede andere Ausnahme durch.
+  - Träger beider: der Spec-Slice, den die Closure für den Befund oben anlegt, oder ein eigener; die Entscheidung
+    liegt beim Planner.
+- **Probe M30 grün, ohne Äquivalenzbeleg.** Ein Fall, der sie rot macht, braucht eine Änderung, die zugleich eine
+  Relation der Wegart und einen gelesenen Wert an einer Wurzel ändert, deren Treffer gleich bleibt. Ob dort nach
+  `SPEC-386` Nr. 4 („wo die Änderung den Weg oder einen Wert ändert, den `r` für `(i, x)` liest“) verglichen wird,
+  hängt an derselben Stelle; der Lauf hat sie nicht entschieden.
 
 ## 7. Closure-Notiz
 

@@ -190,6 +190,19 @@ class RightsChangeGuardTest {
     }
 
     /**
+     * W13: SPEC-386 Nr. 3 und 7 b) — `P` umfasst die Identitäten vor oder nach der Änderung: Eine Identität, die der
+     * Person allein vorher zugeordnet ist, zählt beim Beenden einer Zuweisung wie eine bestehende.
+     */
+    @Test
+    fun `Beenden zaehlt auch fuer eine Identitaet allein vor der Aenderung`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(assignment(secret, id = "a1"))
+        world.identities[OWN] = emptySet()
+        world.identitiesBefore[OWN] = setOf(IDENTITY)
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
      * W11: SPEC-392 — ohne Angabe ist die Grenze `POLICY_CHANGE_CHECK_EFFORT` 100000. Beobachtet über den Rest, den die
      * Vorschau erhält: Er ist die Grenze minus den Verbrauch davor (SPEC-388 Nr. 1 d)), dieser hängt nicht von der
      * Grenze ab.
