@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
 
-Herkunft: [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
 r6, Auflage A-2). Abweichung A1: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben
 `DENY`, wo die erste Lesart `ALLOW` sagt; die Mutation E80 bleibt grün. Lücke: Der Code prüft jeden gelesenen Wert auf
 38 Stellen (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 bleibt grün.

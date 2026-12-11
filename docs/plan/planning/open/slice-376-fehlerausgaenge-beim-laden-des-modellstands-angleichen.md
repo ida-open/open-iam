@@ -39,7 +39,7 @@ Sicht eine `BlfException` mit `POLICY_LIMIT_EXCEEDED` wirft. Zuerst legt ein **A
 Abgleich von `packageId`, `version` und kanonischer Form zur Prüfung beim Laden nach `SPEC-041` d) zählt und
 `rejectedStand` trägt; der Wortlaut nennt `digest`, `installationId`, `scope` und die Unterschriften.
 
-Herkunft: [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
 r6, Auflage A-2), zwei Abweichungen und eine Lücke. Der Digest war eine Lücke, bis die Nachschau zum Code-Review ihn als
 Abweichung einordnete (F-4). Heute ergibt ein falscher Digest `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`;
 die Sicht mit `POLICY_LIMIT_EXCEEDED` ergibt diesen Code statt `POLICY_UNAVAILABLE`. Der Fall `Inhalt eines anderen

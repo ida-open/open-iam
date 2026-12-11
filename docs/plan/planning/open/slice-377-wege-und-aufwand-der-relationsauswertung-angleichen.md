@@ -37,7 +37,7 @@ Zuerst legt ein **Architect-Durchgang** in Nr. 6 fest, wie der Aufwand zählt: e
 Durchlauf ohne die ruhenden (Nr. 9) liest und überspringt, und eine vorgeschlagene Beziehung, die nicht Anfang der
 Kette ist. Danach gleicht der Implementer Code und Fälle in `blf-policy` an.
 
-Herkunft: [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
 r6, Auflage A-2). Abweichung: Bei `[document_parent ZERO_OR_MORE, document_editor]` und der vorgeschlagenen Beziehung
 `document_editor` zur Identität nimmt der Code als Anfang allein vorgeschlagene Beziehungen der Art des ersten Schritts.
 Lücken: Der Code bucht die ruhende Beziehung (Mutation V05, die das unterlässt, bleibt grün), und er bucht allein

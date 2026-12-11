@@ -41,7 +41,7 @@ Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Ar
 - Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: `DENY` oder `FAILED`, mit welcher
   Kennung.
 
-Herkunft: [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
 r6, Auflage A-2), drei Lücken. Der Code ergibt in allen drei Fällen `DENY`. Die Mutationen E07 (unbekannte Identität wie
 eine fehlende nach `SPEC-385` Nr. 3) und E35 (`explicit` wirkt wie bei einer Relation) bleiben grün, und der Fall zur
 Relationsfrage lässt `DENY` und `FAILED` zu.
