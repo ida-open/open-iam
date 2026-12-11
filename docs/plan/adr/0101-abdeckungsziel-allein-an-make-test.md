@@ -205,7 +205,7 @@ gesenkt würde, und die Tests, die er fährt, laufen an jeder Closure weiter üb
 | **J3 — Naht hinter schmalen Interfaces, Ausnahme je verzweigungsfreier JDBC-Klasse (gewählt)** | Die Logik zählt und wird getestet; ausgenommen ist nur, was ohne Datenbank nichts zu prüfen hat; die Regel „kein Zweig“ prüft die Auswertung selbst | Umbau der Adapter mit Durchstich an der Closure; Eintrag, Auswertung und Fall sind zu bauen; ein Zweig, den der Kotlin-Compiler für eine nullbare Spalte erzeugt, zwingt die Zuordnung in die Logik darüber |
 | J4 — JDBC-Klassen mit Testcontainers in `make test` | Echte Prüfung ohne Ausnahme | Docker in `make gates`, gegen [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
 
-**Testquellen an der Slice-Closure (Nr. 5, Liste in [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)):**
+**Testquellen an der Slice-Closure (Nr. 5; Liste der Dateien in ADR-0071 Nr. 3 a)):**
 
 | Option | Pro | Contra |
 |---|---|---|

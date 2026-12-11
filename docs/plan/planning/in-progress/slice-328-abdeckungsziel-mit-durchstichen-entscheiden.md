@@ -192,17 +192,19 @@ a), b) und d) fest und begründet sie, c) ist Randbedingung:
 - d) Das Skript aus slice-327 bleibt; der Vergleich mit `JacocoReport` auf demselben Stand entfällt mit der Vorgabe.
 - Spezifikation: `SPEC-538` nennt die Bezugsgröße, `SPEC-539` dieselbe Größe für die Untergrenze; `SPEC-537` Anm. 8
   Nr. 6 und Nr. 9 nennen den Exit 2 für eine Kennung der Herkunft, die keine gemessene Einheit des letzten
-  `make test` ist, und die Fälle; je eine Zeile in der Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die Entscheidung unverändert.
+  `make test` ist, und die Fälle; je eine Zeile in der Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die
+  Entscheidung unverändert.
 - JDBC-Rand (Nr. 7, Nr. 8 der ADR, Vorgabe des Operators): Logik über dem JDBC-Zugriff wird gegen Fakes schmaler
   Interfaces getestet, Doubles von JDBC für Logik sind verworfen; fehlt eine Naht, zieht der jeweilige Adapter-Slice
-  sie als Testnaht ein und fährt an der Closure die Durchstiche. Ausnahme je
-  verzweigungsfreier JDBC-Klasse mit Pfad und „trägt der Durchstich“. Die Konfiguration des Gates kann heute keine
+  sie als Testnaht ein und fährt an der Closure die Durchstiche. Ausnahme je verzweigungsfreier JDBC-Klasse mit Pfad
+  und „trägt der Durchstich“. Die Konfiguration des Gates kann heute keine
   Klasse ausnehmen (Einträge je Modul, allein `testkit`); Eintrag, Auswertung, Exit 2 bei einem Zweig und Fälle baut
   der erste Slice mit einer Ausnahme. a-check hält „keine Verzweigung“ nicht genau: Es prüft Text je Pfadzone und
   Build-Dateien, kein Bytecode, und nimmt `src/test/` aus; ein Textmuster für `if`, `when`, `?:` verfehlte vom
   Compiler erzeugte Zweige. Die Regel hält deshalb die Zählung der Zweige durch JaCoCo im Gate; „nur Abfrage und
   Zuordnung“ darüber hinaus hält der Reviewer.
-- Folgepflicht für den Planner (JDBC-Rand): [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
+- Folgepflicht für den Planner (JDBC-Rand):
+  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
   [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
   [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
   [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
