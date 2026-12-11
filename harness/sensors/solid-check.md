@@ -89,9 +89,10 @@ Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool
 `git init`. Darin liegen unter einem Verzeichnis aus drei Teilen mit je 200 Zeichen eine Kopie von `H02` und so viele
 Dateien ohne Befund, dass die Kotlin-Pfade als `<Wurzel>/<Pfad>`, mit `:` verbunden, mehr als 131072 Bytes ergeben, die
 Grenze eines einzelnen Arguments unter Linux; der Lauf misst die Länge an der Liste von git. `solid-check` muss dort mit
-Exit 1 und genau der Befundzeile von `H02` enden. Ein Kotlin-Pfad mit Leerraum, ein Pfad mit `:`, eine Wurzel mit
-Leerraum und eine mit `:` (beide über eine Verknüpfung) enden je für sich vor den Werkzeugen mit Exit 2 und der Meldung
-ihres Grundes. Ohne Fall bleibt eine Datei, die Konsist nicht liest.
+Exit 1 und genau der Befundzeile von `H02` enden. Je ein Kotlin-Pfad mit Leerzeichen, Tab und Wagenrücklauf, ein Pfad
+mit `:`, eine Wurzel mit Leerzeichen, eine mit Tab und eine mit `:` (die Wurzeln über eine Verknüpfung) enden für sich
+vor den Werkzeugen mit Exit 2 und der Meldung ihres Grundes. Ohne Fall bleiben die übrigen Leerraumzeichen (`\v`, `\f`)
+und eine Datei, die Konsist nicht liest.
 
 | Fall | Belegt |
 |---|---|

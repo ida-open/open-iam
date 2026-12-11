@@ -20,8 +20,9 @@
 #       tools/repo/solid/detekt.yml, mit git init), deren Kotlin-Pfade als <Wurzel>/<Pfad>, mit ':' verbunden, mehr
 #       als 131072 Bytes ergeben (eine Kopie von H02 und Dateien ohne Befund unter einem langen Verzeichnis; gemessen
 #       an der Liste von git), mit Exit 1 endet und genau die Befundzeile von H02 aus (1) meldet, mit dem langen
-#       Verzeichnis, und je ein Lauf mit einem Kotlin-Pfad mit Leerraum, einem Pfad mit ':', einer Wurzel mit Leerraum
-#       und einer mit ':' mit Exit 2 vor den Werkzeugen und der Meldung seines Grundes endet.
+#       Verzeichnis, und je ein Lauf mit einem Kotlin-Pfad mit Leerzeichen, Tab und Wagenruecklauf, einem Pfad mit ':',
+#       einer Wurzel mit Leerzeichen, einer mit Tab und einer mit ':' mit Exit 2 vor den Werkzeugen und der Meldung
+#       seines Grundes endet.
 # Exit 2, wenn ein Werkzeug scheitert (solid-check Exit 2 in (1)), Beispiele oder erwartet.txt fehlen.
 set -euo pipefail
 
@@ -233,15 +234,21 @@ fall_wurzel() {
 	fi
 }
 {
-	mkdir -p "$wurzel/leerraum" "$wurzel/doppelpunkt" &&
+	mkdir -p "$wurzel/leerraum" "$wurzel/tab" "$wurzel/wagenruecklauf" "$wurzel/doppelpunkt" &&
 		printf 'package beispiel\n' >"$wurzel/leerraum/Mit Leerraum.kt" &&
+		printf 'package beispiel\n' >"$wurzel/tab/Mit"$'\t'"Tab.kt" &&
+		printf 'package beispiel\n' >"$wurzel/wagenruecklauf/Mit"$'\r'"Wagenruecklauf.kt" &&
 		printf 'package beispiel\n' >"$wurzel/doppelpunkt/Mit:Doppelpunkt.kt" &&
-		ln -s "$wurzel" "$arbeit/wurzel mit leerraum" && ln -s "$wurzel" "$arbeit/wurzel:doppelpunkt"
+		ln -s "$wurzel" "$arbeit/wurzel mit leerraum" && ln -s "$wurzel" "$arbeit/wurzel"$'\t'"tab" &&
+		ln -s "$wurzel" "$arbeit/wurzel:doppelpunkt"
 } || die "Anlage der Faelle zu Leerraum und ':' scheitert"
 fall_wurzel "Kotlin-Pfad mit Leerraum" "$wurzel/tools/repo/solid-check.sh" leerraum "Kotlin-Pfad mit Leerraum:"
+fall_wurzel "Kotlin-Pfad mit Tab" "$wurzel/tools/repo/solid-check.sh" tab "Kotlin-Pfad mit Leerraum:"
+fall_wurzel "Kotlin-Pfad mit Wagenruecklauf" "$wurzel/tools/repo/solid-check.sh" wagenruecklauf "Kotlin-Pfad mit Leerraum:"
 fall_wurzel "Pfad mit ':'" "$wurzel/tools/repo/solid-check.sh" doppelpunkt "Pfad mit ':' oder Zeilenumbruch:"
 fall_wurzel "Wurzel mit Leerraum" "$arbeit/wurzel mit leerraum/tools/repo/solid-check.sh" lang \
 	"Wurzel mit ':' oder Leerraum:"
+fall_wurzel "Wurzel mit Tab" "$arbeit/wurzel"$'\t'"tab/tools/repo/solid-check.sh" lang "Wurzel mit ':' oder Leerraum:"
 fall_wurzel "Wurzel mit ':'" "$arbeit/wurzel:doppelpunkt/tools/repo/solid-check.sh" lang "Wurzel mit ':' oder Leerraum:"
 
 if [ "$fehler" -eq 0 ]; then

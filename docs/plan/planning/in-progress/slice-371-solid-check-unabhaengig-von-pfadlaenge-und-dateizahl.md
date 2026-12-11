@@ -195,6 +195,9 @@ vor und nach dem Diff vergleicht. Die Zählung aus §1 wiederholt er am Start-St
 - **Gegenprobe Abweisung:** ohne die beiden neuen Zweige in `tools/repo/solid-check.sh` (Wurzel mit `:` oder Leerraum,
   Kotlin-Pfad mit Leerraum) ist der Lauf rot: die drei Fälle enden erst nach dem Start der Werkzeuge mit Exit 2 und
   ohne ihre Meldung. Ohne den bestehenden Zweig für `:` im Pfad ist der Fall „Pfad mit `:`“ ebenso rot.
+- **Gegenprobe Leerraumzeichen** (nach dem Code-Review): Beide Muster in `tools/repo/solid-check.sh` auf das
+  Leerzeichen verengt, ist der Lauf rot; die Fälle Kotlin-Pfad mit Tab, mit Wagenrücklauf und Wurzel mit Tab enden erst
+  nach dem Start der Werkzeuge.
 
 ## 4. Trigger
 
