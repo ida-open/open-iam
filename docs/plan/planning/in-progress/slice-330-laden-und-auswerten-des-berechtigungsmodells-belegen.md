@@ -592,6 +592,22 @@ not` in einem Durchlauf, mit dem Stand vorhanden als Kontrolle. Mutationen in de
 Wrapper eine, die den inneren Stand falsch weiterreicht (`isNull` wertet unbestimmt als fehlend, `coalesce` überspringt
 unbestimmt, `not` verneint unbestimmt, jeder der drei verschluckt einen Fehler).
 
+**Ergebnis der Schachtelungsmatrix (2026-12-11).** Der Fall `Schachtelungsmatrix unter isNull coalesce und not` in
+`ModelConditionNestingTest` prüft 14 innere Funktionen unter vier Wrappern in vier Ständen, ohne die 42 Zellen von A1:
+182 Zellen, gegen die Zahl geprüft. Alle sind auf 76174c452 grün; außer A1 weicht der Code von keiner Zelle ab. Die
+Mutationen liefen im eigenen Arbeitsbaum open-iam-mut-330 auf 76174c452, danach entfernt; jede ist rot auch durch
+diesen Fall.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| R5a | `ModelEvaluation.kt` | Logik, Vergleich und `containsItem` liefern bei unbestimmtem Argument „fehlt“ (Report r5) | rot: `Schachtelungsmatrix unter isNull coalesce und not` |
+| R5i | `ModelEvaluation.kt` | `isNull` wertet unbestimmt als fehlend (wahr) | rot: derselbe Fall, `Rechnen und isNull zaehlen jedes Argument` u. a. |
+| R5c | `ModelEvaluation.kt` | `coalesce` überspringt unbestimmt wie fehlend | rot: derselbe Fall, `Paarmatrix von coalesce` u. a. |
+| R5n | `ModelEvaluation.kt` | `not` verneint unbestimmt zu falsch | rot: derselbe Fall, `Logik und Vergleich zaehlen jedes Argument` u. a. |
+| R5ei | `ModelEvaluation.kt` | `isNull` verschluckt einen Fehler als fehlend | rot: derselbe Fall, `Rechnen und isNull zaehlen jedes Argument` u. a. |
+| R5ec | `ModelEvaluation.kt` | `coalesce` verschluckt einen Fehler als fehlend | rot: derselbe Fall, `Paarmatrix von coalesce` u. a. |
+| R5en | `ModelEvaluation.kt` | `not` verschluckt einen Fehler als unbestimmt | rot: derselbe Fall, `Logik und Vergleich zaehlen jedes Argument` |
+
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
 
