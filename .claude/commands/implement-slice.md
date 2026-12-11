@@ -158,6 +158,10 @@ ist eine Lifecycle-Rücksprungkante (11).
     `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
     `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
     ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+    Sie laufen je Slice einmal, auf dem Endstand nach dem letzten Merge von `main` in den Zweig; danach kommt bis zum
+    Merge nach `main` kein Merge mehr in den Zweig. Ändert sich der Stand danach, nennt der Beleg den belegten Commit
+    und die Dateien, die sich bis zum neuen Stand ändern (AGENTS.md §6); gefahren wird neu, wenn darunter eine Datei
+    ist, die die Durchstiche lesen. Durchsetzung: Review und Verifikation; permanent. · seit slice-330
     Vor der Behauptung steht der Abgleich: jede DoD-Zeile gegen die Listen „Benannt statt gebaut“ und „Ausdrücklich
     NICHT“ des eigenen Plans; eine Zeile, die zusagt, was dort steht, wird eingeschränkt oder der Rest bekommt einen
     Träger. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113

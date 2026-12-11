@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.time.Instant
+import java.util.UUID
 
 /** Rechterelevante Eingaben des verifizierten aktiven Modells. */
 data class ObjectMutationModel(
@@ -63,6 +64,30 @@ class ObjectMutationRights(
 
     internal fun prepare(
         tx: Transaction, tenantId: TenantId, change: ObjectWriteChange, relationTypes: Set<String>,
+    ): Prepared = prepare(tx, tenantId, change.typeId, relationTypes) {
+        change is ObjectWriteChange.Create || it in change.properties
+    }
+
+    /**
+     * Löschen eines Objekts des Typs [typeId]: [relationTypes] sind die deklarierten aus- und eingehenden
+     * Relationsarten des Typs, und jedes gezählte Attribut des Typs gilt als geändert.
+     */
+    internal fun prepareDeletion(
+        tx: Transaction, tenantId: TenantId, typeId: String, relationTypes: Set<String>,
+    ): Prepared = prepare(tx, tenantId, typeId, relationTypes) { true }
+
+    /** Anlegen oder Entfernen einer Relation der Art [relationTypeId]; kein Attribut ändert sich. */
+    internal fun prepareRelation(tx: Transaction, tenantId: TenantId, relationTypeId: String): Prepared =
+        prepare(tx, tenantId, null, setOf(relationTypeId)) { false }
+
+    /**
+     * Die gezählten Attribute sind die des Modells und die Eingaben der Abbildungen, dazu jedes Attribut, das eine
+     * Regel der aktiven Regelstände für ein gezähltes liest (SPEC-386 Nr. 1 und Nr. 6, SPEC-404 Nr. 1). `ADVANCE`, wenn
+     * eine Relationsart aus [relationTypes] auf einem Weg des Modells oder auf einem Leseweg einer Regel liegt, die ein
+     * gezähltes Attribut schreibt, oder wenn [changes] ein gezähltes Attribut des Typs [typeId] nennt; sonst `SHARED`.
+     */
+    private fun prepare(
+        tx: Transaction, tenantId: TenantId, typeId: String?, relationTypes: Set<String>, changes: (String) -> Boolean,
     ): Prepared {
         val model = models.active(tx, tenantId)
         val mappings = targets.current(tx, tenantId).targets
@@ -82,16 +107,13 @@ class ObjectMutationRights(
             .toSet()
         val mode = if (
             relationTypes.any { it in relations } ||
-            attributes.any {
-                it.typeId == change.typeId &&
-                    (change is ObjectWriteChange.Create || it.attributeId in change.properties)
-            }
+            attributes.any { it.typeId == typeId && changes(it.attributeId) }
         ) CounterMode.ADVANCE else CounterMode.SHARED
         return Prepared(
             mode,
             Versions(model?.stand, active.map { it.stand },
                 mappings.mapValues { (_, mapping) -> mapping.mappingVersion }),
-            attributes.filter { it.typeId == change.typeId }.mapTo(mutableSetOf()) { it.attributeId },
+            attributes.filter { it.typeId == typeId }.mapTo(mutableSetOf()) { it.attributeId },
             relations.intersect(relationTypes),
         )
     }
@@ -111,9 +133,22 @@ class ObjectMutationRights(
         write: WriteContext, change: PlannedObjectChange, relations: RelationPlan, rejection: ObjectRejectionTarget,
     ): Checked {
         check(change.after?.tenantId == write.tenantId)
-        val plannedRelations = plannedRelations(tx, write.tenantId, change, relations)
-        val relevant = auditChange(prepared, change, plannedRelations)
-        val planned = PlannedChange(listOf(change), plannedRelations)
+        val source = checkNotNull(change.after).id
+        return check(tx, prepared, handle, at, write, listOf(change), relations, source, rejection)
+    }
+
+    /**
+     * Prüft das Delta aus [objects] und [relations] (SPEC-440 Nr. 5 k)). Eine entfernte Relation trägt den
+     * Ruhenszustand aus [restricted], ohne ihn nicht ruhend; eine neue, noch nicht bestehende geht von [source] aus.
+     */
+    internal fun check(
+        tx: Transaction, prepared: Prepared, handle: RightsChangeHandle, at: Instant, write: WriteContext,
+        objects: List<PlannedObjectChange>, relations: RelationPlan, source: UUID, rejection: ObjectRejectionTarget,
+    ): Checked {
+        check(objects.all { entry -> listOfNotNull(entry.before, entry.after).all { it.tenantId == write.tenantId } })
+        val plannedRelations = plannedRelations(tx, write.tenantId, source, relations)
+        val relevant = auditChange(prepared, objects, plannedRelations)
+        val planned = PlannedChange(objects, plannedRelations)
         val command = RightsChange(at, RightsCheckContext.COMMAND, planned, emptyList(), emptyList(), emptyList(),
             IdentityMembershipChange(emptyList(), emptyList()), null, null)
         val checked = when (val decision = guard.check(tx, handle, command, write.actors)) {
@@ -127,12 +162,11 @@ class ObjectMutationRights(
     }
 
     private fun plannedRelations(
-        tx: Transaction, tenantId: TenantId, change: PlannedObjectChange, plan: RelationPlan,
+        tx: Transaction, tenantId: TenantId, source: UUID, plan: RelationPlan,
     ): List<PlannedRelationChange> {
         val removed = plan.removed.map { it.mutationRef() }
         val dormant = restricted?.restricted(tx, tenantId, removed) ?: List(removed.size) { false }
         check(dormant.size == removed.size)
-        val source = checkNotNull(change.after).id
         return removed.zip(dormant) { relation, resting ->
             PlannedRelationChange(relation, RelationState(resting), null)
         } + plan.requested.mapNotNull { (addition, current) ->
@@ -143,10 +177,11 @@ class ObjectMutationRights(
     }
 
     private fun auditChange(
-        prepared: Prepared, change: PlannedObjectChange, relations: List<PlannedRelationChange>,
+        prepared: Prepared, objects: List<PlannedObjectChange>, relations: List<PlannedRelationChange>,
     ): AuditRightsChange? {
-        val attributes = prepared.attributes.filter { change.before?.properties?.get(it) !=
-            change.after?.properties?.get(it) }.sorted()
+        val attributes = prepared.attributes.filter { attribute ->
+            objects.any { it.before?.properties?.get(attribute) != it.after?.properties?.get(attribute) }
+        }.sorted()
         val relationTypes = relations.map { it.relation.relationTypeId }
             .filter { it in prepared.relationTypes }.distinct().sorted()
         if (attributes.isEmpty() && relationTypes.isEmpty()) return null

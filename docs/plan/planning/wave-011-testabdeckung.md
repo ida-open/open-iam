@@ -97,8 +97,8 @@ vergessen wird.
 | [slice-328](done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) | Abdeckung der Festlegungen durch Tests belegen | ADR, Spezifikation, Erzeuger der Matrix, Tags im Bestand | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0094](../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) |
 | [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
-| [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) | Lesen von Modellpaket und Prüffällen belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
-| [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) | Laden und Auswerten des Berechtigungsmodells belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
+| [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) | Lesen von Modellpaket und Prüffällen belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
+| [slice-330](in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) | Laden und Auswerten des Berechtigungsmodells belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-331](open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) | Rechtewächter und Änderungsvergleich der Policy belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-332](open/slice-332-betreiberbindung-belegen.md) | Betreiberbindung belegen | `blf-security` | [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0051](../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) |
 | [slice-344](open/slice-344-auditpruefung-und-schluesselbestand-belegen.md) | Auditprüfung und Schlüsselbestand belegen | `blf-security` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0027](../adr/0027-pseudonymisierung-im-framework.md) |
@@ -120,9 +120,21 @@ vergessen wird.
 | [slice-351](open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) | Basiskomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) |
 | [slice-352](open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
+| [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
+
+`slice-371` ist kein Modul-Slice: Er hebt keine Untergrenze und hat keine Mutationsprobe als Closure-Pflicht. Er steht
+hier, weil keine offene Welle die Gates trägt und diese Welle sie braucht: Ihr Closure-Trigger verlangt `make gates`
+grün auf `main`, ihre Modul-Slices lassen die Prüfmenge von `make solid-check` wachsen, und jeder ihrer Läufe in einem
+eigenen Arbeitsbaum (`AGENTS.md` §6) stieß an die Länge der Eingabe von Detekt (Befund W-3 aus der Verifikation von
+`slice-330`). Er startet sofort, vor dem nächsten Modul-Slice, und zählt nicht gegen das WIP-Limit in §5, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Seine Closure (§7 des Plans) belegt die Übergabe per
+Argumentdatei: Die Länge der Wurzel und die Zahl der Kotlin-Dateien begrenzen `make solid-check` nicht mehr, und
+`make solid-fixtures` prüft eine Eingabe über der Grenze. Für die Modul-Slices bleibt aus ihr: Ein Liefer-Punkt, der
+einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
+(`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen`).
 
 ## 5. Abhängigkeiten
 
@@ -136,9 +148,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
   `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen,
-  Nr. 2 [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) hält `in-progress/`; als
-  Nächstes startet Nr. 3 [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md), sobald
-  slice-343 in `done/` liegt.
+  Nr. 2 [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) ist geschlossen; als
+  Nächstes startet Nr. 3 [slice-330](in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
@@ -197,6 +208,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   einen Fall rot, sonst bekommt er einen Fall mit zwei Mandanten. Sagt die Spezifikation die Form einer Antwort nicht
   zu (`null` oder Wurf), lässt der Fall beide zu, statt die Form des Ist festzuschreiben (Verifikation von
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md), V-1 und V-3).
+- Sagt ein Plan eine Aufzählung der Spezifikation zu („jede genannte Abweisung“, „ein Pflichtfeld als optional
+  gelesen“), läuft die Mutationstabelle je Glied der Aufzählung an der Stelle der Spezifikation. Ein Punkt heißt in §6
+  erst „Lücke“, wenn der Wortlaut ihn nicht trägt; steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine
+  Abweichung, und ihr Träger gleicht den Code an (Reviews und Verifikation von
+  [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md), F-1, F-4, V-1, H-3).
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

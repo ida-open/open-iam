@@ -32,6 +32,7 @@ internal class MutationModelComparison(
     private val created = change.objects.mapNotNull { entry ->
         entry.after?.takeIf { entry.before == null }?.let { PathNode(it.typeId, it.id) }
     }.toSet()
+    /** Angelegte und gelöschte Objekte; beide zählen nicht als `x` (SPEC-386 Nr. 4 e)). */
     private val outside = change.objects.filter { it.before == null || it.after == null }.map { entry ->
         val node = checkNotNull(entry.before ?: entry.after)
         PathNode(node.typeId, node.id)

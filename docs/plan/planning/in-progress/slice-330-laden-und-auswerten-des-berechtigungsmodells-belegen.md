@@ -1,4 +1,4 @@
-# Slice slice-343: Lesen von Modellpaket und Prüffällen belegen
+# Slice slice-330: Laden und Auswerten des Berechtigungsmodells belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,13 +12,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-384` (Struktur, Prüffälle, Aktivierung) · `SPEC-388` · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-385` (Auswertung der ausgelieferten Policy) · `SPEC-387` · `SPEC-388` · `SPEC-539`
+(Untergrenzen).
 
-**Verantwortlich:** Claude (Zweig `slice-343`).
+**Verantwortlich:** Claude (Zweig `slice-330`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -33,12 +36,14 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Das Lesen des Modellpakets und der Prüffälle in `blf-policy` ist mit Unit-Tests zu `SPEC-384` belegt. Der
-Slice legt den Testaufbau eines Modells an, den slice-330 und slice-331 weiter nutzen.
+**Ziel:** Das Laden des Berechtigungsmodells je Mandant und seine Auswertung in `blf-policy` sind mit Unit-Tests zu den
+Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) und zu `SPEC-385` belegt, mit dem Testaufbau
+aus slice-343.
 
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
-`main` am 2026-12-10; ungedeckt im Gegenstand rund 387 Zeilen. Ziel: `blf-policy` hebt seine Untergrenze nach der
-Sperrklinke; 80 % erreicht es mit
+`main` am 2026-12-10; ungedeckt im Gegenstand rund 405 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
+derselben Module davor liegt. Ziel: `blf-policy` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
 [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make
 test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
@@ -50,10 +55,11 @@ test`; die Durchstiche zählen nicht (Folge-ADR aus
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zur Auswertung des Modells, zum Mandanten, zum Wächter oder zum Änderungsvergleich — die tragen
-  [slice-330](../open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) und
-  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben getrennte
-  Zusagen (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
+- Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen
+  [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
+  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+- Keine Änderung der Zuteilung der Policy — `slice-073` aus `wave-004-kern` ändert sie; die Fälle hier prüfen den
+  Vertrag nach `SPEC-385`.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -68,10 +74,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Modellpaket: `ModelPackageReader` hat Fälle zu `SPEC-384`: gültiges Paket und jede Abweisung der Struktur mit
-      ihrem Fehlercode; der Testaufbau eines Modells liegt im Testquellsatz von `blf-policy`.
-- [ ] Prüffälle: `ModelCaseReader`, `ModelCase` und `ModelField` haben Fälle zu `SPEC-384`: Prüffall mit erwartetem und
-      mit abweichendem Ergebnis, jede Abweisung eines Prüffalls.
+- [ ] Auswerten: `ModelEvaluation`, `ModelRules`, `ModelRelations` und `ModelPath` haben Fälle zu `SPEC-385` und den
+      Kriterien Happy, Boundary und Negative von
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und
+      [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen).
+- [ ] Mandant: `TenantModelPolicy` und `ModelCaseState` haben Fälle zu
+      [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
+      [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): kein Recht über die Grenze des
+      Mandanten, ein fehlendes Modell entscheidet nach `SPEC-385`.
 - [ ] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
@@ -111,8 +121,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `ModelCaseReader` (188), `ModelPackageReader` mit Hilfsfunktionen (177), `ModelField` (12), `ModelCase` (10).
-  Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
+  Klasse): `TenantModelPolicy` (136), `ModelEvaluation` (123), `ModelRules` (55), `ModelRelations` (39), `ModelPath`
+  (32), `ModelCaseState` (20). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der
+  Lauf beim Start neu.
 - Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
   hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
@@ -120,27 +131,24 @@ Aussagen-Berührung steht hier gar nicht.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
 - Testnähte: Keine erwartet.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Eine Abweisung der Struktur ausgelassen; ein
-  Pflichtfeld als optional gelesen; Prüffall mit abweichendem Ergebnis gilt als bestanden; in jeder Strukturprüfung mit
-  mehreren Gliedern jedes Glied einzeln.
+- Hinweis aus slice-343 (Code-Review F-7): Der Fall `geschuetztes Attribut ergibt beim Lesen sein onDenied` in
+  `ModelCaseReadTest` prüft über `checkCandidate` schon die Auswertung nach `SPEC-385` Nr. 7 a); ein Fall hier prüft
+  einen anderen Weg dorthin, statt ihn zu doppeln.
+- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Pfadauflösung über eine Relation bricht nach dem
+  ersten Schritt ab; Mandant des Modells ungeprüft; fehlendes Modell erlaubt; in jeder Regel mit mehreren Gliedern jedes
+  Glied einzeln.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-liegt in `done/`, und seine Folge-ADR zu
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) liegt
+in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) liegt in `done/`;
-kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert
-(slice-073), liegt in `in-progress/`. slice-342 ist keine Bedingung.
-
-**Startvermerk (2026-12-11):** Der Operator lässt die Modul-Slices in eigenen Arbeitsbäumen parallel laufen
-(AGENTS.md §6: das WIP-Limit zählt je Lauf). slice-343 startet deshalb neben
-[slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md); beide ändern
-verschiedene Module. Die Untergrenzen in `untergrenzen.txt` und `SPEC-539` berühren beide; der zweite Merge gleicht die
-Zeilen ab.
+[slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) liegt in `done/`; kein anderer
+Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-073), liegt in
+`in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

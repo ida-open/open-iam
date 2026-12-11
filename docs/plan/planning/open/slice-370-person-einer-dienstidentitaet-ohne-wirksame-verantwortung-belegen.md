@@ -1,4 +1,4 @@
-# Slice slice-322: Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung belegen
+# Slice slice-370: Person einer Dienstidentität ohne wirksame Verantwortung belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,14 +11,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
-**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
 
-**Berührte Spec-Stellen:** SPEC-386 Nr. 3 und 4 · SPEC-348 Nr. 5
+**Berührte Spec-Stellen:** SPEC-348 Nr. 5
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-10.
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
 ---
 
@@ -31,22 +31,34 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Am produktiven Objektbefehl hält PostgreSQL das Kriterium
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ in den Teilen, die
-[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ohne Fall lässt:
-Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, die Änderung über einen zweiten Principal und
-zugunsten einer verantworteten Dienstidentität; dazu gelingt dieselbe Änderung für eine andere Person.
+**Ziel:** Ein Fall hält die Zusage aus SPEC-348 Nr. 5, dass die Person einer Dienstidentität das Ziel von
+`identity_responsible` ist, „auch während die Verantwortung nicht wirksam ist“, und dass die Dienstidentität dann zu
+dieser Person gehört. Heute hält das allein die Form von `RecordIdentityDirectory.personIds` und `members`: Beide lesen
+keinen Lebenszyklus. Liest eine der beiden Stellen künftig die Wirksamkeit, wird kein Fall rot. Ohne diese Zuordnung
+verschafft sich der Handelnde über eine von ihm verantwortete Dienstidentität einen Vorteil, sobald seine eigene
+Identität ruht oder ihr Austritt fällig ist ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
+„Negative (eigene Vorteile)“).
 
-Slice 291 hält das Kriterium für die Relation eines Wegs; sein zulässiger Fall nutzt ein Modell ohne Recht, nicht eine
-andere Person (Verifikation V-8).
+Herkunft: §6 Eintrag 3 von
+[slice-322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md), Ausgang „weiter
+offen“ (Code-Review F-1, Verifikation Auflage A-1).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Relation eines Wegs und Anlegen zu eigenen Gunsten — Slice 291 hält beide.
-- Dieselben Änderungen über `createRelation` und `deleteRelation` —
-  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet die
-  Relationsbefehle; dieser Slice nutzt eingebettete Relationen am Objektbefehl.
-- Gruppen- und Organisationsbefehle der IAM-Module — `wave-005-iam`.
+- Fall im Durchstich (`MutationRightsSourcesPostgresTest`) mit Lebenszyklus-Übergang der verantwortlichen Identität —
+  er braucht eine Regel ohne Berechtigung, weil die Zuweisungsschranke für Zuweisungen an eine Dienstidentität eine
+  wirksame Verantwortung verlangt (`DirectoryAssignee.responsibleEffective`), und damit einen Aufbau außerhalb des
+  bestehenden Modells. Der Fall in `RecordIdentityDirectoryTest` (`make test`) ist die günstigere Alternative: Er trifft
+  genau die tragenden Stellen `personIds` und `members`, und den Weg von dort bis zur Abweisung halten die Fälle aus
+  slice-322 (dort Mutationen M6 und M7). Der Durchstich verlängert sich nicht; seine Reserve zu Trigger T3 von
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) schrumpft schon
+  (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). Zeigt der Fall im Verzeichnis eine Lücke, die nur der
+  Befehlsweg sichtbar macht, gilt die Rückführung aus §4.
+- Zweite Identität der Art `PERSON` desselben Menschen — keine Zusage des Lastenhefts; nach SPEC-348 Nr. 5 ist eine
+  andere `PERSON` eine andere Person. Die Bedrohung hat ihren Ausgang „akzeptiert“ in
+  [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) (Tabelle der hingenommenen Bedrohungen).
+- Änderung von `identity_responsible` oder des Lebenszyklus über Befehle — die Organisations- und
+  Lebenszyklusbefehle baut `wave-005-iam`; der Fall legt den Zustand über die Ablage an wie die vorhandenen Fälle.
 
 ## 2. Definition of Done
 
@@ -55,13 +67,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Das Modell des Durchstichs leitet Rechte aus Gruppenmitgliedschaft, Vorgesetztenverhältnis und Abteilungsattribut
-      ab. Je Quelle werden der Gewinn eines Rechts und der Wegfall eines Verbots des Handelnden ohne
-      Zustandsänderung abgewiesen und auditiert.
-- [ ] Dieselbe Änderung für eine andere Person gelingt je Quelle unter demselben Modell mit Objekt, Aufträgen, Outbox
-      und Audit `EXECUTED`. Der Fall wird rot, wenn die Prüfung jede rechtewirksame Änderung abweist.
-- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine, die einer vom Handelnden verantworteten
-      Dienstidentität ein Recht gibt, werden abgewiesen und auditiert.
+- [ ] `RecordIdentityDirectoryTest` belegt für eine Dienstidentität, deren Verantwortliche nicht wirksam ist (Zustand
+      außer `ACTIVE` und fälliger Austritt, wie im vorhandenen Fall zur Wirksamkeit), dass `personIds` die
+      Verantwortliche liefert und `members` der Verantwortlichen die Dienstidentität enthält. Die Fälle werden rot,
+      wenn `personIds` oder `members` die Verantwortung nur bei Wirksamkeit zählen (Mutation je Stelle, Ergebnis in
+      §3).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -81,24 +91,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `MutationRightsModel`, `MutationRightsFixture` | update | Wege über Gruppe, Vorgesetzte und Abteilung; zweiter Principal und verantwortete Dienstidentität |
-| `MutationRightsPostgresTest` | update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| `RecordIdentityDirectoryTest` | update | Liefer-Punkt 1 nach SPEC-348 Nr. 5 zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
 
-Code im Objektpfad ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
+Hauptcode ändert der Slice nicht; zeigt ein Fall eine Abweichung von SPEC-348 Nr. 5, nennt §3 sie vor dem Diff.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 291 liegt in `done/`.
+**Start** (`next` → `in-progress`):
+[slice-322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) liegt in
+`done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Fall zeigt eine Lücke im Objektpfad, deren Behebung
-  über die Fälle hinausgeht; dann trägt ein eigener Slice den Code.
-- `in-progress` → `open` (blockiert): Die Principal-Sicht liefert keine zweite Zuordnung zu derselben Person im
-  Mandanten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Befehlsweg liest die Wirksamkeit der Verantwortung an
+  einer anderen Stelle als `personIds` und `members`; dann braucht es den Fall im Durchstich, und der Plan bekommt den
+  Aufbau mit einer Regel ohne Berechtigung.
+- `in-progress` → `open` (blockiert): —
 
 ## 5. Closure-Trigger
 
@@ -106,7 +117,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Alle Liefer-Punkte sind belegt, `make gates` und `make durchstich` sind grün, und die Closure-Notiz verankert Review
+Liefer-Punkt 1 ist belegt, beide Mutationen sind rot, `make gates` ist grün, und die Closure-Notiz verankert Review
 und Verifikation.
 
 ## 6. Risiken und offene Punkte
@@ -116,8 +127,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Fall mit mehreren Quellen im selben Modell ist grün, weil eine andere Quelle das Recht schon gibt; jeder Fall
-  braucht ein Modell, in dem allein seine Quelle wirkt.
+- Der Fall im Verzeichnis hält die Zuordnung, nicht die Abweisung am Befehl; die Verknüpfung beider hält die
+  Zusammensetzung mit den Fällen aus slice-322. Ändert ein späterer Slice den Weg von `members` zur Menge `P`, trägt
+  der Fall sie nicht mehr.
 
 ## 7. Closure-Notiz
 
@@ -149,9 +161,10 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice bleibt im Durchstich der
-Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice bleibt in den Tests von
+`open-iam-identity`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten;
+`BEO-ALL/tragende-stelle-ohne-fall` liegt der Herkunft nach nahe.
 
 Alle berührten Sub-Areas GF.

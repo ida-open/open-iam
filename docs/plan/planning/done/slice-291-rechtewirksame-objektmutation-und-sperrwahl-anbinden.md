@@ -249,16 +249,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Umstellung.
 - **Träger der Kriterien ohne Fall** (§3, Verifikation V-1 und V-8):
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ für
-  Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiten Principal und „dieselbe Änderung für
-  eine andere Person gelingt“ —
-  [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
-  (Hintergrundverarbeitung)“ —
-  [Slice 323](../open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
+  Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, zweiten Principal und „dieselbe Änderung für eine
+  andere Person gelingt“ — [Slice
+  322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
+  (Hintergrundverarbeitung)“ — [Slice
+  323](../in-progress/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
   Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary
   (Zusammenwirken)“ — [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md). Löschen,
-  Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 —
-  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
-  Slice 073.
+  Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 — [Slice
+  321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von Slice 073.
 - **Entscheidung zu V-3** (Lesart von SPEC-386 Nr. 4 e) Satz 2): keine Lücke der Spezifikation. Die Bedingung des
   Satzes ist die Gleichheit der Urheber mit denen der Anlage bei erster Bestimmung, nicht die Herkunft des Auftrags.
   Ein späterer Befehl mit denselben Urhebern ist nach Nr. 4 f) selbst mit dem Objekt als bestehendem geprüft, ein

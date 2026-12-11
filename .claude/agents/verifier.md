@@ -38,11 +38,19 @@ Disziplin.
      Sensoren ein, deren Beleg DEIN Repo verlangt, und den Ort, an dem der Bericht liegt. Der Name
      im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
 
-**In diesem Repo:** Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und
-`.harness/`, die keine Markdown-Datei ist, bestätigt die Verifikation den Beleg der drei Durchstich-Targets
-(`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, Exit 0 auf dem verifizierten Stand); fehlt
-er, ist das ein Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+**In diesem Repo:** Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und `.harness/`,
+die keine Markdown-Datei ist, bestätigt die Verifikation den Beleg der drei Durchstich-Targets (`make durchstich`,
+`make durchstich-keycloak`, `make durchstich-ganzer-weg`, Exit 0 auf dem verifizierten Stand); fehlt er, ist das ein
+Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Die
+Verifikation fährt die Durchstiche nicht neu, solange der Beleg zum verifizierten Stand gehört oder nach AGENTS.md §6
+nur Dateien abweichen, die die Durchstiche nicht lesen; eine Nachverifikation setzt keine an. Das geht der Regel vor,
+Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
 
 Die Verifikation vergleicht jede Zeile der DoD mit den Listen „Benannt statt gebaut“ und „Ausdrücklich NICHT“ des Plans
 und mit den benannten Grenzen der Vorgänger-Slices; eine Zeile, die zusagt, was dort steht, ist ein Befund an der DoD,
 nicht am Code. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113
+
+Findet eine Nachverifikation wieder einen Befund derselben Klasse wie eine Runde davor, nennt der Bericht die Klasse und
+verlangt ihre vollständige Abdeckung statt einer Einzelkorrektur. Findet die dritte Nachrunde noch einen, legt der
+Bericht dem Menschen die Wahl vor: weiterarbeiten oder den Rest als Slice in `open/`. · seit slice-330 — Durchsetzung:
+Review; permanent.

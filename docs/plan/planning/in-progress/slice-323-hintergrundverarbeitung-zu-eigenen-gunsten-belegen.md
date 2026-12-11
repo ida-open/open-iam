@@ -1,4 +1,4 @@
-# Slice slice-321: Löschen und Relationsbefehle unter aktivem Modell prüfen
+# Slice slice-323: Hintergrundverarbeitung zu eigenen Gunsten belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,14 +11,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
-**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-386 Nr. 2, 5 und 6 · SPEC-440 Nr. 5 · SPEC-441
+**Berührte Spec-Stellen:** SPEC-386 Nr. 4 f) und Nr. 8 · SPEC-401 Nr. 3 · SPEC-402
 
-**Verantwortlich:** Claude (Zweig `slice-321`).
+**Verantwortlich:** Claude (Zweig `slice-323`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -33,23 +33,23 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `delete`, `createRelation` und `deleteRelation` von `ObjectCommandPort` laufen bei aktivem Mandantenmodell
-über Sperrwahl, Standabgleich und `RightsChangeGuard`, wie der Objektbefehl aus
-[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+**Ziel:** PostgreSQL hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary
+(Hintergrundverarbeitung)“: Neuberechnung und ein Prozess, der eine Beziehung anlegt, laufen für eine auslösende Person
+unter einem Modell ohne Erlaubnis dafür. Zugunsten einer anderen Person wirken beide, zugunsten der auslösenden wird die
+Änderung abgewiesen und auditiert, auch über mehrere Verarbeitungsschritte.
 
-Heute enden die drei Operationen bei aktivem Modell immer mit `POLICY_UNAVAILABLE`, auch mit gebundenem Guard. Das ist
-fail-closed, aber SPEC-386 Nr. 2 nennt die Objekt- und Relationsports als geprüfte Wege, und [Slice
-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) setzt einen Relationswechsel und das Löschen
-einer gelesenen Relation unter aktivem Modell voraus.
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) bindet den
+Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Schritte.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Anlegen und Ändern mit eingebetteten Relationen — Slice 291 hat sie gebunden.
-- Gemeinsamer Rollenweg mit Keycloak und Umstellung der Referenzkomposition — Slice 073.
-- Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — `wave-005-iam` mit den
-  IAM-Modulen, die sie anbieten.
-- Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` —
-  [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+- Zuweisungsschranke und Entzug am Prozessbefehl —
+  [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie;
+  dieser Slice nutzt sie.
+- Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
+  [Slice 061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+- Entscheiden auf dem Stand des Ereignisses —
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 ## 2. Definition of Done
 
@@ -58,16 +58,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Sperrwahl bestimmt für die drei Operationen die Sperrart aus Modell, Regelständen und Lesewegen: eine
-      Relation eines Wegs oder eines Lesewegs und das Löschen eines Objekts mit rechterelevanten Attributen oder
-      Relationen ergeben `ADVANCE`, eine übrige Relation `SHARED`. Fälle in `blf-engine`, rot unter konstantem
-      Sperrmodus und unter Wegfall einer Quelle.
-- [ ] Die drei Operationen halten die Reihenfolge nach SPEC-440 Nr. 5 mit `RightsChangeGuard`. Eine Abweisung nach
-      SPEC-386 Nr. 5 hinterlässt keine Teilmutation und schreibt ihr Audit getrennt; die Prüfung der Rechte erreicht
-      keine Abweisung der Versions- oder Wächterprüfung.
-- [ ] `make durchstich` belegt je Operation einen zulässigen Fall mit Objekt bzw. Relation, Aufträgen, Outbox und
-      Audit und einen abgewiesenen zu eigenen Gunsten mit unverändertem Bestand und Audit `REJECTED`, darunter das
-      Löschen einer Relation, das ein Verbot des Handelnden entfallen lässt.
+- [ ] Ein freigegebenes Regelpaket mit berechnetem Attribut und ein Prozess, der eine Beziehung anlegt, laufen am
+      produktiven Einstieg zugunsten einer anderen Person: Wert und Beziehung stehen mit Aufträgen, Outbox und Audit.
+- [ ] Zugunsten der auslösenden Person werden Rückschreiben und Prozessbefehl abgewiesen und auditiert, ohne Wert und
+      Beziehung, mit mindestens zwei Verarbeitungsschritten zwischen Auslöser und Wirkung.
+- [ ] Eine Gegenprobe, die die Urheber an einem der Schritte verliert, macht den Fall rot; sie steht mit Ergebnis in §3.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -87,23 +82,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ObjectComponent` (`delete`, `createRelation`, `deleteRelation`), `ObjectMutationRights` | update | Vorbereitung, Sperre und Abgleich wie beim Objektbefehl statt `checkActiveModel` |
-| `ModelRightsChangeGuard`, `MutationModelComparison` | update | Vorher- und Nachherbild für gelöschte Objekte und Relationen |
-| Fälle in `blf-engine` und `MutationRightsPostgresTest` | neu / update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| Regelpaket und Prozessdefinition des Durchstichs | neu | Berechnetes Attribut und Prozess mit Beziehung |
+| PostgreSQL-Durchstich der Hintergrundverarbeitung | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 291 liegt in `done/`.
+**Start** (`next` → `in-progress`): Slices 291 und 300 liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Löschen eines Objekts verlangt eine eigene Bestimmung der
-  betroffenen Relationen, die die Vorschau nicht liefert; dann trägt ein eigener vorgelagerter Slice sie.
-- `in-progress` → `open` (blockiert): Die Spezifikation legt das Vorherbild einer gelöschten Relation für den Vergleich
-  nicht fest; dann entscheidet der Architect zuerst.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Prozess braucht eine Activity, die keine registrierte
+  ausführt; dann wartet der Slice auf
+  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+- `in-progress` → `open` (blockiert): Die Urheber gehen zwischen zwei Schritten verloren, und die Spezifikation legt
+  den Träger nicht fest; dann entscheidet der Architect zuerst.
 
 ## 5. Closure-Trigger
 
@@ -121,8 +116,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Löschen eines Objekts mit vielen Relationen überschreitet die Aufwandsgrenze nach SPEC-386 Nr. 5 und wird
-  abgewiesen, obwohl kein Vorteil entsteht.
+- Die Reihenfolge der Worker im Durchstich ist nicht erzwungen; ein Fall, der nur in einer Reihenfolge läuft, belegt
+  die Zwischenschritte nicht.
 
 ## 7. Closure-Notiz
 
@@ -154,9 +149,10 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice bleibt im Objektpfad von
-`blf-engine` und im Durchstich der Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice bleibt im Durchstich der
+Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen `../observations/` zu sichten, darunter
+[Verhalten erst im ganzen Weg](../observations/BEO-ALL/verhalten-erst-im-ganzen-weg/state.md).
 
 Alle berührten Sub-Areas GF.
