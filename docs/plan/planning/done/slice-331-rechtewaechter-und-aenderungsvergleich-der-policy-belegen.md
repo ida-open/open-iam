@@ -600,8 +600,8 @@ dasteht.
     ausgewertet nach `SPEC-460` Nr. 7.
 
   Kein Fall schreibt das Ist fest. Träger:
-  [slice-391](../in-progress/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md). Er trägt die ganze
-  Klasse, je Zelle mit Fall und Mutation. Die Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
+  [slice-391](../in-progress/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md). Er trägt die
+  ganze Klasse, je Zelle mit Fall und Mutation. Die Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
   **Ausgang: eingetreten**, Folge-Slice slice-391.
 - **Befund aus der Verifikation und der Satztabelle (Klasse: Teilsatz einer Zusage ohne Zelle).** Drei Teilsätze des
   Vertrags weichen ab (Proben in §3), keiner hat einen eingecheckten Fall:
@@ -675,10 +675,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-331-verifikation.md) ·
   [Nachverifikation](../../../reviews/2026-12-11-slice-331-nachverifikation.md), bestanden; A-4 und A-6 erfüllt in
   dieser Notiz, NV-1 in der Zeile `wave-005-iam` der Roadmap („Verkürzen und Verlängern einer Zuweisung“).
-- **Träger:** [slice-391](../in-progress/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) für W10,
-  L3, L5, L7 (F-1), P5 (V-1, Bedrohung an [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)),
-  P8, P9 und die beiden Spec-Lücken; `wave-005-iam` für P6 und P7. V-3: `mutationModel` und `activeReadReferences`
-  haben die Fälle T1 und T2, der Rest ist P8.
+- **Träger:** [slice-391](../in-progress/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md)
+  für W10, L3, L5, L7 (F-1), P5 (V-1, Bedrohung an
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)), P8, P9 und die beiden Spec-Lücken;
+  `wave-005-iam` für P6 und P7. V-3: `mutationModel` und `activeReadReferences` haben die Fälle T1 und T2, der Rest ist
+  P8.
 - **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Neben der Matrix verlangt die DoD eines Test-Slice eine
   Satztabelle: jeder Satz der zitierten Spec-Stellen mit Ausgang (F-5, N-3, V-1, V-2).
   — liegt in `.claude/agents/planner.md` „In diesem Repo“ · seit slice-331.

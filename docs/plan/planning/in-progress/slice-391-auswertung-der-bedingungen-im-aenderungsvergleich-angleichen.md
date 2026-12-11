@@ -85,23 +85,22 @@ diesem Slice: *offen*, Träger ist diese Datei; nach der Closure *gemindert* üb
 **Architect-Durchgang zu Beginn** — vier Fragen, beantwortet vor dem ersten Code:
 
 1. **Mitbenutzung:** Kann der Vergleich die Auswertung der Werte aus `ModelEvaluation` mitbenutzen (Operatoren,
-   Gleichheit, Ordnung, Arithmetik über `NumericExpressions`), sodass im Reader allein die Schicht der offenen Teile
-   und des Restausdrucks nach `SPEC-386` Nr. 4 a) bleibt, statt die Auswertung ein zweites Mal zu führen? Zu
-   entscheiden ist dabei auch, ob die Grenzen der Wertgröße und der Stellen, die `ModelEvaluation` je Knoten prüft
-   (`checkSize`, `checkDigits`), im Vergleich gelten; der Reader prüft sie heute nicht, und eine Mitbenutzung legte
-   das mit fest. Die Zählung je Knoten (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5) bleibt in jeder Antwort gleich.
-2. **Ausnahmen des Adapters:** Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die Sicht
-   `POLICY_UNAVAILABLE`; für `RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` und `ScopeViolation`.
-   Was gilt für jede andere Ausnahme der Sicht?
-3. **Positionen ohne Identität** (Probe M28 aus slice-331): Gehört die Position eines Eintrags ohne zugeordnete
-   Identität zu den Positionen in `Allow`, „für deren Einträge die Rechteprüfung … tatsächlich lief und bestand“
-   (`SPEC-388` Nr. 1 a))?
-4. **Zahlen im Restausdruck:** Trägt ein Zahlenwert im Restausdruck den Typ nach der Umwandlung von `INTEGER` nach
-   `DECIMAL` (`SPEC-460` Nr. 5) oder den gelesenen? `SPEC-386` Nr. 4 a) sagt „gleichen Werten und Typen … ohne jede
-   weitere Umformung“, nennt die Umwandlung aber nicht. Dazu: Ergibt eine Bedingung, die das Modell heute lädt,
-   überhaupt einen Restausdruck mit einem Zahlenwert? Die offenen Quellen `call.*` und `principal.*` sind `TEXT`,
-   `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b), `SPEC-384` Nr. 2 d)); eine Zahl bliebe neben einem offenen Teil
-   allein unter `if` stehen, das erst [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) annimmt.
+Gleichheit, Ordnung, Arithmetik über `NumericExpressions`), sodass im Reader allein die Schicht der offenen Teile und
+des Restausdrucks nach `SPEC-386` Nr. 4 a) bleibt, statt die Auswertung ein zweites Mal zu führen? Zu entscheiden ist
+dabei auch, ob die Grenzen der Wertgröße und der Stellen, die `ModelEvaluation` je Knoten prüft (`checkSize`,
+`checkDigits`), im Vergleich gelten; der Reader prüft sie heute nicht, und eine Mitbenutzung legte das mit fest. Die
+Zählung je Knoten (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5) bleibt in jeder Antwort gleich. 2. **Ausnahmen des Adapters:**
+Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die Sicht `POLICY_UNAVAILABLE`; für
+`RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` und `ScopeViolation`. Was gilt für jede andere
+Ausnahme der Sicht? 3. **Positionen ohne Identität** (Probe M28 aus slice-331): Gehört die Position eines Eintrags ohne
+zugeordnete Identität zu den Positionen in `Allow`, „für deren Einträge die Rechteprüfung … tatsächlich lief und
+bestand“ (`SPEC-388` Nr. 1 a))? 4. **Zahlen im Restausdruck:** Trägt ein Zahlenwert im Restausdruck den Typ nach der
+Umwandlung von `INTEGER` nach `DECIMAL` (`SPEC-460` Nr. 5) oder den gelesenen? `SPEC-386` Nr. 4 a) sagt „gleichen Werten
+und Typen … ohne jede weitere Umformung“, nennt die Umwandlung aber nicht. Dazu: Ergibt eine Bedingung, die das Modell
+heute lädt, überhaupt einen Restausdruck mit einem Zahlenwert? Die offenen Quellen `call.*` und `principal.*` sind
+`TEXT`, `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b), `SPEC-384` Nr. 2 d)); eine Zahl bliebe neben einem offenen
+Teil allein unter `if` stehen, das erst [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
+annimmt.
 
 Die Antwort zu 1 steht mit Grund in §3, als ADR, wenn sie Architektur-Wirkung hat. Die Antworten zu 2 und 3 stehen
 in `SPEC-388`, die zu 4 in `SPEC-386`, je mit Zeile in der Historie.
@@ -118,23 +117,24 @@ gesetzt wird.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ für geschachtelte Ausdrücke — das legt
-  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für `ModelEvaluation`
-  fest. Dieser Slice nimmt allein ein fehlendes Argument direkt in diesen drei Funktionen, das der Wortlaut eindeutig
-  sagt. Ebenso legt slice-375 fest, ob die Grenze von 38 Stellen (`SPEC-460` Nr. 7 a)) für einen gelesenen Wert gilt
-  (`checkDigits`); Frage 1 legt allein fest, ob der Vergleich dieselbe Prüfung führt wie die Entscheidung. Benutzt der
-  Vergleich nach Frage 1 die Auswertung mit, gelten beide Festlegungen von slice-375 danach in beiden.
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für
+  `ModelEvaluation` fest. Dieser Slice nimmt allein ein fehlendes Argument direkt in diesen drei Funktionen, das der
+  Wortlaut eindeutig sagt. Ebenso legt slice-375 fest, ob die Grenze von 38 Stellen (`SPEC-460` Nr. 7 a)) für einen
+  gelesenen Wert gilt (`checkDigits`); Frage 1 legt allein fest, ob der Vergleich dieselbe Prüfung führt wie die
+  Entscheidung. Benutzt der Vergleich nach Frage 1 die Auswertung mit, gelten beide Festlegungen von slice-375 danach in
+  beiden.
 - Keine Operatoren, Funktionen und Typen, die `ModelEvaluation` heute nicht auswertet (`SPEC-186` Nr. 2, Text,
   Sammlungen, Datum, `UUID`, `DATE`, `ENUM`, `if`) —
-  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309; dieser Slice
-  gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309; dieser
+  Slice gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
 - Keine Erwartung für pseudonymisierte Attribute — sie sind nach `SPEC-340` Nr. 7 nicht unbestimmt, und `SPEC-186`
   Nr. 5 lässt `exists`, `isNull` und `eq`/`ne` desselben Attributs zu; beide Auswertungen machen sie heute
   unbestimmt. Die Angleichung trägt slice-364 für Entscheidung und Vergleich zusammen.
 - Keine Änderung am Ergebnis von `decide` — slice-330 belegt es. Ein Fall, den eine Mitbenutzung nach Frage 1 in
   `decide` rot färbt, ist eine Plan-Änderung und geht zurück an den Architect.
 - Keine Änderung an Wegen, Relationen und deren Aufwand —
-  [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md); Vorschau und Restausdruck belegt
-  slice-331.
+  [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md); Vorschau und Restausdruck
+  belegt slice-331.
 - Keine Wege nach `SPEC-386` Nr. 2 außerhalb von `ObjectCommandPort` — die Zeile `wave-005-iam` der
   [Roadmap](../in-progress/roadmap.md).
 - Keine fehlende Quelle nach `SPEC-385` Nr. 3 — im Vergleich ist `i` eine Identität, und `call.*` und `principal.*`
@@ -304,8 +304,8 @@ dasteht.
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md),
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
-  [slice-378](../open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation` nach
-  diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als
+  [slice-378](../open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
+  nach diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als
   Start-Bedingung: Benutzt der Vergleich die Auswertung nach Frage 1 mit, wirkt seine Änderung auch im Wächter, und die
   Fälle dieses Slice laufen mit; sonst gleicht er `MutationConditionReader` im selben Diff an. Fällt Frage 1 gegen die
   Mitbenutzung aus, hält allein diese Pflicht den Gleichlauf.
