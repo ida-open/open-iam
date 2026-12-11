@@ -33,6 +33,8 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
+import io.github.pt9912.openiam.blf.policy.ModelFixture.step
+import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,8 +45,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Laden des aktiven Modells je Mandant und Rahmen der Entscheidung von `TenantModelPolicy` als `PolicyPort` und
- * `PolicyModelCompiler`: SPEC-384 Nr. 7, SPEC-385 Nr. 6 und Nr. 11, SPEC-382 Nr. 1 a), b), g) und k), SPEC-388 Nr. 1 c)
- * und Nr. 7 e), SPEC-041 i); [LH-FA-36], [LH-QA-07].
+ * `PolicyModelCompiler`: SPEC-384 Nr. 7 und Nr. 8, SPEC-385 Nr. 6 und Nr. 11, SPEC-382 Nr. 1 a), b), g) und k),
+ * SPEC-388 Nr. 1, Nr. 1 c), Nr. 4 und Nr. 7 e), SPEC-041 d) und i); [LH-FA-36], [LH-QA-07].
  *
  * Grenze: Das Bilden der Lesesicht und das Audit eines abgewiesenen Stands gehören dem Aufrufer und sind hier nicht
  * geprüft. Ein Modell der Installation führt das Profil nicht.
@@ -57,7 +59,10 @@ class TenantModelPolicyTest {
 
     private fun failed(code: ErrorCode = ErrorCode.POLICY_UNAVAILABLE) = PolicyDecision(Outcome.FAILED, code)
 
-    /** SPEC-384 Nr. 7: Ohne aktives Modell ist jede Entscheidung `DENY` ohne Stand. */
+    /**
+     * SPEC-384 Nr. 7: Ohne aktives Modell ist jede Entscheidung `DENY`, ohne `model`, weil kein Stand ausgewertet
+     * ist. Gefragt wird der Katalog mit Geltungsraum und Transaktion der Sicht (SPEC-388 Nr. 7 e)).
+     */
     @Test
     fun `ohne aktives Modell ist es DENY ohne Stand`() {
         val catalog = Catalog(emptyMap())
@@ -66,7 +71,11 @@ class TenantModelPolicyTest {
         assertEquals(listOf(tenant to tenant), catalog.asked)
     }
 
-    /** SPEC-382 Nr. 1 k): Die Entscheidung nennt den ausgewerteten Stand, bei `ALLOW` wie bei `DENY`. */
+    /**
+     * SPEC-382 Nr. 1 (`PolicyDecision.model` mit `packageId`, `version` und `sequence`), Nr. 1 k) (`model` gehört bei
+     * `DENY` zur vollständigen Entscheidung): Die Entscheidung trägt den Stand, den der Katalog als aktiv liefert
+     * (SPEC-388 Nr. 7 e)), bei `ALLOW` wie bei `DENY`.
+     */
     @Test
     fun `Entscheidung nennt den ausgewerteten Stand`() {
         val allowing = policy(Catalog(mapOf(TENANT to active)))
@@ -141,7 +150,7 @@ class TenantModelPolicyTest {
 
     /**
      * SPEC-388 Nr. 1 c): `check` löst den Stand allein im angegebenen Geltungsraum auf und liefert ohne Stand dort
-     * `null`; eine Transaktion eines anderen Geltungsraums ist `ScopeViolation`.
+     * `null`; eine Transaktion eines anderen Geltungsraums ist `ScopeViolation` (SPEC-388 Nr. 1).
      */
     @Test
     fun `check loest den Stand allein im Geltungsraum auf`() {
@@ -167,7 +176,8 @@ class TenantModelPolicyTest {
 
     /**
      * SPEC-382 Nr. 1 b), SPEC-041 i): Scheitert die Prüfung des gespeicherten Stands beim Laden, ist `decide` `FAILED`
-     * mit `POLICY_UNAVAILABLE` und dem abgewiesenen Stand; der Autorisierungsschritt erhält den Ladegrund.
+     * mit `POLICY_UNAVAILABLE` und dem abgewiesenen Stand; der Autorisierungsschritt erhält den Ladegrund, den das
+     * Ereignis nach SPEC-041 i) als `reasonCode` trägt.
      */
     @Test
     fun `abgewiesener Stand ergibt FAILED mit rejectedStand`() {
@@ -185,9 +195,10 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-385 Nr. 6, SPEC-041 d): Ein Inhalt, der nicht zu seinem Stand gehört (Paket, Version, Digest) oder nicht
-     * in kanonischer Form vorliegt, wird nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`.
-     * Grenze: `rejectedStand` ist hier nicht geprüft (Plan §6).
+     * SPEC-041 d) (Prüfung des Digests beim Laden), SPEC-382 Nr. 1 b) (nicht auswertbar ist `FAILED` mit
+     * `POLICY_UNAVAILABLE`): Ein Inhalt, der nicht zu seinem Stand gehört (Paket, Version, Digest) oder nicht in
+     * kanonischer Form vorliegt, wird nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`.
+     * Grenze: `rejectedStand` ist hier nicht geprüft (slice-330 §6).
      */
     @Test
     fun `Inhalt eines anderen Stands wird nicht ausgewertet`() {
@@ -203,6 +214,28 @@ class TenantModelPolicyTest {
             assertEquals(failed(), decision.copy(rejectedStand = null), "$content")
         }
         assertEquals(Outcome.ALLOW, policy(Catalog { active }).decide(state().view(), request()).outcome)
+    }
+
+    /**
+     * SPEC-385 Nr. 6: Ein aktiver Stand, der eine nicht registrierte Typ-, Attribut- oder Relationskennung nennt,
+     * ergibt `FAILED` mit `POLICY_UNAVAILABLE`, auch neben einer Regel, die erlaubt. Grenze: Ob die Entscheidung
+     * `rejectedStand` trägt, legt Nr. 6 nicht fest; es ist hier nicht geprüft.
+     */
+    @Test
+    fun `Stand mit nicht registrierter Kennung ist POLICY_UNAVAILABLE`() {
+        val unregistered = mapOf(
+            "Typ" to rule("read_invoice", "object.read", resource = typed("invoice")),
+            "Attribut" to rule("hide_unknown", "attribute.read", effect = "PROHIBITION") +
+                ("attributes" to listOf("unknown")),
+            "Relation" to rule("by_unknown", "object.read") +
+                ("path" to listOf(step("unknown_link"), step("identity_unit", "REVERSE"))),
+        )
+        for ((kind, unknown) in unregistered) {
+            val decision = policy(Catalog(mapOf(TENANT to stand(model(readAll, unknown))))).decide(
+                state().view(), request(),
+            )
+            assertEquals(failed(), decision.copy(model = null, rejectedStand = null), kind)
+        }
     }
 
     private fun failingWith(failure: Throwable): PolicyDecision =
@@ -286,8 +319,9 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-385 Nr. 11, SPEC-384 Nr. 7: `decideInstallation` wertet allein das Modell der Installation aus; das
-     * mandantenbezogene Profil führt keines, das Ergebnis ist `DENY`.
+     * SPEC-385 Nr. 11, SPEC-384 Nr. 8: `decideInstallation` wertet allein das Modell der Installation aus; solange
+     * keines aktiv ist, wird die Mandantenverwaltung verweigert. Das mandantenbezogene Profil führt keines, das
+     * Ergebnis ist `DENY`.
      */
     @Test
     fun `decideInstallation verweigert ohne Modell der Installation`() {

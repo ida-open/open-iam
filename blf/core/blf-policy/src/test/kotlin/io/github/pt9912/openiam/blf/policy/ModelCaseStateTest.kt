@@ -69,8 +69,9 @@ class ModelCaseStateTest {
     }
 
     /**
-     * SPEC-388 Nr. 7 a) und c): `relations` liefert die Beziehungen der Art am genannten Ende im Mandanten der Sicht
-     * mit dem Kennzeichen ruhend, nach `relationId` hinter `after`, höchstens `limit`.
+     * SPEC-388 Nr. 7 a) und Nr. 7 (`relations` aufsteigend nach `relationId`), SPEC-384 Nr. 4 (`dormant` einer
+     * Beziehung der Ausgangslage): `relations` liefert die Beziehungen der Art am genannten Ende im Mandanten der
+     * Sicht mit dem Kennzeichen ruhend, nach `relationId` hinter `after`, höchstens `limit`.
      */
     @Test
     fun `relations liefert je Art und Ende nach relationId hinter after`() {

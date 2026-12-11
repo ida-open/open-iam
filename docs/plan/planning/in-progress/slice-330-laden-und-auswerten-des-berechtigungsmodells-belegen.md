@@ -389,6 +389,27 @@ Eine grüne Probe nennt ihre Äquivalenz oder den Punkt aus §6.
 | C15 | `ModelCaseState.kt` | `dormant` immer falsch | rot: `relations liefert je Art und Ende nach relationId hinter after`, `ruhende Beziehung allein erlaubt nicht` u. a. (3) |
 | C16 | `ModelCaseState.kt` | Ende einer Beziehung vertauscht | rot: `count zaehlt je Art und Ende`, `relations liefert je Art und Ende nach relationId hinter after` u. a. (20) |
 
+**Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
+`docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
+
+- F-1: Ein Fall in `ModelPathDecisionTest` hält die Tiefe auf dem kürzesten Weg (`SPEC-385` Nr. 5). Ein kurzer Weg
+  führt über einen Knoten mit großer Kennung, ein längerer Zweig über Knoten mit kleineren Kennungen zum selben
+  Knoten. Von dort reicht eine Kette genau bis zur Summe 16. Erwartet ist `ALLOW`, mit einer Beziehung mehr die Grenze.
+- F-2: Ein Fall in `TenantModelPolicyTest` belegt je Art, dass ein aktiver Stand mit einer nicht registrierten Typ-,
+  Attribut- oder Relationskennung `FAILED` mit `POLICY_UNAVAILABLE` ergibt (`SPEC-385` Nr. 6). Für `rejectedStand`
+  legt Nr. 6 nichts fest; der Fall prüft es nicht.
+- F-3: Ein Fall in `ModelDecisionTest` belegt einen Typfehler über die Werte der Sicht (`SPEC-385` Nr. 6): `lt` über
+  `name` mit einem `INTEGER` der Sicht und `not` über `open` mit einem `TEXT` der Sicht ergeben `FAILED` mit
+  `POLICY_UNAVAILABLE`. Die Aussagen „unerreichbar“ in §3 werden je Zweig gegen Anfrage und Sicht geprüft, nicht allein
+  gegen den Leser. Ein Zweig, den eine Anfrage erreicht, bekommt einen Fall nach der Spezifikation oder einen Punkt in
+  §6. Das betrifft `proposedProtected` (`SPEC-385` Nr. 8 c)) und `TENANT` bzw. `RECORD` mit Typ.
+- F-4: §6 führt den Abgleich des Digests als Abweichung (`SPEC-041` d) und e), `SPEC-382` Nr. 1 b)); Paket, Version
+  und kanonische Form bleiben Lücke, soweit der Wortlaut sie nicht nennt.
+- F-5: Jede der 64 KDoc-Stellen wird gegen den Wortlaut gelesen und korrigiert, wo die Stelle die Aussage nicht trägt.
+- F-6: Der Verweis im KDoc nennt slice-330 §6.
+- F-7: `SPEC-460` Nr. 7 a) spricht von Ergebnissen; ein gelesener `DECIMAL` über 38 Stellen bekommt einen Punkt in §6.
+- Mutationen Q1, Q7 und Q8 des Reports laufen nach dem Commit der Fälle in einem eigenen Arbeitsbaum; jede ist rot.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

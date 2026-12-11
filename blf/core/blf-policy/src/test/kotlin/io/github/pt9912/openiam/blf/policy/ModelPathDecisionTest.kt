@@ -132,6 +132,28 @@ class ModelPathDecisionTest {
     }
 
     /**
+     * SPEC-385 Nr. 5, SPEC-390: Die Tiefe eines Paars zählt auf dem kürzesten Weg, auch wenn ein längerer Zweig über
+     * Knoten mit kleineren Kennungen dasselbe Paar erreicht. Über den kurzen Weg reicht die Kette genau bis zur Summe
+     * 16, eine Beziehung mehr ist `POLICY_LIMIT_EXCEEDED`.
+     */
+    @Test
+    fun `Tiefe zaehlt auf dem kuerzesten Weg`() {
+        val short = UUID(0x900, 1)
+        val joint = UUID(0x20, 1)
+        val detour = List(3) { UUID(0x10, it + 1L) }
+        fun graph(length: Int) = state().link("document_unit", DOCUMENT, unit(1))
+            .link("org_unit_link", unit(1), short).link("org_unit_link", short, joint)
+            .link("org_unit_link", unit(1), detour[0]).link("org_unit_link", detour[0], detour[1])
+            .link("org_unit_link", detour[1], detour[2]).link("org_unit_link", detour[2], joint)
+            .link("org_unit_link", joint, unit(2))
+            .also { s -> (2 until length + 1).forEach { s.link("org_unit_link", unit(it), unit(it + 1)) } }
+            .link("identity_unit", IDENTITY, unit(length + 1)).link("identity_unit", IDENTITY, UUID(0x400, 1))
+        val rules = model(byPath(viaLinks("ONE_OR_MORE")))
+        assertEquals(Outcome.ALLOW, outcome(rules, state = graph(12)))
+        assertEquals(limit, decide(rules, view = graph(13).view()).copy(model = null))
+    }
+
+    /**
      * SPEC-385 Nr. 5 und Nr. 8 c): Bei `NEW` zählt die vorgeschlagene Beziehung zur Tiefe der Seite des Objekts.
      */
     @Test
@@ -165,8 +187,9 @@ class ModelPathDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 5, SPEC-460 Nr. 3 c): `ZERO_OR_MORE` lässt den Schritt aus, `ONE_OR_MORE` verlangt ihn mindestens
-     * einmal, `ONCE` folgt ihm genau einmal.
+     * SPEC-384 Nr. 1 (`repeat` eines `PathStep`), SPEC-385 Nr. 5 (wiederholter Schritt als Breitensuche):
+     * `ZERO_OR_MORE` lässt den Schritt aus, `ONE_OR_MORE` verlangt ihn mindestens einmal, `ONCE` folgt ihm genau
+     * einmal.
      */
     @Test
     fun `Wiederholung folgt ihrem Mass`() {
@@ -261,8 +284,9 @@ class ModelPathDecisionTest {
             view = state().put("document", DOCUMENT, *values).view())
 
     /**
-     * SPEC-385 Nr. 6, SPEC-208, SPEC-043 b): Ein Wert von genau 1048576 Bytes ist erlaubt, ein Byte darüber
-     * `POLICY_LIMIT_EXCEEDED`; Text zählt in UTF-8-Bytes, eine Zahl 8 Bytes.
+     * SPEC-385 Nr. 6, SPEC-208, SPEC-043 b), SPEC-460 Nr. 4: Ein Wert von genau 1048576 Bytes ist erlaubt, ein Byte
+     * darüber `POLICY_LIMIT_EXCEEDED`; Text zählt in UTF-8-Bytes, eine Zahl 8 Bytes, eine Liste die Summe ihrer
+     * Elemente.
      */
     @Test
     fun `Wertgroesse bis 1 MiB erlaubt und darueber Grenze`() {
@@ -291,7 +315,7 @@ class ModelPathDecisionTest {
 
     /**
      * SPEC-385 Nr. 9: Erreicht die Auswertung eine ruhende Beziehung, verweigert ein Verbot, das allein mit ihr
-     * zutrifft.
+     * zutrifft; beim Lesen eines nicht geschützten Attributs ist das `HIDE` (Nr. 7 b)).
      */
     @Test
     fun `ruhende Beziehung im Verbot verweigert`() {

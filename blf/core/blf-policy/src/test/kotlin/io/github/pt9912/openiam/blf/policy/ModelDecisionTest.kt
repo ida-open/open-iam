@@ -40,11 +40,12 @@ import org.junit.jupiter.api.Test
 
 /**
  * Entscheidung des aktiven Modells über `PolicyPort.decide` (SPEC-382 Nr. 1) nach SPEC-385 Nr. 1 bis 4, Nr. 7 und
- * Nr. 8 und den Ausdrucksregeln von SPEC-460 Nr. 8 und Nr. 10 ([LH-FA-50] b) bis d)).
+ * Nr. 8, dem Typfehler nach Nr. 6 und den Ausdrucksregeln von SPEC-460 Nr. 6, Nr. 8 und Nr. 10 ([LH-FA-50] b) bis
+ * d)).
  *
  * Grenze: Beziehungswege, Aufwand, Grenzen und ruhende Beziehungen (SPEC-385 Nr. 5, Nr. 6, Nr. 9) belegt
- * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. `principal.*` in einer Bedingung und
- * ein pseudonymisiertes Attribut darin nimmt der Leser nicht an; ihre Auswertung ist hier nicht geprüft.
+ * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. Die Quellen `principal.*` sind hier
+ * nicht geprüft; ein pseudonymisiertes Attribut in einer Bedingung nimmt der Leser nicht an.
  */
 class ModelDecisionTest {
     private val readAll = rule("read_all", "object.read")
@@ -82,7 +83,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(readAll), request(resource = objectResource("role", ROLE)), roleState))
     }
 
-    /** SPEC-385 Nr. 1, SPEC-384 Nr. 2: Eine Regel mit `TENANT` passt allein auf die Frage nach dem Mandanten. */
+    /**
+     * SPEC-385 Nr. 1, SPEC-384 Nr. 1 (Ressource `TENANT` einer Regel): Eine Regel mit `TENANT` passt allein auf die
+     * Frage nach dem Mandanten.
+     */
     @Test
     fun `Regel des Mandanten passt allein auf die Frage nach dem Mandanten`() {
         val tenantRule = rule("schema", "schema.read", resource = "TENANT")
@@ -92,7 +96,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(readAll), request(resource = tenant)))
     }
 
-    /** SPEC-385 Nr. 1: `attributes` und `relationTypes` begrenzen, auf welche Frage eine Regel passt. */
+    /**
+     * SPEC-385 Nr. 1, SPEC-384 Nr. 2 e): `attributes` und `relationTypes` begrenzen, auf welche Frage eine Regel passt;
+     * das Verbot eines nicht geschützten Attributs ergibt beim Lesen `HIDE` (SPEC-385 Nr. 7 b)).
+     */
     @Test
     fun `attributes und relationTypes begrenzen die Regel`() {
         val hideRank = rule("hide_rank", "attribute.read", effect = "PROHIBITION") + ("attributes" to listOf("rank"))
@@ -164,8 +171,8 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 3: Ohne Identität treffen `permission` und `path` nicht zu, auch nicht bei einem Verbot, und eine
-     * Bedingung mit `subject.*` ist unbekannt, auch unter `isNull`; ohne Rolle, Weg oder Bedingung trifft eine
-     * Erlaubnis zu.
+     * Bedingung mit `subject.*` ist unbekannt, auch unter `isNull`. Eine Erlaubnis ohne `permission`, `path` und
+     * `condition` trifft zu, weil alle angegebenen Teile zutreffen (SPEC-384 Nr. 2).
      */
     @Test
     fun `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt`() {
@@ -257,7 +264,7 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, below("a", "a"))
     }
 
-    /** SPEC-460 Nr. 9 und Nr. 5: Zeitpunkte sind geordnet. */
+    /** SPEC-460 Nr. 6: `lt` und `gt` ordnen zwei `DATETIME`. */
     @Test
     fun `Zeitpunkte sind geordnet`() {
         val due = "due" to ObjectValue.DateTime(Instant.parse("2026-06-01T00:00:00Z"))
@@ -267,7 +274,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, allowedIf(after, due))
     }
 
-    /** SPEC-460 Nr. 6: `eq`, `ne`, `not`, `and`, `or` und `containsItem` liefern ihren Wahrheitswert. */
+    /**
+     * SPEC-460 Nr. 6, SPEC-186 Nr. 2 und Nr. 3: `eq`, `ne`, `not`, `and`, `or` und `containsItem` liefern ihren
+     * Wahrheitswert.
+     */
     @Test
     fun `Vergleich und Verknuepfung liefern ihren Wahrheitswert`() {
         val open = eq(name, text("offen"))
@@ -285,6 +295,22 @@ class ModelDecisionTest {
         val listed = op("containsItem", attr("call", "permissions"), text("doc.write"))
         assertEquals(Outcome.ALLOW, allowedIf(listed, call("doc.read", "doc.write")))
         assertEquals(Outcome.DENY, allowedIf(listed, call("doc.read")))
+    }
+
+    /**
+     * SPEC-385 Nr. 6, SPEC-460 Nr. 6: Ein Wert der Sicht, der nicht zur Signatur passt, ist ein Typfehler und ergibt
+     * `FAILED` mit `POLICY_UNAVAILABLE`, beim Ordnen wie beim Verknüpfen.
+     */
+    @Test
+    fun `Typfehler ueber einen Wert der Sicht ergibt FAILED`() {
+        val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+        val ordered = model(allowIf(op("lt", name, text("x"))))
+        assertEquals(Outcome.ALLOW, outcome(ordered, state = document()))
+        assertEquals(failed, decide(ordered, view = document("name" to five).view()).copy(model = null))
+        val negated = model(allowIf(op("not", attr("resource", "open"))))
+        assertEquals(Outcome.ALLOW, outcome(negated, state = document("open" to TypedValue.Bool(false))))
+        val text = document("open" to TypedValue.Text("nein")).view()
+        assertEquals(failed, decide(negated, view = text).copy(model = null))
     }
 
     private fun attributeRequest(action: String, id: String, explicit: Boolean = false) =
@@ -326,7 +352,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(named, protected = protect("DENY")), asked))
     }
 
-    /** SPEC-385 Nr. 7 a): Ein geschütztes Attribut schreibt allein eine Erlaubnis, die es nennt; sonst `DENY`. */
+    /**
+     * SPEC-385 Nr. 7 a): Ein geschütztes Attribut schreibt allein eine Erlaubnis, die es nennt; sonst `DENY`. Ein
+     * nicht geschütztes folgt dem Objekt (Nr. 7 b)).
+     */
     @Test
     fun `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis`() {
         val plain = attributeRule("write_any", "attribute.write")
@@ -368,8 +397,9 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 1 und Nr. 11: Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt,
-     * erlaubt keine Regel. Ob das Ergebnis `DENY` oder `FAILED` ist, legt die Spezifikation nicht fest.
+     * SPEC-382 Nr. 1 h) (`relation.*` nennt Art und Ziel), SPEC-385 Nr. 11 (eine fremde Kennung verhält sich wie
+     * nicht vorhanden): Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt, ist nicht
+     * `ALLOW`. Ob das Ergebnis `DENY` oder `FAILED` ist, legt die Spezifikation nicht fest (slice-330 §6).
      */
     @Test
     fun `Relationsfrage ohne bekanntes Ziel wird nicht erlaubt`() {
@@ -382,7 +412,10 @@ class ModelDecisionTest {
         }
     }
 
-    /** SPEC-385 Nr. 1: Bei `relation.*` gehören Typ, Weg und Bedingung von `target` zur Regel. */
+    /**
+     * SPEC-385 Nr. 1, SPEC-384 Nr. 2 f): Bei `relation.*` gehören Typ, Weg vom Ziel zur Identität und Bedingung über
+     * `target.*` von `target` zur Regel; ohne Identität trifft der Weg nicht zu (SPEC-385 Nr. 3).
+     */
     @Test
     fun `target pruefen Typ Weg und Bedingung`() {
         fun link(target: Map<String, Any>) = rule("link", "relation.create") + ("target" to target)
@@ -469,9 +502,26 @@ class ModelDecisionTest {
     }
 
     /**
+     * SPEC-385 Nr. 8 c): Für ein Attribut in `proposedProtected` ist bei `NEW` `exists` wahr und `isNull` falsch;
+     * jede Verwendung seines Werts macht die Bedingung unbekannt (Nr. 4), sodass eine Erlaubnis nicht und ein Verbot
+     * zutrifft.
+     */
+    @Test
+    fun `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert`() {
+        val hidden = Resource(ResourceKind.NEW, "document", proposed = emptyMap(), proposedProtected = setOf("name"))
+        val ask = { rules: List<Map<String, Any>> -> create(hidden, state(), *rules.toTypedArray()) }
+        assertEquals(Outcome.ALLOW, ask(listOf(allowIf(op("exists", name), "object.create"))))
+        assertEquals(Outcome.DENY, ask(listOf(allowIf(op("isNull", name), "object.create"))))
+        assertEquals(Outcome.DENY, ask(listOf(allowIf(op("ne", name, text("x")), "object.create"))))
+        assertEquals(Outcome.DENY, ask(listOf(createAll, denyIf(eq(name, text("x")), "object.create"))))
+        assertEquals(Outcome.ALLOW, ask(listOf(createAll, denyIf(op("isNull", name), "object.create"))))
+    }
+
+    /**
      * SPEC-385 Nr. 8 c): Ein Verbot mit `path` wertet bei `NEW` die vorgeschlagenen Beziehungen als Anfang der Kette;
-     * eine vorgeschlagene Beziehung anderer Art beginnt sie nicht, und ein erster Schritt `REVERSE` folgt keiner
-     * vorgeschlagenen Beziehung, deren Quelle das neue Objekt ist.
+     * eine vorgeschlagene Beziehung anderer Art beginnt sie nicht. Ein erster Schritt `REVERSE` folgt keiner
+     * vorgeschlagenen Beziehung, deren Quelle das neue Objekt ist (`FORWARD` führt von der Quelle zum Ziel, SPEC-384
+     * Nr. 2 c)); `ONCE` und `ONE_OR_MORE` folgen ihrem `repeat` (SPEC-384 Nr. 1).
      */
     @Test
     fun `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`() {
