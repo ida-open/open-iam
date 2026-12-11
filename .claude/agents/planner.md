@@ -44,3 +44,10 @@ Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent
 
 Neben der Matrix verlangt die DoD eines Test-Slice eine Satztabelle: jeder Satz der zitierten Spec-Stellen mit seinem
 Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slice-331 — Durchsetzung: Review; permanent.
+
+Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und `.harness/`, die keine
+Markdown-Datei ist, fährt die Closure `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig, vor dem
+Merge nach `main`; nie zwei Slices zugleich. Exit und Commit stehen in §7. Ist einer rot, geht der Slice zurück an den
+Implementer ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+· seit slice-330 — Durchsetzung: Review; permanent.
