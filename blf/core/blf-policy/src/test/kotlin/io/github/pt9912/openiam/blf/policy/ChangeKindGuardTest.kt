@@ -1,0 +1,188 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.policy.GuardFixture.added
+import io.github.pt9912.openiam.blf.policy.GuardFixture.change
+import io.github.pt9912.openiam.blf.policy.GuardFixture.document
+import io.github.pt9912.openiam.blf.policy.GuardFixture.identity
+import io.github.pt9912.openiam.blf.policy.GuardFixture.removed
+import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.THIRD
+import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
+import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
+import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
+import io.github.pt9912.openiam.blf.policy.ModelFixture.step
+import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Jede rechterelevante Art der Änderung (SPEC-386 Nr. 1) im Vergleich über den Wächter: Attribut eines Objekts,
+ * Relation hinzu, Relation weg und ein Wert `subject.*` an der eigenen Identität, je zu Gunsten mit
+ * `OWN_ADVANTAGE_REJECTED` (SPEC-386 Nr. 4 und 5, SPEC-389) und in der Gegenrichtung ohne Vorteil; [LH-FA-50] g)
+ * und h).
+ */
+class ChangeKindGuardTest {
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+    private val allow = RightsCheck.Allow(setOf(0))
+    private val ownerPath = listOf(step("document_owner"))
+    private val unitPath = listOf(step("document_unit"), step("identity_unit", "REVERSE"))
+
+    /** Erlaubnis mit `doc.read` bzw. Verbot ohne Berechtigungsnamen, über `document_owner` und `name`. */
+    private fun named(effect: String, name: String) =
+        rule(if (effect == "ALLOWANCE") "allow_named" else "deny_named", "object.read", effect = effect) + mapOf(
+            "path" to ownerPath, "condition" to op("eq", attr("resource", "name"), text(name)),
+        ) + (if (effect == "ALLOWANCE") mapOf("permission" to PERMISSION) else emptyMap())
+
+    private fun viaUnit(effect: String) =
+        rule(if (effect == "ALLOWANCE") "allow_unit" else "deny_unit", "object.read", effect = effect) +
+            mapOf("permission" to PERMISSION, "path" to unitPath)
+
+    private fun renaming(from: String, to: String) = change(
+        listOf(updated(document("name" to TypedValue.Text(from)), document("name" to TypedValue.Text(to)))),
+    )
+
+    private fun owned(rule: Map<String, Any>) =
+        GuardWorld(listOf(rule), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
+
+    /**
+     * A1: SPEC-386 Nr. 4 d) — bei geändertem Wert eines Objekts zählt allein dieses. Wird die Erlaubnis für die eigene
+     * Identität möglich, ist es ein Vorteil; entfällt sie, keiner.
+     */
+    @Test
+    fun `Attribut zu Gunsten einer Erlaubnis weist ab und ihr Wegfall nicht`() {
+        assertEquals(reject, owned(named("ALLOWANCE", "frei")).check(renaming("offen", "frei"), OWN))
+        assertEquals(allow, owned(named("ALLOWANCE", "frei")).check(renaming("frei", "offen"), OWN))
+    }
+
+    /**
+     * A2: SPEC-386 Nr. 4 — ein Verbot ohne Berechtigungsnamen, das vorher sicher zutrifft und nachher nicht, ist ein
+     * Vorteil; ein Verbot, das hinzukommt, keiner.
+     */
+    @Test
+    fun `Attribut gegen ein sicheres Verbot weist ab und ein neues Verbot nicht`() {
+        assertEquals(reject, owned(named("PROHIBITION", "gesperrt")).check(renaming("gesperrt", "offen"), OWN))
+        assertEquals(allow, owned(named("PROHIBITION", "gesperrt")).check(renaming("offen", "gesperrt"), OWN))
+    }
+
+    /**
+     * A3: SPEC-386 Nr. 4 d) — eine hinzukommende Relation, über die das Dokument die eigene Identität neu erreicht, ist
+     * unter einer Erlaubnis ein Vorteil, unter einem Verbot keiner.
+     */
+    @Test
+    fun `Relation hinzu weist unter einer Erlaubnis ab und unter einem Verbot nicht`() {
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        val state = { DecisionFixture.state().link("document_unit", DOCUMENT, UNIT) }
+        assertEquals(reject, GuardWorld(listOf(viaUnit("ALLOWANCE")), state()).check(joining, OWN))
+        assertEquals(allow, GuardWorld(listOf(viaUnit("PROHIBITION")), state()).check(joining, OWN))
+    }
+
+    /**
+     * A4: SPEC-386 Nr. 4 d) — eine entfallende Relation, über die ein Verbot die eigene Identität erreichte, ist ein
+     * Vorteil; trug sie eine Erlaubnis, keiner.
+     */
+    @Test
+    fun `Relation weg weist unter einem Verbot ab und unter einer Erlaubnis nicht`() {
+        val leaving = change(relations = listOf(removed("identity_unit", IDENTITY, UNIT)))
+        val state = {
+            DecisionFixture.state().link("document_unit", DOCUMENT, UNIT).link("identity_unit", IDENTITY, UNIT)
+        }
+        assertEquals(reject, GuardWorld(listOf(viaUnit("PROHIBITION")), state()).check(leaving, OWN))
+        assertEquals(allow, GuardWorld(listOf(viaUnit("ALLOWANCE")), state()).check(leaving, OWN))
+    }
+
+    /**
+     * A5: SPEC-386 Nr. 1 — eine Relation einer Art, die kein Weg des Modells nennt, ist nicht rechterelevant, auch wenn
+     * sie zwei Knoten verbindet, die eine Regel sonst trennt.
+     */
+    @Test
+    fun `Relation einer Art ohne Weg im Modell ist ohne Vorteil`() {
+        val linking = change(relations = listOf(added("org_unit_link", UNIT, PARENT)))
+        val state = DecisionFixture.state().put("org_unit", PARENT).link("document_unit", DOCUMENT, UNIT)
+            .link("identity_unit", IDENTITY, PARENT)
+        assertEquals(allow, GuardWorld(listOf(viaUnit("ALLOWANCE")), state).check(linking, OWN))
+    }
+
+    /**
+     * A6: SPEC-386 Nr. 4 b) — ändert sich ein Wert, den die Regel als `subject.*` liest, an der eigenen Identität, ist
+     * die Regel ohne Objekt zu werten; wird sie möglich, ist es ein Vorteil. Ein Dritter ändert denselben Wert an einer
+     * fremden Identität ohne Vorteil.
+     */
+    @Test
+    fun `Wert subject an der eigenen Identitaet weist ab und an einer fremden nicht`() {
+        val department = rule("allow_department", "object.read") + mapOf(
+            "permission" to PERMISSION, "condition" to op("eq", attr("subject", "department"), text("it")),
+        )
+        val hr = identity("department" to TypedValue.Text("hr"))
+        val moving = change(listOf(updated(hr, identity("department" to TypedValue.Text("it")))))
+        assertEquals(reject, GuardWorld(listOf(department)).check(moving, OWN))
+        assertEquals(allow, GuardWorld(listOf(department)).check(moving, THIRD))
+    }
+
+    /**
+     * A7: SPEC-386 Nr. 4 c) — eine offene Anfrage der Art `ASSIGN` für die eigene Identität zählt wie eine Zuweisung:
+     * Ihr Berechtigungsname macht die Erlaubnis anwendbar.
+     */
+    @Test
+    fun `offene Anfrage ASSIGN zaehlt wie eine Zuweisung`() {
+        val world = owned(named("ALLOWANCE", "frei"))
+        world.assignments[IDENTITY] = listOf(
+            RoleAssignmentCandidate.OpenAssignRequest("request", "role", setOf(PERMISSION), null, null),
+        )
+        assertEquals(reject, world.check(renaming("offen", "frei"), OWN))
+        world.assignments[IDENTITY] = emptyList()
+        assertEquals(allow, world.check(renaming("offen", "frei"), OWN))
+    }
+
+    /**
+     * A8: SPEC-386 Nr. 4 c) — ein vorgemerkter Zugriff zählt wie eine bestehende Beziehung: Er schließt den Weg zur
+     * eigenen Identität, auch wenn die Sicht ihn nicht führt.
+     */
+    @Test
+    fun `vorgemerkter Zugriff zaehlt wie eine bestehende Beziehung`() {
+        val world = GuardWorld(listOf(named("ALLOWANCE", "frei")))
+        assertEquals(allow, world.check(renaming("offen", "frei"), OWN))
+        world.access[IDENTITY] = listOf(RelationRef("document_owner", DOCUMENT, IDENTITY))
+        assertEquals(reject, world.check(renaming("offen", "frei"), OWN))
+    }
+
+    /**
+     * A9: SPEC-385 Nr. 1 — eine Regel mit `process` passt allein auf die Frage dieses Prozesses, nicht auf die einer
+     * Identität; ihr Wegfall oder Gewinn ist für die eigene Person kein Vorteil.
+     */
+    @Test
+    fun `Regel eines Prozesses zaehlt fuer die eigene Identitaet nicht`() {
+        val processRule = rule("allow_process", "attribute.write") + mapOf(
+            "condition" to op("eq", attr("resource", "name"), text("frei")),
+            "process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"),
+        )
+        assertEquals(allow, owned(processRule).check(renaming("offen", "frei"), OWN))
+    }
+
+    /**
+     * A10: SPEC-386 Nr. 3 und 4 b) — eine in dieser Änderung angelegte Identität der eigenen Person zählt als `i`;
+     * vorher war für sie nichts möglich. Gewinnt sie mit ihren Werten eine Erlaubnis, ist es ein Vorteil.
+     */
+    @Test
+    fun `angelegte Identitaet der eigenen Person zaehlt als i`() {
+        val department = rule("allow_department", "object.read") + mapOf(
+            "permission" to PERMISSION, "condition" to op("eq", attr("subject", "department"), text("it")),
+        )
+        val state = DecisionFixture.State().apply { objects.remove("identity" to IDENTITY) }
+        val world = GuardWorld(listOf(department), state)
+        world.identitiesBefore[OWN] = emptySet()
+        val creating = change(listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it")))))
+        assertEquals(reject, world.check(creating, OWN))
+    }
+}

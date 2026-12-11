@@ -1,0 +1,174 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.policy.GuardFixture.change
+import io.github.pt9912.openiam.blf.policy.GuardFixture.document
+import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
+import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
+import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
+import io.github.pt9912.openiam.blf.policy.ModelFixture.step
+import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import java.math.BigDecimal
+import java.time.Instant
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Dreiwertige Auswertung der Bedingungen im Vergleich vorher und nachher (SPEC-386 Nr. 4 a)): offene Teile nach der
+ * Logik der drei Werte, der Restausdruck, fehlende und unbestimmte Werte wie in SPEC-385 Nr. 3 und 4, die Vergleiche
+ * nach SPEC-186 Nr. 7 und 8 und der Aufwand nach SPEC-172; [LH-FA-50] g).
+ *
+ * Offen sind hier die Namen `call.*`; Werte liefert [values], ein fehlender Name ist ein fehlender Wert.
+ */
+class MutationConditionReaderTest {
+    private var steps = 0
+    private val values = mutableMapOf<String, ObjectValue>()
+    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }) { steps++ }
+
+    private val open = Expr.Attr("call.flag")
+    private val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
+    private val no = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(false))
+    private val unknown = MutationCondition.Fixed(UndeterminedValue)
+
+    private fun call(op: String, vararg args: Expr) = Expr.Call(op, args.toList())
+
+    private fun fixed(value: Boolean) = MutationCondition.Fixed(TypedValue.Bool(value))
+
+    private fun literal(value: String) = Expr.Literal(AttributeType.TEXT, TypedValue.Text(value))
+
+    private fun literal(value: Long) = Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(value))
+
+    private fun decimal(value: String) = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(value)))
+
+    private fun time(value: String) = Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse(value)))
+
+    /**
+     * L1: SPEC-386 Nr. 4 a) — `false and offen` ist falsch in beiden Reihenfolgen, `true or offen` wahr; sonst bleibt
+     * der offene Teil als Rest stehen.
+     */
+    @Test
+    fun `offene Teile folgen der Logik der drei Werte`() {
+        assertEquals(fixed(false), reader.read(call("and", no, open)))
+        assertEquals(fixed(false), reader.read(call("and", open, no)))
+        assertEquals(fixed(true), reader.read(call("or", open, yes)))
+        assertEquals(MutationCondition.Open("call.flag"), reader.read(call("and", yes, open)))
+        assertEquals(MutationCondition.Open("call.flag"), reader.read(call("or", no, open)))
+    }
+
+    /**
+     * L3: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `exists`, `isNull` und `coalesce` bestimmen einen fehlenden Wert;
+     * außerhalb von ihnen ist eine Bedingung über ihn unbekannt.
+     */
+    @Test
+    fun `fehlender Wert ist in exists isNull und coalesce bestimmt und sonst unbekannt`() {
+        val missing = Expr.Attr("name")
+        assertEquals(fixed(false), reader.read(call("exists", missing)))
+        assertEquals(fixed(true), reader.read(call("isNull", missing)))
+        val first = reader.read(call("coalesce", missing, literal("x")))
+        assertEquals(MutationCondition.Fixed(TypedValue.Text("x")), first)
+        assertEquals(unknown, reader.read(call("eq", missing, literal("x"))))
+        values["name"] = UndeterminedValue
+        assertEquals(unknown, reader.read(call("exists", missing)))
+    }
+
+    /**
+     * L5: SPEC-186 Nr. 8 — Text vergleicht Codepunkte: U+FFFF liegt vor U+1F600, obwohl seine UTF-16-Einheit größer ist
+     * als das erste Surrogat von U+1F600.
+     */
+    @Test
+    fun `Ordnung von Text vergleicht Codepunkte`() {
+        assertEquals(fixed(true), reader.read(call("lt", literal("￿"), literal("😀"))))
+        assertEquals(fixed(false), reader.read(call("ge", literal("￿"), literal("😀"))))
+        assertEquals(fixed(true), reader.read(call("ne", literal("a"), literal("b"))))
+    }
+
+    /**
+     * L5: SPEC-186 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts;
+     * Zeitpunkte und ganze Zahlen ordnen nach ihrem Wert, je Grenze gleich und eins daneben.
+     */
+    @Test
+    fun `Zahlen und Zeitpunkte vergleichen ihren Wert`() {
+        assertEquals(fixed(true), reader.read(call("eq", decimal("1.0"), decimal("1.00"))))
+        assertEquals(fixed(true), reader.read(call("le", decimal("1.0"), decimal("1.00"))))
+        assertEquals(fixed(false), reader.read(call("lt", decimal("1.0"), decimal("1.00"))))
+        assertEquals(fixed(true), reader.read(call("gt", literal(4), literal(3))))
+        assertEquals(fixed(false), reader.read(call("gt", literal(3), literal(3))))
+        assertEquals(fixed(true), reader.read(call("ge", literal(3), literal(3))))
+        val early = time("2026-01-01T00:00:00Z")
+        val late = time("2026-01-01T00:00:01Z")
+        assertEquals(fixed(true), reader.read(call("lt", early, late)))
+        assertEquals(fixed(false), reader.read(call("lt", late, late)))
+        assertEquals(fixed(true), reader.read(call("not", call("lt", late, early))))
+    }
+
+    /**
+     * L6: SPEC-172 — jeder ausgewertete Ausdrucksknoten zählt einen Schritt, `containsItem` zusätzlich einen je
+     * verarbeitetem Element: drei Knoten und drei Elemente.
+     */
+    @Test
+    fun `containsItem zaehlt je Element einen Schritt`() {
+        values["codes"] = ObjectValue.TextList(listOf("a", "b", "c"))
+        assertEquals(fixed(false), reader.read(call("containsItem", Expr.Attr("codes"), literal("x"))))
+        assertEquals(6, steps)
+    }
+
+    private val ownerPath = listOf(step("document_owner"))
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+
+    private fun ownedWorld(rule: Map<String, Any>) =
+        GuardWorld(listOf(rule), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
+
+    private fun renaming(from: String, to: String) = change(
+        listOf(updated(document("name" to TypedValue.Text(from)), document("name" to TypedValue.Text(to)))),
+    )
+
+    /**
+     * L2: SPEC-386 Nr. 4 a) — ein Verbot mit `call.permissions` bleibt vorher und nachher offen. Ist der Restausdruck
+     * gleich, ist es kein Vorteil; hängt er am geänderten Wert, ist er ein anderer, und das Verbot ist nachher nicht
+     * mehr sicher.
+     */
+    @Test
+    fun `gleicher Restausdruck ist kein Vorteil und ein geaenderter einer`() {
+        val permissions = attr("call", "permissions")
+        val same = rule("deny_same", "object.read", effect = "PROHIBITION") + mapOf(
+            "path" to ownerPath,
+            "condition" to op("or", op("containsItem", permissions, text("x")),
+                op("eq", attr("resource", "name"), text("a"))),
+        )
+        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(same).check(renaming("b", "c"), OWN))
+        val moved = rule("deny_moved", "object.read", effect = "PROHIBITION") + mapOf(
+            "path" to ownerPath, "condition" to op("containsItem", permissions, attr("resource", "name")),
+        )
+        assertEquals(reject, ownedWorld(moved).check(renaming("b", "c"), OWN))
+    }
+
+    /**
+     * L4: SPEC-386 Nr. 4 a) — bei einem Verbot zählt unbekannt als sicher: Trifft es vorher über einen fehlenden Wert
+     * zu und nachher nicht, ist es ein Vorteil. Eine Erlaubnis, die nachher unbekannt ist, ist nicht möglich.
+     */
+    @Test
+    fun `unbekannt ist im Verbot sicher und in der Erlaubnis nicht moeglich`() {
+        val ranked = { effect: String ->
+            rule("rank_rule", "object.read", effect = effect) + mapOf(
+                "permission" to PERMISSION, "path" to ownerPath,
+                "condition" to op("eq", attr("resource", "rank"), integer("1")),
+            )
+        }
+        val setting = change(listOf(updated(document(), document("rank" to TypedValue.Integer(2)))))
+        val clearing = change(listOf(updated(document("rank" to TypedValue.Integer(2)), document())))
+        assertEquals(reject, ownedWorld(ranked("PROHIBITION")).check(setting, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(ranked("ALLOWANCE")).check(clearing, OWN))
+    }
+}
