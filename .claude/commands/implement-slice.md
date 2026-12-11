@@ -162,14 +162,11 @@ ist eine Lifecycle-Rücksprungkante (11).
     *Eingabe* des Verifiers — **nicht** das finale DoD-Urteil (Modul 11: „Behauptung ohne
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
-    **In diesem Repo:** Ändert der Diff eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und
-    `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
-    `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
-    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
-    Sie laufen je Slice einmal, auf dem Endstand nach dem letzten Merge von `main` in den Zweig; danach kommt bis zum
-    Merge nach `main` kein Merge mehr in den Zweig. Ändert sich der Stand danach, nennt der Beleg den belegten Commit
-    und die Dateien, die sich bis zum neuen Stand ändern (AGENTS.md §6); gefahren wird neu, wenn darunter eine Datei
-    ist, die die Durchstiche lesen. Durchsetzung: Review und Verifikation; permanent. · seit slice-330
+    **In diesem Repo:** Die Durchstiche (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`)
+    fährt der Implementer nicht; sie laufen je Slice einmal an der Closure auf dem Stand, der nach `main` geht
+    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Seine
+    Belege sind `make test`, die Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`.
+    Durchsetzung: Review; permanent. · seit slice-330
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
