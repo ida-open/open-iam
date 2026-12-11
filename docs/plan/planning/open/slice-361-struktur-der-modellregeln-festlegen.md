@@ -37,7 +37,7 @@ Relationsregel, der nicht zur Relation passt, und ein nicht eindeutiger Zieltyp 
 einer Regel; die Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId`; ein doppeltes geschütztes
 Attribut, eine leere und eine doppelte Aktion.
 
-Spec-Lücken aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
 A-2). Die Mutationen P12, P21, P50, P64, P65, P115, R02 und R17 in slice-343 §3 blieben grün, weil keine Zusage den Fall
 trägt. `onDenied` hat zwei Lesarten: Die Struktur in Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
 `HIDE`“; die Fälle von slice-343 folgen der Struktur (Code-Review F-6).

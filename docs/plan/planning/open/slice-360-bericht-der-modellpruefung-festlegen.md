@@ -36,7 +36,7 @@ die Form des Feldpfads, die `ruleId` eines Verstoßes außerhalb einer Regel und
 wenn `PackageRef` oder Inhalt nicht zum Stand in `checkedEnvelope` passt. Code und Fälle in `blf-policy` folgen dem
 Satz.
 
-Drei Spec-Lücken aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6
+Drei Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6
 (Verifikation A-2): Nr. 9 b) nennt „Feldpfad ohne Wert“, aber keine Form und nicht, ob er das verletzte Feld oder das
 umgebende Objekt nennt; beim unbekannten `typeId` eines geschützten Attributs nennt er den Eintrag. Die Fälle aus
 slice-343 prüfen deshalb nur, dass der Pfad den Schlüssel enthält, und bleiben grün, wenn eine Mutation ein fehlendes

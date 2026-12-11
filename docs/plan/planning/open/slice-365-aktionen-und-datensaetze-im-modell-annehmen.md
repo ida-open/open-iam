@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `pseudonym.query` nach `SPEC-384` Nr. 2 e), die Ressource `{ recordKind }` einer Regel und `records` der
 Ausgangslage mit `fields` und `links` nach Nr. 4 b); die Auswertung entscheidet über sie.
 
-Abweichung aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+Abweichung aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
 A-2): Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
 `policy.model.simulate` an, kein `recordKind` und keine `records`. Die Mutationen C05 und C44 in slice-343 §3 blieben
 grün. Der Slice gleicht den Code an; kein Architect-Durchgang.

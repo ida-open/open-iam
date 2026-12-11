@@ -37,7 +37,7 @@ folgt dem Satz: ob `action` zur Ressource passen muss; `objectId` nur bei `OBJEC
 Prüffalls; leere und doppelte `caseId`; doppelte Kennungen in `identities`, `roles`, `principals` und `relations`;
 Identität und Objekt mit gleicher Kennung; ein Wert zugleich konkret und unbestimmt.
 
-Spec-Lücken aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 nach
+Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 nach
 `580d6447f` (Verifikation A-2, A-6). Die Mutationen P14, C02, C42, C47, C47b, C49, C54b, C62, C67 bis C71, C79, C85 und
 C86 in slice-343 §3 blieben grün, weil keine Zusage den Fall trägt. Die doppelte Berechtigung einer Rolle gehört nicht
 dazu: Sie trägt `SPEC-308` Nr. 1 a), slice-343 hat den Fall (Nachverifikation, H-3).

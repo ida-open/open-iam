@@ -38,7 +38,7 @@ und `LIST<TEXT>`; `containsItem` über jede Liste nach `SPEC-460` Nr. 6. Pseudon
 `isNull` und im Vergleich mit demselben Attribut zulässig (`SPEC-186` Nr. 5). Ein `BOOLEAN` im Prüffall ist der
 JSON-Wert nach `SPEC-460` Nr. 4, nicht die Zeichenkette `"true"`.
 
-Abweichungen aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6
+Abweichungen aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6
 (Verifikation A-2): Der Code nimmt nur die Operatoren der Policy an; eine Probe auf `00674a911` zeigte `startsWith` und
 `if` mit passender Signatur abgewiesen. Die Mutationen P73, P89, C77 und C87 bis C89 in slice-343 §3 blieben grün. Der
 Slice gleicht den Code an die Spezifikation an; kein Architect-Durchgang.
