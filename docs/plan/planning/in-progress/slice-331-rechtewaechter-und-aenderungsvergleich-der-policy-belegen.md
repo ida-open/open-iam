@@ -69,12 +69,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Wächter: `ModelRightsChangeGuard` hat Fälle zu `SPEC-386` und
+- [x] Wächter: `ModelRightsChangeGuard` hat Fälle zu `SPEC-386` und
       [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md): Änderung zu eigenen Gunsten abgewiesen, dieselbe
       Änderung durch einen Dritten zugelassen, Aufwandsgrenze nach `SPEC-386` Nr. 5.
-- [ ] Vergleich: `MutationModelComparison` und `MutationConditionReader` haben Fälle zu jeder rechterelevanten Art der
+- [x] Vergleich: `MutationModelComparison` und `MutationConditionReader` haben Fälle zu jeder rechterelevanten Art der
       Änderung (Attribut, Relation hinzu, Relation weg) mit Fehlercode nach `SPEC-389`.
-- [ ] Vorschau im Wächter (aus slice-326 §6, Review F-5), Erwartungen aus `SPEC-388` Nr. 1 d) und `SPEC-386` Nr. 4
+- [x] Vorschau im Wächter (aus slice-326 §6, Review F-5), Erwartungen aus `SPEC-388` Nr. 1 d) und `SPEC-386` Nr. 4
       und 5, je Zelle ein Fall: Ergebnis der Vorschau `Values`, `MissingInput` und `LimitExceeded` — `MissingInput`
       ergibt `POLICY_UNAVAILABLE`, `LimitExceeded` ergibt `POLICY_LIMIT_EXCEEDED`; der gemeldete `effort` geht in das
       Budget der Prüfung ein, `remainingEffort` ist der unverbrauchte Rest, und die Summe genau an der Grenze und eins
@@ -82,31 +82,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       erreichte ruhende Beziehung, wobei sich beide Sichten im Ergebnis unterscheiden. Die Proben M3 des Code-Reviews
       von slice-326 (Fehlerkennungen vertauscht), Aufwand nicht verbucht, Vorschau übersprungen und Sichten vertauscht
       sind rot.
-- [ ] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
       Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
       `blf-policy` liegt bei mindestens 80 % und Untergrenze 80, oder §7 nennt die Spec-Lücke mit Träger, die es
       verhindert.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-policy/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -584,9 +584,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: entfallen** — `blf-policy` 95,6 % (1155 von 1208).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  erreichen kann. **Ausgang: eingetreten** — die drei Befunde darunter, je mit Träger.
 - **Befund aus dem Lauf (Klasse: Auswertung der Ausdrücke im Änderungsvergleich).** `MutationConditionReader` und der
   Wächter weichen an vier Zellen der Matrix vom Wortlaut ab (Proben P1 bis P4 in §3):
   - W10: Ein Typfehler aus einem Wert der Sicht verlässt `check` als `ClassCastException`, statt
@@ -602,6 +602,7 @@ dasteht.
   Kein Fall schreibt das Ist fest. Träger:
   [slice-391](../open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md). Er trägt die ganze
   Klasse, je Zelle mit Fall und Mutation. Die Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
+  **Ausgang: eingetreten**, Folge-Slice slice-391.
 - **Befund aus der Verifikation und der Satztabelle (Klasse: Teilsatz einer Zusage ohne Zelle).** Drei Teilsätze des
   Vertrags weichen ab (Proben in §3), keiner hat einen eingecheckten Fall:
   - P5 (V-1): Eine fehlende bestehende Referenz in der Mandantensicht ergibt `Allow` statt `POLICY_UNAVAILABLE`
@@ -613,7 +614,8 @@ dasteht.
 
   Träger: slice-391, Zellen E6 bis E8 mit Mutationen K12 bis K14 und dem Ausgang der Bedrohung in seinem §1.
   Verkürzen und Verlängern einer Zuweisung (P6, P7) weist der Wächter mit `POLICY_UNAVAILABLE` ab; sie gehören zur
-  Ausnahme der Zuweisungsdeltas in §3, Träger `wave-005-iam`.
+  Ausnahme der Zuweisungsdeltas in §3, Träger `wave-005-iam`. **Ausgang: eingetreten**, Folge-Slice slice-391 (P5, P8,
+  P9) und Zeile `wave-005-iam` der Roadmap (P6, P7).
 - **Spec-Lücken aus dem Lauf, ohne Fall.**
   - Positionen ohne Identität (Probe M28): `SPEC-388` Nr. 1 a) nennt die Positionen, „für deren Einträge die
     Rechteprüfung … tatsächlich lief und bestand“. Ob sie für einen Eintrag ohne zugeordnete Identität lief, sagt der
@@ -627,6 +629,7 @@ dasteht.
     `SPEC-388`. Die Ausnahme des Adapters gehört dorthin, weil die Abweichung W10 genau die Fangstelle in `check`
     ändert und ohne Festlegung still mitentschiede. Die Positionen ohne Identität sind ein Vertragsschnitt ohne eigene
     Zusage und mit kleinem Diff am selben Vertrag in derselben Welle; ein eigener Träger lohnt nicht.
+  - **Ausgang: eingetreten**, Folge-Slice slice-391, Fragen 2 und 3.
 
 ## 7. Closure-Notiz
 
@@ -642,7 +645,56 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Fünf Testdateien und `GuardFixture` belegen Wächter, Vergleich und Vorschau ohne Hauptcode
+  und ohne Testnaht. `blf-policy` steigt auf 95,6 % (1155 von 1208 Zeilen). Die Untergrenze steigt nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf 95, in
+  `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie (Auflage A-4).
+- **Was ging anders als geplant:** Code-Review, Nachschau und Verifikation fanden dieselbe Klasse „Teilsatz einer
+  Zusage ohne Zelle“ (F-5, N-3, V-1, V-2). Die Matrix nannte die Stände, nicht jeden Satz der zitierten Stellen. Erst
+  die Satztabelle in §3 schloss die Klasse. Zudem legte `GuardFixture` bestehende Referenzen nicht in der Sicht an; die
+  Fälle wurden so nur grün, weil der Wächter eine fehlende Referenz zulässt (P5). Die Testwelt hielt das falsche Ist
+  fest, bis die Fixture die Referenzen anlegte.
+- **Gate-Beleg:** `make gates` Exit 0 auf dem Closure-Stand, mit den Stempeln dieses Laufs committet; `coverage-check`
+  meldet für `blf-policy` keinen Hinweis auf eine höhere Untergrenze.
+- **Durchstiche:** nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) auf
+  `f0d73f4e6`: `make durchstich` 434, `make durchstich-keycloak` 13, `make durchstich-ganzer-weg` 1 Fall, je Exit 0.
+  Bis zum Closure-Stand ändern sich (`git diff --name-only f0d73f4e6`) fünf Testquellen unter
+  `blf/core/blf-policy/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
+  `tools/repo/coverage/untergrenzen.txt`, `.claude/agents/planner.md`, Planungs- und Review-Dokumente unter `docs/`
+  und `stempel/`. `untergrenzen.txt` liest allein `tools/repo/coverage-check.sh`, keine Quelle der Durchstiche; der
+  Beleg gilt deshalb weiter.
+- **Reiner Test-Slice:** Start ist `019cbc10f`, der Anspruchs-Commit auf `main`. Der Merge `09c08d7da` brachte `main`
+  bis `43e260450` mit (`Ed25519PublicPoint.kt`, `TenantAllowlistTest.kt` und Zeilen der Spezifikation aus slice-357).
+  Der Anteil dieses Slice ist `git diff --stat 43e260450 HEAD -- . ':!docs' ':!stempel'` auf dem Closure-Commit:
+  sechs Testdateien unter `blf/core/blf-policy/src/test/` (1465 Zeilen hinzu), `spec/specification.md` (`SPEC-539`,
+  zwei Zeilen der Historie), `tools/repo/coverage/untergrenzen.txt` und `.claude/agents/planner.md` (Lerneintrag).
+  Kein `src/main/` dieses Slice; Testnähte gibt es keine.
+- **Doku-Update:** entfällt, kein öffentlicher Vertrag berührt.
+- **Review:** [Code](../../../reviews/2026-12-11-slice-331-code.md) ·
+  [Nachschau](../../../reviews/2026-12-11-slice-331-nachschau.md).
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-331-verifikation.md) ·
+  [Nachverifikation](../../../reviews/2026-12-11-slice-331-nachverifikation.md), bestanden; A-4 und A-6 erfüllt in
+  dieser Notiz, NV-1 in der Zeile `wave-005-iam` der Roadmap („Verkürzen und Verlängern einer Zuweisung“).
+- **Träger:** [slice-391](../open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) für W10,
+  L3, L5, L7 (F-1), P5 (V-1, Bedrohung an [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)),
+  P8, P9 und die beiden Spec-Lücken; `wave-005-iam` für P6 und P7. V-3: `mutationModel` und `activeReadReferences`
+  haben die Fälle T1 und T2, der Rest ist P8.
+- **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Neben der Matrix verlangt die DoD eines Test-Slice eine
+  Satztabelle: jeder Satz der zitierten Spec-Stellen mit Ausgang (F-5, N-3, V-1, V-2).
+  — liegt in `.claude/agents/planner.md` „In diesem Repo“ · seit slice-331.
+- **Beobachtungs-Register:** `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (F-5, N-3, V-1, V-2;
+  [Beleg](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-331.md); 2×) ·
+  `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (Fixture ohne bestehende Referenzen, V-1;
+  [Beleg](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/evidence/slice-331.md); verkörpert) ·
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2, V-2;
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-331.md); verkörpert) ·
+  `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-3, N-4;
+  [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-331.md);
+  5×, wartet auf die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)). Keine neue Beobachtung;
+  F-1 und N-2 sind Befunde am Hauptcode mit Träger slice-391, N-1, N-5, N-6 und NV-1 zeigen keine Klasse über den
+  Befund hinaus.
+- **Risiken aus §6:** eines entfallen (80 %), die übrigen eingetreten mit Träger slice-391 bzw. `wave-005-iam`,
+  siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

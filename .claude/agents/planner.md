@@ -41,3 +41,6 @@ Matrix, nicht aus Einzelbeispielen. · seit slice-330 — Durchsetzung: Review; 
 
 Ein Schnitt ohne eigene Zusage und mit kleinem Diff, etwa ein Vertragsschnitt, geht in einen verwandten Slice derselben
 Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent.
+
+Neben der Matrix verlangt die DoD eines Test-Slice eine Satztabelle: jeder Satz der zitierten Spec-Stellen mit seinem
+Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slice-331 — Durchsetzung: Review; permanent.
