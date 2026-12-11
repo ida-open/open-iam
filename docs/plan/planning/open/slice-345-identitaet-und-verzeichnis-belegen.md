@@ -92,9 +92,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `iam/application/open-iam-identity/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -121,8 +120,8 @@ Aussagen-Berührung steht hier gar nicht.
   `RecordIdentityDirectory` (25), `RecordSourceAttributes` (19), `PrincipalKeys` (15), `OrganisationRootCreation` (15),
   `PersonCreation` (11), `ActorMembershipView` (8). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung,
   die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
-  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
+  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
