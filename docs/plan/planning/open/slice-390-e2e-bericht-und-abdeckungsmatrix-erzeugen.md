@@ -93,6 +93,9 @@ Aussagen-Berührung steht hier gar nicht.
   dafür eine Kennzeichnung der Fälle festgelegt, nimmt dieser Slice sie.
 - Die Gegenproben von [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) stehen als
   Fälle mit gestelltem Bericht im Erzeuger, ohne Docker.
+- `POL-E2E-019` (`SPEC-399`) ist nach der Inventur von `slice-383` Unit: Vertragsfälle des Testkits gegen die
+  Beispiel-Policy im Speicher (`OWN-ADAPTER-04`). Die Matrix führt ihn mit dieser Stufe, nicht als E2E-Szenario; die
+  Zeile in `SPEC-399` zieht der Architect vor dem Erzeuger nach (Befund R-5 des Reviews r3 zu `slice-382`).
 
 ## 4. Trigger
 
@@ -100,7 +103,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-389` und `slice-342` liegen in `done/`; kein Slice, der `referenzanwendung/`
-ändert, liegt in `in-progress/`.
+ändert, liegt in `in-progress/`; der Architect hat die Zeile `POL-E2E-019` in `SPEC-399` nach ihrer Stufe Unit
+nachgezogen (R-5 in §3 von `slice-383`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

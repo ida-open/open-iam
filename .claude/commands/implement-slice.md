@@ -115,6 +115,14 @@ emittierten Durchsetzungsschicht):
 12. **Den Ist-Zustand gegen den Slice-Plan messen, bevor du editierst** (`grep`/`diff`, nicht
     `edit`) — Geschwister-Slices lassen Pläne altern (gelöschte Pfade, verschobene
     Lifecycle-Dateien). Drift zuerst abgleichen; keinen veralteten Plan blind abarbeiten.
+    **In diesem Repo:** Plant der Slice neue Fälle im Quellsatz `referenzanwendung/src/durchstich/`, nennt §3 vor dem
+    ersten Code je Fall seine Stufe nach Nr. 1 von
+    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) (Unit mit Modul, Integration mit Adapter,
+    E2E). In den Quellsatz kommt nur ein Fall der Stufe E2E oder ein Adapterfall, dessen Adapter noch nicht umgestellt
+    ist; dieser steht in §3 als „Integration“. Jeder andere Fall kommt in seine Stufe. Ein Plan, der das nicht sagt,
+    wird dafür nicht vorab umgeschrieben; die Stufe trägt der Lauf hier nach. · seit slice-383 — Durchsetzung: Review;
+    Auflösungs-Trigger: vollständige Umstellung nach §Übergang von
+    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
     **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
     gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes
