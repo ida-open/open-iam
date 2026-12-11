@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -72,6 +76,47 @@ class UebernommeneAllowlistTest {
         adopt(emptyList())
 
         assertEquals(stand, load(stand)!!.stand)
+    }
+
+    /**
+     * SPEC-041 d) und e), SPEC-185 Anm. 2: Beim Laden prüft das Framework jede festgehaltene Unterschrift gegen den
+     * Schlüssel, den sie nennt — `keyId` mit seinem Principal in der Version der Entgegennahme. Nennt der gespeicherte
+     * Nachweis eine andere `keyId` desselben Principals oder einen anderen Principal, trägt der genannte Schlüssel die
+     * Unterschrift nicht: `RULE_PACKAGE_INTEGRITY_FAILED`, auch wenn ein anderer Schlüssel der Liste sie trüge.
+     */
+    @Test
+    fun `eine gespeicherte Unterschrift mit anderer keyId oder anderem Principal laedt nicht`() {
+        adopt(fixture.allowlist + TestKey().entry("k-approver-2", Actor(ISSUER, "freigeber")))
+        val stand = submit()
+        activate(stand)
+        assertEquals(stand, load(stand)!!.stand)
+
+        listOf(
+            "\"keyId\":\"k-approver\"" to "\"keyId\":\"k-approver-2\"",
+            "\"principalId\":\"freigeber\"" to "\"principalId\":\"dritte\"",
+        ).forEach { (from, to) ->
+            val saved = fixture.records.rows
+            tamper { it.replace(from, to) }
+            assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, fixture.code { load(stand) }, to)
+            fixture.records.rows = saved
+        }
+    }
+
+    /** Ersetzt im gespeicherten Nachweis jedes Stands den Text der Unterschriften; [change] muss ihn ändern. */
+    private fun tamper(change: (String) -> String) {
+        var changed = 0
+        fixture.records.rows = fixture.records.rows.mapValues { (_, records) ->
+            records.mapValues { (_, record) ->
+                val text = record.fields["signatures"] as? TypedValue.Text
+                if (text == null) {
+                    record
+                } else {
+                    changed++
+                    Record(record.fields + ("signatures" to TypedValue.Text(change(text.value).also { check(it != text.value) })))
+                }
+            }
+        }
+        check(changed > 0)
     }
 
     /**

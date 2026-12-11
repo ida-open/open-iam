@@ -84,8 +84,9 @@ class TenantAllowlistTest {
 
     /**
      * SPEC-336 Nr. 2 bis 4: Jede Übernahme erhöht die Version um eins; geändert ist ein Eintrag mit anderem Feld, auch
-     * mit anderem Principal; ohne `changedBy` ist der Actor `system/allowlist`; die vorige Version bleibt als
-     * Schlüsselhistorie lesbar.
+     * mit anderem Principal oder `revokedAt`; ohne `changedBy` ist der Actor `system/allowlist`; die vorige Version
+     * bleibt als Schlüsselhistorie lesbar. Der übernommene Stand trägt jedes Feld, sodass dieselbe Liste danach nichts
+     * ändert.
      */
     @Test
     fun `entfernter, neuer und geaenderter Schluessel ergeben die naechste Version mit Systemactor und Historie`() {
@@ -105,6 +106,8 @@ class TenantAllowlistTest {
         val revoked = c.copy(revokedAt = Instant.parse("2026-12-01T00:00:00Z"))
         assertEquals(AllowlistState(3, true), apply(listOf(revoked, bernd2)))
         assertEquals(AllowlistChange(emptyList(), emptyList(), listOf("k-c")), fixture.audit.last().allowlistChange)
+        assertEquals(setOf(revoked, bernd2), current().entries.toSet())
+        assertEquals(AllowlistState(3, false), apply(listOf(bernd2, revoked)))
         assertEquals(AllowlistState(4, true), apply(emptyList()))
         assertEquals(AllowlistChange(emptyList(), listOf("k-b", "k-c"), emptyList()), fixture.audit.last().allowlistChange)
     }

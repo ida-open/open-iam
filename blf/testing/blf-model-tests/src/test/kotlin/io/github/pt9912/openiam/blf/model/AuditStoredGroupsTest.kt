@@ -7,9 +7,13 @@ import io.github.pt9912.openiam.blf.api.AuditChainMaintenance
 import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
+import io.github.pt9912.openiam.blf.api.AuditLifecycleState
+import io.github.pt9912.openiam.blf.api.AuditLifecycleTransition
+import io.github.pt9912.openiam.blf.api.AuditLifecycleTrigger
 import io.github.pt9912.openiam.blf.api.AuditRetentionRange
 import io.github.pt9912.openiam.blf.api.CalculationConfirmation
 import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
+import io.github.pt9912.openiam.blf.api.LifecycleChange
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
@@ -153,10 +157,32 @@ class AuditStoredGroupsTest {
             allowlist to stored.replace(""""addedKeyIds":["k-c"]""", """"addedKeyIds":[null]"""),
             allowlist to stored.replace(""""addedKeyIds":["k-c"]""", """"addedKeyIds":"k-c""""),
             allowlist to """{"allowlistChange":["k-c"]}""",
+            events.last() to AuditJson.storedTenantSupplement(events.last())
+                .replace(""""confirmation":{"attributeId":"display_name"}""", """"confirmation":{}"""),
         ).forEach { (event, text) ->
             assertTrue(text != AuditJson.storedTenantSupplement(event), text)
             assertThrows<IllegalArgumentException>(text) { readTenant(event, text) }
         }
+    }
+
+    /**
+     * SPEC-123 a) (2) und (4): Eine leere optionale Liste fehlt im Inhalt samt Schlüssel, auch verschachtelt; der aus dem
+     * gespeicherten Ereignis neu gebildete Inhalt gleicht dem des geschriebenen.
+     */
+    @Test
+    fun `eine leere optionale Liste fehlt im Inhalt, auch nach dem Ruecklesen`() {
+        val due = draft.copy(
+            action = "LIFECYCLE_CHANGE",
+            lifecycle = LifecycleChange(
+                AuditLifecycleTransition.DELETE_DUE, AuditLifecycleState.DELETED, AuditLifecycleTrigger.SYSTEM_DELETE_DUE,
+                fromState = AuditLifecycleState.DISABLED, deleteSkippedTargets = emptyList(),
+            ),
+        )
+        val content = AuditJson.eventContent(due, "p")
+        val lifecycle = content["lifecycle"] as Map<*, *>
+        assertTrue(!lifecycle.containsKey("deleteSkippedTargets"), lifecycle.toString())
+        val read = readTenant(due, AuditJson.storedTenantSupplement(due))
+        assertEquals(content, AuditJson.eventContent(read, "p"))
     }
 
     /** SPEC-123 a), `policyChange { parameter, scope, previousValue, newValue, justification }`: je Werteform zurück. */
