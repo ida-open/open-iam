@@ -42,8 +42,15 @@ Der Architect entscheidet zwischen zwei Wegen: Die Spezifikation nennt beide Ver
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Verhalten der Vorschau — Slice 291 hat es gebunden; hier geht es um Name und Form des Vertrags.
-- Öffentliche API — die Verträge in `blf-api` sind nach SPEC-440 Nr. 6 keine; ein Doku-Update für Anwender entfällt.
+- Verhalten der Vorschau — Slice 291 hat es gebunden; hier geht es um Name und Form des Vertrags. Fälle gegen
+  `RuleGraphCalculationPreview` gehören dennoch in diesen Slice: Sie ändern kein Verhalten, sondern halten fest, was
+  der Vertrag zusagt, und ohne sie fiele die entfernte skalare Projektion in der Engine nicht auf (Review F-4).
+  `slice-334` schließt die Vorschau mit Verweis auf diesen Slice aus, und `wave-011-testabdeckung` legt ihre Fälle
+  dem Slice zu, der ihren Vertrag festlegt; einen anderen Träger gibt es nicht.
+- Öffentliche API — die Verträge in `blf-api` sind nach SPEC-440 Nr. 6 keine. Für Anwender ändert sich allein der
+  Aufbau des Testkits: `PreviewWorld.activateStand` verlangt das Attribut `scores`; das steht in
+  `docs/user/eigenen-adapter-schreiben.md` (Review F-6).
+- Fälle am Guard (`ModelRightsChangeGuard`, `MutationModelComparison`) — ihr Träger ist `slice-331` (§6).
 
 ## 2. Definition of Done
 
@@ -81,6 +88,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api` `CalculatedValuePreview.kt` | update | `PreviewValues` trägt `ObjectValue?` |
 | `blf-api` `CalculatedObjectValuePreview.kt` | delete | Zweiter Name und skalare Projektion entfallen |
 | `blf-engine` `RuleGraphCalculationPreview` | update | Setzt `CalculatedValuePreview.preview` um |
+| `blf-engine` `RuleGraphCalculationPreviewTest` (`src/test`) | new | Fälle gegen die Vorschau der Engine (Review F-4) |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Aufbau `PreviewWorld.activateStand` mit `scores` (Review F-6) |
 | `blf-policy` `ModelRightsChangeGuard`, `MutationModelComparison`, `MutationModelComparisonTest` | update | Typnamen; kein Verhalten |
 | `blf-testing` `CalculatedValuePreviewContract`, `memory/MemoryPreview`, `memory/PolicyDefect`, `PolicyViolationTest` | update | `CVP-CT-01` mit Listenwert, Gegenprobe |
 | `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
@@ -130,10 +139,8 @@ baut `RuleGraphCalculationPreview` und bleibt unverändert.
 
 **Muss rot werden:** die beiden Defekte aus Schritt 5 in `CVP-CT-01`; eine Erwartung von `SCORES` als
 `TypedValue` statt `IntegerList` (Mutation im Fallkatalog, `sameEntries` meldet die Abweichung); die bestehenden
-Defekte der Vorschau in `PolicyViolationTest` bleiben rot. Nicht rot werden kann ein Fehler in
-`RuleGraphCalculationPreview`: Der Fallkatalog läuft allein gegen die Speicher-Umsetzung. Fälle gegen die Engine
-schließt §1 aus (Verhalten), und `slice-334` schließt sie mit Verweis auf diesen Slice aus; die Closure nennt deshalb
-ihren Träger.
+Defekte der Vorschau in `PolicyViolationTest` bleiben rot. Ein Fehler in `RuleGraphCalculationPreview` wird
+in den Fällen von `blf-engine` rot (Fortschreibung nach dem Review unten).
 
 **Fortschreibung des Implementers (2026-12-11, vor dem Code).**
 
@@ -192,7 +199,32 @@ Gelesen wurden: SPEC-001, SPEC-304 Nr. 1, SPEC-386 Nr. 4 f), `ARC-085` und die V
 | Einzelwertdefekt ersetzt nur in `all` | grün | `all` allein färbt `CVP-CT-01` schon rot |
 | `ModelRightsChangeGuard.values`: Fehlerkennungen vertauscht, Aufwand nicht verbucht, Vorschau übersprungen | grün | kein Fall in `make test` führt den Guard über die Vorschau (§6) |
 | `MutationModelComparison`: Sichten vertauscht | grün | ebenso (§6) |
-| `RuleGraphCalculationPreview`: Werte und Ausgänge vertauscht | grün | akzeptierte Lücke oben, kein Fall gegen die Engine |
+| `RuleGraphCalculationPreview`: Werte und Ausgänge vertauscht | grün | vor den Fällen der Engine, siehe unten |
+
+**Fortschreibung nach dem Code-Review (2026-12-11, vor dem Code).**
+
+- Historie (F-1): Der Commit `6faa142ac` trägt neben dem Plan die Löschung von `CalculatedObjectValuePreview.kt`;
+  der Stand übersetzt für sich nicht, erst `781783d09` stellt Engine und Guard um. Der Verlauf bleibt; die Closure
+  nimmt das auf.
+- Fälle der Engine (F-4): neue Datei `RuleGraphCalculationPreviewTest.kt` unter `blf-engine/src/test/`, gegen
+  `RuleGraphCalculationPreview.preview` mit Fakes der schmalen Ports (`PolicyDataSource` mit eigener Lesesicht,
+  `RecalculationStore`, `StubCatalog` mit aktivem Stand), kein JDBC. Aufbau: Typ `team` mit berechnetem
+  `points` (`LIST` von `INTEGER`) = `score` über die Relation `member` (0..n) zu `person`; zwei Personen mit
+  `score` 3 und 5, die Änderung setzt die erste auf 7.
+  - Liste in ihrer Form: ein Eintrag `team/points` mit `IntegerList([3, 5])` → `IntegerList([5, 7])` in beiden
+    Sichten, `pending = false`; die Reihenfolge vorher/nachher ist damit zugleich belegt.
+  - Fehlende Referenz: Die Änderung legt zusätzlich eine Beziehung zu einer unbekannten Person an → `MissingInput`;
+    ebenso ein Kandidat mit unbekanntem Objekt.
+  - Grenze: `remainingEffort` gleich dem gemeldeten Aufwand liefert die Werte mit genau diesem Aufwand, eins
+    darunter `LimitExceeded`.
+  - Rot werden müssen: Mutation M1 des Reviewers (ein Wert, der kein `TypedValue` ist, wird `MissingInput`), m15
+    (vorher und nachher vertauscht), m16 (Ausgänge vertauscht).
+- Abdeckung: Hebt der Zuwachs von `blf-engine` nach der Regel die Untergrenze, folgen `untergrenzen.txt` und
+  SPEC-539 gleich, mit einer Zeile der Historie ohne ADR- oder Slice-Verweis.
+- KDoc von `MissingInput` (F-2): Die Form eines Werts löst nie `MissingInput` aus.
+- SPEC-388 Nr. 1 d) (F-3): Gegenstand des Satzes ist die Vorschau berechneter Objektwerte, abgegrenzt von
+  `UndeterminedValuePort.preview` (SPEC-403 Nr. 1); Zeile in der Historie.
+- `toString` der Listen (F-7): unterbleibt, siehe §6.
 
 ## 4. Trigger
 
@@ -228,7 +260,13 @@ dasteht.
 - Kein Fall in `make test` führt `ModelRightsChangeGuard` über die Vorschau: Vertauschte Fehlerkennungen von
   `MissingInput` und `LimitExceeded`, ein nicht verbuchter Aufwand, eine übersprungene Vorschau und vertauschte
   Ruhenssichten in `MutationModelComparison` bleiben grün. Die Stellen bestanden vor diesem Slice; er ändert dort nur
-  Typnamen. Ob ein Durchstich sie trägt, ist nicht geprüft; die Closure gibt der Lücke einen Träger.
+  Typnamen. Ohne Fall sind: die Abbildung `MissingInput` → `POLICY_UNAVAILABLE` und `LimitExceeded` →
+  `POLICY_LIMIT_EXCEEDED`, die Buchung des Vorschauaufwands im Budget der Prüfung und die Wahl von `all` gegen
+  `withoutDormant` in `MutationModelComparison`. `slice-331` sagt davon nur einen Teil zu. Träger: Die Closure
+  erweitert die DoD von `slice-331` um diese vier Punkte (Review F-5).
+- `ObjectValue.IntegerList`, `TextList` und `DecimalList` haben kein `toString`; eine rote Meldung nennt die Liste als
+  `IntegerList@<hash>`. Ein `toString` änderte den Textstand der Ports (`make port-signaturen-check`) und die Ausgabe
+  jedes Listenwerts in Diagnosen, über den Gegenstand dieses Slice hinaus; er unterbleibt hier (Review F-7).
 
 ## 7. Closure-Notiz
 
