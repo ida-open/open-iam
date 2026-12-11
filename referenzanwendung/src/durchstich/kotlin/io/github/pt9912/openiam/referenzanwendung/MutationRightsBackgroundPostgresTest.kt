@@ -15,12 +15,15 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * Hintergrundverarbeitung unter einem aktiven Modell ohne Erlaubnis für sie, über die produktive Komposition und
- * PostgreSQL (LH-FA-50 „Boundary (Hintergrundverarbeitung)“). Der Befehl der auslösenden Person setzt `x_department`
- * einer Identität. Der erste Schritt schreibt deren `x_display_name` zurück; aus dem Ereignis dieses Rückschreibens
- * startet der Prozess, der die Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das
- * auf die Identität zeigt. Die Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die
- * Instanz aus dem Ereignis des Befehls vor dem ersten Rückschreiben endet.
+ * Hintergrundverarbeitung unter einem aktiven Modell ohne Erlaubnis für sie, über die Basiskomposition und PostgreSQL
+ * (LH-FA-50 „Boundary (Hintergrundverarbeitung)“). Die Zuweisung meldet an einen Teilnehmer im Speicher statt an den
+ * `DesiredStateRecorder`; mit diesem scheitert jede Prozess-Zuweisung der Rolle an einer `ClassCastException`, und die
+ * Instanz bleibt `RUNNING` (slice-246). Der Prozess legt allein die Relation `role_assignment` einer Zuweisung an,
+ * keine Beziehung des Objektmodells. Der Befehl der auslösenden Person setzt `x_department` einer Identität. Der erste
+ * Schritt schreibt deren `x_display_name` zurück; aus dem Ereignis dieses Rückschreibens startet der Prozess, der die
+ * Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das auf die Identität zeigt. Die
+ * Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die Instanz aus dem Ereignis des
+ * Befehls vor dem ersten Rückschreiben endet.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MutationRightsBackgroundPostgresTest {
