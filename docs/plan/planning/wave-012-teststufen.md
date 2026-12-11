@@ -90,6 +90,10 @@ vergessen wird.
 | [slice-388](open/slice-388-keycloak-connector-auf-die-integrationsstufe-umstellen.md) | Keycloak-Connector auf die Integrationsstufe umstellen | M | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-392](open/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-393](open/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Security und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-394](open/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md) | Logik von Identity und Access aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-395](open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) | Logik der Referenzanwendung aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 
 Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
 DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
@@ -97,8 +101,8 @@ Generator-Einheit eine eigene gestempelte Einheit mit eigenem Eingang ist und di
 Durchstich hat; Schritt 7 in die Überführung in die E2E-Targets mit der vollständigen Umstellung (`slice-389`) und
 Bericht und Matrix (`slice-390`), weil die Matrix an der Kennzeichnung der Fälle aus `slice-342` hängt und die
 vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt ein eigener Slice: Sie ist die
-Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` schneidet der Planner nach der Inventur je
-Modul; der Plan nennt das als Start-Bedingung.
+Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383` nach der Inventur je Modul
+geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen Module.
 
 ## 5. Abhängigkeiten
 
