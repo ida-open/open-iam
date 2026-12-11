@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-117` ·
 `SPEC-170`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-388`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
