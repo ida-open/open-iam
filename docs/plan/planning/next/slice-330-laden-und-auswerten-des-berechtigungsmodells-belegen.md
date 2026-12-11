@@ -44,7 +44,7 @@ aus slice-343.
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 405 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
 derselben Module davor liegt. Ziel: `blf-policy` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-331](slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make test`;
+[slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make test`;
 die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -57,7 +57,7 @@ die Durchstiche zählen nicht (Folge-ADR aus
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen
   [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
-  [slice-331](slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Keine Änderung der Zuteilung der Policy — `slice-073` aus `wave-004-kern` ändert sie; die Fälle hier prüfen den
   Vertrag nach `SPEC-385`.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
