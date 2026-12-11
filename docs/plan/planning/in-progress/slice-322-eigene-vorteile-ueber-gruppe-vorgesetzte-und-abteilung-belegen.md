@@ -94,10 +94,83 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `MutationRightsModel`, `MutationRightsFixture` | update | Wege über Gruppe, Vorgesetzte und Abteilung; zweiter Principal und verantwortete Dienstidentität; Relationen, die `createRelation`, `deleteRelation` und `delete` ändern |
-| `MutationRightsPostgresTest` | update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| `MutationRightsModel` | update | Je Quelle eine Regel als Erlaubnis oder als Verbot; Schreib- und Relationsregeln der neuen Prüftypen; Regelpaket mit berechneten Attributen über die geänderten Relationen und `x_department` |
+| `MutationRightsFixture` | update | Prüftypen Gruppe und Unterstellung; Identitäten des Aufbaus; zweite Principals; Befehle und Bestand über Typ und Sicherheitskontext |
+| `MutationRightsSourcesPostgresTest` | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
+| `MutationRightsPostgresTest` | update | `Holdings.objects` statt `probes` (Bestand über Typ und Kennung) |
+| `harness/sensors/durchstich.md` | update | Absatz zur Probe rechtewirksamer Befehle nennt die neuen Fälle |
 
 Code im Objektpfad ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
+
+Gelesen wurden: SPEC-384 Nr. 1 und 2, SPEC-385 Nr. 5, SPEC-386 Nr. 1 bis 5, SPEC-346 Nr. 1 a), SPEC-348 Nr. 5, Nr. 7 a)
+und Nr. 9, [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 1 bis 3, §3 und §7 von
+[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md).
+
+**Abgleich vor dem Code** (Stand `be01da063`). Objektbefehl, `createRelation`, `deleteRelation` und `delete` laufen
+bei gebundener Prüfung über `plannedMutation`, Sperrwahl und `RightsChangeGuard.check` (Slice 321). `P` bestimmt
+`RecordPrincipalIdentity.identitiesOfActors` aus den Personen nach SPEC-348 Nr. 5: Die Person einer Dienstidentität ist
+das Ziel von `identity_responsible` (`RecordIdentityDirectory.personIds`), zur Person gehören die Dienstidentitäten mit
+dieser Relation (`members`). Eine Identität trägt mehrere Principals (SPEC-346 Nr. 1 a)). `identity_manager` und
+`identity_unit` sind verwaltet; Objekt- und Relationsports weisen ihre Änderung ab (SPEC-348 Nr. 9). Der Durchstich
+modelliert das Vorgesetztenverhältnis darum über Prüfrelationen; das Abteilungsattribut ist `x_department` der
+Identität (Erweiterung der Referenzanwendung), gelesen als `subject.x_department` (SPEC-386 Nr. 4 b)).
+
+**Aufbau.**
+
+1. Neue Prüftypen im Durchstich: Gruppe `rights_group` mit `rights_group_owns` auf ein Objekt des Prüftyps und
+   `rights_group_member` auf eine Identität; Unterstellung `rights_report` mit `rights_report_employee` und
+   `rights_report_manager` auf je eine Identität. Beide mit `name` und berechnetem `summary`.
+2. Je Quelle ein Modell mit genau einer Regel `source`, als Erlaubnis oder als Verbot, sonst ohne Wege und Bedingungen
+   über Identitäten (§6, erstes Risiko):
+   - Gruppe: `object.read` am Prüftyp, `permission`, Weg `rights_group_owns` rückwärts, `rights_group_member` vorwärts
+     (Mitglieder einer Gruppe, die Eigentümerin des Objekts ist).
+   - Vorgesetzte: `object.update` an `identity`, `permission`, Weg `rights_report_employee` rückwärts,
+     `rights_report_manager` vorwärts (Vorgesetzte einer Identität).
+   - Abteilung: `object.read` am Prüftyp, `permission`, Bedingung `subject.x_department` gleich `review` (Erlaubnis)
+     bzw. `gesperrt` (Verbot).
+   Dazu Schreib-, Lösch- und Relationsregeln ohne `permission` an Gruppe und Unterstellung (Ziel `ANY`) und bei der
+   Abteilung `object.update` und `attribute.write` an `identity`.
+3. Ein zweites Regelpaket bestimmt `summary` der Gruppe aus `x_given_name` über `rights_group_member`, `summary` der
+   Unterstellung über `rights_report_manager` und `x_display_name` der Identität aus `x_department`; so belegen die
+   zulässigen Änderungen an Objektbefehl und Relationsbefehlen einen Auftrag.
+4. Der Aufbau legt neben dem Handelnden `A` die andere Person `O`, die unterstellte Identität `E` und die Dienstidentität
+   `S` an (Art `SERVICE`, `identity_responsible` auf `A`); alle mit `x_department` `gesperrt`. `A`, `O` und `S` tragen
+   die Berechtigung der Regel, sodass die Änderung für `O` `O` ein Recht gibt bzw. ein Verbot nimmt. Principals:
+   `operator` und `operator-zweit` auf `A`, `operator-dienst` auf `S`.
+
+**Fälle je Liefer-Punkt** (`MutationRightsSourcesPostgresTest`, `make durchstich`; die Erwartung folgt SPEC-386 Nr. 4
+und Nr. 5, nicht der Ausgabe):
+
+| Liefer-Punkt | Fall | Rot unter |
+|---|---|---|
+| 1 | Gruppe: Objektbefehl fügt `A` als Mitglied hinzu bzw. entfernt es (Erlaubnis bzw. Verbot), `createRelation` der Mitgliedschaft (Erlaubnis), `deleteRelation` der Mitgliedschaft und `delete` der Gruppe (Verbot); je `OWN_ADVANTAGE_REJECTED`, Bestand, Zähler, Aufträge, Outbox und Aufzeichnung unverändert, Audit `REJECTED` | Prüfung des zweiten Wegschritts entfällt; Verbot wird nicht verglichen |
+| 1 | Vorgesetzte: dieselben fünf Fälle mit `A` als Vorgesetzter von `E` | wie oben |
+| 1 | Abteilung: Objektbefehl ändert `x_department` von `A` auf `review` (Erlaubnis) bzw. `frei` (Verbot) | geänderte `subject.*` am Handelnden zählen nicht (Nr. 4 b)) |
+| 2 | Dieselben zwölf Änderungen mit `O` statt `A` gelingen: Bestand geändert, Zähler erhöht, Outbox, Aufzeichnung, Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen neue Aufträge | Prüfung weist jede rechtewirksame Änderung ab; `P` umfasst jede Identität |
+| 3 | Gruppe über `operator-dienst` (Principal der Dienstidentität derselben Person) zugunsten von `A`: Objektbefehl und `createRelation` (Erlaubnis), `deleteRelation` und `delete` (Verbot), je abgewiesen wie in Punkt 1 | Person einer Dienstidentität ohne `identity_responsible` |
+| 3 | dieselben vier über `operator-zweit` (zweiter Principal derselben Identität) zugunsten von `A` | — (Principal-Auflösung; die Probe zeigt, dass der zweite Principal zur Identität `A` führt) |
+| 3 | dieselben vier über `operator` zugunsten von `S` | Dienstidentität fehlt unter den Identitäten der Person |
+
+Je Fall eine eigene Mandanten-Fixture; die abgewiesenen Löschfälle verlangen `OWN_ADVANTAGE_REJECTED`, nicht irgendeine
+Abweisung (§6, zweites Risiko).
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- Vorgesetzte über `identity_manager` und Zugehörigkeit über `identity_unit`: ändern allein die Organisationsbefehle
+  (SPEC-348 Nr. 9); Träger ist die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger (§1).
+- Sollzustand (Konto oder Zuordnung, SPEC-404) als Vorteil: nicht Teil des Kriteriums „Negative (eigene Vorteile)“,
+  das Recht und Verbot nennt; der Durchstich führt kein Ziel.
+
+**Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative
+(eigene Vorteile)“: Gewinn eines Rechts und Wegfall eines Verbots je Quelle (Punkt 1), für die eigene Identität und eine
+verantwortete Dienstidentität, auch über einen zweiten Principal (Punkt 3), dieselbe Änderung für eine andere Person
+(Punkt 2). Das Anlegen eines neuen Objekts mit ihm als Eigentümer, das ihm an Bestehendem kein Recht gibt, hält Slice
+291 (§1). „Negative (Anlegen zu eigenen Gunsten)“ bleibt bei Slice 291 und `wave-005-iam` (§1).
+
+**Mutationen** (Wegwerfkopie, Sensor `MutationRightsSourcesPostgresTest`): je Bedingung der tragenden Stellen, die
+die Fälle halten sollen — Vergleich je Schritt eines Wegs, Verbot vorher sicher und nachher nicht sicher, geänderte
+`subject.*` am Handelnden, Person einer Dienstidentität, Dienstidentitäten der Person, Einschränkung auf `P`. Ergebnis in
+der Tabelle unten nach dem Lauf.
 
 ## 4. Trigger
 
