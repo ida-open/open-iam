@@ -45,7 +45,10 @@ import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -299,6 +302,16 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(CounterMode.SHARED, deletion("person"))
     }
 
+    /** Rot ohne die Prüfung des Mandantenbereichs der Lesetransaktion. */
+    @Test
+    fun `die Sperrwahl liest allein im Bereich des Mandanten`() {
+        for (prepare in listOf<(Transaction) -> Any?>(
+            { writer.prepareDeletion(it, tenant, "note") }, { writer.prepareRelation(it, tenant, LINK) },
+        )) {
+            assertThrows<ScopeViolation> { unitOfWork.execute(TransactionScope.Installation) { prepare(it) } }
+        }
+    }
+
     private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal", "Rechte öffnen")
 
     /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
@@ -391,6 +404,43 @@ internal class ObjectMutationCommandRightsTest {
             val audit = state.audit.last()
             assertEquals(listOf("REJECTED", "OWN_ADVANTAGE_REJECTED"), listOf(audit.outcome, audit.reasonCode), name)
             assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), audit.rightsChange, name)
+        }
+    }
+
+    /** Rot, wenn die Abweisung des Löschens die rechterelevanten Attribute des gelöschten Objekts nicht nennt. */
+    @Test
+    fun `Abweisung des Löschens nennt die rechterelevanten Attribute des Objekts`() {
+        prepared()
+        model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "title")))
+        advantage = true
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, assertThrows<BlfException> { deleteNote() }.code)
+        assertEquals(AuditRightsChange(listOf("title"), emptyList()), state.audit.last().rightsChange)
+    }
+
+    /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
+    @Test
+    fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
+        val withModel = object : CatalogView by catalog {
+            override fun activeModel(tx: Transaction, scope: TransactionScope) =
+                RuleStandContent(RuleStand("policy", "1", "sha256:0", 1), "{}")
+        }
+        val neutral = ObjectComponent(
+            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
+            withModel, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
+            guards = listOf(guard), relations = relationStore,
+        )
+        val calls = listOf<() -> Any>(
+            { neutral.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) },
+            { neutral.createRelation(caller, RelationCreation("create", LINK, n.id, q.id)) },
+            { neutral.deleteRelation(caller, RelationDeletion("remove", LINK, linked.relationId, 1)) },
+        )
+        for (call in calls) {
+            val objectsBefore = state.objects.toMap()
+            val relationsBefore = relationRows.toMap()
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { call() }.code)
+            assertEquals(objectsBefore, state.objects)
+            assertEquals(relationsBefore, relationRows)
+            assertEquals("REJECTED", state.audit.last().outcome)
         }
     }
 
