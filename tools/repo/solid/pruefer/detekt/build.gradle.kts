@@ -21,13 +21,22 @@ tasks.register<JavaExec>("detekt") {
     mainClass = "dev.detekt.cli.Main"
     workingDir(wurzel)
     outputs.upToDateWhen { false }
-    // Detekt trennt Eingaben mit ':'; tools/repo/solid-check.sh weist Pfade mit ':' vorher ab.
-    argumentProviders.add(CommandLineArgumentProvider {
+    // Die Eingaben stehen in einer Argumentdatei, die Detekt (JCommander) als @<datei> liest: Zeile 1 `--input`, Zeile 2
+    // die absoluten Kotlin-Pfade, mit ':' verbunden. Ihre Laenge haengt an keiner Grenze der Befehlszeile. JCommander
+    // trennt jede Zeile an Leerraum und laesst Zeilen weg, die mit '#' beginnen; die Zeile beginnt mit '/'. Die Teile
+    // hinter einer Trennung nimmt Detekt ohne Fehler als Hauptparameter freeCompilerArgs, die Eingabe fehlt dann still.
+    // Dass kein Pfad geteilt wird, haelt allein tools/repo/solid-check.sh: Es weist Pfade mit ':' oder Leerraum und eine
+    // Wurzel mit ':' oder Leerraum vor dem Start ab.
+    val eingaben = temporaryDir.resolve("eingaben.txt")
+    doFirst {
         val basis = wurzel.get()
+        eingaben.writeText("--input\n" + File(liste.get()).readLines().joinToString(":") { "$basis/$it" } + "\n")
+    }
+    argumentProviders.add(CommandLineArgumentProvider {
         listOf(
-            "--input", File(liste.get()).readLines().joinToString(":") { "$basis/$it" },
+            "@$eingaben",
             "--config", konfig.get(),
-            "--base-path", basis,
+            "--base-path", wurzel.get(),
             "--fail-on-severity", "Never",
             "--report", "checkstyle:${bericht.get()}/detekt.xml",
         )
