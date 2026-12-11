@@ -169,38 +169,73 @@ und Mengen von `SourcePort` (rund 90) und `RoleOwnerPrincipal` (10).
 | SourcePortTypesTest (neu) | `iam/ports/open-iam-api/src/test/` | `SPEC-359` Nr. 1, 6 und 10 a) b), `SPEC-360` Nr. 4 und 6 a), `SPEC-356` Nr. 1, `SPEC-362` Nr. 1 und 4 d): geschlossene Mengen gleich der Spezifikation, 22 paarweise verschiedene Namen von `counts`, Felder der Sichten ohne `tenantId` und die anderen ausgenommenen Felder |
 | RoleOwnerPrincipalTest (neu) | `iam/domain/open-iam-domain/src/test/` | `SPEC-308` Nr. 1 b): allein das kanonische JSON-Array `[issuer, principalId]` wird gelesen; jede andere Form ist kein Eintrag |
 
-**Mutationsproben (2026-12-11, Wegwerfkopie auf `57d6dca66`, je Probe der Test-Task des Moduls mit den neuen
-Testklassen).** Jede Zeile nennt die Stelle, die Mutation und den Fall, der rot wurde; grün gebliebene stehen mit Grund
-darunter.
+**Nach dem Code-Review (Befunde F-1 bis F-7).** Neue Fälle: zweite Kodierung eines P-256-Punkts mit `x + p` und
+`y + p`, Punkt und Negatives als zwei Schlüssel, feste Ed25519-Punkte B, 3B, 5B, 10B, Compare-and-Set gegen eine
+schon geschriebene nächste Version (die Testhilfe `MemoryRecords` führt dafür `staleReads`), `revokedAt` im
+gespeicherten Stand, gespeicherter Freigabenachweis mit anderer `keyId` oder anderem Principal; `toNumber`, `div` und
+`max` einer Sammlung mit mehr als 38 Stellen; verschachteltes `null`, falsche Wertform, fehlendes Pflichtfeld und
+leere optionale Liste im Audit. Die Mengen in SourcePortTypesTest stehen als Mengen; die KDoc von
+RoleOwnerPrincipalTest und der Fall `eq` über zwei `TEXT` (`SPEC-460` Nr. 6 und 8) sagen nur, was die Stelle trägt.
+
+**Mutationsproben (2026-12-11, Wegwerfkopie auf `9e82f5738`, Nachproben auf `cf71b3df4`; je Probe der Test-Task
+des Moduls mit den neuen Testklassen).** Jede Bedingung der Klassen, die die Fälle neu decken, ist Teil für Teil
+mutiert. Eine Zeile nennt die Stelle, die Mutation und den roten Fall; mit **neu** markierte Zeilen kamen nach dem
+Code-Review dazu. Grün gebliebene stehen darunter mit Begründung.
 
 | Stelle | Mutation | roter Fall |
 |---|---|---|
 | `TenantAllowlist.apply` | Initialisierung nicht geprüft; Gültigkeit ignoriert; Freigabe der Aktivierung nach Erfolg entfernt | NOT_INITIALIZED; jede ungültige Liste; CONFLICT bis zur Grenze und gesperrte Aktivierung im Katalog |
-| `TenantAllowlist.adopt` | CONFLICT-Bedingung `false`; `>=` statt `>` an `TRANSACTION_MAX_ATTEMPTS`; Sperre auch bei ungültiger Liste; Sperre entfernt | Schreibfehler ohne Wiederholung; fünf CONFLICT; Lesart der ungültigen Liste; gesperrte Aktivierung |
+| `TenantAllowlist.adopt` | CONFLICT-Bedingung `false`; `>=` statt `>` an `TRANSACTION_MAX_ATTEMPTS`; Sperre auch bei ungültiger Liste; Sperre entfernt; **neu:** Zähler ab 0 | Schreibfehler ohne Wiederholung; fünf CONFLICT; Lesart der ungültigen Liste; gesperrte Aktivierung |
 | `requireActive` | je Zustand einzeln herausgenommen (`null`, `DELETED`, `SUSPENDED`, `DELETION_PENDING`); Code vertauscht | nicht aktiver Mandant |
-| `apply` (Fehlerart) | `UNAVAILABLE` als `CONFLICT` | Schreibfehler ohne Wiederholung |
-| `applyToActiveTenant` | gleiche Liste nicht erkannt; ohne Ordnung nach `keyId`; Version +2; Erfassung der ungültigen Liste entfernt | leere Übergabe; andere Reihenfolge; erste Übernahme; ungültige Listen |
+| `apply` (Fehlerart) | `UNAVAILABLE` als `CONFLICT`; **neu:** `CONFLICT` nicht durchgereicht, sondern als `UNAVAILABLE` gefasst | Schreibfehler ohne Wiederholung; schon geschriebene nächste Version |
+| `applyToActiveTenant` | gleiche Liste nicht erkannt; ohne Ordnung nach `keyId`; Version +2; Erfassung der ungültigen Liste entfernt; **neu:** `insertIfAbsent` falsch als `UNAVAILABLE`, Ergebnis von `insertIfAbsent` übergangen | leere Übergabe; andere Reihenfolge; erste Übernahme; ungültige Listen; **neu:** schon geschriebene nächste Version |
+| **neu:** `current`, `historical` | aufsteigend statt absteigend; ohne `limit = 1`; Schlüssel `version + 1` | Folgeversion mit Historie; CONFLICT-Fälle |
 | `changes` und Erfassung | `added`, `removed`, `changed` je leer; Actor statt `changedBy` Systemactor; `reasonCode`, `outcome`, `objectRef.version` | erste Übernahme; Folgeversion mit Historie; ungültige Listen |
+| **neu:** `AllowlistRecords` | Principal, `revokedAt` bzw. `validUntil` nicht gespeichert | Folgeversion mit Historie und gleicher Liste danach |
 | `ApprovalKeys` | doppelte `keyId`; ein Schlüssel mit zwei Principals; SPKI-Vergleich; Ed25519- und P-256-Punktprüfung; `x >= p`; Kurvengleichung; Parameter P-256; kanonisches Base64 | je der Fall gleichen Namens |
-| `Ed25519PublicPoint` | `x = 0` bei ungeradem Vorzeichen; `y >= p` zusammen mit der Gruppenordnung; Quadratwurzel zusammen mit der Gruppenordnung | nicht dekodierbarer Ed25519-Punkt |
-| `PackageApprovals` | `canActivate` übergangen; Laden gegen die heutige statt die Version der Entgegennahme; Aktivierung gegen Version 1 | die drei Katalog-Fälle mit übernommener Liste |
-| `NumericExpressions` | Literal-Formen, 64 Bit, `toNumber`-Typ und -Form, `min`/`max`-Signatur und -Typ, `div`-Typ, `round`-Typ und Bereich 0 bis 18, `isNumber` je Typ, `abs`/`floor`/`ceil`-Typ, Vergleich nach Wert, `lt`/`le`/`gt`/`ge`, `min`/`max` je Sammlung, Rundungsarten, Skala 18, `longValueExact`, 38 Stellen je Wert und Liste, `add`/`sub`/`mul` | je der Fall gleichen Namens (43 Proben) |
+| **neu:** `ApprovalKeys` | `y >= p`; Glied `curve.a * x` bzw. `curve.b` der Kurvengleichung; ohne Fangen von `GeneralSecurityException` bzw. `IllegalArgumentException`; `value` bei Ed25519 allein `y`, bei P-256 allein `x` | zweite Kodierung; Punkte auf der Kurve; Algorithmus und Kurve; Base64; Punkt und Negatives |
+| `Ed25519PublicPoint` | `x = 0` bei ungeradem Vorzeichen; `y >= p` zusammen mit der Gruppenordnung; Quadratwurzel zusammen mit der Gruppenordnung; **neu:** Schritt mit der Wurzel aus -1 entfernt; Punktaddition ohne `d` | nicht dekodierbarer Ed25519-Punkt; **neu:** feste Punkte B, 3B, 5B, 10B |
+| `PackageApprovals` | `canActivate` übergangen; Laden gegen die heutige statt die Version der Entgegennahme; Aktivierung gegen Version 1; **neu:** ohne übernommenen Stand; Laden ohne Vergleich von Principal bzw. `keyId` | die Katalog-Fälle mit übernommener Liste; **neu:** gespeicherter Nachweis mit anderer `keyId` oder anderem Principal |
+| `NumericExpressions` | Literal-Formen, 64 Bit, `toNumber`-Typ und -Form, `min`/`max`-Signatur und -Typ, `div`-Typ, `round`-Typ und Bereich 0 bis 18, `isNumber` je Typ, `abs`/`floor`/`ceil`-Typ, Vergleich nach Wert, `lt`/`le`/`gt`/`ge`, `min`/`max` je Sammlung, Rundungsarten, Skala 18, `longValueExact`, 38 Stellen je Wert und Liste, `add`/`sub`/`mul` | je der Fall gleichen Namens |
+| **neu:** `NumericExpressions` | `toNumber`, `represent` und `min`/`max` einer Sammlung ohne Stellenprüfung; Stellenprüfung eines `DECIMAL` `true`; andere Wertform `false`; `ArithmeticException` nicht gefangen; Rückfall von `equal` `false` bzw. `true` | jedes `DECIMAL`-Ergebnis hält 38 Stellen; 38 Stellen; Grundrechenarten; Vergleich |
 | Audit-Lesen und -Schreiben | unbekannter Schlüssel; UUID-Form; JSON-`null`; Speicherzeit abgeschnitten; je Gruppe ein vertauschtes oder fehlendes Feld (`allowlistChange`, `ruleApproval`, `archiveChange`, `rejectionSummary`, `gap`, Aufbewahrungsbereich, `confirmation`, `tenantChange`, `headAuditId`, `policyChange`, `reasonCode`, `decisionId`) | Rücklesen je Zeile; Unlesbarkeit |
+| **neu:** Audit-Felder | fehlender Wert als `""` geschrieben; leere optionale Liste im Inhalt behalten; `null` als fehlend gelesen; Objekt- bzw. Listenprüfung als Umwandlung; `null`-Element übergangen; fehlendes Pflichtfeld ohne Prüfung | Rücklesen; leere optionale Liste; verschachteltes `null` und falsche Wertform |
 | `RoleOwnerPrincipal` | Länge; Elementtyp je Position; Surrogat je Position; kanonischer Vergleich; gefangene Ausnahme | je der Fall gleichen Namens |
 | `SourcePort`-Typen | `tenantId` an `SourceView`; `causes` an `SourceRunView`; `mac` an `SourceBlockView`; `old`/`new` vertauscht; je Menge ein Wert mehr; Grund `CONFLICT` als `MISSING` | Sicht- und Mengenfälle; 22 verschiedene Namen |
 
-Grün geblieben: `y >= p` allein und die Quadratwurzelprüfung allein in `Ed25519PublicPoint` — beide Fälle hält
-auch die Prüfung der Gruppenordnung (bei `y = p` ist `y` gleich 0, der Punkt hat Ordnung 4), mit ihr zusammen
-mutiert werden sie rot; die Gruppenordnung allein bleibt grün, weil die Spezifikation sie nicht verlangt (Spec-Lücke,
-siehe unten). Die Prüfung auf Division durch null in `NumericExpressions` allein: Ohne sie wirft `BigDecimal`, und
-`evaluate` meldet denselben `EVALUATION_ERROR` — äquivalent bis auf die Meldung. Ein JSON-Objekt als Werteliste in
-`RoleOwnerPrincipal` allein: Der kanonische Vergleich weist es ebenso ab.
+Grün geblieben, mit Begründung:
 
-**Spec-Lücken aus dem Lauf.** `SPEC-336` Nr. 1 verlangt für Ed25519 nicht, dass der Punkt in der Untergruppe
-primer Ordnung liegt; der Code weist den neutralen Punkt und Punkte kleiner Ordnung ab, kein Fall sagt es zu. Actor
-und `objectRef` des abgewiesenen `ALLOWLIST_CHANGE` legt die Spezifikation nicht fest; die Fälle prüfen sie nicht.
-Ob eine gescheiterte Erfassung einer ungültigen Liste die Aktivierung sperrt, sagen `SPEC-336` Nr. 1 und 5 nicht
-eindeutig; der Fall hält die Lesart des Codes fest und nennt sie so.
+- `Ed25519PublicPoint`, `y >= p` allein und die Quadratwurzelprüfung allein: beide hält auch die Prüfung der
+  Gruppenordnung (bei `y = p` ist `y` gleich 0, der Punkt hat Ordnung 4); zusammen mit ihr mutiert werden sie rot.
+- Die Gruppenordnung allein und `point != IDENTITY` allein: ohne Zusage, Spec-Lücke 1 in §6 mit Träger.
+- **neu:** `y.signum() < 0` in `Ed25519PublicPoint` und `x.signum() < 0`, `y.signum() < 0` in `ApprovalKeys`:
+  äquivalent. Die JDK dekodiert die Koordinaten vorzeichenlos; eine Probe gegen die gepinnte JDK 21 liest einen Punkt
+  mit gesetztem höchstem Bit als positive Koordinaten.
+- **neu:** `POINT_INFINITY` in `ApprovalKeys`: äquivalent. Dieselbe Probe zeigt, dass die JDK den Punkt `00` und die
+  komprimierte Form als ungültigen Schlüssel abweist, bevor die Prüfung läuft.
+- **neu:** die vier Teile von `sameParameters` einzeln: äquivalent. Die JDK nimmt nur benannte Kurven an (die Probe
+  weist explizite Parameter für P-256 ab); P-384 und P-521 unterscheiden sich von P-256 in Kurve, Erzeuger und
+  Ordnung, sodass jeder einzelne Teil allein abweist.
+- **neu:** `else -> false` in `canonicalKeyValue` und `else -> throw` in `value`: äquivalent, nicht erreichbar —
+  `publicKey` liefert allein `EdECPublicKey` oder `ECPublicKey`.
+- **neu:** das Vorzeichen von `x` beim Rückrechnen in `Ed25519PublicPoint`: äquivalent für das Ergebnis von `isValid`;
+  ein Punkt und sein Negatives haben dieselbe Ordnung.
+- **neu:** die Sperre `ordered` in `TenantAllowlist`: Nebenläufigkeit, kein Fall läuft gleichzeitig (Review F-8,
+  INFO). Grenze; Träger [wave-004-kern](../wave-004-kern.md) (konkurrierende Übernahme am produktiven Anschluss von
+  `AllowlistPort`).
+- **neu:** Speichern einer leeren optionalen Liste im Audit weglassen: äquivalent nach `SPEC-123` a) (2) und (4); der
+  Inhalt führt sie nicht, und der aus dem Gespeicherten neu gebildete Inhalt bleibt gleich.
+- Die Prüfung auf Division durch null in `NumericExpressions` allein: Ohne sie wirft `BigDecimal`, und `evaluate`
+  meldet denselben `EVALUATION_ERROR` — äquivalent bis auf die Meldung.
+- Ein JSON-Objekt als Werteliste in `RoleOwnerPrincipal` allein: Der kanonische Vergleich weist es ebenso ab.
+- **neu, nicht mutierbar:** `TransactionScope.Installation` in `TenantAllowlist` endet mit `PORT_NOT_CONFIGURED`;
+  `SPEC-336` Nr. 1 nennt die Übernahme für die Installation. Grenze; Träger
+  [wave-004-kern](../wave-004-kern.md) (Installations-Allowlist der Freigabeschlüssel).
+
+**Spec-Lücken aus dem Lauf.** Lücke 1 (Ed25519-Untergruppe) und Lücke 2 (Felder des abgewiesenen
+`ALLOWLIST_CHANGE`) stehen mit Wortlaut und Träger in §6. Ob eine gescheiterte Erfassung einer ungültigen Liste die
+Aktivierung sperrt, deckt der Wortlaut von `SPEC-336` Nr. 1 („Aktivierungen gegen ihn bleiben möglich“); der Fall hält
+diese Lesart fest.
 
 - Grenze bei den Sichten in `open-iam-api`: Der Typ trägt keine Logik; die Fälle prüfen Feldmenge und geschlossene
   Mengen gegen die Spezifikation. Was die Umsetzung mit den Feldern tut, prüfen die Fälle von `open-iam-identity` und
