@@ -105,10 +105,11 @@ ohne Testumgebung auf.
 - Keine Ausnahme vom Pflichtlauf der Durchstiche für Diffs allein unter `src/test/` oder in den Untergrenzen und kein
   neues Gate dafür — Entscheid des Operators vom 2026-12-11; die ADR führt die Ausnahme als verworfene Option T3,
   `SPEC-054` und die Träger in `.claude/` bleiben unverändert.
-- Keine Änderung an den offenen Modul-Slices außer zwei Angleichungen (§3) — die DoD-Zeile zu den Durchstichen
-  folgt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), und die Pläne mit
-  JDBC-Rand folgen Nr. 7 und Nr. 8 der ADR; Liefer-Punkte, Gegenstand und Reihenfolge bleiben, wie der Planner sie
-  geschnitten hat.
+- Keine Änderung an den offenen Modul-Slices außer drei Angleichungen (§3) — die DoD-Zeile zu den Durchstichen
+  folgt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), die Pläne mit
+  JDBC-Rand folgen Nr. 7 und Nr. 8 der ADR, und der Satz zu `make durchstich-abdeckung` folgt Nr. 4 der ADR („je
+  Modul, wie viele Zeilen …“, F-13 im Design-Review); Liefer-Punkte, Gegenstand und Reihenfolge bleiben, wie der
+  Planner sie geschnitten hat.
 - Kein Neuschnitt der Fall-Slices — ihn hat der Planner gemacht ([Welle](../wave-011-testabdeckung.md) §5); die
   Modul-Slices setzen allein die Folge-ADR aus diesem Slice als `Accepted` voraus, nicht slice-342.
 - Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
@@ -130,24 +131,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist
+- [x] Eine Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist
       `Accepted` und beantwortet a), b) und d) aus §1 für jedes Modul mit Hauptcode außer den Testkits, mit c) als
       gesetzter Randbedingung. Je Frage vergleicht sie mindestens drei Wege, mit Beleg aus dem Bericht von slice-327, wo
       die Frage eine Zahl hat. Sie nennt je Modul, woran sein Ziel gemessen wird, und eine Fitness Function.
-- [ ] Die Spezifikation trägt die Entscheidung in `SPEC-537` bis `SPEC-539` oder der `SPEC-<NNN>` des Messlaufs, mit
+- [x] Die Spezifikation trägt die Entscheidung in `SPEC-537` bis `SPEC-539` oder der `SPEC-<NNN>` des Messlaufs, mit
       Zeile in der Historie; der ADR-Index nennt die neue ADR.
-- [ ] `make coverage-check` weist eine Kennung der Herkunft, die keine Einheit des letzten `make test` ist oder nicht
+- [x] `make coverage-check` weist eine Kennung der Herkunft, die keine Einheit des letzten `make test` ist oder nicht
       auf dem Übersetzungsziel ihres Projekts gemessen (`tools/repo/stempel.sh gemessen`), mit Exit 2 ab, mit Fällen in
       `make coverage-fixtures` und je einer Mutation, die sie rot macht; die Beschreibungen von
       `make coverage-check` und `make durchstich-abdeckung` unter `harness/sensors/` und ihre Zeilen in
       `harness/README.md` §Sensors nennen die Folge-ADR.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -164,6 +165,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`, `tools/repo/stempel.sh` | update | Herkunftszeile nur für eine Einheit des letzten `make test` (`build/stempel/einheiten`), die gemessen ist; das entscheidet `stempel.sh gemessen` mit wählbarer Zieldatei, keine Kopie; Fälle mit eigener Liste und Zieldatei |
 | `docs/plan/planning/open/slice-330-…` bis `slice-353-…` ohne slice-342 | update | DoD: die Closure fährt die drei Durchstiche nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review (Review r4, F-31); slice-329 gleicht sein eigener Zweig an |
 | `docs/plan/planning/open/slice-338-…` bis `slice-341-…`, `slice-347-…` bis `slice-353-…` | update | JDBC-Rand nach Nr. 7 und Nr. 8 der ADR (Review r4, F-32); in slice-347 zusätzlich die Ausnahme je JDBC-Klasse |
+| `docs/plan/planning/open/slice-330-…` bis `slice-353-…` ohne slice-342, dazu slice-329 | update | Satz zu `make durchstich-abdeckung`: „je Modul, wie viele Zeilen die Durchstiche über `make test` hinaus erreichen; welche es sind, zeigt er nicht“, nach Nr. 4 der ADR (Design-Review F-13; V-6 der Verifikation von slice-327) |
 | `docs/plan/planning/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
 | `stempel/fixtures-coverage-check` | update | schreibt allein der Lauf von `make gates` fort (`AGENTS.md` §3.8) |
 | `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Bindung an die Folge-ADR, Exit-2-Zweig des Gates |
@@ -181,7 +183,8 @@ Aussagen-Berührung steht hier gar nicht.
   Herkunft).
 
 **Stand des Architect (2026-12-10, fortgeschrieben 2026-12-11).** Die Folge-ADR ist
-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md), `Proposed`; sie hält die Vorgaben des Operators zu
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md), `Accepted` auf Entscheid des Operators vom
+2026-12-11; sie hält die Vorgaben des Operators zu
 a), b) und d) fest und begründet sie, c) ist Randbedingung:
 
 - a) Das Ziel misst allein die Zusammenführung der Messdateien aus `make test`, für jedes Modul mit Hauptcode außer
@@ -266,12 +269,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Entscheidung kehrt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) um und macht
-  `make gates` von Docker abhängig.
+  `make gates` von Docker abhängig. — **Ausgang:** entfallen:
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 4 lässt den Messlauf außerhalb von `make gates`,
+  das Gate liest allein die Messdateien aus `make test` (Nr. 1, Nr. 2); `repo.mk` ist gegen die Merge-Basis unverändert
+  (Verifikation, „Was der Diff ändert“).
 - Ein Messlauf außerhalb von `make gates` ohne festen Anlass läuft nicht wieder, und die Bezugsgröße aus a) veraltet
-  gegen den Code.
+  gegen den Code. — **Ausgang:** entfallen: Die Bezugsgröße ist allein `make test` (Nr. 1) und wird in jedem
+  `make gates` gemessen; am Bericht des Messlaufs hängt kein Ziel und keine Schwelle (Konsequenz „Negativ,
+  akzeptiert“ der ADR). Verlangt ein Slice ihn als Beleg, greift ihr dritter Re-Evaluierungs-Trigger.
 - Das Zeilenziel wird auf der Vereinigung erreicht, bevor slice-342 die Abdeckung der Festlegungen misst; bis dahin
-  verdeckt die Prozentzahl Code, den die Durchstiche nur ausführen.
-- `open-iam-api` liegt auch zusammen unter dem Ziel; die ADR behandelt es eigens.
+  verdeckt die Prozentzahl Code, den die Durchstiche nur ausführen. — **Ausgang:** entfallen: Nach Nr. 1 zählt die
+  Vereinigung nicht; `make coverage-check` weist eine Messdatei der Durchstiche mit Exit 2 ab (DoD 3).
+- `open-iam-api` liegt auch zusammen unter dem Ziel; die ADR behandelt es eigens. — **Ausgang:** entfallen: Die ADR
+  führt es als „Negativ, akzeptiert“ (nur Fälle ohne Testumgebung decken es); das Ziel von 80 % für `open-iam-api` trägt
+  [slice-329](slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) in Ziel und DoD.
 
 ## 7. Closure-Notiz
 
@@ -287,7 +298,117 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Vorgaben des Operators zu a), b) und d) standen vor der ADR; der Architect hielt sie
+  fest und begründete sie, statt sie neu zu entscheiden. Gebaut wurde allein die Nachrüstung von `make coverage-check`,
+  die die Fitness Function der ADR hält: Eine Kennung der Herkunft gilt nur als gemessene Einheit des letzten
+  `make test` auf dem Übersetzungsziel ihres Projekts, entschieden von derselben Funktion `stempel.sh gemessen`, die die
+  Messdateien ablegt. Jeder neue Fall hat eine Mutation, die ihn rot macht (V1 bis V7 der Verifikation, C1 bis C10 und
+  S1 bis S7 der r3, M2 bis M4, N1 bis N5 und F1 der r4). Der Abgleich der 24 offenen Modul-Slices an Nr. 3 a) von
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und an den JDBC-Rand ist vor ihrem
+  Start gemacht.
+- **Was ging anders als geplant:** Der Plan schloss eine Ausnahme vom Pflichtlauf der Durchstiche nicht aus; der Lauf
+  nahm sie als Nr. 9 in die `Proposed`-ADR auf und baute dazu ein Gate (`make durchstich-kante-check`, ein Skript mit
+  Probe in Wegwerf-Bäumen, eine `SPEC-<NNN>`, Zeilen in `repo.mk`, `harness/README.md` und den Trägern in `.claude/`),
+  bevor die ADR angenommen war. Die r3 fand daran vier MEDIUM (F-20 bis F-23) und ein LOW (F-26), die Nachbesserung
+  wuchs weiter. Der Operator hat die Ausnahme am 2026-12-11 zurückgenommen; die ADR führt sie als verworfene Option T3
+  („ein Gate, das die Ausnahme hielte, kostet mehr Pflege, als es spart“), das Gate ist netto spurlos (r4,
+  Verifikation). Der Rückbau ließ die gleichlautende Ausnahme in der DoD der 24 Modul-Slices stehen (F-31) und die
+  Aufzählung des JDBC-Rands kleiner als Nr. 7 (F-32); beides ist in `a268a929c` angeglichen.
+- **Review:** [Design](../../../reviews/2026-12-10-slice-328-adr.md) ·
+  [Nachschau](../../../reviews/2026-12-10-slice-328-adr-r2.md) · [zweite
+  Nachschau](../../../reviews/2026-12-10-slice-328-adr-r3.md) · [dritte
+  Nachschau](../../../reviews/2026-12-11-slice-328-adr-r4.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-328-verifikation.md); DoD-konform auf dem Zweig,
+  Freigabe mit Auflagen V-1 und V-2.
+- **Belege mit Commit** (Auflage V-1, `AGENTS.md` §6): Der Merge `00f94e0ff` führt den Zweig nach `main`; beim Konflikt
+  in der Historie der Spezifikation blieben beide Zeilen. `make gates` lief auf `00f94e0ff` mit Exit 0; der
+  Stempel-Commit `4ee2173d9` ändert allein Dateien unter `stempel/`. Auf `4ee2173d9` liefen nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) `make durchstich` (Exit 0, 372
+  Fälle, 450 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 67 s) und `make durchstich-ganzer-weg` (Exit 0, 1 Fall,
+  47 s), je ohne Fehlschlag; zusammen 564 s. Die Verifikation fuhr dieselben drei und `make gates` grün auf `981bf2c49`,
+  einem Vorfahren von `main`. Die Änderung an `slice-329` aus `684e00cac` liegt nach dem Merge unter `in-progress/`
+  (Satz zu `make durchstich-abdeckung` in §3), nicht unter `open/`.
+- **Notizen mit Ausgang:**
+  - V-2 (Plan schloss die dritte Angleichung aus): behoben in dieser Closure, §1 und §3 nennen den Satz zu
+    `make durchstich-abdeckung` mit Grund F-13.
+  - F-1 bis F-19: behoben laut r2 und r3, F-15 ohne Aktion (INFO). F-20 bis F-23 und F-26: entfallen mit dem
+    Rückbau des Gates. F-24, F-25, F-27, F-31, F-32: behoben laut r4 und Verifikation.
+  - F-28 (INFO, Plan nach dem Code): ohne Aktion, keine Wiederkehr laut r4.
+  - F-29, F-35 (Mutation C5/M1 bleibt grün): hingenommen; für die realen Kennungen äquivalent, ein Fall bräuchte eine
+    Kennung, die Teilzeichenkette einer Einheit ist.
+  - F-30 (Träger vor der Annahme wirksam): entfallen, die Träger in `.claude/` sind gegen die Merge-Basis unverändert.
+  - F-33 (Trigger „länger als 20 Minuten“ ohne Messort): hingenommen, die ADR ist `Accepted` und wird nicht geändert.
+    Messort ist jetzt §3 der [Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt): Jede Closure eines
+    Slice der Welle nennt die Dauern ihrer Durchstiche, das Trigger-Audit liest sie; Ausgangswert 564 s oben.
+  - F-34 (Bestand an Fällen gegen Doubles von JDBC): hingenommen; Nr. 7 lässt sie stehen, ob sie auf Fakes umziehen,
+    entscheidet [slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) (§3 dort).
+  - H-1 (Kontext der ADR zitiert die Vorgabe „welche Zeilen“): hingenommen; als Zitat einer Vorgabe kein Widerspruch,
+    Nr. 4 entscheidet „Zählwerte je Modul“, nach `Accepted` nur per Folge-ADR zu ändern.
+  - H-2 (`slice-329` trägt in der DoD noch „Pflicht-Durchstiche entfallen“): hingenommen für diesen Slice; Träger ist
+    [slice-329](slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) auf seinem Zweig, dessen
+    Startvermerk die Durchstiche an der Closure schon nennt.
+  - H-3: hingenommen, wie F-33 bis F-35 oben.
+  - H-4 (keine Sensor-Belege des Implementers): hingenommen; die Belege dieser Notiz stammen aus Läufen mit Commit auf
+    `main` (oben).
+- **Folgepflichten der [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) mit Träger:** Spezifikation,
+  Gate und Sensor-Beschreibungen: erfüllt mit diesem Slice (DoD 2, 3). Abgleich der offenen Slices an Nr. 7: erfüllt in
+  `a268a929c`. Index bei [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): erfüllt.
+  Ausnahme je JDBC-Klasse nach Nr. 8:
+  [slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), der erste Slice mit
+  JDBC-Rand in der Reihenfolge der Welle; der Satz stand dort nur in §3, und die DoD-Zeile „Reiner Test-Slice“ schloss
+  den Bau aus. In dieser Closure nennen Ziel und DoD von slice-347 die Folgepflicht, und [Welle
+  §5](../wave-011-testabdeckung.md#5-abhängigkeiten) gibt sie an den nächsten Slice weiter, wenn slice-347 keine Klasse
+  ausnimmt.
+- **Steering-Loop-Eintrag (benannte Lücke im Schnitt):** Eine Ausnahme von einer Pflicht einer `Accepted`-ADR wurde in
+  der `Proposed`-Folge-ADR vorgeschlagen und im selben Lauf mit eigenem Gate gebaut. Das Gate wuchs mit jeder Nachschau
+  (r3: vier MEDIUM), der Gewinn blieb gleich (rund 9 Minuten Durchstiche je reinem Test-Slice, parallel zum Review), und
+  der Operator nahm die Ausnahme zurück. Lehre für den Plan: Bevor ein Lauf einen Wächter für eine Ausnahme baut, legt
+  der Plan Pflegeumfang und Ersparnis nebeneinander dem Operator vor, und der Bau wartet auf die angenommene ADR.
+  Verkörpert ist nichts mit diesem Slice: Die Klasse `BEO-ALL/umsetzung-vor-der-abloesenden-adr` erreicht mit ihm 3× und
+  geht in den Lese-Schritt der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Abwägungsteil ist
+  neu als `BEO-ALL/waechter-kostet-mehr-als-die-ausnahme-spart` gezählt.
+- **Beobachtungs-Register:** `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (Gate und Träger vor der Annahme, F-20 bis
+  F-23, F-30; [Beleg](../observations/BEO-ALL/umsetzung-vor-der-abloesenden-adr/evidence/slice-328.md); 3×) ·
+  `BEO-ALL/trigger-nicht-beobachtbar` (F-8, F-33;
+  [Beleg](../observations/BEO-ALL/trigger-nicht-beobachtbar/evidence/slice-328.md); 3×) ·
+  `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (F-3, F-14, F-24, V-2;
+  [Beleg](../observations/BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge/evidence/slice-328.md); 4×) ·
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (F-5, F-16, V-1, H-4;
+  [Beleg](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-328.md)) ·
+  `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (F-1, F-12, F-22;
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-328.md)) ·
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (F-11, F-21;
+  [Beleg](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-328.md)) ·
+  `BEO-ALL/aussage-ueber-den-messumfang-hinaus` (F-13, H-1;
+  [Beleg](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-328.md)) · `BEO-ALL/plan-nach-code`
+  (F-15, F-28; [Beleg](../observations/BEO-ALL/plan-nach-code/evidence/slice-328.md); 2×) ·
+  `BEO-ALL/target-zeile-hinter-dem-inhalt` (F-19;
+  [Beleg](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-328.md)) ·
+  `BEO-ALL/werkzeug-eines-skripts-ohne-inventar` (F-23;
+  [Beleg](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/evidence/slice-328.md)) ·
+  `BEO-ALL/folgestelle-der-zusage-nicht-benannt` (F-20, F-31, H-2;
+  [Beleg](../observations/BEO-ALL/folgestelle-der-zusage-nicht-benannt/evidence/slice-328.md); 2×) ·
+  `BEO-ALL/abschliessende-liste-unvollstaendig` (F-26, F-32;
+  [Beleg](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/evidence/slice-328.md)) ·
+  `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` (F-25, Träger von Nr. 8;
+  [Beleg](../observations/BEO-ALL/folgepflicht-einer-adr-ohne-traeger/evidence/slice-328.md)) · neu
+  `BEO-ALL/waechter-kostet-mehr-als-die-ausnahme-spart` (Rückbau des Gates;
+  [Beleg](../observations/BEO-ALL/waechter-kostet-mehr-als-die-ausnahme-spart/evidence/slice-328.md); 1×) · neu
+  `BEO-ALL/kopf-der-adr-nennt-die-abloesung-ungenau` (F-2, F-4, F-27;
+  [Beleg](../observations/BEO-ALL/kopf-der-adr-nennt-die-abloesung-ungenau/evidence/slice-328.md); 1×) · neu
+  `BEO-ALL/zahl-in-zwei-rundungen` (F-10, F-18;
+  [Beleg](../observations/BEO-ALL/zahl-in-zwei-rundungen/evidence/slice-328.md); 1×) · neu
+  `BEO-ALL/start-vor-erfuelltem-trigger` (F-6, F-7;
+  [Beleg](../observations/BEO-ALL/start-vor-erfuelltem-trigger/evidence/slice-328.md); 1×). Ohne Register-Eintrag, weil
+  sie keine Klasse über den Befund hinaus zeigen: F-9 (Herkunft einer Zahl, behoben), F-17 (Kopplung der Fixtures,
+  behoben), F-29 und F-35 (äquivalente Mutation), F-34 (Bestand, Träger slice-347). Lese-Schritt:
+  `umsetzung-vor-der-abloesenden-adr` und `trigger-nicht-beobachtbar` erreichen mit diesem Slice 3× und wandern in die
+  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
+  danach in ihrer `state.md`. `plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (4×) liest schon die Closure von
+  `wave-004-kern` (slice-300).
+- **Folge-Slices:** keiner neu. Die Modul-Slices der Welle können starten (Welle §5); `slice-329` läuft mit
+  Startvermerk.
+- **Risiken aus §6:** Alle vier entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
