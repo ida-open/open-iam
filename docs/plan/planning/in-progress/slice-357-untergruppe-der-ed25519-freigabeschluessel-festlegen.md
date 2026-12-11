@@ -61,23 +61,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-336` Nr. 1 fest, ob ein Ed25519-Punkt in der Untergruppe primer
+- [x] Eine Entscheidung des Architects legt in `SPEC-336` Nr. 1 fest, ob ein Ed25519-Punkt in der Untergruppe primer
       Ordnung liegen muss und ob der neutrale Punkt abgewiesen wird, mit Zeile in der Historie der Spezifikation; eine
       ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit `SPEC-336` in `Schärft:`.
-- [ ] `Ed25519PublicPoint` folgt dem Satz; je Glied der Prüfung (Dekodierung, `y >= p`, Wurzel, Gruppenordnung,
+- [x] `Ed25519PublicPoint` folgt dem Satz; je Glied der Prüfung (Dekodierung, `y >= p`, Wurzel, Gruppenordnung,
       neutraler Punkt) ein Fall zu
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) mit
       `ALLOWLIST_INVALID` bzw. Übernahme, und jedes Glied einzeln mutiert mit rotem Fall in einem eigenen Arbeitsbaum
       (`AGENTS.md` §6); ein Glied, das ein anderes verdeckt, nennt §3 mit dem Punkt, der es trennt.
-- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
+- [x] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -133,7 +133,7 @@ wenn allein dieses Glied fehlt (A = übernommen, – = `ALLOWLIST_INVALID`).
 | gemischte Ordnung 4L (B + je Punkt der Ordnung 4) | zwei Punkte, Konstanten `Y_ORD4L_*` | – | – | – | – | **A** | – | Untergruppe |
 | gemischte Ordnung 8L (B + je Punkt der Ordnung 8) | vier Punkte, Konstanten `Y_ORD8L_*` | – | – | – | – | **A** | – | Untergruppe |
 | keine Wurzel | `2`, 0 (ebenso 7, 11, 13) | – | – | – | – | – | – | **verdeckt** durch Untergruppe |
-| Dekodierung (Punkt mit 31 oder 33 Bytes, Base64 ohne SPKI, OID von X25519 oder Ed448) | — | – | – | – | – | – | – | `KeyFactory`, außerhalb von `Ed25519PublicPoint` |
+| Dekodierung (Punkt mit 31 oder 33 Bytes, Base64 ohne SPKI, OID von X25519 oder Ed448) | — | – | – | – | – | – | – | Ed448: Verfahren `"Ed25519"` in `ApprovalKeys.publicKey`; übrige: `KeyFactory` der JDK |
 
 `y8a` = 55188659117513257062467267217118295137698188065244968500265048394206261417927 (Wert des Code-Reviews F-1,
 nachgerechnet: dekodiert mit Vorzeichen 0, `4T` nicht neutral, `8T` neutral), `y8b` =
@@ -198,8 +198,16 @@ Stempel von `blf-catalog` und `referenzanwendung`.
 | `GROUP_ORDER` mal 4 in `multiplyByGroupOrder` | `ord2L`, `ord4-0`, `ord4-1`, `ord4L-0`, `ord4L-1`, Ordnung 2 | `ord8-*`, `ord8L-*`: ihre Ordnung teilt 4L nicht |
 
 Ein Glied, das allein die neuen Punkte trennen, gibt es nicht; die Punkte belegen die Soll-Menge von `SPEC-336` Nr. 1
-(„ein Punkt kleiner oder gemischter Ordnung wird abgewiesen“), nicht die Trennung. Die Fälle der Dekodierung haben keine
-Mutation: Die Abweisung leistet `KeyFactory` der JDK, nicht Code des Repos.
+(„ein Punkt kleiner oder gemischter Ordnung wird abgewiesen“), nicht die Trennung.
+
+**Dekodierung (Verifikation, Probe G4, Wegwerfkopie aus `git archive adc7e37bc`, `make test`, Exit 2, rot auf JDK 21
+und 25).** Das Glied hat einen Träger im Repo: die Wahl des Verfahrens in `ApprovalKeys.publicKey`. Ersetzt `"EdDSA"`
+den Wert `"Ed25519"` in `KeyFactory.getInstance`, dekodiert der Schlüssel `oid-ed448` (SPKI mit der OID von Ed448, die
+Punkt-Bytes die von B mit Nullen auf 57 Bytes) zu einem Punkt mit `y` von B, `isValid` nimmt ihn an, und allein
+`k-oid-ed448` wird rot; die übrigen 161 Fälle von `:blf-catalog:test` bleiben grün. Die vier übrigen Schlüssel des
+Falls (`laenge-31`, `laenge-33`, `ohne-spki`, `oid-x25519`) weist allein `KeyFactory` der JDK ab, mit jedem der beiden
+Verfahrensnamen; zu ihnen gibt es keine Stelle im Code des Repos, deren Mutation sie annähme. Sie binden die Abweisung
+an `ALLOWLIST_INVALID`, eine Mutation trennen sie nicht.
 
 **Beleg der Durchstiche:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` liefen auf
 `30a3f0a09` mit Exit 0 (753 s, 85 s, 56 s; 434, 13 und 1 Fall, keiner rot oder übersprungen). Bis zum Endstand ändern
@@ -239,7 +247,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Entfällt die Prüfung, sinkt die Abdeckung von `blf-catalog`; die Untergrenze 90 liegt 13 Zeilen unter dem Ist
-  (Nachschau von slice-329, F-9).
+  (Nachschau von slice-329, F-9). — **Ausgang:** entfallen: Die Entscheidung des Architects behält die Prüfung;
+  `blf-catalog` steht in `make coverage-check` bei 90,9 % über der Untergrenze 90 (Verifikation G1, A-3).
 
 ## 7. Closure-Notiz
 
@@ -255,7 +264,74 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Matrix je Glied aus dem Wortlaut von `SPEC-336` Nr. 1, vor dem Code gerechnet, gab
+  jedem Glied seinen trennenden Punkt; die Mutationsproben färbten je Glied genau den Fall seiner Zeile rot. Die
+  Berichtigung zu slice-329 §3 kam aus der Matrix: `y = p + 1` trennt `y < p`, das slice-329 für verdeckt hielt; das
+  Code-Review bestätigte es mit eigener Probe (F-4). Der Gegenfall nach `AGENTS.md` §3.9 stand schon im Plan.
+- **Was ging anders als geplant:** Die Soll-Menge der Punkte kleiner und gemischter Ordnung war zuerst nur zum Teil
+  belegt (F-1), die Fall-Tabelle nannte Schlüssel der Dekodierung, die kein Fall führte (F-2), und §3 erklärte die
+  Dekodierung für nicht mutierbar, obwohl die Wahl des Verfahrens in `ApprovalKeys.publicKey` Code des Repos ist
+  (V-1). F-1 und F-2 sind mit neuen Fällen geschlossen, V-1 in §3 berichtigt (Auflage A-1).
+- **Doku-Update:** `docs/user/autorisierung-einrichten.md` nennt nach V-2 (Auflage A-2), dass ein Ed25519-Schlüssel nur
+  mit einem nach RFC 8032 gültigen Punkt angenommen wird, wie ihn jede übliche Schlüsselerzeugung liefert, und dass
+  Punkte kleiner oder gemischter Ordnung und der neutrale Punkt abgewiesen werden. Das Verhalten ist unverändert.
+- **V-3 (`SEC-36` zu THR-006):** ohne Aktion. `SEC-36` ist ein Szenario der Läufe `embedded` und `distributed` gegen
+  die echten Adapter (`SPEC-053`); die Prüfung des Punkts ist reine Rechnung in `blf-catalog` ohne Adapter, ihre
+  Zusage steht in `SPEC-336` Nr. 1 und ihre Fälle in `TenantAllowlistTest`. Die Punkte in `SEC-36` aufzunehmen,
+  verlangte sie in beiden Kompositionsläufen; das präzisiert nicht, es weitet den Lauf. Die ungültige Form vertritt in
+  `SEC-36` weiter der `publicKey` ohne Auffüllzeichen und mit Restbits.
+- **Review:** [Code](../../../reviews/2026-12-11-slice-357-code.md); drei LOW (F-1 bis F-3) geschlossen, F-4 (INFO)
+  ohne Aktion.
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-357-verifikation.md); DoD erfüllt bis auf die
+  Closure-Pflichten, Auflagen A-1 bis A-4.
+- **Belege mit Commit:** Der Merge nach `main` geschieht ohne Rebase; die Hashes in §3 (`4f4cec36a`, `23fdd090e`,
+  `30a3f0a09`) und `adc7e37bc` lösen danach auf (Auflage A-4). Auf `adc7e37bc` lief `make gates` mit Exit 0
+  (Verifikation G1). Nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)
+  liefen auf `30a3f0a09` `make durchstich` (434 Fälle, 753 s), `make durchstich-keycloak` (13 Fälle, 85 s) und
+  `make durchstich-ganzer-weg` (1 Fall, 56 s), je Exit 0 ohne roten oder übersprungenen Fall. Nach
+  `git diff --name-only 30a3f0a09 HEAD` ändern sich bis zum Closure-Stand allein: `TenantAllowlistTest.kt`
+  (Testquelle von `blf-catalog`), dieser Plan, Code-Review und Verifikation unter `docs/reviews/`, die mit `main`
+  zusammengeführten Plan-Dokumente (`roadmap.md`, `wave-012-teststufen.md`, slice-382 bis slice-390), das
+  Beobachtungs-Register, `docs/user/autorisierung-einrichten.md` und Stempel unter `stempel/`. Keine davon lesen die
+  Durchstiche; die Nutzer-Doku ist Markdown.
+- **Notizen mit Ausgang:**
+  - F-1, F-2: behoben mit neuen Fällen (`5136a8de6`, `23fdd090e`), je Punkt rot unter Mutation (Verifikation G3).
+  - F-3: behoben in der Form von `AGENTS.md` §6; der Merge ohne Rebase hält die Hashes.
+  - F-4: ohne Aktion (INFO); bestätigt die Berichtigung zu slice-329 §3.
+  - V-1: behoben, §3 nennt die Mutation aus G4 und grenzt die vier Schlüssel ab, die allein die JDK abweist.
+  - V-2: behoben, Nutzer-Doku nachgezogen.
+  - V-3: ohne Aktion, Grund oben.
+- **Steering-Loop-Eintrag (geschärfte Regel, noch nicht verkörpert):** Ein Urteil, eine Mutation sei äquivalent,
+  verdeckt oder unmöglich, braucht eine Probe mit der Randform der Eingabe, keine Annahme darüber, was eine Bibliothek
+  normalisiert oder abweist; ein Glied, das eine Bibliothek prüft, wird an seiner Wahl im Code mutiert. Zweimal falsch
+  in dieser Kette: `y >= p` „verdeckt“ in slice-329 (F-4) und „Dekodierung ohne Mutation“ in diesem Plan (V-1). Die
+  Lehre ergänzt den geplanten zweiten Zielort von `BEO-ALL/tragende-stelle-ohne-fall` in seiner
+  [state.md](../observations/BEO-ALL/tragende-stelle-ohne-fall/state.md), den die Closure von `wave-004-kern`
+  schreibt, und zählt als neue Beobachtung. Verkörpert ist mit diesem Slice nichts.
+  Finding-Klassen aus Review und Verifikation (Auflage A-4): Soll-Menge der Festlegung nur teilweise mit Fall belegt
+  (F-1) · Plan behauptet Fall, den der Test nicht hat (F-2) · Commit löst auf main nicht auf (F-3) ·
+  Äquivalenz-Urteil ohne Randform der Kodierung (F-4) · Mutation eines Glieds für unmöglich erklärt, das einen Träger
+  im Repo hat (V-1) · DoD-Punkt ohne Aussage (V-2) · Testzeile des Registers hinter der geschärften Zusage (V-3).
+- **Beobachtungs-Register:** neu `BEO-ALL/mutationsurteil-auf-annahme-ueber-die-bibliothek` (F-4, V-1;
+  [Beleg](../observations/BEO-ALL/mutationsurteil-auf-annahme-ueber-die-bibliothek/evidence/slice-357.md); 1×) ·
+  `BEO-ALL/abschliessende-liste-unvollstaendig` (F-1;
+  [Beleg](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/evidence/slice-357.md); verkörpert) ·
+  `BEO-ALL/plan-tabelle-neben-dem-code` (F-2;
+  [Beleg](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-357.md); verkörpert) ·
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (F-3;
+  [Beleg](../observations/BEO-ALL/review-zitiert-stand-vor-dem-rebase/evidence/slice-357.md); verkörpert) ·
+  `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (V-2;
+  [Beleg](../observations/BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht/evidence/slice-357.md); verkörpert).
+  Geprüft und ohne Beleg: `BEO-ALL/tragende-stelle-ohne-fall` — jedes Glied hat einen roten Fall, die Wurzel ist an der
+  Übergabe verdeckt und am Dekodierschritt getrennt; fortgeschrieben ist allein der geplante zweite Zielort (oben).
+  `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` — die Regel `AGENTS.md` §3.9 trug: Der Gegenfall `y = p + 1`
+  stand im Plan, bevor ein Review danach fragte, und der Code vergleicht über den Wert.
+  `BEO-ALL/aequivalenz-am-gegenstand-nicht-am-aufrufer` passt nicht auf F-4: Dort trägt der Aufrufer die Form, hier
+  fehlte die Probe der Randform. Ohne Register-Eintrag: V-3, weil die Zeile `SEC-36` mit Grund schmaler bleibt als
+  die Fälle (oben).
+  Lese-Schritt: Kein Eintrag erreicht mit diesem Slice neu 3×; die Klassen über der Schwelle sind schon verkörpert.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** eines, entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
