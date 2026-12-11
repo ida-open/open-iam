@@ -17,7 +17,7 @@ sealed interface PreviewResult {
     /** Je Wert ein Eintrag ohne festgelegte Reihenfolge; der Aufwand liegt in 0..remainingEffort. */
     data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
 
-    /** Allein eine erforderliche bestehende Referenz fehlt im Mandanten, nie die Form eines Werts. */
+    /** Eine erforderliche bestehende Referenz fehlt im Mandanten; die Form eines Werts löst `MissingInput` nie aus. */
     data object MissingInput : PreviewResult
 
     /** Der erste Schritt über der Aufwandsgrenze beendet die Vorschau. */

@@ -1,0 +1,160 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewValues
+import io.github.pt9912.openiam.blf.api.PreviewedValue
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationEnd
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ViewRelation
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * `RuleGraphCalculationPreview.preview` nach SPEC-388 Nr. 1 d) über Fakes der Lesesicht, der Aufträge und des Katalogs:
+ * Typ `team` mit dem berechneten Attribut `points` (`LIST` von `INTEGER`), gleich `score` der über `member` erreichten
+ * Personen. Die Personen tragen `score` 3 und 5; die Änderung setzt die erste auf 7.
+ */
+class RuleGraphCalculationPreviewTest {
+    private val tenant = TenantId("vorschau")
+    private val tx = object : Transaction {
+        override val scope = TransactionScope.Tenant(tenant)
+    }
+    private val teamId = UUID(0, 1)
+    private val firstId = UUID(0, 2)
+    private val secondId = UUID(0, 3)
+    private val unknownId = UUID(0, 9)
+    private val team = ObjectInstance(tenant, teamId, "team", "", 1, emptyMap())
+    private val first = person(firstId, 3)
+    private val second = person(secondId, 5)
+    private val points = CalculatedObjectAttributeRef("team", teamId, "points")
+    private val selection = PreviewSelection(setOf(CalculatedAttributeRef("team", "points")), emptySet(), BUDGET)
+    private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7))), emptyList())
+
+    private val catalog = StubCatalog(
+        listOf(
+            SchemaSnapshot(
+                "team", "",
+                listOf(PropertyDefinition("points", DataType.LIST, elementType = DataType.INTEGER, calculated = true)),
+                listOf(RelationDefinition("member", "person", 0, null)),
+            ),
+            SchemaSnapshot("person", "", listOf(PropertyDefinition("score", DataType.INTEGER)), emptyList()),
+        ),
+    ).apply {
+        activate(tenant, """
+            {"formatVersion":"1","packageId":"punkte","version":"1","schemaRefs":["team"],"rules":[
+              {"ruleId":"punkte","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"points","value":{"op":"attr","source":"resource","name":"score","path":["member"]}}}
+            ]}
+        """.trimIndent())
+    }
+
+    private val preview = RuleGraphCalculationPreview(
+        RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
+        UnusedRelations, NoOpenJobs, { _, _, _ -> View() }, { _, _, relations -> relations.map { false } },
+    )
+
+    @Test
+    fun `ein berechneter Listenwert kommt vorher und nachher in seiner Form`() {
+        val result = preview.preview(tx, tenant, raised, selection)
+
+        val expected = PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), ObjectValue.IntegerList(listOf(5, 7)))
+        val entries = (result as PreviewResult.Values).entries
+        assertEquals(listOf(PreviewedValue(points, expected, expected, false)), entries)
+    }
+
+    @Test
+    fun `eine fehlende Referenz ergibt MissingInput`() {
+        val toUnknown = PlannedRelationChange(RelationRef("member", teamId, unknownId), null, RelationState(false))
+        val unknownTarget = raised.copy(relations = listOf(toUnknown))
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, unknownTarget, selection))
+
+        val unknownCandidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, raised, unknownCandidate))
+    }
+
+    @Test
+    fun `der gemeldete Aufwand reicht genau, ein Schritt weniger ergibt LimitExceeded`() {
+        val effort = (preview.preview(tx, tenant, raised, selection) as PreviewResult.Values).effort
+
+        val atLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort))
+        assertEquals(effort, (atLimit as PreviewResult.Values).effort)
+        val belowLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort - 1))
+        assertEquals(PreviewResult.LimitExceeded, belowLimit)
+    }
+
+    private fun person(id: UUID, score: Long) =
+        ObjectInstance(tenant, id, "person", "", 1, mapOf("score" to TypedValue.Integer(score)))
+
+    /** Lesesicht des Mandanten mit `team`, beiden Personen und je einer Beziehung `member`; keine ruht. */
+    private inner class View : PolicyReadView {
+        private val objects = listOf(team, first, second).associateBy { it.typeId to it.id }
+        private val edges = listOf(firstId, secondId).mapIndexed { index, target ->
+            RelationInstance(tenant, UUID(1, index.toLong()), "member", teamId, target, 1)
+        }
+
+        override val scope = TransactionScope.Tenant(tenant)
+        override val transaction: Transaction = tx
+
+        override fun find(typeId: String, objectId: UUID) = objects[typeId to objectId]
+
+        override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> =
+            throw UnsupportedOperationException()
+
+        override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long =
+            matching(relationTypeId, nodeId, end).size.toLong()
+
+        override fun relations(
+            relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
+        ): List<ViewRelation> = matching(relationTypeId, nodeId, end)
+            .filter { after == null || it.relationId.toString() > after.toString() }
+            .sortedBy { it.relationId.toString() }.take(limit).map { ViewRelation(it, false) }
+
+        private fun matching(relationTypeId: String, nodeId: UUID, end: RelationEnd) = edges.filter {
+            it.relationTypeId == relationTypeId && nodeId == if (end == RelationEnd.SOURCE) it.sourceId else it.targetId
+        }
+    }
+
+    /** Ohne Aktivierungsaufträge, offene Aufträge, offene Urheber und Vermerke. */
+    private object NoOpenJobs : RecalculationStore by InMemoryJobs(InMemoryState()) {
+        override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> = emptyList()
+
+        override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
+            emptyList()
+
+        override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
+            emptyList()
+
+        override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String):
+            RecalculationBlock? = null
+    }
+
+    private companion object {
+        const val BUDGET = 1_000L
+    }
+}
