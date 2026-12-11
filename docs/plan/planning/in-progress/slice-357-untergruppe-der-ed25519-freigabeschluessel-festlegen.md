@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-336` Nr. 1, Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint.kt` | update, allein wenn der Fall der Wurzel es braucht | Die Prüfung bleibt (Entscheidung unten); nur der Dekodierschritt wird für den trennenden Fall der Wurzel erreichbar |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint.kt` | update | Die Prüfung bleibt (Entscheidung unten); der Dekodierschritt `recoverX` ist `internal`, damit der Fall der Wurzel ihn erreicht |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest`) | update | Fälle je Glied zu [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und `SPEC-336` Nr. 1 |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -139,6 +139,36 @@ wenn allein dieses Glied fehlt (A = übernommen, – = `ALLOWLIST_INVALID`).
   [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) binden.
 - **Gleichheit über den Wert** (`AGENTS.md` §3.9): `y = p + 1` ist der Gegenfall einer unzulässigen zweiten Kodierung,
   abgewiesen vor dem Vergleich der Schlüssel.
+
+**Fälle je Zeile der Matrix** (`TenantAllowlistTest`, je Fall `ALLOWLIST_INVALID`, unveränderter Stand, Ereignis
+`REJECTED`, Aktivierung weiter möglich):
+
+| Zeile | Fall |
+|---|---|
+| Basispunkt | `Ed25519-Punkte dekodieren auf beiden Wegen der Wurzel und mit beiden Vorzeichen` (B, 3B, 5B, 10B übernommen) |
+| `y = p + 1` | `ein Ed25519-y ab p ist eine zweite Kodierung und macht die Liste ungueltig` (dazu `y = p`) |
+| `x = 0` mit Vorzeichenbit | `ein Ed25519-Punkt mit x gleich 0 und gesetztem Vorzeichenbit macht die Liste ungueltig` |
+| neutraler Punkt | `der neutrale Ed25519-Punkt macht die Liste ungueltig` |
+| Ordnung 2 | `ein Ed25519-Punkt der Ordnung 2 macht die Liste ungueltig` |
+| Ordnung 4 | `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig` |
+| gemischte Ordnung | `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig` |
+| keine Wurzel | `zu einem Ed25519-y ohne Wurzel gibt es kein x, und die Liste ist ungueltig` — `recoverX` gibt für `y` = 2, 7, 11, 13 mit beiden Vorzeichenbits `null` und zum Basispunkt dessen `x`; die Liste mit diesen `y` ist ungültig |
+| Dekodierung (SPKI, Länge, OID) | `Algorithmus, Kurve und DER-Form passen zum Schluessel, sonst ist die Liste ungueltig` und die Fälle zur kanonischen Form (unverändert) |
+
+**Mutationsproben (2026-12-11, Wegwerfkopie auf `4f4cec36a`, je Probe `make test`, rot auf JDK 21 und 25).** Je Glied
+eine Mutation in `Ed25519PublicPoint`; rot wurde genau der Fall der Zeile, die das Glied trennt, kein anderer:
+
+| Glied | Mutation | roter Fall |
+|---|---|---|
+| `y < p` | `y >= FIELD` gestrichen | `y` ab p |
+| `x = 0`/Vorzeichen | `(x.signum() == 0 && odd)` gestrichen | `x = 0` mit Vorzeichenbit |
+| neutral | `point != IDENTITY` gestrichen | neutraler Punkt |
+| Untergruppe | `multiplyByGroupOrder(point) == IDENTITY` gestrichen | Ordnung 2, Ordnung 4, gemischte Ordnung |
+| Wurzel | `square(x) != xSquared` in `recoverX` gestrichen | keine Wurzel, am Dekodierschritt (`y = 2` ergab ein `x`) |
+
+Gegenprobe zur Zelle „verdeckt“: Wurzel gestrichen und die Zusicherungen am Dekodierschritt entfernt, `make test` mit
+Exit 0 — an der Übergabe weist die Untergruppe `y` = 2, 7, 11, 13 ab. Äquivalent bleibt `y.signum() < 0` (die JDK
+dekodiert `y` vorzeichenlos, slice-329 §3).
 
 ## 4. Trigger
 
