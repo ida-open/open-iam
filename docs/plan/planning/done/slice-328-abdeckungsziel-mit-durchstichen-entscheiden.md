@@ -282,7 +282,7 @@ dasteht.
   Vereinigung nicht; `make coverage-check` weist eine Messdatei der Durchstiche mit Exit 2 ab (DoD 3).
 - `open-iam-api` liegt auch zusammen unter dem Ziel; die ADR behandelt es eigens. — **Ausgang:** entfallen: Die ADR
   führt es als „Negativ, akzeptiert“ (nur Fälle ohne Testumgebung decken es); das Ziel von 80 % für `open-iam-api` trägt
-  [slice-329](slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) in Ziel und DoD.
+  [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) in Ziel und DoD.
 
 ## 7. Closure-Notiz
 
@@ -345,7 +345,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - H-1 (Kontext der ADR zitiert die Vorgabe „welche Zeilen“): hingenommen; als Zitat einer Vorgabe kein Widerspruch,
     Nr. 4 entscheidet „Zählwerte je Modul“, nach `Accepted` nur per Folge-ADR zu ändern.
   - H-2 (`slice-329` trägt in der DoD noch „Pflicht-Durchstiche entfallen“): hingenommen für diesen Slice; Träger ist
-    [slice-329](slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) auf seinem Zweig, dessen
+    [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) auf seinem Zweig, dessen
     Startvermerk die Durchstiche an der Closure schon nennt.
   - H-3: hingenommen, wie F-33 bis F-35 oben.
   - H-4 (keine Sensor-Belege des Implementers): hingenommen; die Belege dieser Notiz stammen aus Läufen mit Commit auf

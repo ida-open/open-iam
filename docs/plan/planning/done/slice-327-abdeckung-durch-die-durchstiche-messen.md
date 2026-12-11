@@ -41,7 +41,7 @@ des Quellsatzes `durchstich` ausführen, allein und vereinigt mit den Messdateie
 Schwelle ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9).
 
 Der Bericht ist die Datengrundlage, auf der
-[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) das Abdeckungsziel aller Module
+[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) das Abdeckungsziel aller Module
 mit Hauptcode entscheidet, darunter `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung`.
 Folge-Slice
 von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
@@ -51,7 +51,7 @@ von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
 - Keine Schwelle und kein Stempel — der Lauf berichtet nur,
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9; ob eine Messung der
   Durchstiche in das Gate eingeht, entscheidet
-  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
+  [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
 - Kein Lauf in `make gates` — die Durchstiche brauchen eine Testumgebung
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); `make gates` bleibt ohne
   Docker-Testumgebung.
@@ -267,7 +267,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   die Einordnung des Laufs gegenüber den Closure-Pflichten berührte aber
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und stand als Lesart von Nr. 4 schon
   als Tatsache in Sensor-Datei und Spezifikation (F-1, V-2). Der Operator hat entschieden: Diagnosewerkzeug ohne
-  Pflichtlauf; die Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+  Pflichtlauf; die Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
   schärft [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md). Die erste Korrektur trug einen
   Planungsstand („ist offen und wird … entschieden“) in die Spezifikation (F-9, HIGH), behoben in `33033bba1`; zwei
   weitere Nachschauen waren nötig, bis Sensor-Datei, Plan und Spezifikation dasselbe sagten. Die Einordnung gilt mit
@@ -292,7 +292,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Zeilen, die allein die Durchstiche erreichen): behoben in `eae7f829b`; denselben Wortlaut trugen
     `wave-011-testabdeckung` §1 (in dieser Closure angeglichen) und die Vorgabe zu b) in `slice-328`, deren Wortlaut die
     Folge-ADR nicht übernimmt — Träger
-    [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), dort im Ziel vermerkt.
+    [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), dort im Ziel vermerkt.
   - F-3, F-7, F-9: behoben. F-13, V-7 (Herkunft über eine Befundnummer ohne Report): behoben in `eae7f829b`.
   - F-10, F-12, F-14 (Pflichtlauf, Träger, Auslöser und Beleg-Form an der Closure): mit dem Entscheid des Operators
     gegenstandslos, weil der Lauf keinen Pflichtlauf hat.
@@ -303,7 +303,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-6 (Rechnerpfad in `lauf.log`): hingenommen; der Pfad nennt kein Konto und keine Zugangsdaten, und die Probe liegt
     ab, wie sie lief.
   - F-8 (Haken der Messung in Hash-Eingängen jeder Einheit; jede Änderung am Messlauf lässt alle Einheiten fahren):
-    Träger [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), dessen Folge-ADR den
+    Träger [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), dessen Folge-ADR den
     Messlauf hält; dort im Ziel vermerkt.
   - V-3 (Liefer-Punkte 2 und 3 sind Dokumente, ihre Mutationen treffen die Zusagen dahinter), V-5 (Meldung nennt bei
     fehlenden Klassenverzeichnissen eine falsche Ursache, Exit und fehlender Bericht stimmen; im Target verhindert die
@@ -315,7 +315,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) nannte.
   Lehre für den Plan: Eine Wahl, die die Pflichten einer anderen `Accepted`-ADR berührt, geht ebenso vor dem Code an
   Architect oder Operator. Träger der Lücke ist die Folge-ADR aus
-  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), die
+  [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md), die
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) für Diagnosewerkzeuge schärft. Gezählt
   in `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (2×); verkörpert ist nichts.
 - **Beobachtungs-Register:**
@@ -336,7 +336,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** keiner neu. Die Folgepflicht „eigener Bau“ aus
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9 ist mit diesem Slice
   erfüllt; die Einordnung, F-8 und der Rest von V-6 trägt
-  [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
+  [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
 - **Risiken aus §6:** Beide entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

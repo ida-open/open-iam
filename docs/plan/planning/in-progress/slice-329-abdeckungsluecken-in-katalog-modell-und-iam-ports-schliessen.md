@@ -54,7 +54,7 @@ Ziel: `blf-catalog` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `ma
 diesem Slice mindestens 80 % der Zeilen aus `make test`; `open-iam-api` erreicht mit diesem Slice mindestens 80 % der
 Zeilen aus `make test`; `open-iam-domain` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`. Gemessen
 wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
-[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -156,7 +156,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; kein anderer
 Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,

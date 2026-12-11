@@ -39,7 +39,7 @@ mit Unit-Tests zu `SPEC-411` belegt; das Modul bekommt seinen ersten Testquellsa
 **Ist und Ziel:** `blf-archive-postgresql` 0,0 % (0 von 309 Zeilen, Untergrenze 0) im Bericht von `make coverage-check`
 auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 309 Zeilen. Ziel: `blf-archive-postgresql` erreicht mit diesem
 Slice mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Durchstiche zählen nicht
-(Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+(Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -140,7 +140,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegt in `done/`; kein
