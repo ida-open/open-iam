@@ -7,6 +7,9 @@ services:
     # Linie und Release folgen der Regel aus SPEC-170; Digest und Linie aendern sich nur durch eine reviewte Aenderung
     # dieser Zeile.
     image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    # Obergrenzen je Lauf; der Heap der JVM richtet sich nach der Speichergrenze des Containers.
+    mem_limit: 1536m
+    cpus: 2
     command:
       - start-dev
       - --import-realm
