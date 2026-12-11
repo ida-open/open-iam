@@ -54,6 +54,14 @@ fehlend und unbekannt. Je Zelle sind Ergebnis und Kennung erwartet, unter einer 
 Stand oder Sicht nicht tragen? Ein Architect-Durchgang über `SPEC-382` Nr. 1 und `SPEC-385` legt sie in einem Zug fest;
 die Fälle stehen in `ModelDecisionTest` und `TenantModelPolicyTest`. Kein vorhandener Slice trägt diese Stellen.
 
+**Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
+`MutationConditionReader` aus; [slice-391](slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md)
+legt in seiner Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses
+Slice an der Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung.
+Nicht mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle
+durch `RightsChangeGuard.check`. Ändert die Festlegung allein die Antwort auf die Anfrage und nicht die Auswertung einer
+Bedingung, entfällt der Abgleich; §7 nennt das.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
@@ -107,8 +115,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
-`wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+**Start** (`next` → `in-progress`):
+[slice-391](slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`, weil seine
+Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`;
+aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

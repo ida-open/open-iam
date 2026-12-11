@@ -60,6 +60,15 @@ Architect-Durchgang legt sie in einem Zug fest, die Fälle stehen in derselben M
 [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne Architect-Durchgang
 an, was `SPEC-186` und `SPEC-460` schon festlegen.
 
+**Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
+`MutationConditionReader` aus; [slice-391](slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md)
+legt in seiner Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses
+Slice an der Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung.
+Nicht mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle
+durch `RightsChangeGuard.check`. Betroffen sind die Lesart des fehlenden Arguments unter `exists`, `isNull` und
+`coalesce` und die Grenze von 38 Stellen für gelesene Werte (`checkDigits`); ob der Vergleich diese Prüfung führt, legt
+Frage 1 von slice-391 fest.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Operatoren, Funktionen oder Typen des Profils —
@@ -119,8 +128,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
-`wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+**Start** (`next` → `in-progress`):
+[slice-391](slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`, weil seine
+Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`;
+aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

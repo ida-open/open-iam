@@ -57,7 +57,7 @@ Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus sli
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) mit dem Fall aus P2c (Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang).
 
-**Architect-Durchgang zu Beginn** — drei Fragen, beantwortet vor dem ersten Code:
+**Architect-Durchgang zu Beginn** — vier Fragen, beantwortet vor dem ersten Code:
 
 1. **Mitbenutzung:** Kann der Vergleich die Auswertung der Werte aus `ModelEvaluation` mitbenutzen (Operatoren,
    Gleichheit, Ordnung, Arithmetik über `NumericExpressions`), sodass im Reader allein die Schicht der offenen Teile
@@ -71,9 +71,15 @@ Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus sli
 3. **Positionen ohne Identität** (Probe M28 aus slice-331): Gehört die Position eines Eintrags ohne zugeordnete
    Identität zu den Positionen in `Allow`, „für deren Einträge die Rechteprüfung … tatsächlich lief und bestand“
    (`SPEC-388` Nr. 1 a))?
+4. **Zahlen im Restausdruck:** Trägt ein Zahlenwert im Restausdruck den Typ nach der Umwandlung von `INTEGER` nach
+   `DECIMAL` (`SPEC-460` Nr. 5) oder den gelesenen? `SPEC-386` Nr. 4 a) sagt „gleichen Werten und Typen … ohne jede
+   weitere Umformung“, nennt die Umwandlung aber nicht. Dazu: Ergibt eine Bedingung, die das Modell heute lädt,
+   überhaupt einen Restausdruck mit einem Zahlenwert? Die offenen Quellen `call.*` und `principal.*` sind `TEXT`,
+   `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b), `SPEC-384` Nr. 2 d)); eine Zahl bliebe neben einem offenen Teil
+   allein unter `if` stehen, das erst [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) annimmt.
 
 Die Antwort zu 1 steht mit Grund in §3, als ADR, wenn sie Architektur-Wirkung hat. Die Antworten zu 2 und 3 stehen
-in `SPEC-388` mit Zeile in der Historie.
+in `SPEC-388`, die zu 4 in `SPEC-386`, je mit Zeile in der Historie.
 
 **Bündelung:** Die vier Glieder sind eine Klasse — Auswertung der Ausdrücke im Änderungsvergleich — in
 `MutationCondition.kt` und der Fangstelle von `ModelRightsChangeGuard.check`. Frage 2 gehört hierher, weil W10 genau
@@ -87,11 +93,16 @@ gesetzt wird.
 - Keine Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ für geschachtelte Ausdrücke — das legt
   [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für `ModelEvaluation`
   fest. Dieser Slice nimmt allein ein fehlendes Argument direkt in diesen drei Funktionen, das der Wortlaut eindeutig
-  sagt. Benutzt der Vergleich nach Frage 1 die Auswertung mit, gilt die Festlegung von slice-375 danach in beiden.
+  sagt. Ebenso legt slice-375 fest, ob die Grenze von 38 Stellen (`SPEC-460` Nr. 7 a)) für einen gelesenen Wert gilt
+  (`checkDigits`); Frage 1 legt allein fest, ob der Vergleich dieselbe Prüfung führt wie die Entscheidung. Benutzt der
+  Vergleich nach Frage 1 die Auswertung mit, gelten beide Festlegungen von slice-375 danach in beiden.
 - Keine Operatoren, Funktionen und Typen, die `ModelEvaluation` heute nicht auswertet (`SPEC-186` Nr. 2, Text,
-  Sammlungen, Datum, `UUID`, `DATE`, `ENUM`) —
+  Sammlungen, Datum, `UUID`, `DATE`, `ENUM`, `if`) —
   [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309; dieser Slice
   gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
+- Keine Erwartung für pseudonymisierte Attribute — sie sind nach `SPEC-340` Nr. 7 nicht unbestimmt, und `SPEC-186`
+  Nr. 5 lässt `exists`, `isNull` und `eq`/`ne` desselben Attributs zu; beide Auswertungen machen sie heute
+  unbestimmt. Die Angleichung trägt slice-364 für Entscheidung und Vergleich zusammen.
 - Keine Änderung am Ergebnis von `decide` — slice-330 belegt es. Ein Fall, den eine Mitbenutzung nach Frage 1 in
   `decide` rot färbt, ist eine Plan-Änderung und geht zurück an den Architect.
 - Keine Änderung an Wegen, Relationen und deren Aufwand —
@@ -109,12 +120,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegungen: Der Architect-Durchgang hat die drei Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
-      Frage 1 steht in §3 mit Grund oder als ADR, die zu Frage 2 und 3 in `SPEC-388` mit Zeile in der Historie, ohne
-      ADR-, Slice- oder Commit-Verweis.
+- [ ] Festlegungen: Der Architect-Durchgang hat die vier Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
+      Frage 1 steht in §3 mit Grund oder als ADR, die zu Frage 2 und 3 in `SPEC-388`, die zu Frage 4 in `SPEC-386`, je
+      mit Zeile in der Historie, ohne ADR-, Slice- oder Commit-Verweis.
 - [ ] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
       Wortlaut, mit einem Fall je Zelle direkt am Reader und je Glied L3, L5 und L7 aus §1 einem Fall durch
-      `RightsChangeGuard.check`, darunter P2c mit `OWN_ADVANTAGE_REJECTED`. Ohne offene Teile ergeben Reader und
+      `RightsChangeGuard.check`, darunter P2c mit `OWN_ADVANTAGE_REJECTED`; B6 nach der Festlegung zu Frage 4. Ohne
+      offene Teile ergeben Reader und
       `decide` in B1 bis B3, B5 und B7 denselben Wert — durch die Mitbenutzung nach Frage 1 oder durch einen Fall-Satz,
       der beide gegen dieselben Zellen fährt.
 - [ ] Ergebnis von `check`: In jeder Zelle E1 bis E5 der Matrix in §3 ist das Ergebnis die Erwartung aus `SPEC-385`
@@ -149,7 +161,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/kotlin/…/policy/MutationCondition.kt` | update | B1 bis B8: Logik ohne Kurzschluss, Zahlen, Arithmetik, Typfehler |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow` |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelEvaluation.kt` | refactor, nur nach Frage 1 | gemeinsame Auswertung der Werte; ihr Ergebnis in `decide` bleibt |
-| `spec/specification.md` (`SPEC-388`, Historie) | update | Festlegungen zu Frage 2 und 3 |
+| `spec/specification.md` (`SPEC-388`, `SPEC-386`, Historie) | update | Festlegungen zu Frage 2, 3 und 4 |
 | `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`) | update | Zellen B1 bis B8 und E1 bis E5 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -157,30 +169,39 @@ Aussagen-Berührung steht hier gar nicht.
   Erwartungen stehen dort mit Spec-Stelle.
 - Testnähte: keine erwartet. Eine Naht über Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung.
 
-**Zustandsmatrix aus dem Wortlaut.** Ein Glied einer Bedingung hat fünf Stände: wahr (W), falsch (F), offen (O:
-`call.*`, `principal.*`, `SPEC-386` Nr. 4 a)), fehlend (M: fehlender Wert eines vorhandenen Objekts) und unbestimmt
-(U: `SPEC-340` Nr. 7, auch pseudonymisiert). Die Rangfolge setzt der Wortlaut: M und U machen die Bedingung unbekannt
-„ohne Kurzschluss“ (`SPEC-385` Nr. 4, auf den `SPEC-386` Nr. 4 a) für fehlende und unbestimmte Werte verweist); vor
-O gilt die Absorption der drei Werte (`false and offen` ist falsch, `SPEC-386` Nr. 4 a)). Zahlen vergleicht die
-Auswertung nach dem Wert, den Restausdruck nach Wert und Typ ohne Umformung — zwei Regeln, die hier aufeinandertreffen.
+**Zustandsmatrix aus dem Wortlaut.** Ein Glied einer Bedingung hat fünf Stände: wahr (W), falsch (F), offen (O),
+fehlend (M) und unbestimmt (U). Jeder Stand ist mit einer Bedingung herstellbar, die das Modell lädt:
+
+- O ist ein Glied über eine offene Quelle (`SPEC-386` Nr. 4 a)), etwa `eq(principal.issuer, "x")` oder
+  `containsItem(call.permissions, "y")`; offene Quellen sind `TEXT`, `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b),
+  `SPEC-384` Nr. 2 d)), nie eine Zahl.
+- M ist ein nicht gesetztes Attribut eines vorhandenen Objekts über `resource.*` oder `subject.*` (`SPEC-460` Nr. 10).
+- U ist ein berechnetes Attribut mit `UndeterminedValue` (`SPEC-340` Nr. 7); ein pseudonymisiertes Attribut ist kein
+  U (§1, Abgrenzung).
+
+Die Rangfolge setzt der Wortlaut: M und U machen die Bedingung unbekannt „ohne Kurzschluss“ (`SPEC-385` Nr. 4, auf den
+`SPEC-386` Nr. 4 a) für fehlende und unbestimmte Werte verweist); jedes Argument wird ausgewertet, ein Fehler in ihm
+zählt (`SPEC-460` Nr. 10 b)); vor O gilt die Absorption der drei Werte (`false and offen` ist falsch, `SPEC-386` Nr. 4
+a)). Zahlen vergleicht die Auswertung nach dem Wert (`SPEC-460` Nr. 7), den Restausdruck nach Wert und Typ ohne
+Umformung; wie beide zusammengehen, ist Frage 4.
 
 | Zelle | Stand | Erwartung | Stelle |
 |---|---|---|---|
 | B1 | `and`, `or` über jedes Paar aus {W, F, O, M, U}, beide Reihenfolgen | mit M oder U unbekannt; sonst nach drei Werten (`and`: F absorbiert, `or`: W absorbiert, mit O offen) | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
-| B2 | `not` über W, F, O, M, U | F; W; offen; unbekannt; unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
-| B3 | M und U direkt in `exists`, `isNull`, `coalesce(·, x)` | M: falsch, wahr, `x`; U: unbekannt in allen drei | `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 |
+| B2 | `not` über W, F, O, M, U | F; W; offen; unbekannt; unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4, `SPEC-340` Nr. 7 |
+| B3 | M und U direkt in `exists`, `isNull`, `coalesce(·, x)` | M: falsch, wahr, `x`; U: unbekannt in allen drei | `SPEC-460` Nr. 10 c) und d), `SPEC-340` Nr. 7 und 7 b), `SPEC-385` Nr. 4 |
 | B4 | Verbot vorher unbekannt (M neben F, P2c), nachher F; Verbot vorher F, nachher unbekannt; Erlaubnis vorher unbekannt, nachher W; Erlaubnis vorher W, nachher unbekannt | `OWN_ADVANTAGE_REJECTED`; `Allow`; `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 und 4 a) |
 | B5 | `eq`, `ne`, `lt`, `le`, `gt`, `ge` über (INTEGER, INTEGER), (DECIMAL, DECIMAL), (INTEGER, DECIMAL), (DECIMAL, INTEGER), je kleiner, gleich, größer; gleich je in zwei Kodierungen (`1` und `1.0`, `1.5` und `1.50`) | Ordnung und Gleichheit nach dem Zahlenwert | `SPEC-460` Nr. 7, `AGENTS.md` §3.9 |
-| B6 | Verbot mit `eq(call.x, 1)` vorher und `eq(call.x, 1.0)` nachher; dieselbe Kodierung vorher und nachher | ungleiche Restausdrücke, `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a) |
-| B7 | `add`, `sub`, `mul`, `div` über (INTEGER, INTEGER), (INTEGER, DECIMAL), (DECIMAL, DECIMAL) in einem Vergleich; `div` mit genau der Hälfte an der 19. Nachkommastelle, positiv und negativ; ein Argument O, M, U | Wert nach `SPEC-460` Nr. 7 und 7 b); offen mit Restausdruck; unbekannt; unbekannt | `SPEC-186` Nr. 3 und 7, `SPEC-460` Nr. 7 |
-| B8 | `and(false, X)` und `or(true, X)`, X aus einem und aus drei Knoten | die kleinste Grenze zählt jeden Knoten von X | `SPEC-385` Nr. 4 und 6, `SPEC-386` Nr. 5 |
-| E1 | Typfehler aus einem Wert der Sicht: Vergleich Text gegen INTEGER, Zeitpunkt gegen Zahl; `not`, `and`, `or` über einen Wert, der kein Wahrheitswert ist; `containsItem` über einen Wert, der keine Liste ist; Arithmetik über Text; je vorher und nachher | `Reject(POLICY_UNAVAILABLE)` | `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
-| E2 | Typfehler neben einem absorbierenden Glied (`and(false, ·)`, `or(true, ·)`) und neben O | `Reject(POLICY_UNAVAILABLE)` | `SPEC-385` Nr. 4 und 6 |
-| E3 | INTEGER-Ergebnis `2^63 - 1` und eins darüber; DECIMAL-Ergebnis mit 38 und 39 Stellen; Division durch null | Wert; `Reject(POLICY_UNAVAILABLE)`; Wert; `Reject(POLICY_UNAVAILABLE)`; `Reject(POLICY_UNAVAILABLE)` | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6 |
+| B6 | Verbot mit einem Restausdruck, der vorher einen `INTEGER` und nachher denselben Zahlenwert als `DECIMAL` trägt; derselbe Typ vorher und nachher | nach der Festlegung zu Frage 4; ist der Stand mit dem geladenen Modell nicht herstellbar, entfällt die Zelle, und Frage 4 geht mit ihrer Festlegung an slice-364 | `SPEC-386` Nr. 4 a), `SPEC-460` Nr. 5 |
+| B7 | `add`, `sub`, `mul`, `div` über (INTEGER, INTEGER), (INTEGER, DECIMAL), (DECIMAL, DECIMAL) in einem Vergleich, Argumente aus Literalen und aus Attributen über `resource.*`; `div` mit genau der Hälfte an der 19. Nachkommastelle, positiv und negativ; ein Argument M, U | Wert nach `SPEC-460` Nr. 7 und 7 b); der Vergleich unbekannt; unbekannt | `SPEC-186` Nr. 3 und 7, `SPEC-460` Nr. 7 und 10 a), e), `SPEC-340` Nr. 7 |
+| B8 | `and(false, X)` und `or(true, X)`, X aus einem und aus drei Knoten | die kleinste Grenze zählt jeden Knoten von X | `SPEC-460` Nr. 10 b), `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
+| E1 | Typfehler aus einem Wert der Sicht, dessen Typ nicht der Typ seines Attributs ist: Vergleich Text gegen INTEGER, Zeitpunkt gegen Zahl; `not`, `and`, `or` über einen Wert, der kein Wahrheitswert ist; `containsItem` über einen Wert, der keine Liste ist; Arithmetik über Text; je vorher und nachher | `Reject(POLICY_UNAVAILABLE)` | `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
+| E2 | Typfehler neben einem absorbierenden Glied (`and(false, ·)`, `or(true, ·)`) und neben O | `Reject(POLICY_UNAVAILABLE)` | `SPEC-460` Nr. 10 b), `SPEC-385` Nr. 6 |
+| E3 | INTEGER-Ergebnis `2^63 - 1` und eins darüber, `-2^63` und eins darunter; DECIMAL-Ergebnis mit 38 und 39 Stellen; Division durch null | je Wert, dann `Reject(POLICY_UNAVAILABLE)`; Wert, dann `Reject(POLICY_UNAVAILABLE)`; `Reject(POLICY_UNAVAILABLE)` | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
 | E4 | Ausnahme der Sicht beim Lesen: `TransactionFailed`; `ScopeViolation`; eine andere `RuntimeException` | erreicht den Aufrufer; erreicht den Aufrufer; nach der Festlegung zu Frage 2 | `SPEC-388` |
 | E5 | Eintrag ohne zugeordnete Identität neben einem mit Identität, Prüfung besteht | Positionen in `Allow` nach der Festlegung zu Frage 3 | `SPEC-388` Nr. 1 a) |
 
-- Die Erwartung von E4 und E5 steht erst nach dem Architect-Durchgang fest; vorher bekommen sie keinen Fall.
+- Die Erwartung von B6, E4 und E5 steht erst nach dem Architect-Durchgang fest; vorher bekommen sie keinen Fall.
 - Ein Typfehler aus einem Literal tritt nicht auf: Das Modell prüft den Ausdruck beim Laden (`SPEC-384`). E1 nimmt
   deshalb Werte der Sicht.
 
@@ -191,10 +212,10 @@ slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
 |---|---|---|
 | K1 | absorbierendes Glied vor der Prüfung auf M und U (Kurzschluss wie im Ist) | B1, B4 (P2c) |
 | K2 | M als falsch statt unbekannt | B1, B2, B4 |
-| K3 | U in `exists` oder `isNull` wie M | B3 |
+| K3 | U in `exists`, `isNull` oder `coalesce` wie M | B3 |
 | K4 | Glieder nach einem absorbierenden nicht ausgewertet | B8, E2 |
 | K5 | Gleichheit und Ordnung nach Typ statt nach Zahlenwert | B5 (P3a, P3b) |
-| K6 | Restausdruck nach Zahlenwert verglichen | B6 |
+| K6 | Restausdruck nach Zahlenwert verglichen (entfällt mit B6) | B6 |
 | K7 | arithmetischer Operator ergibt `POLICY_UNAVAILABLE` | B7 (P4) |
 | K8 | Rand von 64 Bit bzw. 38 Stellen um eins verschoben | E3 |
 | K9 | Fangstelle für Auswertungsfehler in `check` entfernt | E1 (P1), E3 |
@@ -209,7 +230,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): slice-331 liegt in `done/` und ist auf `main`; seine Fälle sind der Ausgang
 dieses Slice. Kein Slice, der `MutationCondition.kt`, `ModelRightsChangeGuard.kt` oder `ModelEvaluation.kt` ändert
 (slice-073, slice-364, slice-375, slice-377), liegt in `in-progress/`. Wegen der Bedrohung aus §1 ist dieser Slice der
-nächste zu startende der Welle ([wave-004-kern](../wave-004-kern.md) §4 und §5).
+nächste zu startende der Welle, sobald slice-331 in `done/` liegt ([wave-004-kern](../wave-004-kern.md) §5).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -242,10 +263,15 @@ dasteht.
 - Ohne Kurzschluss gelten Verbote mit fehlenden Werten vorher öfter als sicher; Änderungen, die bisher durchgingen,
   werden als Vorteil abgewiesen. Das folgt aus dem Wortlaut; ein Durchstich, der daran rot wird, zeigt eine Fixture
   mit fehlendem Wert und bekommt einen Befund, keine Ausnahme.
-- [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
-  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) ändern
-  `ModelEvaluation` nach diesem Slice. Benutzt der Vergleich sie mit, trifft ihre Änderung auch den Wächter; ihre
-  Pläne nennen das beim Start.
+- [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
+  [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
+  [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md),
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
+  [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation` nach
+  diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als
+  Start-Bedingung: Benutzt der Vergleich die Auswertung nach Frage 1 mit, wirkt seine Änderung auch im Wächter, und die
+  Fälle dieses Slice laufen mit; sonst gleicht er `MutationConditionReader` im selben Diff an. Fällt Frage 1 gegen die
+  Mitbenutzung aus, hält allein diese Pflicht den Gleichlauf.
 
 ## 7. Closure-Notiz
 
