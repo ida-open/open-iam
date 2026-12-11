@@ -126,9 +126,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   dieser Wellen an derselben Komponente in `in-progress/` liegt, und umgekehrt: `slice-384` nicht neben `slice-341`;
   `slice-386`, `slice-387` und `slice-397` nicht neben `slice-338` bis `slice-340` und `slice-347` bis `slice-350`;
   `slice-385` nicht neben dem Modul-Slice desselben Moduls. Ab der Closure von `slice-387` trägt die
-  Integrationseinheit die JDBC-Klassen der Persistenz, die
+  Integrationseinheit die JDBC-Klassen der zehn Ports aus §3 von `slice-387`, die
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt; die Persistenz-Slices der
-  Testabdeckung, die danach starten, nennen sie statt der Durchstiche.
+  Testabdeckung, die danach starten, nennen sie für diese Klassen statt der Durchstiche. Die Klassen von `record-store`,
+  `unit-of-work` und `policy-data-source` trägt bis zur Closure von `slice-397` weiter der Durchstich.
 - Ab der Closure von `slice-384` gilt für Slices aller Wellen die Regel je Adapter nach §Übergang von
   [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md); deren Pläne nennen in der DoD noch die drei Durchstiche
   nach [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Maßgeblich ist die ADR in

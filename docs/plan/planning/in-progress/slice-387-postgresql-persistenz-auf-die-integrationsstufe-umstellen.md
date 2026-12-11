@@ -77,24 +77,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Vertragsfälle: Jeder Port aus §3 fährt seine Vertragsfälle im Integrations-Quellsatz gegen PostgreSQL auf dem
+- [x] Vertragsfälle: Jeder Port aus §3 fährt seine Vertragsfälle im Integrations-Quellsatz gegen PostgreSQL auf dem
       DDL aus [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Menge je Port ist
       gleich der des Fake-Laufs im Bericht von `make contract-test`, und die umgezogenen Fälle stehen nicht mehr im
       Quellsatz `durchstich`; §3 nennt je Fall Quelle und Ziel.
-- [ ] Teilweise umgestellt: Die Einheit hat einen gültigen Stempel, der Adapter steht in der Zeile „Teilweise
+- [x] Teilweise umgestellt: Die Einheit hat einen gültigen Stempel, der Adapter steht in der Zeile „Teilweise
       umgestellte Adapter“ mit Zeile in der Historie, `make stempel-check` hält beide Zeilen, und §7 nennt die
       JDBC-Klassen der zehn Ports aus §3, die [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7
       und Nr. 8 ausnimmt, mit der Integrationseinheit als Träger.
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -169,9 +169,9 @@ und die Ausnahme in Planner, Verifier und `implement-slice` nennt allein „Umge
   `ddl/grundschema/schema.sql` und `ddl/referenzschema/schema.sql`, je Lauf frische Kopien) und eine Klasse der
   Vertragsfälle, die den Bericht aller Läufe nach SPEC-081 ablegt.
 - Durchstich: die umgezogenen Methoden und Klassen fallen weg, mit ihnen Hilfen, die allein sie nutzten.
-- `spec/specification.md`: Zeile „Umgestellte Adapter“ und Historie; `repo.mk` (Hilfetext), `harness/README.md`
-  §Sensors und `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md`, falls sie die Persistenz
-  als reine Generator-Einheit nennen.
+- `spec/specification.md`: Zeile „Teilweise umgestellte Adapter“ und Historie; `repo.mk` (Hilfetext),
+  `harness/README.md` §Sensors und `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md`,
+  falls sie die Persistenz als reine Generator-Einheit nennen.
 
 **Matrix der Zusagen** (`SPEC-542` Anm. 10):
 
@@ -263,7 +263,7 @@ dasteht.
   den Core“ und „Einheit wird lang“ gehen mit den Systemfällen dorthin.
 - Liste vor den Systemfällen: entfallen. Die Persistenz steht in „Teilweise umgestellte Adapter“ (§3, Review F-1); ein
   Diff in ihr fährt die Durchstiche weiter.
-- Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Ein Fall flackert unter der Last mehrerer paralleler Einheiten: entfallen (§7, alle Läufe der Closure grün).
 - Lücken im Testkit (Lauf, §3): Kein Vertragsfall von `object-store` ändert mit veralteter Version, keiner von
   `audit-log` prüft die Sequenznummer; je eine Mutation dort blieb grün. Der Adapter ist nicht betroffen, die Fälle
   gelten für jeden Adapter des Ports. Ausgang: Träger (§6 dort)
@@ -284,6 +284,51 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Der Rahmen aus
+  [slice-384](../done/slice-384-rahmen-der-integrationsstufe-mit-dem-archiv-bauen.md) und das DDL aus
+  [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md) trugen zehn Ports ohne Umbau;
+  die Mutation je Port machte je einen Vertragsfall rot (§3).
+- **Was ging anders als geplant:** Rückführung „zu groß“ vor dem Code (§6); der Adapter steht nach Review F-1 nicht
+  unter „Umgestellte Adapter“, sondern in der neuen Zeile „Teilweise umgestellte Adapter“ (`SPEC-542` Anm. 10).
+- **Doku-Update:** `SPEC-542` Anm. 10 mit Historie; `harness/README.md` §Sensors,
+  [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md); Ausnahme in Planner,
+  Verifier und `implement-slice` allein für „Umgestellte Adapter“.
+- **Review:** [Review](../../../reviews/2026-12-11-slice-387-review.md), Merge-blockierend wegen F-1 und F-2
+  (MEDIUM), beide behoben; F-3 (LOW) behoben, F-4 (INFO) trägt
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+  Finding-Klassen: Pflichtlauf entfällt vor dem Umzug seiner Fälle · DoD sagt Träger für ausgeschlossenen Umfang zu ·
+  Plan-Rest nach Teilung · Festlegung erzwingt Zustand vor seiner Bedingung.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-387-verifikation.md), bestätigt; ihre zwei LOW
+  sind in der Closure behoben (`wave-012-teststufen` §5 auf die zehn Ports eingeschränkt, §3 „Bau“ angeglichen).
+- **Träger der JDBC-Klassen:** `PostgresTenantRegistry`, `PostgresCommandStore`, `PostgresOutboxStore`,
+  `PostgresRecalculationStore`, `PostgresPseudonymVault`, `PostgresAuditChainStore`, `PostgresObjectStore`,
+  `PostgresRelationStore`, `PostgresCounterStore` und `PostgresAuditLog` nimmt
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 aus; ihr Träger ist die Einheit
+  `integration-blf-persistence-postgresql-jdk21`. Die Klassen von `record-store`, `unit-of-work` und
+  `policy-data-source` trägt weiter der Durchstich, bis
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+- **Belege mit Commit:** Auf `a6690a50e`, der `main` (`f23d4a069`) enthält (Merge „Bereits aktuell“), lief
+  `make gates` (Exit 0, 146 s, ohne neue Stempel); danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Übergang `make durchstich` (Exit 0, 423 Fälle, 636 s),
+  `make durchstich-keycloak` (Exit 0, 13 Fälle, 64 s), `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 56 s) und
+  `make integration-test` (Exit 0, 4 Einheiten `PASS`, `ddl-blf-archive-postgresql` per Stichprobe, 3 s), je ohne
+  Fehlschlag. `make stempel-check` danach grün, ohne Einheit ohne gültigen Stempel; kein Stempel geändert. Danach
+  ändern die Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:** „zu groß“ **eingetreten**, geteilt mit Träger
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md);
+  „Liste vor den Systemfällen“ **entfallen**; „Flackern unter Last“ **entfallen**, alle Läufe grün; „Lücken im
+  Testkit“ **weiter offen**, Träger
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+- **Lerneintrag (geschärfte Spezifikation):** Eine Zeile, die einen Pflichtlauf abschaltet, braucht einen
+  Zwischenstand, wenn der Umzug geteilt wird. `SPEC-542` Anm. 10 kannte nur „umgestellt“ und erzwang den Eintrag vor
+  seiner Bedingung (F-1, F-4); die Zeile „Teilweise umgestellte Adapter“ stempelt die Einheit, ohne die Durchstiche
+  abzuschalten, und `make stempel-check` hält beide Zeilen.
+- **Beobachtungs-Register:** neu `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (1×, F-1,
+  [Beobachtung](../observations/BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle/observation.md));
+  F-2 als Vorgang zu `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert,
+  [Beobachtung](../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md)).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
