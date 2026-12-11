@@ -167,7 +167,7 @@ und Mengen von `SourcePort` (rund 90) und `RoleOwnerPrincipal` (10).
 | NumericExpressionsTest (neu) | `blf/testing/blf-model-tests/src/test/` | `SPEC-460` Nr. 4, 6, 7 und 10: Literale, Ergebnistypen und Abweisungen der Signaturen, Rundung von `div` und `round` bei der Hälfte, `floor` und `ceil`, Vergleich nach Zahlenwert, Grenzen 64 Bit und 38 Stellen, Division durch null, `toNumber`, `min` und `max` einer leeren Sammlung |
 | AuditStoredGroupsTest (neu; im Lauf statt Änderungen an AuditSupplementTest und AuditJsonTest, die ihre Gruppen unverändert behalten) | `blf/testing/blf-model-tests/src/test/` | `SPEC-123` Manipulationserkennung a) (2) bis (4): gespeicherte Ergänzungen lesen zurück, was sie schrieben, je Gruppe (`allowlistChange`, `ruleApproval`, `tenantChange`, `chainMaintenance`, `confirmation` mit `decisionId` in der Mandantenzeile; `policyChange`, `ruleApproval`, `archiveChange`, `messagingChange` und `rejectionSummary` in der Installationszeile); ein unbekannter, umbenannter oder fehlender Schlüssel, ein JSON-`null` und eine nicht kanonische UUID sind unlesbar |
 | SourcePortTypesTest (neu) | `iam/ports/open-iam-api/src/test/` | `SPEC-359` Nr. 1, 6 und 10 a) b), `SPEC-360` Nr. 4 und 6 a), `SPEC-356` Nr. 1, `SPEC-362` Nr. 1 und 4 d): geschlossene Mengen gleich der Spezifikation, 22 paarweise verschiedene Namen von `counts`, Felder der Sichten ohne `tenantId` und die anderen ausgenommenen Felder |
-| RoleOwnerPrincipalTest (neu) | `iam/domain/open-iam-domain/src/test/` | `SPEC-308` Nr. 1 b): allein das kanonische JSON-Array `[issuer, principalId]` wird gelesen; jede andere Form ist kein Eintrag |
+| RoleOwnerPrincipalTest (neu) | `iam/domain/open-iam-domain/src/test/` | `SPEC-308` Nr. 1 b): allein das kanonische JSON-Array `[issuer, principalId]` wird gelesen; aus jeder anderen Form wird kein Principal, `null` und ein Wurf gelten beide |
 
 **Nach dem Code-Review (Befunde F-1 bis F-7).** Neue Fälle: zweite Kodierung eines P-256-Punkts mit `x + p` und
 `y + p`, Punkt und Negatives als zwei Schlüssel, feste Ed25519-Punkte B, 3B, 5B, 10B, Compare-and-Set gegen eine
@@ -177,10 +177,19 @@ gespeicherten Stand, gespeicherter Freigabenachweis mit anderer `keyId` oder and
 leere optionale Liste im Audit. Die Mengen in SourcePortTypesTest stehen als Mengen; die KDoc von
 RoleOwnerPrincipalTest und der Fall `eq` über zwei `TEXT` (`SPEC-460` Nr. 6 und 8) sagen nur, was die Stelle trägt.
 
-**Mutationsproben (2026-12-11, Wegwerfkopie auf `9e82f5738`, Nachproben auf `cf71b3df4`; je Probe der Test-Task
-des Moduls mit den neuen Testklassen).** Jede Bedingung der Klassen, die die Fälle neu decken, ist Teil für Teil
-mutiert. Eine Zeile nennt die Stelle, die Mutation und den roten Fall; mit **neu** markierte Zeilen kamen nach dem
-Code-Review dazu. Grün gebliebene stehen darunter mit Begründung.
+**Nach der Verifikation (Befunde V-1 bis V-3).** Neue Fälle mit zwei Mandanten
+([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-336` Nr. 1, 4
+und 5): Die gescheiterte Übernahme sperrt allein ihren Mandanten, die gelungene eines anderen hebt die Sperre nicht
+auf; der Zustand eines fremden Mandanten hält die Übernahme nicht auf; Historie und Audit-Ereignis gehören dem
+Mandanten der Übernahme; im Katalog nimmt ein zweiter Mandant gegen seinen eigenen Stand entgegen, aktiviert und lädt,
+während der erste gesperrt bleibt. RoleOwnerPrincipalTest prüft für jede andere Form allein, dass kein Principal
+entsteht; `null` und ein Wurf gelten beide.
+
+**Mutationsproben (2026-12-11, Wegwerfkopie auf `9e82f5738`, Nachproben auf `cf71b3df4`, Mandanten-Scope und
+RoleOwnerPrincipal auf `23ea1f39e`; je Probe der Test-Task des Moduls mit den neuen Testklassen).** Jede Bedingung der
+Klassen, die die Fälle neu decken, ist Teil für Teil mutiert. Eine Zeile nennt die Stelle, die Mutation und den roten
+Fall; mit **neu** markierte Zeilen kamen nach dem Code-Review dazu, mit **Mandant** markierte nach der Verifikation.
+Grün gebliebene stehen darunter mit Begründung.
 
 | Stelle | Mutation | roter Fall |
 |---|---|---|
@@ -200,7 +209,9 @@ Code-Review dazu. Grün gebliebene stehen darunter mit Begründung.
 | **neu:** `NumericExpressions` | `toNumber`, `represent` und `min`/`max` einer Sammlung ohne Stellenprüfung; Stellenprüfung eines `DECIMAL` `true`; andere Wertform `false`; `ArithmeticException` nicht gefangen; Rückfall von `equal` `false` bzw. `true` | jedes `DECIMAL`-Ergebnis hält 38 Stellen; 38 Stellen; Grundrechenarten; Vergleich |
 | Audit-Lesen und -Schreiben | unbekannter Schlüssel; UUID-Form; JSON-`null`; Speicherzeit abgeschnitten; je Gruppe ein vertauschtes oder fehlendes Feld (`allowlistChange`, `ruleApproval`, `archiveChange`, `rejectionSummary`, `gap`, Aufbewahrungsbereich, `confirmation`, `tenantChange`, `headAuditId`, `policyChange`, `reasonCode`, `decisionId`) | Rücklesen je Zeile; Unlesbarkeit |
 | **neu:** Audit-Felder | fehlender Wert als `""` geschrieben; leere optionale Liste im Inhalt behalten; `null` als fehlend gelesen; Objekt- bzw. Listenprüfung als Umwandlung; `null`-Element übergangen; fehlendes Pflichtfeld ohne Prüfung | Rücklesen; leere optionale Liste; verschachteltes `null` und falsche Wertform |
-| `RoleOwnerPrincipal` | Länge; Elementtyp je Position; Surrogat je Position; kanonischer Vergleich; gefangene Ausnahme | je der Fall gleichen Namens |
+| **Mandant:** `TenantAllowlist` | `canActivate` sperrt jeden Mandanten, sobald einer gesperrt ist; Erfolg hebt die Sperre aller Mandanten auf; Sperre, Aufheben und Abfrage je fest auf den ersten Mandanten; `current`, `historical`, Mandantenzustand, Schreiben, Audit-`tenantId` und `objectRef.id` je fest auf den ersten Mandanten | Sperre allein im Mandanten der Übernahme; Stand eines fremden Mandanten; Zustand eines fremden Mandanten; Sperre und Stand der Schlüssel je Mandant |
+| **Mandant:** `PackageApprovals`, `RulePackageCatalog` | Bereitschaft zur Aktivierung, Stand bei Entgegennahme und Aktivierung, Historie beim Laden, Stand ohne Allowlist und Bindung bei Entgegennahme und Laden je fest auf den ersten Mandanten; Bereitschaft im Katalog fest auf den ersten Mandanten | Sperre und Stand der Schlüssel je Mandant |
+| `RoleOwnerPrincipal` | Länge; Elementtyp je Position; Surrogat je Position; kanonischer Vergleich; **Mandant:** kanonisches Array ohne Principal | je der Fall gleichen Namens |
 | `SourcePort`-Typen | `tenantId` an `SourceView`; `causes` an `SourceRunView`; `mac` an `SourceBlockView`; `old`/`new` vertauscht; je Menge ein Wert mehr; Grund `CONFLICT` als `MISSING` | Sicht- und Mengenfälle; 22 verschiedene Namen |
 
 Grün geblieben, mit Begründung:
@@ -227,6 +238,13 @@ Grün geblieben, mit Begründung:
   `evaluations` und `references`: äquivalent nach `SPEC-123` a) (2), eine leere Liste gleicht einer fehlenden. Das
   Rücklesen liefert dann `null` statt `[]`. An der gemeinsamen Stelle `auditOptionalList` mutiert, ist dieselbe
   Mutation rot: `AuditSupplementTest` (leere optionale Liste beim Lebenszyklus).
+- **Mandant:** die Sperre `ordered` je fest auf einen Mandanten oder auf eine einzige Sperre (`TenantAllowlist`,
+  `PackageApprovals`, `RulePackageCatalog`): äquivalent für die Reihenfolge nach `SPEC-336` Nr. 5. Eine gröbere Sperre
+  ordnet die Aufrufe desselben Mandanten ebenso; sie wartet nur auch auf fremde. Nebenläufigkeit siehe die Zeile zur
+  Sperre `ordered`.
+- **Mandant:** `RoleOwnerPrincipal` ohne Fangen der Ausnahme oder mit Fangen einer anderen Ausnahme: äquivalent nach
+  `SPEC-308` Nr. 1 b). Aus einem Text ohne JSON wird so oder so kein Principal; ob `read` `null` liefert oder wirft,
+  sagt die Spezifikation nicht, und die Fälle lassen beides zu.
 - Die Prüfung auf Division durch null in `NumericExpressions` allein: Ohne sie wirft `BigDecimal`, und `evaluate`
   meldet denselben `EVALUATION_ERROR` — äquivalent bis auf die Meldung.
 - Ein JSON-Objekt als Werteliste in `RoleOwnerPrincipal` allein: Der kanonische Vergleich weist es ebenso ab.
