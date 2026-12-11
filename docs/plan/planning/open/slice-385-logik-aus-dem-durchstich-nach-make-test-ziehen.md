@@ -112,8 +112,8 @@ neben `slice-384`, `slice-386`, `slice-387`, `slice-388` und den Folge-Slices, s
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Gegenstand eines Moduls passt nicht in den Lauf; dann
-  teilt der Planner nach Modulen.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Gegenstand passt nicht in den Lauf; dann teilt der
+  Planner nach Klassen.
 - `in-progress` → `open` (blockiert): Ein Fall braucht einen Fake, für dessen Port das Testkit keine Vertragsfälle
   führt, oder eine Naht über Sichtbarkeit oder Konstruktor hinaus; dann bekommt die Lücke einen Träger (Architect bzw.
   eigener Slice), und der Fall bleibt bis dahin im Durchstich.

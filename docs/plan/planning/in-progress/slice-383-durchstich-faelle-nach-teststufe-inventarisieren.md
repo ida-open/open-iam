@@ -36,9 +36,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jede Datei des Quellsatzes `durchstich` der Referenzanwendung hat ihre Stufe nach Nr. 1 von
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) mit einem Satz Grund, die Fixtures, die ein Fall außerhalb
-seiner Stufe liest, sind gelistet, und jeder offene Plan, der neue Fälle im Quellsatz `durchstich` plant, nennt deren
-Stufe. Das Ergebnis steht in §3 dieses Plans und bestimmt die Schnitte von `slice-384`, `slice-385`, `slice-387`,
-`slice-388` und `slice-389`. Der Slice ist ein Planner-Durchgang ohne Code.
+seiner Stufe liest, sind gelistet, und eine Regel beim Start eines Slice lässt jeden Plan, der neue Fälle im Quellsatz
+`durchstich` plant, deren Stufe nennen. Das Ergebnis steht in §3 dieses Plans und bestimmt die Schnitte von
+`slice-384`, `slice-385`, `slice-387`, `slice-388` und `slice-389`. Der Slice ist ein Planner-Durchgang ohne Code.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -96,7 +96,6 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | dieser Plan, §3 | update | Zuordnungstabelle, Kanten, Summen je Stufe |
-| Pläne in `docs/plan/planning/open/` und `next/` mit neuen Durchstich-Fällen | update | §1 und §3 nach Nr. 7 der ADR |
 | `docs/plan/planning/open/` | neu | Folge-Slices für weitere Adapter mit Integrationsfällen, falls die Inventur welche findet |
 | `docs/plan/planning/open/` slice-385, slice-390 | update | Schnitt je Modul; Stufe von `POL-E2E-019` in der Matrix |
 | `docs/plan/planning/open/` slice-392 bis slice-395 | neu | Folge-Slices von slice-385 je Modul |
@@ -406,8 +405,8 @@ Randformen aus dem Review r3 von `slice-382`:
   Adapters, den die Zusicherung nennt, der zweite fällt beim Umzug weg. Meldung an den Architect: Nr. 1 b) und c)
   brauchen für einen künftigen Fall mit zwei Adaptern eine Stufe (Integration mit dem zweiten als Fake oder E2E auch
   ohne Core). Bis dahin gilt für ihn die Rückführung nach §4 dieses Plans.
-- **Dazu, gleiche Klasse:** Werkzeuge der Referenzanwendung gegen PostgreSQL ohne Core (die Upgrade-Werkzeuge oben)
-  sind weder b) (kein Adapter-Projekt) noch wörtlich c) (kein Core). Zugeordnet als **E2E**, weil sie Teil der
+- **R-6 c), Werkzeuge ohne Core:** Werkzeuge der Referenzanwendung gegen PostgreSQL ohne Core (die Upgrade-Werkzeuge
+  oben) sind weder b) (kein Adapter-Projekt) noch wörtlich c) (kein Core). Zugeordnet als **E2E**, weil sie Teil der
   Komposition sind und über deren Targets laufen; Meldung an den Architect mit R-6.
 
 Schnitt von `slice-385` (Start-Bedingung dort): 151 Unit-Fälle in acht Modulen, je Fall eine Mutationsprobe — das
@@ -454,7 +453,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die DoD ist erfüllt, `make docs-check` ist auf `main` grün, und die Closure-Notiz nennt die Summen je Stufe und die
-angeglichenen Pläne. Danach starten `slice-384` und `slice-385`.
+Regel beim Start eines Slice. Danach starten `slice-384` und `slice-385`.
 
 ## 6. Risiken und offene Punkte
 
