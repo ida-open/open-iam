@@ -34,3 +34,10 @@ Disziplin.
 <!-- ANPASSEN: Dieser Typ beschreibt einen Kontext-Zuschnitt, keinen Repo-Inhalt. Trage hier die
      Quellen ein, die DEIN Repo für diese Rolle führt (Anforderungs-Datei, Roadmap, Adaptions-
      Block). Der Name im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
+
+**In diesem Repo:** Die DoD eines Test-Slice nennt den Zustandsraum, den der Wortlaut der Spec aufspannt: je Argument
+oder Eingang seine Stände und, wo die Spec eine Rangfolge zwischen ihnen setzt, ihre Paare. Die Fälle folgen aus dieser
+Matrix, nicht aus Einzelbeispielen. · seit slice-330 — Durchsetzung: Review; permanent.
+
+Ein Schnitt ohne eigene Zusage und mit kleinem Diff, etwa ein Vertragsschnitt, geht in einen verwandten Slice derselben
+Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent.
