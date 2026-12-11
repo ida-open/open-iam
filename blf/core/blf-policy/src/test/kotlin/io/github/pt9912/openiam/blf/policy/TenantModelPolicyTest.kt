@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Catalog
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Failing
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
@@ -30,8 +31,12 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.request
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.stand
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.state
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
+import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
@@ -306,15 +311,22 @@ class TenantModelPolicyTest {
         assertEquals(failed(), policy.decide(expired, request()))
     }
 
-    /** SPEC-382 Nr. 1 a): `decideBatch` liefert je Anfrage in ihrer Reihenfolge die Entscheidung von `decide`. */
+    /**
+     * [LH-FA-51] b), SPEC-382 Nr. 1 a) und b): `decideBatch` liefert je Anfrage in ihrer Reihenfolge die Entscheidung
+     * von `decide`; eine, die sich nicht treffen lässt (Division durch null, SPEC-385 Nr. 6), steht als `FAILED` mit
+     * `POLICY_UNAVAILABLE` an ihrem Platz und ändert die übrigen nicht.
+     */
     @Test
     fun `decideBatch gleicht decide je Anfrage in der Reihenfolge`() {
-        val policy = policy(Catalog(mapOf(TENANT to active)))
-        val requests = listOf(request(), request("object.update"))
-        val view = state().view()
+        val failing = rule("delete_if", "object.delete") +
+            ("condition" to op("eq", op("div", attr("resource", "rank"), integer("0")), integer("1")))
+        val policy = policy(Catalog(mapOf(TENANT to stand(model(readAll, failing)))))
+        val requests = listOf(request(), request("object.delete"), request("object.update"))
+        val view = state().put("document", DOCUMENT, "rank" to TypedValue.Integer(5)).view()
         val single = requests.map { policy.decide(view, it) }
         assertEquals(single, policy.decideBatch(view, requests))
-        assertEquals(listOf(Outcome.ALLOW, Outcome.DENY), single.map { it.outcome })
+        assertEquals(listOf(Outcome.ALLOW, Outcome.FAILED, Outcome.DENY), single.map { it.outcome })
+        assertEquals(failed(), single[1].copy(model = null))
         assertEquals(emptyList<PolicyDecision>(), policy.decideBatch(view, emptyList()))
     }
 

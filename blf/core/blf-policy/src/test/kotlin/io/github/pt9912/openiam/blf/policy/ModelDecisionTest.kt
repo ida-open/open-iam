@@ -46,8 +46,9 @@ import org.junit.jupiter.api.Test
  * d)).
  *
  * Grenze: Beziehungswege, Aufwand, Grenzen und ruhende Beziehungen (SPEC-385 Nr. 5, Nr. 6, Nr. 9) belegt
- * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. Die Quellen `principal.*` sind hier
- * nicht geprüft; ein pseudonymisiertes Attribut in einer Bedingung nimmt der Leser nicht an.
+ * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. Von den Quellen `principal.*` prüft
+ * die Klasse `principal.issuer`, die übrigen nimmt der Parser nicht an; ein pseudonymisiertes Attribut in einer
+ * Bedingung nimmt der Leser nicht an.
  */
 class ModelDecisionTest {
     private val readAll = rule("read_all", "object.read")
@@ -258,6 +259,23 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, allowedIf(eq(op("add", rank, integer("1")), integer("6")), "rank" to five))
         assertEquals(Outcome.DENY, allowedIf(op("or", eq(name, text("offen")), eq(rank, integer("1")))))
         assertEquals(Outcome.ALLOW, allowedIf(op("exists", rank), "rank" to TypedValue.Integer(1)))
+    }
+
+    /**
+     * SPEC-385 Nr. 4 (ohne Kurzschluss, jeder genannte Wert zählt), SPEC-460 Nr. 10 b): Ein Verbot mit
+     * `and(falsch, fehlender Wert)` ist unbekannt und trifft zu; eine Erlaubnis mit `or(wahr, fehlender Wert)` trifft
+     * nicht zu. Bei `and` unter einer Erlaubnis und `or` unter einem Verbot ändert ein Kurzschluss kein Ergebnis.
+     */
+    @Test
+    fun `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied`() {
+        val closed = eq(name, text("zu"))
+        val missing = eq(rank, integer("1"))
+        assertEquals(Outcome.DENY, outcome(model(readAll, denyIf(op("and", closed, missing)))))
+        assertEquals(Outcome.ALLOW, outcome(model(readAll, denyIf(op("and", closed, missing))), state = document(
+            "rank" to five,
+        )))
+        assertEquals(Outcome.DENY, allowedIf(op("or", eq(name, text("offen")), missing)))
+        assertEquals(Outcome.ALLOW, allowedIf(op("or", eq(name, text("offen")), missing), "rank" to five))
     }
 
     /** SPEC-460 Nr. 10 c): `exists` ist bei einer leeren Sammlung falsch, bei einem Element wahr. */
