@@ -84,7 +84,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         if (scope is TransactionScope.Tenant) requireTenant(scope.tenantId)
         if (defect != AL_INSTALLATION_VALIDATED_LATE) requireInstallationId(scope)
         val stand = stand(scope)
-        requireValidList(scope, stand, entries)
+        requireValidList(scope, stand, entries, changedBy)
         if (defect == AL_INSTALLATION_VALIDATED_LATE) requireInstallationId(scope)
         if (same(stand.entries, entries) && defect != AL_EQUAL_LIST_CHANGES) {
             val version = if (stand.version == 0L && defect == AL_INITIAL_EMPTY_VERSION_ONE) 1L else stand.version
@@ -108,10 +108,12 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         else -> previous + 1
     }
 
-    private fun requireValidList(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>) {
+    private fun requireValidList(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>, by: Actor?) {
         if (!invalid(entries)) return
+        val before = if (defect == AL_REJECTION_NAMES_KEYS) emptyList() else stand.entries
         if (defect == AL_INVALID_APPLIED) stand.entries = entries
-        if (defect != AL_INVALID_NOT_RECORDED) record(scope, "REJECTED", stand, null, emptyList())
+        val actor = if (defect == AL_REJECTION_ACTOR_SYSTEM) null else by
+        if (defect != AL_INVALID_NOT_RECORDED) record(scope, "REJECTED", stand, actor, before)
         throw BlfException(ErrorCode.ALLOWLIST_INVALID)
     }
 
@@ -234,6 +236,13 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         principal = if (defect == AL_COMPARE_IGNORES_PRINCIPAL) null else entry.principal,
     )
 
+    private fun eventVersion(outcome: String, version: Long): Long = when {
+        defect == AL_EVENT_VERSION_STALE -> version - 1
+        defect == AL_REJECTION_INITIAL_VERSION_ONE && outcome == "REJECTED" && version == 0L -> 1L
+        defect == AL_REJECTION_VERSION_NEXT && outcome == "REJECTED" && version > 0L -> version + 1
+        else -> version
+    }
+
     private fun record(
         scope: TransactionScope,
         outcome: String,
@@ -255,11 +264,13 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         val id = when (scope) {
             is TransactionScope.Tenant -> scope.tenantId.value.takeUnless { defect == AL_EVENT_OBJECT_WRONG }
                 ?: "allowlist"
-            TransactionScope.Installation -> installationId.orEmpty().takeUnless { defect == AL_INSTALLATION_EVENT_ID_WRONG }
-                ?: "installation"
+            TransactionScope.Installation -> installationId.orEmpty().takeUnless {
+                defect == AL_INSTALLATION_EVENT_ID_WRONG ||
+                    defect == AL_REJECTION_INSTALLATION_ID_WRONG && outcome == "REJECTED"
+            } ?: "installation"
         }
         events.getOrPut(key(scope)) { ArrayList() } += AllowlistChange(
-            outcome, actor, id, if (defect == AL_EVENT_VERSION_STALE) stand.version - 1 else stand.version,
+            outcome, actor, id, eventVersion(outcome, stand.version),
             if (swapped) removed else added, if (swapped) added else removed,
             if (defect == AL_EVENT_OMITS_CHANGED) emptySet() else changed,
         )

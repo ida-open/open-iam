@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash 2ff57f48f1bc7fd70f3468aedff330ce9ed9a6e509e827b6b36bb596bc3eee04
+hash 552c3c5517d93d1f57fa390124437fcface26b5804b61daf0d3fb39c6bf5b82d
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 110000000000000000000000000000000000000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101100000000000000000000000000000001010101010000000000
@@ -35,7 +35,7 @@ klasse 8b1b015578061c2e io/github/pt9912/openiam/blf/api/ErrorCode 1001111111111
 klasse 76f6eba5db2adb59 io/github/pt9912/openiam/blf/api/FieldDeclaration 111110000000000000000000
 klasse 8c7c28b89efaf1c4 io/github/pt9912/openiam/blf/api/KeyAlgorithm 111011
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
-klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 110010000000000000000000000000001
+klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 110011000000000000000000000000001
 klasse ca5eb89ca9bb108d io/github/pt9912/openiam/blf/api/PackageApproval 11111111110000000010101010101111111100000000000000000
 klasse d38480bde8cde2a3 io/github/pt9912/openiam/blf/api/PackageRef 111110000000000000000000
 klasse 1bcfced6031bbff9 io/github/pt9912/openiam/blf/api/PackageSignature 111110001011111100000000
@@ -100,7 +100,7 @@ klasse 57caebc6b741d087 io/github/pt9912/openiam/blf/catalog/RulePackageCatalog$
 klasse 1b85df73a2751aac io/github/pt9912/openiam/blf/catalog/RulePackageCatalog$graphOf$1 1111
 klasse a424216512cae2b3 io/github/pt9912/openiam/blf/catalog/RulePackageCatalogKt 1100000000001111110101011111111111
 klasse e6cf2b6204a233f1 io/github/pt9912/openiam/blf/catalog/StaticCatalog 111111111111101111111111011111111111111111111111111111111111111100010001101101101100101111110101111111000
-klasse eac7d8c14ff40439 io/github/pt9912/openiam/blf/catalog/TenantAllowlist 11111111100111111111111111110111111111111111111111111111111111111111111110111111111111111111111111111111111111111111111111111111111011
+klasse b4764a009aa04bdc io/github/pt9912/openiam/blf/catalog/TenantAllowlist 1111111110011111111111111111011111111111111111111111111111111111111111111011111111111111111111111111111111111111111111111111111011
 klasse f7ff68dc83d1c781 io/github/pt9912/openiam/blf/catalog/TenantAllowlist$Companion 101
 klasse 4e6e7e5717570a92 io/github/pt9912/openiam/blf/catalog/TenantAllowlist$WhenMappings 1101010101
 klasse 427d0345270725ad io/github/pt9912/openiam/blf/catalog/TenantAllowlist$applyToActiveTenant$$inlined$sortedBy$1 11111
