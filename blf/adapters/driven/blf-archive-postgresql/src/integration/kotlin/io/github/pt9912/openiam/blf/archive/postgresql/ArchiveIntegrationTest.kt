@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.archive.postgresql
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -9,9 +9,6 @@ import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.archive.postgresql.ArchiveTlsProfile
-import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
-import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.testing.ArchiveFaults
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.DeletionLogContract
@@ -20,6 +17,7 @@ import io.github.pt9912.openiam.blf.testing.MarkArchiveContract
 import io.github.pt9912.openiam.blf.testing.MarkArchiveSubject
 import io.github.pt9912.openiam.blf.testing.pki.TestPki
 import java.nio.file.Files
+import java.nio.file.Path
 import java.security.KeyStore
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -39,17 +37,23 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import org.junit.jupiter.api.assertThrows
 
+/**
+ * Integrationsfälle der Ablage gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b), SPEC-411): die
+ * Vertragsfälle des Testkits für beide Ports, deren Bericht der Lauf gegen den Fake-Lauf vergleicht, dazu Rechte der
+ * Datenbankrollen, Ordnung über Seitenwechsel und Neustart, Abweisungen beim Start und TLS gegen Schlüsselprofil,
+ * fremde Kette, falschen Namen, Sperrstatus und eine fremde Datenhaltung.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(OrderAnnotation::class)
-class ArchiveDurchstichTest {
-    private lateinit var fixture: ArchivePostgresFixture
+class ArchiveIntegrationTest {
+    private lateinit var fixture: ArchiveTestumgebung
     private val a = TenantId("archive-test-a")
     private val b = TenantId("archive-test-b")
     private val epoch = Instant.parse("2030-01-01T00:00:00Z")
     private val category = MarkCategory.SOURCE_BLOCK
 
     @BeforeAll
-    fun prepare() { fixture = ArchivePostgresFixture() }
+    fun prepare() { fixture = ArchiveTestumgebung() }
 
     @AfterAll
     fun shutdown() { if (::fixture.isInitialized) fixture.close() }
@@ -62,11 +66,16 @@ class ArchiveDurchstichTest {
                 fixture.resetTables()
                 DeletionLogSubject(fixture.archive(), faults("blf_archive_deletion"))
             }
-            assertReport(deletions, 5)
             val marks = MarkArchiveContract.run("postgresql") {
                 fixture.resetTables()
                 MarkArchiveSubject(fixture.archive(), faults("blf_archive_mark"))
             }
+            System.getProperty("openiam.integration.bericht")?.let { verzeichnis ->
+                val bericht = deletions + marks
+                Files.writeString(Path.of(verzeichnis, "contract-test.json"), bericht.toJson())
+                Files.writeString(Path.of(verzeichnis, "contract-test.xml"), bericht.toJUnitXml())
+            }
+            assertReport(deletions, 5)
             assertReport(marks, 6)
         } finally {
             fixture.resetTables()
@@ -79,8 +88,10 @@ class ArchiveDurchstichTest {
     }
 
     private fun faults(table: String) = object : ArchiveFaults {
-        override fun failWrites(failing: Boolean) = fixture.alterWriter(if (failing) "REVOKE" else "GRANT", "INSERT", table)
-        override fun setReadable(readable: Boolean) = fixture.alterWriter(if (readable) "GRANT" else "REVOKE", "SELECT", table)
+        override fun failWrites(failing: Boolean) =
+            fixture.alterWriter(if (failing) "REVOKE" else "GRANT", "INSERT", table)
+        override fun setReadable(readable: Boolean) =
+            fixture.alterWriter(if (readable) "GRANT" else "REVOKE", "SELECT", table)
     }
 
     @Test
@@ -103,18 +114,15 @@ class ArchiveDurchstichTest {
         assertEquals(listOf(config.writer, config.writer, config.writer, config.writer), resolved)
 
         assertDatabaseRoleRights()
-        val originalCredentials = Files.readString(fixture.writerFile)
         val invalidPassword = "synthetic-rotation-canary"
         try {
-            Files.writeString(fixture.writerFile, CanonicalJson.write(mapOf(
-                "clientId" to ArchivePostgresFixture.WRITER, "clientSecret" to invalidPassword,
-            )))
+            fixture.writerSecret(invalidPassword)
             val failure = assertThrows<BlfException> { archive.list(a, category, null, 2) }
             assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
             assertTrue(invalidPassword !in failure.message.orEmpty())
             assertNull(failure.cause)
         } finally {
-            Files.writeString(fixture.writerFile, originalCredentials)
+            fixture.writerSecret(fixture.writerPassword())
         }
         assertEquals(listOf(first), archive.list(a, category, null, 2).entries)
         archive.purge(a)
@@ -126,7 +134,7 @@ class ArchiveDurchstichTest {
     }
 
     private fun assertDatabaseRoleRights() {
-        fixture.roleConnection(ArchivePostgresFixture.WRITER).use { writer ->
+        fixture.roleConnection(ArchiveTestumgebung.WRITER).use { writer ->
             writer.createStatement().use { statement ->
                 assertTrue(statement.executeQuery("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()").use {
                     it.next() && it.getBoolean(1)
@@ -140,7 +148,7 @@ class ArchiveDurchstichTest {
                 )) assertEquals("42501", assertThrows<SQLException> { statement.execute(sql) }.sqlState)
             }
         }
-        fixture.roleConnection(ArchivePostgresFixture.PURGER).use { purger ->
+        fixture.roleConnection(ArchiveTestumgebung.PURGER).use { purger ->
             purger.createStatement().use { statement ->
                 assertTrue(statement.executeQuery("SELECT mark_id FROM abl.blf_archive_mark").use { it.next() })
                 for (sql in listOf(
@@ -239,13 +247,13 @@ class ArchiveDurchstichTest {
         start(fixture.anchorsWithLeaf())
         val weak = fixture.leafWithWeakRsa()
         fixture.withServerLeaf(weak) {
-            fixture.roleConnection(ArchivePostgresFixture.WRITER).use { assertTrue(it.isValid(2)) }
+            fixture.roleConnection(ArchiveTestumgebung.WRITER).use { assertTrue(it.isValid(2)) }
             assertEquals(ErrorCode.TRANSPORT_NOT_SECURED,
                 assertThrows<BlfException> { start(fixture.anchorsWithLeaf(weak)) }.code)
         }
         val noStatus = fixture.leafWithoutStatus()
         fixture.withServerLeaf(noStatus) {
-            fixture.roleConnection(ArchivePostgresFixture.WRITER).use { assertTrue(it.isValid(2)) }
+            fixture.roleConnection(ArchiveTestumgebung.WRITER).use { assertTrue(it.isValid(2)) }
             assertEquals(ErrorCode.TRANSPORT_NOT_SECURED,
                 assertThrows<BlfException> { start(fixture.anchorsWithLeaf(noStatus)) }.code)
         }
@@ -265,7 +273,7 @@ class ArchiveDurchstichTest {
         fixture.archive()
         assertTrue(fixture.certificateStatus.any { it.startsWith("ocsp ") && it.endsWith("Fehler") })
         fixture.useOcsp()
-        fixture.roleConnection(ArchivePostgresFixture.WRITER, host = "localhost", sslMode = "require").use {
+        fixture.roleConnection(ArchiveTestumgebung.WRITER, host = "localhost", sslMode = "require").use {
             assertTrue(it.isValid(2))
         }
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
@@ -276,7 +284,7 @@ class ArchiveDurchstichTest {
                 PostgresArchive(config, fixture.secrets, ArchiveTlsProfile(foreign.anchors()))
             }.code)
         }
-        val primary = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
+        val primary = fixture.datenhaltungJdbcUrl()
         val primaryPort = primary.substringBeforeLast('/').substringAfterLast(':').toInt()
         assertNotEquals(fixture.port(), primaryPort)
         val primaryCluster = DriverManager.getConnection(primary).use { connection ->
@@ -289,7 +297,7 @@ class ArchiveDurchstichTest {
         }
         assertNotEquals(primaryCluster, fixture.sql("SELECT system_identifier FROM pg_control_system();").trim())
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
-            PostgresArchive(config.copy(port = primaryPort, database = "durchstich"), fixture.secrets,
+            PostgresArchive(config.copy(port = primaryPort, database = "datenhaltung"), fixture.secrets,
                 ArchiveTlsProfile(fixture.roots))
         }.code)
         fixture.revokeLeaf()

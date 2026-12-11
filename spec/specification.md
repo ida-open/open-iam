@@ -8497,7 +8497,7 @@ Anm. 10: Teststufen.
    Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein
    Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** keine.
+   **Umgestellte Adapter:** `blf-archive-postgresql`.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -9230,6 +9230,9 @@ und Aufbewahrung (SPEC-441 Nr. 7, SPEC-481, SPEC-482).
 `ARCH-NEG-30` Ein Anwendungsfall oder eine fachfremde Referenzklasse nennt `AuditLog` oder `PostgresAuditLog`
 außerhalb der Zone des zentralen Append-Schreibers (SPEC-440 Nr. 6). Anwendungsfälle schreiben über `AuditWriter`.
 
+`ARCH-NEG-31` Die Build-Datei eines Adapters mit Quellsatz `integration` führt in einer Konfiguration des Quellsatzes
+eine Projektkante außerhalb ihrer Allowlist, etwa die Ablage auf `blf-engine`; Regel nach SPEC-542 Anm. 10 Nr. 2.
+
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
 Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
@@ -9261,6 +9264,7 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-28` | Build-Datei von `open-iam-testing` mit der Kante `project(":open-iam-identity")` neben den erlaubten Kanten zu `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` |
 | `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
+| `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -23218,3 +23222,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 90 (SPEC-539) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 95 (SPEC-539) |
 | 2026-12-11 | Form der Compose-Datei einer Integrations- oder Generator-Einheit: Block-Schreibweise ohne Interpolation, Anker, Aliase und Tags; `type: image` unter `volumes` abgewiesen; `mem_limit` und `cpus` als skalare Werte; Material eines Laufs über `docker compose cp` statt über die Datei (SPEC-542 Anm. 10 Nr. 3 und Nr. 10) |
+| 2026-12-11 | Negativbeispiel `ARCH-NEG-31`: Projektkante außerhalb der Allowlist im Quellsatz `integration` (SPEC-082) |

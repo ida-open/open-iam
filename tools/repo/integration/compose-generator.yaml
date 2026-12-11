@@ -1,0 +1,5 @@
+# Image des Schema-Generators der Generator-Einheiten (SPEC-542 Anm. 10 Nr. 8 b), SPEC-261). Der Lauf liest allein
+# das Image; Form nach SPEC-542 Anm. 10 Nr. 3.
+services:
+  generator:
+    image: ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10

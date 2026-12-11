@@ -170,6 +170,13 @@ ist eine Lifecycle-Rücksprungkante (11).
     Merge nach `main` kein Merge mehr in den Zweig. Ändert sich der Stand danach, nennt der Beleg den belegten Commit
     und die Dateien, die sich bis zum neuen Stand ändern (AGENTS.md §6); gefahren wird neu, wenn darunter eine Datei
     ist, die die Durchstiche lesen. Durchsetzung: Review und Verifikation; permanent. · seit slice-330
+    Ausgenommen ist ein Diff allein in umgestellten Adapter-Projekten (Zeile „Umgestellte Adapter“ in `SPEC-542`
+    Anm. 10 Nr. 9) und im Core (`blf/core/`, `iam/application/`): Er fährt die Durchstiche nicht. Jeder Slice mit
+    Code belegt an der Closure einen gültigen Stempel jeder Einheit unter `make integration-test` (`make
+    stempel-check` nennt keine Einheit ohne gültigen Stempel); fehlt einer, fährt der Lauf `make integration-test` und
+    committet die Stempel (§Übergang von [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)).
+    Durchsetzung: Review und Verifikation; Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit
+    slice-384
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.

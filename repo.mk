@@ -178,6 +178,27 @@ durchstich-abdeckung: ## Zeilen und Zweige je Modul aus den drei Durchstichen mi
 
 durchstich-abdeckung: | test
 
+# Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
+# und make contract-test, deren Huelle und Bericht es liest.
+.PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \
+  integration-probe
+
+integration-test: ## Alle Integrations- und Generator-Einheiten ohne passenden Stempel und eine Stichprobe; braucht Docker — KEIN Gate
+	@bash tools/repo/stempel.sh integration
+
+integration-test-blf-archive-postgresql: ## Generator- und Integrationseinheit von blf-archive-postgresql; braucht Docker — KEIN Gate
+	@bash tools/repo/stempel.sh integration blf-archive-postgresql
+
+integration-ddl-schreiben-blf-archive-postgresql: ## Neutrales Schema und DDL des Archivs neu schreiben; braucht Docker — KEIN Gate
+	@bash tools/repo/integration-test.sh ddl-schreiben blf/adapters/driven/blf-archive-postgresql \
+	  blf/adapters/driven/blf-archive-postgresql/src/main/resources/META-INF/open-iam/archive/open-iam-archive.yaml \
+	  "$$(sed -n 's/^ *image: *//p' tools/repo/integration/compose-generator.yaml)"
+
+integration-probe: ## Faelle des Rahmens der Integrationsstufe ohne Docker; passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-integration
+
+GATE_CHECKS += integration-probe
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.

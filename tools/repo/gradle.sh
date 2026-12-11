@@ -2,6 +2,9 @@
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht>
+#         gradle.sh integration <projekt> <compose-projekt> <bericht>
+#         gradle.sh ohne-docker <verzeichnis>
+#         gradle.sh gestellt <verzeichnis>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -27,6 +30,15 @@
 # tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
 # `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung` und `solid` holen nichts aus dem
 # Netz: HTTP und HTTPS des Wrappers zeigen auf einen geschlossenen Port.
+# `test` startet Gradle ohne Docker (SPEC-542 Anm. 10 Nr. 1 a)): PATH ist <lauf>/pfad, darin je Name die erste
+# ausfuehrbare Datei des PATH als Verknuepfung, ausser Namen, die mit docker beginnen; DOCKER_HOST nennt den Socket
+# <lauf>/kein-docker.sock, den es nicht gibt. `ohne-docker <verzeichnis>` legt dieselbe Umgebung unter <verzeichnis> an
+# und faehrt nichts; Aufrufer ist tools/repo/integration-probe.sh.
+# `integration` faehrt den Task integrationTest des Projekts (openiam.integration) mit dem Compose-Projekt und dem
+# Verzeichnis des Berichts als Eigenschaften, ohne Netz; Aufrufer ist tools/repo/integration-test.sh, das die
+# Testumgebung entfernt.
+# `gestellt` konfiguriert den gestellten Build unter <verzeichnis> (Task help) ohne Netz mit strenger Pruefung der
+# Pruefsummen; Aufrufer ist tools/repo/integration-probe.sh.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
@@ -47,8 +59,36 @@ die() {
 	exit 2
 }
 
+# ohne_docker <verzeichnis>: <verzeichnis>/pfad mit je Name des PATH der ersten ausfuehrbaren Datei als Verknuepfung,
+# ausser docker*; der Socket <verzeichnis>/kein-docker.sock entsteht nie.
+ohne_docker() {
+	local ziel="$1/pfad" verz datei name
+	local -a verzeichnisse=() dateien=()
+	declare -A gesehen=()
+	mkdir "$ziel" || die "mkdir $ziel scheitert"
+	IFS=':' read -r -a verzeichnisse <<<"$PATH"
+	for verz in "${verzeichnisse[@]}"; do
+		[ -d "$verz" ] || continue
+		for datei in "$verz"/*; do
+			name="${datei##*/}"
+			case "$name" in docker*) continue ;; esac
+			[ -z "${gesehen[$name]+x}" ] && [ -f "$datei" ] && [ -x "$datei" ] || continue
+			gesehen[$name]=1
+			dateien+=("$datei")
+		done
+	done
+	[ "${#dateien[@]}" -eq 0 ] || ln -s -t "$ziel" -- "${dateien[@]}" || die "ln scheitert"
+}
+
 command="${1:-}"
 case "$command" in
+ohne-docker)
+	[ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh ohne-docker <verzeichnis>"
+	ohne_docker "$2"
+	exit 0
+	;;
+integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
+gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
 schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
@@ -109,7 +149,8 @@ export JAVA_HOME
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
-	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ]; then
+	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ] ||
+	[ "$command" = integration ] || [ "$command" = gestellt ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -146,7 +187,13 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 audit-chain-verify) args+=(--offline --dependency-verification strict :referenzanwendung:auditVerifikationKlassenpfad) ;;
+integration)
+	args+=(--offline --dependency-verification strict ":$2:integrationTest"
+		"-Popeniam.integration.composeProjekt=$3" "-Popeniam.integration.bericht=$4")
+	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+gestellt) args=(-p "$2" --no-daemon --console=plain --offline --dependency-verification strict
+	"-Dorg.gradle.java.installations.paths=$paths" -Pkotlin.compiler.execution.strategy=in-process help) ;;
 schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema
     "-Popeniam.schema.ausgabe=$2" "-Popeniam.schema.profil=${3:-legacy}") ;;
 solid)
@@ -202,8 +249,9 @@ if [ "$command" = test ]; then
 	case "$lauf/" in "$root"/*) die "Laufverzeichnis $lauf liegt im Arbeitsbaum" ;; esac
 	[ -z "${STICHPROBE:-}" ] || printf '%s\n' "$STICHPROBE" >"$lauf/stichprobe"
 	bash "$root/tools/repo/stempel.sh" werte "$lauf"
+	ohne_docker "$lauf"
 	rc=0
-	env -i PATH="$PATH" HOME="${HOME:-}" TZ=UTC LANG=C.UTF-8 JAVA_HOME="$JAVA_HOME" GRADLE_USER_HOME="$GRADLE_USER_HOME" \
+	env -i PATH="$lauf/pfad" DOCKER_HOST="unix://$lauf/kein-docker.sock" HOME="${HOME:-}" TZ=UTC LANG=C.UTF-8 JAVA_HOME="$JAVA_HOME" GRADLE_USER_HOME="$GRADLE_USER_HOME" \
 		GRADLE_OPTS="$GRADLE_OPTS" "$root/gradlew" "${args[@]}" --continue "-Popeniam.stempel.lauf=$lauf" || rc=$?
 	rc2=0
 	bash "$root/tools/repo/stempel.sh" abschluss "$lauf" "$rc" || rc2=$?

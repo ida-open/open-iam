@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.SecretRef
-import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.archive.postgresql.ArchiveDatabaseConfiguration
 import io.github.pt9912.openiam.blf.archive.postgresql.ArchiveTlsProfile
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
@@ -10,12 +9,7 @@ import io.github.pt9912.openiam.blf.testing.pki.TestPki
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
-import java.security.KeyPairGenerator
-import java.security.KeyStore
-import java.sql.Connection
-import java.sql.DriverManager
 import java.util.Base64
-import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -36,9 +30,8 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
     private val writerRef = SecretRef("archive", "writer")
     private val purgerRef = SecretRef("archive", "purger")
     val roots get() = pki.anchors()
-    val certificateStatus get() = synchronized(pki.answered) { pki.answered.toList() }
-    val trustFile = directory.resolve("trust.pem")
-    val writerFile = directory.resolve("writer.json")
+    private val trustFile = directory.resolve("trust.pem")
+    private val writerFile = directory.resolve("writer.json")
     private val purgerFile = directory.resolve("purger.json")
     val secrets = DateiSecretProvider(mapOf(
         writerRef to SecretFile(writerFile, SecretKind.CLIENT_CREDENTIALS),
@@ -78,30 +71,6 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
             (listOf(serverLeaf.certificate) + serverLeaf.chain).joinToString("") { pem("CERTIFICATE", it.encoded) })
     }
 
-    fun <T> withServerLeaf(serverLeaf: TestPki.Leaf, verify: () -> T): T {
-        stop()
-        return try {
-            writeLeaf(serverLeaf)
-            start()
-            verify()
-        } finally {
-            stop()
-            writeLeaf(leaf)
-            start()
-        }
-    }
-
-    fun anchorsWithLeaf(serverLeaf: TestPki.Leaf = leaf): KeyStore = roots.apply {
-        setCertificateEntry("direct", serverLeaf.certificate)
-    }
-
-    fun leafWithoutStatus() = pki.leaf(
-        issuer, TestPki.Points(ocsp = false, crl = false), commonName = ARCHIVE_CERTIFICATE_CN,
-    )
-
-    fun leafWithWeakRsa() = pki.leaf(issuer, commonName = ARCHIVE_CERTIFICATE_CN,
-        key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair())
-
     private fun install() {
         val schema = generatePostgresDdl(Files.createDirectories(directory.resolve("schema")), PostgresArchive.schema())
         sql("""
@@ -126,49 +95,12 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
 
     fun port(): Int = run("port", "archive", "5432").trim().substringAfterLast(':').toInt()
 
-    /** Rohe JDBC-Rolle, um die Datenbank-ACL außerhalb des Adapters zu prüfen. */
-    fun roleConnection(role: String, host: String = "127.0.0.1", sslMode: String = "verify-full"): Connection {
-        val ref = if (role == WRITER) writerRef else purgerRef
-        val credential = secrets.resolve(ref) as SecretValue.ClientCredentials
-        return DriverManager.getConnection("jdbc:postgresql://$host:${port()}/archive", Properties().apply {
-            setProperty("user", credential.clientId)
-            setProperty("password", credential.clientSecret)
-            setProperty("sslmode", sslMode)
-            setProperty("sslrootcert", trustFile.toString())
-        })
-    }
-
-    fun resetTables() {
-        sql("""
-            GRANT SELECT, INSERT ON abl.blf_archive_deletion, abl.blf_archive_mark TO $WRITER;
-            TRUNCATE abl.blf_archive_deletion, abl.blf_archive_mark;
-        """.trimIndent())
-    }
-
-    fun alterWriter(action: String, privilege: String, table: String) {
-        val relation = "abl.$table"
-        sql(if (action == "GRANT") "GRANT $privilege ON $relation TO $WRITER;"
-            else "REVOKE $privilege ON $relation FROM $WRITER;")
-    }
-
     fun sql(sql: String): String = run("exec", "-T", "archive", "psql", "-U", "postgres", "-d", "archive",
         "-v", "ON_ERROR_STOP=1", "-At", "-1", "-f", "-", input = sql)
 
     fun stop() { run("stop", "archive") }
 
     fun start() { run("up", "-d", "--wait", "--pull", "never", "archive") }
-
-    fun useCrlOnly() {
-        pki.root.ocsp = TestPki.Ocsp.ERROR
-        issuer.ocsp = TestPki.Ocsp.ERROR
-    }
-
-    fun useOcsp() {
-        pki.root.ocsp = TestPki.Ocsp.ANSWER
-        issuer.ocsp = TestPki.Ocsp.ANSWER
-    }
-
-    fun revokeLeaf() = issuer.revoke(leaf.certificate)
 
     override fun close() {
         try {

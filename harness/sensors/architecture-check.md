@@ -109,6 +109,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 33 | `ARCH-NEG-29` | `B33AuditKetteAlias.kt`, `B33AuditKetteFqn.kt`, `B33Nachbarrolle.kt` und der erlaubte Kettenpfad | `construct-leak` an Alias, FQN und Nachbarpfad. Die Kettenrolle und `MutableList.remove` bleiben grün. |
 | 34 | `ARCH-NEG-30` | `B34AuditAppendAlias.kt`, `B34AuditKotlinText.kt`, `B34AuditJavaText.java` und die erlaubten Schreiber | `construct-leak` an Alias, Kotlin-Interpolation und Java-String. Kotlin-Literal, zentraler Schreiber und `AuditWriter` bleiben grün. |
 | 35 | `ARCH-NEG-29`, `ARCH-NEG-30` | `B35AusserhalbVerdrahtung.kt`, `B35ErlaubteVerdrahtung.kt`, `B35GespiegelterPfad.kt` | `construct-leak` je konkretem Typ auf derselben Zeile außerhalb der Verdrahtung. Verdrahtung und Spiegelpfad bleiben grün. |
+| 36 | `ARCH-NEG-31` | `build.gradle.kts` von `blf-archive-postgresql` mit `integrationImplementation` zu `blf-engine` | `shape-unlisted` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 

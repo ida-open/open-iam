@@ -110,13 +110,14 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `build-logic/src/main/kotlin/` | neu, update | Konvention des Integrations-Quellsatzes mit Wächter des Klassenpfads (Nr. 1 b)); Eingänge des Stempels (Nr. 2 b)) |
 | `tools/repo/gradle.sh` | update | Test-Tasks von `make test` ohne Docker (Nr. 1 a)) |
-| `tools/repo/stempel.sh`, neues Lauf- und Aggregatskript unter `tools/repo/` | update, neu | Einheitenart Integration, `make stempel-check`, Einheit, Aggregat, Stichprobe, Vergleich der Vertragsfälle |
-| `tools/repo/stempel-probe.sh` | update | Proben der neuen Zweige ohne Docker |
+| `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/integration/compose-generator.yaml` | update, neu | Einheitenart Integration und Generator, Formprüfung, `make stempel-check`, Aggregat, Stichprobe, Vergleich der Vertragsfälle |
+| `tools/repo/integration-probe.sh` (Satz `fixtures-integration`, `make integration-probe`) | neu | Proben der neuen Zweige ohne Docker, Klassenpfad an gestellten Builds; eigener Satz statt `stempel-probe.sh`, weil er Gradle fährt und gestempelt wird |
 | `repo.mk` | update | Target je Einheit und Aggregat, kein Gate |
 | Konfiguration von a-check (`shapes`) und ihre Beispiele | update | Allowlist der Projektkanten des Adapters mit Integrations-Quellsatz |
 | `blf/adapters/driven/blf-archive-postgresql/` (Build-Datei, Integrations-Quellsatz, Compose-Datei der Einheit) | update, neu | erster umgestellter Adapter |
 | `referenzanwendung/src/durchstich/` (Archiv-Fälle) | update, entfernt | Fälle ziehen in die Integration; nichts doppelt |
-| `spec/specification.md` (Liste der umgestellten Adapter, Historie) | update | Eintrag des Archivs |
+| `spec/specification.md` (Liste der umgestellten Adapter, `ARCH-NEG-31`, Historie) | update | Eintrag des Archivs; Negativbeispiel der Allowlist |
+| `docs/developer/bauen-und-testen.md` | update | Zeilen der neuen Targets |
 | `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Closure-Pflicht je Adapter nach §Übergang der ADR |
 | `harness/README.md` §Sensors, `harness/sensors/` | update, neu | Zeilen und Sensor-Beschreibung der neuen Targets |
 | `stempel/` | update | Stempel, die die Läufe schreiben (`AGENTS.md` §3.8) |
@@ -199,6 +200,10 @@ nutzen (`slice-383` §3, Kante 5).
 | `make stempel-check` | ungültiger Integrationsstempel genannt, Exit 0; rot für `durchstich`, `e2e-embedded`, Form verletzt, Zeile ohne Quellsatz, Quellsatz ohne Zeile | Nr. 5, Nr. 9 | Proben |
 | Nr. 8 a) | Fixture gleich der Ressource; geändertes Byte ungleich | Nr. 8 a) | Unit-Test mit Gegenprobe |
 | Nr. 8 b) | DDL des Images gleich dem Fixture; Kopie mit geändertem Byte Exit 1, sonst Exit 2 | Nr. 8 b) | Lauf des Aggregats |
+
+**Durchstiche: an der Closure** (Entscheidung des Menschen, 2026-12-11): Die drei Durchstich-Targets laufen einmal
+auf dem Stand, der gemergt wird; der Lauf belegt `make test`, die Integrationseinheit des Archivs, Mutationen und
+`make gates`.
 
 **Benannt statt gebaut:** keine Proben mit echtem Docker in `make gates`; die Stichprobe der Integration wählt unter den
 Einheiten mit passendem Stempel nach dem Hash des Arbeitsbaums, ihr Treffer ist bei zwei Einheiten Zufall des Stands.
