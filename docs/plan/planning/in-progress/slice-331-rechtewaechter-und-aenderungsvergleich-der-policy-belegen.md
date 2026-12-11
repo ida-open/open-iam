@@ -534,12 +534,17 @@ Tabelle: W14 bis W16, A14 bis A20, V12 bis V14, T1 und T2; neu als Probe: P5 bis
   Person der Handelnden, Kennung, Typ und Mandant der Objekte, Art und Enden der Relationen) und die Form einer UUID.
   `ScopeViolation` hat einen festen Text; eine Kennung kann allein die `IllegalArgumentException` tragen, deshalb
   zielen M38 und M40 bis M42 auf sie.
-- Dateien seit fb2070f19, Endstand: unter `blf/core/blf-policy/src/test/` `ChangeKindGuardTest.kt`,
-  `MutationConditionReaderTest.kt` und `RightsChangeGuardTest.kt`; dieser Plan; die Pläne slice-364, slice-365,
-  slice-366, slice-375, slice-378 und slice-391 in `open/` und `wave-004-kern.md`; die Review-Berichte
-  `2026-12-11-slice-331-code.md` und `2026-12-11-slice-331-nachschau.md`; unter `stempel/` Stempel und Messdateien
-  von `blf-policy` und der Referenzanwendung. Außerhalb der Testquellen sind das allein Markdown und `stempel/`, die
-  Durchstiche laufen deshalb nicht neu; ihr Beleg auf ba2a5c9c1 bleibt.
+- Dateien seit dem Beleg der Durchstiche f0d73f4e6 (`git diff --name-only f0d73f4e6 HEAD`): unter
+  `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` `ChangeKindGuardTest.kt`,
+  `GuardFixture.kt`, `GuardPreviewTest.kt`, `RightsChangeGuardTest.kt` und `RightsRelevanceTest.kt`; dieser Plan, der
+  Plan slice-391 in `open/` und der Bericht `2026-12-11-slice-331-verifikation.md`; unter `stempel/` Stempel und
+  Messdateien von `blf-policy` und der Referenzanwendung. Außerhalb der Testquellen von `blf-policy` sind das allein
+  Markdown und `stempel/`; der Beleg der Durchstiche bleibt der Lauf auf f0d73f4e6.
+- Abdeckung nach `make gates` auf 19ba36805: `blf-policy` 1155 von 1208 Zeilen (95,6 %), Zweige 83,4 %.
+  `make coverage-check` meldet den Hinweis, nach der Regel wäre die Untergrenze 95; sie bleibt in diesem Stand 90,
+  weil die Änderung von `tools/repo/coverage/untergrenzen.txt` den Beleg der Durchstiche nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) aufhöbe. Die Anhebung gehört
+  zur Closure (Verifikation A-4).
 
 ## 4. Trigger
 
