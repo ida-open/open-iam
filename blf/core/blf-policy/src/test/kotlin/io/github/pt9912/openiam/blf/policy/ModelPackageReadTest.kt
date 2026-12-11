@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.bool
 import io.github.pt9912.openiam.blf.policy.ModelFixture.check
+import io.github.pt9912.openiam.blf.policy.ModelFixture.checkPackage
 import io.github.pt9912.openiam.blf.policy.ModelFixture.decimal
 import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
 import io.github.pt9912.openiam.blf.policy.ModelFixture.model
@@ -26,8 +27,8 @@ import org.junit.jupiter.api.Test
  * allein der Bericht nach SPEC-387 Nr. 9 b).
  *
  * Grenze: Die Form des Feldpfads legt die Spezifikation nicht fest; die Fälle prüfen, dass er den Schlüssel des
- * verletzten Felds nennt und dessen Wert nicht. Ein Verstoß außerhalb einer einzelnen Regel wird ohne `ruleId`
- * geprüft, weil die Spezifikation sie dort nicht festlegt.
+ * verletzten Felds nennt und dessen Wert nicht. Bei einem Verstoß außerhalb einer einzelnen Regel ist die `ruleId`
+ * nicht geprüft, weil die Spezifikation sie dort nicht festlegt (Spec-Lücke im Plan, §6).
  */
 class ModelPackageReadTest {
     private fun withRule(bad: Map<String, Any>): ModelCheckReport = check(model(rules = listOf(readRule(), bad)))
@@ -99,7 +100,7 @@ class ModelPackageReadTest {
     /**
      * Die Quellen nach SPEC-384 Nr. 2 d) mit ihren Typen nach SPEC-460 Nr. 3 b) und die Signaturen nach Nr. 6.
      * Grenze: `principal.principalId`, `principal.principalType` und `principal.systemRoles` fehlen, weil der
-     * Ausdruck sie nicht annimmt (Spec-Lücke im Plan, §6).
+     * Ausdruck sie gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
      */
     @Test
     fun `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen`() {
@@ -201,11 +202,33 @@ class ModelPackageReadTest {
         check(model(), mapOf("schemaRefs" to "document")).rejected("schemaRefs")
     }
 
-    /** `policyModel`, `rules` und `protectedAttributes` sind Pflicht (SPEC-384 Nr. 1, Struktur ohne `?`). */
+    /**
+     * Jedes Feld, das die Struktur ohne `?` führt, fehlt einzeln und ist ein Verstoß mit seinem Schlüssel im Feldpfad:
+     * der Kopf der Datei (SPEC-463 Nr. 1), `policyModel` mit `rules` und `protectedAttributes`, ein geschütztes
+     * Attribut, eine Regel mit `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt
+     * der Verstoß ihre `ruleId` (Nr. 3), außer wenn `ruleId` selbst fehlt.
+     * Grenze: `testCases` fehlt in keinem Fall, weil der Code es gegen die Struktur optional liest (Abweichung im Plan,
+     * §6).
+     */
     @Test
-    fun `fehlende Pflichtteile des Modells werden abgewiesen`() {
-        check(model() - "rules").rejected("rules")
-        check(model() - "protectedAttributes").rejected("protectedAttributes")
+    fun `jedes Pflichtfeld des Modells fehlt und wird abgewiesen`() {
+        fun missing(key: String, report: ModelCheckReport, ruleId: String? = null) =
+            runCatching { report.rejected(key, ruleId) }.onFailure { throw AssertionError(key, it) }
+        val pkg = mapOf("formatVersion" to "1", "packageId" to "model", "version" to "1", "policyModel" to model())
+        for (key in pkg.keys) missing(key, checkPackage(pkg - key))
+        for (key in listOf("rules", "protectedAttributes")) missing(key, check(model() - key))
+        val entry = mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "HIDE")
+        for (key in entry.keys) missing(key, check(model(protected = listOf(entry - key))))
+        val full = rule("bad", "object.read")
+        missing("ruleId", withRule(full - "ruleId"))
+        for (key in listOf("effect", "actions", "resource")) missing(key, withRule(full - key), "bad")
+        missing("typeId", withRule(rule("bad", "object.read", resource = emptyMap<String, Any>())), "bad")
+        val step = step("document_owner")
+        for (key in step.keys) missing(key, withRule(full + ("path" to listOf(step - key))), "bad")
+        val process = mapOf("packageId" to "flow.v1", "definitionId" to "approve")
+        for (key in process.keys) {
+            missing(key, withRule(rule("bad", "attribute.write") + ("process" to process - key)), "bad")
+        }
     }
 
     /** Eine doppelte `ruleId` ist ein Verstoß (SPEC-384 Nr. 3). Welche `ruleId` er nennt, legt die Spezifikation nicht fest. */

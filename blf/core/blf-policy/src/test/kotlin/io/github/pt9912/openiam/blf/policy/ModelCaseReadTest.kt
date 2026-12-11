@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
@@ -149,7 +150,7 @@ class ModelCaseReadTest {
      * `identityId` ebenso, und ein `path` endet bei keiner seiner Identität (SPEC-384 Nr. 2 b), Nr. 4 c),
      * SPEC-385 Nr. 3).
      * Grenze: Dass ein geführter Principal seine Systemrollen trägt, ist nicht beobachtbar, weil der Ausdruck
-     * `principal.systemRoles` nicht annimmt (Spec-Lücke im Plan, §6).
+     * `principal.systemRoles` gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
      */
     @Test
     fun `Principal ohne Eintrag hat keine Identitaet`() {
@@ -191,7 +192,7 @@ class ModelCaseReadTest {
     @Test
     fun `Kennungen sind kanonische UUID`() {
         val lower = "abcdef00-0000-4000-8000-000000000011"
-        val document = mapOf("typeId" to "document", "objectId" to lower, "attributes" to emptyMap<String, Any>())
+        val document = obj("document", UUID.fromString(lower))
         withCases(case(state = state(objects = listOf(document)), request = request(resource = objectResource() +
             ("objectId" to lower)))).accepted()
         for (id in listOf(lower.uppercase(), "abcdef0-0-4000-8000-11", "nope")) {
@@ -252,10 +253,10 @@ class ModelCaseReadTest {
     @Test
     fun `unbestimmter Wert wird als unbestimmt gelesen`() {
         val absent = rule("absent", "object.read") + ("condition" to op("not", op("exists", attr("resource", "name"))))
-        fun named(id: String, expected: String, undetermined: List<String>?) = case(
+        fun named(id: String, expected: String, undetermined: List<String>) = case(
             id, expected, state(objects = listOf(obj("document", DOCUMENT, undetermined = undetermined)), roles = emptyList()),
         )
-        withCases(named("missing", "ALLOW", null), named("undetermined", "DENY", listOf("name")), rules = listOf(absent))
+        withCases(named("missing", "ALLOW", emptyList()), named("undetermined", "DENY", listOf("name")), rules = listOf(absent))
             .accepted()
         withState(state(objects = listOf(obj("document", DOCUMENT, undetermined = listOf("nope"))))).rejected("undetermined")
     }
@@ -292,7 +293,49 @@ class ModelCaseReadTest {
         withCases(case() + ("call" to call + ("time" to "gestern"))).rejected("time", value = "gestern")
     }
 
-    /** Eine leere Liste `records` ist zulässig (SPEC-384 Nr. 4 `TestState`). */
+    /**
+     * Jedes Feld eines Prüffalls, das SPEC-384 Nr. 4 ohne `?` führt und der Leser als Pflicht liest, fehlt einzeln
+     * und ist ein Verstoß mit seinem Schlüssel im Feldpfad (Nr. 4 d)): Fall, Identität, Principal, Objekt, Beziehung,
+     * Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder `process`, Ressource und vorgeschlagene Beziehung.
+     * Grenze: Die Listen der Ausgangslage, `undetermined` eines Objekts, `systemRoles` eines Principals und `owners`
+     * einer Rolle fehlen in keinem Fall, weil der Code sie gegen die Struktur optional liest (Abweichung im Plan, §6).
+     */
+    @Test
+    fun `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen`() {
+        fun missing(key: String, report: ModelCheckReport) =
+            runCatching { report.rejected(key) }.onFailure { throw AssertionError(key, it) }
+        for (key in case().keys) missing(key, withCases(case() - key))
+        for (key in identity().keys) missing(key, withState(state(identities = listOf(identity() - key))))
+        for (key in listOf("issuer", "principalId")) {
+            missing(key, withState(state(principals = listOf(principal() - key))))
+        }
+        val document = obj("document", DOCUMENT)
+        for (key in listOf("typeId", "objectId", "attributes")) {
+            missing(key, withState(state(objects = listOf(document - key, obj("org_unit", UNIT)))))
+        }
+        val link = edge("document_unit", DOCUMENT, UNIT)
+        for (key in link.keys) missing(key, withState(state(relations = listOf(link - key))))
+        for (key in listOf("roleId", "permissions", "assignedTo")) {
+            missing(key, withState(state(roles = listOf(role() - key))))
+        }
+        val owner = mapOf("issuer" to ISSUER, "principalId" to "p")
+        for (key in owner.keys) missing(key, withState(state(roles = listOf(role() + ("owners" to listOf(owner - key))))))
+        val call = mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to emptyList<Any>())
+        for (key in call.keys) missing(key, withCases(case() + ("call" to call - key)))
+        for (key in listOf("action", "resource")) missing(key, withRequest(request() - key))
+        val asker = mapOf("issuer" to ISSUER, "principalId" to PRINCIPAL)
+        for (key in asker.keys) missing(key, withRequest(request(subject = mapOf("principal" to asker - key))))
+        val process = mapOf("packageId" to "flow.v1", "definitionId" to "approve")
+        for (key in process.keys) missing(key, withRequest(request(subject = mapOf("process" to process - key))))
+        missing("kind", withRequest(request(resource = objectResource() - "kind")))
+        val proposed = mapOf("relationTypeId" to "document_unit", "targetId" to UNIT.toString())
+        val created = mapOf("kind" to "NEW", "typeId" to "document")
+        for (key in proposed.keys) {
+            missing(key, withRequest(request("object.create", created + ("proposedRelations" to listOf(proposed - key)))))
+        }
+    }
+
+    /** Eine leere Liste `records` ist zulässig (SPEC-384 Nr. 4 `TestState`); die Standard-Ausgangslage führt sie. */
     @Test
     fun `leere records werden angenommen`() {
         withState(state() + ("records" to emptyList<Any>())).accepted()

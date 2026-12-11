@@ -14,7 +14,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 /**
  * Testaufbau eines Berechtigungsmodells: Typen, Bausteine für Paket, Regeln, Ausdrücke und Prüffälle und die
  * Modellprüfung über `PolicyModelCompiler.checkCandidate` (SPEC-388 Nr. 1 c)) mit dem Bericht nach SPEC-387 Nr. 9 b).
- * Der übergebene Stand gehört zum Inhalt: `PackageRef` trägt `packageId`, `version` und `digest` der kanonischen Form.
+ * Der übergebene Stand gehört zum Inhalt: `PackageRef` trägt `packageId`, `version` und den Digest der kanonischen Form
+ * nach SPEC-463 Nr. 4. Die Standardstrukturen führen jedes Feld, das SPEC-384 Nr. 4 ohne `?` führt, auch leer.
  */
 internal object ModelFixture {
     const val ISSUER = "https://idp.example"
@@ -86,11 +87,16 @@ internal object ModelFixture {
         snapshots,
     )
 
-    /** Modellprüfung des Pakets [pkg] in seiner kanonischen Form. */
+    /**
+     * Modellprüfung des Pakets [pkg] in seiner kanonischen Form; fehlt `packageId` oder `version`, trägt der Stand
+     * `model` bzw. `1`.
+     */
     fun checkPackage(pkg: Map<String, Any>): ModelCheckReport {
         val content = CanonicalJson.write(pkg)
-        val envelope = PackageEnvelope.read(content.toByteArray(Charsets.UTF_8))
-        return compiler.checkCandidate(tx, scope, PackageRef("model", "1", envelope.digest), content)
+        val ref = PackageRef(
+            pkg["packageId"] as? String ?: "model", pkg["version"] as? String ?: "1", "sha256:" + Sha256.hex(content),
+        )
+        return compiler.checkCandidate(tx, scope, ref, content)
     }
 
     /** Paket mit `policyModel` [model] und den weiteren Feldern [top]. */
@@ -139,9 +145,8 @@ internal object ModelFixture {
         mapOf("issuer" to ISSUER, "principalId" to PRINCIPAL, "systemRoles" to systemRoles) +
             (identity?.let { mapOf("identityId" to it.toString()) } ?: emptyMap())
 
-    fun obj(typeId: String, id: UUID, attributes: Map<String, Any> = emptyMap(), undetermined: List<String>? = null) =
-        mapOf("typeId" to typeId, "objectId" to id.toString(), "attributes" to attributes) +
-            (undetermined?.let { mapOf("undetermined" to it) } ?: emptyMap())
+    fun obj(typeId: String, id: UUID, attributes: Map<String, Any> = emptyMap(), undetermined: List<String> = emptyList()) =
+        mapOf("typeId" to typeId, "objectId" to id.toString(), "attributes" to attributes, "undetermined" to undetermined)
 
     fun edge(relation: String, source: UUID, target: UUID, dormant: Boolean? = null): Map<String, Any> =
         mapOf("relationTypeId" to relation, "sourceId" to source.toString(), "targetId" to target.toString()) +
@@ -163,7 +168,7 @@ internal object ModelFixture {
         roles: List<Map<String, Any>> = listOf(role()),
     ): Map<String, Any> = mapOf(
         "identities" to identities, "principals" to principals, "objects" to objects, "relations" to relations,
-        "roles" to roles,
+        "roles" to roles, "records" to emptyList<Any>(),
     )
 
     fun objectResource(typeId: String = "document", id: UUID = DOCUMENT) =
@@ -180,8 +185,11 @@ internal object ModelFixture {
     ): Map<String, Any> = mapOf("caseId" to id, "state" to state, "request" to request, "expected" to expected)
 
     /**
-     * Genau ein Verstoß mit [code] und [ruleId]; sein Feldpfad nennt den Schlüssel [key] und nicht den Wert [value]
-     * (SPEC-387 Nr. 9 b)). Die Form des Pfads legt die Spezifikation nicht fest; geprüft ist allein der Schlüssel.
+     * Genau ein Verstoß mit [code]; sein Feldpfad nennt den Schlüssel [key] und nicht den Wert [value] (SPEC-387 Nr. 9
+     * b)). Ist [ruleId] gesetzt, nennt der Verstoß diese Regel (SPEC-384 Nr. 3).
+     * Grenze: Die Form des Pfads legt die Spezifikation nicht fest; geprüft ist allein der Schlüssel. Ohne [ruleId] ist
+     * die `ruleId` des Verstoßes nicht geprüft, weil die Spezifikation sie außerhalb einer Regel nicht festlegt
+     * (Spec-Lücke im Plan, §6).
      */
     fun ModelCheckReport.rejected(
         key: String, ruleId: String? = null, value: String? = null,
@@ -189,7 +197,7 @@ internal object ModelFixture {
     ): ModelContentError {
         val error = contentErrors.singleOrNull() ?: throw AssertionError("genau ein Verstoß erwartet: $contentErrors")
         assertEquals(code, error.code, "$error")
-        assertEquals(ruleId, error.ruleId, "$error")
+        ruleId?.let { assertEquals(it, error.ruleId, "$error") }
         val path = checkNotNull(error.fieldPath) { "Verstoß ohne Feldpfad: $error" }
         assertTrue(key in path, "Feldpfad $path nennt $key nicht")
         value?.let { assertFalse(it in path, "Feldpfad $path trägt den Wert $it") }
