@@ -545,6 +545,26 @@ Rangfolge oben, die Gruppe trägt allein den Wert bei „vorhanden“ und „feh
 Verbot wie bisher. Mutationen: R4b und R4c des Reports und je Gruppe eine, die zwei Stände der Rangfolge vertauscht,
 im eigenen Arbeitsbaum.
 
+**Ergebnis der Paarmatrix (2026-12-11).** Fünf Fälle in `ModelConditionMatrixTest` prüfen je Gruppe alle 16 Paare:
+`Paarmatrix der Logik` 128 Paare (`and` und `or` mit wahren, falschen und gemischten Gliedern), `Paarmatrix der
+Vergleiche` 192 (sechs Vergleiche in beiden Argumentfolgen), `Paarmatrix der Rechenarten` 128 (vier Rechenarten in
+beiden Argumentfolgen unter `isNull`), `Paarmatrix von coalesce` 64 (unter `isNull` und `eq`, beide Folgen), `Paarmatrix
+von min und max` 96; zusammen 608 Paare, je Fall gegen die Zahl geprüft. Alle sind auf 799523073 grün; der Code weicht
+von keiner Zelle der Paarmatrix ab. Damit trägt die Paarmatrix zusammen mit der Einzelmatrix und den Grenzfällen am
+`attr`-Knoten jede erreichbare Zelle beider Matrizen. Die Mutationen liefen im eigenen Arbeitsbaum open-iam-mut-330 auf
+799523073, danach entfernt.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| R4b | `ModelEvaluation.kt` | Vergleiche, Rechenarten, `min`, `max` hören nach dem ersten unbestimmten Argument auf (Report r4) | rot: `Paarmatrix der Vergleiche`, `Paarmatrix der Rechenarten`, `Paarmatrix von min und max` |
+| R4c | `ModelEvaluation.kt` | Rechenarten liefern „fehlt“ vor der Prüfung auf unbestimmt (Report r4) | rot: `Paarmatrix der Rechenarten`, `Paarmatrix von min und max` |
+| R4L | `ModelEvaluation.kt` | Logik: unbestimmt vor Fehler (`and`, `or` hören nach dem ersten unbestimmten Argument auf) | rot: `Paarmatrix der Logik` u. a. |
+| R4V | `ModelEvaluation.kt` | Vergleich: unbestimmt vor Fehler | rot: `Paarmatrix der Vergleiche` |
+| R4V2 | `ModelEvaluation.kt` | Vergleich: fehlt vor Fehler | rot: `Paarmatrix der Vergleiche` u. a. |
+| R4R | `ModelEvaluation.kt` | Rechenarten: unbestimmt vor Fehler | rot: `Paarmatrix der Rechenarten` |
+| R4C | `ModelEvaluation.kt` | `coalesce`: fehlt-Ausnahme vor unbestimmt (wählt vor der Prüfung auf unbestimmt) | rot: `Paarmatrix von coalesce` u. a. |
+| R4M | `ModelEvaluation.kt` | `min`, `max`: fehlt vor unbestimmt | rot: `Paarmatrix von min und max` |
+
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
 
