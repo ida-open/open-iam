@@ -91,6 +91,66 @@ Aussagen-Berührung steht hier gar nicht.
 | `ModelRightsChangeGuard`, `MutationModelComparison` | update | Vorher- und Nachherbild für gelöschte Objekte und Relationen |
 | Fälle in `blf-engine` und `MutationRightsPostgresTest` | neu / update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
 
+**Abgleich vor dem Code** (Stand `9a47d8c42`). `delete`, `createRelation` und `deleteRelation` rufen `commandAccess`
+ohne Vorbereitung: Der Rechtezähler ist immer `SHARED`, der Guard öffnet nicht, und bei aktivem Modell weist
+`checkActiveModel` mit `POLICY_UNAVAILABLE` ab. `ObjectMutationRights.prepare` nimmt allein `ObjectWriteChange`
+(Anlegen, Ändern); `check` leitet die Relationen aus dem Objekt nach der Änderung ab und setzt ein Objekt nach der
+Änderung voraus. `ModelRightsChangeGuard`, `MutationReadView` und `MutationModelComparison` führen ein Objekt ohne
+Nachherbild und eine Relation ohne Nachherstand schon: Das Nachherbild lässt beide weg, und ein gelöschtes Objekt
+zählt wie ein angelegtes nicht als `x`. Ein Bedarf an Änderung dort zeigt erst ein Fall; ohne ihn fällt die Zeile aus
+der Tabelle (Schritt 17).
+
+**Vorgehen.**
+
+1. `ObjectMutationRights` bekommt `prepareDeletion(tx, tenantId, typeId, relationTypes)` und
+   `prepareRelation(tx, tenantId, relationTypeId)` über dieselbe Bestimmung wie `prepare`. `ADVANCE` ergibt eine
+   Relationsart eines Wegs des Modells oder eines Lesewegs der aktiven Regelstände, beim Löschen außerdem jedes
+   rechterelevante Attribut des Typs. Die Relationsarten des Löschens sind die deklarierten des Typs, ausgehend
+   (`relationDefinitions`) und eingehend (`deletionDeclarations`). Die Wahl folgt den Deklarationen, nicht dem
+   gespeicherten Bestand: Vor der Sperre gelesene Daten können sich bis zu ihr ändern, die Deklarationen nicht.
+   SPEC-386 Nr. 6 verlangt die Erhöhung für jede Transaktion, die einen solchen Wert ändert; eine Erhöhung darüber
+   hinaus serialisiert nur.
+2. `ObjectComponent` führt die drei Operationen über `plannedMutation` wie Anlegen und Ändern: Sperre im vorbereiteten
+   Modus, Abgleich der Stände, `RightsChangeGuard.open` in `commandAccess` vor dem ersten Lesen. An der Stelle von
+   `checkActiveModel` steht bei gebundener Prüfung `RightsChangeGuard.check` mit dem geplanten Delta (SPEC-440 Nr. 5
+   k)): beim Löschen das Objekt mit Vorherbild und ohne Nachherbild und jede entfernte Relation (ein- und ausgehend),
+   bei `createRelation` die neue Relation, bei `deleteRelation` die entfernte. Ohne Änderung (bestehende Relation,
+   SPEC-440 Nr. 2 e)) prüft `createRelation` nicht. Entfernte Relationen tragen ihren Ruhenszustand aus
+   `RestrictedRelationSource` wie beim Ändern. Ohne gebundene Prüfung bleibt `checkActiveModel`.
+3. Nach der Prüfung schreiben die Operationen mit dem geprüften Schreibkontext (Handelnde mit `checked`, Urheber) und
+   tragen `rightsChange` in die Audit-Ereignisse der Wirkung und der Abweisung (SPEC-386 Nr. 2).
+4. Teilnehmerpflichtige Typen weist `delete` weiter mit `POLICY_UNAVAILABLE` ab (Identität; Träger: die IAM-Wege in
+   `wave-005-iam`, §1).
+
+**Fälle je Liefer-Punkt** (die Erwartung folgt der genannten Spec-Stelle, nicht der Ausgabe):
+
+| Liefer-Punkt | Fall | Stelle | Rot unter |
+|---|---|---|---|
+| 1 | Relation eines Wegs, eines Lesewegs, übrige Relation; Löschen mit rechterelevantem Attribut, mit ausgehender bzw. eingehender rechterelevanter Relationsart, ohne beides | `ObjectMutationCommandRightsTest` (`blf-engine`), Sperrmodus am Rechtezähler | konstanter Modus; Wegfall von Modell-Relationen, Lesewegen, Attributen, ausgehenden oder eingehenden Deklarationen |
+| 2 | Reihenfolge je Operation: Sperre, Mandant, Teilnehmer, Principal, Guard öffnen vor dem ersten Lesen, Version und `MutationGuard` vor der Rechteprüfung, Schreiben danach | `ObjectMutationCommandRightsTest` | Prüfung vor Version bzw. `MutationGuard`; Öffnen nach dem Lesen |
+| 2 | Abweisung zu eigenen Gunsten je Operation: kein Objekt-, Relations-, Outbox-, Ledger- oder Teilnehmereintrag, Audit `REJECTED` mit `rightsChange` | `ObjectMutationCommandRightsTest` | Prüfung entfällt; Wirkung vor der Prüfung; Audit ohne `rightsChange` |
+| 2 | Geplantes Delta an den Guard: Objekt ohne Nachherbild und alle entfernten Relationen, neue Relation, entfernte Relation mit Ruhenszustand; bestehende Relation ohne Prüfung | `ObjectMutationCommandRightsTest` | Delta ohne Relationen; Ruhenszustand fest; Prüfung ohne Änderung |
+| 2 | Wirkung mit geprüftem Schreibkontext und `rightsChange` | `ObjectMutationCommandRightsTest` | Schreibkontext vor der Prüfung |
+| 3 | Je Operation zulässig (Relation an eine andere Identität bzw. Objekt ohne Weg zum Handelnden) mit Bestand, Auftrag, Outbox, Audit `EXECUTED`, und abgewiesen zu eigenen Gunsten mit unverändertem Bestand und Audit `REJECTED`; `deleteRelation` lässt ein Verbot des Handelnden entfallen | `MutationRightsPostgresTest` (`make durchstich`) | — (Durchstich; die Mutationen laufen in `blf-engine`) |
+
+**Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
+„Negative (eigene Vorteile)“: Der Slice hält es für die Relation eines Wegs an den drei Operationen samt „dieselbe
+Änderung für eine andere Person gelingt“; Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut und zweiter
+Principal bleiben bei [Slice 322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md).
+„Negative (Beziehung)“ (Änderung ohne Erlaubnis) hält die Autorisierung in Schritt e), die der Slice nicht ändert und
+deren Abweisung der Rechteprüfung vorausgeht.
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary“ (Versionskonflikt)
+belegt der Reihenfolgefall mit veralteter Version an `delete` und `deleteRelation`; „Boundary (Relation löschen)“ und
+„Boundary (Löschen)“ belegt der Durchstich unter aktivem Modell; „Negative (Löschen)“ (`OBJECT_REFERENCED`) steht in
+Schritt h) vor der Rechteprüfung und bleibt bei den bestehenden Fällen der Objektports. Die übrigen Kriterien beider
+Anforderungen (Löschumfang, Restore, Konten, Ablage, Aktivierung, Mandant) hängen an Schritten, die der Slice nicht
+ändert.
+
+**Lesart (gelöschtes `x`).** SPEC-386 Nr. 4 e) nimmt angelegte `x` aus, nennt gelöschte nicht. `MutationModelComparison`
+vergleicht ein gelöschtes Objekt nicht als `x`: Nach dem Löschen besteht weder eine Erlaubnis noch ein Verbot an ihm,
+und ein Zugriff endet nach SPEC-126 ohne Gegenstand. Andere `x`, deren Weg über eine entfernte Relation des gelöschten
+Objekts lief, vergleicht sie (Nr. 4 d)); der Durchstich zum abgewiesenen Löschen belegt das.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
