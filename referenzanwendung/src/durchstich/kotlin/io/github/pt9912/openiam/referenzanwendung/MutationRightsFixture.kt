@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -42,9 +43,16 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_MEMBER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_OWNS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_EMPLOYEE
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_MANAGER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.Source
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import java.sql.Connection
 import java.sql.DriverManager
@@ -68,8 +76,7 @@ internal class MutationRightsFixture(
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val counter = PostgresCounterStore()
-    val context = SecurityContext(principal.principalId, "USER", principal.issuer, tenant.value, null,
-        setOf("iam-admin"), now, UUID.randomUUID().toString())
+    val context = contextOf(principal.principalId)
 
     private val ids = seed()
     val app = replica().also { it.allowlistPort.apply(scope, signing.eintraege) }
@@ -95,51 +102,74 @@ internal class MutationRightsFixture(
             )))
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
-        val values = mapOf("x_given_name" to text("nachher"))
+        val values = mapOf("x_given_name" to text("nachher"), "x_department" to text("gesperrt"))
         val identity = setup.commands.create(context, ObjectCreation("seed-identity", "identity", values)).objectId
         val resource = setup.commands.create(context, ObjectCreation("seed-object", TYPE, mapOf("name" to text("vorher"))))
         val other = setup.commands.create(context, ObjectCreation("seed-other", "identity", values)).objectId
+        val employee = setup.commands.create(context, ObjectCreation("seed-employee", "identity", values)).objectId
+        val service = setup.commands.create(context, ObjectCreation("seed-service", "identity", values)).objectId
         setup.unitOfWork.execute(scope) {
-            seedAssignment(it, identity)
-            seedLink(it, identity)
+            seedAssignments(it, listOf(identity, other, service))
+            seedLink(it, principal, identity)
+            seedLink(it, Actor(principal.issuer, SECOND_PRINCIPAL), identity)
+            seedLink(it, Actor(principal.issuer, SERVICE_PRINCIPAL), service)
+            check(records.update(it, tenant, "iam_identity_lifecycle", listOf(text(service.toString())),
+                Record(emptyMap()), Record(mapOf("kind" to text("SERVICE")))))
+            setup.relations.insert(it, tenant,
+                RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1))
         }
-        TestIds(identity, resource.objectId, other)
+        TestIds(identity, resource.objectId, other, employee, service)
     }
 
-    private fun seedAssignment(tx: Transaction, identity: UUID) {
+    /** Eine Rolle mit [PERMISSION] für Personen und Dienstidentitäten, je [identities] eine aktive Zuweisung. */
+    private fun seedAssignments(tx: Transaction, identities: List<UUID>) {
         val role = UUID.randomUUID()
         val roleValues = mapOf(
             "name" to text("Leser"), "description" to text("Prüfrolle"), "permissions" to ObjectValue.TextList(listOf(PERMISSION)),
             "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
             "approvalRequired" to TypedValue.Bool(true), "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
-            "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+            "identityKinds" to ObjectValue.TextList(listOf("PERSON", "SERVICE")),
         )
         val version = checkNotNull(registry.snapshot("role")).version
         objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", version, 1, roleValues))
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
-        records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
+        for (identity in identities) records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
             "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
             "role_id" to text(role.toString()), "valid_from" to text(now.minusSeconds(1).toString()),
             "state" to text("ACTIVE"), "origin_kind" to text("DIRECT"), "origin_causes" to text(CauseSetCodec.write(causes)),
-            "live_key" to text("rights-probe"), "version" to TypedValue.Integer(1),
+            "live_key" to text("rights-probe-$identity"), "version" to TypedValue.Integer(1),
         )))
     }
 
-    private fun seedLink(tx: Transaction, identity: UUID) {
-        records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(principal).fields + mapOf(
+    private fun seedLink(tx: Transaction, linked: Actor, identity: UUID) {
+        records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(linked).fields + mapOf(
             "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(identity),
             "version" to TypedValue.Integer(1), "key_id" to text("active"),
-            "principal_key" to text(lookup.digest(tenant, principal, "active")),
+            "principal_key" to text(lookup.digest(tenant, linked, "active")),
         )))
     }
+
+    /** Sicherheitskontext des Principals [principalId] des Ausstellers im Mandanten. */
+    fun contextOf(principalId: String) = SecurityContext(principalId, "USER", principal.issuer, tenant.value, null,
+        setOf("iam-admin"), now, UUID.randomUUID().toString())
 
     fun submit(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
         prohibitions: Boolean = false,
-    ): RuleStand {
-        val bytes = MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions)
-        return app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
+    ): RuleStand = submitBytes(MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions))
+
+    /**
+     * Aktiviert das Modell allein mit der Regel der Quelle [source], mit [prohibition] als Verbot, und das Regelpaket
+     * der Quellen.
+     */
+    fun activateSource(source: Source, prohibition: Boolean) {
+        activate(submitBytes(MutationRightsModel.bytes("1", null, source = source, prohibition = prohibition)))
+        val bytes = MutationRightsModel.sourceCalculation()
+        activate(app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand)
     }
+
+    private fun submitBytes(bytes: ByteArray): RuleStand =
+        app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
 
     fun activate(stand: RuleStand) = app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
@@ -151,16 +181,24 @@ internal class MutationRightsFixture(
         activate(stand)
     }
 
-    /** Die Identität des Handelnden, die zweite Identität und das Objekt des Prüftyps aus dem Aufbau. */
+    /**
+     * Die Identität des Handelnden, die zweite Identität, die unterstellte Identität, die vom Handelnden verantwortete
+     * Dienstidentität und das Objekt des Prüftyps aus dem Aufbau.
+     */
     val actorIdentity: UUID get() = ids.identity
     val otherIdentity: UUID get() = ids.other
+    val employeeIdentity: UUID get() = ids.employee
+    val serviceIdentity: UUID get() = ids.service
     val probe: UUID get() = ids.resource
 
     /** Legt ein Objekt des Prüftyps ohne Befehl, Auftrag und Audit an. */
-    fun seedProbe(name: String): UUID = app.unitOfWork.execute(scope) { tx ->
+    fun seedProbe(name: String): UUID = seedObject(TYPE, name)
+
+    /** Legt ein Objekt des Typs [type] ohne Befehl, Auftrag und Audit an. */
+    fun seedObject(type: String, name: String): UUID = app.unitOfWork.execute(scope) { tx ->
         val id = UUID.randomUUID()
-        val version = checkNotNull(registry.snapshot(TYPE)).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf("name" to text(name))))
+        val version = checkNotNull(registry.snapshot(type)).version
+        objects.insert(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
         id
     }
 
@@ -170,23 +208,37 @@ internal class MutationRightsFixture(
             .also { app.relations.insert(tx, tenant, it) }
     }
 
-    fun createRelation(type: String, source: UUID, target: UUID) =
-        app.commands.createRelation(context, RelationCreation(RELATION_COMMAND, type, source, target))
+    fun createRelation(type: String, source: UUID, target: UUID, actor: SecurityContext = context) =
+        app.commands.createRelation(actor, RelationCreation(RELATION_COMMAND, type, source, target))
 
-    fun deleteRelation(relation: RelationInstance) = app.commands.deleteRelation(context,
-        RelationDeletion(RELATION_COMMAND, relation.relationTypeId, relation.relationId, relation.version))
+    fun deleteRelation(relation: RelationInstance, actor: SecurityContext = context) = app.commands.deleteRelation(
+        actor, RelationDeletion(RELATION_COMMAND, relation.relationTypeId, relation.relationId, relation.version))
 
-    fun deleteProbe(id: UUID) = app.commands.delete(context, ObjectDeletion(RELATION_COMMAND, TYPE, id, 1))
+    fun deleteProbe(id: UUID) = deleteObject(TYPE, id)
+
+    fun deleteObject(type: String, id: UUID, actor: SecurityContext = context) =
+        app.commands.delete(actor, ObjectDeletion(RELATION_COMMAND, type, id, 1))
+
+    /** Objektbefehl auf Version 1 des Objekts [id] mit [properties], [add] und dem Entfernen von [remove]. */
+    fun updateObject(
+        type: String, id: UUID, properties: Map<String, ObjectValue?>, add: List<RelationAddition> = emptyList(),
+        remove: List<RelationInstance> = emptyList(), actor: SecurityContext = context,
+    ) = app.commands.update(actor, ObjectUpdate(RELATION_COMMAND, type, id, 1, properties, addRelations = add,
+        removeRelations = remove.map { RelationToRemove(it.relationTypeId, it.relationId, it.version) }))
+
+    /** Bestand wie bei [holdingsOf] mit Objekten des Prüftyps. */
+    fun holdings(probes: List<UUID>, relations: List<Triple<String, UUID, UUID>>): Holdings =
+        holdingsOf(probes.map { TYPE to it }, relations)
 
     /**
-     * Bestand zu [probes] und den Relationen [relations] (Quelle, Ziel), dazu Rechtezähler, Aufträge, Outbox und die
-     * Aufzeichnung des Befehls dieser Fälle.
+     * Bestand zu [objectRefs] (Typ, Kennung) und den Relationen [relations] (Art, Quelle, Ziel), dazu Rechtezähler,
+     * Aufträge, Outbox und die Aufzeichnung des Befehls dieser Fälle.
      */
-    fun holdings(probes: List<UUID>, relations: List<Triple<String, UUID, UUID>>): Holdings =
+    fun holdingsOf(objectRefs: List<Pair<String, UUID>>, relations: List<Triple<String, UUID, UUID>>): Holdings =
         app.unitOfWork.execute(scope) { tx ->
             Holdings(
                 counter.lock(tx, tenant, CounterKey.Rights, CounterMode.READ),
-                probes.map { objects.find(tx, tenant, TYPE, it, forUpdate = false) },
+                objectRefs.map { (type, id) -> objects.find(tx, tenant, type, id, forUpdate = false) },
                 relations.map { (type, source, target) -> app.relations.between(tx, tenant, type, source, target) },
                 jobs.list(tx, tenant, null, null, null, 100).map { it.jobId }.toSet(),
                 outbox.unhandled(tx, tenant, 100).map { it.eventId }.toSet(),
@@ -307,16 +359,24 @@ internal class MutationRightsFixture(
     )
 
     data class Holdings(
-        val revision: Long, val probes: List<ObjectInstance?>, val relations: List<RelationInstance?>,
+        val revision: Long, val objects: List<ObjectInstance?>, val relations: List<RelationInstance?>,
         val jobs: Set<UUID>, val outbox: Set<UUID>, val command: String?,
     )
 
-    private data class TestIds(val identity: UUID, val resource: UUID, val other: UUID)
+    private data class TestIds(
+        val identity: UUID, val resource: UUID, val other: UUID, val employee: UUID, val service: UUID,
+    )
 
     companion object {
         const val READ_AUTHOR = "author-read"
         const val READ_END_AUTHOR = "author-read-end"
         const val OTHER_AUTHOR = "author-unread"
+
+        /** Zweiter Principal der Identität des Handelnden. */
+        const val SECOND_PRINCIPAL = "operator-zweit"
+
+        /** Principal der vom Handelnden verantworteten Dienstidentität. */
+        const val SERVICE_PRINCIPAL = "operator-dienst"
         private const val COMMAND = "update-with-relation"
         private const val CREATE_COMMAND = "create-with-relation"
         private const val RELATION_COMMAND = "rights-command"
@@ -344,10 +404,25 @@ internal class MutationRightsLockProbe(private val beforeLock: (Int) -> Unit) {
 }
 
 private object MutationRightsTypes : TypeModuleProvider {
-    override val types = listOf(Role::class.java, MutationRightsProbe::class.java)
+    override val types = listOf(
+        Role::class.java, MutationRightsProbe::class.java, MutationRightsGroup::class.java,
+        MutationRightsReport::class.java,
+    )
 }
 
 @ObjectType(TYPE)
 @Relation(id = LINK, target = "identity", min = 0, max = 1)
 @Relation(id = OTHER_LINK, target = "identity", min = 0, max = 1)
 private data class MutationRightsProbe(val name: String, @Calculated val summary: String?)
+
+/** Gruppe: hält über [GROUP_OWNS] ein Objekt des Prüftyps, [GROUP_MEMBER] ist ihr Mitglied. */
+@ObjectType(GROUP)
+@Relation(id = GROUP_OWNS, target = TYPE, min = 0, max = 1)
+@Relation(id = GROUP_MEMBER, target = "identity", min = 0, max = 1)
+private data class MutationRightsGroup(val name: String, @Calculated val summary: String?)
+
+/** Unterstellung: [REPORT_MANAGER] ist Vorgesetzte der Identität [REPORT_EMPLOYEE]. */
+@ObjectType(REPORT)
+@Relation(id = REPORT_EMPLOYEE, target = "identity", min = 0, max = 1)
+@Relation(id = REPORT_MANAGER, target = "identity", min = 0, max = 1)
+private data class MutationRightsReport(val name: String, @Calculated val summary: String?)
