@@ -37,12 +37,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Persistenz ist vollständig umgestellt: Die Systemfälle, die `slice-383` ihr als Integration zuordnet
-(Sperren, Konkurrenz, Abbruch, Schema, Fehlerantworten), laufen in ihrem Integrations-Quellsatz gegen PostgreSQL ohne
-Komposition und nicht mehr im Durchstich; die Migrations-DDL liegen als Paare nach
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8; die Vertragsfälle, die mehr brauchen als
-Grundschema und Referenzschema, laufen dort ebenfalls, und die Datei `ports` nennt jeden Port der Persistenz mit
-Vertragsfällen im Testkit.
+**Ziel:** Der erste tragfähige Teil der Systemfälle der Persistenz läuft in ihrem Integrations-Quellsatz gegen
+PostgreSQL ohne Komposition: die Paare `policydaten` und `satztabellen` mit Ableitung in `make test` und in der
+Generator-Einheit; die Vertragsfälle von `unit-of-work` mit Fehlerinjektion und von `policy-data-source` (umgezogen aus
+dem Durchstich) in `ports`; `PERS-CT-04` mit einer veralteten Version im Testkit; `DdlFixtureCoreTest` bindet Snapshot
+und Modulkopien an die Ableitung des Core. Der Lauf nutzte die Rückführung „zu groß“ (§3, „Plan des Laufs“).
 
 **Übernimmt** aus [slice-387](../done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
 (Rückführung „zu groß“, §6 dort):
@@ -54,16 +53,20 @@ Vertragsfällen im Testkit.
   gegen den Core; weicht er ab, prüft die Integration gegen einen alten Stand. Dieser Slice entscheidet, ob ein Fall
   den Snapshot gegen die Ableitung des Core hält, oder nennt den Träger.
 
-Bis hier steht die Persistenz in der Zeile „Teilweise umgestellte Adapter“ (`slice-387`, §3 dort): Ihre Einheit ist
-Pflicht, ein Diff in ihr fährt die Durchstiche. Dieser Slice verschiebt die Persistenz am Ende aus „Teilweise
-umgestellte Adapter“ in „Umgestellte Adapter“, mit Zeile in der Historie; ab seiner Closure gilt für sie die Ausnahme
-von den Durchstichen. Die JDBC-Klassen von `record-store`, `unit-of-work` und `policy-data-source` trägt erst ab hier
-die Integrationseinheit.
+Die Persistenz bleibt in der Zeile „Teilweise umgestellte Adapter“: Ihre Einheit ist Pflicht, ein Diff in ihr fährt
+die Durchstiche. Ab der Closure trägt die Integrationseinheit die JDBC-Klassen von `unit-of-work` und
+`policy-data-source`; die von `record-store` trägt bis zur Closure von `slice-398` weiter der Durchstich.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein E2E-Fall — was über die Komposition läuft, bleibt im Durchstich bis `slice-389`.
 - Keine Änderung am Hauptcode des Adapters — ein Befund gegen den Vertrag bekommt einen Träger in `open/`.
+- Kein `eraseTenant` des Satzspeichers und keine Vertragsfälle von `record-store` in `ports` — Hauptcode; der Befund
+  (§3) geht an [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
+- Keine übrigen Systemfälle (rund 120 in 32 Klassen, §3) und kein Eintrag unter „Umgestellte Adapter“ — zu groß für
+  einen Lauf; Träger ist [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md),
+  nach Paaren geschnitten.
+- Kein Vertragsfall für die Sequenz von `audit-log` — kein Port macht sie sichtbar (§3, §6); ohne Träger.
 - Keine Unit-Fälle der Persistenz gegen Fakes — `wave-011-testabdeckung`.
 
 ## 2. Definition of Done
@@ -73,14 +76,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Systemfälle: Jeder Fall, den `slice-383` der Persistenz als Integration zuordnet und den `slice-387` nicht
-      umgezogen hat, liegt im Integrations-Quellsatz und nicht mehr im Quellsatz `durchstich`; §3 nennt je Fall Quelle,
-      Ziel und die Zusicherungen, die er behält.
-- [ ] Vertragsfälle und Paare: `policy-data-source`, `record-store` und `unit-of-work` stehen in `src/integration/ports`
-      mit der Menge des Fake-Laufs; jedes Migrations-DDL ist ein Paar mit Ableitung in `make test` und in der
-      Generator-Einheit; die Persistenz steht in „Umgestellte Adapter“ und nicht mehr in „Teilweise umgestellte
-      Adapter“.
-- [ ] Snapshot: Ein Fall hält Snapshot und Modulkopien gegen die Ableitung des Core, oder §7 nennt den Träger.
+- [ ] Paare: `policydaten` und `satztabellen` liegen mit Ableitung in `make test` und in der Generator-Einheit.
+- [ ] Vertragsfälle: `unit-of-work` (mit Fehlerinjektion) und `policy-data-source` stehen in
+      `src/integration/ports` mit der Menge des Fake-Laufs, je Port eine Mutationsprobe rot;
+      `PostgresPolicyDataSourceDurchstichTest` ist entfernt; `PERS-CT-04` prüft eine veraltete Version.
+- [ ] Snapshot: `DdlFixtureCoreTest` in `make test` hält Snapshot und Modulkopien gegen die Ableitung des Core.
 - [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für ihre Diff-Art.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
@@ -210,11 +210,15 @@ verankert Review und Verifikation.
 - Rückführung „zu groß“ eingetreten (Lauf, 2026-12-11, vor dem Code der Systemfälle; §3 „Plan des Laufs“): Dieser
   Lauf liefert die Vertragsfälle von `policy-data-source` und `unit-of-work` (`record-store`: Befund, §3), die Paare
   `policydaten` und `satztabellen`, die Lücke `object-store` und den Snapshot-Fall. Die Systemfälle bleiben im
-  Quellsatz `durchstich`; der Planner schneidet sie nach Paaren.
+  Quellsatz `durchstich`; Träger ist
+  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
+- Befund `record-store` (§3): `eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um. Träger ist
+  [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Ein Systemfall braucht Worker oder Prozess des Core (Neuberechnung unter Sperre); Nr. 1 b) schließt den Core aus.
-  Geht mit den Systemfällen an den Schnitt des Planners.
+  Geht an [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
-  alle E2E-Targets“. Geht mit den Systemfällen an den Schnitt des Planners.
+  alle E2E-Targets“. Geht an
+  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 - Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
   blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports. Im Lauf geschlossen: `PERS-CT-04`
