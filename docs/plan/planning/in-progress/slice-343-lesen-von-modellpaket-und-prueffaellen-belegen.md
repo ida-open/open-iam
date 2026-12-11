@@ -175,6 +175,9 @@ Ersetzt eine Probe ein fehlendes Behälterfeld (`policyModel`, `resource` einer 
 Anfrage) dagegen durch `{}`, bleiben die Fälle grün: Der Verstoß fällt dann an einem Kindfeld, und dessen Pfad
 enthält den Schlüssel des Behälters. Solange die Form des Feldpfads eine Lücke ist (§6), sind beide Abweisungen
 gleichwertig.
+Die Proben mit dem Vermerk 00674a911 liefen nach der Verifikation auf diesem Stand, im selben Arbeitsbaum und mit
+gelöschtem Übersetzungsstand; `V*` ändern `RulePackage.kt` in `blf-model`, das den Ausdruck des Modells liest. Die
+Funktionsprüfung hat zwei Stellen, Parser und Typprüfung; jede allein abgeschaltet bleibt grün, beide zusammen rot.
 `TenantModelPolicy` ist hier nur mit den Zweigen des Berichts vertreten (`T*`); Prüfung des Stands,
 `rightsRelevant` und Auswertung gehören zu slice-330 und slice-331.
 
@@ -347,7 +350,7 @@ gleichwertig.
 | C19 | `ModelCaseReader.kt` | Attribute der Identität nie gelesen | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen`, `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen` |
 | C20 | `ModelCaseReader.kt` | Felder einer Rolle ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
 | C21 | `ModelCaseReader.kt` | Berechtigung der Rolle ungeprüft | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
-| C22 | `ModelCaseReader.kt` | doppelte Berechtigung angenommen | grün; Spec-Lücke §6: doppelte Berechtigung einer Rolle |
+| C22 | `ModelCaseReader.kt` | doppelte Berechtigung angenommen | rot (00674a911): `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
 | C23 | `ModelCaseReader.kt` | Felder eines Verantwortlichen ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
 | C24 | `ModelCaseReader.kt` | principalId optional | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen`, `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen` |
 | C25 | `ModelCaseReader.kt` | dormant ungeprüft | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
@@ -373,6 +376,7 @@ gleichwertig.
 | C45 | `ModelCaseReader.kt` | unbekannte Art als OBJECT | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
 | C46 | `ModelCaseReader.kt` | Typ der Ressource ungeprüft | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
 | C47 | `ModelCaseReader.kt` | Typbezug beliebig | grün; Spec-Lücke §6: `typeId` der Ressource im Prüffall |
+| C47b | `ModelCaseReader.kt` | `typeId` bei `OBJECT` entbehrlich (00674a911) | grün; Spec-Lücke §6: `typeId` genau bei `OBJECT` und `NEW` |
 | C48 | `ModelCaseReader.kt` | Objektbezug beliebig | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
 | C49 | `ModelCaseReader.kt` | objectId bei NEW angenommen | grün; Spec-Lücke §6: `objectId` nur bei `OBJECT` |
 | C50 | `ModelCaseReader.kt` | requireObject: Teil id != null | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`, `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` u. a. (3) |
@@ -479,6 +483,12 @@ gleichwertig.
 | E01 | `PackageEnvelope.kt` | Kopf: fehlendes formatVersion als 1 | rot: `jedes Pflichtfeld des Modells fehlt und wird abgewiesen` |
 | E02 | `PackageEnvelope.kt` | Kopf: fehlendes packageId als model | rot: `jedes Pflichtfeld des Modells fehlt und wird abgewiesen` |
 | E03 | `PackageEnvelope.kt` | Kopf: fehlendes version als 1 | rot: `jedes Pflichtfeld des Modells fehlt und wird abgewiesen` |
+| V6 | `RulePackage.kt` | Tiefenprüfung im Modellausdruck abgeschaltet (00674a911) | rot: `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen` |
+| V6b | `RulePackage.kt` | Tiefe erst über `MAX_EXPRESSION_DEPTH + 1` abgewiesen (00674a911) | rot: `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen` |
+| V6c | `RulePackage.kt` | Tiefe schon bei `MAX_EXPRESSION_DEPTH` abgewiesen (00674a911) | rot: `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen` |
+| V7a | `RulePackage.kt` | unbekannte Funktion beim Lesen angenommen (00674a911) | grün; äquivalent: die Typprüfung in `ModelPackageReader` weist eine unbekannte Funktion ab (V7c) |
+| V7b | `ModelPackageReader.kt` | unbekannte Funktion in der Typprüfung angenommen (00674a911) | grün; äquivalent: der Parser in `RulePackage.kt` weist eine unbekannte Funktion ab (V7c) |
+| V7c | `RulePackage.kt`, `ModelPackageReader.kt` | V7a und V7b zusammen (00674a911) | rot: `Ausdruck mit unzulaessiger Funktion wird mit Regel abgewiesen` |
 
 ## 4. Trigger
 
@@ -544,7 +554,7 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   einen Eintrag gemeint, ist der Fall zu ändern. Träger: die Closure legt einen Slice in `open/` an.
 - Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte
   Aktionen, doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit
-  gleicher Kennung, ein Wert zugleich konkret und unbestimmt, doppelte Berechtigung einer Rolle.
+  gleicher Kennung, ein Wert zugleich konkret und unbestimmt.
   Träger: die Closure legt einen Slice in `open/` an.
 - Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer
   Zielbedingung; leerer `path` einer Regel. Träger: die Closure legt einen Slice in `open/` an.
@@ -567,7 +577,8 @@ Abweichungen (der Code weicht von einer Spec-Stelle ab; der Träger gleicht den 
 
 - Profil des Modells: Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
   `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy
-  statt `SPEC-186` Nr. 2 und 3, Literal und Attribut ohne `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`, `containsItem`
+  statt `SPEC-186` Nr. 2 und 3 (eine Probe auf 00674a911 zeigt `startsWith` und `if` mit passender Signatur nach
+  `SPEC-460` Nr. 6 abgewiesen), Literal und Attribut ohne `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`, `containsItem`
   nur über Textlisten. Träger: die Closure legt einen Slice in `open/` an.
 - Pseudonymisierte Attribute: Der Code weist sie auch in `exists`, `isNull` und im Vergleich mit demselben Attribut
   ab, gegen `SPEC-186` Nr. 5. Träger: die Closure legt einen Slice in `open/` an.
