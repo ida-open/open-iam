@@ -30,10 +30,14 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
@@ -89,12 +93,20 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
         throw UnsupportedOperationException()
 
+    /**
+     * Ohne `descending` in Einfügereihenfolge. Mit `descending` absteigend nach einem Schlüssel aus einer Ganzzahl, wie
+     * die Tabelle der Allowlist ihn führt (SPEC-446 Nr. 3 f)); einen anderen Schlüssel ordnet diese Abfrage nicht.
+     */
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }
-        return RecordPage(
-            rows[requireNotNull(tenantId) to table].orEmpty().filterKeys { it.take(query.equals.size) == query.equals }.values
-                .take(query.limit),
-        )
+        val matching = rows[requireNotNull(tenantId) to table].orEmpty()
+            .filterKeys { it.take(query.equals.size) == query.equals }
+        val ordered = if (query.descending) {
+            matching.entries.sortedByDescending { (key, _) -> (key.single() as TypedValue.Integer).value }.map { it.value }
+        } else {
+            matching.values.toList()
+        }
+        return RecordPage(ordered.take(query.limit))
     }
 }
 
@@ -166,6 +178,7 @@ internal class CatalogFixture {
             RulePackageCatalog.LIFECYCLE to listOf("package_id", "version", "digest"),
             RulePackageCatalog.STATE to listOf("state_key"),
             RulePackageCatalog.SEQUENCE to listOf("counter_id"),
+            ALLOWLIST_TABLE to listOf("version"),
         ),
     )
     var audit = listOf<AuditEventDraft>()
@@ -174,6 +187,12 @@ internal class CatalogFixture {
     /** Zahl der nächsten Transaktionen, die mit `CONFLICT` scheitern, ohne `work` auszuführen. */
     var conflicts = 0
     var executions = 0
+
+    /** Fehler, mit dem das nächste Anhängen an das Audit scheitert; danach wieder ohne Fehler. */
+    var auditFailure: RuntimeException? = null
+
+    /** Zustand je Mandant im Mandantensatz; ein Mandant ohne Eintrag ist dort unbekannt. */
+    var tenantStates = mapOf(tenant to TenantState.ACTIVE)
 
     val authorKey = TestKey()
     val approverKey = TestKey()
@@ -213,11 +232,36 @@ internal class CatalogFixture {
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
         }
     }
-    private val writer = object : AuditWriter {
+    val writer = object : AuditWriter {
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            auditFailure?.let {
+                auditFailure = null
+                throw it
+            }
             audit = audit + events
         }
     }
+
+    val tenants = object : TenantRegistry {
+        override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+            tenantStates[tenantId]?.let { Tenant(tenantId, it, 1, Instant.EPOCH) }
+
+        override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
+
+        override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long) = error("nicht gebraucht")
+
+        override fun list(tx: Transaction, state: TenantState?) = error("nicht gebraucht")
+    }
+
+    /** Übernahme der Freigeberschlüssel über Transaktion, Datensätze, Mandantensatz und Audit dieses Aufbaus. */
+    fun allowlistPort(initialized: () -> Boolean = { true }) =
+        TenantAllowlist(unitOfWork, records, tenants, writer, { now }, initialized)
+
+    /** Katalog, der Empfang, Aktivierung und Laden gegen den übernommenen Stand von [adopted] prüft. */
+    fun catalog(adopted: TenantAllowlist) = RulePackageCatalog(
+        unitOfWork, records, authorization, writer, listOf(IDENTITY), null, { now }, INSTALLATION, adopted, counters,
+        activationJobs = { _, _, _ -> },
+    )
 
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
@@ -280,6 +324,7 @@ internal class CatalogFixture {
     companion object {
         const val INSTALLATION = "iam-test"
         const val ISSUER = "https://idp.example"
+        const val ALLOWLIST_TABLE = "blf_allowlist"
 
         val IDENTITY = SchemaSnapshot(
             "identity",

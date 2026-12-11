@@ -1,15 +1,17 @@
 format 1
 einheit test-open-iam-api-jdk21
-hash 183a2a79b64170b05c251465ac239bbe2d0726e2170dfb2047819279f0f4eb8b
+hash 80391fcd0d7f08721598dbd67c9471e181b78c2ea3745058ccc499842b0e6523
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
+klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101100000000000000000000000000000000000000001000000000
 klasse 2ad9daf7b7307e34 io/github/pt9912/openiam/blf/api/BindingKind 100011
+klasse 8b1b015578061c2e io/github/pt9912/openiam/blf/api/ErrorCode 1000111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse b6c591c8931fc3b2 io/github/pt9912/openiam/blf/api/OperatorBinding 110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 klasse 3559eb3016d72d71 io/github/pt9912/openiam/blf/api/PermittedTenants$All 1000001
 klasse 15f27a9605fdaf2e io/github/pt9912/openiam/blf/api/PermittedTenants$Only 11000000000000
 klasse 3065b62ea33ce2e9 io/github/pt9912/openiam/blf/api/SecurityContext 11000000000000000000000000000000000000000000000000000
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001101111101111
 klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1111
-klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11000000000000
+klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11000000000001
 klasse 6bc8f861f6e72823 io/github/pt9912/openiam/iam/api/AccessBundle 110000000000000000000000
 klasse fea6f084486600c9 io/github/pt9912/openiam/iam/api/AccessOfferDefinitionInput 11000000000000000000000000000000000000000000000000000000000000000000000
 klasse a60e55694d708274 io/github/pt9912/openiam/iam/api/AccessReportFilter 10000000000000000000000000000
@@ -26,6 +28,8 @@ klasse f9d3dcf1247f4446 io/github/pt9912/openiam/iam/api/ChangeKind 100011
 klasse 91f85071d0205957 io/github/pt9912/openiam/iam/api/DormancyConfirmation 1100000000000000000
 klasse ac4715dcd651da37 io/github/pt9912/openiam/iam/api/DormantLinkKind 100011
 klasse cd03fca6eeb97cd4 io/github/pt9912/openiam/iam/api/FieldKey 110110001111111111111111111110001010110110001001
+klasse 05a9c988e97dae19 io/github/pt9912/openiam/iam/api/HeldValue 1100000000000000000000000000000000000000
+klasse 0f7193f626df1a18 io/github/pt9912/openiam/iam/api/IamPage 110000000000000010000
 klasse 60797e28c81a3706 io/github/pt9912/openiam/iam/api/IdentityCreation 110000000000000000000000000000000000000000000000000000000000000000000000000
 klasse bc161898c18d45ad io/github/pt9912/openiam/iam/api/IdentityKind 100011
 klasse 754294dcae32e5cf io/github/pt9912/openiam/iam/api/LifecycleCommand 1100000000000000000000000000000000000000000000000000
@@ -38,6 +42,28 @@ klasse 0bacac4bbc2c3572 io/github/pt9912/openiam/iam/api/ProvisioningOrderState 
 klasse 589aa6c139dee737 io/github/pt9912/openiam/iam/api/RecertificationDecision 100011
 klasse 6faa6473070b98d9 io/github/pt9912/openiam/iam/api/RoleDefinitionInput 11000000000000000000000000000000000000000000000000000000000000
 klasse 3bf8389f984ed279 io/github/pt9912/openiam/iam/api/ServiceIdentityFilter 100011
+klasse 684aaf6adb10d149 io/github/pt9912/openiam/iam/api/SourceBlockKind 110011
+klasse bf39e4732e437b03 io/github/pt9912/openiam/iam/api/SourceBlockView 1100000000000000000000000000000000
+klasse 5a0fcf506c48f10e io/github/pt9912/openiam/iam/api/SourceChangeState 110011
+klasse 48537738d93490b6 io/github/pt9912/openiam/iam/api/SourceChangeView 110000000000000000000000000000000000000000000000000
 klasse 9ac8a120c0533daa io/github/pt9912/openiam/iam/api/SourceColumn 110000000000000000000000
-klasse b83420e192e36a6f io/github/pt9912/openiam/iam/api/SourceConfigurationContent 1100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+klasse b83420e192e36a6f io/github/pt9912/openiam/iam/api/SourceConfigurationContent 1101010101010101010101011000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000
+klasse 8180794d40ce2633 io/github/pt9912/openiam/iam/api/SourceDisappearance 110011
+klasse fa0fc1942019a05c io/github/pt9912/openiam/iam/api/SourceEndReason 110011
+klasse 09dc835fe0db5917 io/github/pt9912/openiam/iam/api/SourceHoldReason 11000000000000000000000000000000100000000
+klasse 8c078a5cd8b85979 io/github/pt9912/openiam/iam/api/SourceHoldReasonCode 110011
+klasse 2b56a98171c3be49 io/github/pt9912/openiam/iam/api/SourceManagerMapping 1100000000000000001
+klasse ae777cfc947f5fae io/github/pt9912/openiam/iam/api/SourceRejectReason 110011111111111
+klasse 4db666c50e6125f1 io/github/pt9912/openiam/iam/api/SourceReportEntry 110000000000000000000000000000000000000000000000000000
+klasse 8fbdf96173bea4e2 io/github/pt9912/openiam/iam/api/SourceReportFlag 110011
+klasse a7a7ecd14d1db0c8 io/github/pt9912/openiam/iam/api/SourceReportResult 110011
+klasse 474f94eb3f2ff586 io/github/pt9912/openiam/iam/api/SourceReportView 1100000000000000000000000000000000000000000000000000000000000000000000000
+klasse adf5a5755540557b io/github/pt9912/openiam/iam/api/SourceRunKind 110011
+klasse a31b41a42d30e982 io/github/pt9912/openiam/iam/api/SourceRunState 110011
+klasse 36c016ffb77562ff io/github/pt9912/openiam/iam/api/SourceRunView 1100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+klasse b2e57523281c94f3 io/github/pt9912/openiam/iam/api/SourceSchedule 1100000000000000001
+klasse 92f4cd4d9459c80a io/github/pt9912/openiam/iam/api/SourceState 110011
+klasse 20644d0d54287720 io/github/pt9912/openiam/iam/api/SourceUnitBy 110011
+klasse aded0776bac5f79a io/github/pt9912/openiam/iam/api/SourceUnitMapping 1100000000000000001
+klasse a20805c74f1157ef io/github/pt9912/openiam/iam/api/SourceView 1100000000000000000000000000000
 klasse 8c670a5b550a171e io/github/pt9912/openiam/iam/api/TargetMapping 11000000000000000000000000000000000000000000
