@@ -124,6 +124,34 @@ Aussagen-Berührung steht hier gar nicht.
   Pflichtfeld als optional gelesen; Prüffall mit abweichendem Ergebnis gilt als bestanden; in jeder Strukturprüfung mit
   mehreren Gliedern jedes Glied einzeln.
 
+**Plan des Laufs (2026-12-11, vor dem ersten Fall).**
+
+- Ist beim Start: Seit dem Bericht vom 2026-12-10 hat kein Commit `blf/core/blf-policy` geändert; die Messdatei
+  `stempel/test-blf-policy-jdk21.abdeckung` ist der Ausgang. Das Ziel von 80 % aus dem Auftrag des Operators liegt nach
+  §1 bei slice-331; dieser Lauf hält §1 und hebt die Untergrenze nach der Sperrklinke. Den Abstand nennt der Bericht.
+- Eingang der Fälle ist der Vertrag `PolicyModelCompiler.checkCandidate` (`SPEC-388` Nr. 1 c)) mit dem Bericht nach
+  `SPEC-387` Nr. 9 b): je Verstoß `code`, `ruleId` und Feldpfad ohne Wert, je Prüffall `passed` genau bei
+  `actual = expected`, in der Reihenfolge der Fälle. Die Fälle sehen allein diesen Bericht, keine innere Klasse.
+- Die Form des Feldpfads legt die Spezifikation nicht fest. Die Fälle prüfen, dass er den Schlüssel des verletzten Felds
+  nennt und den Wert nicht; die Form selbst ist Spec-Lücke (§6).
+
+| Datei (neu, `blf/core/blf-policy/src/test/kotlin/…/policy/`) | Stellen |
+|---|---|
+| `ModelFixture.kt` | Testaufbau eines Modells: Snapshots `identity`, `org_unit`, `document`, `role`, `account`; Bausteine für Regeln, Ausdrücke, Prüffälle und Ausgangslage; Aufruf von `checkCandidate` mit einem Stand, dessen `PackageRef` zum Inhalt gehört |
+| `ModelPackageReadTest.kt` | `SPEC-384` Nr. 1 (Struktur, kein `rules`/`segregationRules` neben `policyModel`), Nr. 2 a) bis g), Nr. 3 (jede genannte Abweisung, `POLICY_RELATION_TARGET_MISSING`), `SPEC-463` Nr. 1 d) und Nr. 2 (unbekanntes Feld), `SPEC-460` Nr. 3 b), Nr. 5 und Nr. 6 (Quellen, Typprüfung, Signaturen), `SPEC-186` Nr. 5 (pseudonymisiert im Vergleich) |
+| `ModelCaseReadTest.kt` | `SPEC-384` Nr. 4 a) bis d) (Kennungen als kanonische `UUID`, Werte in der Textform nach `SPEC-460` Nr. 4, genau eines von `principal` und `process`, Principal ohne Eintrag, Verweise auf nicht geführte Objekte), Ergebnis: `passed` bei gleichem und abweichendem Ergebnis, `FAILED` nicht erwartbar, Reihenfolge |
+
+- Mutationsproben laufen nach dem Commit der Fälle in `../open-iam-mut-343` auf diesem Commit, je Probe der Test-Task
+  `:blf-policy:test` mit den neuen Klassen. Gegenstand sind die Bedingungen in `ModelPackageReader.kt`
+  (`ModelPackageReader`, `ModelField`, `process`, `property`), `ModelCaseReader.kt` (`ModelCaseReader`, `ModelCase`),
+  den Lesefunktionen von `ModelRelations.kt` (`path`, `outgoing`, `targets`, `declared`, `permissionName`) und in
+  `TenantModelPolicy` den Zweigen, die `checkCandidate` zum Bericht macht (`passed`, Code bei fehlendem Ziel, `ruleId`
+  aus dem Pfad). Was die Fälle in `TenantModelPolicy` sonst ausführen (Prüfung des Stands, `rightsRelevant`,
+  Auswertung), ist Gegenstand von slice-330 und slice-331 und steht in der Tabelle mit diesem Grund.
+- Eine Bedingung, die eine Einschränkung ohne Spec-Stelle trägt, bekommt keinen Fall; ihre Zeile in der
+  Mutationstabelle nennt die Spec-Lücke aus §6. Ein Verhalten gegen eine Spec-Stelle wird nicht festgeschrieben.
+- Testnähte: keine. Kein Produktionscode ändert sich.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
