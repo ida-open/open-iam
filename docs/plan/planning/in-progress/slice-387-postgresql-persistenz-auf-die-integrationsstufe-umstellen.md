@@ -213,7 +213,11 @@ weiter [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-p
   `counter-store` `FAIL` (die Fälle lesen das Fixture).
 - `ports` mit `record-store` ohne Lauf → `FAIL` „Ports des Berichts weichen … ab“.
 - Liste ohne `blf-persistence-postgresql` → `stempel.sh check` Exit 1 mit „hat den Quellsatz integration und fehlt
-  unter Umgestellte Adapter“ (Stand vor F-1; nach F-1 neu belegt, Zeilen unten).
+  unter Umgestellte Adapter“ (Stand vor F-1).
+- Nach F-1 (Wegwerf-Arbeitsbaum auf 1e90288ae): Persistenz aus beiden Zeilen entfernt → `stempel.sh check` Exit 1
+  „fehlt unter Umgestellte Adapter und unter Teilweise umgestellte Adapter“; `stempel.sh` liest nur „Umgestellte
+  Adapter“ → `make stempel-probe` rot, sieben Abweichungen der neuen Fälle (allein unter Teilweise, in beiden, Teilweise
+  ohne Quellsatz, Zeile Teilweise fehlt).
 - Doppelung: kein Lauf der zehn Verträge mehr im Quellsatz `durchstich` außer `recalculation-store` auf dem additiven
   Referenzschema (Träger
   [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)).
