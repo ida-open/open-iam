@@ -2109,7 +2109,11 @@ Freigeber-Schlüssel (SPEC-185).
    `INSTALLATION_CONFIGURATION_INVALID` vor der Prüfung der Liste.
    Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
-   möglich.
+   möglich. Das Ereignis steht wie nach Nr. 3 im Audit des Mandanten der Übergabe bzw. der Installation und trägt
+   `reasonCode = ALLOWLIST_INVALID`, als `actor` `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`,
+   als `objectRef` `{ kind = ALLOWLIST, id, version }` mit `id` wie nach Nr. 3 und der `version` des weiter geltenden
+   Stands, vor der ersten Übernahme 0 (Nr. 2), und kein `allowlistChange`. Lässt sich die Abweisung nicht erfassen,
+   meldet die Übergabe `PERSISTENCE_UNAVAILABLE`; eine Sperre nach Nr. 5 entsteht dadurch nicht.
 2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten bzw. der Installation; vor der ersten
    Übernahme ist er leer. Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge.
    Gleicht die übergebene Liste dem Stand, geschieht nichts. Die erste gespeicherte Version ist 1, danach steigt sie
@@ -22960,3 +22964,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Vorschau berechneter Werte: Gegenstand von `CalculatedValuePreview` als Vorschau berechneter Objektwerte bei einer vorgesehenen Änderung, abgegrenzt von `UndeterminedValuePort.preview` (SPEC-388 Nr. 1 d)) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 70 (SPEC-539) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Ein Ed25519-Punkt ist nach RFC 8032 Abschnitt 5.1.3 dekodierbar (`y` kleiner p, `x` vorhanden, kein `x = 0` mit Vorzeichenbit), liegt in der Untergruppe primer Ordnung und ist nicht der neutrale Punkt, sonst `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |
+| 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |

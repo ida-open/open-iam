@@ -93,10 +93,82 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-336` Nr. 1, Historie) | update | Entscheidung des Architects |
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/TenantAllowlist.kt` | update, falls der Satz vom Ist abweicht | Erfassung folgt dem Satz |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest`) | update | Fälle zu [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und `SPEC-336` Nr. 1 |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/AllowlistScenarios.kt` | update | KDoc von `AllowlistChange` (Zeile 19–21) nennt die Felder für beide Ausgänge; `ALW-SC-06` prüft sie je Geltungsraum |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryAllowlist.kt` | update | Referenzadapter der Szenarien folgt dem Satz; Defekte für die neuen Prüfungen |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/TenantAllowlistPostgresTest.kt` | update | Felder der Abweisung nach dem Weg durch PostgreSQL; nicht erfassbare Abweisung |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Die Fälle zu ungültigen Listen aus slice-329 prüfen `ALLOWLIST_INVALID`, `REJECTED` und den unveränderten Stand, nicht
   `actor` und `objectRef`; sie bleiben und bekommen die beiden Felder dazu.
+
+### Entscheidung des Architects (DoD-Punkt 1)
+
+Reine Präzisierung von `SPEC-336` Nr. 1 im Rahmen von
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) („abgewiesen und
+auditiert“, Angabe des ändernden Principals ungeprüft) und
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n); keine ADR, weil der Weg
+keine Architektur-Wirkung hat. [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md) Option A
+(„Der Handelnde ist nur die Angabe der Anwendung“) und
+[ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) Nr. 1 decken den Satz; keine
+Accepted-ADR wird berührt. Die Rückführung nach `next` greift nicht: Nr. 3 bleibt unverändert, und der Satz gilt für
+beide `scope`, wie §1 es vorsieht.
+
+1. **`actor` = `changedBy`, sonst `{ system, allowlist }` — wie bei `EXECUTED`.** Das Ereignis erfasst die Übergabe;
+   beide Ausgänge nennen denselben Urheber. So halten es die übrigen Abweisungen der Spezifikation (der Aufrufer ist
+   `actor` bei `TENANT_CHANGE`, `IDENTITY_CONTEXT_REJECTED`, `OBJECT_UPDATE` mit `REJECTED`). Ungeprüft ist die Angabe
+   bei der Übernahme ebenso (Nr. 1); gerade bei einer ungültigen Liste — zwei Principals an einem Schlüssel —
+   ist die Angabe, wer übergab, der Nachweis, den das Audit tragen soll. Folge: Ein `changedBy`, das sich nicht
+   erfassen lässt, macht aus `ALLOWLIST_INVALID` ein `PERSISTENCE_UNAVAILABLE` (Audit einer Abweisung, n) oben); der
+   Satz hält fest, dass daraus keine Sperre nach Nr. 5 entsteht, weil nichts übernommen werden sollte (Ist von
+   `adopt`).
+2. **`objectRef.version` nach einer Übernahme = Version des weiter geltenden Stands** (Ist, `SPEC-123` c)).
+3. **`objectRef.version` vor der ersten Übernahme = 0.** Nr. 2 führt 0 als Kennung des ungespeicherten Anfangsstands,
+   und dieser Stand ist es, der nach der Abweisung weiter gilt. Damit lautet die Regel ohne Fallunterscheidung „Version
+   des weiter geltenden Stands“, und `objectRef` eines `ALLOWLIST` trägt immer eine `version`. Der Referenzadapter
+   `MemoryAllowlist` erfasst schon 0, das Testkit-Feld `AllowlistChange.version` ist `Long` und bleibt es; geändert wird
+   allein `version.takeIf { it > 0 }` in `TenantAllowlist.append`. „Feld fehlt“ verlangte dagegen ein nullbares Feld im
+   Testkit-Vertrag.
+4. **Kein `allowlistChange` bei `REJECTED`** (Ist, `SPEC-123` a), von `AuditEventDraft` schon erzwungen). Es hat sich
+   nichts geändert; die `keyId` einer abgewiesenen Liste wären ungeprüfte Angaben ohne Wirkung. `reasonCode =
+   ALLOWLIST_INVALID` steht jetzt im Satz (Ist).
+5. **Zweiter `scope`.** Der Satz gilt für Mandant und Installation; `id` = `installationId`, das Ereignis steht im Audit
+   der Installation (Nr. 3, SPEC-352). `TenantAllowlist` weist `INSTALLATION` heute mit `PORT_NOT_CONFIGURED` ab, das
+   ist kein Fehlercode von Nr. 1; Träger ist die Zeile „Installations-Allowlist der Freigabeschlüssel und vollständige
+   Initialisierung von `AllowlistPort`“ in [wave-004-kern](../wave-004-kern.md) §4 — kein neuer Träger. In diesem Slice
+   prüft `ALW-SC-06` die Felder für beide Geltungsräume gegen `MemoryAllowlist`, `TenantAllowlistTest` und der
+   Durchstich nur den Mandanten.
+
+**Zustandsmatrix** — Übergabe einer ungültigen Liste in den aktiven Mandanten A, `outcome = REJECTED`, `reasonCode =
+ALLOWLIST_INVALID`, kein `allowlistChange`, Ereignis allein in der Kette von A (`tenantId` = A), Stand und Version
+unverändert:
+
+| `changedBy` | Stand | `actor` | `objectRef` | Abweichung vom Ist |
+|---|---|---|---|---|
+| ja | vor der ersten Übernahme | `changedBy` | `{ ALLOWLIST, A, 0 }` | `actor` (Ist `system`), `version` (Ist fehlt) |
+| nein | vor der ersten Übernahme | `{ system, allowlist }` | `{ ALLOWLIST, A, 0 }` | `version` (Ist fehlt) |
+| ja | nach Übernahme von Version n | `changedBy` | `{ ALLOWLIST, A, n }` | `actor` (Ist `system`) |
+| nein | nach Übernahme von Version n | `{ system, allowlist }` | `{ ALLOWLIST, A, n }` | keine |
+| ja, nicht erfassbar | beliebig | — | — | Ist: `PERSISTENCE_UNAVAILABLE`, kein Ereignis, keine Sperre |
+
+Für die Installation gilt dieselbe Matrix mit `id` = `installationId` in der Kette der Installation.
+
+**Hauptcode ändert sich:** `TenantAllowlist.applyToActiveTenant` übergibt im Zweig `entries == null` den `actor` statt
+`SYSTEM`; `append` setzt `version` ohne `takeIf { it > 0 }`. Was der Implementer dazu anfasst:
+
+- `TenantAllowlistTest`: die vier Zeilen der Matrix je Feld; die Fälle ungültiger Listen aus slice-329 bekommen
+  `actor` und `objectRef` dazu. Mandant B bleibt ohne Ereignis.
+- `AllowlistScenarios.kt`: KDoc Zeile 19–21 — `actor`, `objectId` und `version` (des weiter geltenden Stands, vor der
+  ersten Übernahme 0) gelten für beide Ausgänge, die drei Mengen sind bei `REJECTED` leer; `ALW-SC-06` prüft die
+  Felder mit und ohne `changedBy`, vor und nach der ersten Übernahme, für Mandant und Installation.
+- `MemoryAllowlist.kt`: `requireValidList` reicht `changedBy` durch und erfasst bei `REJECTED` leere Mengen (heute
+  stehen dort die Schlüssel des geltenden Stands als `addedKeyIds`); Defekte, die jede neue Prüfung rot machen.
+- `TenantAllowlistPostgresTest.kt`: die Abweisung mit `changedBy` vor und nach der ersten Übernahme liest `actor` und
+  `objectRef.version` aus PostgreSQL zurück; die ungültige Liste mit nicht erfassbarem `changedBy` meldet
+  `PERSISTENCE_UNAVAILABLE` ohne Ereignis, und die Aktivierung gegen den Stand gelingt.
+
+Akzeptierte Negative, im Satz entschieden statt offen: `SEC-36` nennt die Felder der Abweisung nicht und bleibt so —
+`SPEC-336` Nr. 1 ist die Quelle, auf die der Fall zeigt; für die Installation in `blf-catalog` entsteht kein Fall vor
+der Zeile der Welle.
 
 ## 4. Trigger
 
@@ -129,6 +201,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Satz weicht vom Ist ab, und eine Prüfung der Auditkette liest gespeicherte Abweisungen mit den alten Feldern.
+  Folge (Architect): Der Satz weicht in `actor` mit `changedBy` und in `version` vor der ersten Übernahme ab.
+  Gespeicherte Ereignisse bleiben, wie sie sind, und ihre Hashes gültig; die Prüfung der Kette rechnet über die
+  gespeicherten Felder und liest `actor` und `objectRef` eines `ALLOWLIST_CHANGE` nicht fachlich. Es gibt kein
+  Release mit gespeicherten Abweisungen; keine Migration. Ausgang bei Closure: entfallen, wenn der Durchstich der Kette
+  auf dem Endstand ohne Befund bleibt.
 
 ## 7. Closure-Notiz
 
