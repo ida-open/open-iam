@@ -38,8 +38,9 @@ Slice legt den Testaufbau eines Modells an, den slice-330 und slice-331 weiter n
 
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 387 Zeilen. Ziel: `blf-policy` hebt seine Untergrenze nach der
-Sperrklinke; 80 % erreicht es mit [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
-Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
+Sperrklinke; 80 % erreicht es mit
+[slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md). Gemessen wird allein `make
+test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -51,8 +52,8 @@ Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zur Auswertung des Modells, zum Mandanten, zum Wächter oder zum Änderungsvergleich — die tragen
   [slice-330](../open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) und
-  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben getrennte Zusagen
-  (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
+  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben getrennte
+  Zusagen (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -134,6 +135,11 @@ liegt in `done/`, und seine Folge-ADR zu
 [slice-329](../in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) liegt in `done/`;
 kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert
 (slice-073), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+
+**Startvermerk (2026-12-11):** Der Operator lässt die Modul-Slices in eigenen Arbeitsbäumen parallel laufen
+(AGENTS.md §6: das WIP-Limit zählt je Lauf). slice-343 startet deshalb neben
+[slice-329](slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md); beide ändern verschiedene
+Module. Die Untergrenzen in `untergrenzen.txt` und `SPEC-539` berühren beide; der zweite Merge gleicht die Zeilen ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
