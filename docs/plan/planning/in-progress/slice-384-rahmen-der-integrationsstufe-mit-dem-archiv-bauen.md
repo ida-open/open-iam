@@ -201,6 +201,10 @@ nutzen (`slice-383` §3, Kante 5).
 | Nr. 8 a) | Fixture gleich der Ressource; geändertes Byte ungleich | Nr. 8 a) | Unit-Test mit Gegenprobe |
 | Nr. 8 b) | DDL des Images gleich dem Fixture; Kopie mit geändertem Byte Exit 1, sonst Exit 2 | Nr. 8 b) | Lauf des Aggregats |
 
+**Ports der Einheit:** Der Vergleich der Vertragsfälle sieht allein die Ports im Bericht der Einheit; ein ganz
+fehlender Port bliebe unbemerkt. Jede Einheit führt deshalb `src/integration/ports` (je Zeile eine `portId`, Eingang
+über die Hülle), und der Bericht muss genau diese Ports nennen; Präzisierung von Nr. 2, keine neue Zusage.
+
 **Durchstiche: an der Closure** (Entscheidung des Menschen, 2026-12-11): Die drei Durchstich-Targets laufen einmal
 auf dem Stand, der gemergt wird; der Lauf belegt `make test`, die Integrationseinheit des Archivs, Mutationen und
 `make gates`.

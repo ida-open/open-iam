@@ -3,15 +3,15 @@
 # Aufruf: integration-test.sh integration <projekt> <kennung> <projektverzeichnis>
 #         integration-test.sh ddl <projektverzeichnis> <image>
 #         integration-test.sh ddl-schreiben <projektverzeichnis> <neutrales-schema> <image>
-#         integration-test.sh vergleich <bericht-integration> <bericht-contract-test>   (Probe des Vergleichs)
+#         integration-test.sh vergleich <bericht-integration> <bericht-contract-test> <ports>   (Probe)
 # Aufrufer von integration und ddl ist tools/repo/stempel.sh integration, nach Formpruefung und Hash; von ddl-schreiben
 # das Schreibtarget in repo.mk.
 # integration: faehrt den Task integrationTest des Projekts ueber tools/repo/gradle.sh unter einem Compose-Projekt je
 # Lauf (openiam-it-<pid>-<zufall>) mit allein der Datei src/integration/compose.yaml und ohne COMPOSE_FILE; die Faelle
 # legen ihre Dienste an und starten sie, dieses Skript entfernt sie samt Volumes beim Ende, auch nach einem Fehler. Der
 # Bericht der Faelle nach SPEC-081 liegt danach unter build/reports/integration-test/<kennung>/contract-test.json. PASS
-# verlangt Gradle-Exit 0, einen Bericht mit Status PASS und je Port des Berichts dieselbe Menge der ruleId wie im
-# Bericht von make contract-test (build/reports/contract-test/contract-test.json).
+# verlangt Gradle-Exit 0, einen Bericht mit Status PASS, genau die Ports aus src/integration/ports des Projekts und je
+# Port dieselbe Menge der ruleId wie im Bericht von make contract-test (build/reports/contract-test/contract-test.json).
 # ddl: erzeugt mit dem Image ohne Netz aus src/integration/fixtures/ddl/schema.yaml das DDL und vergleicht es Byte fuer
 # Byte mit schema.sql. Vorher vergleicht es dasselbe Erzeugnis mit einer Kopie von schema.sql mit einem geaenderten Byte
 # und verlangt Ungleichheit.
@@ -39,12 +39,19 @@ faelle() {
 		}' "$1" | LC_ALL=C sort -u
 }
 
-# vergleich <bericht-integration> <bericht-contract-test>: Exit 0, wenn jeder Port des ersten Berichts dieselbe Menge
-# der ruleId hat wie im zweiten und der erste Befunde traegt; sonst 1 mit den abweichenden Faellen.
+# vergleich <bericht-integration> <bericht-contract-test> <ports>: Exit 0, wenn der erste Bericht genau die Ports der
+# Datei <ports> nennt (je Zeile eine portId) und jeder dieselbe Menge der ruleId hat wie im zweiten; sonst 1 mit den
+# abweichenden Ports und Faellen.
 vergleich() {
-	local port abweichung=0 ports
+	local port abweichung=0 ports soll
+	[ -s "$3" ] || { echo "integration-test: $3 nennt keinen Port" >&2 && return 1; }
 	ports="$(faelle "$1" | cut -f1 | LC_ALL=C sort -u)"
-	[ -n "$ports" ] || { echo "integration-test: der Bericht nennt keinen Vertragsfall" >&2 && return 1; }
+	soll="$(grep -v '^$' "$3" | LC_ALL=C sort -u)"
+	if [ "$ports" != "$soll" ]; then
+		echo "integration-test: Ports des Berichts weichen von $3 ab (< Bericht, > Soll):" >&2
+		diff <(printf '%s\n' "$ports") <(printf '%s\n' "$soll") | grep '^[<>]' >&2 || true
+		return 1
+	fi
 	while IFS= read -r port; do
 		if ! diff <(faelle "$1" "$port") <(faelle "$2" "$port") >"$tmp/diff"; then
 			echo "integration-test: Vertragsfaelle von $port weichen vom Fake-Lauf ab (< Integration, > make contract-test):" >&2
@@ -85,7 +92,7 @@ integration)
 	[ "$rc" -eq 0 ] || { echo "integration-test: $kennung Gradle-Exit $rc" >&2 && exit 1; }
 	head -n 1 "$json" | grep -q '^{"gate":"contract-test","status":"PASS"' ||
 		{ echo "integration-test: $json traegt keinen Status PASS" >&2 && exit 1; }
-	vergleich "$json" "$root/build/reports/contract-test/contract-test.json" || exit 1
+	vergleich "$json" "$root/build/reports/contract-test/contract-test.json" "$root/$verz/src/integration/ports" || exit 1
 	;;
 ddl)
 	[ $# -eq 3 ] || die "Aufruf: integration-test.sh ddl <projektverzeichnis> <image>"
@@ -116,8 +123,8 @@ ddl-schreiben)
 	echo "integration-test: $fixtures/schema.yaml und schema.sql geschrieben"
 	;;
 vergleich)
-	[ $# -eq 3 ] || die "Aufruf: integration-test.sh vergleich <bericht-integration> <bericht-contract-test>"
-	vergleich "$2" "$3" || exit 1
+	[ $# -eq 4 ] || die "Aufruf: integration-test.sh vergleich <bericht-integration> <bericht-contract-test> <ports>"
+	vergleich "$2" "$3" "$4" || exit 1
 	;;
 *) die "Aufruf: integration-test.sh integration|ddl|ddl-schreiben|vergleich ..." ;;
 esac

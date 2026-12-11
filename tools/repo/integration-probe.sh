@@ -3,7 +3,8 @@
 # ADR-0102). Lauf des Fixture-Satzes fixtures-integration (tools/repo/stempel.sh satz).
 # Aufruf: integration-probe.sh
 # Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einem Adapter `adapter`, dessen
-# Huelle (build/stempel/integration/) und dem Bericht von make contract-test; das Laufskript der Einheiten ist ein
+# Huelle (build/stempel/integration/), Dateien ausserhalb der Huelle, die die Compose-Datei einbringt (gemeinsam/), und
+# dem Bericht von make contract-test; das Laufskript der Einheiten ist ein
 # Stellvertreter, der seine Aufrufe protokolliert und mit PROBE_RC endet, `docker` ein Stellvertreter, der seinen Aufruf
 # vermerkt. Geprueft werden: die Form der Compose-Datei (stempel.sh form) je verbotener Form und die erlaubten; der Hash
 # je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
@@ -49,7 +50,7 @@ services:
     mem_limit: 512m
     cpus: 1
     env_file:
-      - ./umgebung.env
+      - ../../../gemeinsam/umgebung.env
     environment:
       ESCAPE: "\$\$HOME"
     entrypoint:
@@ -59,10 +60,10 @@ services:
         exec docker-entrypoint.sh "\$\$@"
     volumes:
       - daten:/var/lib/postgresql
-      - ./pg_hba.conf:/etc/pg_hba.conf:ro
-      - ./verzeichnis:/verzeichnis:ro
+      - ../../../gemeinsam/pg_hba.conf:/etc/pg_hba.conf:ro
+      - ../../../gemeinsam/verzeichnis:/verzeichnis:ro
       - type: bind
-        source: ./lang.conf
+        source: ../../../gemeinsam/lang.conf
         target: /lang.conf
       - type: tmpfs
         target: /tmp
@@ -78,10 +79,10 @@ volumes:
   daten:
 configs:
   eintrag:
-    file: ./conf.txt
+    file: ../../../gemeinsam/conf.txt
 secrets:
   geheim:
-    file: ./geheim.txt
+    file: ../../../gemeinsam/geheim.txt
 EOF
 }
 
@@ -93,7 +94,7 @@ baum() {
 	p="$tmp/protokoll"
 	d="$tmp/docker-gerufen"
 	rm -rf "$t" "$p" "$d"
-	mkdir -p "$t/tools/repo/integration" "$a/fixtures/ddl" "$a/verzeichnis" "$t/stempel" "$t/spec" "$t/anderes" \
+	mkdir -p "$t/tools/repo/integration" "$a/fixtures/ddl" "$t/gemeinsam/verzeichnis" "$t/stempel" "$t/spec" "$t/anderes" \
 		"$t/build/stempel/integration" "$t/build/reports/contract-test"
 	cp "$wurzel/tools/repo/stempel.sh" "$t/tools/repo/stempel.sh"
 	cat >"$t/tools/repo/integration-test.sh" <<'EOF'
@@ -103,7 +104,7 @@ EOF
 	printf 'services:\n  generator:\n    image: %s\n' "$bild" >"$t/tools/repo/integration/compose-generator.yaml"
 	compose_gut >"$a/compose.yaml"
 	for datei in pg_hba.conf umgebung.env lang.conf conf.txt geheim.txt verzeichnis/eins; do
-		printf '%s\n' "$datei" >"$a/$datei"
+		printf '%s\n' "$datei" >"$t/gemeinsam/$datei"
 	done
 	printf 'schema\n' >"$a/fixtures/ddl/schema.yaml"
 	printf 'ddl\n' >"$a/fixtures/ddl/schema.sql"
@@ -165,9 +166,9 @@ form_fall() {
 }
 
 baum
-form_fall "erlaubte Formen" 0 "quelle adapter/src/integration/pg_hba.conf" < <(compose_gut)
+form_fall "erlaubte Formen" 0 "quelle gemeinsam/pg_hba.conf" < <(compose_gut)
 for quelle in umgebung.env lang.conf conf.txt geheim.txt verzeichnis; do
-	form_fall "Quelle $quelle" 0 "quelle adapter/src/integration/$quelle" < <(compose_gut)
+	form_fall "Quelle $quelle" 0 "quelle gemeinsam/$quelle" < <(compose_gut)
 done
 # verletzt <Name> <Meldung> <sed-Ausdruck auf die erlaubte Datei>
 verletzt() {
@@ -184,17 +185,17 @@ verletzt "type image" "Volume type image" 's|^      - type: tmpfs|      - type: 
 verletzt "Fluss-Mapping" "Fluss-Schreibweise" 's|^    cpus: 1|    cpus: 1\n    labels: {a: b}|'
 verletzt "Fluss-Liste" "Fluss-Schreibweise" 's|^        - CMD-SHELL|        - [CMD-SHELL]|'
 verletzt "Fluss-Dienst" "Fluss-Schreibweise" 's|^services:|&\n  zweiter: {image: x}|'
-verletzt "\${...}" "Interpolation" 's|- ./pg_hba.conf:|- ${OPENIAM_DIR:?}/pg_hba.conf:|'
+verletzt "\${...}" "Interpolation" 's|- ../../../gemeinsam/pg_hba.conf:|- ${OPENIAM_DIR:?}/pg_hba.conf:|'
 verletzt "\$NAME" "Interpolation" 's|ESCAPE: "\$\$HOME"|ESCAPE: "$HOME"|'
 verletzt "Anker" "Anker" 's|^x-gemeinsam:|x-gemeinsam: \&gemeinsam|'
 verletzt "Tag" "Tag" 's|^    cpus: 1|    cpus: !!str 1|'
 verletzt "mem_limit als Liste" "mem_limit" 's|^    mem_limit: 512m|    mem_limit:\n      - 512m|'
-verletzt "configs ohne file" "configs" 's|^    file: ./conf.txt|    content: frei|'
-verletzt "Quelle ausserhalb" "liegt nicht versioniert im Repository" 's|- ./pg_hba.conf:|- ../../../../pg_hba.conf:|'
-verletzt "absolute Quelle" "liegt nicht versioniert im Repository" 's|- ./pg_hba.conf:|- /etc/pg_hba.conf:|'
+verletzt "configs ohne file" "configs" 's|^    file: ../../../gemeinsam/conf.txt|    content: frei|'
+verletzt "Quelle ausserhalb" "liegt nicht versioniert im Repository" 's|- ../../../gemeinsam/pg_hba.conf:|- ../../../../pg_hba.conf:|'
+verletzt "absolute Quelle" "liegt nicht versioniert im Repository" 's|- ../../../gemeinsam/pg_hba.conf:|- /etc/pg_hba.conf:|'
 baum
 printf 'neu\n' >"$a/unversioniert.conf"
-form_fall "unversionierte Quelle" 2 "liegt nicht versioniert" < <(compose_gut | sed 's|- ./pg_hba.conf:|- ./unversioniert.conf:|')
+form_fall "unversionierte Quelle" 2 "liegt nicht versioniert" < <(compose_gut | sed 's|- ../../../gemeinsam/pg_hba.conf:|- ./unversioniert.conf:|')
 
 # --- Eingaenge (Nr. 3 c), Nr. 8 b)) ---
 
@@ -207,12 +208,12 @@ eingang() {
 	nachher="$(hash "$2")"
 	ist "Eingang $1" "$([ "$vorher" != "$nachher" ] && echo aendert || echo gleich)" "$4"
 }
-eingang "kurze Form" "$ki" adapter/src/integration/pg_hba.conf aendert
-eingang "Verzeichnis" "$ki" adapter/src/integration/verzeichnis/eins aendert
-eingang "lange Form" "$ki" adapter/src/integration/lang.conf aendert
-eingang "env_file" "$ki" adapter/src/integration/umgebung.env aendert
-eingang "configs" "$ki" adapter/src/integration/conf.txt aendert
-eingang "secrets" "$ki" adapter/src/integration/geheim.txt aendert
+eingang "kurze Form" "$ki" gemeinsam/pg_hba.conf aendert
+eingang "Verzeichnis" "$ki" gemeinsam/verzeichnis/eins aendert
+eingang "lange Form" "$ki" gemeinsam/lang.conf aendert
+eingang "env_file" "$ki" gemeinsam/umgebung.env aendert
+eingang "configs" "$ki" gemeinsam/conf.txt aendert
+eingang "secrets" "$ki" gemeinsam/geheim.txt aendert
 eingang "Compose-Datei" "$ki" adapter/src/integration/compose.yaml aendert
 eingang "Huelle" "$ki" adapter/Quelle.kt aendert
 eingang "Laufskript" "$ki" tools/repo/integration-test.sh aendert
@@ -313,7 +314,7 @@ ist "Lauf ERROR: Exit" "$RC" 2
 ist "Lauf ERROR: kein Stempel" "$([ -e "$t/stempel/$ki" ] && echo ja || echo nein)" nein
 baum
 lauf
-printf 'x' >>"$a/pg_hba.conf"
+printf 'x' >>"$t/gemeinsam/pg_hba.conf"
 rm -f "$p"
 lauf adapter
 ist "Eingang geaendert: gefahren" "$(cut -d ' ' -f1 "$p")" integration
@@ -331,7 +332,7 @@ check_fall() {
 baum
 lauf
 check_fall "gueltige Stempel" 0 ""
-printf 'x' >>"$a/pg_hba.conf"
+printf 'x' >>"$t/gemeinsam/pg_hba.conf"
 check_fall "ungueltiger Stempel" 0 "$ki Stempel ungueltig"
 rm "$t/stempel/$kd"
 check_fall "fehlender Stempel" 0 "$kd ohne Stempel"
@@ -373,10 +374,11 @@ vergleich_fall() {
 		for f in "$@"; do fall_zeile "${f%%:*}" "${f#*:}" postgresql; done
 		printf ']}\n'
 	} >"$tmp/integration.json"
-	bash "$wurzel/tools/repo/integration-test.sh" vergleich "$tmp/integration.json" "$tmp/fake.json" \
+	bash "$wurzel/tools/repo/integration-test.sh" vergleich "$tmp/integration.json" "$tmp/fake.json" "$tmp/ports" \
 		>/dev/null 2>&1 || rc=$?
 	ist "Vergleich $name" "$rc" "$soll"
 }
+printf 'deletion-log-archive\ndurable-mark-archive\n' >"$tmp/ports"
 vergleich_fall "gleich" 0 DL-01:deletion-log-archive DL-02:deletion-log-archive MA-01:durable-mark-archive
 vergleich_fall "Fall fehlt" 1 DL-01:deletion-log-archive MA-01:durable-mark-archive
 vergleich_fall "Fall zu viel" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive DL-03:deletion-log-archive \
@@ -384,6 +386,9 @@ vergleich_fall "Fall zu viel" 1 DL-01:deletion-log-archive DL-02:deletion-log-ar
 vergleich_fall "Port nicht im Fake-Lauf" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive \
 	MA-01:durable-mark-archive XX-01:fremder-port
 vergleich_fall "ohne Fall" 1
+vergleich_fall "Port fehlt" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive
+: >"$tmp/ports"
+vergleich_fall "ohne Liste der Ports" 1 DL-01:deletion-log-archive DL-02:deletion-log-archive MA-01:durable-mark-archive
 
 # --- PATH ohne docker im Test-Task (Nr. 1 a)) ---
 

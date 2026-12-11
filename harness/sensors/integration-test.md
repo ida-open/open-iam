@@ -8,8 +8,9 @@ Testumgebung aus seiner Datei `src/integration/compose.yaml`, ohne Komposition u
 Vertrag nach [`SPEC-542`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 10 Nr. 2 bis 5 und
 Nr. 8; Entscheidung [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
 
-Rot (Exit 1) heißt: Ein Fall einer Einheit ist rot, ihr Bericht trägt nicht `PASS`, die Menge ihrer Vertragsfälle je
-Port weicht von der des Fake-Laufs im Bericht von `make contract-test` ab, oder das erzeugte DDL weicht vom
+Rot (Exit 1) heißt: Ein Fall einer Einheit ist rot, ihr Bericht trägt nicht `PASS`, er nennt andere Ports als die
+Datei `src/integration/ports` des Projekts (je Zeile eine `portId`), die Menge ihrer Vertragsfälle je Port weicht von
+der des Fake-Laufs im Bericht von `make contract-test` ab, oder das erzeugte DDL weicht vom
 eingecheckten ab. Exit 2 heißt Werkzeugfehler oder fehlende Vorbedingung, nie grün: Hülle aus `make test` oder Bericht
 von `make contract-test` fehlt, `STICHPROBE_INTEGRATION` nennt keine Einheit, eine Compose-Datei verletzt die Form,
 Docker oder ein Image fehlt, der Bericht der Fälle fehlt, die Gegenprobe des DDL-Vergleichs greift nicht. Exit-Codes
