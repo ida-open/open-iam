@@ -193,10 +193,23 @@ Schritt h) vor der Rechteprüfung und bleibt bei den bestehenden Fällen der Obj
 Anforderungen (Löschumfang, Restore, Konten, Ablage, Aktivierung, Mandant) hängen an Schritten, die der Slice nicht
 ändert.
 
-**Lesart (gelöschtes `x`).** SPEC-386 Nr. 4 e) nimmt angelegte `x` aus, nennt gelöschte nicht. `MutationModelComparison`
-vergleicht ein gelöschtes Objekt nicht als `x`: Nach dem Löschen besteht weder eine Erlaubnis noch ein Verbot an ihm,
-und ein Zugriff endet nach SPEC-126 ohne Gegenstand. Andere `x`, deren Weg über eine entfernte Relation des gelöschten
-Objekts lief, vergleicht sie (Nr. 4 d)); der Durchstich zum abgewiesenen Löschen belegt das.
+**Entscheidung (gelöschtes `x`, Review F-1).** Der Architect hat SPEC-386 Nr. 4 e) präzisiert: Ein in der Änderung
+gelöschtes Objekt zählt nicht als `x`, auch nicht mit einem Verbot gegen den Handelnden; die über seine entfernten
+Beziehungen oder über berechnete Werte aus ihm betroffenen übrigen `x` vergleicht das Framework nach Nr. 4 d) und f).
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 1 bleibt unverändert: Sie entscheidet den Vergleich
+vorher und nachher, die Menge der `x` legt die Spezifikation fest. Das entspricht dem gebauten
+`MutationModelComparison`.
+
+Verlangter Fall (`MutationModelComparisonTest`, `blf-policy`, `make test`): Ein Verbot gegen den Handelnden trifft
+vorher sicher am Objekt `y` zu, über eine Bedingung auf `resource.*` und ohne Weg über eine Beziehung von `y`. Der
+Handelnde löscht `y`, und `y` hat keine Beziehung auf einem Weg zu ihm. Erwartet: kein Vorteil. Rot unter R3 des
+Reports (gelöschte Objekte zählen als `x`); die Gegenrichtung (ein über eine entfernte Beziehung erreichtes `x`
+verliert ein Verbot, abgewiesen) hält der abgewiesene Löschfall in `MutationRightsPostgresTest`.
+
+**Träger der Sperrwahl außerhalb des Ports (Review F-7).** Dass Löschen und Relationsbefehle den Modus nicht über
+`ObjectWriter.prepare` bestimmen (SPEC-440 Nr. 5 a) und Nr. 6 a)), bestand vor dem Slice und bleibt hier unentschieden.
+Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), Trigger: Start des Slice, der Löschen oder Relationen
+über `ObjectWriter` aus einem führenden Modul schreibt, spätestens Start dieser Welle.
 
 ## 4. Trigger
 
