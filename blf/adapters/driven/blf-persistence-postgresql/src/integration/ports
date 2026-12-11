@@ -1,0 +1,10 @@
+audit-chain-store
+audit-log
+command-store
+counter-store
+object-store
+outbox-store
+pseudonym-vault
+recalculation-store
+relation-store
+tenant-registry

@@ -1,0 +1,103 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.testing.ContractTenants
+import java.nio.file.Files
+import java.sql.Connection
+import java.sql.DriverManager
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Testumgebung der Integrationseinheit (SPEC-542 Anm. 10 Nr. 2): der Dienst `postgres` aus
+ * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je DDL-Fixture unter `ddl/` (Nr. 8) entsteht eine
+ * Vorlagen-Datenbank gleichen Namens; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den Generator
+ * ruft sie nicht.
+ * Die Dienste entfernt `tools/repo/integration-test.sh`.
+ */
+internal class PersistenzTestumgebung : AutoCloseable {
+    private val compose = listOf("docker", "compose", "-p", eigenschaft("openiam.integration.composeProjekt"),
+        "-f", eigenschaft("openiam.integration.composeDatei"))
+    private val laufende = AtomicInteger()
+    private val vorlagen = mutableSetOf<String>()
+    private val port: Int
+
+    init {
+        try {
+            run("up", "-d", "--wait", "--pull", "never", "postgres")
+            port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
+            for (name in listOf(GRUNDSCHEMA, REFERENZSCHEMA)) vorlage(name, ddl(name))
+        } catch (failure: Throwable) {
+            runCatching { close() }
+            throw failure
+        }
+    }
+
+    /** JDBC-Adresse der Datenbank [name] für den Rollennamen `postgres` ohne Kennwort (nur 127.0.0.1). */
+    fun url(name: String) = "jdbc:postgresql://127.0.0.1:$port/$name?user=postgres"
+
+    /** Verbindung zur Datenbank [url] unter der Login-Rolle [role] ohne Kennwort. */
+    fun connectionAs(url: String, role: String): Connection =
+        DriverManager.getConnection(url.substringBefore('?'), role, "")
+
+    /** Eine frische Kopie der Vorlage [vorlage]; mit [mandanten] tragen [ContractTenants.A] und `B` eine Zeile. */
+    fun datenbank(vorlage: String, mandanten: Boolean = true): String {
+        require(vorlage in vorlagen) { "keine Vorlage $vorlage" }
+        val name = "${vorlage}_${laufende.incrementAndGet()}"
+        sql(url("postgres"), "CREATE DATABASE $name TEMPLATE $vorlage")
+        val url = url(name)
+        if (mandanten) {
+            sql(url, "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) VALUES " +
+                "('${ContractTenants.A.value}', '1970-01-01T00:00:00Z', 'ACTIVE', '', 1), " +
+                "('${ContractTenants.B.value}', '1970-01-01T00:00:00Z', 'ACTIVE', '', 1)")
+        }
+        return url
+    }
+
+    /** Legt die Vorlagen-Datenbank [name] mit [ddl] an. */
+    fun vorlage(name: String, ddl: String) {
+        require(name.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(name)) { "ungültige Vorlage $name" }
+        sql(url("postgres"), "CREATE DATABASE $name")
+        sql(url(name), ddl)
+    }
+
+    fun sql(url: String, sql: String) {
+        DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
+    }
+
+    override fun close() {
+        run("down", "-v", "--remove-orphans")
+    }
+
+    private fun run(vararg args: String): String {
+        val log = Files.createTempFile("persistenz-compose-", ".log")
+        try {
+            val process = ProcessBuilder(compose + args).redirectErrorStream(true).redirectOutput(log.toFile()).start()
+            process.outputStream.close()
+            if (!process.waitFor(COMPOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                error("Das Testkommando der Persistenz hat seine Laufzeit überschritten")
+            }
+            val output = Files.readString(log)
+            check(process.exitValue() == 0) { "Testkommando ${args.first()}, Exit ${process.exitValue()}: $output" }
+            return output
+        } finally {
+            Files.deleteIfExists(log)
+        }
+    }
+
+    companion object {
+        /** Die DDL-Fixtures unter `ddl/`, je eine Vorlagen-Datenbank gleichen Namens. */
+        const val GRUNDSCHEMA = "grundschema"
+        const val REFERENZSCHEMA = "referenzschema"
+        private const val COMPOSE_TIMEOUT_SECONDS = 120L
+
+        /** Das eingecheckte DDL `ddl/<name>/schema.sql` (SPEC-542 Anm. 10 Nr. 8). */
+        fun ddl(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/schema.sql")) {
+                "DDL-Fixture $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        private fun eigenschaft(name: String) =
+            checkNotNull(System.getProperty(name)) { "Integrationslauf ohne $name — make integration-test" }
+    }
+}

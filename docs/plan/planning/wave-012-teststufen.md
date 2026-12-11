@@ -86,8 +86,9 @@ vergessen wird.
 | [slice-384](done/slice-384-rahmen-der-integrationsstufe-mit-dem-archiv-bauen.md) | Rahmen der Integrationsstufe mit dem Archiv bauen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-385](open/slice-385-logik-aus-dem-durchstich-nach-make-test-ziehen.md) | Logik aus dem Durchstich nach make test ziehen | L | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-386](done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md) | DDL der PostgreSQL-Persistenz als Fixture prüfen | M | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-387](in-progress/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) | PostgreSQL-Persistenz auf die Integrationsstufe umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-387](done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) | PostgreSQL-Persistenz auf die Integrationsstufe umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-388](in-progress/slice-388-keycloak-connector-auf-die-integrationsstufe-umstellen.md) | Keycloak-Connector auf die Integrationsstufe umstellen | M | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-397](open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) | Systemfälle der PostgreSQL-Persistenz auf die Integrationsstufe umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-392](open/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
@@ -99,11 +100,12 @@ vergessen wird.
 Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
 DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
 Generator-Einheit eine eigene gestempelte Einheit mit eigenem Eingang ist und die Persistenz den größten Bestand im
-Durchstich hat; Schritt 7 in die Überführung in die E2E-Targets mit der vollständigen Umstellung (`slice-389`) und
-Bericht und Matrix (`slice-390`), weil die Matrix an der Kennzeichnung der Fälle aus `slice-342` hängt und die
-vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt ein eigener Slice: Sie ist die
-Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383` nach der Inventur je Modul
-geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen Module.
+Durchstich hat; `slice-387` ist danach in die Vertragsfälle und die Systemfälle mit den Migrations-DDL (`slice-397`)
+geteilt (Rückführung „zu groß“); Schritt 7 in die Überführung in die E2E-Targets mit der vollständigen Umstellung
+(`slice-389`) und Bericht und Matrix (`slice-390`), weil die Matrix an der Kennzeichnung der Fälle aus `slice-342`
+hängt und die vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt ein eigener
+Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383` nach der
+Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen Module.
 `slice-396` startet vor allen übrigen offenen Slices der Welle: Er verkürzt jeden `make gates`, den sie fahren.
 
 ## 5. Abhängigkeiten
@@ -113,8 +115,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
   `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,
-  soweit die Module verschieden sind. `slice-389` nach `slice-385` samt Folge-Slices, `slice-387`, `slice-388` und jedem
-  Folge-Slice weiterer Adapter; `slice-390` nach `slice-389` und `slice-342`.
+  soweit die Module verschieden sind. `slice-389` nach `slice-385` samt Folge-Slices, `slice-387`, `slice-397` nach
+  `slice-387`, `slice-388` und jedem Folge-Slice weiterer Adapter; `slice-390` nach `slice-389` und `slice-342`.
 - Je Zeitpunkt hält höchstens ein Slice dieser Welle eine Komponente in `in-progress/`. Alle Integrations-Slices
   schreiben das Aggregat, die Liste der umgestellten Adapter und `harness/README.md` §Sensors; zwei parallele Läufe
   führen `main` vor der Closure zusammen und fahren das Aggregat auf dem zusammengeführten Stand.
@@ -122,10 +124,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Slice mit Sicherheitsbezug.
 - Läuft neben `wave-011-testabdeckung` und `wave-004-kern`. Ein Slice dieser Welle startet nicht, solange ein Slice
   dieser Wellen an derselben Komponente in `in-progress/` liegt, und umgekehrt: `slice-384` nicht neben `slice-341`;
-  `slice-386` und `slice-387` nicht neben `slice-338` bis `slice-340` und `slice-347` bis `slice-350`; `slice-385` nicht
-  neben dem Modul-Slice desselben Moduls. Ab der Closure von `slice-387` trägt die Integrationseinheit die JDBC-Klassen
-  der Persistenz, die [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt; die
-  Persistenz-Slices der Testabdeckung, die danach starten, nennen sie statt der Durchstiche.
+  `slice-386`, `slice-387` und `slice-397` nicht neben `slice-338` bis `slice-340` und `slice-347` bis `slice-350`;
+  `slice-385` nicht neben dem Modul-Slice desselben Moduls. Ab der Closure von `slice-387` trägt die
+  Integrationseinheit die JDBC-Klassen der zehn Ports aus §3 von `slice-387`, die
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt; die Persistenz-Slices der
+  Testabdeckung, die danach starten, nennen sie für diese Klassen statt der Durchstiche. Die Klassen von `record-store`,
+  `unit-of-work` und `policy-data-source` trägt bis zur Closure von `slice-397` weiter der Durchstich.
 - Ab der Closure von `slice-384` gilt für Slices aller Wellen die Regel je Adapter nach §Übergang von
   [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md); deren Pläne nennen in der DoD noch die drei Durchstiche
   nach [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Maßgeblich ist die ADR in

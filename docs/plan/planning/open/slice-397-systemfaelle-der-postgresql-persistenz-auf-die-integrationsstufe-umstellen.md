@@ -1,0 +1,146 @@
+# Slice slice-397: Systemfälle der PostgreSQL-Persistenz auf die Integrationsstufe umstellen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+
+**Bezug:** [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 b), Nr. 8, §Übergang Schritt 5) ·
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 8 (Paare der Migrations-DDL) · `SPEC-256`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Persistenz ist vollständig umgestellt: Die Systemfälle, die `slice-383` ihr als Integration zuordnet
+(Sperren, Konkurrenz, Abbruch, Schema, Fehlerantworten), laufen in ihrem Integrations-Quellsatz gegen PostgreSQL ohne
+Komposition und nicht mehr im Durchstich; die Migrations-DDL liegen als Paare nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8; die Vertragsfälle, die mehr brauchen als
+Grundschema und Referenzschema, laufen dort ebenfalls, und die Datei `ports` nennt jeden Port der Persistenz mit
+Vertragsfällen im Testkit.
+
+**Übernimmt** aus [slice-387](../done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+(Rückführung „zu groß“, §6 dort):
+
+- die Systemfälle samt Migrations-DDL;
+- die Vertragsfälle von `policy-data-source` (eigene Testtypen, eigenes Paar), `record-store` (Satztabellen des
+  Vertrags) und `unit-of-work` (Fehler beim Commit);
+- die Zeile „Snapshot gegen den Core“ aus §6 dort: Kein Lauf hält den Snapshot (`DdlFixtureQuellen`, Modulkopien)
+  gegen den Core; weicht er ab, prüft die Integration gegen einen alten Stand. Dieser Slice entscheidet, ob ein Fall
+  den Snapshot gegen die Ableitung des Core hält, oder nennt den Träger.
+
+Bis hier steht die Persistenz in der Zeile „Teilweise umgestellte Adapter“ (`slice-387`, §3 dort): Ihre Einheit ist
+Pflicht, ein Diff in ihr fährt die Durchstiche. Dieser Slice verschiebt die Persistenz am Ende aus „Teilweise
+umgestellte Adapter“ in „Umgestellte Adapter“, mit Zeile in der Historie; ab seiner Closure gilt für sie die Ausnahme
+von den Durchstichen. Die JDBC-Klassen von `record-store`, `unit-of-work` und `policy-data-source` trägt erst ab hier
+die Integrationseinheit.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein E2E-Fall — was über die Komposition läuft, bleibt im Durchstich bis `slice-389`.
+- Keine Änderung am Hauptcode des Adapters — ein Befund gegen den Vertrag bekommt einen Träger in `open/`.
+- Keine Unit-Fälle der Persistenz gegen Fakes — `wave-011-testabdeckung`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Systemfälle: Jeder Fall, den `slice-383` der Persistenz als Integration zuordnet und den `slice-387` nicht
+      umgezogen hat, liegt im Integrations-Quellsatz und nicht mehr im Quellsatz `durchstich`; §3 nennt je Fall Quelle,
+      Ziel und die Zusicherungen, die er behält.
+- [ ] Vertragsfälle und Paare: `policy-data-source`, `record-store` und `unit-of-work` stehen in `src/integration/ports`
+      mit der Menge des Fake-Laufs; jedes Migrations-DDL ist ein Paar mit Ableitung in `make test` und in der
+      Generator-Einheit; die Persistenz steht in „Umgestellte Adapter“ und nicht mehr in „Teilweise umgestellte
+      Adapter“.
+- [ ] Snapshot: Ein Fall hält Snapshot und Modulkopien gegen die Ableitung des Core, oder §7 nennt den Träger.
+- [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      §Übergang für ihre Diff-Art.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Paare, `ports`) | neu, update | Systemfälle, Vertragsfälle, Migrations-DDL |
+| `referenzanwendung/src/durchstich/` (Fälle der Persistenz) | update, entfernt | Umzug ohne Doppelung |
+| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Persistenz nach „Umgestellte Adapter“ |
+| `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
+| `stempel/` | update | Stempel der Läufe |
+
+- Die Fälle nennt die Zuordnungstabelle von `slice-383` (Stufe `I P`), abzüglich der Liste in §3 von `slice-387`.
+- Mutationsproben je Systemfall: eine Mutation, die den Durchstich-Fall rot machte, wird im Integrationsfall rot.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): `slice-387` liegt in `done/`.
+
+**Rückführungen:**
+
+- `in-progress` → `next` (zu groß): Systemfälle und Paare passen nicht in einen Lauf; dann teilt der Planner nach
+  Paaren.
+- `in-progress` → `open` (blockiert): Ein Systemfall braucht Worker oder Prozess des Core; er gehört dann in die E2E,
+  und seine Zusicherung über den Adapter bekommt einen Träger.
+
+## 5. Closure-Trigger
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Stempel der Persistenz sind gültig, und die Closure-Notiz
+verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+- Ein Systemfall braucht Worker oder Prozess des Core (Neuberechnung unter Sperre); Nr. 1 b) schließt den Core aus.
+- Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
+  alle E2E-Targets“.
+- Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
+  blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports.
+- Lücke im Testkit, `audit-log`: Kein Vertragsfall prüft die Sequenznummer des Logs; im Lauf von `slice-387` blieb die
+  Sequenz `+ 2` grün. Gilt für jeden Adapter des Ports.
+
+## 7. Closure-Notiz
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Eine Sub-Area (`*`, Kürzel `ALL`).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Start.
+
+Alle berührten Sub-Areas GF.

@@ -662,29 +662,35 @@ integration() {
 	echo "integration: ${#gewaehlt[@]} Einheit(en) PASS"
 }
 
-# umgestellte_adapter: setzt UMGESTELLT auf die Namen der Zeile „Umgestellte Adapter“ der Spezifikation, je Zeile
-# einer; Rueckgabe 1, wenn die Datei oder die Zeile fehlt.
-umgestellte_adapter() {
+# adapter_zeile <Titel>: setzt ZEILE_NAMEN auf die Namen der Zeile „<Titel>“ der Spezifikation, je Zeile einer;
+# Rueckgabe 1, wenn die Datei oder die Zeile fehlt.
+adapter_zeile() {
 	local zeile
-	UMGESTELLT=""
-	zeile="$(grep -m 1 '^   \*\*Umgestellte Adapter:\*\* ' "$root/$SPEC_DATEI" 2>/dev/null)" || return 1
+	ZEILE_NAMEN=""
+	zeile="$(grep -m 1 "^   \*\*$1:\*\* " "$root/$SPEC_DATEI" 2>/dev/null)" || return 1
 	zeile="${zeile#*:\*\* }"
 	[ "$zeile" != keine. ] || return 0
-	UMGESTELLT="$(grep -oE '`[^`]+`' <<<"$zeile" | tr -d '`')" || true
+	ZEILE_NAMEN="$(grep -oE '`[^`]+`' <<<"$zeile" | tr -d '`')" || true
 }
 
-# integration_check: Teil von check fuer die Einheiten nach SPEC-542 Anm. 10 Nr. 5 und die Liste nach Nr. 9; setzt
-# BEFUND_I auf 1 bei einem Befund.
+# integration_check: Teil von check fuer die Einheiten nach SPEC-542 Anm. 10 Nr. 5 und die Zeilen „Umgestellte
+# Adapter“ und „Teilweise umgestellte Adapter“ nach Nr. 9: Jedes Projekt mit Quellsatz integration steht in genau
+# einer, jeder Name dort hat den Quellsatz. Setzt BEFUND_I auf 1 bei einem Befund.
 integration_check() {
-	local kennung os arch name
+	local kennung os arch name titel namen=""
 	BEFUND_I=0
 	integration_einheiten
-	if ! umgestellte_adapter; then
-		[ "${#I_KENNUNGEN[@]}" -gt 0 ] || return 0
-		echo "stempel-check: Zeile Umgestellte Adapter fehlt in $SPEC_DATEI" >&2
-		BEFUND_I=1
-	fi
-	[ "${#I_KENNUNGEN[@]}" -gt 0 ] || [ -n "$UMGESTELLT" ] || return 0
+	for titel in "Umgestellte Adapter" "Teilweise umgestellte Adapter"; do
+		if adapter_zeile "$titel"; then
+			while IFS= read -r name; do
+				[ -z "$name" ] || namen+="$titel"$'\t'"$name"$'\n'
+			done <<<"$ZEILE_NAMEN"
+		elif [ "${#I_KENNUNGEN[@]}" -gt 0 ]; then
+			echo "stempel-check: Zeile $titel fehlt in $SPEC_DATEI" >&2
+			BEFUND_I=1
+		fi
+	done
+	[ "${#I_KENNUNGEN[@]}" -gt 0 ] || [ -n "$namen" ] || return 0
 	os="$(uname -s)" || die "uname scheitert"
 	arch="$(uname -m)" || die "uname scheitert"
 	for kennung in "${I_KENNUNGEN[@]}"; do
@@ -704,20 +710,27 @@ integration_check() {
 			echo "stempel-check: $kennung Stempel ungueltig ($STEMPEL_HASH, Eingang $HASH) — make integration-test"
 		fi
 	done
-	declare -A MIT=()
+	declare -A MIT=() GENANNT=()
 	for kennung in "${I_KENNUNGEN[@]}"; do
 		[[ "$kennung" == integration-* ]] && MIT[${I_NAME[$kennung]}]=1
 	done
-	while IFS= read -r name; do
+	while IFS=$'\t' read -r titel name; do
 		[ -n "$name" ] || continue
+		if [ -n "${GENANNT[$name]+x}" ]; then
+			echo "stempel-check: $SPEC_DATEI nennt $name unter ${GENANNT[$name]} und unter $titel" >&2
+			BEFUND_I=1
+			continue
+		fi
+		GENANNT[$name]="$titel"
 		if [ -z "${MIT[$name]+x}" ]; then
-			echo "stempel-check: $SPEC_DATEI nennt $name unter Umgestellte Adapter, es hat keinen Quellsatz integration" >&2
+			echo "stempel-check: $SPEC_DATEI nennt $name unter $titel, es hat keinen Quellsatz integration" >&2
 			BEFUND_I=1
 		fi
-		unset 'MIT[$name]'
-	done <<<"$UMGESTELLT"
+	done <<<"$namen"
 	for name in "${!MIT[@]}"; do
-		echo "stempel-check: $name hat den Quellsatz integration und fehlt unter Umgestellte Adapter in $SPEC_DATEI" >&2
+		[ -z "${GENANNT[$name]+x}" ] || continue
+		echo "stempel-check: $name hat den Quellsatz integration und fehlt unter Umgestellte Adapter und unter" \
+			"Teilweise umgestellte Adapter in $SPEC_DATEI" >&2
 		BEFUND_I=1
 	done
 }

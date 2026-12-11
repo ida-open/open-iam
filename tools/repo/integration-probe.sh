@@ -10,10 +10,10 @@
 # je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
 # stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme, Stichprobe, Loeschen
 # und die Reihenfolge Generator vor Integration; die Generator-Einheit eines Projekts ohne Huelle mit zwei Paaren
-# (Eingaenge, Lauf, Uebernahme, Abweichung); STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeile
-# „Umgestellte Adapter“; integration-test.sh ddl und ddl-schreiben gegen einen Stellvertreter von docker, der das
-# Schema als DDL kopiert (Paare, Abweichung, Gegenprobe, Schreiben aus Datei und Verzeichnis); der Vergleich der
-# Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
+# (Eingaenge, Lauf, Uebernahme, Abweichung); STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeilen
+# „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“; integration-test.sh ddl und ddl-schreiben gegen einen
+# Stellvertreter von docker, der das Schema als DDL kopiert (Paare, Abweichung, Gegenprobe, Schreiben aus Datei und
+# Verzeichnis); der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
 # `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
 # (openiam.integration) an einem gestellten Gradle-Build.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
@@ -115,7 +115,8 @@ EOF
 	printf 'ddl\n' >"$a/fixtures/ddl/schema.sql"
 	printf 'quelle\n' >"$t/adapter/Quelle.kt"
 	printf 'anders\n' >"$t/anderes/Datei.kt"
-	printf '   **Umgestellte Adapter:** `adapter`.\n' >"$t/spec/specification.md"
+	printf '   **Umgestellte Adapter:** `adapter`.\n   **Teilweise umgestellte Adapter:** keine.\n' \
+		>"$t/spec/specification.md"
 	printf 'build/\n' >"$t/.gitignore"
 	mkdir -p "$t/gradle"
 	printf 'default=21\nsupported=21\n' >"$t/gradle/jvm-targets.properties"
@@ -352,10 +353,23 @@ compose_gut | sed 's|- type: tmpfs|- type: image|' >"$a/compose.yaml"
 check_fall "Form verletzt" 1 "Form der Compose-Datei verletzt"
 baum
 lauf
-printf '   **Umgestellte Adapter:** keine.\n' >"$t/spec/specification.md"
-check_fall "Quellsatz ohne Zeile" 1 "fehlt unter Umgestellte Adapter"
-printf '   **Umgestellte Adapter:** `adapter`, `zweiter`.\n' >"$t/spec/specification.md"
+# spec_zeilen <Umgestellte Adapter> <Teilweise umgestellte Adapter>: schreibt beide Zeilen der gestellten Spezifikation.
+spec_zeilen() {
+	printf '   **Umgestellte Adapter:** %s\n   **Teilweise umgestellte Adapter:** %s\n' "$1" "$2" \
+		>"$t/spec/specification.md"
+}
+spec_zeilen keine. keine.
+check_fall "Quellsatz ohne Zeile" 1 "fehlt unter Umgestellte Adapter und unter Teilweise umgestellte Adapter"
+spec_zeilen keine. '`adapter`.'
+check_fall "Quellsatz unter Teilweise" 0 ""
+spec_zeilen '`adapter`.' '`adapter`.'
+check_fall "Quellsatz unter beiden" 1 "nennt adapter unter Umgestellte Adapter und unter Teilweise umgestellte Adapter"
+spec_zeilen '`adapter`, `zweiter`.' keine.
 check_fall "Zeile ohne Quellsatz" 1 "nennt zweiter unter Umgestellte Adapter"
+spec_zeilen '`adapter`.' '`zweiter`.'
+check_fall "Teilweise ohne Quellsatz" 1 "nennt zweiter unter Teilweise umgestellte Adapter"
+printf '   **Umgestellte Adapter:** `adapter`.\n' >"$t/spec/specification.md"
+check_fall "Zeile Teilweise fehlt" 1 "Zeile Teilweise umgestellte Adapter fehlt"
 rm "$t/spec/specification.md"
 check_fall "Zeile fehlt" 1 "Zeile Umgestellte Adapter fehlt"
 

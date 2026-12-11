@@ -26,8 +26,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import io.github.pt9912.openiam.blf.testing.AuditChainStoreContract
-import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
 import io.github.pt9912.openiam.blf.testing.IssuerKeyRecordContract
 import io.github.pt9912.openiam.blf.testing.IssuerKeyRecordFixture
 import io.github.pt9912.openiam.blf.testing.IssuerKeyRecordSubject
@@ -52,17 +50,6 @@ import org.junit.jupiter.api.io.TempDir
 class AuditLesepfadDurchstichTest {
     @TempDir
     lateinit var work: Path
-
-    @Test
-    fun `PostgreSQL hält die Kettenverträge einschließlich PERS-CT-16`() {
-        val db = derived("audit_chain_contract")
-        val report = AuditChainStoreContract.run("postgres-audit-chain") {
-            db.clear()
-            AuditChainStoreSubject(db.unit, db.log, db.chain)
-        }
-        assertTrue(report.cases.any { it.fixtureId == "PERS-CT-16" })
-        report.assertPassed()
-    }
 
     @Test
     fun `das Archivpräfix ändert sich dauerhaft, monoton und in derselben Transaktion wie der Kopf`() {
