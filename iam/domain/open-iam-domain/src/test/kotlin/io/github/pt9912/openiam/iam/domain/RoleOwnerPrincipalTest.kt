@@ -10,9 +10,10 @@ import org.junit.jupiter.api.Test
  * `[issuer, principalId]`, kanonisch in der Form nach RFC 8785 wie in SPEC-463 Nr. 3. Allein diese Form nennt einen
  * Principal.
  *
+ * Für jede andere Form prüfen die Fälle, dass `read` `null` liefert und nicht wirft.
+ *
  * Grenze: Was mit einem Eintrag in anderer Form geschieht, sagt SPEC-308 Nr. 1 b) nicht. Dass `read` dann `null`
- * liefert statt zu werfen, ist die Signatur von `read` (`Actor?`), keine Zusage der Spezifikation; die Fälle prüfen
- * allein, dass keine andere Form einen Principal nennt.
+ * liefert und nicht wirft, ist die Erwartung aus dem Ist, keine Zusage der Spezifikation.
  */
 class RoleOwnerPrincipalTest {
     /** SPEC-308 Nr. 1 b): Das kanonische Array aus zwei Zeichenketten nennt Aussteller und Principal. */

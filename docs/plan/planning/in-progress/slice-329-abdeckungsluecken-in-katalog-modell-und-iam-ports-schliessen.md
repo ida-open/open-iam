@@ -223,8 +223,10 @@ Grün geblieben, mit Begründung:
 - **neu:** die Sperre `ordered` in `TenantAllowlist`: Nebenläufigkeit, kein Fall läuft gleichzeitig (Review F-8,
   INFO). Grenze; Träger [wave-004-kern](../wave-004-kern.md) (konkurrierende Übernahme am produktiven Anschluss von
   `AllowlistPort`).
-- **neu:** Speichern einer leeren optionalen Liste im Audit weglassen: äquivalent nach `SPEC-123` a) (2) und (4); der
-  Inhalt führt sie nicht, und der aus dem Gespeicherten neu gebildete Inhalt bleibt gleich.
+- **neu:** Speichern einer leeren optionalen Liste im Audit weglassen, je einzeln an den Aufrufstellen `holdReasons`,
+  `evaluations` und `references`: äquivalent nach `SPEC-123` a) (2), eine leere Liste gleicht einer fehlenden. Das
+  Rücklesen liefert dann `null` statt `[]`. An der gemeinsamen Stelle `auditOptionalList` mutiert, ist dieselbe
+  Mutation rot: `AuditSupplementTest` (leere optionale Liste beim Lebenszyklus).
 - Die Prüfung auf Division durch null in `NumericExpressions` allein: Ohne sie wirft `BigDecimal`, und `evaluate`
   meldet denselben `EVALUATION_ERROR` — äquivalent bis auf die Meldung.
 - Ein JSON-Objekt als Werteliste in `RoleOwnerPrincipal` allein: Der kanonische Vergleich weist es ebenso ab.
