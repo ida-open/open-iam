@@ -138,8 +138,9 @@ kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`
 
 **Startvermerk (2026-12-11):** Der Operator lässt die Modul-Slices in eigenen Arbeitsbäumen parallel laufen
 (AGENTS.md §6: das WIP-Limit zählt je Lauf). slice-343 startet deshalb neben
-[slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md); beide ändern verschiedene
-Module. Die Untergrenzen in `untergrenzen.txt` und `SPEC-539` berühren beide; der zweite Merge gleicht die Zeilen ab.
+[slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md); beide ändern
+verschiedene Module. Die Untergrenzen in `untergrenzen.txt` und `SPEC-539` berühren beide; der zweite Merge gleicht die
+Zeilen ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
