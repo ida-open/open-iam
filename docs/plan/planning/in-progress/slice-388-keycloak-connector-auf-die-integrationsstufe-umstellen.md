@@ -52,6 +52,15 @@ steht in der Liste der Spezifikation ([ADR-0102](../../adr/0102-teststufen-unit-
   der sie baut (Nr. 7 der ADR).
 - Keine Änderung am Hauptcode des Connectors — ein Befund bekommt einen Träger in `open/`.
 
+**Plan-Änderung (Entscheidung des Menschen, 2026-12-11):** Zwei Vertragsfälle setzen eine Fähigkeit voraus, die Keycloak
+nicht hat. `TGT-CT-01` verlangt zwei Treffer zu einem Abgleichswert, Keycloak führt Benutzernamen aber eindeutig.
+`TGT-CT-14` verlangt im sechsten Fall den `reasonCode`, den die Fixture vorgibt; ein echtes Ziel bildet ihn selbst. Der
+Connector ist in beiden Fällen richtig. Der Slice ergänzt deshalb das Testkit um zwei Fähigkeitskennzeichen am
+`ProvisioningTargetSubject` (`uniqueMatchKey`, `targetDerivedReasonCode`) und zieht `SPEC-450` Nr. 5 und Nr. 10 mit je
+einem Satz nach. Der Fake setzt keines der Kennzeichen; seine Fälle, seine Menge und sein Bericht in
+`make contract-test` bleiben gleich. Zeigt der Bau eine weitere Abweichung, bei der der Connector richtig ist, bekommt
+der Vertrag ebenso ein Kennzeichen. Ist der Connector falsch, hält der Lauf an und meldet den Fehler.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -99,6 +108,66 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Realm-Konfiguration der Testinstanz übernimmt die Einheit aus `referenzanwendung/compose-keycloak.yaml`, ohne
   PostgreSQL.
 - Mutationsproben je Systemfall wie in `slice-387`.
+
+### Plan des Laufs (Implementer, 2026-12-11)
+
+**Stufe je Fall** (Nr. 1 der [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)): Aus dem Quellsatz
+`durchstich` zieht allein der Fall „der Service-Account trägt aus realm-management allein die Rollen der
+Pflichteinrichtung“ von `KeycloakDurchstichTest` um (`slice-383` §3: `I K 1`). Er ist Integration und kommt in den
+Quellsatz `integration` des Connectors. Die übrigen zwölf Fälle der Klasse und `BetreibergebundenesKeycloakZielTest`
+bleiben im Durchstich: Sie sind E2E bzw. `U ref`. Neu und von der Stufe Integration sind die Vertragsfälle
+`TGT-CT-01` bis `-06`, `-11`, `-12` und `-14` gegen Keycloak und drei Fehlerantworten: eine Zuordnung außerhalb der
+Rechte des Service-Accounts, ein falsches Client-Geheimnis und eine Gruppe, die das Ziel nicht führt. Dazu kommt der
+abgewiesene Realm `master` (auch `Master`); der Fall belegt, dass dabei keine Anfrage das Ziel erreicht. Die
+Kennzeichen im Testkit prüft der Test-Task von `open-iam-testing` als Unit.
+
+**Bau:**
+
+- Testkit (`open-iam-testing`, `ProvisioningTargetContract`): Mit `uniqueMatchKey` legt `TGT-CT-01` das zweite Objekt
+  mit anderem Abgleichswert an und verlangt genau einen Treffer ohne `failure`. Mit `targetDerivedReasonCode` vergleicht
+  der sechste Fall von `TGT-CT-14` Art, Name und `grant` jeder Abweisung und verlangt einen nicht leeren `reasonCode`.
+  Ohne Kennzeichen gilt beides wie bisher.
+- Connector: Build-Datei mit `openiam.integration` und `integrationImplementation(project(":open-iam-testing"))`.
+  `src/integration/compose.yaml` startet Keycloak allein, mit demselben Image und Digest wie die Referenzanwendung.
+  Keycloak spricht HTTP auf `127.0.0.1`; TLS endet am Proxy des Tests, und der Connector spricht allein mit ihm. Die
+  beiden Client-Geheimnisse entstehen je Lauf. Sie kommen nach `up --no-start` per `docker compose cp` in den Dienst,
+  das Entrypoint-Skript reicht sie an den Import weiter (Nr. 3 c)). `src/integration/realm-openiam-ziel.json` ist die
+  Pflichteinrichtung der Referenzanwendung. Dazu kommen die Gruppen der Vertragsfälle und ein Client der Fixture mit
+  `realm-admin`, der die Ausgangszustände anlegt und liest. `src/integration/ports` nennt `provisioning-target`.
+- Fixture: `TargetFixture` über einen HTTPS-Proxy im Test. Er leitet jede Anfrage an Keycloak weiter, schreibt die
+  schreibenden Aufrufe als `TargetWrite` mit und spielt die Störungen des Vertrags ein: Lesen mit 503, Schreiben mit
+  429 (vorübergehend), 400 (dauerhaft) oder 500 (unbekannter Ausgang), Entzug mit 403, verlorene Antwort einer Anlage
+  mit 502 nach der Weiterleitung. Die Ausgangszustände legt `partialImport` an, mit der Kennung aus dem Fall.
+- Durchstich: Der umgezogene Fall und seine Hilfsfunktion verlassen `KeycloakDurchstichTest`.
+- `SPEC-450` Nr. 5 und Nr. 10, `SPEC-542` Anm. 10 Nr. 9 (Zeile „Umgestellte Adapter“), Historie. a-check: Zeile des
+  Connectors unter `shapes`. `repo.mk`: `make integration-test-open-iam-connector-keycloak`. `harness/README.md`
+  §Sensors und `harness/sensors/integration-test.md`. Stempel aus `make gates` und `make integration-test`.
+
+**Matrix der Zusagen** — je Zelle Erwartung, Stelle und Beleg:
+
+| Zusage | Erwartung | Stelle | Beleg |
+|---|---|---|---|
+| Vertragsfälle gegen Keycloak | dieselbe Menge der `ruleId` wie der Fake-Lauf, Status `PASS` | `SPEC-542` Anm. 10 Nr. 2 | `make integration-test`; Mutation: Fall aus dem Lauf entfernt |
+| `uniqueMatchKey` | ein Treffer ohne `failure`; zwei Treffer oder `failure` sind rot | `SPEC-450` Nr. 5, Nr. 10 | Unit in `open-iam-testing`: gestellter Fake mit zwei Treffern rot |
+| `targetDerivedReasonCode` | leerer `reasonCode` oder falscher `grant` rot | `SPEC-450` Nr. 10 | Unit in `open-iam-testing`: gestellter Fake rot |
+| Fake ohne Kennzeichen | Fälle und Bericht unverändert | `SPEC-542` Anm. 10 Nr. 2 | `make contract-test` |
+| Rechtegrenze | die Rollen der Pflichteinrichtung, nicht mehr | `SPEC-212` | Mutation: Rolle im Realm ergänzt |
+| Zuordnung außerhalb der Rechte | `FAILED` mit `INSUFFICIENT_RIGHTS`, Benutzer unverändert | `SPEC-135` | Mutation: Gruppe in die Rechte aufgenommen |
+| falsches Geheimnis | `CREDENTIALS_INVALID` | `SPEC-135` | Mutation: Abbildung 401 im Connector |
+| Gruppe fehlt im Ziel | `TARGET_DEFINITION_MISSING` | `SPEC-135` | Mutation: Abbildung 404 im Connector |
+| Realm `master` | `MAPPING_VIOLATION`, keine Anfrage | `SPEC-220` | Mutation: Vergleich auf `master` entfernt |
+
+**Durchstiche:** Sie laufen an der Closure. Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
+`make gates`.
+
+**Benannt statt gebaut:** TLS von Keycloak selbst prüft die Einheit nicht, das tut der Durchstich. Rückruf und
+Namensprüfung belegen die Unit-Fälle gegen den lokalen Server. Die Integrations-E2E nach
+[LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) bleiben bei `slice-389`.
+Kriterien der `LH-*` im Bezug:
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) Negative „ein
+fehlender, nicht ausgeführter Contract-Test“ hält der Vergleich der Vertragsfälle.
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative (Realm `master`,
+Rechtegrenze) halten die Systemfälle oben. Alles Übrige halten weiter Unit-Fälle und Durchstich.
 
 ## 4. Trigger
 
