@@ -61,7 +61,7 @@ class TenantModelPolicyTest {
 
     /**
      * SPEC-384 Nr. 7: Ohne aktives Modell ist jede Entscheidung `DENY`, ohne `model`, weil kein Stand ausgewertet
-     * ist. Gefragt wird der Katalog mit Geltungsraum und Transaktion der Sicht (SPEC-388 Nr. 7 e)).
+     * ist (SPEC-382 Nr. 1 k)). Gefragt wird der Katalog mit Geltungsraum und Transaktion der Sicht (SPEC-388 Nr. 7 e)).
      */
     @Test
     fun `ohne aktives Modell ist es DENY ohne Stand`() {

@@ -21,6 +21,8 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.request
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.state
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.subject
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ROLE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
@@ -200,6 +202,27 @@ class ModelDecisionTest {
         val listed = op("containsItem", attr("call", "permissions"), text("x"))
         assertEquals(Outcome.DENY, outcome(model(readAll, denyIf(listed)), request(call = null)))
         assertEquals(Outcome.ALLOW, outcome(model(readAll, denyIf(listed)), request(call = call("y"))))
+    }
+
+    /**
+     * SPEC-385 Nr. 3: Ohne `principal` ist jede Bedingung mit `principal.*` unbekannt, auch unter `exists`; die Frage
+     * eines Prozesses führt keinen `principal` (SPEC-382 Nr. 1 i)), ein Verbot ohne `process` mit
+     * `exists(principal.issuer)` trifft dort zu. Mit `principal` liest `principal.issuer` den Aussteller
+     * (SPEC-460 Nr. 3 b)).
+     */
+    @Test
+    fun `ohne principal ist eine Bedingung mit principal unbekannt`() {
+        val issuer = attr("principal", "issuer")
+        val allowed = rule("allow_approve", "relation.create") + mapOf(
+            "target" to "ANY", "process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"),
+        )
+        val denyIssued = rule("deny_issued", "relation.create", effect = "PROHIBITION") +
+            ("condition" to op("exists", issuer))
+        val asked = request("relation.create", relationResource(), process())
+        assertEquals(Outcome.ALLOW, outcome(model(allowed), asked))
+        assertEquals(Outcome.DENY, outcome(model(allowed, denyIssued), asked))
+        assertEquals(Outcome.ALLOW, allowedIf(eq(issuer, text(ISSUER)), call()))
+        assertEquals(Outcome.DENY, allowedIf(eq(issuer, text(PRINCIPAL)), call()))
     }
 
     /**
