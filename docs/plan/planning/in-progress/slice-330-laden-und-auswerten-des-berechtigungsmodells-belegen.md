@@ -190,9 +190,13 @@ weil das Profil kein Modell der Installation führt; dieses Modell trägt `wave-
 
 Erreichbarkeit der Zweige ohne Fall, je Zweig gegen Modell, Anfrage und Sicht geprüft (Nachschau zum Code-Review):
 
-- `principal.principalId`, `principal.principalType`, `principal.systemRoles` in `read`: Der Name kommt allein aus
-  einem Ausdruck des Modells, und der Parser in `blf-model` weist diese Namen ab; unerreichbar bis
-  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- Quellen `principal.*` nach `SPEC-384` Nr. 2 d) und `SPEC-385` Nr. 3, je Quelle gegen den Leser geprüft (Nachschau
+  r2 zum Code-Review): `principal.issuer` nimmt der Leser an; Lesen und Fehlen nach Nr. 3 belegt der Fall
+  `ohne principal ist eine Bedingung mit principal unbekannt`. `principal.principalId`, `principal.principalType` und
+  `principal.systemRoles` weist der Parser in `blf-model` ab, weil `IDENTIFIER` keine Großbuchstaben zulässt; ihre
+  Zweige in `read` und der Zweig von `principal.principalType` in `missingSource` sind unerreichbar. Diese Abweichung
+  trägt [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md). Eine Quelle, die der Leser annimmt
+  und die Spezifikation anders behandelt, gibt es nicht.
 - `PseudonymizedValue` aus der Sicht: Die Sicht liefert eine Form allein für ein pseudonymisiertes Attribut
   (`SPEC-388` Nr. 7 b)), und eine Bedingung darüber weist der Leser ab; Träger
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
@@ -404,8 +408,10 @@ Eine grüne Probe nennt ihre Äquivalenz oder den Punkt aus §6.
 | C16 | `ModelCaseState.kt` | Ende einer Beziehung vertauscht | rot: `count zaehlt je Art und Ende`, `relations liefert je Art und Ende nach relationId hinter after` u. a. (20) |
 
 **Mutationen der Nachschau (2026-12-11).** Q1, Q7 und Q8 sind die Proben des Code-Reviews; Q9 bis Q12 treffen die
-neu belegten Zweige. Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 53d28ebbe, Q11 ein zweites Mal auf a7199defb
-mit gelöschtem Übersetzungsstand; a7199defb fügt allein Zusicherungen hinzu. Der Arbeitsbaum ist danach entfernt.
+neu belegten Zweige. Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 53d28ebbe, Q11 ein zweites Mal auf
+a7199defb mit gelöschtem Übersetzungsstand; a7199defb fügt allein Zusicherungen hinzu. Q13 und Q14 sind die Proben der
+Nachschau r2 (Q13 entfernt in `missingSource` die Zeile `principal.`, Q14 liest für `principal.issuer` die
+`principalId`); sie liefen im selben Arbeitsbaum auf 4111811e0. Der Arbeitsbaum ist danach entfernt.
 
 | Probe | Datei | Mutation | Ergebnis |
 |---|---|---|---|
@@ -416,6 +422,8 @@ mit gelöschtem Übersetzungsstand; a7199defb fügt allein Zusicherungen hinzu. 
 | Q10 | `ModelEvaluation.kt` | `isNull` über `proposedProtected` wahr | rot: `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` |
 | Q11 | `ModelEvaluation.kt` | Wert aus `proposedProtected` nicht unbestimmt | auf 53d28ebbe grün; rot auf a7199defb: `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert` |
 | Q12 | `ModelEvaluation.kt` | `not` über einen Nicht-`BOOLEAN` als falsch statt Typfehler | rot: `Typfehler ueber einen Wert der Sicht ergibt FAILED` |
+| Q13 | `ModelEvaluation.kt` | Fehlen nicht geprüft | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
+| Q14 | `ModelEvaluation.kt` | liest `principalId` | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
