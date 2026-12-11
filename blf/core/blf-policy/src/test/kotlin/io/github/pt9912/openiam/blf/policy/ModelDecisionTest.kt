@@ -163,8 +163,9 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 3: Ohne Identität treffen `permission` und `path` nicht zu, und eine Bedingung mit `subject.*` ist
-     * unbekannt, auch unter `isNull`; ohne Rolle, Weg oder Bedingung trifft eine Erlaubnis zu.
+     * SPEC-385 Nr. 3: Ohne Identität treffen `permission` und `path` nicht zu, auch nicht bei einem Verbot, und eine
+     * Bedingung mit `subject.*` ist unbekannt, auch unter `isNull`; ohne Rolle, Weg oder Bedingung trifft eine
+     * Erlaubnis zu.
      */
     @Test
     fun `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt`() {
@@ -173,6 +174,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(readAll), anonymous))
         assertEquals(Outcome.DENY, outcome(model(ModelFixture.readRule()), anonymous))
         assertEquals(Outcome.DENY, outcome(model(rule("by_path", "object.read") + ("path" to viaUnit)), anonymous))
+        val pathDeny = rule("deny_path", "object.read", effect = "PROHIBITION") + ("path" to viaUnit)
+        val linked = state().link("document_unit", DOCUMENT, UNIT).link("identity_unit", IDENTITY, UNIT)
+        assertEquals(Outcome.ALLOW, outcome(model(readAll, pathDeny), anonymous, linked))
+        assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), request(), linked))
         assertEquals(Outcome.DENY, outcome(model(allowIf(unknown)), anonymous))
         assertEquals(Outcome.DENY, outcome(model(readAll, denyIf(unknown)), anonymous))
         assertEquals(Outcome.ALLOW, outcome(model(ModelFixture.readRule()), request()))
@@ -208,8 +213,8 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 4, SPEC-460 Nr. 10 a) bis c): Ein fehlender Wert macht die Bedingung außerhalb von `exists`,
-     * `isNull` und `coalesce` unbekannt, ohne Kurzschluss; eine Rechnung mit fehlendem Argument fehlt, mit vorhandenem liefert sie ihren
-     * Wert.
+     * `isNull` und `coalesce` unbekannt, ohne Kurzschluss; eine Rechnung mit fehlendem Argument fehlt, mit
+     * vorhandenen liefert sie ihren Wert.
      */
     @Test
     fun `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt`() {
@@ -475,6 +480,10 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, create(proposal("document_unit" to UNIT), member, createAll, unitDeny))
         assertEquals(Outcome.ALLOW, create(proposal(), member, createAll, unitDeny))
         assertEquals(Outcome.ALLOW, create(proposal("document_editor" to IDENTITY), member, createAll, unitDeny))
+        val editorDeny = rule("deny_editor", "object.create", effect = "PROHIBITION") +
+            ("path" to listOf(step("document_editor")))
+        assertEquals(Outcome.DENY, create(proposal("document_editor" to IDENTITY), state(), createAll, editorDeny))
+        assertEquals(Outcome.ALLOW, create(proposal("document_owner" to IDENTITY), state(), createAll, editorDeny))
         val parent = UUID(0x200, 2)
         val grand = UUID(0x200, 3)
         val chain = state().link("document_parent", parent, grand).link("document_editor", grand, IDENTITY)

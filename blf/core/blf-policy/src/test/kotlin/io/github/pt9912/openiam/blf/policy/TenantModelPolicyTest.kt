@@ -131,6 +131,11 @@ class TenantModelPolicyTest {
         val mixed = Failing(scoped(state().view(TENANT), tx(OTHER_TENANT))) { AssertionError("nicht gelesen") }
         assertThrows(ScopeViolation::class.java) { policy.decide(mixed, request(tenant = TENANT)) }
         assertThrows(ScopeViolation::class.java) { policy.decideBatch(unread, listOf(request(tenant = TENANT))) }
+        val inTenant = Failing(state().view(TENANT)) { AssertionError("nicht gelesen") }
+        val foreignScope = object : PolicyReadView by inTenant {
+            override val scope = TransactionScope.Tenant(OTHER_TENANT)
+        }
+        assertThrows(ScopeViolation::class.java) { policy.decide(foreignScope, request(tenant = TENANT)) }
         assertEquals(emptyList<Any>(), catalog.asked)
     }
 

@@ -216,6 +216,24 @@ class ModelPathDecisionTest {
         assertEquals(limit, decide(rules, request(call = permissions(9996)), linked.view()).copy(model = null))
     }
 
+    /**
+     * SPEC-385 Nr. 5 und Nr. 6: Je Seite wird ein Paar aus Knoten und Schritt höchstens einmal erweitert; ein über
+     * zwei Wege erreichter Knoten zählt seine Beziehungen einmal (hier 7 geprüfte Beziehungen).
+     */
+    @Test
+    fun `ein Paar wird je Seite hoechstens einmal erweitert`() {
+        val diamond = state().link("document_unit", DOCUMENT, unit(1))
+            .link("org_unit_link", unit(1), unit(2)).link("org_unit_link", unit(1), unit(3))
+            .link("org_unit_link", unit(2), unit(4)).link("org_unit_link", unit(3), unit(4))
+            .link("org_unit_link", unit(4), unit(5))
+            .link("identity_unit", IDENTITY, unit(4)).link("identity_unit", IDENTITY, UUID(0x900, 1))
+            .link("identity_unit", IDENTITY, UUID(0x900, 2))
+        val rules = model(byPath(viaLinks("ONE_OR_MORE")) + ("condition" to op("containsItem",
+            attr("call", "permissions"), text("p0"))))
+        assertEquals(Outcome.ALLOW, decide(rules, request(call = permissions(9990)), diamond.view()).outcome)
+        assertEquals(limit, decide(rules, request(call = permissions(9991)), diamond.view()).copy(model = null))
+    }
+
     /** SPEC-385 Nr. 6 und Nr. 8 c): Jede geprüfte vorgeschlagene Beziehung zählt zum Aufwand. */
     @Test
     fun `vorgeschlagene Beziehungen zaehlen zum Aufwand`() {
@@ -264,7 +282,7 @@ class ModelPathDecisionTest {
     /** SPEC-385 Nr. 6, SPEC-043 b): Eine Liste von Texten misst die Summe ihrer UTF-8-Bytes. */
     @Test
     fun `Liste von Texten misst die Summe ihrer Bytes`() {
-        val texts = Array(16) { "a".repeat(65_535) + "%x".format(it) }
+        val texts = Array(16) { "ä".repeat(32_767) + "%02x".format(it) }
         val rules =
             model(rule("allow_listed", "object.read") + ("condition" to op("exists", attr("call", "permissions"))))
         assertEquals(Outcome.ALLOW, decide(rules, request(call = call(*texts))).outcome)
