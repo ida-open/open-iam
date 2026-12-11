@@ -15,7 +15,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-internal object RegistryStoreTestTypes : TypeModuleProvider {
+/** Testtypen `contract_object` und `contract_other_object` des Objekt- und Relationsvertrags. */
+object RegistryStoreTestTypes : TypeModuleProvider {
     override val types: List<Class<*>> = listOf(RegistryObject::class.java, RegistryOtherObject::class.java)
 }
 
