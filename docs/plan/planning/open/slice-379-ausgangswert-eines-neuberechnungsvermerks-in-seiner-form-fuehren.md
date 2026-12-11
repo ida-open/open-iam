@@ -57,7 +57,7 @@ Eine ADR nur, wenn der Weg Modulgrenzen oder Schichtung ändert.
   der Slice ändert allein die Form des Ausgangswerts.
 - Kein `toString` der Listenwerte — `BEO-ALL/fehlermeldung-ohne-werte`, ohne Träger unter der Schwelle.
 - Keine Fälle am Guard über die Vorschau —
-  [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 
 ## 2. Definition of Done
 

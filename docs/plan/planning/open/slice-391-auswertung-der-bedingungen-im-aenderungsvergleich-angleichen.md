@@ -40,7 +40,7 @@ denselben Regeln aus wie die Entscheidung: fehlende und unbestimmte Werte ohne K
 Typfehler als `POLICY_UNAVAILABLE` (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5). Eine eigene Änderung, die ein Verbot
 aufhebt, das vorher unbekannt und damit sicher war, wird als Vorteil abgewiesen.
 
-**Herkunft:** [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) §6,
+**Herkunft:** [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) §6,
 [Code-Review](../../../reviews/2026-12-11-slice-331-code.md) F-1 (HIGH). `MutationConditionReader` weicht an vier
 Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus slice-331 §3 liefen rot gegen das Ist:
 
