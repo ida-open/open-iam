@@ -40,14 +40,22 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `blf-persistence-postgresql` ist umgestellt: Die Vertragsfälle des Testkits für seine Ports und die
-Systemfälle, die `slice-383` ihm als Integration zuordnet (Sperren, Konkurrenz, Abbruch, Schema, Fehlerantworten),
-laufen in seinem Integrations-Quellsatz gegen PostgreSQL ohne Komposition, mit gültigem Stempel und der Menge der
-Vertragsfälle des Fake-Laufs; der Adapter steht in der Liste der Spezifikation, und seine JDBC-Klassen trägt ab hier die
-Integrationseinheit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6).
+**Ziel:** `blf-persistence-postgresql` hat einen Integrations-Quellsatz: Die Vertragsfälle des Testkits für seine
+Ports, die mit Grundschema und Referenzschema aus
+[slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md) auskommen, laufen dort gegen
+PostgreSQL ohne Komposition, mit gültigem Stempel und je Port der Datei `ports` der Menge der Vertragsfälle des
+Fake-Laufs; sie verlassen den Durchstich. Der Adapter steht in der Liste der Spezifikation (§3), und seine
+JDBC-Klassen trägt ab hier die Integrationseinheit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+Nr. 6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine Systemfälle (Sperren, Konkurrenz, Abbruch, Schema, Fehlerantworten) und keine Migrations-DDL als Fixture —
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+  (Rückführung „zu groß“, §6).
+- Keine Vertragsfälle, die ein eigenes Schema oder Fehler beim Commit brauchen (`policy-data-source`, `record-store`,
+  `unit-of-work`) —
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
 - Keine Unit-Fälle der Persistenz gegen Fakes und keine Untergrenze — `slice-338` bis `slice-340` und `slice-347` bis
   `slice-350` (`wave-011-testabdeckung`).
 - Kein E2E-Fall — was über die Komposition läuft, bleibt im Durchstich bis `slice-389`.
@@ -63,13 +71,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Vertragsfälle: Jeder Port der Persistenz mit Vertragsfällen im Testkit fährt sie im Integrations-Quellsatz gegen
-      PostgreSQL; die Menge je Port ist gleich der des Fake-Laufs im Bericht von `make contract-test`, und das Aggregat
-      endet mit Exit 0.
-- [ ] Systemfälle: Jede Klasse, die `slice-383` der Persistenz als Integration zuordnet, liegt im Integrations-Quellsatz
-      und nicht mehr im Quellsatz `durchstich`; §3 nennt je Fall Quelle, Ziel und die Zusicherungen, die er behält.
-- [ ] Umgestellt: Die Einheit hat einen gültigen Stempel, liest das DDL aus `slice-386`, der Adapter steht in der Liste
-      der Spezifikation mit Zeile in der Historie, und §7 nennt die JDBC-Klassen, die
+- [ ] Vertragsfälle: Jeder Port aus §3 fährt seine Vertragsfälle im Integrations-Quellsatz gegen PostgreSQL auf dem
+      DDL aus [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Menge je Port ist
+      gleich der des Fake-Laufs im Bericht von `make contract-test`, und die umgezogenen Fälle stehen nicht mehr im
+      Quellsatz `durchstich`; §3 nennt je Fall Quelle und Ziel.
+- [ ] Umgestellt: Die Einheit hat einen gültigen Stempel, der Adapter steht in der Liste der Spezifikation mit Zeile in
+      der Historie, und §7 nennt die JDBC-Klassen, die
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt, mit der
       Integrationseinheit als Träger.
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
@@ -108,6 +115,78 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Systemfälle übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`.
 - Mutationsproben je Systemfall: eine Mutation, die den Durchstich-Fall rot machte, wird im Integrationsfall rot.
 
+### Plan des Laufs (Implementer, 2026-12-11)
+
+**Ports aus dem Code.** Die Persistenz setzt mit Vertragsfällen im Testkit um: `object-store`, `relation-store`,
+`record-store`, `command-store`, `outbox-store`, `counter-store`, `recalculation-store`, `policy-data-source`,
+`pseudonym-vault`, `audit-chain-store`, `audit-log`, `tenant-registry`, `unit-of-work`. `PseudonymKeyProvider`,
+`IssuerKeyRecordPort` und `AuditVerifier` setzt sie nicht um; ihre Läufe im Durchstich binden Klassen des Core. Dieser
+Slice fährt die zehn Ports, die mit Grundschema und `Referenzschema` auskommen; `ports` nennt genau sie:
+
+| Port | Quelle im Durchstich | Schema | Ziel |
+|---|---|---|---|
+| `tenant-registry` | `PostgresTenantRegistryDurchstichTest` (ganz; mit exakten Zeitpunkten) | Grundschema | umgezogen |
+| `command-store` | `PostgresCommandStoreDurchstichTest` „CommandStore erfüllt …“ (mit Argumentprüfung) | Grundschema | umgezogen |
+| `outbox-store` | `PostgresOutboxStoreDurchstichTest` „OutboxStore erfüllt …“ | Grundschema | umgezogen |
+| `recalculation-store` | `PostgresRecalculationDurchstichTest` „öffentliche RecalculationStore Verträge …“ (mit exakten Werten) | Grundschema | umgezogen |
+| `pseudonym-vault` | `PostgresPseudonymVaultDurchstichTest` „Tresor erfüllt VLT-CT …“ (eingeschränkter Login) | Grundschema | umgezogen |
+| `audit-chain-store` | `AuditLesepfadDurchstichTest` „PostgreSQL hält die Kettenverträge …“ | Grundschema | umgezogen |
+| `object-store`, `relation-store` | `RegistryStoreContractDurchstichTest` (ganz; mit und ohne `RESTRICT`) | `Referenzschema` | umgezogen |
+| `counter-store`, `audit-log` | — (lief nie gegen PostgreSQL) | Grundschema | neu |
+
+Im Durchstich bleiben zwei Läufe von Vertragsfällen, beide mit Träger
+[slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md):
+`policy-data-source` (`PostgresPolicyDataSourceDurchstichTest`, eigene Testtypen) und `recalculation-store` auf dem
+additiven Referenzschema (`PostgresRecalculationDurchstichTest` „vorhandene Auftragszeile …“, Migrations-DDL).
+
+**Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): jeder Fall der Tabelle ist
+Integration der Persistenz (`slice-383` §3: `I P`); kein Fall kommt in den Quellsatz `durchstich`.
+
+**Eintrag in die Liste schon hier** (Entscheidung des Laufs nach Auftrag): Das Plugin `openiam.integration` macht das
+Projekt zu einem mit Quellsatz `integration`, und `make stempel-check` meldet ein solches Projekt außerhalb der Zeile
+„Umgestellte Adapter“ mit Exit 1 (`SPEC-542` Anm. 10 Nr. 5 und Nr. 9). Die einfachste konsistente Form ist der Eintrag
+mit diesem Slice; die Bedingung „umgestellt“ nach Nr. 9 (Einheit mit gültigem Stempel, Vertragsfälle gleich dem
+Fake-Lauf je Port der Datei `ports`) erfüllt er. Die Folge für die Durchstiche dazwischen steht in §6.
+
+**Bau:**
+
+- Build-Datei: Plugin `openiam.integration` statt `sourceSets.test { … }`; `integrationImplementation` auf
+  `:blf-testing`; der Quellsatz `integration` sieht die Ausgabe von `test`, damit die Fälle den Snapshot
+  `DdlFixtureQuellen.registryStoreTypes` lesen statt ihn zu kopieren. Allowlist in `.a-check.yml` genau dazu.
+- `src/integration/compose.yaml`: ein PostgreSQL mit demselben Image wie Durchstich und Archiv, `trust` allein auf
+  127.0.0.1. `src/integration/ports`: die zehn Ports.
+- Integrationsfälle unter `src/integration/kotlin/`: eine Testumgebung (Compose, Vorlagen-Datenbanken aus
+  `ddl/grundschema/schema.sql` und `ddl/referenzschema/schema.sql`, je Lauf frische Kopien) und eine Klasse der
+  Vertragsfälle, die den Bericht aller Läufe nach SPEC-081 ablegt.
+- Durchstich: die umgezogenen Methoden und Klassen fallen weg, mit ihnen Hilfen, die allein sie nutzten.
+- `spec/specification.md`: Zeile „Umgestellte Adapter“ und Historie; `repo.mk` (Hilfetext), `harness/README.md`
+  §Sensors und `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md`, falls sie die Persistenz
+  als reine Generator-Einheit nennen.
+
+**Matrix der Zusagen** (`SPEC-542` Anm. 10):
+
+| Zusage | Erwartung | Stelle | Beleg |
+|---|---|---|---|
+| Vertragsfälle je Port | Bericht nennt genau die Ports aus `ports`, je Port die Menge des Fake-Laufs | Nr. 2 | Lauf der Einheit; Mutation: ein Port fehlt im Lauf → `FAIL` |
+| Fall greift am Adapter | je Port wird ein Vertragsfall rot, wenn der Adapter die Zusage bricht | Nr. 1 b) | Mutation je Port im Hauptcode, ein Lauf |
+| DDL als Fixture | Fälle installieren `ddl/*/schema.sql`, rufen keinen Generator | Nr. 8 | Lauf ohne Generator-Image; Mutation: Byte im DDL der Vorlage |
+| Klassenpfad | ohne Core, Komposition, zweiten Adapter | Nr. 2 | Wächter des Plugins in jedem Gradle-Lauf |
+| Liste | Zeile nennt die Persistenz; ohne sie ist `make stempel-check` rot | Nr. 5, Nr. 9 | Mutation: Eintrag entfernt |
+| Umzug ohne Doppelung | kein umgezogener Lauf im Quellsatz `durchstich` | Nr. 9 | `grep` auf die Läufe |
+
+**Benannt statt gebaut:** Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` laufen hier
+nicht (§1, Träger
+[slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)); bis
+dahin nennt `ports` sie nicht, und der Vergleich nach Nr. 2 sieht sie nicht. Kriterien der `LH-*` im Bezug:
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) Negative „ein
+fehlender, nicht ausgeführter Contract-Test“ hält der Vergleich der Vertragsfälle für die Ports der Datei `ports`;
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) hält jeder Port über
+seine Fälle `ISO-*`; [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) hält
+weiter [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md).
+
+**Durchstiche: an der Closure** (Auftrag). Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
+`make gates`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -140,19 +219,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Systemfall braucht Worker oder Prozess des Core (Neuberechnung unter Sperre); Nr. 1 b) schließt den Core aus, der
-  Fall gehört dann in die E2E, und seine Zusicherung über den Adapter fehlt in der Integration.
-- Die Einheit wird lang, weil sie je Testklasse ein Schema anlegt; dann trifft der Trigger der ADR „Aggregat länger als
-  alle E2E-Targets“.
-- Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 - Rückführung „zu groß“ eingetreten (2026-12-11, vor dem Code): Die Klassen brauchen Grundschema, `Referenzschema`
-  und mindestens fünf Migrations-DDL als Fixtures. Beim Neustart umfasst dieser Slice die Vertragsfälle auf
-  Grundschema und `Referenzschema` aus
-  [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Systemfälle mit den
-  Migrations-DDL schneidet der Planner dann als eigenen Slice, der den Eintrag in die Liste trägt.
-- Aus [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md): Kein Lauf hält den
-  Snapshot (`DdlFixtureQuellen`, Modulkopien) gegen den Core; weicht er ab, prüft die Integration gegen einen alten
-  Stand. Der Neustart entscheidet, ob ein Fall den Snapshot gegen die Ableitung des Core hält.
+  und mindestens fünf Migrations-DDL als Fixtures. Geteilt: Dieser Slice trägt die Vertragsfälle auf Grundschema und
+  `Referenzschema`;
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) trägt
+  die Systemfälle mit den Migrations-DDL, die übrigen Vertragsfälle und die Zeile „Snapshot gegen den Core“ aus
+  [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md). Die Risiken „Systemfall braucht
+  den Core“ und „Einheit wird lang“ gehen mit den Systemfällen dorthin.
+- Liste vor den Systemfällen: Mit dem Eintrag (§3) fährt ein Diff allein in der Persistenz oder im Core keine
+  Durchstiche mehr (`SPEC-542` Anm. 10 Nr. 9), obwohl die Systemfälle der Persistenz bis zur Closure von
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) im
+  Durchstich liegen; ein solcher Diff dazwischen bleibt an ihnen ungeprüft.
+- Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 
 ## 7. Closure-Notiz
 
