@@ -19,6 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ·
 [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md).
 
 **Berührte Spec-Stellen:** `SPEC-027`, `SPEC-041`, `SPEC-336` (Regelpaket, Freigabe, Freigeberschlüssel) ·
@@ -53,7 +54,8 @@ Untergrenze 70) im Bericht von `make coverage-check` auf `main` am 2026-12-10; u
 Ziel: `blf-catalog` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`; `blf-model` erreicht mit
 diesem Slice mindestens 80 % der Zeilen aus `make test`; `open-iam-api` erreicht mit diesem Slice mindestens 80 % der
 Zeilen aus `make test`; `open-iam-domain` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`. Gemessen
-wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
+wird allein `make test`; die Durchstiche zählen nicht
+([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -77,44 +79,44 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Katalog: `RulePackageCatalog`, `TenantAllowlist`, `AllowlistRecords`, `ApprovalKeys` und `Ed25519PublicPoint`
+- [x] Katalog: `RulePackageCatalog`, `TenantAllowlist`, `AllowlistRecords`, `ApprovalKeys` und `Ed25519PublicPoint`
       haben Fälle zu Happy, Boundary und Negative aus
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
       [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), darunter eine
       abgewiesene Unterschrift und ein fremder Mandant.
-- [ ] Modell: Zahlausdrücke (`NumericExpressions`) und die Audit-Ergänzungen (`Audit*Supplement`, `AuditJson`) haben
+- [x] Modell: Zahlausdrücke (`NumericExpressions`) und die Audit-Ergänzungen (`Audit*Supplement`, `AuditJson`) haben
       Fälle zu `SPEC-460` und `SPEC-123`; die Fälle liegen in `blf-model-tests`.
-- [ ] IAM-Ports: `SourcePort` mit seinen Sichten und die kleineren Typen in `open-iam-api` sowie `RoleOwnerPrincipal` in
+- [x] IAM-Ports: `SourcePort` mit seinen Sichten und die kleineren Typen in `open-iam-api` sowie `RoleOwnerPrincipal` in
       `open-iam-domain` haben Fälle zu
       [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) und
       [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog).
-- [ ] Untergrenze: Die Zeilen von `blf-catalog`, `blf-model`, `open-iam-api` und `open-iam-domain` in
+- [x] Untergrenze: Die Zeilen von `blf-catalog`, `blf-model`, `open-iam-api` und `open-iam-domain` in
       `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der Sperrklinke
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes Vielfaches
       von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der Historie der
       Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze. `blf-catalog`,
       `blf-model`, `open-iam-api` und `open-iam-domain` liegen bei mindestens 80 % und Untergrenze 80, oder §7 nennt die
       Spec-Lücke mit Träger, die es verhindert.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-catalog/src/test/`,
       `blf/testing/blf-model-tests/src/test/`, `iam/ports/open-iam-api/src/test/`,
       `iam/domain/open-iam-domain/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -232,8 +234,9 @@ Grün geblieben, mit Begründung:
 - **neu:** das Vorzeichen von `x` beim Rückrechnen in `Ed25519PublicPoint`: äquivalent für das Ergebnis von `isValid`;
   ein Punkt und sein Negatives haben dieselbe Ordnung.
 - **neu:** die Sperre `ordered` in `TenantAllowlist`: Nebenläufigkeit, kein Fall läuft gleichzeitig (Review F-8,
-  INFO). Grenze; Träger [wave-004-kern](../wave-004-kern.md) (konkurrierende Übernahme am produktiven Anschluss von
-  `AllowlistPort`).
+  INFO). Grenze; Träger [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle), Zeile „aus slice-329 weiter
+  offen: die Reihenfolge von Übernahme und Aktivierung desselben Mandanten“ (`SPEC-336` Nr. 5), mit Fall und
+  Mutationen; der Versionsschutz der Zeile davor trägt sie nicht (Nachschau R2-3).
 - **neu:** Speichern einer leeren optionalen Liste im Audit weglassen, je einzeln an den Aufrufstellen `holdReasons`,
   `evaluations` und `references`: äquivalent nach `SPEC-123` a) (2), eine leere Liste gleicht einer fehlenden. Das
   Rücklesen liefert dann `null` statt `[]`. An der gemeinsamen Stelle `auditOptionalList` mutiert, ist dieselbe
@@ -241,7 +244,7 @@ Grün geblieben, mit Begründung:
 - **Mandant:** die Sperre `ordered` je fest auf einen Mandanten oder auf eine einzige Sperre (`TenantAllowlist`,
   `PackageApprovals`, `RulePackageCatalog`): äquivalent für die Reihenfolge nach `SPEC-336` Nr. 5. Eine gröbere Sperre
   ordnet die Aufrufe desselben Mandanten ebenso; sie wartet nur auch auf fremde. Nebenläufigkeit siehe die Zeile zur
-  Sperre `ordered`.
+  Sperre `ordered`, derselbe Träger.
 - **Mandant:** `RoleOwnerPrincipal` ohne Fangen der Ausnahme oder mit Fangen einer anderen Ausnahme: äquivalent nach
   `SPEC-308` Nr. 1 b). Aus einem Text ohne JSON wird so oder so kein Principal; ob `read` `null` liefert oder wirft,
   sagt die Spezifikation nicht, und die Fälle lassen beides zu.
@@ -276,13 +279,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; kein anderer
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md), ist `Accepted`; kein anderer
 Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,
 slice-297, slice-303 für `blf-catalog` und `blf-model`), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
-**Startvermerk (2026-12-11):** Der Operator lässt den Slice vor der Annahme der Folge-ADR und neben slice-328 in
+**Startvermerk (2026-12-11):** Der Operator lässt den Slice vor der Annahme von
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) und neben slice-328 in
 `in-progress/` starten. Für die vier Module dieses Slice steht die Bezugsgröße fest (Ziel gemessen allein an
-`make test`); der JDBC-Rand der Folge-ADR betrifft sie nicht. Die Closure fährt die drei Durchstiche nach
+`make test`); der JDBC-Rand von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
+betrifft sie nicht. Die Closure fährt die drei Durchstiche nach
 [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -312,18 +318,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. — **Ausgang:** entfallen: Alle vier Module liegen über dem
+  Ziel, `blf-catalog` 90,9 %, `blf-model` 87,7 %, `open-iam-api` 82,7 %, `open-iam-domain` 100 % (Nachschau F-9;
+  über Ziel und Untergrenze auf `34180e69a` laut zweiter Verifikation).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  erreichen kann. — **Ausgang:** eingetreten: `TransactionScope.Installation` endet in `TenantAllowlist` mit
+  `PORT_NOT_CONFIGURED`, `SPEC-336` Nr. 1 nennt die Übernahme für die Installation (§3, Nachschau R2-4). Kein Fall
+  schreibt das Ist fest, das Ziel ist erreicht; Träger [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle),
+  Zeile „Installations-Allowlist der Freigabeschlüssel und vollständige Initialisierung von `AllowlistPort`“.
 - Spec-Lücke 1 (Ed25519-Untergruppe): `SPEC-336` Nr. 1 verlangt für einen Ed25519-Schlüssel nicht, dass sein Punkt in
   der Untergruppe primer Ordnung liegt und nicht der neutrale Punkt ist. `Ed25519PublicPoint` weist beides ab, ohne
   Zusage und ohne Fall; die Prüfung verdeckt zugleich `y >= p` und die Wurzelprüfung, sodass ihr Wegfall bei einem
   Umbau keine Probe rot färbt. Gesucht ist ein Satz in `SPEC-336` Nr. 1, der die Untergruppe primer Ordnung verlangt
-  oder ausdrücklich freistellt, und danach je Glied ein Fall. Träger: die Closure legt einen Slice in `open/` an.
+  oder ausdrücklich freistellt, und danach je Glied ein Fall. — **Ausgang:** eingetreten:
+  [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md), Architect-Durchgang, dann
+  Fälle je Glied.
 - Spec-Lücke 2 (abgewiesene Übergabe): `SPEC-336` Nr. 1 legt für das Ereignis `ALLOWLIST_CHANGE` mit `REJECTED` weder
   `actor` noch `objectRef` fest; der Code setzt `{ system, allowlist }` und `{ ALLOWLIST, tenantId, version }` mit der
   Version des geltenden Stands und lässt `changedBy` unbeachtet. Gesucht sind beide Felder im Wortlaut von Nr. 1 und
-  danach ein Fall. Träger: die Closure legt einen Slice in `open/` an.
+  danach ein Fall. — **Ausgang:** eingetreten:
+  [slice-358](../open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md), Architect-Durchgang, dann
+  der Fall.
 
 ## 7. Closure-Notiz
 
@@ -339,7 +354,104 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Der Ablauf aus Fällen zu Zusagen, Mutationsproben je Teil einer Bedingung in einer
+  Wegwerfkopie und Anheben der Untergrenzen trug für vier Module in einem Lauf. Ohne Änderung am Hauptcode liegen alle
+  vier über dem Ziel, die Untergrenzen sind nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 angehoben:
+  `blf-catalog` 90, `blf-model` 85, `open-iam-api` 80, `open-iam-domain` 95, in `tools/repo/coverage/untergrenzen.txt`
+  und `SPEC-539` gleich. Jeder Fall nennt im KDoc seine `SPEC-*`- oder `LH-*`-Stelle (Verifikation V-2, 66 Fälle).
+- **Was ging anders als geplant:** Der Plan nannte als Mutationen die Glieder, Vergleiche und Grenzen einer Bedingung.
+  Die erste Nachschau fand zwei Glieder ohne roten Fall (F-1, F-2), die Verifikation nach zwei Review-Runden den
+  Mandantenbezug der Aktivierungssperre ohne Fall (V-1): Sperre für alle Mandanten und Freigabe für alle nach Erfolg in
+  einem blieben grün, obwohl `SPEC-336` Nr. 5 die Sperre „im Mandanten“ zusagt. Ein Fall hielt das Ist fest: Die Fälle
+  zu `RoleOwnerPrincipal` verlangten `null` statt Wurf, wozu `SPEC-308` Nr. 1 b) nichts sagt; zwei Korrekturen
+  änderten nur das KDoc (F-5, R2-2, V-3), erst die dritte ließ beide Formen zu.
+- **Reiner Test-Slice** (Auflage A-1): `git diff --stat 8e263ac7f aa843a16b -- . ':!stempel' ':!docs'` nennt 15 Dateien,
+  1675 Zeilen hinzu, 42 entfernt. Davon brachte der Merge von `main` (`95b383828`, mit dem Merge `00f94e0ff` von
+  slice-328) sieben: `harness/README.md`, `harness/sensors/coverage-check.md`,
+  `harness/sensors/durchstich-abdeckung.md`, `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`,
+  `tools/repo/stempel.sh` und den Anteil von slice-328 an `spec/specification.md` (`git diff --stat 8e263ac7f
+  00f94e0ff` nennt dieselben sieben). Der Anteil dieses
+  Slice ist der Diff des Merges gegen seinen ersten Vorgänger, `git diff --stat 9a47d8c42 aa843a16b -- . ':!stempel'
+  ':!docs'`: neun Dateien, 1555 hinzu, 7 entfernt — `CatalogFixture`, `TenantAllowlistTest`,
+  `UebernommeneAllowlistTest` unter `blf/core/blf-catalog/src/test/`, `AuditStoredGroupsTest`, `NumericExpressionsTest`
+  unter `blf/testing/blf-model-tests/src/test/`, `SourcePortTypesTest` unter `iam/ports/open-iam-api/src/test/`,
+  `RoleOwnerPrincipalTest` unter `iam/domain/open-iam-domain/src/test/`, `spec/specification.md` (`SPEC-539` und eine
+  Zeile der Historie) und `tools/repo/coverage/untergrenzen.txt`; dazu 30 Dateien unter `stempel/`. Unter `src/main/`
+  ändert sich keine Datei, Testnähte gibt es keine. Die Closure-Commits ändern allein Dokumente unter `docs/`
+  (Plan, Register, Verweis-Nachzug) und, was `make gates` schreibt, `stempel/`.
+- **Doku-Update:** entfällt, kein öffentlicher Vertrag berührt.
+- **Review:** [Code](../../../reviews/2026-12-11-slice-329-code.md) ·
+  [Nachschau](../../../reviews/2026-12-11-slice-329-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-329-verifikation.md) ·
+  [Nachverifikation](../../../reviews/2026-12-11-slice-329-verifikation-r2.md); DoD erfüllt bis auf die
+  Closure-Pflichten, Auflagen A-1 bis A-5.
+- **Belege mit Commit:** Der Merge `aa843a16b` führt den Zweig nach `main`; sein Inhalt gleicht außerhalb von
+  `docs/reviews/` dem Stand `34180e69a` (`git diff 34180e69a aa843a16b` ohne `docs/reviews/` ist leer). Auf `34180e69a`
+  liefen `make gates` (Exit 0, 67 s) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) `make durchstich` (Exit 0,
+  372 Fälle, 446 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 63 s) und `make durchstich-ganzer-weg` (Exit 0,
+  1 Fall, 63 s), je ohne Fehlschlag; zusammen 572 s, der Messwert für den Trigger von
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) in
+  [Welle §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+- **Notizen mit Ausgang:**
+  - F-1, F-2, F-4: behoben, neue Fälle mit roter Mutation (Nachschau, Tabelle der Mutationsproben).
+  - F-3: Lücke 1 und 2 → [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
+    [slice-358](../open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) (Auflage A-2). Lücke 3
+    (gescheiterte Erfassung einer ungültigen Liste) entfallen: Der Wortlaut von `SPEC-336` Nr. 1 („Aktivierungen gegen
+    ihn bleiben möglich“) trägt sie, der Fall hält diese Lesart (F-3: tragfähig). Weitere Spec-Lücken nennen §3 und §6
+    nicht; die übrigen Zeilen unter „Grün geblieben“ sind äquivalent mit Begründung oder tragen einen Träger.
+  - F-5, R2-2, V-3: behoben, der Fall lässt `null` und Wurf zu; die Gegenprobe R-null wird rot.
+  - F-6, F-7: behoben laut Nachschau.
+  - F-8, R2-3: Die Reihenfolge von Übernahme und Aktivierung desselben Mandanten (`SPEC-336` Nr. 5), die die Sperre
+    `ordered` hält, trägt jetzt eine eigene Zeile in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4
+    mit Fall, Mutationen und Trigger; §3 zeigt darauf (Auflage A-3).
+  - F-9: hingenommen (INFO); `blf-catalog` liegt 13 Zeilen über der Untergrenze 90 (Nachschau F-9). Wer Code des
+    Moduls ändert, bringt die Fälle mit ([Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)).
+  - R2-1: behoben, §3 nennt die drei Aufrufstellen.
+  - R2-4: hingenommen (INFO), Grenze und Träger stimmen dem Inhalt nach; siehe Risiko 2 in §6.
+  - V-1, V-2: behoben laut Nachverifikation.
+  - H-1: nicht Gegenstand; die Hinweise zu `open-iam-access` und `open-iam-identity` heben
+    [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
+    [slice-345](../open/slice-345-identitaet-und-verzeichnis-belegen.md) mit ihren Untergrenzen.
+  - H-2 (Auflage A-5): Die Äquivalenz von R07 und R09 gilt für `RoleOwnerPrincipal`, nicht für seinen Aufrufer
+    `RoleResponsibilities`, der allein `null` auf `POLICY_UNAVAILABLE` abbildet; an diesem `null`-Vertrag hängt kein
+    Fall. Kein eigener Slice: Träger ist
+    [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md), dessen DoD `RoleResponsibilities` schon
+    zum Gegenstand hat und jetzt den Fall mit einem unlesbaren Eintrag in `owners` und der Mutation R07 nennt. Ein
+    eigener Slice risse aus der Zugriffssicht ein Modul heraus, das slice-333 im selben Lauf misst; erreichbar ist der
+    Weg nur mit einem gespeicherten Eintrag, den die Prüfung beim Schreiben nicht zuließe.
+- **Steering-Loop-Eintrag (geschärfte Regel, noch nicht verkörpert):** Ein Zustand, der je Mandant gilt, trägt seinen
+  Schlüssel als Teil jeder Bedingung, die ihn liest. Die DoD-Zeile „Mutationsproben“ zählte Glieder, Vergleiche und
+  Grenzen auf; den Schlüssel probte weder der Implementer noch zwei Review-Runden, die Verifikation fand ihn. Zweite
+  Lehre: Sagt die Spezifikation die Form einer Antwort nicht zu, lässt der Fall jede zu, statt die Form des Ist
+  festzuschreiben; drei Runden änderten nur das KDoc, bis der Fall selbst geändert war. Beides steht für die übrigen
+  Modul-Slices in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten), und die erste Lehre ergänzt den geplanten
+  zweiten Zielort von `BEO-ALL/tragende-stelle-ohne-fall` in seiner
+  [state.md](../observations/BEO-ALL/tragende-stelle-ohne-fall/state.md), den die Closure von `wave-004-kern` schreibt.
+  Verkörpert als Regel ist mit diesem Slice nichts.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall` (F-1, F-2, F-4, F-8, V-1;
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-329.md)) ·
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-5 → R2-2 → V-3, R2-1, R2-4;
+  [Beleg](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-329.md)) ·
+  `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (F-5, F-7, V-3;
+  [Beleg](../observations/BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet/evidence/slice-329.md); 4×, verkörpert) ·
+  `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-5, F-6, R2-2;
+  [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-329.md); 2×) ·
+  `BEO-ALL/spec-luecke-ohne-traeger` (F-3;
+  [Beleg](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-329.md)) ·
+  `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (R2-3;
+  [Beleg](../observations/BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt/evidence/slice-329.md)) · neu
+  `BEO-ALL/aequivalenz-am-gegenstand-nicht-am-aufrufer` (H-2;
+  [Beleg](../observations/BEO-ALL/aequivalenz-am-gegenstand-nicht-am-aufrufer/evidence/slice-329.md); 1×). Ohne
+  Register-Eintrag, weil sie keine Klasse über den Befund hinaus zeigen: V-2 (Fall ohne Stelle im KDoc, die DoD-Zeile
+  hält es, behoben), F-9 und H-1 (Abstand und Hinweise zur Untergrenze). Lese-Schritt: Kein Eintrag erreicht mit diesem
+  Slice neu 3×; die Klassen über der Schwelle sind schon verkörpert.
+- **Folge-Slices:** [slice-357](../open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
+  [slice-358](../open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) in `wave-004-kern`; Zeile zur
+  Sperre `ordered` in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4; Fall zu H-2 in der DoD von
+  [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
+- **Risiken aus §6:** eines entfallen, drei eingetreten mit Träger, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -361,10 +473,11 @@ Untergrenzen in Spezifikation und Gate-Konfiguration.
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
 `BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
 rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
-Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
-Folge-ADR aus slice-328 vor den Fällen; `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — `blf-model`
-misst über die Einheit von `blf-model-tests`; ein Fall im falschen Projekt zählt dort nicht; verkörpert und weiter zu
-beachten: `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
+Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) aus slice-328 vor den Fällen;
+`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — `blf-model` misst über die Einheit von
+`blf-model-tests`; ein Fall im falschen Projekt zählt dort nicht; verkörpert und weiter zu beachten:
+`BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
 `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
 
 Alle berührten Sub-Areas GF.

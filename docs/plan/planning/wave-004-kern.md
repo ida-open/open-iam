@@ -122,6 +122,8 @@ vergessen wird.
 | [slice-322](open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) | Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung | SPEC-348, SPEC-386 |
 | [slice-323](open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) | Hintergrundverarbeitung zu eigenen Gunsten | SPEC-386, SPEC-401, SPEC-402 |
 | [slice-326](open/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
+| [slice-357](open/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |
+| [slice-358](open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) | Felder der abgewiesenen Allowlist-Übergabe | SPEC-336, SPEC-123 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -264,6 +266,15 @@ vergessen wird.
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
+- aus [slice-329](in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) weiter
+  offen: die Reihenfolge von Übernahme und Aktivierung desselben Mandanten (`SPEC-336` Nr. 5). Die Sperre `ordered` in
+  `TenantAllowlist`, `PackageApprovals` und `RulePackageCatalog` hält sie; kein Fall läuft nebenläufig, und eine
+  fehlende oder zu feine Sperre bleibt unter allen Fällen grün. Belegt wird: Eine Aktivierung, die während einer
+  scheiternden Übernahme desselben Mandanten beginnt, wird mit `RULE_PACKAGE_NOT_APPROVED` abgewiesen, eine nach
+  einer gelungenen gegen deren Stand geprüft. Mutationen: Sperre entfernt und je Aufruf neu angelegt; eine gröbere
+  Sperre über mehrere Mandanten ist für die Reihenfolge äquivalent. Der Versionsschutz der konkurrierenden Übernahme
+  (Zeile darüber) trägt diese Reihenfolge nicht. Trigger: Start des Slice, der `AllowlistPort` produktiv anschließt,
+  oder eines Slice, der `ordered` ändert.
 - `PSEUDO-E2E-011` (`SPEC-242`) beim Bau der produktiven Kern-Pseudonymisierung: Provider-/Tresorausfall, fehlender
   aktiver Schlüssel und Siegelungsgrenze prüfen, mit unverändertem Objekt, Tresor und Outbox, neutraler Antwort und
   Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).

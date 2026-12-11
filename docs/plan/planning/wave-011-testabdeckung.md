@@ -134,7 +134,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   unten, in beliebiger Folge. Danach die Modul-Slices in der Reihenfolge der Tabelle unten.
 - Die Modul-Slices beginnen, wenn `slice-328` in `done/` liegt und seine Folge-ADR `Accepted` ist; sie setzen die
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
-  `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten, `slice-329` läuft mit Startvermerk.
+  `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
+  [slice-329](in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen,
+  Nr. 2 [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) hält `in-progress/`; als
+  Nächstes startet Nr. 3 [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md), sobald
+  slice-343 in `done/` liegt.
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
@@ -188,6 +192,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Untergrenzen jeden späteren Slice aus `wave-004-kern` und `wave-005-iam`: Wer Code eines Moduls ändert, bringt die
   Fälle mit, die die Untergrenze halten.
 - Blockiert: keine Welle. Wird blockiert von: keiner Welle; der Trigger in §2 ist ein Slice.
+- Mutationsproben der Modul-Slices: Zu den Teilen einer tragenden Bedingung, die die DoD-Zeile „Mutationsproben“ nennt,
+  gehört auch der Schlüssel, unter dem ein Zustand gilt (Mandant, Geltungsraum): Fest auf einen Wert gesetzt, macht er
+  einen Fall rot, sonst bekommt er einen Fall mit zwei Mandanten. Sagt die Spezifikation die Form einer Antwort nicht
+  zu (`null` oder Wurf), lässt der Fall beide zu, statt die Form des Ist festzuschreiben (Verifikation von
+  [slice-329](in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md), V-1 und V-3).
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den
