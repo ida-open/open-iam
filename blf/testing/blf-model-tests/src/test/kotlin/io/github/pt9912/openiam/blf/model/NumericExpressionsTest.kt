@@ -147,8 +147,9 @@ class NumericExpressionsTest {
     }
 
     /**
-     * SPEC-460 Nr. 7: Verglichen wird der Zahlenwert (`1.0` gleicht `1`). Ein Text ist keine Zahl und gleicht keiner.
-     * Grenze: Wie zwei Werte vergleichen, die beide keine Zahl sind, sagt Nr. 7 nicht; der Fall prüft es nicht.
+     * SPEC-460 Nr. 7: Verglichen wird der Zahlenwert (`1.0` gleicht `1`); ein Text ist keine Zahl und gleicht keiner.
+     * `equal` ist `eq` für jeden Typ: Nach Nr. 6 und Nr. 8 vergleicht `eq` zwei `TEXT` nach Codepunkten, ohne
+     * Normalisierung, sodass `é` als ein Codepunkt nicht `e` mit Akzentzeichen gleicht.
      */
     @Test
     fun `Vergleich nach dem Zahlenwert ueber INTEGER und DECIMAL`() {
@@ -159,6 +160,9 @@ class NumericExpressionsTest {
         assertNull(NumericExpressions.compare(TypedValue.Text("1"), int(1)))
         assertNull(NumericExpressions.compare(int(1), TypedValue.Text("1")))
         assertFalse(NumericExpressions.equal(int(1), TypedValue.Text("1")))
+        assertTrue(NumericExpressions.equal(TypedValue.Text("a"), TypedValue.Text("a")))
+        assertFalse(NumericExpressions.equal(TypedValue.Text("a"), TypedValue.Text("b")))
+        assertFalse(NumericExpressions.equal(TypedValue.Text("\u00e9"), TypedValue.Text("e\u0301")))
     }
 
     /** SPEC-460 Nr. 6: `lt`, `le`, `gt`, `ge` bewerten die Ordnung, Gleichheit gehört zu `le` und `ge`. */
