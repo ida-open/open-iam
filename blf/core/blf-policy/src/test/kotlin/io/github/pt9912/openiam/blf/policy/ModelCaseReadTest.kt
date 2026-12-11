@@ -77,6 +77,33 @@ class ModelCaseReadTest {
         assertEquals(listOf("c_deny", "c_allow"), withCases(deny, allow).testResults.map { it.caseId })
     }
 
+    /**
+     * Ein geschütztes Attribut ohne zutreffende Erlaubnis ergibt beim Lesen das `onDenied` seines Eintrags in
+     * `protectedAttributes`, beim Schreiben `DENY` (SPEC-384 Nr. 1, SPEC-385 Nr. 7 a)); der Fall besteht bei diesem
+     * Ergebnis (SPEC-387 Nr. 9 b)).
+     */
+    @Test
+    fun `geschuetztes Attribut ergibt beim Lesen sein onDenied`() {
+        val protected = listOf(
+            mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "HIDE"),
+            mapOf("typeId" to "document", "attributeId" to "rank", "onDenied" to "DENY"),
+        )
+        fun ask(action: String, attribute: String) = request(action) + ("attributeId" to attribute)
+        val cases = listOf(
+            case("c_hide", "HIDE", request = ask("attribute.read", "name")),
+            case("c_deny", "DENY", request = ask("attribute.read", "rank")),
+            case("c_write", "DENY", request = ask("attribute.write", "name")),
+        )
+        assertEquals(
+            listOf(
+                result("c_hide", TestExpectation.HIDE, TestOutcome.HIDE),
+                result("c_deny", TestExpectation.DENY, TestOutcome.DENY),
+                result("c_write", TestExpectation.DENY, TestOutcome.DENY),
+            ),
+            check(model(protected = protected, cases = cases)).testResults,
+        )
+    }
+
     /** `expected` ist `ALLOW`, `DENY` oder `HIDE`; `FAILED` ist nicht erwartbar und besteht so nie (SPEC-384 Nr. 4). */
     @Test
     fun `FAILED und unbekannte Erwartung werden abgewiesen`() {
@@ -119,7 +146,8 @@ class ModelCaseReadTest {
 
     /**
      * Ein nicht in `principals` geführter Principal hat keine Identität und damit keine Rolle; ein geführter ohne
-     * `identityId` ebenso (SPEC-384 Nr. 4 c), SPEC-385 Nr. 3).
+     * `identityId` ebenso, und ein `path` endet bei keiner seiner Identität (SPEC-384 Nr. 2 b), Nr. 4 c),
+     * SPEC-385 Nr. 3).
      * Grenze: Dass ein geführter Principal seine Systemrollen trägt, ist nicht beobachtbar, weil der Ausdruck
      * `principal.systemRoles` nicht annimmt (Spec-Lücke im Plan, §6).
      */
@@ -128,6 +156,12 @@ class ModelCaseReadTest {
         withCases(
             case("linked"), case("stranger", "DENY", request = request(subject = stranger)),
             case("unlinked", "DENY", state(principals = listOf(principal(null)))),
+        ).accepted()
+        val owned = state(principals = listOf(principal(null)), relations = listOf(edge("document_owner", DOCUMENT, IDENTITY)))
+        withCases(
+            case("owner_linked", state = state(relations = listOf(edge("document_owner", DOCUMENT, IDENTITY)))),
+            case("owner_unlinked", "DENY", owned),
+            rules = listOf(rule("own", "object.read") + ("path" to listOf(step("document_owner")))),
         ).accepted()
     }
 
@@ -188,6 +222,7 @@ class ModelCaseReadTest {
         document(mapOf("rank" to "1.5")).rejected("rank", value = "1.5")
         document(mapOf("due" to "2026-01-01")).rejected("due", value = "2026-01-01")
         document(mapOf("codes" to "1")).rejected("codes")
+        document(mapOf("codes" to listOf("1.5"))).rejected("codes", value = "1.5")
     }
 
     /**
@@ -356,5 +391,7 @@ class ModelCaseReadTest {
         proposing("proposedRelations" to relation("nope", UNIT)).rejected("relationTypeId", value = "nope")
         proposing("proposedRelations" to relation("document_unit", PARENT)).rejected("proposedRelations")
         proposing("proposedRelations" to relation("document_unit", DOCUMENT)).rejected("proposedRelations")
+        val extra = relation("document_unit", UNIT).map { it + ("x" to "1") }
+        proposing("proposedRelations" to extra).rejected("x")
     }
 }

@@ -143,7 +143,7 @@ class ModelPackageReadTest {
             "not mit TEXT" to op("not", text("x")),
             "containsItem mit INTEGER" to op("containsItem", attr("call", "permissions"), integer("1")),
             "exists ohne attr" to op("exists", text("x")),
-            "coalesce ungleicher Typen" to op("eq", op("coalesce", attr("resource", "name"), integer("1")), integer("1")),
+            "coalesce ungleicher Typen" to op("eq", op("coalesce", attr("resource", "name"), integer("1")), text("x")),
             "add über TEXT" to op("eq", op("add", attr("resource", "name"), integer("1")), integer("1")),
             "principal.name ist keine Quelle, obwohl document name führt" to op("eq", attr("principal", "name"), text("x")),
             "unbekanntes Attribut der Identität" to op("eq", attr("subject", "nope"), text("x")),
