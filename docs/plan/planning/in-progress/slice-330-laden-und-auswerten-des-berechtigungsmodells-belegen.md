@@ -432,16 +432,20 @@ Nachschau r2 (Q13 entfernt in `missingSource` die Zeile `principal.`, Q14 liest 
 | Q14 | `ModelEvaluation.kt` | liest `principalId` | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 
 **Mutationen nach der Verifikation (2026-12-11).** V04 ist die Probe des Verifikationsreports, V04b dieselbe Frage
-für `or`. Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 3e5907ae3, danach entfernt. Die Operatoren der
-Bedingung nach `SPEC-385` Nr. 4 sind auf „ohne Kurzschluss“ geprüft: Ein Kurzschluss kann eine Entscheidung allein bei
-`and` unter einem Verbot (falsch vor unbekannt) und bei `or` unter einer Erlaubnis (wahr vor unbekannt) ändern. `not`,
-die Vergleiche, `containsItem` und die Rechenarten brauchen jedes Argument; `exists`, `isNull` und `coalesce` nimmt
-Nr. 4 aus.
+für `or`, V04c die Probe der Nachverifikation r2. Zuletzt gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf
+56dca9383, danach entfernt. Die Regel nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 10 b): Ohne Kurzschluss zählt jeder
+fehlende Wert und jeder Fehler hinter dem Glied, das das Ergebnis schon entscheidet, bei jeder Funktion außer `exists`,
+`isNull` und `coalesce` und in jeder Schachtelung. Ein fehlender Wert macht die Bedingung unbekannt, auch unter `not`;
+ein Fehler dahinter macht die Entscheidung `FAILED` mit `POLICY_UNAVAILABLE`. Der Fall zum Kurzschluss nimmt deshalb
+neben `and` unter einem Verbot und `or` unter einer Erlaubnis die Proben P1 (`not(and(falsch, fehlend))` unter einer
+Erlaubnis) und P2 (`not(or(wahr, fehlend))` unter einem Verbot) auf: Sie tragen mehr, weil kein anderer Fall `not` über
+einem unbekannten Argument prüft. Die Probe P3 ist der Fall `ein Fehler hinter einem fehlenden Argument ergibt FAILED`.
 
 | Probe | Datei | Mutation | Ergebnis |
 |---|---|---|---|
 | V04 | `ModelEvaluation.kt` | `and` hört nach dem ersten `false` auf | rot: `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied` |
 | V04b | `ModelEvaluation.kt` | `or` hört nach dem ersten `true` auf | rot: derselbe Fall und `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
+| V04c | `ModelEvaluation.kt` | jede Funktion außer `exists`, `isNull`, `coalesce` hört nach dem ersten fehlenden oder unbestimmten Argument auf | rot: `ein Fehler hinter einem fehlenden Argument ergibt FAILED` |
 
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
