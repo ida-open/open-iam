@@ -44,7 +44,7 @@ Komposition und nicht mehr im Durchstich; die Migrations-DDL liegen als Paare na
 Grundschema und Referenzschema, laufen dort ebenfalls, und die Datei `ports` nennt jeden Port der Persistenz mit
 Vertragsfällen im Testkit.
 
-**Übernimmt** aus [slice-387](../in-progress/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+**Übernimmt** aus [slice-387](../done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
 (Rückführung „zu groß“, §6 dort):
 
 - die Systemfälle samt Migrations-DDL;
