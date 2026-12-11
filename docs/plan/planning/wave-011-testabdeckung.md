@@ -136,6 +136,15 @@ Argumentdatei: Die Länge der Wurzel und die Zahl der Kotlin-Dateien begrenzen `
 einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
 (`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen`).
 
+Die Abweichungen und Lücken, die die Fälle von
+[slice-330](in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,
+tragen [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) bis
+[slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md). Sie stehen nicht in dieser
+Welle, sondern in `wave-004-kern` §4: Sie ändern Spezifikation und Hauptcode, heben keine Untergrenze und gleichen die
+Policy an, wie die Träger aus slice-343 (`slice-360` bis `slice-366`). Für die Modul-Slices bleibt aus slice-330: Die
+DoD eines Test-Slice nennt den Zustandsraum aus dem Wortlaut der Spezifikation, §3 trägt die Matrix vor dem ersten
+Fall, und ein Befund wird an der ganzen Klasse geschlossen (`.claude/agents/`, seit slice-330).
+
 ## 5. Abhängigkeiten
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -148,8 +157,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
   `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen,
-  Nr. 2 [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) ist geschlossen; als
-  Nächstes startet Nr. 3 [slice-330](in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
+  Nr. 2 [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und Nr. 3
+  [slice-330](in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) sind geschlossen; als
+  Nächstes startet Nr. 4 [slice-331](open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
