@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Heute enden die drei Operationen bei aktivem Modell immer mit `POLICY_UNAVAILABLE`, auch mit gebundenem Guard. Das ist
 fail-closed, aber SPEC-386 Nr. 2 nennt die Objekt- und Relationsports als geprüfte Wege, und
-[Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) setzt einen Relationswechsel und das Löschen einer
+[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) setzt einen Relationswechsel und das Löschen einer
 gelesenen Relation unter aktivem Modell voraus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
