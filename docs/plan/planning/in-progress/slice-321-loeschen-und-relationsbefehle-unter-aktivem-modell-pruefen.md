@@ -187,8 +187,8 @@ oben):
 | R6, R7, R8 | `createRelation`, `deleteRelation`, `delete` lesen die Wiederholung nicht | rot | Wiederholung, je an der eigenen Operation |
 | R6a, R7a, R8a | dieselben lesen ein anderes Ergebnis (Version 0) | rot | Wiederholung, je an der eigenen Operation |
 
-Der Fall zu R3 nutzt `exists`: Ein Vergleich auf einem Attribut des gelöschten Objekts ist nachher unbestimmt und
-zählt als Verbot (SPEC-386 Nr. 4 a)), so bliebe R3 grün.
+Der Fall zu R3 nutzt `exists`: Ein Vergleich auf einem Attribut des gelöschten Objekts ist nachher unbestimmt, und
+ein unbestimmter Wert lässt ein Verbot greifen (`MutationCondition.certain`); so bliebe R3 grün.
 
 M35 ist auf jedem Pfad der Komponente äquivalent: Jedes Objekt im Delta liest `delete` in der Transaktion des
 Mandanten (`prepareObjectRemoval`), und die Relationsbefehle geben kein Objekt. Die Prüfung sichert den Aufruf von
