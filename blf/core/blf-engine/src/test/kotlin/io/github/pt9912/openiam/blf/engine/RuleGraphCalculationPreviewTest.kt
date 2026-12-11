@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 /**
@@ -84,8 +85,8 @@ class RuleGraphCalculationPreviewTest {
         val result = preview.preview(tx, tenant, raised, selection)
 
         val expected = PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), ObjectValue.IntegerList(listOf(5, 7)))
-        val entries = (result as PreviewResult.Values).entries
-        assertEquals(listOf(PreviewedValue(points, expected, expected, false)), entries)
+        val values = assertInstanceOf(PreviewResult.Values::class.java, result, "Listenwert ergibt $result")
+        assertEquals(listOf(PreviewedValue(points, expected, expected, false)), values.entries)
     }
 
     @Test
@@ -100,13 +101,16 @@ class RuleGraphCalculationPreviewTest {
 
     @Test
     fun `der gemeldete Aufwand reicht genau, ein Schritt weniger ergibt LimitExceeded`() {
-        val effort = (preview.preview(tx, tenant, raised, selection) as PreviewResult.Values).effort
+        val effort = values(preview.preview(tx, tenant, raised, selection)).effort
 
         val atLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort))
-        assertEquals(effort, (atLimit as PreviewResult.Values).effort)
+        assertEquals(effort, values(atLimit).effort)
         val belowLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort - 1))
         assertEquals(PreviewResult.LimitExceeded, belowLimit)
     }
+
+    private fun values(result: PreviewResult) =
+        assertInstanceOf(PreviewResult.Values::class.java, result, "Vorschau ergibt $result")
 
     private fun person(id: UUID, score: Long) =
         ObjectInstance(tenant, id, "person", "", 1, mapOf("score" to TypedValue.Integer(score)))

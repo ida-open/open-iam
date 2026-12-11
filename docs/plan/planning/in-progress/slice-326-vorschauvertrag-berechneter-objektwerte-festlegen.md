@@ -226,6 +226,17 @@ Gelesen wurden: SPEC-001, SPEC-304 Nr. 1, SPEC-386 Nr. 4 f), `ARC-085` und die V
   `UndeterminedValuePort.preview` (SPEC-403 Nr. 1); Zeile in der Historie.
 - `toString` der Listen (F-7): unterbleibt, siehe §6.
 
+**Ergebnis nach dem Review** (Wegwerfkopie, je `make test`):
+
+| Mutation | Ergebnis | Fall |
+|---|---|---|
+| M1 des Reviewers: ein Wert, der kein `TypedValue` ist, wird `MissingInput` | rot | Listenwert in seiner Form; Aufwand an der Grenze |
+| m15: vorher und nachher vertauscht | rot | Listenwert in seiner Form |
+| m16: `LimitExceeded` und `MissingInput` vertauscht | rot | fehlende Referenz; Aufwand an der Grenze |
+| Grenze inklusiv (`consumed > max` statt `>=`) | rot | Aufwand an der Grenze |
+
+Abdeckung `blf-engine`: Zeilen 64,2 % vor, 71,2 % nach den Fällen; die Untergrenze steigt nach der Regel von 60 auf 70.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
