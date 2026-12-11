@@ -136,9 +136,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
   `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen,
-  Nr. 2 [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) hält `in-progress/`; als
-  Nächstes startet Nr. 3 [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md), sobald
-  slice-343 in `done/` liegt.
+  Nr. 2 [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) ist geschlossen; als
+  Nächstes startet Nr. 3 [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
@@ -197,6 +196,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   einen Fall rot, sonst bekommt er einen Fall mit zwei Mandanten. Sagt die Spezifikation die Form einer Antwort nicht
   zu (`null` oder Wurf), lässt der Fall beide zu, statt die Form des Ist festzuschreiben (Verifikation von
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md), V-1 und V-3).
+- Sagt ein Plan eine Aufzählung der Spezifikation zu („jede genannte Abweisung“, „ein Pflichtfeld als optional
+  gelesen“), läuft die Mutationstabelle je Glied der Aufzählung an der Stelle der Spezifikation. Ein Punkt heißt in §6
+  erst „Lücke“, wenn der Wortlaut ihn nicht trägt; steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine
+  Abweichung, und ihr Träger gleicht den Code an (Reviews und Verifikation von
+  [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md), F-1, F-4, V-1, H-3).
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

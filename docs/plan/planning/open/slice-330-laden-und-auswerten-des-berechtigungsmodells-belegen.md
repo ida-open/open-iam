@@ -131,6 +131,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
 - Testnähte: Keine erwartet.
+- Hinweis aus slice-343 (Code-Review F-7): Der Fall `geschuetztes Attribut ergibt beim Lesen sein onDenied` in
+  `ModelCaseReadTest` prüft über `checkCandidate` schon die Auswertung nach `SPEC-385` Nr. 7 a); ein Fall hier prüft
+  einen anderen Weg dorthin, statt ihn zu doppeln.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Pfadauflösung über eine Relation bricht nach dem
   ersten Schritt ab; Mandant des Modells ungeprüft; fehlendes Modell erlaubt; in jeder Regel mit mehreren Gliedern jedes
   Glied einzeln.

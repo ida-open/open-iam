@@ -68,33 +68,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Modellpaket: `ModelPackageReader` hat Fälle zu `SPEC-384`: gültiges Paket und jede Abweisung der Struktur mit
+- [x] Modellpaket: `ModelPackageReader` hat Fälle zu `SPEC-384`: gültiges Paket und jede Abweisung der Struktur mit
       ihrem Fehlercode; der Testaufbau eines Modells liegt im Testquellsatz von `blf-policy`.
-- [ ] Prüffälle: `ModelCaseReader`, `ModelCase` und `ModelField` haben Fälle zu `SPEC-384`: Prüffall mit erwartetem und
+- [x] Prüffälle: `ModelCaseReader`, `ModelCase` und `ModelField` haben Fälle zu `SPEC-384`: Prüffall mit erwartetem und
       mit abweichendem Ergebnis, jede Abweisung eines Prüffalls.
-- [ ] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-policy` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
       Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-policy/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -534,62 +534,72 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: weiter offen** — `blf-policy` steht bei 68,29 %;
+  Träger sind [slice-330](../open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Untergrenze
+  anheben) und [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) (≥ 80 %).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  erreichen kann. **Ausgang: eingetreten** — die Lücken und Abweichungen unten; Träger sind
+  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md) bis
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 
 **Spec-Lücken und Abweichungen aus dem Lauf (2026-12-11).** Keiner dieser Punkte hat einen Fall, der das Ist
-festschreibt. Jeder trägt: Träger: die Closure legt einen Slice in `open/` an.
+festschreibt. Jeder nennt seinen Träger.
 
 Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 
-- Feldpfad: `SPEC-387` Nr. 9 b) nennt „Feldpfad ohne Wert“, aber keine Form, auch nicht, ob er das verletzte Feld
-  oder das umgebende Objekt nennt (beim unbekannten `typeId` eines geschützten Attributs nennt er den Eintrag).
-  Träger: die Closure legt einen Slice in `open/` an.
-- `ruleId` eines Verstoßes außerhalb einer Regel und bei doppelter `ruleId`: Nr. 9 b) sagt nicht, welche `ruleId`
-  dann im Bericht steht; die Fälle prüfen sie dort nicht. Träger: die Closure legt einen Slice in `open/` an.
-- `onDenied` (zwei Lesarten): Die Struktur in `SPEC-384` Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne
-  Angabe `HIDE`“. Die Fälle folgen der Struktur und weisen ein fehlendes `onDenied` ab; „ohne Angabe“ lesen sie als
-  das Attribut, das allein durch `explicit` geschützt ist und keinen Eintrag im Modell hat. Ist der Standardwert für
-  einen Eintrag gemeint, ist der Fall zu ändern. Träger: die Closure legt einen Slice in `open/` an.
-- Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte
-  Aktionen, doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit
-  gleicher Kennung, ein Wert zugleich konkret und unbestimmt.
-  Träger: die Closure legt einen Slice in `open/` an.
-- Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer
-  Zielbedingung; leerer `path` einer Regel. Träger: die Closure legt einen Slice in `open/` an.
-- Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell.
-  Träger: die Closure legt einen Slice in `open/` an.
-- Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei
-  `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen
-  eines Attributs (Skala, Präzision) für Werte des Prüffalls. Träger: die Closure legt einen Slice in `open/` an.
+- Feldpfad: `SPEC-387` Nr. 9 b) nennt „Feldpfad ohne Wert“, aber keine Form, auch nicht, ob er das verletzte Feld oder
+  das umgebende Objekt nennt (beim unbekannten `typeId` eines geschützten Attributs nennt er den Eintrag). Träger:
+  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
+- `ruleId` eines Verstoßes außerhalb einer Regel und bei doppelter `ruleId`: Nr. 9 b) sagt nicht, welche `ruleId` dann
+  im Bericht steht; die Fälle prüfen sie dort nicht. Träger:
+  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
+- `onDenied` (zwei Lesarten): Die Struktur in `SPEC-384` Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
+  `HIDE`“. Die Fälle folgen der Struktur und weisen ein fehlendes `onDenied` ab; „ohne Angabe“ lesen sie als das
+  Attribut, das allein durch `explicit` geschützt ist und keinen Eintrag im Modell hat. Ist der Standardwert für einen
+  Eintrag gemeint, ist der Fall zu ändern. Träger:
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+- Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte Aktionen,
+  doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit gleicher Kennung,
+  ein Wert zugleich konkret und unbestimmt. Träger:
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md) (übrige).
+- Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer Zielbedingung;
+  leerer `path` einer Regel. Träger: [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+- Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell. Träger:
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+- Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei `OBJECT`,
+  `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen eines
+  Attributs (Skala, Präzision) für Werte des Prüffalls. Träger:
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 - `PackageRef` oder Inhalt, der nicht zum Stand in `checkedEnvelope` passt: Der Bericht dafür ist nicht festgelegt.
-  Träger: die Closure legt einen Slice in `open/` an.
+  Träger: [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
 
 Abweichungen (der Code weicht von einer Spec-Stelle ab; der Träger gleicht den Code an die Spezifikation an):
 
-- „je Verstoß“ in `SPEC-387` Nr. 9 b): `contentErrors` nennt je Verstoß Code, Regel und Feldpfad, der Bericht nennt
-  nur den ersten. Träger: die Closure legt einen Slice in `open/` an.
+- „je Verstoß“ in `SPEC-387` Nr. 9 b): `contentErrors` nennt je Verstoß Code, Regel und Feldpfad, der Bericht nennt nur
+  den ersten. Träger: [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Pflichtfelder, die der Code optional liest: `testCases` in `SPEC-384` Nr. 1; in Nr. 4 die Listen `identities`,
   `principals`, `objects`, `relations`, `roles` und `records` der Ausgangslage, `undetermined` eines Objekts,
-  `systemRoles` eines Principals und `owners` einer Rolle. Alle stehen dort ohne `?`. Die Standardstrukturen der
-  Fälle führen sie, auch leer; kein Fall lässt eines weg. Träger: die Closure legt einen Slice in `open/` an.
-
+  `systemRoles` eines Principals und `owners` einer Rolle. Alle stehen dort ohne `?`. Die Standardstrukturen der Fälle
+  führen sie, auch leer; kein Fall lässt eines weg. Träger:
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Profil des Modells: Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
-  `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy
-  statt `SPEC-186` Nr. 2 und 3 (eine Probe auf 00674a911 zeigt `startsWith` und `if` mit passender Signatur nach
-  `SPEC-460` Nr. 6 abgewiesen), Literal und Attribut ohne `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`, `containsItem`
-  nur über Textlisten. Träger: die Closure legt einen Slice in `open/` an.
-- Pseudonymisierte Attribute: Der Code weist sie auch in `exists`, `isNull` und im Vergleich mit demselben Attribut
-  ab, gegen `SPEC-186` Nr. 5. Träger: die Closure legt einen Slice in `open/` an.
-- `principal.principalId`, `principal.principalType` und `principal.systemRoles` sind Quellen nach `SPEC-460`
-  Nr. 3 b), der Parser des Ausdrucks weist die Namen aber ab: `IDENTIFIER` in `blf-model` lässt keine Großbuchstaben
-  zu. Mitbetroffen sind `blf-model` und das Modell der Installation nach `SPEC-384` Nr. 8. Träger: die Closure legt
-  einen Slice in `open/` an.
+  `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy statt
+  `SPEC-186` Nr. 2 und 3 (eine Probe auf 00674a911 zeigt `startsWith` und `if` mit passender Signatur nach `SPEC-460`
+  Nr. 6 abgewiesen), Literal und Attribut ohne `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`, `containsItem` nur über
+  Textlisten. Träger: [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) (Ausdruck, Literale,
+  Typen) und [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) (Aktionen, `recordKind`,
+  `records`).
+- Pseudonymisierte Attribute: Der Code weist sie auch in `exists`, `isNull` und im Vergleich mit demselben Attribut ab,
+  gegen `SPEC-186` Nr. 5. Träger: [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- `principal.principalId`, `principal.principalType` und `principal.systemRoles` sind Quellen nach `SPEC-460` Nr. 3 b),
+  der Parser des Ausdrucks weist die Namen aber ab: `IDENTIFIER` in `blf-model` lässt keine Großbuchstaben zu.
+  Mitbetroffen sind `blf-model` und das Modell der Installation nach `SPEC-384` Nr. 8. Träger:
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - `BOOLEAN` im Prüffall: Der Code liest die Zeichenkette `"true"` statt des JSON-Werts `true` nach `SPEC-460` Nr. 4.
-  Träger: die Closure legt einen Slice in `open/` an.
-- `systemRoles` eines Principals im Prüffall wirken auf keine Entscheidung, die eine Regel des Profils beobachten
-  kann. Träger: die Closure legt einen Slice in `open/` an.
+  Träger: [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- `systemRoles` eines Principals im Prüffall wirken auf keine Entscheidung, die eine Regel des Profils beobachten kann.
+  Träger: [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 
 ## 7. Closure-Notiz
 
@@ -605,7 +615,113 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Fälle allein über den Bericht von `PolicyModelCompiler.checkCandidate` reichten für den
+  ganzen Leser des Modells, ohne Testnaht und ohne Hauptcode. `blf-policy` steigt von 186 auf 825 von 1208 Zeilen (68,29
+  %); die Untergrenze ist nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+  Nr. 7 von 15 auf 65 angehoben, in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich. 42 Fälle nennen im
+  KDoc ihre `SPEC-*`-Stelle; die Mutationstabelle in §3 führt jede grüne Probe mit Äquivalenz oder Punkt aus §6.
+- **Was ging anders als geplant:** Die Fälle fanden mehr Lücken und Abweichungen als Lücken im Code: acht Lücken und
+  sieben Abweichungen in §6, darunter Quellen nach `SPEC-460` Nr. 3 b), die der Parser in `blf-model` nie annimmt. Zwei
+  Aufzählungen aus §3 waren nicht je Glied geprobt: „ein Pflichtfeld als optional gelesen“ an drei Feldern, 15 weitere
+  blieben grün (F-1) und „jede genannte Abweisung“ von `SPEC-384` Nr. 3 ohne Tiefe und unzulässige Funktion (V-1, nach
+  zwei Review-Runden). Drei Punkte standen in §6 in der falschen Klasse (F-4, H-3), zwei Erwartungen hielten das Ist auf
+  einer Lücke fest (F-2, V-2).
+- **Reiner Test-Slice** (Auflage A-1): `git diff --stat dfde5c3ba <Closure-Commit> -- . ':!stempel' ':!docs'` nennt
+  zwölf Dateien, 2639 Zeilen hinzu, 7 entfernt. Davon brachte der Merge von `main` (`54827e32c` als `971f3f5f4`) neun,
+  die Lieferung von slice-329: `CatalogFixture`, `TenantAllowlistTest`, `UebernommeneAllowlistTest` unter
+  `blf/core/blf-catalog/src/test/`, `AuditStoredGroupsTest`, `NumericExpressionsTest` unter
+  `blf/testing/blf-model-tests/src/test/`, `RoleOwnerPrincipalTest`, `SourcePortTypesTest` und dessen Anteil an
+  `spec/specification.md` und `tools/repo/coverage/untergrenzen.txt` (`git diff --stat dfde5c3ba 54827e32c` mit
+  denselben Ausschlüssen nennt dieselben neun, 1555 hinzu, 7 entfernt). Der Anteil dieses Slice ist der Diff gegen den
+  eingemergten Stand von `main`, `git diff --stat 54827e32c <Closure-Commit> -- . ':!stempel' ':!docs'`: fünf Dateien,
+  1086 hinzu, 2 entfernt — `ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest` unter
+  `blf/core/blf-policy/src/test/`, `spec/specification.md` (`SPEC-539` und eine Zeile der Historie) und
+  `tools/repo/coverage/untergrenzen.txt`; dazu sechs Dateien unter `stempel/` (Stempel und Messdateien von `blf-policy`
+  und der Referenzanwendung). Unter `src/main/` ändert sich seit `dfde5c3ba` keine Datei, Testnähte gibt es keine. Die
+  Closure-Commits ändern allein Dokumente unter `docs/` und, was `make gates` schreibt, `stempel/`.
+- **Doku-Update:** entfällt, kein öffentlicher Vertrag berührt.
+- **Review:** [Code](../../../reviews/2026-12-11-slice-343-code.md) ·
+  [Nachschau](../../../reviews/2026-12-11-slice-343-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-343-verifikation.md) ·
+  [Nachverifikation](../../../reviews/2026-12-11-slice-343-verifikation-r2.md); DoD erfüllt bis auf die
+  Closure-Pflichten, Auflagen A-1 bis A-4 und A-6, A-5 erfüllt.
+- **Belege mit Commit:** Auf `10c98f6ef` liefen `make gates` (Exit 0, 67 s) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) `make durchstich` (Exit 0, 372
+  Fälle, 442 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 60 s) und `make durchstich-ganzer-weg` (Exit 0, 1 Fall,
+  55 s), je ohne Fehlschlag; zusammen 557 s, der Messwert für den Trigger von
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) in [Welle
+  §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt). Danach ändern sich allein Dokumente unter `docs/`
+  und, was `make gates` schreibt, `stempel/`.
+- **Notizen mit Ausgang:** - F-1, V-1: behoben, Fehlt-Fälle je Pflichtfeld und zwei Fälle zu `SPEC-384` Nr. 3; die
+  Proben `F*`, `G*`, `E*`, V6 bis V7c und W1 bis W4 sind rot oder als Paar äquivalent. - F-2, F-3, F-5, F-8, F-9, V-2:
+  behoben laut Nachschau bzw. Nachverifikation. - F-4: behoben, beide Punkte stehen unter den Abweichungen; Träger
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart der Fälle
+  trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
+  [slice-330](../open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
+  äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
+  von [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“ trägt.
+  - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
+  `open-iam-access` und `open-iam-identity` heben
+  [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
+  [slice-345](../open/slice-345-identitaet-und-verzeichnis-belegen.md).
+- **Spec-Lücken nach `580d6447f`** (Auflage A-6; „doppelte Berechtigung einer Rolle“ ist keine Lücke mehr, „`typeId`
+  genau bei `OBJECT` und `NEW`“ bleibt eine): Form des Feldpfads, `ruleId` außerhalb einer Regel und bei doppelter
+  `ruleId`, Bericht bei nicht passendem `PackageRef` →
+  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel und
+  leerer `path`, Form von `ruleId` und `definitionId`, doppeltes geschütztes Attribut, leere und doppelte Aktionen →
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
+  nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
+  eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
+  Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+- **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale und
+  Typen des Profils, pseudonymisierte Attribute, `BOOLEAN` im Prüffall →
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) · Aktionen, `recordKind` und `records`
+  des Profils → [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) · Quellen `principal.*`
+  mit `blf-model` und `SPEC-384` Nr. 8, `systemRoles` ohne Wirkung →
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- **Bündelung der Folge-Slices** (Auflage A-2): je Architect-Durchgang ein Slice für die Lücken — Bericht (`SPEC-387`
+  Nr. 9 b)), Struktur der Regeln (`SPEC-384` Nr. 1 bis 3), Struktur der Prüffälle (Nr. 4) —, und je Code-Angleichung ein
+  Slice für die Abweichungen, getrennt nach Stelle im Code: Leser und Bericht (slice-363), Typprüfung und Werte
+  (slice-364), Aktionen und Datensätze (slice-365), Parser in `blf-model` (slice-366). Den Punkt „Profil des Modells“
+  teilen slice-364 und slice-365, weil Ausdruck und Struktur der Regel verschiedene Stellen und Sätze haben. Die
+  Begründung je Bündel steht in §1 des Slice. Alle sieben liegen in `wave-004-kern` §4.
+- **Steering-Loop-Eintrag (geschärfte Regel, noch nicht verkörpert):** Sagt der Plan eine Aufzählung der Spezifikation
+  zu („jede genannte Abweisung“, „ein Pflichtfeld als optional gelesen“), läuft die Mutationstabelle je Glied der
+  Aufzählung an der Stelle der Spezifikation, nicht je Beispiel (F-1, V-1). Und jeder Punkt in §6 wird gegen den
+  Wortlaut gelesen, bevor er „Lücke“ heißt: Steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine Abweichung
+  (F-4, H-3). Beides steht für die übrigen Modul-Slices in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+  Verkörpert als Regel ist mit diesem Slice nichts.
+- **Beobachtungs-Register** (Auflage A-4): `BEO-ALL/tragende-stelle-ohne-fall` (F-1, V-1;
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-343.md)) ·
+  `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (F-2, V-2;
+  [Beleg](../observations/BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet/evidence/slice-343.md); 5×, verkörpert) ·
+  `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-3;
+  [Beleg](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/evidence/slice-343.md); 6×,
+  verkörpert) · `BEO-ALL/spec-luecke-ohne-traeger` (A-2;
+  [Beleg](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-343.md)) ·
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-1 → F-8, F-9;
+  [Beleg](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-343.md)) ·
+  `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-5, F-8;
+  [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-343.md); 3×) · neu
+  `BEO-ALL/zusage-als-spec-luecke-gefuehrt` (F-4, H-3;
+  [Beleg](../observations/BEO-ALL/zusage-als-spec-luecke-gefuehrt/evidence/slice-343.md); 1×). Ohne Register-Eintrag,
+  weil sie keine Klasse über den Befund hinaus zeigen: F-6 (zwei Lesarten, Träger slice-361), F-7 (Fall am Rand der
+  Abgrenzung, Hinweis an slice-330), H-1 (äquivalent), H-2 (Auflage an slice-363), H-4 (Hinweise anderer Module).
+  Lese-Schritt: `rang-zeiger-traegt-aussage-nicht` erreicht mit diesem Slice 3× und wandert in die
+  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
+  danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
+- **Folge-Slices:** [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md),
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md),
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md),
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) und
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md) in `wave-004-kern`; Hinweis F-7 in §3 von
+  [slice-330](../open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
+- **Risiken aus §6:** eines weiter offen (80 %, Träger slice-330 und slice-331), eines eingetreten (Träger slice-360 bis
+  slice-366), siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
