@@ -145,6 +145,11 @@ dasteht.
 - Die Einheit wird lang, weil sie je Testklasse ein Schema anlegt; dann trifft der Trigger der ADR „Aggregat länger als
   alle E2E-Targets“.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Rückführung „zu groß“ eingetreten (2026-12-11, vor dem Code): Die Klassen brauchen Grundschema, `Referenzschema`
+  und mindestens fünf Migrations-DDL als Fixtures. Beim Neustart umfasst dieser Slice die Vertragsfälle auf
+  Grundschema und `Referenzschema` aus
+  [slice-386](../in-progress/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Systemfälle mit den
+  Migrations-DDL schneidet der Planner dann als eigenen Slice, der den Eintrag in die Liste trägt.
 
 ## 7. Closure-Notiz
 
