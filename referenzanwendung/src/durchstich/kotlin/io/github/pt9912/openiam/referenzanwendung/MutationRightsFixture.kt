@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -19,6 +20,8 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -130,9 +133,11 @@ internal class MutationRightsFixture(
         )))
     }
 
-    fun submit(version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false):
-        RuleStand {
-        val bytes = MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group)
+    fun submit(
+        version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
+        prohibitions: Boolean = false,
+    ): RuleStand {
+        val bytes = MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions)
         return app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
     }
 
@@ -144,6 +149,61 @@ internal class MutationRightsFixture(
         val bytes = MutationRightsModel.calculation()
         val stand = app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
         activate(stand)
+    }
+
+    /** Die Identität des Handelnden, die zweite Identität und das Objekt des Prüftyps aus dem Aufbau. */
+    val actorIdentity: UUID get() = ids.identity
+    val otherIdentity: UUID get() = ids.other
+    val probe: UUID get() = ids.resource
+
+    /** Legt ein Objekt des Prüftyps ohne Befehl, Auftrag und Audit an. */
+    fun seedProbe(name: String): UUID = app.unitOfWork.execute(scope) { tx ->
+        val id = UUID.randomUUID()
+        val version = checkNotNull(registry.snapshot(TYPE)).version
+        objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf("name" to text(name))))
+        id
+    }
+
+    /** Legt eine Relation ohne Befehl, Auftrag und Audit an. */
+    fun seedRelation(type: String, source: UUID, target: UUID): RelationInstance = app.unitOfWork.execute(scope) { tx ->
+        RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1)
+            .also { app.relations.insert(tx, tenant, it) }
+    }
+
+    fun createRelation(type: String, source: UUID, target: UUID) =
+        app.commands.createRelation(context, RelationCreation(RELATION_COMMAND, type, source, target))
+
+    fun deleteRelation(relation: RelationInstance) = app.commands.deleteRelation(context,
+        RelationDeletion(RELATION_COMMAND, relation.relationTypeId, relation.relationId, relation.version))
+
+    fun deleteProbe(id: UUID) = app.commands.delete(context, ObjectDeletion(RELATION_COMMAND, TYPE, id, 1))
+
+    /**
+     * Bestand zu [probes] und den Relationen [relations] (Quelle, Ziel), dazu Rechtezähler, Aufträge, Outbox und die
+     * Aufzeichnung des Befehls dieser Fälle.
+     */
+    fun holdings(probes: List<UUID>, relations: List<Triple<String, UUID, UUID>>): Holdings =
+        app.unitOfWork.execute(scope) { tx ->
+            Holdings(
+                counter.lock(tx, tenant, CounterKey.Rights, CounterMode.READ),
+                probes.map { objects.find(tx, tenant, TYPE, it, forUpdate = false) },
+                relations.map { (type, source, target) -> app.relations.between(tx, tenant, type, source, target) },
+                jobs.list(tx, tenant, null, null, null, 100).map { it.jobId }.toSet(),
+                outbox.unhandled(tx, tenant, 100).map { it.eventId }.toSet(),
+                single("SELECT digest FROM blf_command WHERE tenant_id = ? AND command_id = ?", RELATION_COMMAND),
+            )
+        }
+
+    /** Ausgang und Grund jedes Audit-Ereignisses der Aktion [action] im Mandanten. */
+    fun audit(action: String): List<Pair<String, String?>> = connect().use { connection ->
+        connection.prepareStatement("SELECT outcome, reason_code FROM blf_audit WHERE tenant_id = ? AND action = ? " +
+            "ORDER BY occurred_at, audit_id").use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setString(2, action)
+            statement.executeQuery().use { result ->
+                buildList { while (result.next()) add(result.getString(1) to result.getString(2)) }
+            }
+        }
     }
 
     fun update() = ObjectUpdate(COMMAND, TYPE, ids.resource, 1, mapOf("name" to text("nachher")),
@@ -246,6 +306,11 @@ internal class MutationRightsFixture(
         val outbox: Set<UUID>, val command: String?,
     )
 
+    data class Holdings(
+        val revision: Long, val probes: List<ObjectInstance?>, val relations: List<RelationInstance?>,
+        val jobs: Set<UUID>, val outbox: Set<UUID>, val command: String?,
+    )
+
     private data class TestIds(val identity: UUID, val resource: UUID, val other: UUID)
 
     companion object {
@@ -254,6 +319,7 @@ internal class MutationRightsFixture(
         const val OTHER_AUTHOR = "author-unread"
         private const val COMMAND = "update-with-relation"
         private const val CREATE_COMMAND = "create-with-relation"
+        private const val RELATION_COMMAND = "rights-command"
         private val registry = Basiskomposition.registry(listOf(MutationRightsTypes))
         fun schema() = Referenzschema.registry(registry)
     }
