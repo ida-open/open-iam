@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-engine-jdk21
-hash 6aca5fd9f861df3444211114520384175d3e778405d534aa9c29e194013af43a
+hash 08239a5f9ac41b30c8638d66dee1b547bd16a953f33e6d72fc51827908ab7e1e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111000000000000101010101011001101010101011000000000
 klasse a159eeb8cd1e915a io/github/pt9912/openiam/blf/api/AppliedObjectWrite 1111000000000000000
@@ -21,7 +21,7 @@ klasse 6e008a24228d85c7 io/github/pt9912/openiam/blf/api/AuditSourceRunState 100
 klasse 408ec892e0e072a8 io/github/pt9912/openiam/blf/api/BackgroundWork 100111111111111111
 klasse 5f4dc29d2419d737 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse 87a43ed44ba2b1f7 io/github/pt9912/openiam/blf/api/CalculatedAttributeRef 1111000000000100001
-klasse ebd36cf31611384a io/github/pt9912/openiam/blf/api/CalculatedObjectAttributeRef 111110001011001101000001
+klasse ebd36cf31611384a io/github/pt9912/openiam/blf/api/CalculatedObjectAttributeRef 111110001011001111000001
 klasse a5c0a472b7c044c3 io/github/pt9912/openiam/blf/api/Call 111110000000000000000000
 klasse 5d3e23c8e1c9d48f io/github/pt9912/openiam/blf/api/Caller 1101111100000000000000000000000000
 klasse cdfa789609c72352 io/github/pt9912/openiam/blf/api/CatalogView 1001100000000000
@@ -59,7 +59,7 @@ klasse 76dc2d078fa3614b io/github/pt9912/openiam/blf/api/ObjectValue$Date 111000
 klasse ce045cbb1d196917 io/github/pt9912/openiam/blf/api/ObjectValue$DateTime 11100000001001
 klasse fdd87adb665e4a45 io/github/pt9912/openiam/blf/api/ObjectValue$Decimal 1111001010
 klasse 84f6d36b247bfb82 io/github/pt9912/openiam/blf/api/ObjectValue$DecimalList 1111111111001010
-klasse b5fe8b2b8e481c7e io/github/pt9912/openiam/blf/api/ObjectValue$IntegerList 1111001010
+klasse b5fe8b2b8e481c7e io/github/pt9912/openiam/blf/api/ObjectValue$IntegerList 1111001011
 klasse c15ffb84b66c1eac io/github/pt9912/openiam/blf/api/ObjectValue$TextList 1111011110
 klasse 8abbbc2c4550cd0d io/github/pt9912/openiam/blf/api/ObjectValueKt 1111111
 klasse 12a901e12f29386f io/github/pt9912/openiam/blf/api/ObjectWriteChange$Create 11111000101011010000000000
@@ -74,10 +74,10 @@ klasse 814bb9395323cad7 io/github/pt9912/openiam/blf/api/PolicyDecision 11010101
 klasse 7729346a5cecca01 io/github/pt9912/openiam/blf/api/PolicyDecision$Outcome 100011
 klasse de02c0d771c7a88b io/github/pt9912/openiam/blf/api/PreviewResult$LimitExceeded 1001001
 klasse bb0f067ee1e5e2b7 io/github/pt9912/openiam/blf/api/PreviewResult$MissingInput 1001001
-klasse fef825023902c93b io/github/pt9912/openiam/blf/api/PreviewResult$Values 1111000000000000000
+klasse fef825023902c93b io/github/pt9912/openiam/blf/api/PreviewResult$Values 1111000000001000000
 klasse bb743e63756f8ff2 io/github/pt9912/openiam/blf/api/PreviewSelection 111110001011111100000000
-klasse 7d8c1096a3737091 io/github/pt9912/openiam/blf/api/PreviewValues 1000000000000000000001
-klasse 3de57ca7d0e99d39 io/github/pt9912/openiam/blf/api/PreviewedValue 11000000000000000000000000001
+klasse 7d8c1096a3737091 io/github/pt9912/openiam/blf/api/PreviewValues 1000000000010000000001
+klasse 3de57ca7d0e99d39 io/github/pt9912/openiam/blf/api/PreviewedValue 11000000000000000000100000001
 klasse 3730d39a4232c35d io/github/pt9912/openiam/blf/api/Principal 11110000000000000000000000
 klasse 32dcf3f1332fde85 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111000000000000000000000000000000000000001
 klasse 85beb90215271b2b io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
