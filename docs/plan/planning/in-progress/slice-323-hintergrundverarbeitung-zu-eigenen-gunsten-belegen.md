@@ -139,6 +139,30 @@ Prozessschritte, Neuberechnung, Prozessschritte, Neuberechnung.
 | 2 | Danach ändert `O` die Identität von `A`, und die Instanz aus diesem Ereignis weist `A` die Rolle zu (Urheber `O`). Schritt 2 für `X` mit den Urhebern `A` wird abgewiesen: `summary` unbestimmt, Vermerk, Audit `REJECTED` mit `OWN_ADVANTAGE_REJECTED`, Auftrag `COMPLETED` | Urheber gehen am Rückschreiben oder am Auftrag verloren; Abweisung schreibt den Wert |
 | 3 | Gegenprobe: Das Rückschreiben verliert die Urheber (Mutation in der Wegwerfkopie); Ergebnis in der Mutationstabelle unten | — |
 
+**Mutationstabelle** (Wegwerfkopie auf `347238b85`, gefilterter Durchstich `MutationRightsBackgroundPostgresTest`, je
+Zeile ein Lauf; „F1“, „F2“ sind die beiden Fälle, die Zeile ist die erste rote Zusicherung). „Fremd“ ersetzt die
+Handelnden durch einen fremden Akteur, „leer“ streicht sie.
+
+| Mutation | Ort | Ergebnis |
+|---|---|---|
+| Ereignis des Rückschreibens ohne Handelnde (leer) | `ObjectWriteBack.write` | rot: F1 und F2 am Ausgang des ersten Schritts |
+| Ereignis des Rückschreibens mit fremdem Akteur | `ObjectWriteBack.write` | rot: F1 und F2, `operator` fehlt im Ereignis |
+| dasselbe, ohne die Zusicherung auf die Handelnden des Ereignisses (Gegenprobe Punkt 3) | `ObjectWriteBack.write` | rot: F1 am Ereignis des zweiten Schritts, F2 an der Zuweisung für `A` |
+| Instanz ohne Handelnde (leer) | `ProcessKernel.accept` | rot: F1 und F2 am Befehl |
+| Instanz mit fremdem Akteur | `ProcessKernel.accept` | rot: F2 an der Zuweisung für `A` |
+| Schranke ohne h) | `AssignmentGate.assign` | rot: F2 an der Zuweisung für `A` |
+| Schranke weist jede Zuweisung ab | `AssignmentGate.assign` | rot: F1 an der Zuweisung für `O`, F2 an der für `A` |
+| Abweisung schreibt den berechneten Wert ohne Vermerk | `RecalculationRightCheck` | rot: F2 am Wert von `summary` |
+| Prüfung lässt kein Rückschreiben eines relevanten Attributs zu | `RecalculationRightCheck` | rot: F1 und F2 am Ausgang des ersten Schritts |
+| Urheber des Schritts ohne Handelnde des Auftrags (leer) | `RecalculationRightCheck` | rot: F1 und F2 am Ausgang des ersten Schritts |
+| Urheber des Schritts mit fremdem Akteur statt denen des Auftrags | `RecalculationRightCheck` | grün, gleichwertig für diese Fälle: Die Urheber der gelesenen Eingabe tragen `operator` schon; rot in `MutationRightsPostgresTest` (Erstbestimmung aus der Anlage) |
+| Urheber des Schritts ohne die der Eingaben | `RecalculationRightCheck` | grün, gleichwertig für diese Fälle: Der Auftrag trägt `operator` schon; rot in `MutationRightsPostgresTest` (Urheber der gelesenen Kante und des Endobjekts) |
+| Urheber des Schritts allein fremd, ohne Zusicherung auf die Handelnden der Ereignisse | `RecalculationRightCheck` | rot: F2 an der Zuweisung für `A` |
+
+**Laufzeit.** `make durchstich` auf `41b00b6e0`: 434 Fälle grün in 787 s (Gradle 12 min 36 s); vor dem Slice 432
+Fälle in 715 s (Stand von Slice 322). Die beiden neuen Fälle dauern 1,4 s und 1,7 s; den Rest der Differenz trägt der
+Lauf selbst, gemessen ist er nicht.
+
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
 - `CREATE_RELATION` als Prozessbefehl: SPEC-401 Nr. 1 nennt ihn, die Objektkomponente bindet keinen Handler. Der Fall
