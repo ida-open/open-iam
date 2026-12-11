@@ -146,7 +146,10 @@ class NumericExpressionsTest {
         }
     }
 
-    /** SPEC-460 Nr. 7: Verglichen wird der Zahlenwert (`1.0` gleicht `1`); eine andere Wertform vergleicht der Aufrufer. */
+    /**
+     * SPEC-460 Nr. 7: Verglichen wird der Zahlenwert (`1.0` gleicht `1`). Ein Text ist keine Zahl und gleicht keiner.
+     * Grenze: Wie zwei Werte vergleichen, die beide keine Zahl sind, sagt Nr. 7 nicht; der Fall prüft es nicht.
+     */
     @Test
     fun `Vergleich nach dem Zahlenwert ueber INTEGER und DECIMAL`() {
         assertTrue(NumericExpressions.equal(int(1), dec("1.0")))
@@ -156,7 +159,6 @@ class NumericExpressionsTest {
         assertNull(NumericExpressions.compare(TypedValue.Text("1"), int(1)))
         assertNull(NumericExpressions.compare(int(1), TypedValue.Text("1")))
         assertFalse(NumericExpressions.equal(int(1), TypedValue.Text("1")))
-        assertTrue(NumericExpressions.equal(TypedValue.Text("a"), TypedValue.Text("a")))
     }
 
     /** SPEC-460 Nr. 6: `lt`, `le`, `gt`, `ge` bewerten die Ordnung, Gleichheit gehört zu `le` und `ge`. */
@@ -277,5 +279,27 @@ class NumericExpressionsTest {
             NumericExpressions.checkDigits(ObjectValue.DecimalList(listOf(BigDecimal("0.1"), BigDecimal("1${"0".repeat(37)}.1"))))
         }
         evaluationError { NumericExpressions.checkDigits(dec("0.${"1".repeat(39)}")) }
+    }
+
+    /**
+     * SPEC-460 Nr. 7 a): Die Grenze von 38 Stellen gilt für jedes `DECIMAL`-Ergebnis. `toNumber` liest einen Text mit 39
+     * Stellen nicht; führende und abschließende Nullen zählen nicht mit. `div` mit 21 Vorkommastellen ergibt mit 18
+     * Nachkommastellen 39 Stellen; `min` und `max` einer Sammlung liefern ihr Element nur mit höchstens 38 Stellen.
+     */
+    @Test
+    fun `jedes DECIMAL-Ergebnis haelt die 38 Stellen`() {
+        val digits38 = "1".repeat(38)
+        assertEquals(dec(digits38), eval("toNumber", TypedValue.Text(digits38)))
+        assertEquals(dec(digits38), eval("toNumber", TypedValue.Text("000$digits38.000")))
+        assertEquals(dec("1${"0".repeat(60)}"), eval("toNumber", TypedValue.Text("1${"0".repeat(60)}")))
+        evaluationError { eval("toNumber", TypedValue.Text("1".repeat(39))) }
+        evaluationError { eval("toNumber", TypedValue.Text("${"1".repeat(20)}.${"1".repeat(19)}")) }
+
+        assertEquals(dec("33333333333333333333.333333333333333333"), eval("div", dec("1${"0".repeat(20)}"), int(3)))
+        evaluationError { eval("div", dec("1${"0".repeat(21)}"), int(3)) }
+
+        val wide = ObjectValue.DecimalList(listOf(BigDecimal("1"), BigDecimal("1".repeat(39))))
+        evaluationError { eval("max", wide) }
+        assertEquals(dec("1"), eval("min", wide))
     }
 }

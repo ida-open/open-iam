@@ -7,7 +7,12 @@ import org.junit.jupiter.api.Test
 
 /**
  * Einträge von `role.owners` nach SPEC-308 Nr. 1 b) (LH-FA-38): je Eintrag das kanonische JSON-Array
- * `[issuer, principalId]` nach RFC 8785; ein Text in anderer Form nennt keinen Principal.
+ * `[issuer, principalId]`, kanonisch in der Form nach RFC 8785 wie in SPEC-463 Nr. 3. Allein diese Form nennt einen
+ * Principal.
+ *
+ * Grenze: Was mit einem Eintrag in anderer Form geschieht, sagt SPEC-308 Nr. 1 b) nicht. Dass `read` dann `null`
+ * liefert statt zu werfen, ist die Signatur von `read` (`Actor?`), keine Zusage der Spezifikation; die Fälle prüfen
+ * allein, dass keine andere Form einen Principal nennt.
  */
 class RoleOwnerPrincipalTest {
     /** SPEC-308 Nr. 1 b): Das kanonische Array aus zwei Zeichenketten nennt Aussteller und Principal. */
@@ -36,7 +41,7 @@ class RoleOwnerPrincipalTest {
         }
     }
 
-    /** SPEC-308 Nr. 1 b): Ein Text, der kein JSON ist, nennt keinen Principal, statt den Aufruf scheitern zu lassen. */
+    /** SPEC-308 Nr. 1 b): Ein Text, der kein JSON ist, ist kein kanonisches JSON-Array und nennt keinen Principal. */
     @Test
     fun `ein Text ohne JSON nennt keinen Principal`() {
         listOf("""["i","u"""", "", "i,u").forEach { text ->

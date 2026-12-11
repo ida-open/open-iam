@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TenantChangeTransition
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -133,6 +134,27 @@ class AuditStoredGroupsTest {
             allowlist to stored.dropLast(1) + ""","zusatz":"x"}""",
             confirmation to AuditJson.storedTenantSupplement(confirmation).replace(uuid, uuid.uppercase()),
         ).forEach { (event, text) ->
+            assertThrows<IllegalArgumentException>(text) { readTenant(event, text) }
+        }
+    }
+
+    /**
+     * SPEC-123 a) (2) bis (4): `null` kommt im Inhalt nicht vor, auch nicht verschachtelt oder als Element; eine Gruppe ist
+     * ein Objekt und eine Liste eine Liste. Ein gespeichertes Ereignis in anderer Form ist unlesbar.
+     */
+    @Test
+    fun `ein verschachteltes null und eine falsche Wertform sind unlesbar`() {
+        val allowlist = events.first()
+        val stored = AuditJson.storedTenantSupplement(allowlist)
+        val suspended = events.single { it.tenantChange?.fromState != null }
+        val tenantStored = AuditJson.storedTenantSupplement(suspended)
+        listOf(
+            suspended to tenantStored.replace(""""fromState":"ACTIVE"""", """"fromState":null"""),
+            allowlist to stored.replace(""""addedKeyIds":["k-c"]""", """"addedKeyIds":[null]"""),
+            allowlist to stored.replace(""""addedKeyIds":["k-c"]""", """"addedKeyIds":"k-c""""),
+            allowlist to """{"allowlistChange":["k-c"]}""",
+        ).forEach { (event, text) ->
+            assertTrue(text != AuditJson.storedTenantSupplement(event), text)
             assertThrows<IllegalArgumentException>(text) { readTenant(event, text) }
         }
     }

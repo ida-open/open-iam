@@ -187,15 +187,51 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: EC auf der benannten Kurve P-256 — die Koordinaten eines Punkts sind Elemente des Körpers, also
-     * kleiner als p. Der Punkt mit x = 5 liegt auf der Kurve und ist gültig; dieselbe Koordinate um p erhöht nicht.
+     * SPEC-336 Nr. 1 (EC auf der benannten Kurve P-256, `publicKey` in kanonischer Form) mit AGENTS.md §3.9: Die
+     * Koordinaten eines Punkts sind Elemente des Körpers, also kleiner als p. Derselbe Punkt mit `x` bzw. `y` um p
+     * erhöht ist eine zweite Kodierung desselben Werts und macht die Liste ungültig, allein wie unter einer zweiten
+     * `keyId` mit anderem Principal; die Kodierung mit Koordinaten unter p ist gültig.
      */
     @Test
-    fun `eine P-256-Koordinate ab p macht die Liste ungueltig`() {
-        val y = "459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc"
-        val point = c.copy(keyId = "k-p", publicKey = p256("0".repeat(63) + "5", y))
-        assertEquals(AllowlistState(1, true), apply(listOf(point)))
-        rejected(listOf(point.copy(publicKey = p256("ffffffff00000001000000000000000000000001000000000000000000000004", y))))
+    fun `eine P-256-Koordinate ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
+        val five = c.copy(keyId = "k-x", publicKey = p256(X5, Y_OF_X5))
+        val one = c.copy(keyId = "k-y", principal = Actor(ISSUER, "dora"), publicKey = p256(X_OF_Y1, Y1))
+        assertEquals(AllowlistState(1, true), apply(listOf(five, one)))
+
+        rejected(listOf(five.copy(publicKey = p256(X5_PLUS_P, Y_OF_X5))))
+        rejected(listOf(one.copy(publicKey = p256(X_OF_Y1, Y1_PLUS_P))))
+        rejected(listOf(five, five.copy(keyId = "k-x2", principal = Actor(ISSUER, "zweite"), publicKey = p256(X5_PLUS_P, Y_OF_X5))))
+        rejected(listOf(one, one.copy(keyId = "k-y2", principal = Actor(ISSUER, "zweite"), publicKey = p256(X_OF_Y1, Y1_PLUS_P))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Verglichen werden öffentliche Schlüssel. Ein Punkt und sein Negatives sind zwei Schlüssel, bei P-256
+     * mit gleichem `x`, bei Ed25519 mit gleichem `y` und gesetztem Vorzeichenbit im letzten Byte (RFC 8032 §5.1.2);
+     * unter zwei `keyId` mit zwei Principals ist die Liste gültig.
+     */
+    @Test
+    fun `ein Punkt und sein Negatives sind zwei Schluessel`() {
+        val p = BigInteger(P256_P, 16)
+        val negY = (p - BigInteger(Y_OF_X5, 16)).toString(16).padStart(64, '0')
+        val p256 = c.copy(keyId = "k-p", publicKey = p256(X5, Y_OF_X5))
+        val p256Negative = c.copy(keyId = "k-p-neg", principal = Actor(ISSUER, "dora"), publicKey = p256(X5, negY))
+        val base = a.copy(keyId = "k-b", publicKey = ed25519Raw(ED25519_B))
+        val baseNegative = a.copy(
+            keyId = "k-b-neg", principal = Actor(ISSUER, "emil"), publicKey = ed25519Raw(ED25519_B.dropLast(2) + "e6"),
+        )
+        assertEquals(AllowlistState(1, true), apply(listOf(p256, p256Negative, base, baseNegative)))
+    }
+
+    /**
+     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Punkte der Untergruppe, die nach RFC 8032 §5.1.3 dekodieren, sind gültig —
+     * mit und ohne den Schritt mit der Wurzel aus -1 und mit beiden Vorzeichen von `x` (B, 3B, 5B, 10B zum Basispunkt).
+     */
+    @Test
+    fun `Ed25519-Punkte dekodieren auf beiden Wegen der Wurzel und mit beiden Vorzeichen`() {
+        val points = listOf(ED25519_B, ED25519_3B, ED25519_5B, ED25519_10B).mapIndexed { index, raw ->
+            a.copy(keyId = "k-$index", principal = Actor(ISSUER, "p-$index"), publicKey = ed25519Raw(raw))
+        }
+        assertEquals(AllowlistState(1, true), apply(points))
     }
 
     /**
@@ -263,6 +299,27 @@ class TenantAllowlistTest {
     }
 
     /**
+     * SPEC-336 Nr. 3 mit SPEC-441 Nr. 2 e): Die Übernahme schreibt per Compare-and-Set auf die `version`. Hat ein anderer
+     * Schreiber die nächste Version nach dem Lesen festgeschrieben, scheitert das Schreiben als `CONFLICT`; der erneute
+     * Lauf baut auf dessen Stand auf, der unverändert bleibt.
+     */
+    @Test
+    fun `eine schon geschriebene naechste Version ist CONFLICT, der erneute Lauf baut auf ihr auf`() {
+        apply(listOf(a))
+        apply(listOf(a, b))
+        fixture.executions = 0
+        fixture.records.staleReads = 1
+
+        assertEquals(AllowlistState(3, true), apply(listOf(a, c)))
+
+        assertEquals(2, fixture.executions)
+        assertEquals(listOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 2) }!!.entries)
+        assertEquals(listOf(a, c), current().entries)
+        assertEquals(AllowlistChange(listOf("k-c"), listOf("k-b"), emptyList()), fixture.audit.last().allowlistChange)
+        assertEquals(3, fixture.audit.size)
+    }
+
+    /**
      * SPEC-441 Nr. 2 e), SPEC-336 Nr. 5: Ein anderer Fehlschlag als `CONFLICT` läuft nicht erneut; die Transaktion
      * schreibt nichts fest, die Übergabe ist `PERSISTENCE_UNAVAILABLE` und sperrt die Aktivierung.
      */
@@ -299,6 +356,13 @@ class TenantAllowlistTest {
         return Base64.getEncoder().encodeToString((header + x + y).chunked(2).map { it.toInt(16).toByte() }.toByteArray())
     }
 
+    /** Ed25519-Schlüssel in DER `SubjectPublicKeyInfo` aus den 32 Bytes [raw] nach RFC 8032 §5.1.2 in Hexziffern. */
+    private fun ed25519Raw(raw: String): String {
+        val point = raw.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val header = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
+        return Base64.getEncoder().encodeToString(header + point)
+    }
+
     /** Ed25519-Schlüssel in DER `SubjectPublicKeyInfo` aus dem Wert [y] und dem Vorzeichenbit von x (RFC 8032 §5.1.2). */
     private fun ed25519(y: BigInteger, odd: Boolean): String {
         val point = ByteArray(32)
@@ -307,5 +371,19 @@ class TenantAllowlistTest {
         if (odd) point[31] = (point[31].toInt() or 0x80).toByte()
         val header = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
         return Base64.getEncoder().encodeToString(header + point)
+    }
+
+    private companion object {
+        const val P256_P = "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff"
+        const val X5 = "0000000000000000000000000000000000000000000000000000000000000005"
+        const val X5_PLUS_P = "ffffffff00000001000000000000000000000001000000000000000000000004"
+        const val Y_OF_X5 = "459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc"
+        const val X_OF_Y1 = "09e78d4ef60d05f750f6636209092bc43cbdd6b47e11a9de20a9feb2a50bb96c"
+        const val Y1 = "0000000000000000000000000000000000000000000000000000000000000001"
+        const val Y1_PLUS_P = "ffffffff00000001000000000000000000000001000000000000000000000000"
+        const val ED25519_B = "5866666666666666666666666666666666666666666666666666666666666666"
+        const val ED25519_3B = "d4b4f5784868c3020403246717ec169ff79e26608ea126a1ab69ee77d1b16712"
+        const val ED25519_5B = "edc876d6831fd2105d0b4389ca2e283166469289146e2ce06faefe98b22548df"
+        const val ED25519_10B = "2c7be86ab07488ba43e8e03d85a67625cfbf98c8544de4c877241b7aaafc7fe3"
     }
 }

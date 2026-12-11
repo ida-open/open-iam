@@ -260,6 +260,15 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+- Spec-Lücke 1 (Ed25519-Untergruppe): `SPEC-336` Nr. 1 verlangt für einen Ed25519-Schlüssel nicht, dass sein Punkt in
+  der Untergruppe primer Ordnung liegt und nicht der neutrale Punkt ist. `Ed25519PublicPoint` weist beides ab, ohne
+  Zusage und ohne Fall; die Prüfung verdeckt zugleich `y >= p` und die Wurzelprüfung, sodass ihr Wegfall bei einem
+  Umbau keine Probe rot färbt. Gesucht ist ein Satz in `SPEC-336` Nr. 1, der die Untergruppe primer Ordnung verlangt
+  oder ausdrücklich freistellt, und danach je Glied ein Fall. Träger: die Closure legt einen Slice in `open/` an.
+- Spec-Lücke 2 (abgewiesene Übergabe): `SPEC-336` Nr. 1 legt für das Ereignis `ALLOWLIST_CHANGE` mit `REJECTED` weder
+  `actor` noch `objectRef` fest; der Code setzt `{ system, allowlist }` und `{ ALLOWLIST, tenantId, version }` mit der
+  Version des geltenden Stands und lässt `changedBy` unbeachtet. Gesucht sind beide Felder im Wortlaut von Nr. 1 und
+  danach ein Fall. Träger: die Closure legt einen Slice in `open/` an.
 
 ## 7. Closure-Notiz
 

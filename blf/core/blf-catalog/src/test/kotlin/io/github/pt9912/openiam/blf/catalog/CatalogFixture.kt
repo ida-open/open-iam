@@ -52,6 +52,12 @@ import org.junit.jupiter.api.assertThrows
 
 /** Datensätze im Speicher je Mandant und Tabelle; eine Transaktion wird gemeinsam sichtbar oder gar nicht. */
 internal class MemoryRecords(private val keys: Map<String, List<String>>) : RecordStore {
+    /**
+     * So viele absteigende Abfragen lassen den jüngsten Datensatz aus, als hätte ein anderer Schreiber ihn nach dem
+     * Lesen festgeschrieben.
+     */
+    var staleReads = 0
+
     var rows = mapOf<Pair<TenantId, String>, Map<List<RecordValue>, Record>>()
 
     private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
@@ -102,7 +108,9 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         val matching = rows[requireNotNull(tenantId) to table].orEmpty()
             .filterKeys { it.take(query.equals.size) == query.equals }
         val ordered = if (query.descending) {
-            matching.entries.sortedByDescending { (key, _) -> (key.single() as TypedValue.Integer).value }.map { it.value }
+            val newestFirst = matching.entries
+                .sortedByDescending { (key, _) -> (key.single() as TypedValue.Integer).value }.map { it.value }
+            if (staleReads > 0) newestFirst.drop(1).also { staleReads-- } else newestFirst
         } else {
             matching.values.toList()
         }

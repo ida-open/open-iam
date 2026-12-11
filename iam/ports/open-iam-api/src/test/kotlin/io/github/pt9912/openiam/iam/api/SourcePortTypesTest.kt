@@ -34,41 +34,42 @@ class SourcePortTypesTest {
         }
     }
 
-    private inline fun <reified E : Enum<E>> names() = enumValues<E>().map { it.name }
+    /** Die Namen der Konstanten als Menge: SPEC-359 Nr. 10 c) nennt für die Mengen keine Ordnung. */
+    private inline fun <reified E : Enum<E>> names() = enumValues<E>().map { it.name }.toSet()
 
     /** SPEC-356 Nr. 1, SPEC-359 Nr. 1, SPEC-362 Nr. 1: die Zustände, Arten und Gründe als geschlossene Mengen. */
     @Test
     fun `Zustaende, Arten und Gruende sind die Mengen der Spezifikation`() {
-        assertEquals(listOf("ACTIVE", "REMOVED"), names<SourceState>())
-        assertEquals(listOf("PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "LAPSED"), names<SourceChangeState>())
-        assertEquals(listOf("REPORT", "LEAVE"), names<SourceDisappearance>())
-        assertEquals(listOf("UNIT_ID", "NAME"), names<SourceUnitBy>())
-        assertEquals(listOf("REQUESTED", "SCHEDULED", "PROBE"), names<SourceRunKind>())
+        assertEquals(setOf("ACTIVE", "REMOVED"), names<SourceState>())
+        assertEquals(setOf("PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "LAPSED"), names<SourceChangeState>())
+        assertEquals(setOf("REPORT", "LEAVE"), names<SourceDisappearance>())
+        assertEquals(setOf("UNIT_ID", "NAME"), names<SourceUnitBy>())
+        assertEquals(setOf("REQUESTED", "SCHEDULED", "PROBE"), names<SourceRunKind>())
         assertEquals(
-            listOf("RUNNING", "HELD", "APPLYING", "APPLIED", "PROBED", "FAILED", "EXPIRED", "SUPERSEDED"),
+            setOf("RUNNING", "HELD", "APPLYING", "APPLIED", "PROBED", "FAILED", "EXPIRED", "SUPERSEDED"),
             names<SourceRunState>(),
         )
-        assertEquals(listOf("HOLD_PERIOD", "DATA_DELETED", "SOURCE_REMOVED", "RESTORE"), names<SourceEndReason>())
-        assertEquals(listOf("UNLINKED", "DELETED"), names<SourceBlockKind>())
+        assertEquals(setOf("HOLD_PERIOD", "DATA_DELETED", "SOURCE_REMOVED", "RESTORE"), names<SourceEndReason>())
+        assertEquals(setOf("UNLINKED", "DELETED"), names<SourceBlockKind>())
     }
 
     /** SPEC-360 Nr. 4, SPEC-359 Nr. 6 und 10 a): Gründe des Anhaltens, Ergebnisse, Abweisungsgründe und Kennzeichen. */
     @Test
     fun `die Mengen des Berichts sind geschlossen und vollstaendig`() {
-        assertEquals(listOf("FIRST_RUN", "EMPTY_SOURCE", "LOSS_THRESHOLD", "CHANGE_THRESHOLD"), names<SourceHoldReasonCode>())
+        assertEquals(setOf("FIRST_RUN", "EMPTY_SOURCE", "LOSS_THRESHOLD", "CHANGE_THRESHOLD"), names<SourceHoldReasonCode>())
         assertEquals(
-            listOf("CREATED", "CHANGED", "UNCHANGED", "REJECTED", "MISSING", "EXITED", "EXIT_PENDING"),
+            setOf("CREATED", "CHANGED", "UNCHANGED", "REJECTED", "MISSING", "EXITED", "EXIT_PENDING"),
             names<SourceReportResult>(),
         )
         assertEquals(
-            listOf(
+            setOf(
                 "INVALID", "CORRELATION_MISSING", "DUPLICATE", "AMBIGUOUS", "BLOCKED", "IDENTITY_KIND", "OTHER_SOURCE",
                 "UNIT_REFERENCE", "MANAGER_REFERENCE", "CONFLICT",
             ),
             names<SourceRejectReason>(),
         )
         assertEquals(
-            listOf("LINKED", "HELD_BACK", "DATE_NOT_APPLIED", "STILL_DELIVERED", "EXIT_APPLIED"),
+            setOf("LINKED", "HELD_BACK", "DATE_NOT_APPLIED", "STILL_DELIVERED", "EXIT_APPLIED"),
             names<SourceReportFlag>(),
         )
     }
@@ -76,9 +77,9 @@ class SourcePortTypesTest {
     /** SPEC-359 Nr. 10 b): `counts` führt die 22 Namen der drei Mengen; sie sind paarweise verschieden. */
     @Test
     fun `die 22 Namen von counts sind paarweise verschieden`() {
-        val all = names<SourceReportResult>() + names<SourceRejectReason>() + names<SourceReportFlag>()
-        assertEquals(22, all.size)
-        assertEquals(22, all.toSet().size)
+        val sets = listOf(names<SourceReportResult>(), names<SourceRejectReason>(), names<SourceReportFlag>())
+        assertEquals(22, sets.sumOf { it.size })
+        assertEquals(22, sets.flatten().toSet().size)
     }
 
     /** SPEC-366 Nr. 10: `SourceView { sourceId, state, effectiveVersion?, version }`, `Source` ohne `tenantId`. */
