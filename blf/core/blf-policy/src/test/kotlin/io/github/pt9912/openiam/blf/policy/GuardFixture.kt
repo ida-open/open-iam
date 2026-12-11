@@ -58,7 +58,7 @@ import java.util.UUID
  * vor der Änderung die aus [identitiesBefore], wo es einen Eintrag führt; `unended` liefert je Identität die
  * Zuweisungen und Anfragen aus [assignments]; `planned` die vorgemerkten Beziehungen aus [access]; die Vorschau
  * antwortet mit [preview] und hält jede Auswahl in [selections] fest; mit [failure] scheitern `find` und
- * `relations` der Sicht.
+ * `relations` der Sicht, mit [roleFailure] `unended`. Ein Mandant aus [others] liest seinen eigenen Stand.
  * [reads] zählt jeden Zugriff auf Identitäten, Rollen, Vorschau, vorgemerkte Beziehungen und die Datenhaltung.
  *
  * Die Sicht führt die Identitäten [IDENTITY] und [OTHER_IDENTITY], das Dokument [DOCUMENT] und die Einheit [UNIT],
@@ -84,6 +84,12 @@ internal class GuardWorld(
 
     /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
     var failure: (() -> Throwable)? = null
+
+    /** Ist er gesetzt, wirft `EffectiveRoleSource.unended`, was er liefert. */
+    var roleFailure: (() -> Throwable)? = null
+
+    /** Lesestand je anderem Mandanten; ohne Eintrag liest ein Mandant [state]. */
+    val others = mutableMapOf<TenantId, DecisionFixture.State>()
     val selections = mutableListOf<PreviewSelection>()
     val locks = mutableListOf<Pair<Transaction, TenantId>>()
     var reads = 0
@@ -101,7 +107,8 @@ internal class GuardWorld(
 
     private val data = PolicyDataSource { tx, scope, _ ->
         reads++
-        val view = state.view((scope as TransactionScope.Tenant).tenantId).also { check(it.scope == tx.scope) }
+        val tenant = (scope as TransactionScope.Tenant).tenantId
+        val view = (others[tenant] ?: state).view(tenant).also { check(it.scope == tx.scope) }
         object : PolicyReadView by view {
             override fun find(typeId: String, objectId: UUID): ObjectInstance? =
                 failure?.let { throw it() } ?: view.find(typeId, objectId)
@@ -149,6 +156,7 @@ internal class GuardWorld(
 
         override fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate> {
             reads++
+            roleFailure?.let { throw it() }
             return assignments[identityId].orEmpty()
         }
     }

@@ -147,34 +147,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegungen: Der Architect-Durchgang hat die vier Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
+- [x] Festlegungen: Der Architect-Durchgang hat die vier Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
       Frage 1 steht in §3 mit Grund oder als ADR, die zu Frage 2 und 3 in `SPEC-388`, die zu Frage 4 in `SPEC-386`, je
       mit Zeile in der Historie, ohne ADR-, Slice- oder Commit-Verweis.
-- [ ] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
+- [x] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
       Wortlaut, mit einem Fall je Zelle direkt am Reader und je Glied L3, L5 und L7 aus §1 einem Fall durch
       `RightsChangeGuard.check`, darunter P2c mit `OWN_ADVANTAGE_REJECTED`; B6 nach der Festlegung zu Frage 4. Ohne
       offene Teile ergeben Reader und
       `decide` in B1 bis B3, B5 und B7 denselben Wert — durch die Mitbenutzung nach Frage 1 oder durch einen Fall-Satz,
       der beide gegen dieselben Zellen fährt.
-- [ ] Ergebnis von `check` und der Zusammenfassungen: In jeder Zelle E1 bis E8 der Matrix in §3 ist das Ergebnis die
+- [x] Ergebnis von `check` und der Zusammenfassungen: In jeder Zelle E1 bis E8 der Matrix in §3 ist das Ergebnis die
       Erwartung aus der Spec-Stelle der Zelle und den Festlegungen zu Frage 2 und 3, je Zelle ein Fall; W12 aus
       slice-331 bleibt grün.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
+- [x] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
       einzeln mutiert und mit einem roten Fall beobachtet, in einem eigenen Arbeitsbaum des committeten Stands
       (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht in §3. Eine Mutation, die grün bleibt,
       bekommt einen Fall, einen Äquivalenzbeleg oder steht in §7 als Spec-Lücke mit Träger.
-- [ ] `make gates` grün, darunter `make coverage-check` mit `blf-policy` nicht unter seiner Untergrenze. Der Hauptcode
+- [x] `make gates` grün, darunter `make coverage-check` mit `blf-policy` nicht unter seiner Untergrenze. Der Hauptcode
       ändert sich, also fährt die Closure die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls die Festlegung zu Frage 2 einen öffentlichen Vertrag in `blf-api` berührt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update, falls die Festlegung zu Frage 2 einen öffentlichen Vertrag in `blf-api` berührt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -190,8 +190,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow`; E6: Referenzen in der Sicht; E8: Kandidaten der Vorschau |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/TenantModelPolicy.kt` | update | E7: `activeReadReferences` |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelEvaluation.kt` | refactor, nur nach Frage 1 | gemeinsame Auswertung der Werte; ihr Ergebnis in `decide` bleibt |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ExpressionValues.kt` | neu | gemeinsame Auswertung bestimmter Werte nach Frage 1 |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/MutationModelComparison.kt` | update | E8: erreichte `x` vor der Vorschau |
 | `spec/specification.md` (`SPEC-388`, `SPEC-386`, Historie) | update | Festlegungen zu Frage 2, 3 und 4 |
-| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`, `GuardPreviewTest`, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionMatrixTest` und `ChangeEvaluationGuardTest` neu, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `blf/ports/blf-api/src/main/kotlin/…/api/RightsChangeGuard.kt` | update | KDoc von `check` nach den Festlegungen zu Frage 2 und 3 |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Eingang der Fälle ist die Welt aus slice-331 (`GuardFixture`); P1 bis P4 aus slice-331 §3 werden Fälle, ihre
@@ -259,6 +262,95 @@ slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
 | K13 | `activeReadReferences` ohne `subject.*` bzw. ohne `target.*` | E7 (P8) |
 | K14 | Kandidaten allein aus dem Delta und den Identitäten | E8 (P9) |
 
+**Architect-Durchgang (2026-12-11, vom Operator bestätigt).**
+
+1. **Mitbenutzung: ja.** Die Auswertung bestimmter Werte (`exists`, `isNull`, `coalesce`, Vergleiche, Logik, `not`,
+   `containsItem`, Arithmetik über `NumericExpressions`, Prüfung der Wertgröße und der Stellen je Knoten) steht in
+   einem internen Objekt `ExpressionValues` in `blf-policy`. `ModelEvaluation` und `MutationConditionReader` rufen es
+   beide; im Reader bleibt allein die Schicht der offenen Teile, des Restausdrucks und der Absorption nach `SPEC-386`
+   Nr. 4 a). Grund: Eine zweite Auswertung driftet, wie L3 bis L7 zeigen; mit einer gelten die Festlegungen aus
+   slice-364 und slice-375 in beiden. Die Grenzen der Wertgröße und der Stellen gelten damit auch im Vergleich. Das
+   Ergebnis von `decide` ändert sich nicht: verschoben wird Code, kein Zweig; die Fälle aus slice-330 laufen mit.
+   Keine ADR: Die Entscheidung bleibt innerhalb eines Moduls ohne neue Abhängigkeit.
+2. **Ausnahmen in `check`:** wie `decide`. Jede `RuntimeException` beim Lesen oder Auswerten ergibt
+   `Reject(POLICY_UNAVAILABLE)`; `TransactionFailed`, `ScopeViolation` und `Error` erreichen den Aufrufer. Handle und
+   leeres Delta werden davor geprüft. Satz in `SPEC-388` Nr. 1 a).
+3. **Positionen ohne Identität:** Das Ist gilt. Ein Eintrag ohne Identität vorher und nachher fehlt in
+   `evaluatedActorIndexes`. Satz in `SPEC-388` Nr. 1 a).
+4. **Zahlen im Restausdruck:** Ein Zahlenwert ist im Restausdruck herstellbar, etwa
+   `gt(toNumber(principal.issuer), resource.rank)`, aber sein Typ steht statisch fest (Schematyp,
+   `NumericExpressions.resultType`, `coalesce` mit gleichen Typen), und `ObjectValue.Decimal` ist normalisiert. Ein
+   Wechsel von `INTEGER` nach `DECIMAL` an derselben Stelle ist nicht herstellbar: **B6 und K6 entfallen**; die
+   Festlegung (Typ des Ausdrucks, `DECIMAL` über die Kodierung gleich) steht in `SPEC-386` Nr. 4 a) und gilt für
+   slice-364 weiter.
+
+**Weg je Zelle.**
+
+- B1 bis B3, B5, B7, B8, E1 bis E3: `MutationConditionReader` wertet alle Argumente aus; sind alle bestimmt, rechnet
+  `ExpressionValues` wie `decide`. Mit einem offenen Teil: in `and` und `or` macht ein fehlender oder unbestimmter Wert
+  das Glied unbekannt, vor der Absorption; ein bestimmtes Glied, das kein Wahrheitswert ist, ist ein Typfehler; in
+  jeder anderen Funktion macht ein unbestimmter Wert sie unbekannt, ein fehlender in der Arithmetik fehlend, sonst
+  unbekannt. B4 folgt daraus über `check`.
+- E1 bis E4: `check` fängt nach Frage 2. E5: unverändert, Fall und Satz.
+- E6: Vor dem Vergleich prüft `check` mit aktivem Modell jedes Objekt mit Vorherbild im Delta und jedes Ende einer
+  Beziehung im Delta, das nicht im Delta angelegt wird, mit `find` in der Mandantensicht; die Typen der Enden kommen
+  aus den Relationsdefinitionen der Typen der Policy. Fehlt eines, ist das Ergebnis `POLICY_UNAVAILABLE`.
+- E7: `activeReadReferences` nennt je Typ die Attribute aus `mutationAttributes`, also auch die als `subject.*` und
+  `target.*` gelesenen.
+- E8: Sind berechnete Attribute gewählt, bestimmt der Vergleich vor der Vorschau die über geänderte Beziehungen
+  erreichten `x` der Regeln, deren Typ ein gewähltes Attribut trägt, und nennt sie in `pendingCandidates`; der
+  Vergleich übernimmt die so bestimmten Enden, sodass der Aufwand nicht zweimal zählt.
+- `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in beiden Auswertungen falsch bzw. wahr statt
+  Typfehler; die Zelle E1 nimmt für „Vergleich“ die Ordnung. Träger: slice-364 (Werte des Modells).
+
+**Mutationsproben (gelaufen 2026-12-11, Wegwerf-Arbeitsbaum auf 389ed34c4, je Probe die ganze Testeinheit von
+`blf-policy`).** Die Fälle aus slice-331 und slice-330 liefen in jeder Probe mit. M: `MutationConditionMatrixTest`,
+G: `ChangeEvaluationGuardTest`.
+
+| Probe | Stelle | Mutation | roter Fall |
+|---|---|---|---|
+| K1a | `ExpressionValues.operation` | `and`/`or` absorbiert vor dem unbestimmten Wert | G P2c (B4), M B1, G E1, Paarmatrix der Logik in `ModelConditionMatrixTest` |
+| K1b | `MutationConditionReader.logical` | Absorption vor der Prüfung auf M und U | M offener Teil neben fehlendem Wert (B1 mit drei Gliedern) |
+| K2 | `ExpressionValues.operation` | M in `and`, `or`, `not` als falsch | M B1, M B2 |
+| K2b | `logical` | M neben offenem Teil nicht unbekannt | M B1, M offener Teil |
+| K3 | `ExpressionValues.operation` | U in `exists`, `isNull`, `coalesce` wie M | M B3, Paarmatrizen in `ModelConditionMatrixTest` |
+| K4 | `MutationConditionReader.read` | Glieder nach absorbierendem nicht ausgewertet | M B8, G E2, G P2c |
+| K5a | `ExpressionValues.apply` | `eq`/`ne` nach Typ | M B5, M B7, G L5 |
+| K5b | `ExpressionValues.apply` | Ordnung nur bei gleichem Typ | M B5, G L5 |
+| K6 | — | entfällt mit B6 (Frage 4) | — |
+| K7 | `ExpressionValues.operation` | Arithmetik ergibt `POLICY_UNAVAILABLE` | M B7, G L7, G E3 |
+| K8a | `NumericExpressions` | Grenze 39 statt 38 Stellen | M E3, G E3, M Grenzen je Knoten |
+| K8b | `NumericExpressions.represent` | `toLong` statt `longValueExact` | M E3, G E3 |
+| K8c | `ExpressionValues.checked` | Wertgröße eins darüber | M Grenzen je Knoten, `ModelPathDecisionTest` |
+| K8d | `MutationConditionReader.readAttribute` | gelesener Wert ohne `checked` | M Grenzen je Knoten |
+| K9 | Fangstelle in `ModelRightsChangeGuard` | Fangstelle `RuntimeException` entfernt | G E1, G E2, G E4 |
+| K10a | Fangstelle | `TransactionFailed` nicht durchgereicht | W12 in `RightsChangeGuardTest` |
+| K10b | Fangstelle | `ScopeViolation` nicht durchgereicht | G E4 |
+| K11 | `compare` | jede Position in `Allow` | G E5 |
+| K12a | `requirePresent` | Objekte mit Vorherbild nicht geprüft | G E6 |
+| K12b | `requirePresent` | Enden von Beziehungen nicht geprüft | G E6 |
+| K12c | `requirePresent` | im Delta angelegte Enden nicht ausgenommen | G E6, `ChangeKindGuardTest` |
+| K12d | `requirePresent` | fehlendes Objekt nicht abgewiesen | G E6 |
+| K12e | `compare` | Prüfung des Vorliegens nicht gerufen | G E6 |
+| K13 | `activeReadReferences` | allein Attribute des Ressourcentyps | E7 in `RightsRelevanceTest` |
+| K14 | `values` | erreichte `x` nicht in `pendingCandidates` | G E8 |
+| K15 | `MutationConditionReader.evaluate` | M in `coalesce` neben offenem Teil unbekannt | M offener Teil |
+| K16 | `evaluate` | M in der Arithmetik unbekannt statt fehlend | M offener Teil |
+| K17 | `evaluate` | U neben offenem Teil nicht unbekannt | M offener Teil |
+| K18 | `logical` | Typfehler neben offenem Teil nicht erkannt | M offener Teil |
+| K19 | `PathKey` | Weg der Regel und des Ziels geteilt | G erreichte x, `ChangeKindGuardTest` |
+| K20 | `PathKey` | Identität nicht im Schlüssel | G erreichte x |
+| K21 | `PathKey` | Ruhenssicht nicht im Schlüssel | G erreichte x, `ChangeKindGuardTest` |
+| K22 | `compare` | keine erreichten `x` bestimmt | G E8 |
+| K23 | `reached` | Typfilter `rule.typeId in types` entfernt | grün: äquivalent, `values` nimmt allein Kandidaten mit gewähltem Attribut ihres Typs, und der Aufwand zählt über den Schlüssel einmal |
+| K24 | Fangstelle | Fangstelle `BlfException` entfernt | 32 Fälle, darunter G P2c und W12 |
+
+Die Fangstelle steht seit dem Lauf von `make gates` unverändert in `outcome` statt in `check` (Komplexität nach
+`SPEC-178`); die Proben K9, K10 und K24 trafen denselben Text. K12 „fremder Mandant anders als unbekannt“ ist keine
+Mutation am Code: Der Wächter liest allein die Sicht des Mandanten des Handles; der Fall E6 belegt beide Kennungen.
+
+Durchstiche: an der Closure.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -324,7 +416,44 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Ein gemeinsames `ExpressionValues` für `decide` und den Vergleich (Frage 1) schloss L3 bis
+  L7 an der Ursache statt Zelle für Zelle. Die Fälle aus slice-330 und slice-331 liefen unverändert grün mit, und
+  P2c, P5, P8 und P9 enden nicht mehr in `Allow`. Jede Mutation aus §3 ist rot, außer K6 (entfällt mit B6) und K23
+  (äquivalent).
+- **Was ging anders als geplant:** B6 und K6 entfallen: Ein Wechsel von `INTEGER` nach `DECIMAL` an derselben Stelle
+  lässt sich mit dem geladenen Modell nicht herstellen (Frage 4). Die Fangstelle zog nach den Mutationsproben von
+  `check` nach `outcome` um, wegen der Komplexität (V-2). K9, K10 und K24 trafen denselben Text.
+- **Doku-Update:** KDoc von `RightsChangeGuard.check` nach Frage 2 und 3; `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 1 a)
+  mit je einer Zeile in der Historie.
+- **Review:** [Review](../../../reviews/2026-12-11-slice-391-review.md), nicht Merge-blockierend.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-391-verifikation.md), fachlich konform. Ihre
+  einzige Auflage V-1 (HIGH, vier unverlinkte Kennungen im Review-Bericht) ist in `00e232cca` behoben; ihr Gate-Lauf
+  ist der unten.
+- **Belege mit Commit:** Auf `a88b2b194`, dem letzten Merge von `main` in den Zweig, liefen `make gates` (Exit 0)
+  und nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 434 Fälle, 757 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 84 s) und
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 69 s), je ohne Fehlschlag. Danach ändern die Commits des Zweigs
+  allein `docs/` und `stempel/`. `main` ist seit dem Merge bis `c8f4158e0` gewachsen, allein unter `docs/`.
+- **Spec-Lücke mit Träger:** `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in Entscheidung und
+  Vergleich falsch bzw. wahr statt Typfehler. Beide Seiten werten gleich, ein eigener Vorteil entsteht daraus nicht.
+  Träger: [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- **Risiken aus §6:**
+  - Gemeinsame Auswertung ändert `decide` unbemerkt: **entfallen** — die Fälle aus slice-330 liefen unverändert grün,
+    und K8c ist in `ModelPathDecisionTest` rot.
+  - Verbote mit fehlenden Werten gelten öfter als sicher: **entfallen** — die drei Durchstiche sind grün, keine Fixture
+    stieß darauf.
+  - Spätere Änderungen an `ModelEvaluation` durch slice-364, slice-365, slice-366, slice-375 und slice-378:
+    **weiter offen** bei diesen Slices; mit der Mitbenutzung wirkt ihre Änderung über `ExpressionValues` auch im
+    Wächter, und die Fälle dieses Slice laufen mit.
+- **Lerneintrag (benannte Spec-Lücke und geschärfte Regel):** Zwei Auswertungen derselben Ausdrücke drifteten in L3 bis
+  L7 auseinander. Die Drift endete erst mit einer gemeinsamen Auswertung, nicht mit einem Fall je Zelle. Ein Wächter,
+  der eine Entscheidung nachrechnet, benutzt deren Auswertung mit oder hält sie mit einem gemeinsamen Fall-Satz
+  gleich. Die Pflicht für die Folge-Slices steht in ihrem §1. Benannte Spec-Lücke: `eq`/`ne` Text gegen Zahl, Träger
+  slice-364.
+- **Beobachtungs-Register:** neu
+  [`BEO-ALL/bericht-einer-rolle-ohne-gate-lauf`](../observations/BEO-ALL/bericht-einer-rolle-ohne-gate-lauf/observation.md)
+  (1×, V-1). Gesichtet und ohne neue Evidenz: `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (Frage 2
+  folgt `decide`) und `BEO-ALL/fitness-mutation-wirkungslos` (Proben in eigenem Arbeitsbaum, jede rot beobachtet).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

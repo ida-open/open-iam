@@ -108,6 +108,21 @@ enum class DrivingDefect {
     /** Eine Abweisung erfasst kein `REJECTED`. */
     AL_INVALID_NOT_RECORDED,
 
+    /** Der Urheber einer Abweisung ist stets `system/allowlist`, auch mit `changedBy`. */
+    AL_REJECTION_ACTOR_SYSTEM,
+
+    /** Eine Abweisung nennt die Schlüssel des geltenden Stands als hinzugefügt. */
+    AL_REJECTION_NAMES_KEYS,
+
+    /** Eine Abweisung vor der ersten Übernahme nennt Version 1 statt 0. */
+    AL_REJECTION_INITIAL_VERSION_ONE,
+
+    /** Eine Abweisung nach einer Übernahme nennt die nächste statt der geltenden Version. */
+    AL_REJECTION_VERSION_NEXT,
+
+    /** Eine Abweisung der Installation nennt eine feste Kennung statt der der Übernahme. */
+    AL_REJECTION_INSTALLATION_ID_WRONG,
+
     /** Ein unbekannter Mandant nimmt die Liste an. */
     AL_UNKNOWN_TENANT_ADOPTS,
 

@@ -59,15 +59,19 @@ class RightsRelevanceTest {
     }
 
     /**
-     * T2: SPEC-386 Nr. 1 — `activeReadReferences` nennt je Typ der Ressource die als `resource.*` gelesenen Attribute;
-     * ohne aktives Modell gibt es keinen Stand. Eine Transaktion eines anderen Mandanten ist `ScopeViolation`. Ob es
-     * daneben `subject.*` und `target.*` nennt, prüft der Fall nicht.
+     * T2 und E7: SPEC-386 Nr. 1 — `activeReadReferences` nennt je Typ jedes Attribut, das eine Bedingung als
+     * `resource.*`, `subject.*` oder `target.*` liest: das der Ressource, der Identität und des Ziels, nicht die
+     * offenen Quellen `call.*`; ohne aktives Modell gibt es keinen Stand. Eine Transaktion eines anderen Mandanten ist
+     * `ScopeViolation`.
      */
     @Test
-    fun `activeReadReferences nennt die als resource gelesenen Attribute je Typ`() {
+    fun `activeReadReferences nennt die gelesenen Attribute von Ressource Identitaet und Ziel je Typ`() {
         val scope = TransactionScope.Tenant(TENANT)
-        val (_, byType) = checkNotNull(GuardWorld(listOf(read, called)).policy.activeReadReferences(tx(), scope))
-        assertEquals(setOf("name"), byType["document"])
+        val world = GuardWorld(listOf(read, relate, called))
+        val (_, byType) = checkNotNull(world.policy.activeReadReferences(tx(), scope))
+        assertEquals(
+            mapOf("document" to setOf("name"), "identity" to setOf("department"), "org_unit" to setOf("name")), byType,
+        )
         assertNull(GuardWorld(null).policy.activeReadReferences(tx(), scope))
         assertThrows<ScopeViolation> { GuardWorld(listOf(read)).policy.activeReadReferences(tx(OTHER_TENANT), scope) }
     }

@@ -2109,7 +2109,11 @@ Freigeber-Schlüssel (SPEC-185).
    `INSTALLATION_CONFIGURATION_INVALID` vor der Prüfung der Liste.
    Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
-   möglich.
+   möglich. Das Ereignis steht wie nach Nr. 3 im Audit des Mandanten der Übergabe bzw. der Installation und trägt
+   `reasonCode = ALLOWLIST_INVALID`, als `actor` `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`,
+   als `objectRef` `{ kind = ALLOWLIST, id, version }` mit `id` wie nach Nr. 3 und der `version` des weiter geltenden
+   Stands, vor der ersten Übernahme 0 (Nr. 2), und kein `allowlistChange`. Lässt sich die Abweisung nicht erfassen,
+   meldet die Übergabe `PERSISTENCE_UNAVAILABLE`; eine Sperre nach Nr. 5 entsteht dadurch nicht.
 2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten bzw. der Installation; vor der ersten
    Übernahme ist er leer. Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge.
    Gleicht die übergebene Liste dem Stand, geschieht nichts. Die erste gespeicherte Version ist 1, danach steigt sie
@@ -4602,7 +4606,10 @@ jeder.
      jeder bestimmte Teil durch seinen Wert mit Typ ersetzt, offene Teile mit ihrem Namen, vereinfacht allein nach den
      Regeln der drei Werte. Gleich sind zwei nur bei gleichen Operatoren und Funktionen in gleicher Reihenfolge,
      gleichen Werten und Typen, gleichen offenen Namen und gleichen fehlenden oder unbestimmten Werten, ohne jede
-     weitere Umformung; so liefert ein gleicher Restausdruck bei keinem Aufruf ein anderes Ergebnis. Mit ruhenden
+     weitere Umformung; so liefert ein gleicher Restausdruck bei keinem Aufruf ein anderes Ergebnis. Ein Zahlenwert im
+     Restausdruck trägt den Typ, den sein Ausdruck nach SPEC-460 Nr. 7 hat (`INTEGER` oder `DECIMAL`); ein `DECIMAL`
+     ist bei zwei Kodierungen desselben Werts gleich. Die bestimmten Teile wertet das Framework nach denselben Regeln
+     aus wie die Entscheidung (SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 7 und 10). Mit ruhenden
      Beziehungen vergleicht das Framework je Sicht: Gleich ist allein, was in der Sicht mit allen und in der ohne die
      ruhenden jeweils vorher und nachher gleich ist.
    - b) Ändert sich ein Wert, den `r` als `subject.*` liest, an `i`, sind für diese Regel, sofern `permission`
@@ -5112,12 +5119,18 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      deren Einträge die Rechteprüfung nach SPEC-386 Nr. 4 f) in dieser Transaktion tatsächlich lief und bestand.
      Eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch, wenn sie alle Regeln
      ausschließt. Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar.
-     Ohne aktives Modell ist die Menge leer. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
+     Ohne aktives Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er
+     keine Identität aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der
+     Menge. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
      den betroffenen Eintrag nicht als bestandene Prüfung. Der Anwendungsfall verwendet die Positionen nach
      SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
      Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
      unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
-     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). `open` und `check`
+     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme beim
+     Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
+     `Reject(POLICY_UNAVAILABLE)`, wie bei `decide` (SPEC-382 Nr. 1 b)); `TransactionFailed` erreicht den Aufrufer nach
+     SPEC-441 Nr. 2, `ScopeViolation` als Programmfehler, ein Laufzeitfehler (`java.lang.Error`) unverändert. Ein
+     ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. `open` und `check`
      schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
    - b) **Vorgesehene Änderung.**
 
@@ -23227,3 +23240,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Form der Compose-Datei einer Integrations- oder Generator-Einheit: Block-Schreibweise ohne Interpolation, Anker, Aliase und Tags; `type: image` unter `volumes` abgewiesen; `mem_limit` und `cpus` als skalare Werte; Material eines Laufs über `docker compose cp` statt über die Datei (SPEC-542 Anm. 10 Nr. 3 und Nr. 10) |
 | 2026-12-11 | Negativbeispiel `ARCH-NEG-31`: Projektkante außerhalb der Allowlist im Quellsatz `integration` (SPEC-082) |
 | 2026-12-11 | Ports einer Integrationseinheit aus `src/integration/ports`; Vergleich mit dem ausgelieferten neutralen Schema, wenn ein Adapter es nicht aus Typen ableitet (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 a)) |
+| 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
+| 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
+| 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |

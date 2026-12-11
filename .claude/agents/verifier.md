@@ -38,18 +38,13 @@ Disziplin.
      Sensoren ein, deren Beleg DEIN Repo verlangt, und den Ort, an dem der Bericht liegt. Der Name
      im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
 
-**In diesem Repo:** Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und `.harness/`,
-die keine Markdown-Datei ist, bestätigt die Verifikation den Beleg der drei Durchstich-Targets (`make durchstich`,
-`make durchstich-keycloak`, `make durchstich-ganzer-weg`, Exit 0 auf dem verifizierten Stand); fehlt er, ist das ein
-Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Die
-Verifikation fährt die Durchstiche nicht neu, solange der Beleg zum verifizierten Stand gehört oder nach AGENTS.md §6
-nur Dateien abweichen, die die Durchstiche nicht lesen; eine Nachverifikation setzt keine an. Das geht der Regel vor,
-Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
-Liegt der Diff allein in umgestellten Adapter-Projekten (Zeile „Umgestellte Adapter“ in `SPEC-542` Anm. 10 Nr. 9), im
-Core (`blf/core/`, `iam/application/`) und in Dateien der Ausnahme (unter `docs/`, `spec/`, `stempel/`, `.claude/`,
-`.harness/` und jede Markdown-Datei), verlangt die Verifikation keinen Beleg der Durchstiche. An jeder
-Slice-Closure bestätigt sie ohne Docker, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne
-gültigen Stempel nennt; nennt es eine, ist das ein Befund (§Übergang von
+**In diesem Repo:** Die Verifikation fährt die Durchstiche (`make durchstich`, `make durchstich-keycloak`,
+`make durchstich-ganzer-weg`) nicht und verlangt keinen Beleg von ihnen; sie laufen je Slice einmal an der Closure auf
+dem Stand, der nach `main` geht
+([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Das geht der Regel
+vor, Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
+An jeder Slice-Closure bestätigt die Verifikation ohne Docker, dass `make stempel-check` keine Integrations- oder
+Generator-Einheit ohne gültigen Stempel nennt; nennt es eine, ist das ein Befund (§Übergang von
 [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). Durchsetzung: Verifikation;
 Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit slice-384
 

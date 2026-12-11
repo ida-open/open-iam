@@ -16,9 +16,11 @@ import java.time.Instant
 import java.util.Base64
 
 /**
- * Ein erfasstes Ereignis `ALLOWLIST_CHANGE` (SPEC-336 Nr. 3): [outcome] ist `EXECUTED` oder `REJECTED`; die übrigen
- * Felder gelten für `EXECUTED`: [actor], [objectId] (`tenantId` bzw. `installationId`), [version] des übernommenen
- * Stands und die Kennungen der hinzugefügten, entfernten und geänderten Schlüssel.
+ * Ein erfasstes Ereignis `ALLOWLIST_CHANGE` (SPEC-336 Nr. 1 und Nr. 3): [outcome] ist `EXECUTED` oder `REJECTED`. Für
+ * beide Ausgänge sind [actor] `changedBy`, ohne es `system/allowlist`, und [objectId] `tenantId` bzw. `installationId`.
+ * Bei `EXECUTED` ist [version] die des übernommenen Stands, und die drei Mengen nennen die Kennungen der hinzugefügten,
+ * entfernten und geänderten Schlüssel; bei `REJECTED` ist [version] die des weiter geltenden Stands, vor der ersten
+ * Übernahme 0, und die drei Mengen sind leer.
  */
 data class AllowlistChange(
     val outcome: String,
@@ -257,23 +259,63 @@ object AllowlistScenarios {
         }
     }
 
-    /** Eine ungültige Liste wird nicht übernommen: `ALLOWLIST_INVALID`, `REJECTED` erfasst, der Stand gilt weiter. */
+    /**
+     * Eine ungültige Liste wird nicht übernommen: `ALLOWLIST_INVALID`, `REJECTED` erfasst, der Stand gilt weiter. Das
+     * Ereignis nennt `changedBy`, ohne es `system/allowlist`, den Gegenstand — die `tenantId`, in der Installation
+     * denselben wie die Übernahme —, die `version` des weiter geltenden Stands (vor der ersten Übernahme 0) und keine
+     * Schlüssel.
+     */
     private fun refusesAnInvalidList(subject: AllowlistSubject) = with(subject) {
         val kept = entry("keep", 1)
+        val unchecked = Actor("any-issuer", "any-person")
         for (scope in listOf(tenant, installation)) {
+            val duplicate = invalidLists(kept).getValue("doppelte keyId")
+            rejects(scope, "doppelter keyId vor der ersten Übernahme", duplicate, null, 0)
+            rejects(scope, "doppelter keyId und changedBy vor der ersten Übernahme", duplicate, unchecked, 0)
             val version = apply(scope, kept).version
-            for ((what, list) in invalidLists(kept)) {
-                val rejected = rejected(scope)
-                expectCode(ErrorCode.ALLOWLIST_INVALID, "apply für $scope mit $what") { port.apply(scope, list) }
-                oracle(fixture.adopted(scope) == listOf(kept) && executed(scope).size == 1) {
-                    "apply für $scope mit $what ändert den übernommenen Stand"
-                }
-                oracle(rejected(scope) == rejected + 1) { "apply für $scope mit $what erfasst kein REJECTED" }
-            }
+            for ((what, list) in invalidLists(kept)) rejects(scope, what, list, null, version)
+            rejects(scope, "doppelter keyId und changedBy", duplicate, unchecked, version)
             val unchanged = apply(scope, kept)
             oracle(!unchanged.changed && unchanged.version == version) {
                 "der Stand gilt nach der Abweisung nicht weiter"
             }
+            val ids = fixture.changes(scope).map { it.objectId }.toSet()
+            oracle(ids == setOf(executed(scope).single().objectId)) {
+                "die Abweisungen für $scope nennen den Gegenstand $ids statt den der Übernahme"
+            }
+        }
+    }
+
+    private fun AllowlistSubject.rejects(
+        scope: TransactionScope,
+        what: String,
+        list: List<AllowlistEntry>,
+        by: Actor?,
+        version: Long,
+    ) {
+        val adopted = fixture.adopted(scope)
+        val executed = executed(scope).size
+        val rejected = rejected(scope)
+        expectCode(ErrorCode.ALLOWLIST_INVALID, "apply für $scope mit $what") { port.apply(scope, list, by) }
+        oracle(fixture.adopted(scope) == adopted && executed(scope).size == executed) {
+            "apply für $scope mit $what ändert den übernommenen Stand"
+        }
+        oracle(rejected(scope) == rejected + 1) { "apply für $scope mit $what erfasst kein REJECTED" }
+        val seen = fixture.changes(scope).last()
+        val actor = by ?: Actor("system", "allowlist")
+        oracle(seen.actor == actor) {
+            "die Abweisung für $scope mit $what nennt den Urheber ${seen.actor} statt $actor"
+        }
+        if (scope is TransactionScope.Tenant) {
+            oracle(seen.objectId == scope.tenantId.value) {
+                "die Abweisung für $scope mit $what nennt den Gegenstand ${seen.objectId} statt ${scope.tenantId.value}"
+            }
+        }
+        oracle(seen.version == version) {
+            "die Abweisung für $scope mit $what nennt version ${seen.version} statt $version des geltenden Stands"
+        }
+        oracle(seen.addedKeyIds.isEmpty() && seen.removedKeyIds.isEmpty() && seen.changedKeyIds.isEmpty()) {
+            "die Abweisung für $scope mit $what nennt Schlüssel"
         }
     }
 

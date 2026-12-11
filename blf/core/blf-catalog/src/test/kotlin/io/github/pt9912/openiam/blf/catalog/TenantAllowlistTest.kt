@@ -115,20 +115,51 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Eine ungültige Liste wird mit `ALLOWLIST_INVALID` nicht übernommen und als `ALLOWLIST_CHANGE` mit
-     * `REJECTED` erfasst; der übernommene Stand gilt weiter, Aktivierungen gegen ihn bleiben möglich.
+     * SPEC-336 Nr. 1, SPEC-123 a) und c): Eine ungültige Liste wird mit `ALLOWLIST_INVALID` nicht übernommen und als
+     * `ALLOWLIST_CHANGE` mit `REJECTED` im Mandanten der Übergabe erfasst, mit `reasonCode = ALLOWLIST_INVALID`, als
+     * `actor` [changedBy], ohne es `system/allowlist`, als `objectRef { ALLOWLIST, tenantId, version }` mit der Version
+     * des weiter geltenden Stands und ohne `allowlistChange`; der Stand gilt weiter, Aktivierungen gegen ihn bleiben
+     * möglich.
      */
-    private fun rejected(entries: List<AllowlistEntry>) {
+    private fun rejected(entries: List<AllowlistEntry>, changedBy: Actor? = officer) {
         val before = current()
         val events = fixture.audit.size
-        assertEquals(ErrorCode.ALLOWLIST_INVALID, code { apply(entries) }, entries.joinToString { it.keyId })
+        assertEquals(ErrorCode.ALLOWLIST_INVALID, code { apply(entries, changedBy) }, entries.joinToString { it.keyId })
         assertEquals(before, current())
         assertEquals(events + 1, fixture.audit.size)
         val event = fixture.audit.last()
         assertEquals("ALLOWLIST_CHANGE" to "REJECTED", event.action to event.outcome)
         assertEquals(ErrorCode.ALLOWLIST_INVALID.name, event.reasonCode)
+        assertEquals(tenant, event.tenantId)
+        assertEquals(changedBy ?: Actor("system", "allowlist"), event.actor)
+        assertEquals(ObjectRef("ALLOWLIST", null, tenant.value, before.version), event.objectRef)
         assertNull(event.allowlistChange)
         assertTrue(port.canActivate(tenant))
+    }
+
+    /**
+     * LH-FA-06, LH-FA-36, SPEC-336 Nr. 1 mit Nr. 2: Die abgewiesene Übergabe nennt als `actor` das übergebene
+     * `changedBy`, ohne es `system/allowlist`, und als `version` die des weiter geltenden Stands — vor der ersten
+     * Übernahme 0, danach die übernommene. Das Ereignis steht allein in der Kette des Mandanten der Übergabe.
+     */
+    @Test
+    fun `eine abgewiesene Uebergabe nennt changedBy oder system und die Version des weiter geltenden Stands`() {
+        val foreign = TenantId("b")
+        fixture.tenantStates = mapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)
+        val invalid = listOf(a, b.copy(keyId = "k-a"))
+
+        rejected(invalid, changedBy = officer)
+        rejected(invalid, changedBy = null)
+        assertEquals(AllowlistState(1, true), apply(listOf(a)))
+        assertEquals(AllowlistState(2, true), apply(listOf(a, b)))
+        rejected(invalid, changedBy = officer)
+        rejected(invalid, changedBy = null)
+
+        assertEquals(
+            listOf(0L, 0L, 1L, 2L, 2L, 2L) to List(6) { tenant },
+            fixture.audit.map { it.objectRef.version } to fixture.audit.map { it.tenantId },
+        )
+        assertEquals(AdoptedAllowlist(0, emptyList()), current(foreign))
     }
 
     /** SPEC-336 Nr. 1: `keyId` ist eindeutig. */
@@ -502,8 +533,9 @@ class TenantAllowlistTest {
     }
 
     /**
-     * Lesart von SPEC-336 Nr. 1 und Nr. 5: Eine ungültige Liste ist keine Übernahme; scheitert auch ihre Erfassung, gilt
-     * der übernommene Stand weiter, und Aktivierungen gegen ihn bleiben möglich.
+     * SPEC-336 Nr. 1: Lässt sich die Abweisung einer ungültigen Liste nicht erfassen, meldet die Übergabe
+     * `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eine Sperre nach Nr. 5 entsteht nicht, der übernommene Stand gilt
+     * weiter.
      */
     @Test
     fun `scheitert die Erfassung einer ungueltigen Liste, bleibt die Aktivierung moeglich`() {
@@ -513,7 +545,8 @@ class TenantAllowlistTest {
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a, a.copy(keyId = "k-a2", principal = null))) })
 
         assertTrue(port.canActivate(tenant))
-        assertEquals(listOf(a), current().entries)
+        assertEquals(AdoptedAllowlist(1, listOf(a)), current())
+        assertEquals(listOf("EXECUTED"), fixture.audit.map { it.outcome })
     }
 
     /** P-256-Schlüssel in DER `SubjectPublicKeyInfo` mit dem unkomprimierten Punkt aus [x] und [y] (je 64 Hexziffern). */
