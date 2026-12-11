@@ -1,0 +1,291 @@
+# Slice slice-391: Auswertung der Bedingungen im Änderungsvergleich angleichen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 4 a) und 5 · `SPEC-385` Nr. 4 und 6 · `SPEC-460` Nr. 7 · `SPEC-186` Nr. 3
+und 7 · `SPEC-388` Nr. 1 a).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet eine Bedingung im Vorher-/Nachher-Vergleich nach
+denselben Regeln aus wie die Entscheidung: fehlende und unbestimmte Werte ohne Kurzschluss (`SPEC-385` Nr. 4, über
+`SPEC-386` Nr. 4 a)), Zahlen nach ihrem Zahlenwert und die arithmetischen Operatoren nach `SPEC-460` Nr. 7, ein
+Typfehler als `POLICY_UNAVAILABLE` (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5). Eine eigene Änderung, die ein Verbot
+aufhebt, das vorher unbekannt und damit sicher war, wird als Vorteil abgewiesen.
+
+**Herkunft:** [slice-331](../in-progress/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) §6,
+[Code-Review](../../../reviews/2026-12-11-slice-331-code.md) F-1 (HIGH). `MutationConditionReader` weicht an vier
+Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus slice-331 §3 liefen rot gegen das Ist:
+
+- **L3:** `and` und `or` werten mit Kurzschluss, gegen `SPEC-385` Nr. 4. P2c: Verbot `and(eq(name, "x"),
+  eq(rank, 1))`, `name` „y“, `rank` fehlt, dann 2 — Ergebnis `Allow` statt `OWN_ADVANTAGE_REJECTED`.
+- **L5:** Eine ganze Zahl gegen eine Dezimalzahl ist ungleich bzw. `ClassCastException`, gegen `SPEC-460` Nr. 7 (P3a,
+  P3b, P3c).
+- **L7:** `add` ergibt `POLICY_UNAVAILABLE`, gegen `SPEC-186` Nr. 3 und 7 und `SPEC-460` Nr. 7 (P4).
+- **W10:** Ein Typfehler verlässt `check` als `ClassCastException`, gegen `SPEC-385` Nr. 6 und `SPEC-386` Nr. 5 (P1);
+  `check` fängt allein `BlfException`.
+
+**Bedrohung:** Eine Person hebt mit einer eigenen Änderung ein Verbot gegen sich auf, und der Wächter lässt sie zu
+(L3). Ausgang mit diesem Slice: *offen*, Träger ist diese Datei; nach der Closure *gemindert* über
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) mit dem Fall aus P2c (Baseline-Regelwerk
+`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang).
+
+**Architect-Durchgang zu Beginn** — drei Fragen, beantwortet vor dem ersten Code:
+
+1. **Mitbenutzung:** Kann der Vergleich die Auswertung der Werte aus `ModelEvaluation` mitbenutzen (Operatoren,
+   Gleichheit, Ordnung, Arithmetik über `NumericExpressions`), sodass im Reader allein die Schicht der offenen Teile
+   und des Restausdrucks nach `SPEC-386` Nr. 4 a) bleibt, statt die Auswertung ein zweites Mal zu führen? Zu
+   entscheiden ist dabei auch, ob die Grenzen der Wertgröße und der Stellen, die `ModelEvaluation` je Knoten prüft
+   (`checkSize`, `checkDigits`), im Vergleich gelten; der Reader prüft sie heute nicht, und eine Mitbenutzung legte
+   das mit fest. Die Zählung je Knoten (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5) bleibt in jeder Antwort gleich.
+2. **Ausnahmen des Adapters:** Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die Sicht
+   `POLICY_UNAVAILABLE`; für `RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` und `ScopeViolation`.
+   Was gilt für jede andere Ausnahme der Sicht?
+3. **Positionen ohne Identität** (Probe M28 aus slice-331): Gehört die Position eines Eintrags ohne zugeordnete
+   Identität zu den Positionen in `Allow`, „für deren Einträge die Rechteprüfung … tatsächlich lief und bestand“
+   (`SPEC-388` Nr. 1 a))?
+
+Die Antwort zu 1 steht mit Grund in §3, als ADR, wenn sie Architektur-Wirkung hat. Die Antworten zu 2 und 3 stehen
+in `SPEC-388` mit Zeile in der Historie.
+
+**Bündelung:** Die vier Glieder sind eine Klasse — Auswertung der Ausdrücke im Änderungsvergleich — in
+`MutationCondition.kt` und der Fangstelle von `ModelRightsChangeGuard.check`. Frage 2 gehört hierher, weil W10 genau
+diese Fangstelle ändert: Ohne Festlegung entschiede der Fix still, was mit jeder anderen Ausnahme geschieht. Frage 3
+ist ein Vertragsschnitt ohne eigene Zusage und mit kleinem Diff am selben Vertrag `RightsChangeGuard` in derselben
+Welle; ihre Folge ist begrenzt, weil `checked` nach `SPEC-402` Nr. 9 c) allein an einem Eintrag mit Identität
+gesetzt wird.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ für geschachtelte Ausdrücke — das legt
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für `ModelEvaluation`
+  fest. Dieser Slice nimmt allein ein fehlendes Argument direkt in diesen drei Funktionen, das der Wortlaut eindeutig
+  sagt. Benutzt der Vergleich nach Frage 1 die Auswertung mit, gilt die Festlegung von slice-375 danach in beiden.
+- Keine Operatoren, Funktionen und Typen, die `ModelEvaluation` heute nicht auswertet (`SPEC-186` Nr. 2, Text,
+  Sammlungen, Datum, `UUID`, `DATE`, `ENUM`) —
+  [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309; dieser Slice
+  gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
+- Keine Änderung am Ergebnis von `decide` — slice-330 belegt es. Ein Fall, den eine Mitbenutzung nach Frage 1 in
+  `decide` rot färbt, ist eine Plan-Änderung und geht zurück an den Architect.
+- Keine Änderung an Wegen, Relationen und deren Aufwand —
+  [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md); Vorschau und Restausdruck belegt
+  slice-331.
+- Keine Wege nach `SPEC-386` Nr. 2 außerhalb von `ObjectCommandPort` — die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md).
+- Keine fehlende Quelle nach `SPEC-385` Nr. 3 — im Vergleich ist `i` eine Identität, und `call.*` und `principal.*`
+  sind offen (`SPEC-386` Nr. 4 a)); der Stand tritt dort nicht auf.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Festlegungen: Der Architect-Durchgang hat die drei Fragen aus §1 vor dem ersten Code beantwortet; die Antwort zu
+      Frage 1 steht in §3 mit Grund oder als ADR, die zu Frage 2 und 3 in `SPEC-388` mit Zeile in der Historie, ohne
+      ADR-, Slice- oder Commit-Verweis.
+- [ ] Auswertung: `MutationConditionReader` ergibt in jeder Zelle B1 bis B8 der Matrix in §3 die Erwartung aus dem
+      Wortlaut, mit einem Fall je Zelle direkt am Reader und je Glied L3, L5 und L7 aus §1 einem Fall durch
+      `RightsChangeGuard.check`, darunter P2c mit `OWN_ADVANTAGE_REJECTED`. Ohne offene Teile ergeben Reader und
+      `decide` in B1 bis B3, B5 und B7 denselben Wert — durch die Mitbenutzung nach Frage 1 oder durch einen Fall-Satz,
+      der beide gegen dieselben Zellen fährt.
+- [ ] Ergebnis von `check`: In jeder Zelle E1 bis E5 der Matrix in §3 ist das Ergebnis die Erwartung aus `SPEC-385`
+      Nr. 6, `SPEC-386` Nr. 5 und den Festlegungen zu Frage 2 und 3, je Zelle ein Fall; W12 aus slice-331 bleibt grün.
+- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
+- [ ] Mutationsproben: Jede Mutation aus §3 und jedes Glied einer neuen oder geänderten Bedingung im Gegenstand ist
+      einzeln mutiert und mit einem roten Fall beobachtet, in einem eigenen Arbeitsbaum des committeten Stands
+      (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht in §3. Eine Mutation, die grün bleibt,
+      bekommt einen Fall, einen Äquivalenzbeleg oder steht in §7 als Spec-Lücke mit Träger.
+- [ ] `make gates` grün, darunter `make coverage-check` mit `blf-policy` nicht unter seiner Untergrenze. Der Hauptcode
+      ändert sich, also fährt die Closure die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls die Festlegung zu Frage 2 einen öffentlichen Vertrag in `blf-api` berührt.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-policy/src/main/kotlin/…/policy/MutationCondition.kt` | update | B1 bis B8: Logik ohne Kurzschluss, Zahlen, Arithmetik, Typfehler |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow` |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ModelEvaluation.kt` | refactor, nur nach Frage 1 | gemeinsame Auswertung der Werte; ihr Ergebnis in `decide` bleibt |
+| `spec/specification.md` (`SPEC-388`, Historie) | update | Festlegungen zu Frage 2 und 3 |
+| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`) | update | Zellen B1 bis B8 und E1 bis E5 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Eingang der Fälle ist die Welt aus slice-331 (`GuardFixture`); P1 bis P4 aus slice-331 §3 werden Fälle, ihre
+  Erwartungen stehen dort mit Spec-Stelle.
+- Testnähte: keine erwartet. Eine Naht über Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung.
+
+**Zustandsmatrix aus dem Wortlaut.** Ein Glied einer Bedingung hat fünf Stände: wahr (W), falsch (F), offen (O:
+`call.*`, `principal.*`, `SPEC-386` Nr. 4 a)), fehlend (M: fehlender Wert eines vorhandenen Objekts) und unbestimmt
+(U: `SPEC-340` Nr. 7, auch pseudonymisiert). Die Rangfolge setzt der Wortlaut: M und U machen die Bedingung unbekannt
+„ohne Kurzschluss“ (`SPEC-385` Nr. 4, auf den `SPEC-386` Nr. 4 a) für fehlende und unbestimmte Werte verweist); vor
+O gilt die Absorption der drei Werte (`false and offen` ist falsch, `SPEC-386` Nr. 4 a)). Zahlen vergleicht die
+Auswertung nach dem Wert, den Restausdruck nach Wert und Typ ohne Umformung — zwei Regeln, die hier aufeinandertreffen.
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| B1 | `and`, `or` über jedes Paar aus {W, F, O, M, U}, beide Reihenfolgen | mit M oder U unbekannt; sonst nach drei Werten (`and`: F absorbiert, `or`: W absorbiert, mit O offen) | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
+| B2 | `not` über W, F, O, M, U | F; W; offen; unbekannt; unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
+| B3 | M und U direkt in `exists`, `isNull`, `coalesce(·, x)` | M: falsch, wahr, `x`; U: unbekannt in allen drei | `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 |
+| B4 | Verbot vorher unbekannt (M neben F, P2c), nachher F; Verbot vorher F, nachher unbekannt; Erlaubnis vorher unbekannt, nachher W; Erlaubnis vorher W, nachher unbekannt | `OWN_ADVANTAGE_REJECTED`; `Allow`; `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 und 4 a) |
+| B5 | `eq`, `ne`, `lt`, `le`, `gt`, `ge` über (INTEGER, INTEGER), (DECIMAL, DECIMAL), (INTEGER, DECIMAL), (DECIMAL, INTEGER), je kleiner, gleich, größer; gleich je in zwei Kodierungen (`1` und `1.0`, `1.5` und `1.50`) | Ordnung und Gleichheit nach dem Zahlenwert | `SPEC-460` Nr. 7, `AGENTS.md` §3.9 |
+| B6 | Verbot mit `eq(call.x, 1)` vorher und `eq(call.x, 1.0)` nachher; dieselbe Kodierung vorher und nachher | ungleiche Restausdrücke, `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a) |
+| B7 | `add`, `sub`, `mul`, `div` über (INTEGER, INTEGER), (INTEGER, DECIMAL), (DECIMAL, DECIMAL) in einem Vergleich; `div` mit genau der Hälfte an der 19. Nachkommastelle, positiv und negativ; ein Argument O, M, U | Wert nach `SPEC-460` Nr. 7 und 7 b); offen mit Restausdruck; unbekannt; unbekannt | `SPEC-186` Nr. 3 und 7, `SPEC-460` Nr. 7 |
+| B8 | `and(false, X)` und `or(true, X)`, X aus einem und aus drei Knoten | die kleinste Grenze zählt jeden Knoten von X | `SPEC-385` Nr. 4 und 6, `SPEC-386` Nr. 5 |
+| E1 | Typfehler aus einem Wert der Sicht: Vergleich Text gegen INTEGER, Zeitpunkt gegen Zahl; `not`, `and`, `or` über einen Wert, der kein Wahrheitswert ist; `containsItem` über einen Wert, der keine Liste ist; Arithmetik über Text; je vorher und nachher | `Reject(POLICY_UNAVAILABLE)` | `SPEC-385` Nr. 6, `SPEC-386` Nr. 5 |
+| E2 | Typfehler neben einem absorbierenden Glied (`and(false, ·)`, `or(true, ·)`) und neben O | `Reject(POLICY_UNAVAILABLE)` | `SPEC-385` Nr. 4 und 6 |
+| E3 | INTEGER-Ergebnis `2^63 - 1` und eins darüber; DECIMAL-Ergebnis mit 38 und 39 Stellen; Division durch null | Wert; `Reject(POLICY_UNAVAILABLE)`; Wert; `Reject(POLICY_UNAVAILABLE)`; `Reject(POLICY_UNAVAILABLE)` | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6 |
+| E4 | Ausnahme der Sicht beim Lesen: `TransactionFailed`; `ScopeViolation`; eine andere `RuntimeException` | erreicht den Aufrufer; erreicht den Aufrufer; nach der Festlegung zu Frage 2 | `SPEC-388` |
+| E5 | Eintrag ohne zugeordnete Identität neben einem mit Identität, Prüfung besteht | Positionen in `Allow` nach der Festlegung zu Frage 3 | `SPEC-388` Nr. 1 a) |
+
+- Die Erwartung von E4 und E5 steht erst nach dem Architect-Durchgang fest; vorher bekommen sie keinen Fall.
+- Ein Typfehler aus einem Literal tritt nicht auf: Das Modell prüft den Ausdruck beim Laden (`SPEC-384`). E1 nimmt
+  deshalb Werte der Sicht.
+
+**Mutationsproben (Ausgangspunkt, je mit dem roten Fall, den sie verlangen).** Dazu laufen die Proben R1 bis R12 aus
+slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
+
+| Probe | Mutation | rot erwartet |
+|---|---|---|
+| K1 | absorbierendes Glied vor der Prüfung auf M und U (Kurzschluss wie im Ist) | B1, B4 (P2c) |
+| K2 | M als falsch statt unbekannt | B1, B2, B4 |
+| K3 | U in `exists` oder `isNull` wie M | B3 |
+| K4 | Glieder nach einem absorbierenden nicht ausgewertet | B8, E2 |
+| K5 | Gleichheit und Ordnung nach Typ statt nach Zahlenwert | B5 (P3a, P3b) |
+| K6 | Restausdruck nach Zahlenwert verglichen | B6 |
+| K7 | arithmetischer Operator ergibt `POLICY_UNAVAILABLE` | B7 (P4) |
+| K8 | Rand von 64 Bit bzw. 38 Stellen um eins verschoben | E3 |
+| K9 | Fangstelle für Auswertungsfehler in `check` entfernt | E1 (P1), E3 |
+| K10 | Fangstelle fängt `TransactionFailed` oder `ScopeViolation`; andere Ausnahme gegen die Festlegung | E4, W12 aus slice-331 |
+| K11 | Positionen ohne Identität gegen die Festlegung | E5 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): slice-331 liegt in `done/` und ist auf `main`; seine Fälle sind der Ausgang
+dieses Slice. Kein Slice, der `MutationCondition.kt`, `ModelRightsChangeGuard.kt` oder `ModelEvaluation.kt` ändert
+(slice-073, slice-364, slice-375, slice-377), liegt in `in-progress/`. Wegen der Bedrohung aus §1 ist dieser Slice der
+nächste zu startende der Welle ([wave-004-kern](../wave-004-kern.md) §4 und §5).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Antwort zu Frage 1 verlangt einen Umbau von
+  `ModelEvaluation` über eine gemeinsame Auswertung der Werte hinaus, oder sie ändert das Ergebnis von `decide`; dann
+  trägt ein vorgelagerter Slice den Umbau, und dieser gleicht danach an.
+- `in-progress` → `open` (blockiert): Eine Antwort zu Frage 2 oder 3 verlangt eine Änderung des Lastenhefts
+  ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)); dann wartet der Slice auf die Änderung,
+  B1 bis B8 und E1 bis E3 hängen nicht daran und gehen vorher als eigener Slice, wenn die Wartezeit die Bedrohung
+  offen hielte.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, der Fall zu P2c ist grün und unter K1 rot, und die
+Closure-Notiz verankert Review, Verifikation und den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine gemeinsame Auswertung nach Frage 1 ändert `decide` unbemerkt, etwa über die Prüfung der Wertgröße oder die
+  Ordnung von Text. Die Fälle aus slice-330 laufen unverändert mit; einer, der rot wird, ist eine Plan-Änderung.
+- Ohne Kurzschluss gelten Verbote mit fehlenden Werten vorher öfter als sicher; Änderungen, die bisher durchgingen,
+  werden als Vorteil abgewiesen. Das folgt aus dem Wortlaut; ein Durchstich, der daran rot wird, zeigt eine Fixture
+  mit fehlendem Wert und bekommt einen Befund, keine Ausnahme.
+- [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) ändern
+  `ModelEvaluation` nach diesem Slice. Benutzt der Vergleich sie mit, trifft ihre Änderung auch den Wächter; ihre
+  Pläne nennen das beim Start.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Haupt- und Testquellen
+von `blf-policy` und `SPEC-388`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (offen, 1×) — Frage 2 aus §1;
+`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und
+müssen rot werden; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — drei Liefer-Punkte. Verkörpert
+und weiter zu beachten: `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` (`AGENTS.md` §3.9, B5 und B6),
+`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
+`BEO-ALL/tragende-stelle-ohne-fall`. Keine offene Beobachtung erreicht mit diesem Plan 3×.
+
+Alle berührten Sub-Areas GF.

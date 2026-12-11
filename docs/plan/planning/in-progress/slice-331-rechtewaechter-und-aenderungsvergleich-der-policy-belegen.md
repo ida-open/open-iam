@@ -353,8 +353,9 @@ dasteht.
   - L7: Ein arithmetischer Operator, den das Modell zulässt (`SPEC-186` Nr. 3 und 7), ist `POLICY_UNAVAILABLE` statt
     ausgewertet nach `SPEC-460` Nr. 7.
 
-  Kein Fall schreibt das Ist fest. Träger: slice-391. Er trägt die ganze Klasse, je Zelle mit Fall und Mutation. Die
-  Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
+  Kein Fall schreibt das Ist fest. Träger:
+  [slice-391](../open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md). Er trägt die ganze
+  Klasse, je Zelle mit Fall und Mutation. Die Änderung ist Hauptcode und gehört nicht in diesen Slice (§1).
 - **Spec-Lücken aus dem Lauf, ohne Fall.**
   - Positionen ohne Identität (Probe M28): `SPEC-388` Nr. 1 a) nennt die Positionen, „für deren Einträge die
     Rechteprüfung … tatsächlich lief und bestand“. Ob sie für einen Eintrag ohne zugeordnete Identität lief, sagt der
@@ -364,8 +365,10 @@ dasteht.
   - Ausnahme des Adapters im Wächter: Für `decide` macht `SPEC-382` Nr. 1 b) aus einer Ausnahme beim Lesen durch die
     Sicht `POLICY_UNAVAILABLE`; für `RightsChangeGuard.check` nennt `SPEC-388` allein `TransactionFailed` (W12) und
     `ScopeViolation`. Das Ist lässt jede andere Ausnahme durch.
-  - Träger beider: der Spec-Slice, den die Closure für den Befund oben anlegt, oder ein eigener; die Entscheidung
-    liegt beim Planner.
+  - Träger beider: slice-391, als Fragen 2 und 3 seines Architect-Durchgangs; die Festlegung steht danach in
+    `SPEC-388`. Die Ausnahme des Adapters gehört dorthin, weil die Abweichung W10 genau die Fangstelle in `check`
+    ändert und ohne Festlegung still mitentschiede. Die Positionen ohne Identität sind ein Vertragsschnitt ohne eigene
+    Zusage und mit kleinem Diff am selben Vertrag in derselben Welle; ein eigener Träger lohnt nicht.
 
 ## 7. Closure-Notiz
 

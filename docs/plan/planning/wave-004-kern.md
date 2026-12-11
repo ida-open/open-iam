@@ -139,6 +139,12 @@ vergessen wird.
 | [slice-379](open/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 | [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
+| [slice-391](open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
+
+**Vorrang:** [slice-391](open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) ist der
+nächste zu startende Slice dieser Welle. Der Wächter gegen Änderungen zu eigenen Gunsten erkennt den Wegfall eines
+Verbots nicht, das vorher wegen eines fehlenden Werts unbekannt war, und lässt die Änderung zu (Code-Review von
+slice-331, F-1).
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -341,6 +347,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   die Objekt- und Relationsbefehle eines Prozesses an die Objektkomponente.
   [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
+- [slice-391](open/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) startet als nächster
+  Slice der Welle, sobald slice-331 aus `wave-011-testabdeckung` in `done/` liegt. Er geht slice-364, slice-375 und
+  slice-377 voraus, die `ModelEvaluation` bzw. die Relationsauswertung in `blf-policy` ändern, und slice-073, der den
+  Rollenweg über die Policy führt.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
 - Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Die K-Fälle aus Slice 057 nutzen den
