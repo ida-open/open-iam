@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (DDL-Fixture, Ableitung, Generator-Einheit) ·
 `SPEC-256` · `SPEC-470` · `SPEC-513` Anm. 6.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-386`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
