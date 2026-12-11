@@ -19,8 +19,11 @@ interface RightsChangeGuard {
 
     /**
      * Prüft [change] und verbraucht [handle] vor dem Schreiben. Die Reihenfolge von [actors] bestimmt die Positionen
-     * in [RightsCheck.Allow]. Ohne aktives Modell ist die Menge leer. Eine erforderliche fehlende Referenz ergibt
-     * POLICY_UNAVAILABLE unabhängig davon, ob ein anderer Mandant sie führt.
+     * in [RightsCheck.Allow]. Ohne aktives Modell ist die Menge leer; die Position eines Eintrags ohne zugeordnete
+     * Identität vorher und nachher fehlt darin. Eine erforderliche fehlende Referenz ergibt POLICY_UNAVAILABLE
+     * unabhängig davon, ob ein anderer Mandant sie führt. Eine Ausnahme beim Lesen durch die Sicht oder die übrigen
+     * Verträge der Prüfung und ein Auswertungsfehler ergeben POLICY_UNAVAILABLE; [TransactionFailed], [ScopeViolation]
+     * und ein `java.lang.Error` erreichen den Aufrufer.
      *
      * Bei abweichendem Geltungsraum oder einer fremden Objektinstanz gilt [ScopeViolation]. Eine andere Instanz,
      * eine andere Transaktion desselben Geltungsraums oder Wiederverwendung des Handles ergibt

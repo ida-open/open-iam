@@ -193,7 +193,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ExpressionValues.kt` | neu | gemeinsame Auswertung bestimmter Werte nach Frage 1 |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/MutationModelComparison.kt` | update | E8: erreichte `x` vor der Vorschau |
 | `spec/specification.md` (`SPEC-388`, `SPEC-386`, Historie) | update | Festlegungen zu Frage 2, 3 und 4 |
-| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`, `GuardPreviewTest`, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionMatrixTest` und `ChangeEvaluationGuardTest` neu, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
+| `blf/ports/blf-api/src/main/kotlin/…/api/RightsChangeGuard.kt` | update | KDoc von `check` nach den Festlegungen zu Frage 2 und 3 |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Eingang der Fälle ist die Welt aus slice-331 (`GuardFixture`); P1 bis P4 aus slice-331 §3 werden Fälle, ihre
