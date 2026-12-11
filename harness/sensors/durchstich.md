@@ -54,14 +54,14 @@ eigene Identität, das Entfernen einer Relation, das ein Verbot des Handelnden e
 Objekts, mit dem ein Verbot des Handelnden an einer anderen Identität entfällt.
 Je Quelle eines abgeleiteten Rechts aktiviert ein eigener Fall ein Modell, in dem deren Regel die einzige mit
 Berechtigung ist: Gruppenmitgliedschaft und Vorgesetztenverhältnis über Prüfrelationen, die Abteilung über
-`x_department` der Identität. Abgewiesen mit
-unverändertem Bestand und Audit `REJECTED` sind der Gewinn eines Rechts und der Wegfall eines Verbots des Handelnden am
-Objektbefehl, bei Gruppe und Vorgesetzten auch der Gewinn über `createRelation` und der Wegfall über `deleteRelation`
-und über das Löschen des Objekts, das die Relation trägt. Dieselben Änderungen für eine andere Person mit derselben
-Berechtigung gelingen mit erhöhtem Rechtezähler, Outbox, Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und
-Relationsbefehlen mit Auftrag. An Gruppe und Vorgesetzten werden Objektbefehl, `createRelation`, `deleteRelation` und
-das Löschen, an der Abteilung der Objektbefehl auch über den Principal der vom Handelnden verantworteten
-Dienstidentität und über einen zweiten Principal seiner Identität abgewiesen, ebenso zugunsten der Dienstidentität.
+`x_department` der Identität. Abgewiesen mit unverändertem Bestand und Audit `REJECTED` sind der Gewinn eines Rechts
+und der Wegfall eines Verbots des Handelnden am Objektbefehl, bei Gruppe und Vorgesetzten auch der Gewinn über
+`createRelation` und der Wegfall über `deleteRelation` und über das Löschen des Objekts, das die Relation trägt.
+Dieselben Änderungen für eine andere Person mit derselben Berechtigung gelingen mit erhöhtem Rechtezähler, Outbox,
+Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen mit Auftrag. Über den Principal der vom
+Handelnden verantworteten Dienstidentität, über einen zweiten Principal seiner Identität und zugunsten der
+Dienstidentität werden abgewiesen: an Gruppe und Vorgesetzten der Gewinn am Objektbefehl und über `createRelation`
+und der Wegfall über `deleteRelation` und über das Löschen, an der Abteilung Gewinn und Wegfall am Objektbefehl.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
