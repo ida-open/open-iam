@@ -56,7 +56,7 @@ die Durchstiche zählen nicht (Folge-ADR aus
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen
-  [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
+  [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
   [slice-331](slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Keine Änderung der Zuteilung der Policy — `slice-073` aus `wave-004-kern` ändert sie; die Fälle hier prüfen den
   Vertrag nach `SPEC-385`.
@@ -131,6 +131,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
 - Testnähte: Keine erwartet.
+- Hinweis aus slice-343 (Code-Review F-7): Der Fall `geschuetztes Attribut ergibt beim Lesen sein onDenied` in
+  `ModelCaseReadTest` prüft über `checkCandidate` schon die Auswertung nach `SPEC-385` Nr. 7 a); ein Fall hier prüft
+  einen anderen Weg dorthin, statt ihn zu doppeln.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Pfadauflösung über eine Relation bricht nach dem
   ersten Schritt ab; Mandant des Modells ungeprüft; fehlendes Modell erlaubt; in jeder Regel mit mehreren Gliedern jedes
   Glied einzeln.
@@ -143,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) liegt
 in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) liegt in `done/`; kein anderer
+[slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) liegt in `done/`; kein anderer
 Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-073), liegt in
 `in-progress/`. slice-342 ist keine Bedingung.
 
