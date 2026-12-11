@@ -1,0 +1,310 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AssignmentState
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.TENANT
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
+import io.github.pt9912.openiam.blf.policy.GuardFixture.change
+import io.github.pt9912.openiam.blf.policy.GuardFixture.document
+import io.github.pt9912.openiam.blf.policy.GuardFixture.instance
+import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.THIRD
+import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.assignment
+import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
+import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
+import io.github.pt9912.openiam.blf.policy.ModelFixture.step
+import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import java.time.Instant
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Vertrag des Wächters gegen Änderungen zu eigenen Gunsten über `RightsChangeGuard.open` und `check` (SPEC-388 Nr. 1
+ * a)): Ergebnis und Code nach SPEC-386 Nr. 5, Positionen der geprüften Einträge, Handle, Geltungsraum, Sperre nach
+ * SPEC-386 Nr. 6, das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) und `POLICY_CHANGE_CHECK_EFFORT` (SPEC-392);
+ * [LH-FA-50] g) und h), [LH-QA-07].
+ *
+ * Die Regel der Fälle erlaubt `object.read` an einem Dokument mit `name` gleich `frei` der Identität, die es über
+ * `document_owner` hält und `doc.read` trägt. Die Identität des Handelnden [OWN] hält das Dokument, die des Dritten
+ * [THIRD] nicht.
+ */
+class RightsChangeGuardTest {
+    private val ownerPath = listOf(step("document_owner"))
+    private val allowFree = rule("allow_free", "object.read") + mapOf(
+        "permission" to PERMISSION, "path" to ownerPath,
+        "condition" to op("eq", attr("resource", "name"), text("frei")),
+    )
+
+    private fun world(vararg rules: Map<String, Any> = arrayOf(allowFree)) =
+        GuardWorld(rules.toList(), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
+
+    /** Das Dokument wechselt `name` von `offen` auf `frei`: Die Erlaubnis wird für die haltende Identität möglich. */
+    private val freeing = change(listOf(updated(document("name" to value("offen")), document("name" to value("frei")))))
+
+    private fun value(text: String) = TypedValue.Text(text)
+
+    /** W1: SPEC-386 Nr. 3 bis 5 — die eigene Person gewinnt eine Erlaubnis, die Änderung ist abgewiesen. */
+    @Test
+    fun `Aenderung zu Gunsten der eigenen Person ist OWN_ADVANTAGE_REJECTED`() {
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, OWN))
+    }
+
+    /**
+     * W2: SPEC-386 Nr. 3 und SPEC-388 Nr. 1 a) — dieselbe Änderung durch einen Dritten besteht, und seine Position ist
+     * geprüft.
+     */
+    @Test
+    fun `dieselbe Aenderung durch einen Dritten besteht mit seiner Position`() {
+        assertEquals(RightsCheck.Allow(setOf(0)), world().check(freeing, THIRD))
+    }
+
+    /**
+     * W3: SPEC-388 Nr. 1 a) — zwei gleiche Einträge bleiben als zwei Positionen unterscheidbar; neben einem Dritten
+     * weist der Eintrag der eigenen Person die ganze Änderung ab.
+     */
+    @Test
+    fun `gleiche Eintraege bleiben unterscheidbar und ein eigener Eintrag weist ab`() {
+        assertEquals(RightsCheck.Allow(setOf(0, 1)), world().check(freeing, THIRD, THIRD))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, THIRD, OWN))
+    }
+
+    /** W4: SPEC-386 Nr. 1 und SPEC-388 Nr. 1 a) — ohne aktives Modell ist nichts rechterelevant, die Menge leer. */
+    @Test
+    fun `ohne aktives Modell besteht die Aenderung mit leerer Menge`() {
+        val world = GuardWorld(null, DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
+        assertEquals(RightsCheck.Allow(emptySet()), world.check(freeing, OWN))
+    }
+
+    /**
+     * W5: SPEC-388 Nr. 1 a) — ein Handle einer anderen Instanz, auch einer anderen Umsetzung, einer anderen
+     * Transaktion desselben Mandanten und ein zweites Mal genutztes Handle weist der Wächter mit
+     * `IllegalArgumentException` ohne Kennungen ab, ohne auf Identitäten, Rollen oder Vorschau zuzugreifen.
+     */
+    @Test
+    fun `fremdes oder verbrauchtes Handle ist IllegalArgumentException vor dem Datenzugriff`() {
+        val world = world()
+        val guard = world.guard()
+        val tx = tx()
+        val foreign = world.guard().open(tx, TENANT)
+        val before = world.reads
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, foreign, c, a) }
+        val alien = object : RightsChangeHandle {}
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, alien, c, a) }
+        val other = guard.open(tx(), TENANT)
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, other, c, a) }
+        assertEquals(before + 1, world.reads, "allein die Sicht von open")
+        val handle = guard.open(tx, TENANT)
+        assertEquals(RightsCheck.Allow(setOf(0)), guard.check(tx, handle, freeing, listOf(THIRD)))
+        val used = world.reads
+        withoutIds<IllegalArgumentException>(freeing, listOf(THIRD)) { c, a -> guard.check(tx, handle, c, a) }
+        assertEquals(used, world.reads)
+    }
+
+    /**
+     * W6: SPEC-388 Nr. 1 — `open` und `check` in der Transaktion eines anderen Mandanten und ein Objekt eines anderen
+     * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation` ohne Kennungen, ohne Sperre und ohne
+     * Zugriff auf die Daten.
+     */
+    @Test
+    fun `fremder Mandant ist ScopeViolation vor dem Datenzugriff`() {
+        val world = world()
+        val guard = world.guard()
+        withoutIds<ScopeViolation>(freeing, listOf(OWN, THIRD)) { _, _ -> guard.open(tx(OTHER_TENANT), TENANT) }
+        assertEquals(0, world.reads)
+        assertEquals(emptyList<Any>(), world.locks)
+        val tx = tx()
+        val handle = guard.open(tx, TENANT)
+        val opened = world.reads
+        withoutIds<ScopeViolation>(freeing, listOf(OWN)) { c, a -> guard.check(tx(OTHER_TENANT), handle, c, a) }
+        val foreign = instance("document", DOCUMENT, "name" to value("offen"), tenant = OTHER_TENANT)
+        val crossing = change(listOf(updated(foreign, foreign.copy(properties = mapOf("name" to value("frei"))))))
+        val second = guard.open(tx, TENANT)
+        withoutIds<ScopeViolation>(crossing, listOf(OWN)) { c, a -> guard.check(tx, second, c, a) }
+        val moving = change(listOf(updated(document("name" to value("offen")), foreign)))
+        val third = guard.open(tx, TENANT)
+        withoutIds<ScopeViolation>(moving, listOf(OWN)) { c, a -> guard.check(tx, third, c, a) }
+        assertEquals(opened + 2, world.reads, "allein die Sichten des zweiten und dritten open")
+    }
+
+    /** W7: SPEC-386 Nr. 6 — die Prüfung nimmt den Zähler der Zuordnungen des Mandanten in ihrer Transaktion. */
+    @Test
+    fun `open nimmt den Zaehler der Zuordnungen des Mandanten`() {
+        val world = world()
+        val tx = tx()
+        world.guard().open(tx, TENANT)
+        assertEquals(listOf(tx to TENANT), world.locks)
+    }
+
+    /** W8: SPEC-386 Nr. 5 — braucht die Prüfung mehr als die Grenze, ist das Ergebnis `POLICY_LIMIT_EXCEEDED`. */
+    @Test
+    fun `Pruefung ueber der Grenze ist POLICY_LIMIT_EXCEEDED`() {
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world().check(freeing, OWN, limit = 0))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world().check(freeing, THIRD, limit = 0))
+    }
+
+    private val secret = "doc.secret"
+    private val prohibitSecret = rule("deny_secret", "object.read", effect = "PROHIBITION") + ("permission" to secret)
+    private val from = Instant.parse("2026-01-01T00:00:00Z")
+
+    private fun ending(identity: java.util.UUID) = change(
+        context = RightsCheckContext.PROCESSING,
+        assignments = listOf(
+            PlannedAssignmentChange(
+                "a1", AssignmentState(identity, "role", from, null, false),
+                AssignmentState(identity, "role", from, null, true),
+            ),
+        ),
+    )
+
+    /**
+     * W9: SPEC-386 Nr. 7 b) — beendet die Verarbeitung eine Zuweisung einer Identität aus `P`, wirkt es zu Gunsten,
+     * wenn dadurch ein Name entfällt, den ein Verbot nennt. Dieselbe Änderung an der Identität eines anderen und das
+     * Ende eines Namens ohne Verbot bestehen.
+     */
+    @Test
+    fun `Beenden einer Zuweisung mit dem Namen eines Verbots weist allein an der eigenen Identitaet ab`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(assignment(secret, id = "a1"))
+        world.assignments[OTHER_IDENTITY] = listOf(assignment(secret, id = "a1"))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), THIRD))
+        world.assignments[IDENTITY] = listOf(assignment(PERMISSION, id = "a1"))
+        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * W13: SPEC-386 Nr. 3 und 7 b) — `P` umfasst die Identitäten vor oder nach der Änderung: Eine Identität, die der
+     * Person allein vorher zugeordnet ist, zählt beim Beenden einer Zuweisung wie eine bestehende.
+     */
+    @Test
+    fun `Beenden zaehlt auch fuer eine Identitaet allein vor der Aenderung`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(assignment(secret, id = "a1"))
+        world.identities[OWN] = emptySet()
+        world.identitiesBefore[OWN] = setOf(IDENTITY)
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * W14: SPEC-386 Nr. 7 — für das Entfallen eines Namens zählen allein Zuweisungen: Eine offene Anfrage `ASSIGN`
+     * mit dem Namen des Verbots hält ihn beim Beenden der Zuweisung nicht.
+     */
+    @Test
+    fun `eine offene Anfrage haelt den Namen beim Beenden nicht`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(
+            assignment(secret, id = "a1"),
+            RoleAssignmentCandidate.OpenAssignRequest("request", "role", setOf(secret), null, null),
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * W15: SPEC-386 Nr. 3 — ein Principal ohne zugeordnete Identität hat keine: Dieselbe Änderung, die für die eigene
+     * Identität ein Vorteil ist, weist der Guard für einen Eintrag ohne Identität vorher und nachher nicht ab. Welche
+     * Positionen `Allow` dabei nennt, prüft der Fall nicht.
+     */
+    @Test
+    fun `ein Principal ohne Identitaet hat keinen Vorteil`() {
+        val world = world()
+        world.identities[OWN] = emptySet()
+        assertTrue(world.check(freeing, OWN) is RightsCheck.Allow)
+    }
+
+    /**
+     * W16: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 — das Zurückschreiben berechneter Werte wird wie ein Befehl
+     * verglichen: Steigt `score` am Dokument der eigenen Identität über 3, ist es ein Vorteil; sinkt er, keiner.
+     */
+    @Test
+    fun `Zurueckschreiben eines berechneten Werts zu Gunsten weist ab`() {
+        val scored = rule("allow_score", "object.read") + mapOf(
+            "permission" to PERMISSION, "path" to ownerPath,
+            "condition" to op("gt", attr("resource", "score"), integer("3")),
+        )
+        fun writing(from: Long, to: Long) = change(
+            listOf(updated(document("score" to TypedValue.Integer(from)), document("score" to TypedValue.Integer(to)))),
+            context = RightsCheckContext.RECALCULATION_WRITE,
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world(scored).check(writing(1, 5), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), world(scored).check(writing(5, 1), OWN))
+    }
+
+    /**
+     * W11: SPEC-392 — ohne Angabe ist die Grenze `POLICY_CHANGE_CHECK_EFFORT` 100000. Beobachtet über den Rest, den die
+     * Vorschau erhält: Er ist die Grenze minus den Verbrauch davor (SPEC-388 Nr. 1 d)), dieser hängt nicht von der
+     * Grenze ab.
+     */
+    @Test
+    fun `ohne Angabe ist die Grenze POLICY_CHANGE_CHECK_EFFORT`() {
+        val scored = rule("allow_score", "object.read") + mapOf(
+            "permission" to PERMISSION, "path" to ownerPath,
+            "condition" to op("gt", attr("resource", "score"), integer("3")),
+        )
+        val world = world(scored)
+        world.check(freeing, OWN)
+        world.check(freeing, OWN, limit = 500)
+        val (default, bounded) = world.selections.map { it.remainingEffort }
+        assertEquals(100_000L - 500L, default - bounded)
+        assertTrue(bounded in 0..500)
+    }
+
+    /**
+     * W12: SPEC-388 und SPEC-441 Nr. 2 — scheitert die umschließende Transaktion beim Lesen durch die Sicht, erreicht
+     * `TransactionFailed` den Aufrufer; der Wächter macht daraus kein Ergebnis.
+     */
+    @Test
+    fun `TransactionFailed beim Lesen erreicht den Aufrufer`() {
+        val world = world()
+        val guard = world.guard()
+        val tx = tx()
+        val handle = guard.open(tx, TENANT)
+        world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
+        val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
+    }
+
+    /**
+     * [call] wirft [T] mit einem Text ohne eine Kennung aus der Eingabe von `open` und `check` (SPEC-388 Nr. 1,
+     * Nr. 1 a)): ohne die Mandanten beider Transaktionen, Issuer, `principalId`, Identität und Person jedes
+     * Handelnden, Kennung, Typ und Mandant jedes Objekts und Art und Enden jeder Relation im Delta und ohne eine
+     * Zeichenfolge in der Form einer UUID.
+     */
+    private inline fun <reified T : Throwable> withoutIds(
+        change: RightsChange, actors: List<ActorRecord>, call: (RightsChange, List<ActorRecord>) -> Unit,
+    ) {
+        val failure = assertThrows<T> { call(change, actors) }
+        val objects = change.planned.objects.flatMap { listOfNotNull(it.before, it.after) }
+        val ids = listOf(TENANT.value, OTHER_TENANT.value) +
+            actors.flatMap { listOfNotNull(it.issuer, it.principalId, it.identityId, it.personId).map(Any::toString) } +
+            objects.flatMap { listOf(it.id.toString(), it.typeId, it.tenantId.value) } +
+            change.planned.relations.flatMap {
+                listOf(it.relation.relationTypeId, it.relation.sourceId.toString(), it.relation.targetId.toString())
+            }
+        val text = failure.toString()
+        assertTrue(ids.none { it in text } && !UUID_TEXT.containsMatchIn(text), text)
+    }
+
+    private companion object {
+        val UUID_TEXT = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}")
+    }
+}
