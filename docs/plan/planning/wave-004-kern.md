@@ -122,7 +122,7 @@ vergessen wird.
 | [slice-322](done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) | Eigene Vorteile über Gruppe, Vorgesetzte und Abteilung | SPEC-348, SPEC-386 |
 | [slice-323](done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) | Hintergrundverarbeitung zu eigenen Gunsten | SPEC-386, SPEC-401, SPEC-402 |
 | [slice-326](done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
-| [slice-357](next/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |
+| [slice-357](in-progress/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |
 | [slice-358](open/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) | Felder der abgewiesenen Allowlist-Übergabe | SPEC-336, SPEC-123 |
 | [slice-360](open/slice-360-bericht-der-modellpruefung-festlegen.md) | Bericht der Modellprüfung | SPEC-387, SPEC-384 |
 | [slice-361](open/slice-361-struktur-der-modellregeln-festlegen.md) | Struktur der Modellregeln | SPEC-384, SPEC-385 |
