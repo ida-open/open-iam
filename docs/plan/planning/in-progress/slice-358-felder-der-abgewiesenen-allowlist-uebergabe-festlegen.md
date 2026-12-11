@@ -62,23 +62,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-336` Nr. 1 `actor` und `objectRef` des `ALLOWLIST_CHANGE` mit
+- [x] Eine Entscheidung des Architects legt in `SPEC-336` Nr. 1 `actor` und `objectRef` des `ALLOWLIST_CHANGE` mit
       `REJECTED` fest, mit und ohne `changedBy` und vor wie nach der ersten Übernahme, mit Zeile in der Historie der
       Spezifikation; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit `SPEC-336` in `Schärft:`.
-- [ ] Die Erfassung in `TenantAllowlist` folgt dem Satz; Fälle zu
+- [x] Die Erfassung in `TenantAllowlist` folgt dem Satz; Fälle zu
       [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und
       [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) prüfen beide Felder
       einer abgewiesenen Übergabe mit und ohne `changedBy`, vor und nach der ersten Übernahme, im Mandanten der
       Übergabe; jedes Feld einzeln mutiert mit rotem Fall in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
+- [x] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -291,7 +291,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Zustandsmatrix des Architects (Z1 bis Z5) trug die Fälle auf allen drei Ebenen; der
+  Hauptcode änderte sich in zwei Stellen von `TenantAllowlist`, jede Mutation aus §3 war rot.
+- **Was ging anders als geplant:** Im Mutationslauf der Durchstich-Zeilen wurden zwei Fälle von `NeuberechnungTest` rot
+  (`PERSISTENCE_UNAVAILABLE` im Worker). Auf dem Endstand sind sie grün (`NeuberechnungTest` 12 Fälle, 0 Fehlschläge);
+  Ursache ist die Laufumgebung des Mutationslaufs, nicht der Gegenstand.
+- **Doku-Update:** `SPEC-336` Nr. 1 mit Zeile in der Historie; KDoc von `AllowlistChange`. Zu V-2:
+  `docs/user/autorisierung-einrichten.md` §Wenn es scheitert nimmt die nicht erfassbare Abweisung einer ungültigen Liste
+  von der Sperre aus.
+- **Review:** [Review](../../../reviews/2026-12-11-slice-358-review.md), nicht Merge-blockierend.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-11-slice-358-verifikation.md), bestanden nach Auflagen.
+  V-1 (HIGH, unverlinkte Kennung im Review-Bericht) ist in `86fd90b0c` behoben; A-2 tragen die Durchstiche unten, A-3
+  das Doku-Update oben.
+- **Belege mit Commit:** Auf `f506adddf`, nach dem letzten Merge von `main` in den Zweig, liefen `make gates` (Exit 0)
+  und nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 436 Fälle, 717 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 62 s) und
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 54 s), je ohne Fehlschlag. Darunter die beiden neuen Fälle von
+  `TenantAllowlistPostgresTest` (`Abweisung nennt …` mit Kette `OK` ohne Befund, `nicht erfassbare Abweisung …`).
+  Danach ändern die Commits des Zweigs allein `docs/` und `stempel/`.
+- **Risiken aus §6:**
+  - Prüfung der Kette liest gespeicherte Abweisungen mit den alten Feldern: **entfallen** — `Abweisung nennt …` ist
+    auf dem Endstand grün, und die produktive Prüfung meldet für die Kette des Mandanten `OK` ohne Befund.
+- **Lerneintrag (benannte Spec-Lücke):** Spec-Lücke 2 aus slice-329 ist geschlossen: Eine Abweisung nennt `actor` und
+  `objectRef` nach derselben Regel wie die Übernahme, `version` ist die des weiter geltenden Stands, vor der ersten
+  Übernahme 0. Eine Festlegung, die ein Fehlerpfad des Ports trifft, berührt auch die Nutzer-Doku zu diesem Fehler;
+  das fand erst die Verifikation (V-2). Offen bleibt der Fall der Installation in `blf-catalog`, Träger
+  [wave-004-kern](../wave-004-kern.md) §4.
+- **Beobachtungs-Register:** neue Evidenz zu
+  [`BEO-ALL/bericht-einer-rolle-ohne-gate-lauf`](../observations/BEO-ALL/bericht-einer-rolle-ohne-gate-lauf/observation.md)
+  (2×, V-1). Keine neue Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

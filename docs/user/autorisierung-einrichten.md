@@ -242,7 +242,8 @@ Die aktuelle Liste übergeben Sie über den Port.
 **Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals;
 die Liste wird nicht übernommen, der bisherige Stand gilt weiter), `NOT_INITIALIZED`, `TENANT_UNKNOWN`,
 `TENANT_SUSPENDED`, `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Scheitert das Speichern, aktiviert
-diese Instanz dort nichts, bis eine Übergabe gelingt.
+diese Instanz dort nichts, bis eine Übergabe gelingt. Ausgenommen ist eine ungültige Liste, deren Abweisung sich nicht
+erfassen lässt: Sie meldet `PERSISTENCE_UNAVAILABLE` und sperrt nichts, der bisherige Stand gilt weiter.
 
 **Grenze:** Wie Sie die Liste ändern und den Zugriff darauf prüfen, bauen Sie selbst; im Mandanten verantwortet sie der
 Security Officer. Wer die Liste ändert, bestimmt, wer Stände erzeugen kann.
