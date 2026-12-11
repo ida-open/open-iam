@@ -170,15 +170,62 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Ein Ed25519-Schlüssel ist ein Punkt, der nach RFC 8032 §5.1.3 dekodiert:
-     * `y` kleiner als p, `x` aus `y` berechenbar, und `x = 0` nie mit gesetztem Vorzeichenbit.
+     * SPEC-336 Nr. 1 mit AGENTS.md §3.9: `y` eines Ed25519-Punkts ist kleiner als p. `y = p + 1` ist die zweite Kodierung
+     * des neutralen Punkts, `y = p` die zweite Kodierung eines Punkts der Ordnung 4; beide machen die Liste ungültig,
+     * bevor Schlüssel verglichen werden.
      */
     @Test
-    fun `ein Ed25519-Punkt, der nach RFC 8032 nicht dekodiert, macht die Liste ungueltig`() {
-        val field = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
-        rejected(listOf(a.copy(publicKey = ed25519(field, odd = false))))
-        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.TWO, odd = false))))
+    fun `ein Ed25519-y ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD + BigInteger.ONE, odd = false))))
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD, odd = false))))
+    }
+
+    /** SPEC-336 Nr. 1: Zu `y = 1` ist `x = 0`; mit gesetztem Vorzeichenbit dekodiert der Punkt nicht (RFC 8032 §5.1.3). */
+    @Test
+    fun `ein Ed25519-Punkt mit x gleich 0 und gesetztem Vorzeichenbit macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = true))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Zu `y` gibt es ein `x` auf der Kurve. Für `y` = 2, 7, 11 und 13 gibt der Dekodierschritt
+     * `Ed25519PublicPoint.recoverX` mit beiden Vorzeichenbits kein `x`, zum Basispunkt dessen `x`; die Liste mit einem
+     * dieser `y` ist ungültig.
+     */
+    @Test
+    fun `zu einem Ed25519-y ohne Wurzel gibt es kein x, und die Liste ist ungueltig`() {
+        assertEquals(ED25519_B_X, Ed25519PublicPoint.recoverX(ED25519_B_Y, odd = false))
+        for (y in listOf(2L, 7L, 11L, 13L).map(BigInteger::valueOf)) {
+            assertNull(Ed25519PublicPoint.recoverX(y, odd = false), "y = $y")
+            assertNull(Ed25519PublicPoint.recoverX(y, odd = true), "y = $y")
+            rejected(listOf(a.copy(publicKey = ed25519(y, odd = false))))
+        }
+    }
+
+    /** SPEC-336 Nr. 1: Der neutrale Punkt (`x = 0`, `y = 1`) dekodiert und liegt in der Untergruppe, ist aber ungültig. */
+    @Test
+    fun `der neutrale Ed25519-Punkt macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = false))))
+    }
+
+    /** SPEC-336 Nr. 1: Der Punkt der Ordnung 2 (`x = 0`, `y = p - 1`) dekodiert und liegt nicht in der Untergruppe. */
+    @Test
+    fun `ein Ed25519-Punkt der Ordnung 2 macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD - BigInteger.ONE, odd = false))))
+    }
+
+    /** SPEC-336 Nr. 1: Ein Punkt der Ordnung 4 (`y = 0`, `x` eine Wurzel aus -1) liegt nicht in der Untergruppe. */
+    @Test
+    fun `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ZERO, odd = false))))
+    }
+
+    /**
+     * SPEC-336 Nr. 1: Der Basispunkt plus der Punkt der Ordnung 2 ist (-x, -y) des Basispunkts, mit `y = p - 4/5` und
+     * ungeradem `x`; er hat die Ordnung 2L, dekodiert und liegt nicht in der Untergruppe.
+     */
+    @Test
+    fun `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig`() {
+        rejected(listOf(a.copy(publicKey = ed25519(FIELD - ED25519_B_Y, odd = true))))
     }
 
     /** SPEC-336 Nr. 1: EC auf der benannten Kurve P-256 — ein Punkt außerhalb der Kurve ist kein solcher Schlüssel. */
@@ -432,5 +479,8 @@ class TenantAllowlistTest {
         const val ED25519_3B = "d4b4f5784868c3020403246717ec169ff79e26608ea126a1ab69ee77d1b16712"
         const val ED25519_5B = "edc876d6831fd2105d0b4389ca2e283166469289146e2ce06faefe98b22548df"
         const val ED25519_10B = "2c7be86ab07488ba43e8e03d85a67625cfbf98c8544de4c877241b7aaafc7fe3"
+        val FIELD: BigInteger = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
+        val ED25519_B_Y: BigInteger = (BigInteger.valueOf(4) * BigInteger.valueOf(5).modInverse(FIELD)).mod(FIELD)
+        val ED25519_B_X = BigInteger("15112221349535400772501151409588531511454012693041857206046113283949847762202")
     }
 }
