@@ -69,20 +69,28 @@ class ModelRightsChangeGuard(
         if (!ending && (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
             change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty())
         ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-        return try {
+        return outcome {
             if (ending) compareEnd(tx, handle, rules, change, actors) else compare(tx, handle, rules, change, actors)
-        } catch (failure: BlfException) {
-            when (failure.code) {
-                ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
-                else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-            }
-        } catch (failure: TransactionFailed) {
-            throw failure
-        } catch (failure: ScopeViolation) {
-            throw failure
-        } catch (_: RuntimeException) {
-            RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
         }
+    }
+
+    /**
+     * SPEC-388 Nr. 1 a): Grenze und Vorteil behalten ihren Code, jede andere Ausnahme beim Lesen oder Auswerten ist
+     * `POLICY_UNAVAILABLE`; `TransactionFailed`, `ScopeViolation` und `Error` erreichen den Aufrufer.
+     */
+    private fun outcome(work: () -> RightsCheck): RightsCheck = try {
+        work()
+    } catch (failure: BlfException) {
+        when (failure.code) {
+            ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
+            else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        }
+    } catch (failure: TransactionFailed) {
+        throw failure
+    } catch (failure: ScopeViolation) {
+        throw failure
+    } catch (_: RuntimeException) {
+        RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
     }
 
     private fun compare(

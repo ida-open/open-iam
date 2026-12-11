@@ -323,9 +323,9 @@ G: `ChangeEvaluationGuardTest`.
 | K8b | `NumericExpressions.represent` | `toLong` statt `longValueExact` | M E3, G E3 |
 | K8c | `ExpressionValues.checked` | Wertgröße eins darüber | M Grenzen je Knoten, `ModelPathDecisionTest` |
 | K8d | `MutationConditionReader.readAttribute` | gelesener Wert ohne `checked` | M Grenzen je Knoten |
-| K9 | `ModelRightsChangeGuard.check` | Fangstelle `RuntimeException` entfernt | G E1, G E2, G E4 |
-| K10a | `check` | `TransactionFailed` nicht durchgereicht | W12 in `RightsChangeGuardTest` |
-| K10b | `check` | `ScopeViolation` nicht durchgereicht | G E4 |
+| K9 | Fangstelle in `ModelRightsChangeGuard` | Fangstelle `RuntimeException` entfernt | G E1, G E2, G E4 |
+| K10a | Fangstelle | `TransactionFailed` nicht durchgereicht | W12 in `RightsChangeGuardTest` |
+| K10b | Fangstelle | `ScopeViolation` nicht durchgereicht | G E4 |
 | K11 | `compare` | jede Position in `Allow` | G E5 |
 | K12a | `requirePresent` | Objekte mit Vorherbild nicht geprüft | G E6 |
 | K12b | `requirePresent` | Enden von Beziehungen nicht geprüft | G E6 |
@@ -343,10 +343,11 @@ G: `ChangeEvaluationGuardTest`.
 | K21 | `PathKey` | Ruhenssicht nicht im Schlüssel | G erreichte x, `ChangeKindGuardTest` |
 | K22 | `compare` | keine erreichten `x` bestimmt | G E8 |
 | K23 | `reached` | Typfilter `rule.typeId in types` entfernt | grün: äquivalent, `values` nimmt allein Kandidaten mit gewähltem Attribut ihres Typs, und der Aufwand zählt über den Schlüssel einmal |
-| K24 | `check` | Fangstelle `BlfException` entfernt | 32 Fälle, darunter G P2c und W12 |
+| K24 | Fangstelle | Fangstelle `BlfException` entfernt | 32 Fälle, darunter G P2c und W12 |
 
-K12 „fremder Mandant anders als unbekannt“ ist keine Mutation am Code: Der Wächter liest allein die Sicht des Mandanten
-des Handles; der Fall E6 belegt beide Kennungen.
+Die Fangstelle steht seit dem Lauf von `make gates` unverändert in `outcome` statt in `check` (Komplexität nach
+`SPEC-178`); die Proben K9, K10 und K24 trafen denselben Text. K12 „fremder Mandant anders als unbekannt“ ist keine
+Mutation am Code: Der Wächter liest allein die Sicht des Mandanten des Handles; der Fall E6 belegt beide Kennungen.
 
 ## 4. Trigger
 
