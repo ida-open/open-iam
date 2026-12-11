@@ -279,7 +279,7 @@ dasteht.
   `withoutDormant` in `MutationModelComparison`. `slice-331` sagt davon nur einen Teil zu. Träger: Die Closure
   erweitert die DoD von `slice-331` um diese vier Punkte (Review F-5).
   **Ausgang: weiter offen, Träger
-  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).** Dessen DoD nennt
+  [slice-331](../next/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).** Dessen DoD nennt
   die vier Punkte im Liefer-Punkt „Vorschau im Wächter“.
 - `ObjectValue.IntegerList`, `TextList` und `DecimalList` haben kein `toString`; eine rote Meldung nennt die Liste als
   `IntegerList@<hash>`. Ein `toString` änderte den Textstand der Ports (`make port-signaturen-check`) und die Ausgabe
@@ -350,7 +350,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Code-Pfad je Listenart · Port weicht von der Wertform der Spezifikation ab (H-2, Folge-Slice slice-379) · H-3 Träger
     slice-331 (Untergrenze `blf-policy`) · Ausgangszahl eines offenen Slice überholt (H-4, wie N-1).
 - **Träger in offenen Slices** (A-3, A-4):
-  [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) trägt im Liefer-Punkt
+  [slice-331](../next/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) trägt im Liefer-Punkt
   „Vorschau im Wächter“ die vier Punkte aus §6 Risiko 2;
   [slice-334](../open/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) trägt im Liefer-Punkt „Vorschau“
   V-2 und V-3 mit je einem Fall, den die Probe V1 bzw. V2 rot macht, und in §1 die Zahlen aus N-1 und H-4.
