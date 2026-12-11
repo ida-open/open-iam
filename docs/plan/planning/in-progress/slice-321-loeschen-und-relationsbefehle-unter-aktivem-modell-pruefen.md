@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** SPEC-386 Nr. 2, 5 und 6 · SPEC-440 Nr. 5 · SPEC-441
+**Berührte Spec-Stellen:** SPEC-386 Nr. 2, 4 e), 5 und 6 · SPEC-440 Nr. 5 · SPEC-441
 
 **Verantwortlich:** Claude (Zweig `slice-321`).
 
@@ -67,25 +67,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Sperrwahl bestimmt für die drei Operationen die Sperrart aus Modell, Regelständen und Lesewegen: eine
+- [x] Die Sperrwahl bestimmt für die drei Operationen die Sperrart aus Modell, Regelständen und Lesewegen: eine
       Relation eines Wegs oder eines Lesewegs und das Löschen eines Objekts mit rechterelevanten Attributen oder
       Relationen ergeben `ADVANCE`, eine übrige Relation `SHARED`. Fälle in `blf-engine`, rot unter konstantem
       Sperrmodus und unter Wegfall einer Quelle.
-- [ ] Die drei Operationen halten die Reihenfolge nach SPEC-440 Nr. 5 mit `RightsChangeGuard`. Eine Abweisung nach
+- [x] Die drei Operationen halten die Reihenfolge nach SPEC-440 Nr. 5 mit `RightsChangeGuard`. Eine Abweisung nach
       SPEC-386 Nr. 5 hinterlässt keine Teilmutation und schreibt ihr Audit getrennt; die Prüfung der Rechte erreicht
       keine Abweisung der Versions- oder Wächterprüfung.
-- [ ] `make durchstich` belegt je Operation einen zulässigen Fall mit Objekt bzw. Relation, Outbox und Audit, bei
+- [x] `make durchstich` belegt je Operation einen zulässigen Fall mit Objekt bzw. Relation, Outbox und Audit, bei
       den Relationsbefehlen mit Aufträgen (das Löschen erzeugt keinen, §3), und einen abgewiesenen zu eigenen Gunsten
       mit unverändertem Bestand und Audit `REJECTED`, darunter das Löschen einer Relation, das ein Verbot des
       Handelnden entfallen lässt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -101,9 +101,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `EngineObjectWriter` (`prepareDeletion`, `prepareRelation`) | update | Relationsarten des Löschens aus den Deklarationen des Typs; Mandantenbereich der Lesetransaktion |
 | `ObjectMutationCommandRightsTest` (`blf-engine`) | neu | Liefer-Punkte 1 und 2 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
 | `MutationRightsPostgresTest`, `MutationRightsFixture`, `MutationRightsModel` (Durchstich) | update | Liefer-Punkt 3; das Modell bekommt `object.delete`, `relation.delete` und zwei Verbote |
+| `MutationModelComparison` (`blf-policy`) | update (KDoc) | Das KDoc an `outside` nennt gelöschte Objekte nach `SPEC-386` Nr. 4 e) (Entscheidung F-1 unten); der Code bleibt |
+| `MutationModelComparisonTest` (`blf-policy`) | update | zwei Fälle: gelöschtes Objekt mit Verbot gegen den Handelnden zählt nicht als `x`, als Quelle und als Ziel einer Regel (R3, X3) |
+| `spec/specification.md` | update | `SPEC-386` Nr. 4 e) und Zeile der Historie (Entscheidung F-1) |
+| `harness/sensors/durchstich.md` | update | die sechs neuen Fälle von `make durchstich` (Code-Review F-5) |
 
-`ModelRightsChangeGuard` und `MutationModelComparison` bleiben unverändert: Kein Fall verlangte eine Änderung dort
-(Schritt 17 des Abgleichs).
+`ModelRightsChangeGuard` bleibt unverändert: Kein Fall verlangte eine Änderung dort (Schritt 17 des Abgleichs).
 
 **Abgleich vor dem Code** (Stand `9a47d8c42`). `delete`, `createRelation` und `deleteRelation` rufen `commandAccess`
 ohne Vorbereitung: Der Rechtezähler ist immer `SHARED`, der Guard öffnet nicht, und bei aktivem Modell weist
@@ -269,7 +272,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Löschen eines Objekts mit vielen Relationen überschreitet die Aufwandsgrenze nach SPEC-386 Nr. 5 und wird
-  abgewiesen, obwohl kein Vorteil entsteht.
+  abgewiesen, obwohl kein Vorteil entsteht. — **Ausgang:** weiter offen: Jede entfernte Relation geht in das Delta,
+  abgewiesen wird erst ein Objekt mit Relationen in der Größenordnung von `POLICY_CHANGE_CHECK_EFFORT` (100000),
+  fail-closed mit `POLICY_LIMIT_EXCEEDED`; einzelnes `deleteRelation` vor dem Löschen bleibt als Weg (Code-Review
+  F-8). Gemessen hat es niemand. Register `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (3×), Träger
+  [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) mit Trigger „ein Lauf
+  oder ein Betreiber meldet `POLICY_LIMIT_EXCEEDED` für eine Änderung ohne Vorteil, spätestens Start von
+  `wave-005-iam`“.
 
 ## 7. Closure-Notiz
 
@@ -285,7 +294,90 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Die drei Operationen laufen über dieselbe Vorbereitung, Sperre und Prüfung wie der
+  Objektbefehl aus slice-291; der Abgleich vor dem Code zeigte, dass `ModelRightsChangeGuard` und `MutationReadView`
+  ein Objekt ohne Nachherbild und eine Relation ohne Nachherstand schon führen, und der Guard blieb unverändert. Die
+  Mutationsproben des Implementers (M01 bis M39, R1 bis R9, X3) und die eigenen Proben der Verifikation (V1 bis V5, D1
+  im Durchstich) sind rot bis auf M35, äquivalent mit Begründung in §3.
+- **Was ging anders als geplant:** Der Plan entschied die Lesart zum gelöschten `x` selbst, obwohl §4 für die
+  verwandte Lücke den Architect vorsah (F-1); der Architect präzisierte `SPEC-386` Nr. 4 e), danach brauchte es zwei
+  Fälle in `blf-policy`, die der Plan als unverändert führte (V-2). Drei Korrekturen nach dem ersten Review erzeugten je
+  den nächsten Befund (F-6 → N-3 und N-4, F-1 → N-1, F-4 → N-2). Der Teil von F-5 zur Bindung der Zeile in
+  `harness/README.md` war ein Fehlbefund des Reviewers.
+- **Doku-Update:** `SPEC-386` Nr. 4 e) mit Zeile in der Historie; `harness/sensors/durchstich.md` beschreibt die sechs
+  neuen Fälle. Kein öffentlicher Port ändert seine Signatur.
+- **Review:** [Code](../../../reviews/2026-12-11-slice-321-code.md) (HIGH 0, MEDIUM 6, INFO 3) ·
+  [Nachschau](../../../reviews/2026-12-11-slice-321-code-r2.md) (HIGH 1, MEDIUM 2, LOW 1, INFO 1). Finding-Klassen Code:
+  Lesart einer Spec-Lücke im Plan statt beim Architect, ohne Fall · Neu erreichbarer Pfad ohne Fall · Benannter Rest
+  ohne Träger · Zirkelverweis zwischen Slices · Sensor-Beschreibung nicht mit den Fällen nachgezogen · Kommentar sagt
+  mehr als der Code · Spezifizierter Port deckt den Weg nicht · Risiko ohne Messung · DoD-Wortlaut und Fall weichen ab.
+  Finding-Klassen Nachschau: Konjunktiv über die verworfene Alternative im Kommentar · Umfang in Ziel und DoD
+  verschieden nach Umplanung · Kommentar sagt mehr als der Code · Kotlin-Zeile über 120 Zeichen · Spec-Ausnahme ohne
+  Fall in der zweiten Schleife.
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-321-verifikation.md) (LOW 2); DoD erfüllt,
+  Merge-blockierend: nein; Auflagen A-1 bis A-4. Finding-Klassen: Kopf des Plans nach Spec-Präzisierung nicht
+  nachgezogen · Datei-Tabelle nach Review-Befund nicht nachgezogen.
+- **Belege mit Commit:** Auf `82e29d797` (Merge `440765859` von `main` und Stempel-Commit) liefen `make gates` (Exit 0,
+  73 s) und nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)
+  `make durchstich` (Exit 0, 378 Fälle, 516 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 66 s) und
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 51 s), je ohne Fehlschlag (Verifikation, Eigene Läufe). Die
+  Closure-Commits ändern allein Dokumente unter `docs/` und `AGENTS.md` sowie, was `make gates` schreibt, `stempel/`.
+- **Notizen mit Ausgang:**
+  - F-1: behoben; `SPEC-386` Nr. 4 e) präzisiert, Fall in `MutationModelComparisonTest` unter R3 rot.
+  - F-2, F-6: behoben laut Nachschau (Wiederholungsfall, KDoc der Sperrwahl).
+  - F-3: Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), je mit Trigger (§1).
+  - F-4, N-2: behoben; [slice-322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md)
+    trägt die Relationsbefehle und das Löschen, Liefer-Punkt 3 auch den Wegfall eines Verbots über zweiten Principal
+    und Dienstidentität.
+  - F-5: Sensor-Beschreibung behoben; der Teil zur Zeile in `harness/README.md` entfällt als Fehlbefund (Nachschau).
+  - F-7: Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md) mit Trigger (§3).
+  - F-8: weiter offen, Träger
+    [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) (§6, Auflage A-2).
+  - F-9: geschlossen ohne Befund; die Ausnahme des Löschens bei den Aufträgen folgt aus der Spezifikation
+    (Verifikation).
+  - N-1, N-3, N-4, N-5: behoben in `50b4786f6`, N-5 mit Fall unter X3 rot.
+  - V-1, V-2: behoben in dieser Closure (Kopf, Datei-Tabelle in §3; Auflage A-1).
+- **Steering-Loop-Eintrag (geschärfte Regel):** Ändert ein Lauf, was ein Target fährt, zieht er außer der Zeile in
+  `harness/README.md` §Sensors auch die Sensor-Beschreibung unter `harness/sensors/` nach, auf die sie zeigt —
+  liegt in `AGENTS.md §4 Quality Gates`.
+  Auslöser: `BEO-ALL/target-zeile-hinter-dem-inhalt`, verkörpert in AGENTS.md §4 und doch wieder aufgetreten, nach
+  dem Reviewer das dritte Mal (slice-291 F-5, slice-328 F-19, slice-321 F-5), zweimal an der Sensor-Beschreibung von
+  `make durchstich`; die Regel nannte allein die Zeile.
+  Ein Gate hält sie nicht: Ob eine Beschreibung die Fälle eines Targets nennt, liest das Review.
+- **Beobachtungs-Register:** `BEO-ALL/target-zeile-hinter-dem-inhalt`
+  ([F-5](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-321.md); verkörpert, geschärft) ·
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` ([F-6, N-1, N-3 und zwei KDocs aus dem
+  Durchgang](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-321.md)) ·
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` ([F-6 → N-3, N-4; F-1 → N-1; F-4 →
+  N-2](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-321.md)) ·
+  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze`
+  ([F-8](../observations/BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze/evidence/slice-321.md); 3×, geplant: slice-359)
+  · `BEO-ALL/tragende-stelle-ohne-fall` ([F-2,
+  N-5](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-321.md)) · `BEO-ALL/spec-luecke-ohne-traeger`
+  ([F-1](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-321.md)) ·
+  `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` ([F-3,
+  F-4](../observations/BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt/evidence/slice-321.md)) ·
+  `BEO-ALL/dod-wortlaut-hinter-dem-ziel`
+  ([N-2](../observations/BEO-ALL/dod-wortlaut-hinter-dem-ziel/evidence/slice-321.md)) ·
+  `BEO-ALL/kotlin-zeile-ueber-120-zeichen`
+  ([N-4](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-321.md)) ·
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod`
+  ([V-1](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-321.md)) ·
+  `BEO-ALL/plan-tabelle-neben-dem-code`
+  ([V-2](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-321.md)) ·
+  `BEO-ALL/zugesagte-handlung-ohne-port`
+  ([F-7](../observations/BEO-ALL/zugesagte-handlung-ohne-port/evidence/slice-321.md)) · neu
+  `BEO-ALL/befund-behauptet-fehlen-ohne-blick-auf-den-ausgangsstand` ([F-5,
+  Fehlbefund](../observations/BEO-ALL/befund-behauptet-fehlen-ohne-blick-auf-den-ausgangsstand/evidence/slice-321.md);
+  1×). Ohne Register-Eintrag: F-9 (geschlossen ohne Befund). Lese-Schritt: Mit diesem Slice erreicht allein
+  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` 3× (slice-001, slice-036, slice-321). Eine Prozessregel verkörpert
+  sie nicht, sie ist ein ungemessenes Produktrisiko; ihr Ausgang ist `geplant` mit slice-359, und sie wandert in die
+  Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md). Die übrigen Klassen lagen schon über der
+  Schwelle oder bleiben darunter.
+- **Folge-Slices:** [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) (ohne
+  Welle). [slice-322](../open/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md) kann starten,
+  sein Trigger ist dieser Slice in `done/`.
+- **Risiken aus §6:** eines, weiter offen mit Register und Träger slice-359, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
