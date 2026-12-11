@@ -38,7 +38,7 @@ vielen Relationen auf Wegen des Modells und eine Relation an einem Knoten, unter
 entscheidet, ob die Abweisung bei Beständen realistischer Größe eintritt.
 
 Herkunft: `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` erreicht mit
-[slice-321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) 3×. Das Risiko
+[slice-321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) 3×. Das Risiko
 stand in slice-001 und slice-036 und in slice-321 §6 (Code-Review F-8) und ist nie gemessen. Seit slice-321 geht beim
 Löschen jede entfernte Relation in das Delta der Prüfung (`SPEC-440` Nr. 5 k)).
 

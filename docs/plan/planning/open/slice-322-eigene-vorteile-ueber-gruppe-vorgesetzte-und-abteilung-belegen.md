@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Am produktiven Objektbefehl und an `createRelation`, `deleteRelation` und `delete` hält PostgreSQL das
 Kriterium [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ in den
 Teilen, die [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-[Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) ohne Fall lassen:
+[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) ohne Fall lassen:
 Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, die Änderung über einen zweiten Principal und
 zugunsten einer verantworteten Dienstidentität; dazu gelingt dieselbe Änderung für eine andere Person.
 
