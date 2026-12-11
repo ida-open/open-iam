@@ -253,7 +253,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   eine andere Person gelingt“ —
   [Slice 322](../done/slice-322-eigene-vorteile-ueber-gruppe-vorgesetzte-und-abteilung-belegen.md); „Boundary
   (Hintergrundverarbeitung)“ —
-  [Slice 323](../open/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
+  [Slice 323](../next/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md); „Boundary (Aktivierung eines
   Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary
   (Zusammenwirken)“ — [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md). Löschen,
   Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 —

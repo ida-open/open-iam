@@ -47,9 +47,9 @@ Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Sch
   [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie;
   dieser Slice nutzt sie.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [Slice 061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [Slice 061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Entscheiden auf dem Stand des Ereignisses —
-  [Slice 057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 ## 2. Definition of Done
 
@@ -96,7 +96,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Prozess braucht eine Activity, die keine registrierte
   ausführt; dann wartet der Slice auf
-  [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `in-progress` → `open` (blockiert): Die Urheber gehen zwischen zwei Schritten verloren, und die Spezifikation legt
   den Träger nicht fest; dann entscheidet der Architect zuerst.
 
