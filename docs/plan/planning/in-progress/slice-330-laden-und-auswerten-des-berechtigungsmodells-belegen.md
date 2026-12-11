@@ -37,9 +37,10 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Das Laden des Berechtigungsmodells je Mandant und seine Auswertung in `blf-policy` sind mit Unit-Tests zu den
-Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und
-[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) und zu `SPEC-385` belegt, mit dem Testaufbau
-aus slice-343.
+Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), zu
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b) und zu `SPEC-385` belegt, mit dem
+Testaufbau aus slice-343. Die übrigen Kriterien dort (Erklärung, Listen) erreicht `PolicyPort` nicht; er führt allein
+`decide`, `decideBatch`, `decideInstallation` und `deleteTenant`.
 
 **Ist und Ziel:** `blf-policy` 15,1 % (179 von 1182 Zeilen, Untergrenze 15) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 405 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
@@ -76,8 +77,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Auswerten: `ModelEvaluation`, `ModelRules`, `ModelRelations` und `ModelPath` haben Fälle zu `SPEC-385` und den
       Kriterien Happy, Boundary und Negative von
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und
-      [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen).
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); zu
+      [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) allein b) über `decideBatch`, beide
+      Hälften. Erklärung und Listen (a), c) bis g)) bietet `PolicyPort` nicht; sie gehören den Berechtigungsabfragen
+      nach `SPEC-387`.
 - [ ] Mandant: `TenantModelPolicy` und `ModelCaseState` haben Fälle zu
       [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
       [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): kein Recht über die Grenze des
@@ -186,7 +189,10 @@ Aussagen-Berührung steht hier gar nicht.
 **Lauf (2026-12-11).** 64 Fälle in vier Klassen (Fixture `DecisionFixture`), Commits efb3e53f7, 3eb3c9aec und
 a43c25c2a; kein Hauptcode geändert. Fünf Proben gegen die Spezifikation liefen als nicht eingecheckte Fälle auf
 efb3e53f7 und sind rot gegen das Ist: Sie stehen in §6, keine schreibt das Ist fest. `decideInstallation` verweigert,
-weil das Profil kein Modell der Installation führt; dieses Modell trägt `wave-005-iam` (Mandantenverwaltung).
+weil das Profil kein Modell der Installation führt; dieses Modell trägt `wave-005-iam` (Mandantenverwaltung), wie
+[slice-294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) festhält. Derselbe Träger gilt für
+`check` und `checkCandidate` im Geltungsraum der Installation: Sie werfen dort `ScopeViolation`, `SPEC-388` Nr. 1 c)
+sagt einen Bericht zu; kein Fall hält das Ist fest.
 
 Erreichbarkeit der Zweige ohne Fall, je Zweig gegen Modell, Anfrage und Sicht geprüft (Nachschau zum Code-Review):
 
@@ -445,6 +451,21 @@ Nachschau r2 (Q13 entfernt in `missingSource` die Zeile `principal.`, Q14 liest 
 - F-6: Der Verweis im KDoc nennt slice-330 §6.
 - F-7: `SPEC-460` Nr. 7 a) spricht von Ergebnissen; ein gelesener `DECIMAL` über 38 Stellen bekommt einen Punkt in §6.
 - Mutationen Q1, Q7 und Q8 des Reports laufen nach dem Commit der Fälle in einem eigenen Arbeitsbaum; jede ist rot.
+
+**Planänderung nach der Verifikation (2026-12-11, vor den Fällen).** Grundlage ist der Report
+`docs/reviews/2026-12-11-slice-330-verifikation.md`.
+
+- V-2: DoD Punkt 1 und §1 engen [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) auf b)
+  ein. `PolicyPort` hat weder Erklärung noch Liste; a) und c) bis g) gehören den Berechtigungsabfragen (`SPEC-387`),
+  die nicht Gegenstand sind. Der Fall zu `decideBatch` nennt b) und belegt beide Hälften: Jede Entscheidung gleicht
+  der einzelnen, und eine, die sich nicht treffen lässt, ist mit ihrer Fehlerkennung ausgewiesen, ohne die übrigen zu
+  ändern.
+- V-1: Ein Fall in `ModelDecisionTest` belegt „ohne Kurzschluss“ (`SPEC-385` Nr. 4) für `and` unter einem Verbot. Die
+  übrigen Operatoren der Bedingung werden auf dieselbe Frage geprüft; der Fall nimmt jeden auf, an dem ein Kurzschluss
+  eine Entscheidung ändern kann. Die Probe V04 läuft danach in einem eigenen Arbeitsbaum.
+- V-3: Das Klassen-KDoc von `ModelDecisionTest` nennt die Prüfung von `principal.*`.
+- V-4, V-5, V-6: §6 nimmt V05 und V06 als Lücke auf und vermerkt zu A1 die Lesart; §3 nennt den Träger für `check` und
+  `checkCandidate` der Installation.
 
 ## 4. Trigger
 
