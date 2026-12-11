@@ -1,0 +1,161 @@
+# Slice slice-365: Aktionen und Datensätze im Modell annehmen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-383` · `SPEC-384` Nr. 1, Nr. 2 e) und Nr. 4 b).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Modell nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, auch `calculated.value.*` und
+`pseudonym.query` nach `SPEC-384` Nr. 2 e), die Ressource `{ recordKind }` einer Regel und `records` der
+Ausgangslage mit `fields` und `links` nach Nr. 4 b); die Auswertung entscheidet über sie.
+
+Abweichung aus [slice-343](../in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+A-2): Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
+`policy.model.simulate` an, kein `recordKind` und keine `records`. Die Mutationen C05 und C44 in slice-343 §3 blieben
+grün. Der Slice gleicht den Code an; kein Architect-Durchgang.
+
+**Bündelung:** Aktionen und Datensätze gehören zusammen: Eine Regel über `{ recordKind }` braucht die Aktionen dieser
+Datensätze, und ein Prüffall zu ihr braucht `records` in der Ausgangslage. Aus demselben Punkt „Profil des Modells“ in
+slice-343 §6 trägt [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) den Ausdruck.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Operatoren und Typen im Ausdruck — [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Keine Struktur der Prüffälle über Nr. 4 b) hinaus — [slice-362](slice-362-struktur-der-prueffaelle-festlegen.md).
+- Kein Weg, auf dem die Anwendungsfälle die Aktionen fragen — der Slice belegt, dass das Modell sie annimmt und
+  auswertet; wer sie fragt, legen die Anwendungsfälle fest.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Lesen: `ModelPackageReader` nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, und die Ressource
+      `{ recordKind }`; `ModelCaseReader` liest `records` mit `fields` und `links`; je Aktion und Ressourcenart ein Fall
+      zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit Gegenfall unpassender Ressource.
+- [ ] Auswertung: Regeln über Datensätze entscheiden nach `SPEC-385`; Prüffälle mit `records` und `links` mit
+      `ALLOW` und `DENY` über `checkCandidate`; die Proben C05 und C44 aus slice-343 §3 werden rot; jedes Glied einzeln
+      mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`, `ModelEvaluation`) | update | Aktionen, Ressource `{ recordKind }`, Datensätze |
+| `blf/core/blf-policy/src/test/` | update | Fälle |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Beim Start misst der Lauf, welche Teile die Auswertung schon trägt; §3 nennt sie, bevor Code entsteht.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
+`wave-011-testabdeckung` hält weder slice-330 noch slice-331 `in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Auswertung über Datensätze passt nicht in denselben
+  Lauf wie das Lesen; dann trennt der Planner sie.
+- `in-progress` → `open` (blockiert): Die Felder eines Datensatzes nach `SPEC-383` Nr. 2 tragen eine Art nicht, die
+  eine Regel braucht.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Neue Aktionen erweitern, was ein Modell erlauben kann; ein Fehler gewährt ein Recht. Jede Aktion braucht einen
+  `DENY`-Fall.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren.
+
+Alle berührten Sub-Areas GF.
