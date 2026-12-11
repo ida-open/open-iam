@@ -1,0 +1,224 @@
+# Slice slice-384: Rahmen der Integrationsstufe mit dem Archiv bauen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+
+**Bezug:** [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 bis 3, 4 a), §Übergang Schritt 3) ·
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) ·
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ·
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md).
+
+**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-513` Anm. 6 ·
+`SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-136`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Integrationsstufe nach Nr. 1 b), 2 und 3 von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+steht und ist am Archiv erprobt: Quellsatz-Konvention in `build-logic`, Einheitenart in Stempel und
+`make stempel-check`, Target je Einheit und Aggregat mit Stichprobe, Vergleich der Vertragsfälle und die Fitness
+Functions der ADR; `blf-archive-postgresql` ist als erster Adapter umgestellt und in der Liste der Spezifikation
+eingetragen, und die Träger der Closure-Pflicht folgen der Regel je Adapter.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein zweiter Adapter — die Persistenz tragen `slice-386` und `slice-387`, Keycloak `slice-388`; der Rahmen wird am
+  Adapter mit dem kleinsten Bestand erprobt.
+- Kein DDL-Fixture und keine Generator-Einheit nach Nr. 8 — `slice-386`. Installiert die Einheit des Archivs ein
+  Generator-DDL, ist das eine Plan-Änderung und geht vor den Code.
+- Keine Unit-Fälle des Archivs gegen Fakes — `slice-341` (`wave-011-testabdeckung`); die Integration ersetzt sie nicht
+  und hebt keine Untergrenze.
+- Keine Integration in `make gates` — Nr. 3 und Nr. 5 der ADR: ohne Docker und ohne Netz; dort laufen nur Übersetzen,
+  die Proben ohne Docker und `make stempel-check`.
+- Keine E2E-Targets und kein Nachzug von `.claude/commands/close-welle.md` — `slice-389`, mit der vollständigen
+  Umstellung.
+- Keine JDK-Spreizung der Integration und kein Release-Lauf — Nr. 1 b) und Nr. 4 d) der ADR; das Release-Gate entsteht
+  in `wave-008-release`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Stufengrenzen: Die Konvention des Integrations-Quellsatzes in `build-logic` endet die Konfiguration mit Fehler,
+      wenn der aufgelöste Klassenpfad `:referenzanwendung`, ein Projekt unter `blf/core/` oder `iam/application/` oder
+      ein zweites Adapter- oder Connector-Projekt enthält; a-check `shapes` führt die Projektkanten des Archivs als
+      Allowlist; die Test-Tasks von `make test` starten ohne `docker` im `PATH` und mit `DOCKER_HOST` auf einen Socket,
+      den es nicht gibt. Je Regel wird eine gestellte Verletzung rot (`make stempel-probe` bzw.
+      `make architecture-fixtures`).
+- [ ] Einheit und Aggregat: Der Stempel der Integrationseinheit trägt die Eingänge nach Nr. 2 a) bis e) unter
+      `stempel/`; `make stempel-check` nimmt ihn an, nennt einen ungültigen, ohne rot zu sein, und weist einen Stempel
+      eines E2E- oder Durchstich-Laufs ab; Target je Einheit und ein Aggregat mit Stichprobe nach Nr. 3 (Löschen des
+      Stempels und Exit 1 bei Nicht-`PASS`) und mit dem Vergleich der Vertragsfälle gegen den Bericht von
+      `make contract-test` (abweichende Menge Exit 1). Jeder Zweig hat eine Probe ohne Docker in `make stempel-probe`.
+- [ ] Archiv umgestellt: `blf-archive-postgresql` hat seinen Integrations-Quellsatz mit den Fällen, die `slice-383` ihm
+      als Integration zuordnet, und einen gültigen Stempel; diese Fälle sind aus dem Quellsatz `durchstich` entfernt und
+      behalten ihre Zusicherungen; der Adapter steht in der Liste der Spezifikation;
+      `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` führen die Regel je Adapter nach §Übergang;
+      `harness/README.md` §Sensors hat die Zeilen der neuen Targets samt Sensor-Beschreibung (`AGENTS.md` §4).
+- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
+      Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `build-logic/src/main/kotlin/` | neu, update | Konvention des Integrations-Quellsatzes mit Wächter des Klassenpfads (Nr. 1 b)); Eingänge des Stempels (Nr. 2 b)) |
+| `tools/repo/gradle.sh` | update | Test-Tasks von `make test` ohne Docker (Nr. 1 a)) |
+| `tools/repo/stempel.sh`, neues Lauf- und Aggregatskript unter `tools/repo/` | update, neu | Einheitenart Integration, `make stempel-check`, Einheit, Aggregat, Stichprobe, Vergleich der Vertragsfälle |
+| `tools/repo/stempel-probe.sh` | update | Proben der neuen Zweige ohne Docker |
+| `repo.mk` | update | Target je Einheit und Aggregat, kein Gate |
+| Konfiguration von a-check (`shapes`) und ihre Beispiele | update | Allowlist der Projektkanten des Adapters mit Integrations-Quellsatz |
+| `blf/adapters/driven/blf-archive-postgresql/` (Build-Datei, Integrations-Quellsatz, Compose-Datei der Einheit) | update, neu | erster umgestellter Adapter |
+| `referenzanwendung/src/durchstich/` (Archiv-Fälle) | update, entfernt | Fälle ziehen in die Integration; nichts doppelt |
+| `spec/specification.md` (Liste der umgestellten Adapter, Historie) | update | Eintrag des Archivs |
+| `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Closure-Pflicht je Adapter nach §Übergang der ADR |
+| `harness/README.md` §Sensors, `harness/sensors/` | update, neu | Zeilen und Sensor-Beschreibung der neuen Targets |
+| `stempel/` | update | Stempel, die die Läufe schreiben (`AGENTS.md` §3.8) |
+
+- Bestand vor dem Wächter der Unit-Stufe (Regel aus `plan-welle.md` Schritt 6): Zählung am Stand `5ca89f22a` über alle
+  Quellsätze `src/test/`: kein Treffer für `docker`, `DOCKER_HOST` oder Testcontainers; vier Dateien starten einen
+  Prozess (`TestZertifikate` der Referenzanwendung, `TestTls`, `KeycloakTargetTest` und `KeycloakTargetRevocationTest`
+  des Keycloak-Connectors). Der Lauf bestätigt am Start mit `make test` unter dem Wächter, dass keine Einheit rot wird;
+  wird eine rot, entscheidet der Mensch vor dem Code über Umbau im Slice, Ausnahme mit Folge-Slice oder Carveout (§4).
+- Der Rahmen entsteht zusammen mit seinem ersten Adapter, nicht davor: Jede Regel sieht beim Bau echten Bestand, nicht
+  nur ihre Beispiele.
+- Vertragsfälle des Archivs liegen im Testkit (`ArchiveContracts` in `blf-testing`); der Vergleich der Mengen läuft
+  gegen den Fake-Lauf im Bericht von `make contract-test`.
+- Ein PostgreSQL je Einheit und Lauf aus der Compose-Datei der Einheit, Image per Digest
+  ([ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)).
+- Mutationsproben je Wächter: Klassenpfad mit `:blf-engine`, Kante außerhalb der Allowlist, Unit-Test mit Docker-Aufruf,
+  Stempel mit fehlendem Eingang, Vertragsfall im Fake-Lauf ohne Gegenstück in der Integration; je eine wird rot, Tabelle
+  hier im Lauf.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-382` und `slice-383` liegen in `done/`; die Zählung aus §3 ist am Start
+bestätigt oder die Entscheidung des Menschen über roten Bestand liegt vor; `slice-341` aus `wave-011-testabdeckung`
+liegt nicht in `in-progress/`, und keiner aus `wave-004-kern`, der `blf-archive-postgresql` ändert (`slice-315`,
+`slice-316`).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Liefer-Punkt passt nicht in den Lauf; dann teilt der
+  Planner die Stufengrenzen (erster Punkt) in einen eigenen Slice vor diesem und lässt Einheit, Aggregat und Archiv
+  zusammen.
+- `in-progress` → `open` (blockiert): Ein Wächter wird am Bestand rot, und der Mensch hat nicht entschieden; oder ein
+  Fall des Archivs braucht den Core im Klassenpfad. Dann geht der Slice zurück, bis die Entscheidung bzw. die Zuordnung
+  in `slice-383` steht.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, das Aggregat endet mit Exit 0 und schreibt einen gültigen Stempel
+des Archivs, die Spezifikation führt das Archiv als umgestellt, und die Closure-Notiz verankert Review und Verifikation.
+Ab dieser Closure gilt die Regel je Adapter für Core-Slices (ADR §Übergang).
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein Core-Slice fährt ab dieser Closure keine Durchstiche mehr, solange Core-Logik dort noch allein geprüft ist (ADR
+  §Konsequenzen, Entscheidung des Menschen); bis `slice-385` sie nach `make test` zieht, fällt ein solcher Bruch erst am
+  nächsten Slice mit Durchstich-Pflicht oder an der Welle-Closure auf.
+- Der Eingang des Stempels ist unvollständig (eine Datei der Compose-Datei, ein Fixture), und die Stichprobe findet eine
+  Einheit nicht `PASS`, deren Stempel passte — Trigger der ADR.
+- Die Konvention kollidiert mit den Stempeln der Test-Tasks nach `SPEC-513`, weil der Integrations-Quellsatz im selben
+  Projekt liegt und dessen Eingang ändert.
+- Die Träger in `.claude/` sagen mehr oder weniger als §Übergang; Core-Slices verlassen sich auf eine Regel, die die
+  Spezifikation nicht trägt.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt Testquellen,
+Build-Konvention, Skripte und Dokumente dieser einen Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/waechter-vor-dem-bestand` (offen, 2×) — der Rahmen entsteht mit dem Archiv, nicht davor;
+`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Zählung in §3 und die Start-Bedingung;
+`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — je Wächter eine Mutationsprobe, die rot wird;
+`BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung` (offen, 2×) — der Klassenpfad-Wächter bricht die Konfiguration, er
+meldet nicht nur; `BEO-ALL/eingabe-eines-gates-ohne-integritaetspruefung` (offen, 1×) — der Bericht von
+`make contract-test` ist Eingang des Vergleichs; verkörpert und zu beachten: `BEO-ALL/target-zeile-hinter-dem-inhalt`,
+`BEO-ALL/folgepflicht-einer-adr-ohne-traeger`.
+
+Alle berührten Sub-Areas GF.
