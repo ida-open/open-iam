@@ -42,6 +42,9 @@ das DDL gegen das gepinnte Image (Nr. 8 b)), und ein Schreibtarget erzeugt beide
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine eigene Mechanik der Generator-Einheit, der Formprüfung und des Schreibtargets — `slice-384` baut sie am Archiv;
+  dieser Slice wendet sie auf die Persistenz an.
+
 - Keine Vertrags- und Systemfälle der Persistenz in der Integration — `slice-387`; dieser Slice legt den Quellsatz mit
   seinen Fixtures an.
 - Kein Generator in `make gates` und keiner in der Integrationseinheit — Nr. 8 der ADR, Grund dort.

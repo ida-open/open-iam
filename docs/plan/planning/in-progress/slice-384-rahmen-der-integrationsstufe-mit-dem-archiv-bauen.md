@@ -136,6 +136,77 @@ Aussagen-Berührung steht hier gar nicht.
   Stempel mit fehlendem Eingang, Vertragsfall im Fake-Lauf ohne Gegenstück in der Integration; je eine wird rot, Tabelle
   hier im Lauf.
 
+### Plan des Laufs (Implementer, 2026-12-11)
+
+**Start-Bedingung.** Zählung auf `8eb651445` bestätigt: kein Treffer für `docker`, `DOCKER_HOST` oder Testcontainers in
+einem `src/test/`; die vier Dateien mit Prozessstart rufen `keytool` bzw. `java` über den absoluten Pfad `java.home`.
+Der Lauf von `make test` unter dem Wächter folgt als erster Code-Schritt; wird eine Einheit rot, geht der Slice nach §4
+zurück, bevor weiterer Code entsteht (Entscheidung des Menschen, 2026-12-11).
+
+**Antwort des Architect zu R-3 und zum Bestand des Archivs** (geschrieben vom Implementer im Auftrag des Menschen, ohne
+eigenen Durchgang; Commit `c76c0ab87`): Nr. 3 von `SPEC-542` Anm. 10 weist Fluss-Schreibweise, Anker, Aliase, Tags und
+jede Interpolation (`$` außer `$$`) ab, unter `volumes` eines Dienstes in langer Form `type: image`; `mem_limit` und
+`cpus` sind als skalare Werte erlaubt, weil die Testumgebung des Archivs ihren Speicher begrenzt; Material, das ein Lauf
+erzeugt, kommt über `docker compose cp` nach `up --no-start` in den Container und ist kein Eingang, statisches Material
+liegt eingecheckt unter `src/integration/`. Die Proben in Nr. 10 nennen die drei Formen aus R-3.
+
+**Nr. 8 für das Archiv in diesem Slice** (Entscheidung des Menschen, 2026-12-11): Die Einheit des Archivs installiert
+ein DDL des Schema-Generators. Neutrales Schema und DDL liegen als Fixture unter `src/integration/fixtures/ddl/` des
+Adapters; Nr. 8 a) ist für das Archiv der Vergleich des Fixtures mit der ausgelieferten Ressource
+`PostgresArchive.schema()`, weil das Archiv sein neutrales Schema nicht aus Typen ableitet; Nr. 8 b) ist die Einheit
+`ddl-blf-archive-postgresql`. `slice-386` wendet die Mechanik auf die Persistenz an. Die DoD trägt damit fünf
+Liefer-Punkte statt höchstens drei; bewusst so entschieden, damit der Rahmen mit seinem ersten Nutzer entsteht.
+
+**Stufe je Fall** (Nr. 1 der [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)): Die sechs Fälle von
+`ArchiveDurchstichTest` sind Integration des Archivs (`slice-383` §3) und ziehen in den Quellsatz `integration` des
+Adapters; der Vergleich des Fixtures nach Nr. 8 a) ist Unit im Test-Task des Adapters. Kein neuer Fall kommt in den
+Quellsatz `durchstich`; `ArchivePostgresFixture` bleibt dort, weil zehn Klassen anderer Stufen sie als Startbedingung
+nutzen (`slice-383` §3, Kante 5).
+
+**Bau** (die Datei-Tabelle oben gilt mit diesen Pfaden):
+
+- Unit-Wächter: `tools/repo/gradle.sh test` startet Gradle mit `PATH` auf ein Verzeichnis im Laufverzeichnis, das jede
+  ausführbare Datei des `PATH` außer `docker*` verlinkt, und `DOCKER_HOST` auf einen Socket dort, den es nicht gibt.
+- Plugin `openiam.integration` in `build-logic`: Quellsatz `integration` (Kotlin, Ressourcen, `src/integration/fixtures`
+  auch für `test`), Task `integrationTest` auf dem Übersetzungsziel, `jvmMatrixTest` übersetzt den Quellsatz. Nach der
+  Auswertung aller Projekte löst es `integrationCompileClasspath` und `integrationRuntimeClasspath` auf und endet mit
+  Fehler, der jedes Projekt und jede verbotene Kante nennt. Unter `make test` schreibt es die Hülle der Einheit ins
+  Laufverzeichnis; `stempel.sh abschluss` legt sie unter `build/stempel/integration/` ab.
+- `tools/repo/stempel.sh`: Formprüfung der Compose-Datei, Hash der Integrations- und der Generator-Einheit, Unterbefehl
+  `integration` (Vorbedingungen, Plan, Stichprobe, Stempel, Löschen) und die Erweiterung von `check`; ein neues
+  Laufskript unter `tools/repo/` fährt eine Einheit (Compose-Projekt je Lauf, Gradle, Vergleich der Vertragsfälle, bei
+  der Generator-Einheit Erzeugen und Vergleichen samt Gegenprobe).
+- `repo.mk`: `make integration-test`, `make integration-test-blf-archive-postgresql`, `make
+  integration-ddl-schreiben-blf-archive-postgresql`; keines in `make gates`.
+- a-check: Zeile des Archivs unter `shapes` mit den Kanten des Quellsatzes, `**/src/integration/**` ausgenommen wie
+  `**/src/test/**`, Beispiel mit einer Kante außerhalb der Allowlist.
+- Archiv: Build-Datei, `src/integration/compose.yaml` mit zwei Diensten (Ablage mit TLS, eine zweite Datenbank als
+  fremde Datenhaltung für den TLS-Fall), `src/integration/pg_hba.conf`, die Fälle samt Aufbau ohne `:referenzanwendung`
+  (eigener `SecretProvider` statt `DateiSecretProvider`), Unit-Test nach Nr. 8 a).
+
+**Matrix der Zusagen** — je Zelle Erwartung, Spec-Stelle (`SPEC-542` Anm. 10) und Probe bzw. Mutation:
+
+| Zusage | Erwartung | Stelle | Beleg |
+|---|---|---|---|
+| Docker im Test-Task | ein Aufruf von `docker` scheitert, `DOCKER_HOST` zeigt ins Leere | Nr. 1 a) | Probe in `make stempel-probe`; Mutation: Unit-Test mit Aufruf von `docker` in `make test` rot |
+| Klassenpfad `integration` | `:referenzanwendung`, Core direkt, Core über die Kante eines anderen Projekts, zweiter Adapter: Konfiguration mit Fehler; erlaubte Kanten: grün | Nr. 2 | gestellte Builds in `make stempel-probe` |
+| Allowlist der Kanten | Kante außerhalb in einer Konfiguration des Quellsatzes ist Befund | Nr. 2 | Beispiel in `make architecture-fixtures` |
+| Vergleich der Vertragsfälle | gleich `PASS`; ein Fall fehlt, ein Fall zu viel `FAIL` | Nr. 2 | Probe; Mutation: Fall aus dem Lauf des Archivs entfernt |
+| Vorbedingungen | ohne Hülle, ohne Bericht, fremde Kennung in `STICHPROBE_INTEGRATION`: Exit 2 vor Docker; `STICHPROBE` mit Kennung nach Nr. 2 in `make test`: Exit 2 | Nr. 4 | Proben |
+| Eingänge | je Form nach Nr. 3 c) ändert ein Byte der eingebrachten Datei den Hash | Nr. 3 c) | Probe je Form |
+| Form | `build`, `extends`, `include`, fremder Dienst-Schlüssel, `driver_opts`, `type: image`, Fluss-Schreibweise, `${…}`: Exit 2 vor Docker | Nr. 3 | Probe je Form |
+| Stichprobe | nicht `PASS` löscht den Stempel, Exit 1 | Nr. 4 | Probe mit gestelltem Lauf |
+| `make stempel-check` | ungültiger Integrationsstempel genannt, Exit 0; rot für `durchstich`, `e2e-embedded`, Form verletzt, Zeile ohne Quellsatz, Quellsatz ohne Zeile | Nr. 5, Nr. 9 | Proben |
+| Nr. 8 a) | Fixture gleich der Ressource; geändertes Byte ungleich | Nr. 8 a) | Unit-Test mit Gegenprobe |
+| Nr. 8 b) | DDL des Images gleich dem Fixture; Kopie mit geändertem Byte Exit 1, sonst Exit 2 | Nr. 8 b) | Lauf des Aggregats |
+
+**Benannt statt gebaut:** keine Proben mit echtem Docker in `make gates`; die Stichprobe der Integration wählt unter den
+Einheiten mit passendem Stempel nach dem Hash des Arbeitsbaums, ihr Treffer ist bei zwei Einheiten Zufall des Stands.
+Kriterien der `LH-*` im Bezug:
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) Negative „ein
+fehlender, nicht ausgeführter Contract-Test“ hält der Vergleich der Vertragsfälle (Probe oben); im Release ohne Stempel
+ist `wave-008-release`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
