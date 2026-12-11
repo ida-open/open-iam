@@ -8401,25 +8401,32 @@ Anm. 10: Teststufen.
    - c) die Dateien, die `src/integration/compose.yaml` einbringt. Geschlossen sind die Formen, die eine Datei
      einbringen: `volumes` eines Dienstes in kurzer Form mit Pfad als Quelle und in langer Form mit `type: bind` und
      `source`, `env_file` eines Dienstes und `file` eines Eintrags unter `configs` und unter `secrets`. Jede solche
-     Datei, bei einem Verzeichnis jede Datei darin, ist Eingang, auch außerhalb der Verzeichnisse nach b). Ein Image
+     Datei, bei einem Verzeichnis jede Datei darin, ist Eingang, auch außerhalb der Verzeichnisse nach b); sie liegt im
+     Repository und ist versioniert. Material, das ein Lauf erzeugt (Schlüssel, Zertifikate, Zugangsdaten), bringt die
+     Datei nicht ein: Die Einheit legt ihre Dienste mit `up --no-start` an, kopiert es mit `docker compose cp` hinein
+     und startet sie danach; es ist kein Eingang. Statisches Material liegt eingecheckt unter `src/integration/` und
+     kommt allein über diese Formen herein. Ein Image
      steht allein als `image:` mit `@sha256:` und 64 Hex-Zeichen, die `make compose-pin-check` hält; der Lauf erhält
      jeden Digest allein aus diesem Text, der Digest geht deshalb mit der Datei in den Hash ein, als Pfad, Art und
      SHA-256 nach SPEC-513 Anm. 6 Satz 4, ohne eigenen Wert;
    - d) Aufruf- und Laufskript der Einheit;
    - e) die Hash-Funktion samt Eingangsliste (`tools/repo/stempel.sh`).
 
-   **Form der Compose-Datei**, geschlossen: Auf oberster Ebene stehen allein `services`, `networks`, `volumes` ohne
-   `driver`, `driver_opts` und `external`, `configs` und `secrets` allein mit `file`, und Schlüssel `x-*`. Ein Dienst
-   trägt allein `image`, `command`, `entrypoint`, `environment`, `env_file`, `ports`, `expose`, `volumes`, `tmpfs`,
-   `healthcheck`, `depends_on`, `networks`, `configs`, `secrets`, `user`, `working_dir`, `shm_size`, `ulimits`,
-   `labels` und Schlüssel `x-*`. Jeder andere Schlüssel, darunter `build`, `extends`, `include` und `name`, verletzt
-   die Form. Die Hash-Funktion liest die Datei vor der Berechnung; verletzt sie die Form, endet der Lauf der Einheit
-   mit Exit 2 vor Docker, ohne Stempel, und nennt Datei und Schlüssel, und `make stempel-check` ist für die Einheit rot
-   (Nr. 5). Der Lauf ruft Compose allein mit `-f` auf diese Datei und ohne `COMPOSE_FILE`; keine weitere
-   Compose-Datei geht in die Testumgebung ein. Die Referenzanwendung, der Core und der Schema-Generator sind kein
-   Eingang. Stempel und Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel
-   trägt die Einheit nicht (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem
-   `PASS`, kein anderer Lauf der Einheit.
+   **Form der Compose-Datei**, geschlossen: Die Datei ist ein Dokument in Block-Schreibweise. Fluss-Schreibweise (`{…}`,
+   `[…]`), Anker, Aliase, Tags und eine Interpolation (jedes `$` außer `$$`, darunter `${…}`) verletzen die Form. Auf
+   oberster Ebene stehen allein `services`, `networks`, `volumes` ohne `driver`, `driver_opts` und `external`, `configs`
+   und `secrets` allein mit `file`, und Schlüssel `x-*`. Ein Dienst trägt allein `image`, `command`, `entrypoint`,
+   `environment`, `env_file`, `ports`, `expose`, `volumes`, `tmpfs`, `healthcheck`, `depends_on`, `networks`, `configs`,
+   `secrets`, `user`, `working_dir`, `shm_size`, `ulimits`, `labels`, als skalare Werte `mem_limit` und `cpus`, und
+   Schlüssel `x-*`. Ein Eintrag unter `volumes` eines Dienstes in langer Form trägt `type: bind`, `volume` oder `tmpfs`;
+   `type: image` verletzt die Form. Jeder andere Schlüssel, darunter `build`, `extends`, `include` und `name`, verletzt
+   die Form. Die Hash-Funktion liest die Datei vor der Berechnung; verletzt sie die Form, endet der Lauf der Einheit mit
+   Exit 2 vor Docker, ohne Stempel, und nennt Datei und Schlüssel, und `make stempel-check` ist für die Einheit rot
+   (Nr. 5). Der Lauf ruft Compose allein mit `-f` auf diese Datei und ohne `COMPOSE_FILE`; keine weitere Compose-Datei
+   geht in die Testumgebung ein. Die Referenzanwendung, der Core und der Schema-Generator sind kein Eingang. Stempel und
+   Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel trägt die Einheit nicht
+   (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem `PASS`, kein anderer Lauf
+   der Einheit.
 4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen:
    die Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit
    `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
@@ -8516,7 +8523,8 @@ Anm. 10: Teststufen.
     Docker, ebenso mit einer fremden Kennung in `STICHPROBE_INTEGRATION`, und `make test` mit einer Kennung nach Nr. 2
     in `STICHPROBE` (Nr. 4); je eine gestellte `src/integration/compose.yaml` mit jeder Form nach Nr. 3 c) ändert den
     Hash, wenn ein Byte der Datei, die sie einbringt, sich ändert, und je eine mit `build`, `extends`, `include`, einem
-    Dienst-Schlüssel außerhalb der Form und einem Volume mit `driver_opts` endet mit Exit 2 vor Docker (Nr. 3);
+    Dienst-Schlüssel außerhalb der Form, einem Volume mit `driver_opts`, einem Volume mit `type: image`, einem Dienst
+    in Fluss-Schreibweise und einer Quelle mit `${…}` endet mit Exit 2 vor Docker (Nr. 3);
     `make stempel-check` nennt einen ungültigen Integrationsstempel mit Exit 0 und ist rot für einen Stempel
     `durchstich` und `e2e-embedded`, für eine Einheit, deren Compose-Datei die Form verletzt, für ein Projekt der Zeile
     ohne Quellsatz `integration` und für ein Projekt mit dem Quellsatz außerhalb der Zeile (Nr. 5, Nr. 9). Ein
@@ -23209,3 +23217,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Teststufe allein nach der Bindung; geschlossene Tabelle der Targets mit Testumgebung mit Stufe und Pflichtlauf je Closure-Art, darunter `make security-negative-test` als E2E-Target an Slice- und Welle-Closure; Ausnahme der Slice-Closure für Markdown in jedem Zustand gleich; geschlossene Form der Compose-Datei einer Integrations- oder Generator-Einheit mit Exit 2 und Befund in `make stempel-check`; vollständige Umstellung als Slice-Closure mit eigener Zeile; `STICHPROBE` und `STICHPROBE_INTEGRATION` gegenseitig ausgeschlossen; Kennung mit dem Wert von `default`; Stufe der Fälle der Spalte „E2E“ in SPEC-307 (SPEC-542 Anm. 10, SPEC-054, SPEC-088, SPEC-307, SPEC-513 Anm. 6 Satz 6) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 90 (SPEC-539) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 95 (SPEC-539) |
+| 2026-12-11 | Form der Compose-Datei einer Integrations- oder Generator-Einheit: Block-Schreibweise ohne Interpolation, Anker, Aliase und Tags; `type: image` unter `volumes` abgewiesen; `mem_limit` und `cpus` als skalare Werte; Material eines Laufs über `docker compose cp` statt über die Datei (SPEC-542 Anm. 10 Nr. 3 und Nr. 10) |
