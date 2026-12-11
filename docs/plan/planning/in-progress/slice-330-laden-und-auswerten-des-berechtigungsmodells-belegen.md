@@ -431,6 +431,18 @@ Nachschau r2 (Q13 entfernt in `missingSource` die Zeile `principal.`, Q14 liest 
 | Q13 | `ModelEvaluation.kt` | Fehlen nicht geprüft | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 | Q14 | `ModelEvaluation.kt` | liest `principalId` | rot: `ohne principal ist eine Bedingung mit principal unbekannt` |
 
+**Mutationen nach der Verifikation (2026-12-11).** V04 ist die Probe des Verifikationsreports, V04b dieselbe Frage
+für `or`. Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 auf 3e5907ae3, danach entfernt. Die Operatoren der
+Bedingung nach `SPEC-385` Nr. 4 sind auf „ohne Kurzschluss“ geprüft: Ein Kurzschluss kann eine Entscheidung allein bei
+`and` unter einem Verbot (falsch vor unbekannt) und bei `or` unter einer Erlaubnis (wahr vor unbekannt) ändern. `not`,
+die Vergleiche, `containsItem` und die Rechenarten brauchen jedes Argument; `exists`, `isNull` und `coalesce` nimmt
+Nr. 4 aus.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| V04 | `ModelEvaluation.kt` | `and` hört nach dem ersten `false` auf | rot: `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied` |
+| V04b | `ModelEvaluation.kt` | `or` hört nach dem ersten `true` auf | rot: derselbe Fall und `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
+
 **Plan der Nachschau zum Code-Review (2026-12-11, vor den Fällen).** Grundlage ist der Report
 `docs/reviews/2026-12-11-slice-330-code.md` mit F-1 bis F-7.
 
@@ -519,7 +531,10 @@ Abweichungen (die Spezifikation sagt es, der Code tut anderes):
   liefert das nächste Argument (Nr. 10 c)); `SPEC-385` Nr. 4 macht nur einen fehlenden Wert außerhalb dieser drei
   unbekannt. Der Code macht einen Vergleich und jede andere Funktion außer den Rechenarten mit fehlendem Argument
   unbestimmt. Probe: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben `DENY` statt
-  `ALLOW`; Mutation E80 bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
+  `ALLOW`; Mutation E80 bleibt grün. Die Abweichung hängt an der Lesart von „außerhalb von `exists`, `isNull` und
+  `coalesce`“ in Nr. 4: als „nicht darin geschachtelt“ gilt `SPEC-460` Nr. 10 a), und der Code weicht ab; als „von einer
+  anderen Funktion gebraucht“ ist er konform. Der Träger legt zuerst die Lesart fest und gleicht erst dann den Code an.
+  Träger: die Closure legt einen Slice in `open/` an.
 - `NEW` mit erstem Schritt `ZERO_OR_MORE`: `SPEC-385` Nr. 8 c) wertet die vorgeschlagenen Beziehungen als Anfang der
   Kette. Bei `[document_parent ZERO_OR_MORE, document_editor]` und der vorgeschlagenen Beziehung `document_editor` zur
   Identität beginnt die Kette ohne Wiederholung mit dieser Beziehung; der Code nimmt als Anfang allein vorgeschlagene
@@ -555,6 +570,13 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 - Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: Ob das Ergebnis `DENY` oder `FAILED` ist,
   legt die Spezifikation nicht fest; der Fall lässt beides zu, der Code ergibt `DENY`. Träger: die Closure legt einen
   Slice in `open/` an.
+- Aufwand einer ruhenden Beziehung im Durchlauf ohne sie: `SPEC-385` Nr. 6 zählt jede geprüfte Beziehung, Nr. 9 wertet
+  „ohne die ruhenden“ aus; ob eine ruhende Beziehung, die der zweite Durchlauf liest und überspringt, als geprüft
+  zählt, legt der Wortlaut nicht fest. Der Code bucht sie; die Mutation V05 der Verifikation, die das unterlässt,
+  bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
+- Aufwand einer vorgeschlagenen Beziehung anderer Art: Bei `NEW` bucht der Code allein vorgeschlagene Beziehungen der
+  Art des ersten Schritts (`SPEC-385` Nr. 6 und Nr. 8 c)); ob die übrigen als geprüft zählen, legt der Wortlaut nicht
+  fest. Die Mutation V06, die jede bucht, bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
 - `DECIMAL` über 38 Stellen aus der Sicht: `SPEC-460` Nr. 7 a) nennt ein `DECIMAL`-Ergebnis mit mehr als 38 Stellen
   `EVALUATION_ERROR`; für einen gelesenen Wert legt die Spezifikation nichts fest. Der Code prüft jeden Wert
   (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 des Code-Reviews, die diese Prüfung entfernt, bleibt grün.
