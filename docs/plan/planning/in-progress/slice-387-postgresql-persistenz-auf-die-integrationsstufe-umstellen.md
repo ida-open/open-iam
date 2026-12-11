@@ -187,6 +187,27 @@ weiter [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-p
 **Durchstiche: an der Closure** (Auftrag). Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
 `make gates`.
 
+**Ergebnis des Laufs** (Mutationen in einem Wegwerf-Arbeitsbaum auf 180be04cc, danach entfernt):
+
+- Einheit grün: `make integration-test-blf-persistence-postgresql` gelaufen `PASS`, `make integration-test` Stichprobe
+  `PASS`; Bericht 91 Fälle über die zehn Ports, `object-store` und `relation-store` je zweimal (mit und ohne
+  `RESTRICT`).
+- Mutation je Port, je `FAIL` mit Fall: `tenant-registry` (Versionsprüfung `>=`, `PERS-CT-11`), `command-store`
+  (`command_id <>`), `outbox-store` (Reihenfolge `DESC`, `PERS-CT-13`), `recalculation-store` (fällig `DESC`,
+  `PERS-CT-12`), `pseudonym-vault` (`refCount > 1`), `audit-chain-store` (Prüfpunkte `DESC`, `PERS-CT-16`),
+  `counter-store` (Wert `+ 1`), `relation-store` (Versionsprüfung beim Löschen `>=`, `PERS-CT-04`), `object-store`
+  (Historie `DESC`, `PERS-CT-20`), `audit-log` (Kopf mit `previousHash`, `PERS-CT-01`, `PERS-CT-07`). Zwei Mutationen
+  überlebten und sind ersetzt: `audit-log` mit Sequenz `+ 2` und `object-store` mit Versionsprüfung `>=` beim Ändern —
+  kein Fall des Testkits prüft die Sequenznummer des Logs oder ein Ändern mit veralteter Version des Objekts.
+- DDL der Vorlage: Primärschlüssel von `blf_package_counter` im `schema.sql` verkürzt → Generator-Einheit `FAIL` und
+  `counter-store` `FAIL` (die Fälle lesen das Fixture).
+- `ports` mit `record-store` ohne Lauf → `FAIL` „Ports des Berichts weichen … ab“.
+- Liste ohne `blf-persistence-postgresql` → `stempel.sh check` Exit 1 mit „hat den Quellsatz integration und fehlt
+  unter Umgestellte Adapter“.
+- Doppelung: kein Lauf der zehn Verträge mehr im Quellsatz `durchstich` außer `recalculation-store` auf dem additiven
+  Referenzschema (Träger
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -231,6 +252,9 @@ dasteht.
   [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) im
   Durchstich liegen; ein solcher Diff dazwischen bleibt an ihnen ungeprüft.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Lücken im Testkit (Lauf, §3): Kein Vertragsfall von `object-store` ändert mit veralteter Version, keiner von
+  `audit-log` prüft die Sequenznummer; je eine Mutation dort blieb grün. Der Adapter ist nicht betroffen, die Fälle
+  gelten für jeden Adapter des Ports. Ausgang offen bis zur Closure: Folge-Slice am Testkit oder Beobachtung.
 
 ## 7. Closure-Notiz
 
