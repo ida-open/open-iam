@@ -7,6 +7,7 @@
 #         stempel.sh abschluss <lauf> <rc>   (tools/repo/gradle.sh test nach Gradle)
 #         stempel.sh satz <kennung>          (Target des Fixture-Satzes, nach make test)
 #         stempel.sh check                   (make stempel-check)
+#         stempel.sh gemessen <kennung> <zieldatei>   (tools/repo/coverage-check.sh)
 # Einheiten sind (1) ein Test-Task `test` oder `testJdk<n>` eines Projekts mit Testquellen, Kennung
 # test-<projekt>-jdk<n>, und (2) jeder Fixture-Satz aus SATZ_LAUF. Eingang einer Test-Einheit sind RAHMEN, diese Datei
 # und die Verzeichnisse der Projekte ihrer Huelle; die Huelle schreibt jedes Projekt nach <lauf>/huelle/ (build-logic,
@@ -21,7 +22,8 @@
 # ausserhalb seines Projektverzeichnisses; sie faehrt und bekommt keinen Stempel.
 # Exit 2: ein Werkzeug scheitert, einer Datei fehlt die Pruefsumme, die Selbstprobe weicht ab, Aufruf oder Eingabe
 # fehlerhaft, ein Satz ausserhalb der Stichprobe endet mit ERROR. Exit 1: abschluss mit einer Einheit, die nicht PASS
-# ist, oder Gradle rot; satz mit FAIL oder mit einer Stichprobe, die nicht PASS ist; check mit einem Befund.
+# ist, oder Gradle rot; satz mit FAIL oder mit einer Stichprobe, die nicht PASS ist; check mit einem Befund;
+# gemessen fuer eine Kennung, die keine gemessene Einheit ist.
 # Testkit-Einheiten sind test-blf-testing-jdk<d> und test-open-iam-testing-jdk<d> mit <d> = default aus
 # gradle/jvm-targets.properties (BERICHT_MODULE, ADR-0094). Ihr Test-Task schreibt den Bericht von make contract-test
 # nach <lauf>/arbeit/<projekt>-<task>/bericht/<modul>/ (contract-test.json und .xml); abschluss legt ihn nach PASS als
@@ -40,8 +42,8 @@
 # Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft werte und abschluss; build-logic/src/main/kotlin/
 # openiam.stempel.gradle.kts schreibt die Huelle, die Module und das Werkzeug, liest den Plan und setzt
 # OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz und check; tools/repo/contract-test.sh liest herkunft und Berichte,
-# tools/repo/coverage-check.sh build/stempel/abdeckung/. abschluss legt den Plan der Saetze unter build/stempel/saetze
-# ab, satz liest ihn.
+# tools/repo/coverage-check.sh liest build/stempel/abdeckung/ und ruft gemessen. abschluss legt den Plan der Saetze
+# unter build/stempel/saetze ab, satz liest ihn.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"

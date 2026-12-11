@@ -8250,8 +8250,10 @@ Anm. 8: Abdeckung der Hauptquellen.
    Einheit ist (`durchstich`, ohne Präfix `test-`, mit Anhang nach der JDK, mit anderem JDK als dem Ziel, eines Projekts
    mit eigenem Ziel unter dem Standard, ein Fixture-Satz), oder keine Einheit des letzten `make test`
    (`test-gibtsnicht-jdk21`, `test-durchstich-jdk21`), eine Zieldatei ohne Standard, eine fehlende Zieldatei und eine
-   fehlende Liste der Einheiten; je Exit 0 die Einheit eines Projekts mit eigenem Ziel. Die Fälle lesen eine eigene
-   Zieldatei und eine eigene Liste der Einheiten.
+   fehlende Liste der Einheiten, je relativ genannt eine fehlende Zieldatei und eine fehlende Liste der Einheiten mit
+   ihrem absoluten Pfad in der Meldung; je Exit 0 die Einheit eines Projekts mit eigenem Ziel, mit absoluten und mit
+   relativen Pfaden beider Listen ab dem Arbeitsverzeichnis des Aufrufs. Die Fälle lesen eine eigene Zieldatei und
+   eine eigene Liste der Einheiten.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsatz `durchstich`) zählen im Gate nicht, ihre Abdeckung berichtet `make durchstich-abdeckung`
     ohne Schwelle (Anm. 9); für die Adapter mit Durchstich hält das Gate die Untergrenze aus den Tests ohne
@@ -22935,3 +22937,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Ziel der Zeilenabdeckung gemessen allein an `make test`, ohne Tests mit Testumgebung; Untergrenzen auf derselben Größe (SPEC-538, SPEC-539) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft, die keine gemessene Einheit ist, ist Exit 2; Beispiel dazu (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
+| 2026-12-11 | Abdeckung: Beispiele für relative Pfade der Zieldatei und der Liste der Einheiten (SPEC-537 Anm. 8 Nr. 9) |
