@@ -186,6 +186,200 @@ Aussagen-Berührung steht hier gar nicht.
   `checkedEnvelope`, `decideBatch`, `decideInstallation`, `checkScope`, `attempt`; je Bedingung jedes Glied, jeder
   Vergleich, jede Grenze um eins und der Mandanten-Schlüssel fest auf einen Wert.
 
+**Lauf (2026-12-11).** 64 Fälle in vier Klassen (Fixture `DecisionFixture`), Commits efb3e53f7, 3eb3c9aec und
+a43c25c2a; kein Hauptcode geändert. Fünf Proben gegen die Spezifikation liefen als nicht eingecheckte Fälle auf
+efb3e53f7 und sind rot gegen das Ist: Sie stehen in §6, keine schreibt das Ist fest. Die Zweige für `principal.*`,
+`proposedProtected` und `PseudonymizedValue`, der Rest `TENANT` bzw. `RECORD` in `path` und die Fehlerzweige
+unbekannter Operatoren und Vergleiche bleiben ohne Fall und ohne Probe: Kein vom Leser angenommenes Modell erreicht
+sie. `decideInstallation` verweigert, weil das Profil kein Modell der Installation führt; dieses Modell trägt
+`wave-005-iam` (Mandantenverwaltung).
+
+**Mutationstabelle (2026-12-11).** Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 mit Kopien von
+`.harness/state/bin` und `.harness/state/tools`, je Probe `:blf-policy:test` (alle Klassen des Moduls), der
+Arbeitsbaum ist danach entfernt. Der erste Durchgang lief auf 3eb3c9aec. Jede grüne Probe und die eine, die nicht
+übersetzte, lief ein zweites Mal auf a43c25c2a mit gelöschtem Übersetzungsstand (`:blf-policy:clean`); a43c25c2a fügt
+allein Zusicherungen hinzu, ein roter Fall des ersten Durchgangs bleibt rot. Jede Probe ersetzt genau eine Stelle; rot
+heißt: mindestens ein Fall schlägt fehl, genannt sind höchstens zwei Fälle dieses Slice und die Zahl aller roten.
+Eine grüne Probe nennt ihre Äquivalenz oder den Punkt aus §6.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| E01 | `ModelEvaluation.kt` | Zweiter Durchlauf auch ohne ruhende Beziehung | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: ohne erreichte ruhende Beziehung gleichen sich beide Durchläufe, die Probe fügt allein einen Durchlauf mit eigenen Grenzen hinzu (Nr. 9) |
+| E02 | `ModelEvaluation.kt` | gleiche Ergebnisse beider Durchläufe nicht übernommen | rot: `ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je Durchlauf` |
+| E03 | `ModelEvaluation.kt` | DENY mit ruhenden Beziehungen nicht beachtet | rot: `ruhende Beziehung im Verbot verweigert` |
+| E04 | `ModelEvaluation.kt` | DENY ohne ruhende Beziehungen nicht beachtet | rot: `ruhende Beziehung allein erlaubt nicht` |
+| E05 | `ModelEvaluation.kt` | abweichende Durchläufe ergeben ALLOW statt HIDE | rot: `ruhende Beziehung im Verbot verweigert` |
+| E06 | `ModelEvaluation.kt` | inaktive Identität nicht abgewiesen | rot: `inaktive Identitaet ergibt DENY` |
+| E07 | `ModelEvaluation.kt` | Identität, die die Sicht nicht kennt, als fehlende Identität | grün (auch mit gelöschtem Übersetzungsstand); Spec-Lücke §6: Identität mit `active` wahr, die die Sicht nicht kennt |
+| E08 | `ModelEvaluation.kt` | unbekanntes Objekt mit leeren Werten | rot: `fremde und unbekannte Kennung liefern dieselbe Entscheidung` |
+| E09 | `ModelEvaluation.kt` | Relationsprüfung: Teil Aktion `relation.*` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (65) |
+| E10 | `ModelEvaluation.kt` | Relationsprüfung: Teil unbekannte Relationsart | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: eine unbekannte Relationsart hat keinen Zieltyp, die nächste Zeile weist mit derselben Entscheidung ab |
+| E11 | `ModelEvaluation.kt` | Relationsprüfung: Teil fehlendes Ziel | rot: `Relationsfrage ohne bekanntes Ziel wird nicht erlaubt` |
+| E12 | `ModelEvaluation.kt` | unbekanntes Ziel als vorhanden ohne Werte | rot: `Relationsfrage ohne bekanntes Ziel wird nicht erlaubt` |
+| E13 | `ModelEvaluation.kt` | `OBJECT` liest die vorgeschlagenen statt der gespeicherten Werte | rot: `Ordnung von Text vergleicht Codepunkte`, `Scheitern einer Regel ergibt FAILED auch neben Erlaubnis und Verbot` u. a. (11) |
+| E14 | `ModelEvaluation.kt` | Regel ohne Prüfung, ob sie passt | rot: `Regel des Mandanten passt allein auf die Frage nach dem Mandanten`, `Regel greift allein bei genannter Aktion und gleichem Typ` u. a. (8) |
+| E15 | `ModelEvaluation.kt` | Regel ohne Prüfung, ob sie zutrifft | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (37) |
+| E16 | `ModelEvaluation.kt` | Aktion der Regel ungeprüft | rot: `Regel greift allein bei genannter Aktion und gleichem Typ`, `Verbot schlaegt Erlaubnis und ohne Erlaubnis ist es DENY` u. a. (4) |
+| E17 | `ModelEvaluation.kt` | Ressource der Regel ungeprüft | rot: `Regel des Mandanten passt allein auf die Frage nach dem Mandanten`, `Regel greift allein bei genannter Aktion und gleichem Typ` |
+| E18 | `ModelEvaluation.kt` | `attributes`: Teil Regel ohne `attributes` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (63) |
+| E19 | `ModelEvaluation.kt` | `attributes`: Teil Attribut der Frage | rot: `attributes und relationTypes begrenzen die Regel` |
+| E20 | `ModelEvaluation.kt` | `relationTypes`: Teil Regel ohne `relationTypes` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (68) |
+| E21 | `ModelEvaluation.kt` | `relationTypes`: Teil Relationsart der Frage | rot: `attributes und relationTypes begrenzen die Regel` |
+| E22 | `ModelEvaluation.kt` | `process`: Teil gleicher Prozess | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (64) |
+| E23 | `ModelEvaluation.kt` | `process`: Teil Verbot ohne Prozess | rot: `Regeln mit process passen allein auf die Frage desselben Prozesses` |
+| E24 | `ModelEvaluation.kt` | `process`: Teil Verbot | rot: `Regeln mit process passen allein auf die Frage desselben Prozesses` |
+| E25 | `ModelEvaluation.kt` | `process`: Teil ohne `process` | rot: `Regeln mit process passen allein auf die Frage desselben Prozesses` |
+| E26 | `ModelEvaluation.kt` | `permission`: Teil Regel ohne `permission` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (54) |
+| E27 | `ModelEvaluation.kt` | `permission`: Teil Identität vorhanden | rot: `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` |
+| E28 | `ModelEvaluation.kt` | `permission`: Teil Berechtigung der Rolle | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` |
+| E29 | `ModelEvaluation.kt` | Regel zutreffend: Teil `permission` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (5) |
+| E30 | `ModelEvaluation.kt` | Regel zutreffend: Teil `path` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (11) |
+| E31 | `ModelEvaluation.kt` | Regel zutreffend: Teil `condition` | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (13) |
+| E32 | `ModelEvaluation.kt` | Regel zutreffend: Teil `target` | rot: `target pruefen Typ Weg und Bedingung` |
+| E33 | `ModelEvaluation.kt` | Objektfrage: Teil nicht `attribute.read` | rot: `attributes und relationTypes begrenzen die Regel`, `explicit schuetzt ein Attribut beim Lesen` u. a. (5) |
+| E34 | `ModelEvaluation.kt` | Objektfrage: Teil nicht `attribute.write` | rot: `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis`, `nicht geschuetztes Attribut folgt dem Objekt bis auf ein Verbot` |
+| E35 | `ModelEvaluation.kt` | `explicit`: Teil Relationsfrage | grün (auch mit gelöschtem Übersetzungsstand); Spec-Lücke §6: `explicit` an einer Frage außerhalb von `relation.*` und `attribute.*` |
+| E36 | `ModelEvaluation.kt` | `explicit`: Teil `explicit` | rot: `Regeln mit process passen allein auf die Frage desselben Prozesses`, `Relation mit explicit verlangt relationTypes` u. a. (4) |
+| E37 | `ModelEvaluation.kt` | Relation mit `explicit` ohne `relationTypes` erlaubt | rot: `Relation mit explicit verlangt relationTypes` |
+| E38 | `ModelEvaluation.kt` | Objektfrage: Teil kein Verbot | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (12) |
+| E39 | `ModelEvaluation.kt` | Objektfrage: Teil Erlaubnis | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (28) |
+| E40 | `ModelEvaluation.kt` | geschützt: Teil `explicit` | rot: `explicit schuetzt ein Attribut beim Lesen`, `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis` |
+| E41 | `ModelEvaluation.kt` | geschützt: Teil `protectedAttributes` | rot: `Verbot neben benannter Erlaubnis ergibt onDenied des Modells`, `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis` u. a. (3) |
+| E42 | `ModelEvaluation.kt` | geschützt erlaubt: Teil kein Verbot | rot: `Verbot neben benannter Erlaubnis ergibt onDenied des Modells`, `explicit schuetzt ein Attribut beim Lesen` |
+| E43 | `ModelEvaluation.kt` | geschützt erlaubt: Teil Erlaubnis nennt `attributes` | rot: `explicit schuetzt ein Attribut beim Lesen`, `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis` |
+| E44 | `ModelEvaluation.kt` | geschützt verweigert: Schreiben wie Lesen | rot: `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis` |
+| E45 | `ModelEvaluation.kt` | geschützt verweigert: ohne `onDenied` DENY statt HIDE | rot: `explicit schuetzt ein Attribut beim Lesen` |
+| E46 | `ModelEvaluation.kt` | Verbot eines Attributs: Schreiben wie Lesen | rot: `nicht geschuetztes Attribut folgt dem Objekt bis auf ein Verbot` |
+| E47 | `ModelEvaluation.kt` | Regel des Mandanten passt auf jede Ressource | rot: `Regel des Mandanten passt allein auf die Frage nach dem Mandanten` |
+| E48 | `ModelEvaluation.kt` | Typ der Regel ungeprüft | rot: `Regel des Mandanten passt allein auf die Frage nach dem Mandanten`, `Regel greift allein bei genannter Aktion und gleichem Typ` |
+| E49 | `ModelEvaluation.kt` | Regel ohne `path` trifft nicht | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (51) |
+| E50 | `ModelEvaluation.kt` | Weg ohne Identität trifft | rot: `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` |
+| E51 | `ModelEvaluation.kt` | `ALL_OF_TYPE`: Weg trifft immer | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen` |
+| E52 | `ModelEvaluation.kt` | `ALL_OF_TYPE`: Weg trifft nie | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen` |
+| E53 | `ModelEvaluation.kt` | `ANY_OF_TYPE`: Weg trifft immer | rot: `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` |
+| E54 | `ModelEvaluation.kt` | `ANY_OF_TYPE`: Weg trifft nie | rot: `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` |
+| E55 | `ModelEvaluation.kt` | `NEW`: Teil Verbot | rot: `NEW liest vorgeschlagene Werte und Erlaubnis mit Weg trifft nicht` |
+| E56 | `ModelEvaluation.kt` | `NEW`: Teil vorgeschlagene Beziehungen | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `Summe der Beziehungen laeuft nicht ueber` u. a. (4) |
+| E57 | `ModelEvaluation.kt` | Zieltyp: Teil ohne `typeId` | rot: `target pruefen Typ Weg und Bedingung` |
+| E58 | `ModelEvaluation.kt` | Zieltyp: Teil gleicher Typ | rot: `target pruefen Typ Weg und Bedingung` |
+| E59 | `ModelEvaluation.kt` | Ziel ohne `path` trifft nicht | rot: `target pruefen Typ Weg und Bedingung` |
+| E60 | `ModelEvaluation.kt` | Zielweg: Teil Identität vorhanden (`identity!!`) | rot: `target pruefen Typ Weg und Bedingung` |
+| E61 | `ModelEvaluation.kt` | Ziel: Teil Typ | rot: `target pruefen Typ Weg und Bedingung` |
+| E62 | `ModelEvaluation.kt` | Ziel: Teil Weg | rot: `target pruefen Typ Weg und Bedingung` |
+| E63 | `ModelEvaluation.kt` | Ziel: Teil Bedingung | rot: `target pruefen Typ Weg und Bedingung` |
+| E64 | `ModelEvaluation.kt` | Regel ohne Bedingung trifft nicht | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` u. a. (45) |
+| E65 | `ModelEvaluation.kt` | `resource.*` nur, wenn jeder Name ihn liest | rot: `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` |
+| E66 | `ModelEvaluation.kt` | `ALL_OF_TYPE` mit `resource.*` umgekehrt | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen` |
+| E67 | `ModelEvaluation.kt` | `ANY_OF_TYPE` mit `resource.*` umgekehrt | rot: `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie` |
+| E68 | `ModelEvaluation.kt` | fehlende Quelle umgekehrt | rot: `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt`, `ohne call ist eine Bedingung mit call unbekannt` u. a. (3) |
+| E69 | `ModelEvaluation.kt` | fehlende Quelle ungeprüft | rot: `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt`, `ohne call ist eine Bedingung mit call unbekannt` u. a. (4) |
+| E70 | `ModelEvaluation.kt` | unbekannte Bedingung umgekehrt | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt`, `unbestimmter Wert macht die Bedingung unbekannt` u. a. (3) |
+| E71 | `ModelEvaluation.kt` | fehlende Identität für `subject.*` ungeprüft | rot: `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` |
+| E72 | `ModelEvaluation.kt` | fehlendes Ziel für `target.*` ungeprüft | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: `target.*` liest allein die Bedingung eines `target`, und eine Relationsfrage ohne bekanntes Ziel endet vorher |
+| E73 | `ModelEvaluation.kt` | fehlendes `call` ungeprüft | rot: `ohne call ist eine Bedingung mit call unbekannt` u. a. (3) |
+| E74 | `ModelEvaluation.kt` | unbestimmter Wert reicht nicht weiter | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt`, `unbestimmter Wert macht die Bedingung unbekannt` |
+| E75 | `ModelEvaluation.kt` | `coalesce` liefert das erste Argument | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
+| E76 | `ModelEvaluation.kt` | `exists` wahr bei leerer Sammlung | rot: `exists ist bei leerer Sammlung falsch` |
+| E77 | `ModelEvaluation.kt` | `isNull` umgekehrt | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt`, `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` |
+| E78 | `ModelEvaluation.kt` | Rechnung mit fehlendem Argument unbestimmt statt fehlend | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
+| E79 | `ModelEvaluation.kt` | Rechnung mit fehlendem Argument ungeprüft | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` |
+| E80 | `ModelEvaluation.kt` | Vergleich mit fehlendem Argument fehlend statt unbestimmt | grün (auch mit gelöschtem Übersetzungsstand); Abweichung §6: Funktion mit fehlendem Argument unbestimmt statt fehlend |
+| E81 | `ModelEvaluation.kt` | Vergleich mit fehlendem Argument ungeprüft | rot: `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt` u. a. (3) |
+| E82 | `ModelEvaluation.kt` | leere Textliste hat einen Wert | rot: `exists ist bei leerer Sammlung falsch` |
+| E83 | `ModelEvaluation.kt` | leere Zahlenliste hat einen Wert | rot: `exists ist bei leerer Sammlung falsch` |
+| E84 | `ModelEvaluation.kt` | leere Dezimalliste hat einen Wert | rot: `exists ist bei leerer Sammlung falsch` |
+| E85 | `ModelEvaluation.kt` | `eq` und `ne` vertauscht | rot: `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`, `NEW liest vorgeschlagene Werte und Erlaubnis mit Weg trifft nicht` u. a. (8) |
+| E86 | `ModelEvaluation.kt` | `not` ohne Negation | rot: `Vergleich und Verknuepfung liefern ihren Wahrheitswert` |
+| E87 | `ModelEvaluation.kt` | `and` als `or` | rot: `Vergleich und Verknuepfung liefern ihren Wahrheitswert` |
+| E88 | `ModelEvaluation.kt` | `or` als `and` | rot: `Vergleich und Verknuepfung liefern ihren Wahrheitswert` |
+| E89 | `ModelEvaluation.kt` | `containsItem` zählt keine Elemente | rot: `Aufwand bis 10000 erlaubt und darueber Grenze`, `Aufwand zaehlt ueber alle Regeln der Entscheidung` u. a. (7) |
+| E90 | `ModelEvaluation.kt` | `containsItem` umgekehrt | rot: `Vergleich und Verknuepfung liefern ihren Wahrheitswert`, `ohne call ist eine Bedingung mit call unbekannt` u. a. (8) |
+| E91 | `ModelEvaluation.kt` | Zeitpunkte umgekehrt verglichen | rot: `Zeitpunkte sind geordnet` |
+| E92 | `ModelEvaluation.kt` | Text mit vorzeichenbehafteten Bytes verglichen | rot: `Ordnung von Text vergleicht Codepunkte` |
+| E93 | `ModelEvaluation.kt` | Text nach UTF-16 verglichen | rot: `Ordnung von Text vergleicht Codepunkte` |
+| E94 | `ModelEvaluation.kt` | Aufwand `>=` statt `>` | rot: `Aufwand bis 10000 erlaubt und darueber Grenze`, `Aufwand zaehlt ueber alle Regeln der Entscheidung` u. a. (6) |
+| E95 | `ModelEvaluation.kt` | Aufwand 10001 | rot: `Aufwand bis 10000 erlaubt und darueber Grenze`, `Grenze einer Regel schlaegt eine Erlaubnis` u. a. (6) |
+| E96 | `ModelEvaluation.kt` | Text nach Zeichen statt UTF-8-Bytes gemessen | rot: `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` |
+| E97 | `ModelEvaluation.kt` | Zahlenliste mit 7 Bytes je Element | rot: `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` |
+| E98 | `ModelEvaluation.kt` | Dezimalliste mit 7 Bytes je Element | rot: `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` |
+| E99 | `ModelEvaluation.kt` | Textliste nach Zeichen gemessen | rot: `Liste von Texten misst die Summe ihrer Bytes` |
+| E100 | `ModelEvaluation.kt` | Wertgröße `>=` statt `>` | rot: `Liste von Texten misst die Summe ihrer Bytes`, `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` |
+| E101 | `ModelEvaluation.kt` | Wertgröße 1048577 | rot: `Liste von Texten misst die Summe ihrer Bytes`, `Wertgroesse bis 1 MiB erlaubt und darueber Grenze` |
+| P01 | `ModelPath.kt` | Gleichstand erweitert die Seite der Identität | rot: `Gleichstand erweitert die Seite des Objekts und sonst die mit weniger Beziehungen`, `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus` |
+| P02 | `ModelPath.kt` | Seite mit mehr Beziehungen zuerst | rot: `Gleichstand erweitert die Seite des Objekts und sonst die mit weniger Beziehungen`, `Summe der Beziehungen laeuft nicht ueber` u. a. (6) |
+| P03 | `ModelPath.kt` | Tiefe der Seite des Objekts nicht fortgeschrieben | rot: `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst` |
+| P04 | `ModelPath.kt` | Tiefe der Seite der Identität nicht fortgeschrieben | rot: `Tiefe zaehlt beide Seiten wenn die Seite des Objekts zuletzt waechst` |
+| P05 | `ModelPath.kt` | Weg nur, wenn jeder Knoten geteilt ist | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `target pruefen Typ Weg und Bedingung` u. a. (9) |
+| P06 | `ModelPath.kt` | `NEW`: erster Schritt `REVERSE` folgt der vorgeschlagenen Beziehung | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen` |
+| P07 | `ModelPath.kt` | `NEW`: Art der vorgeschlagenen Beziehung ungeprüft | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen` |
+| P08 | `ModelPath.kt` | `NEW`: erster Schritt `ONCE` wiederholt | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen` |
+| P09 | `ModelPath.kt` | `NEW`: erster Schritt nie wiederholt | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen` |
+| P10 | `ModelPath.kt` | `NEW`: vorgeschlagene Beziehung ohne Tiefe | rot: `vorgeschlagene Beziehung zaehlt zur Tiefe` |
+| P11 | `ModelPath.kt` | Zählung ohne Typprüfung des Knotens | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: ein Knoten anderen Typs ist nie Ende einer Beziehung dieser Art, seine Zahl ist 0 |
+| P12 | `ModelPath.kt` | negative Zahl angenommen | rot: `negative Zahl der Datenhaltung ist POLICY_UNAVAILABLE` |
+| P13 | `ModelPath.kt` | Summe läuft über | rot: `Summe der Beziehungen laeuft nicht ueber` |
+| P14 | `ModelPath.kt` | `ZERO_OR_MORE` ohne Ausgangsknoten | rot: `Wiederholung folgt ihrem Mass` |
+| P15 | `ModelPath.kt` | jeder Schritt behält die Ausgangsknoten | rot: `Wiederholung folgt ihrem Mass` |
+| P16 | `ModelPath.kt` | Erweiterung: Teil Typ des Knotens | grün (auch mit gelöschtem Übersetzungsstand); äquivalent wie P11: ein solcher Knoten hat keine Beziehung dieser Art |
+| P17 | `ModelPath.kt` | Erweiterung: Teil Paar schon erweitert | rot: `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus`, `ein Paar wird je Seite hoechstens einmal erweitert` |
+| P18 | `ModelPath.kt` | Grenze: Teil unbesuchtes Paar | rot: `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus` |
+| P19 | `ModelPath.kt` | Grenze `>=` statt `>` | rot: `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst`, `Tiefe zaehlt beide Seiten wenn die Seite des Objekts zuletzt waechst` u. a. (4) |
+| P20 | `ModelPath.kt` | Grenze ohne Tiefe der anderen Seite | rot: `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst`, `Tiefe zaehlt beide Seiten wenn die Seite des Objekts zuletzt waechst` |
+| P21 | `ModelPath.kt` | `POLICY_MAX_DEPTH` 17 | rot: `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst`, `Tiefe zaehlt beide Seiten wenn die Seite des Objekts zuletzt waechst` u. a. (3) |
+| P22 | `ModelPath.kt` | Wiederholung: Teil nicht `ONCE` | rot: `Wiederholung folgt ihrem Mass` |
+| P23 | `ModelPath.kt` | Wiederholung: Teil Knoten unbesucht | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: ein schon erweiterter Knoten wird beim Entnehmen übersprungen |
+| P24 | `ModelPath.kt` | ruhende Beziehung nicht gemerkt | rot: `ruhende Beziehung allein erlaubt nicht` |
+| P25 | `ModelPath.kt` | ruhende Beziehung: Teil Durchlauf mit ruhenden | rot: `ruhende Beziehung im Verbot verweigert` |
+| P26 | `ModelPath.kt` | ruhende Beziehung: Teil nicht ruhend | rot: `ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je Durchlauf` |
+| P27 | `ModelPath.kt` | Seite mit genau `PAGE_SIZE` Beziehungen beendet | rot: `Schritt folgt jeder Beziehung eines Knotens` |
+| P28 | `ModelPath.kt` | kurze Seite beendet nicht | grün (auch mit gelöschtem Übersetzungsstand); äquivalent: nach einer kurzen Seite liefert die Sicht eine leere, die beendet und keinen Aufwand zählt |
+| P29 | `ModelPath.kt` | leere Seite beendet nicht | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `target pruefen Typ Weg und Bedingung` u. a. (14) |
+| P30 | `ModelPath.kt` | anderes Ende vertauscht | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` u. a. (18) |
+| P31 | `ModelPath.kt` | Ende eines Schritts vertauscht | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` u. a. (19) |
+| T01 | `TenantModelPolicy.kt` | `check` ohne Prüfung des Geltungsraums | rot: `check loest den Stand allein im Geltungsraum auf` |
+| T02 | `TenantModelPolicy.kt` | `checkCandidate` ohne Prüfung des Geltungsraums | rot: `check loest den Stand allein im Geltungsraum auf` |
+| T03 | `TenantModelPolicy.kt` | `decide` ohne `rejectedStand` | rot: `abgewiesener Stand ergibt FAILED mit rejectedStand` |
+| T04 | `TenantModelPolicy.kt` | Geltungsraum der Sicht ungeprüft | rot: `fremder Geltungsraum ist ScopeViolation vor jedem Lesen` |
+| T05 | `TenantModelPolicy.kt` | Transaktion der Sicht ungeprüft | rot: `fremder Geltungsraum ist ScopeViolation vor jedem Lesen` |
+| T06 | `TenantModelPolicy.kt` | Mandant der Anfrage fest `t1` | rot: `Modell eines Mandanten wirkt nur in ihm`, `fremde und unbekannte Kennung liefern dieselbe Entscheidung` |
+| T07 | `TenantModelPolicy.kt` | Sicht mit Frist wie ohne | rot: `Sicht mit Frist fuehrt die Entscheidung samt Katalog in der Frist aus` |
+| T08 | `TenantModelPolicy.kt` | Frist der Sicht 5000 ms | rot: `Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE`, `Sicht mit Frist fuehrt die Entscheidung samt Katalog in der Frist aus` |
+| T09 | `TenantModelPolicy.kt` | `POLICY_MAX_DURATION` 5000 ms | rot: `Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE` |
+| T10 | `TenantModelPolicy.kt` | ohne Modell ALLOW | rot: `Modell eines Mandanten wirkt nur in ihm`, `ohne aktives Modell ist es DENY ohne Stand` |
+| T11 | `TenantModelPolicy.kt` | Entscheidung ohne Stand | rot: `Entscheidung nennt den ausgewerteten Stand`, `Modell eines Mandanten wirkt nur in ihm` u. a. (4) |
+| T12 | `TenantModelPolicy.kt` | Katalog fest mit Mandant `t1` gefragt | rot: `Modell eines Mandanten wirkt nur in ihm` |
+| T13 | `TenantModelPolicy.kt` | Stand: Teil `packageId` | rot: `Inhalt eines anderen Stands wird nicht ausgewertet` |
+| T14 | `TenantModelPolicy.kt` | Stand: Teil `version` | rot: `Inhalt eines anderen Stands wird nicht ausgewertet` |
+| T15 | `TenantModelPolicy.kt` | Stand: Teil Digest | rot: `Inhalt eines anderen Stands wird nicht ausgewertet` |
+| T16 | `TenantModelPolicy.kt` | Stand: Teil kanonische Form | rot: `Inhalt eines anderen Stands wird nicht ausgewertet` |
+| T17 | `TenantModelPolicy.kt` | `decideBatch` in umgekehrter Reihenfolge | rot: `decideBatch gleicht decide je Anfrage in der Reihenfolge` |
+| T18 | `TenantModelPolicy.kt` | `decideInstallation` ALLOW | rot: `decideInstallation verweigert ohne Modell der Installation` |
+| T19 | `TenantModelPolicy.kt` | Dauer `>=` statt `>` | grün (auch mit gelöschtem Übersetzungsstand); äquivalent im Lauf: die Dauer ist auf die Nanosekunde nicht steuerbar; die Frist belegen T08, T09 und T20 |
+| T20 | `TenantModelPolicy.kt` | Dauer ungeprüft | rot: `Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE` |
+| T21 | `TenantModelPolicy.kt` | `RejectedModelLoad` als `FAILED` gefangen | rot: `abgewiesener Stand ergibt FAILED mit rejectedStand` |
+| T22 | `TenantModelPolicy.kt` | `ScopeViolation` als `FAILED` gefangen | rot: `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer` |
+| T23 | `TenantModelPolicy.kt` | `TransactionFailed` als `FAILED` gefangen | rot: `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer` |
+| T24 | `TenantModelPolicy.kt` | jeder Code einer `BlfException` übernommen | rot: `Scheitern einer Regel ergibt FAILED auch neben Erlaubnis und Verbot`, `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer` |
+| T25 | `TenantModelPolicy.kt` | `POLICY_LIMIT_EXCEEDED` als `POLICY_UNAVAILABLE` | rot: `Aufwand bis 10000 erlaubt und darueber Grenze`, `Aufwand zaehlt ueber alle Regeln der Entscheidung` u. a. (12) |
+| T26 | `TenantModelPolicy.kt` | `java.lang.Error` als `FAILED` gefangen | rot: `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer` |
+| T27 | `TenantModelPolicy.kt` | `check` fragt fest den Mandanten `t1` | rot: `check loest den Stand allein im Geltungsraum auf` |
+| C01 | `ModelCaseState.kt` | Objekt fest im Mandanten `t1` | rot: `find liefert das Objekt im Mandanten der Sicht`, `page liefert aufsteigend nach Kennung hinter after` |
+| C02 | `ModelCaseState.kt` | Beziehung fest im Mandanten `t1` | rot: `relations liefert je Art und Ende nach relationId hinter after` |
+| C03 | `ModelCaseState.kt` | `page`: Teil Typ | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C04 | `ModelCaseState.kt` | `page`: Teil ohne `after` | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C05 | `ModelCaseState.kt` | `page`: `after` eingeschlossen | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C06 | `ModelCaseState.kt` | `page` nach vorzeichenbehafteter UUID sortiert | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C07 | `ModelCaseState.kt` | `page` unsortiert | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C08 | `ModelCaseState.kt` | `page` ohne `limit` | rot: `page liefert aufsteigend nach Kennung hinter after` |
+| C09 | `ModelCaseState.kt` | `count`: Teil Art | rot: `count zaehlt je Art und Ende`, `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus` u. a. (3) |
+| C10 | `ModelCaseState.kt` | `count`: Teil Knoten und Ende | rot: `count zaehlt je Art und Ende`, `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus` u. a. (4) |
+| C11 | `ModelCaseState.kt` | `relations`: Teil Art | rot: `relations liefert je Art und Ende nach relationId hinter after`, `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst` u. a. (7) |
+| C12 | `ModelCaseState.kt` | `relations`: Teil Knoten und Ende | rot: `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`, `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst` u. a. (9) |
+| C13 | `ModelCaseState.kt` | `relations`: `after` eingeschlossen | rot: `relations liefert je Art und Ende nach relationId hinter after` |
+| C14 | `ModelCaseState.kt` | `relations` ohne `limit` | rot: `relations liefert je Art und Ende nach relationId hinter after` |
+| C15 | `ModelCaseState.kt` | `dormant` immer falsch | rot: `relations liefert je Art und Ende nach relationId hinter after`, `ruhende Beziehung allein erlaubt nicht` u. a. (3) |
+| C16 | `ModelCaseState.kt` | Ende einer Beziehung vertauscht | rot: `count zaehlt je Art und Ende`, `relations liefert je Art und Ende nach relationId hinter after` u. a. (20) |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -227,6 +421,46 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+
+**Spec-Lücken und Abweichungen aus dem Lauf (2026-12-11).** Keiner dieser Punkte hat einen Fall, der das Ist
+festschreibt; die Proben der Abweichungen liefen nicht eingecheckt auf efb3e53f7. Jeder nennt seinen Träger.
+
+Abweichungen (die Spezifikation sagt es, der Code tut anderes):
+
+- Funktion mit fehlendem Argument: Nach `SPEC-460` Nr. 10 a) fehlt das Ergebnis, `isNull` ist dann wahr, und `coalesce`
+  liefert das nächste Argument (Nr. 10 c)); `SPEC-385` Nr. 4 macht nur einen fehlenden Wert außerhalb dieser drei
+  unbekannt. Der Code macht einen Vergleich und jede andere Funktion außer den Rechenarten mit fehlendem Argument
+  unbestimmt. Probe: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben `DENY` statt
+  `ALLOW`; Mutation E80 bleibt grün. Träger: die Closure legt einen Slice in `open/` an.
+- `NEW` mit erstem Schritt `ZERO_OR_MORE`: `SPEC-385` Nr. 8 c) wertet die vorgeschlagenen Beziehungen als Anfang der
+  Kette. Bei `[document_parent ZERO_OR_MORE, document_editor]` und der vorgeschlagenen Beziehung `document_editor` zur
+  Identität beginnt die Kette ohne Wiederholung mit dieser Beziehung; der Code nimmt als Anfang allein vorgeschlagene
+  Beziehungen der Art des ersten Schritts. Probe: `ALLOW` statt `DENY`. Träger: die Closure legt einen Slice in
+  `open/` an.
+- Ausfall der Sicht mit `POLICY_LIMIT_EXCEEDED`: Nach `SPEC-382` Nr. 1 b) ist ein Ausfall beim Lesen durch die Sicht
+  `FAILED` mit `POLICY_UNAVAILABLE`. Wirft die Sicht eine `BlfException` mit `POLICY_LIMIT_EXCEEDED`, übernimmt
+  `TenantModelPolicy` diesen Code. Probe: `POLICY_LIMIT_EXCEEDED` statt `POLICY_UNAVAILABLE`. Träger: die Closure legt
+  einen Slice in `open/` an.
+
+Lücken (die Spezifikation sagt nichts, der Code entscheidet):
+
+- `rejectedStand` bei der Prüfung in `TenantModelPolicy`: Liefert der Katalog einen Stand, dessen Inhalt nicht zu
+  `packageId`, `version` oder Digest passt oder nicht kanonisch ist, ist `decide` `FAILED` mit `POLICY_UNAVAILABLE` ohne
+  `rejectedStand` (Probe). Ob diese Prüfung die Prüfung eines gespeicherten Stands beim Laden nach `SPEC-382` Nr. 1 b)
+  und `SPEC-041` i) ist, die `rejectedStand` setzt, oder allein dem Katalog gehört, legt die Spezifikation nicht fest;
+  der Fall `Inhalt eines anderen Stands wird nicht ausgewertet` prüft `rejectedStand` nicht. Den Bericht von
+  `checkCandidate` dafür trägt [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md). Träger: die
+  Closure legt einen Slice in `open/` an.
+- Identität mit `active` wahr, die die Sicht nicht kennt: `SPEC-382` Nr. 1 c) setzt `active` nur für eine vorhandene
+  Identität. Was die Policy bei dieser Anfrage entscheidet, legt die Spezifikation nicht fest; der Code ergibt `DENY`,
+  die Behandlung als fehlende Identität nach `SPEC-385` Nr. 3 bleibt grün (E07). Träger: die Closure legt einen Slice in
+  `open/` an.
+- `explicit` an einer Frage außerhalb von `attribute.*` und `relation.*`: `SPEC-385` Nr. 7 nennt `explicit` allein für
+  Attribute und Relationen; der Code beachtet es bei anderen Fragen nicht, die Probe, die es dort wie bei einer
+  Relation wirken lässt, bleibt grün (E35). Träger: die Closure legt einen Slice in `open/` an.
+- Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: Ob das Ergebnis `DENY` oder `FAILED` ist,
+  legt die Spezifikation nicht fest; der Fall lässt beides zu, der Code ergibt `DENY`. Träger: die Closure legt einen
+  Slice in `open/` an.
 
 ## 7. Closure-Notiz
 
