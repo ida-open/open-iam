@@ -269,7 +269,7 @@ Aussagen-Berührung steht hier gar nicht.
 | M27 | G | `POLICY_CHANGE_CHECK_EFFORT` 100001 | rot: W11 |
 | M28 | G | `Allow` mit allen Positionen statt der geprüften | grün, Spec-Lücke in §6 |
 | M29 | C | `false` in `combine` nicht absorbierend | Runde 1 grün, Runde 2 rot: A11 |
-| M30 | C | Wurzeln eines Wegs auch bei gleichem Treffer vorher und nachher | grün, in §6 |
+| M30 | C | Wurzeln eines Wegs auch bei gleichem Treffer vorher und nachher | Runden 1 und 2 grün, Runde 3 rot: A12 |
 | M31 | C | Verbot vorher sicher statt möglich | rot: L2 |
 | M32 | C | Erlaubnis nachher sicher statt möglich | Runde 1 grün, Runde 2 rot: A11 |
 | M33 | G | Bedingung des Ziels in der Vorprüfung nicht gelesen | Runde 1 grün, Runde 2 rot: V11 |
@@ -287,6 +287,18 @@ Aussagen-Berührung steht hier gar nicht.
 | R9 | R | `and` aus lauter wahr nicht im Kurzschluss | grün, äquivalent: die Auswertung danach liefert denselben Wert |
 | R10, R11 | R | `le` und `ge` ohne Gleichheit | rot: L5 |
 | R12 | R | `exists` über eine leere Liste wahr | Runde 1 grün, Runde 2 rot: L3 |
+| M37 | G | Vorprüfung zählt die Beziehungen an der Identität einzeln statt über `count` | Runde 3 rot: A13 |
+| M38 | G | Ausnahme eines fremden Handles nennt den Mandanten | Runde 3 rot: W5 |
+| M39 | C | jedes Objekt am Weg der Identität verglichen, nicht allein das geänderte | Runde 3 rot: A12, A13 |
+
+- Runde 3 nach dem Code-Review auf 4c5c8faf1, in einem neuen Wegwerf-Arbeitsbaum, danach entfernt. Die Klasse
+  „Aufwand unabhängig von der Zahl der Objekte“ ist an jeder Zusage der Matrix zum Aufwand geprüft: `SPEC-386`
+  Nr. 4 d) (gleiche Enden, A12; allein das geänderte Objekt, A13) und Nr. 4 f) (Vorprüfung ohne Objektsuche, A13).
+  W8, W11, V4, V5 und L6 halten Grenze und Zählung je Knoten und Element an festen Ständen; eine Zusage, die den
+  Aufwand von der Zahl der Objekte löst, tragen sie nicht.
+- Dateien seit fb2070f19: die drei Testdateien `ChangeKindGuardTest.kt`, `RightsChangeGuardTest.kt`,
+  `MutationConditionReaderTest.kt` unter `blf/core/blf-policy/src/test/`, dieser Plan, der Review-Bericht und
+  `stempel/`. Die Durchstiche laufen deshalb nicht neu; ihr Beleg auf ba2a5c9c1 bleibt.
 
 ## 4. Trigger
 
