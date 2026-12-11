@@ -27,7 +27,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-123` (Audit-Ereignis) · `SPEC-358` (Port der führenden Quelle) · `SPEC-338` (Verantwortliche) · `SPEC-539`
 (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-329`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
