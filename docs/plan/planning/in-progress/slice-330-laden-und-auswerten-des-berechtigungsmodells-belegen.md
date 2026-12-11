@@ -214,6 +214,8 @@ beim Start 846, 70,0 %), Zweige 965 von 1509, Abstand zum Ziel 3,9 Prozentpunkte
 Konstruktor mit Standardargument; `ModelEvaluation` 8 in den oben genannten Zweigen ohne erreichbares Modell;
 `ModelPath` 3 in `ends`; `ModelRelations` 4 in `malformed`. `ModelCaseState` ist ganz gedeckt. Außerhalb von §1 bleiben
 `ModelRightsChangeGuard` 134, `MutationModelComparison` 37 und `MutationCondition` 30 für slice-331.
+Nach der Nachschau (`make gates` auf b3370f3aa, 68 Fälle): 923 von 1208 Zeilen (76,41 %), Zweige 973 von 1509. Die
+Regel ergibt weiter 75; Untergrenze und `SPEC-539` bleiben.
 
 **Mutationstabelle (2026-12-11).** Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 mit Kopien von
 `.harness/state/bin` und `.harness/state/tools`, je Probe `:blf-policy:test` (alle Klassen des Moduls), der
