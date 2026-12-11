@@ -4621,7 +4621,10 @@ jeder.
    - e) Ein in dieser Änderung angelegtes `x` zählt nicht, auch keine neu angelegte Identität als `x`; eine neu
      angelegte Identität aus `P` zählt dagegen als `i`. Wird ein berechnetes Attribut eines Objekts aus dessen
      Anlage zum ersten Mal bestimmt und sind alle Urheber der Berechnung (Nr. 8 b)) die der Anlage, zählt das Objekt
-     beim Zurückschreiben als in dieser Änderung angelegt.
+     beim Zurückschreiben als in dieser Änderung angelegt. Ein in dieser Änderung gelöschtes Objekt zählt ebenfalls
+     nicht als `x`, auch nicht mit einem Verbot gegen `i`: Es ist nachher samt Versionshistorie entfernt (SPEC-125 d)),
+     und ein Zugriff auf seine Kennung endet wie bei einer nicht vorhandenen (SPEC-126). Die übrigen `x`, die über seine
+     entfernten Beziehungen oder über berechnete Werte aus ihm betroffen sind, vergleicht das Framework nach d) und f).
    - f) **Berechnete Attribute im Befehl:** Jeder Befehl mit Handelnden, auch der eines Prozesses und jede Änderung
      eines Laufs, bestimmt in seiner Transaktion vor dem Schreiben die von ihm betroffenen berechneten Attribute im
      Speicher, nach den aktiven Regelständen für die Objekte nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2
@@ -22940,3 +22943,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft, die keine gemessene Einheit ist, ist Exit 2; Beispiel dazu (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-11 | Abdeckung: Beispiele für relative Pfade der Zieldatei und der Liste der Einheiten (SPEC-537 Anm. 8 Nr. 9) |
+| 2026-12-11 | Rechtevergleich beim Löschen: Ein gelöschtes Objekt zählt nicht als `x`, die über seine entfernten Beziehungen und berechneten Werte betroffenen übrigen `x` zählen (SPEC-386 Nr. 4 e)) |
