@@ -337,7 +337,7 @@ dasteht.
   `actor` noch `objectRef` fest; der Code setzt `{ system, allowlist }` und `{ ALLOWLIST, tenantId, version }` mit der
   Version des geltenden Stands und lässt `changedBy` unbeachtet. Gesucht sind beide Felder im Wortlaut von Nr. 1 und
   danach ein Fall. — **Ausgang:** eingetreten:
-  [slice-358](../next/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md), Architect-Durchgang, dann
+  [slice-358](../in-progress/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md), Architect-Durchgang, dann
   der Fall.
 
 ## 7. Closure-Notiz
@@ -397,7 +397,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:**
   - F-1, F-2, F-4: behoben, neue Fälle mit roter Mutation (Nachschau, Tabelle der Mutationsproben).
   - F-3: Lücke 1 und 2 → [slice-357](../done/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md)
-    und [slice-358](../next/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) (Auflage A-2). Lücke 3
+    und [slice-358](../in-progress/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) (Auflage A-2). Lücke 3
     (gescheiterte Erfassung einer ungültigen Liste) entfallen: Der Wortlaut von `SPEC-336` Nr. 1 („Aktivierungen gegen
     ihn bleiben möglich“) trägt sie, der Fall hält diese Lesart (F-3: tragfähig). Weitere Spec-Lücken nennen §3 und §6
     nicht; die übrigen Zeilen unter „Grün geblieben“ sind äquivalent mit Begründung oder tragen einen Träger.
@@ -448,7 +448,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   hält es, behoben), F-9 und H-1 (Abstand und Hinweise zur Untergrenze). Lese-Schritt: Kein Eintrag erreicht mit diesem
   Slice neu 3×; die Klassen über der Schwelle sind schon verkörpert.
 - **Folge-Slices:** [slice-357](../done/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
-  [slice-358](../next/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) in `wave-004-kern`; Zeile zur
+  [slice-358](../in-progress/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) in `wave-004-kern`; Zeile zur
   Sperre `ordered` in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4; Fall zu H-2 in der DoD von
   [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - **Risiken aus §6:** eines entfallen, drei eingetreten mit Träger, siehe §6.
