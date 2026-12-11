@@ -51,7 +51,7 @@ Compiler und lesende Policy am PostgreSQL-Bestand.
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Die `Basiskomposition` bindet den Vorteilsweg nur mit `tenantPolicyEnabled = true`; mit dem Default `false` bleibt
 `GrantPolicy` die Policy. Mit DoD 2 entfällt dieser Default.
-[Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet Löschen und
+[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet Löschen und
 Relationsbefehle unter aktivem Modell, die der Relationswechsel und die Löschung einer gelesenen Relation brauchen.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 

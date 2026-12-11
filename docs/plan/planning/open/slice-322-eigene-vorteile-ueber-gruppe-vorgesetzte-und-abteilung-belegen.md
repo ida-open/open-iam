@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
 
-**Berührte Spec-Stellen:** SPEC-386 Nr. 3 und 4 · SPEC-348 Nr. 5
+**Berührte Spec-Stellen:** SPEC-386 Nr. 2, 3 und 4 · SPEC-348 Nr. 5
 
 **Verantwortlich:** —
 
@@ -31,22 +31,30 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Am produktiven Objektbefehl hält PostgreSQL das Kriterium
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ in den Teilen, die
-[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ohne Fall lässt:
+**Ziel:** Am produktiven Objektbefehl und an `createRelation`, `deleteRelation` und `delete` hält PostgreSQL das
+Kriterium [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ in den
+Teilen, die [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) ohne Fall lassen:
 Gruppenmitgliedschaft, Vorgesetztenverhältnis, Abteilungsattribut, die Änderung über einen zweiten Principal und
 zugunsten einer verantworteten Dienstidentität; dazu gelingt dieselbe Änderung für eine andere Person.
 
-Slice 291 hält das Kriterium für die Relation eines Wegs; sein zulässiger Fall nutzt ein Modell ohne Recht, nicht eine
-andere Person (Verifikation V-8).
+Slice 291 hält das Kriterium für die Relation eines Wegs am Objektbefehl; sein zulässiger Fall nutzt ein Modell ohne
+Recht, nicht eine andere Person (Verifikation V-8). Slice 321 bindet die Relationsbefehle und das Löschen an dieselbe
+Prüfung und hält das Kriterium dort für die Relation eines Wegs; dieser Slice belegt die übrigen Quellen an allen vier
+Befehlen. Das Abteilungsattribut ändert allein der Objektbefehl; an den Relationsbefehlen und am Löschen wirken die
+Relationsquellen Gruppe und Vorgesetzte sowie Relationen zu einem zweiten Principal und zu einer Dienstidentität. Das
+Objekt, das diese Relationen im Modell des Durchstichs trägt, ist nicht teilnehmerpflichtig; `delete` erreicht an ihm
+die Rechteprüfung (§6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Relation eines Wegs und Anlegen zu eigenen Gunsten — Slice 291 hält beide.
-- Dieselben Änderungen über `createRelation` und `deleteRelation` —
-  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet die
-  Relationsbefehle; dieser Slice nutzt eingebettete Relationen am Objektbefehl.
-- Gruppen- und Organisationsbefehle der IAM-Module — `wave-005-iam`.
+- Relation eines Wegs und Anlegen zu eigenen Gunsten — Slice 291 hält beide am Objektbefehl, Slice 321 die Relation
+  eines Wegs an `createRelation`, `deleteRelation` und `delete`.
+- Bindung der Relationsbefehle und des Löschens an die Rechteprüfung — Slice 321 baut sie; dieser Slice ändert den
+  Objektpfad nur nach §3.
+- Löschen teilnehmerpflichtiger Typen — `delete` weist sie bei aktivem Modell mit `POLICY_UNAVAILABLE` ab; Träger ist
+  die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) mit Trigger.
+- Gruppen- und Organisationsbefehle der IAM-Module — `wave-005-iam`, dieselbe Roadmap-Zeile mit Trigger.
 
 ## 2. Definition of Done
 
@@ -57,11 +65,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Das Modell des Durchstichs leitet Rechte aus Gruppenmitgliedschaft, Vorgesetztenverhältnis und Abteilungsattribut
       ab. Je Quelle werden der Gewinn eines Rechts und der Wegfall eines Verbots des Handelnden ohne
-      Zustandsänderung abgewiesen und auditiert.
-- [ ] Dieselbe Änderung für eine andere Person gelingt je Quelle unter demselben Modell mit Objekt, Aufträgen, Outbox
-      und Audit `EXECUTED`. Der Fall wird rot, wenn die Prüfung jede rechtewirksame Änderung abweist.
-- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine, die einer vom Handelnden verantworteten
-      Dienstidentität ein Recht gibt, werden abgewiesen und auditiert.
+      Zustandsänderung abgewiesen und auditiert: am Objektbefehl für alle drei Quellen, für Gruppe und Vorgesetzte
+      zusätzlich der Gewinn an `createRelation` und der Wegfall an `deleteRelation` und an `delete` des Objekts, das
+      die Relation trägt.
+- [ ] Dieselbe Änderung für eine andere Person gelingt je Quelle und Befehl aus Punkt 1 unter demselben Modell mit
+      Objekt bzw. Relation, Outbox und Audit `EXECUTED`, bei Objektbefehl und Relationsbefehlen mit Aufträgen. Der Fall
+      wird rot, wenn die Prüfung jede rechtewirksame Änderung abweist.
+- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine zugunsten einer vom Handelnden
+      verantworteten Dienstidentität werden ohne Zustandsänderung abgewiesen und auditiert: der Gewinn eines Rechts am
+      Objektbefehl und an `createRelation`, der Wegfall eines Verbots an `deleteRelation` und an `delete` des
+      Objekts, das die Relation trägt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -81,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `MutationRightsModel`, `MutationRightsFixture` | update | Wege über Gruppe, Vorgesetzte und Abteilung; zweiter Principal und verantwortete Dienstidentität |
+| `MutationRightsModel`, `MutationRightsFixture` | update | Wege über Gruppe, Vorgesetzte und Abteilung; zweiter Principal und verantwortete Dienstidentität; Relationen, die `createRelation`, `deleteRelation` und `delete` ändern |
 | `MutationRightsPostgresTest` | update | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (eigene Vorteile)“ |
 
 Code im Objektpfad ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
@@ -91,7 +104,7 @@ Code im Objektpfad ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 291 liegt in `done/`.
+**Start** (`next` → `in-progress`): Slice 291 und Slice 321 liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -118,6 +131,8 @@ dasteht.
 
 - Ein Fall mit mehreren Quellen im selben Modell ist grün, weil eine andere Quelle das Recht schon gibt; jeder Fall
   braucht ein Modell, in dem allein seine Quelle wirkt.
+- Ein Löschfall ist grün, weil der Typ des Objekts teilnehmerpflichtig ist und `delete` ihn vor der Rechteprüfung mit
+  `POLICY_UNAVAILABLE` abweist; der Fall verlangt die Abweisung der Rechteprüfung, nicht irgendeine.
 
 ## 7. Closure-Notiz
 

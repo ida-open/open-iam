@@ -225,7 +225,8 @@ Werkzeugs, den §Sensors verlinkt. Diese Datei führt die Liste nicht.
 Kein Target nennen, das im Makefile nicht existiert — auch nicht in Prosa.
 
 Ändert ein Lauf, was ein Target fährt (neue Fälle, neue Testumgebung, neue Bindung), zieht er dessen Zeile in
-`harness/README.md` §Sensors im selben Commit nach. · seit wave-010-durchstich — Durchsetzung: Review; permanent.
+`harness/README.md` §Sensors und die Sensor-Beschreibung unter `harness/sensors/`, auf die sie zeigt, im selben Commit
+nach. · seit wave-010-durchstich, Sensor-Beschreibung seit slice-321 — Durchsetzung: Review; permanent.
 
 Eine Target-Zeile oder Sensor-Beschreibung nennt eine Zahl aus dem Bestand (Beispiele, Fixtures, Befunde, Dateien) nur,
 wenn ein Lauf sie gegen den Bestand hält, etwa eine Konstante, die das Skript prüft; sonst nennt sie keine Zahl.

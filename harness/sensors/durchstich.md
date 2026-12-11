@@ -46,6 +46,12 @@ bei weiteren Standwechseln und die Weitergabe offener Urheber tatsächlich geles
 Rückschreiben. Anlegen mit eingebetteten Relationen gelingt, wenn es allein am neuen Objekt ein Recht gibt, und
 wird abgewiesen, wenn es über das neue Objekt ein Recht an einer bestehenden Identität gibt. Die erste Bestimmung
 eines berechneten Attributs aus der Anlage schreibt mit allein deren Urhebern ohne Vermerk zurück.
+Löschen und die Relationsbefehle laufen unter aktivem Modell je einmal zulässig und einmal abgewiesen zu eigenen
+Gunsten. Zulässig sind das Anlegen und Entfernen einer Relation an eine andere Identität und das Löschen eines Objekts
+ohne Weg zum Handelnden, mit erhöhtem Rechtezähler, Outbox, Aufzeichnung und Audit `EXECUTED`, die Relationsbefehle
+auch mit Auftrag. Abgewiesen mit unverändertem Bestand und Audit `REJECTED` sind das Anlegen einer Relation an die
+eigene Identität, das Entfernen einer Relation, das ein Verbot des Handelnden entfallen lässt, und das Löschen eines
+Objekts, mit dem ein Verbot des Handelnden an einer anderen Identität entfällt.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit

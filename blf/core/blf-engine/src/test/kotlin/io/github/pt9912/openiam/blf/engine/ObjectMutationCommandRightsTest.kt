@@ -1,0 +1,553 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
+import io.github.pt9912.openiam.blf.api.MutationCaller
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.MutationVerdict
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung: Sperrwahl aus Modell, Regelständen und
+ * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5).
+ */
+internal class ObjectMutationCommandRightsTest {
+    private val tenant = TenantId("t")
+    private val scope = TransactionScope.Tenant(tenant)
+    private val state = InMemoryState().apply { tenants += tenant }
+    private val unitOfWork = InMemoryUnitOfWork(state)
+    private val phases = mutableListOf<String>()
+
+    private fun phase(name: String) {
+        if (phases.lastOrNull() != name) phases += name
+    }
+
+    private val link = RegisteredRelation("note", RelationDefinition(LINK, "person", 0, null))
+    private val peer = RegisteredRelation("note", RelationDefinition(PEER, "note", 0, null), removedWithTarget = true)
+    private val owner = RegisteredRelation("note", RelationDefinition(OWNER, "person", 0, 1))
+    private val note = SchemaSnapshot("note", "", listOf(
+        PropertyDefinition("title", DataType.TEXT), PropertyDefinition("summary", DataType.TEXT, calculated = true),
+    ), listOf(link.definition, owner.definition, peer.definition))
+    private val person = SchemaSnapshot("person", "", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
+    private val stub = StubCatalog(listOf(note, person))
+    private val catalog = object : CatalogView by stub {
+        override fun relation(relationTypeId: String) =
+            listOf(link, owner, peer).singleOrNull { it.definition.relationId == relationTypeId }
+
+        override fun deletionDeclarations(typeId: String) = when (typeId) {
+            "note" -> DeletionDeclarations(false, listOf(peer))
+            "person" -> DeletionDeclarations(false, listOf(link))
+            else -> null
+        }
+    }
+
+    private var model: ObjectMutationModel? = modelOf()
+    private val dormant = mutableSetOf<String>()
+    private var advantage = false
+    private var checkedChange: RightsChange? = null
+    private val rightsGuard = object : RightsChangeGuard {
+        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+            phase("Rechte öffnen")
+            return object : RightsChangeHandle {}
+        }
+
+        override fun check(
+            tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
+        ): RightsCheck {
+            phase("Rechte prüfen")
+            checkedChange = change
+            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+        }
+    }
+    private val rights = ObjectMutationRights(
+        RuleStands(catalog, ProcessDeclarations(emptyList())),
+        { _, _ -> model },
+        { _, _ -> RecalculationRights(null, emptyMap()) },
+        rightsGuard,
+    ) { _, _, relations -> relations.map { it.relationTypeId in dormant } }
+
+    private fun modelOf(attributes: Set<CalculatedAttributeRef> = emptySet(), relations: Set<String> = emptySet()) =
+        ObjectMutationModel(ModelStand("policy", "1", 1), attributes, relations)
+
+    private val relationRows = mutableMapOf<UUID, RelationInstance>()
+    private val relationStore = object : RelationStore {
+        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { phase("Lesen") }
+
+        override fun between(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
+        ) = relationRows.values.singleOrNull {
+            it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
+        }.also { phase("Lesen") }
+
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            phase("Schreiben")
+            relationRows[relation.relationId] = relation
+        }
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+        ): Boolean {
+            phase("Schreiben")
+            return relationRows.remove(relationId) != null
+        }
+
+        override fun bySource(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+        ) = page(relationTypeId, after) { it.sourceId == sourceId }
+
+        override fun byTarget(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+        ) = page(relationTypeId, after) { it.targetId == targetId }
+
+        private fun page(type: String, after: UUID?, end: (RelationInstance) -> Boolean): List<RelationInstance> {
+            phase("Lesen")
+            if (after != null) return emptyList()
+            return relationRows.values.filter { it.relationTypeId == type && end(it) }.sortedBy { it.relationId }
+        }
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+    }
+
+    private val memory = InMemoryObjects(state)
+    private val objects = object : ObjectStore by memory {
+        override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
+            phase("Lesen")
+            return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
+        }
+
+        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+            memory.find(tx, tenantId, typeId, objectId, forUpdate).also { phase("Lesen") }
+
+        override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)])
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+        ): Boolean {
+            phase("Schreiben")
+            return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
+        }
+
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) = Unit
+    }
+
+    private val base = PermissionAuthorization(state)
+    private val authorization = object : AuthorizationStep by base, MutationAuthorizationStep {
+        override fun beginMutation(tx: Transaction, context: SecurityContext): Caller {
+            phase("Mandant")
+            return base.resolve(tx, context, LockMode.SHARED)
+        }
+
+        override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller {
+            phase("Principal")
+            return MutationCaller(caller, ActorRecord(caller.principal.issuer, caller.principal.principalId))
+        }
+    }
+    private val counters = object : CounterStore {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?):
+            Long {
+            assertEquals(CounterKey.Rights, counter)
+            phase("Rechtezähler $mode")
+            return 0
+        }
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+    }
+    private val participated = mutableListOf<MutationChange>()
+    private val participant = object : MutationParticipant {
+        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = phase("Teilnehmersperre")
+
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
+
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+            phase("Mitschreiben")
+            participated += change
+        }
+    }
+    private var permit = true
+    private val guard = MutationGuard { _, _, _ ->
+        phase("MutationGuard")
+        if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
+    }
+    private val ledger = object : CommandLedger by InMemoryLedger(state) {
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
+    }
+    private val port = ObjectComponent(
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
+        listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters, guards = listOf(guard),
+        relations = relationStore, rightsMutation = rights,
+    )
+    private val writer = EngineObjectWriter(
+        objects, catalog, OutboxEventWriter(InMemoryOutbox(state)), { Instant.EPOCH }, UUID::randomUUID, null,
+        rights = rights,
+    )
+    private val caller = SecurityContext(
+        principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
+        identityId = null, permissions = setOf("object.read", "object.delete", "relation.create", "relation.delete"),
+        authenticatedAt = Instant.EPOCH, correlationId = UUID.randomUUID().toString(),
+    )
+
+    private val p = seed("person", UUID(0, 1), mapOf("name" to TypedValue.Text("P")))
+    private val q = seed("person", UUID(0, 2), mapOf("name" to TypedValue.Text("Q")))
+    private val n = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("N")))
+    private val m = seed("note", UUID(0, 4), mapOf("title" to TypedValue.Text("M")))
+    private val linked = relation(LINK, n.id, p.id, UUID(0, 11))
+    private val peered = relation(PEER, m.id, n.id, UUID(0, 12))
+
+    private fun seed(typeId: String, id: UUID, values: Map<String, TypedValue>): ObjectInstance =
+        ObjectInstance(tenant, id, typeId, "", 1, values).also { state.objects[Triple(tenant, typeId, id)] = it }
+
+    private fun relation(type: String, source: UUID, target: UUID, id: UUID) =
+        RelationInstance(tenant, id, type, source, target, 1).also { relationRows[id] = it }
+
+    private fun mode(prepare: (Transaction) -> ObjectMutationRights.Prepared?): CounterMode =
+        unitOfWork.execute(scope) { tx -> checkNotNull(prepare(tx)).mode }
+
+    private fun deletion(typeId: String) = mode { writer.prepareDeletion(it, tenant, typeId) }
+
+    private fun relationChange(relationTypeId: String) = mode { writer.prepareRelation(it, tenant, relationTypeId) }
+
+    /** Rot unter konstantem Modus und ohne die Relationsarten der Wege oder der Lesewege eines Regelstands. */
+    @Test
+    fun `eine Relation eines Wegs oder Lesewegs macht den Relationsbefehl zum erhöhenden`() {
+        assertEquals(CounterMode.SHARED, relationChange(LINK))
+        model = modelOf(relations = setOf(LINK))
+        assertEquals(CounterMode.ADVANCE, relationChange(LINK))
+        assertEquals(CounterMode.SHARED, relationChange(PEER))
+
+        model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "summary")))
+        assertEquals(CounterMode.SHARED, relationChange(OWNER))
+        stub.activate(tenant, """
+            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
+              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["$OWNER"]}}}
+            ]}
+        """.trimIndent())
+        assertEquals(CounterMode.ADVANCE, relationChange(OWNER))
+        assertEquals(CounterMode.SHARED, relationChange(LINK))
+    }
+
+    /**
+     * Rot ohne die rechterelevanten Attribute des Typs, ohne seine ausgehenden oder ohne seine eingehenden
+     * Relationsdeklarationen: `link` geht von `note` aus und endet an `person`; eingehend an `note` ist allein `peer`.
+     */
+    @Test
+    fun `Löschen ist erhöhend mit rechterelevantem Attribut oder deklarierter rechterelevanter Relationsart`() {
+        assertEquals(CounterMode.SHARED, deletion("note"))
+        assertEquals(CounterMode.SHARED, deletion("person"))
+        model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "title")))
+        assertEquals(CounterMode.ADVANCE, deletion("note"))
+        assertEquals(CounterMode.SHARED, deletion("person"))
+        model = modelOf(relations = setOf(LINK))
+        assertEquals(CounterMode.ADVANCE, deletion("note"))
+        assertEquals(CounterMode.ADVANCE, deletion("person"))
+        model = modelOf(relations = setOf(PEER))
+        assertEquals(CounterMode.ADVANCE, deletion("note"))
+        assertEquals(CounterMode.SHARED, deletion("person"))
+    }
+
+    /** Rot ohne die Prüfung des Mandantenbereichs der Lesetransaktion. */
+    @Test
+    fun `die Sperrwahl liest allein im Bereich des Mandanten`() {
+        for (prepare in listOf<(Transaction) -> Any?>(
+            { writer.prepareDeletion(it, tenant, "note") }, { writer.prepareRelation(it, tenant, LINK) },
+        )) {
+            assertThrows<ScopeViolation> { unitOfWork.execute(TransactionScope.Installation) { prepare(it) } }
+        }
+    }
+
+    private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal", "Rechte öffnen")
+
+    /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
+    private val auditTransaction = listOf("Rechtezähler SHARED")
+
+    private val writing = listOf("Lesen", "MutationGuard", "Rechte prüfen", "Schreiben", "Mitschreiben")
+
+    private fun deleteNote(expectedVersion: Long = 1) =
+        port.delete(caller, ObjectDeletion("delete", "note", n.id, expectedVersion))
+
+    private fun createLink(target: UUID = q.id) =
+        port.createRelation(caller, RelationCreation("create", LINK, n.id, target))
+
+    private fun deleteLink(expectedVersion: Long = 1) =
+        port.deleteRelation(caller, RelationDeletion("remove", LINK, linked.relationId, expectedVersion))
+
+    private val operations = listOf<Pair<String, () -> Any>>(
+        "delete" to { deleteNote() }, "createRelation" to { createLink() }, "deleteRelation" to { deleteLink() },
+    )
+
+    private fun prepared() {
+        model = modelOf(relations = setOf(LINK))
+        phases.clear()
+    }
+
+    /**
+     * Rot, wenn eine Operation den Zähler nicht im vorbereiteten Modus sperrt, den Guard nach dem ersten Lesen öffnet,
+     * vor `MutationGuard` prüft oder vor der Prüfung schreibt.
+     */
+    @Test
+    fun `zulässige Operationen öffnen vor dem Lesen und prüfen nach MutationGuard und vor dem Schreiben`() {
+        for ((name, operation) in operations) {
+            val saved = state.snapshot()
+            val rows = relationRows.toMap()
+            prepared()
+            operation()
+            assertEquals(opening + writing, phases, name)
+            state.restore(saved)
+            relationRows.clear()
+            relationRows.putAll(rows)
+        }
+    }
+
+    /** Rot, wenn die Rechteprüfung der Versionsprüfung vorausgeht (SPEC-440 Nr. 5 g) vor k)). */
+    @Test
+    fun `veraltete Version endet vor der Rechteprüfung`() {
+        advantage = true
+        for (operation in listOf({ deleteNote(expectedVersion = 2) }, { deleteLink(expectedVersion = 2) })) {
+            prepared()
+            val failure = assertThrows<BlfException> { operation() }
+            assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, failure.code)
+            assertEquals(opening + "Lesen", phases)
+        }
+    }
+
+    /** Rot, wenn die Rechteprüfung dem `MutationGuard` vorausgeht (SPEC-440 Nr. 5 i) vor k)). */
+    @Test
+    fun `Abweisung des MutationGuard endet vor der Rechteprüfung`() {
+        advantage = true
+        permit = false
+        for ((name, operation) in operations) {
+            prepared()
+            val failure = assertThrows<BlfException>(name) { operation() }
+            assertEquals(ErrorCode.ACCESS_DENIED, failure.code, name)
+            assertEquals(opening + listOf("Lesen", "MutationGuard") + auditTransaction, phases, name)
+        }
+    }
+
+    /**
+     * Rot, wenn eine Operation ohne Rechteprüfung schreibt, vor ihr schreibt oder die Abweisung ohne Audit bzw. ohne
+     * `rightsChange` lässt (SPEC-386 Nr. 2 und Nr. 5).
+     */
+    @Test
+    fun `Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit`() {
+        advantage = true
+        for ((name, operation) in operations) {
+            prepared()
+            val objectsBefore = state.objects.toMap()
+            val relationsBefore = relationRows.toMap()
+            val outboxBefore = state.outbox.toList()
+            val commandsBefore = state.commands.toMap()
+            val failure = assertThrows<BlfException>(name) { operation() }
+            assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, failure.code, name)
+            assertEquals(opening + listOf("Lesen", "MutationGuard", "Rechte prüfen") + auditTransaction, phases, name)
+            assertEquals(objectsBefore, state.objects, name)
+            assertEquals(relationsBefore, relationRows, name)
+            assertEquals(outboxBefore, state.outbox, name)
+            assertEquals(commandsBefore, state.commands, name)
+            assertTrue(participated.isEmpty(), name)
+            val audit = state.audit.last()
+            assertEquals(listOf("REJECTED", "OWN_ADVANTAGE_REJECTED"), listOf(audit.outcome, audit.reasonCode), name)
+            assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), audit.rightsChange, name)
+        }
+    }
+
+    /**
+     * Gleiche `commandId` liefert das aufgezeichnete Ergebnis, ohne erneute Prüfung und ohne zweite Wirkung
+     * (SPEC-440 Nr. 5 c)). Rot, wenn die Wiederholung nicht über das Ergebnis der Operation gelesen wird.
+     */
+    @Test
+    fun `Wiederholung liefert das aufgezeichnete Ergebnis ohne erneute Prüfung und Wirkung`() {
+        val ordered = listOf("createRelation", "deleteRelation", "delete")
+            .map { name -> operations.first { it.first == name } }
+        for ((name, operation) in ordered) {
+            prepared()
+            val first = operation()
+            val objectsBefore = state.objects.toMap()
+            val relationsBefore = relationRows.toMap()
+            val audit = state.audit.size
+            val outbox = state.outbox.size
+            val applied = participated.size
+            assertTrue("Rechte prüfen" in phases && "Schreiben" in phases, name)
+            phases.clear()
+            assertEquals(first, operation(), name)
+            val effects = setOf("Rechte prüfen", "Schreiben", "Mitschreiben")
+            assertEquals(emptyList<String>(), phases.filter { it in effects }, name)
+            assertEquals(objectsBefore, state.objects, name)
+            assertEquals(relationsBefore, relationRows, name)
+            assertEquals(audit, state.audit.size, name)
+            assertEquals(outbox, state.outbox.size, name)
+            assertEquals(applied, participated.size, name)
+        }
+    }
+
+    /** Rot, wenn die Abweisung des Löschens die rechterelevanten Attribute des gelöschten Objekts nicht nennt. */
+    @Test
+    fun `Abweisung des Löschens nennt die rechterelevanten Attribute des Objekts`() {
+        prepared()
+        model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "title")))
+        advantage = true
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, assertThrows<BlfException> { deleteNote() }.code)
+        assertEquals(AuditRightsChange(listOf("title"), emptyList()), state.audit.last().rightsChange)
+    }
+
+    /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
+    @Test
+    fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
+        val withModel = object : CatalogView by catalog {
+            override fun activeModel(tx: Transaction, scope: TransactionScope) =
+                RuleStandContent(RuleStand("policy", "1", "sha256:0", 1), "{}")
+        }
+        val neutral = ObjectComponent(
+            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
+            withModel, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
+            guards = listOf(guard), relations = relationStore,
+        )
+        val calls = listOf<() -> Any>(
+            { neutral.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) },
+            { neutral.createRelation(caller, RelationCreation("create", LINK, n.id, q.id)) },
+            { neutral.deleteRelation(caller, RelationDeletion("remove", LINK, linked.relationId, 1)) },
+        )
+        for (call in calls) {
+            val objectsBefore = state.objects.toMap()
+            val relationsBefore = relationRows.toMap()
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { call() }.code)
+            assertEquals(objectsBefore, state.objects)
+            assertEquals(relationsBefore, relationRows)
+            assertEquals("REJECTED", state.audit.last().outcome)
+        }
+    }
+
+    /**
+     * Rot, wenn das Löschen nicht das Objekt ohne Nachherbild und jede entfernte Relation samt Ruhenszustand an den
+     * Guard gibt, oder wenn die Wirkung mit dem ungeprüften Schreibkontext oder ohne `rightsChange` geschrieben wird.
+     */
+    @Test
+    fun `Löschen prüft das Objekt und alle entfernten Relationen und schreibt mit geprüftem Kontext`() {
+        prepared()
+        dormant += PEER
+        val result = deleteNote()
+        assertEquals(2L, result.version)
+        assertEquals(PlannedChange(
+            listOf(PlannedObjectChange(n, null)),
+            listOf(
+                PlannedRelationChange(RelationRef(PEER, m.id, n.id), RelationState(true), null),
+                PlannedRelationChange(RelationRef(LINK, n.id, p.id), RelationState(false), null),
+            ),
+        ), checkNotNull(checkedChange).planned)
+        assertNull(state.objects[Triple(tenant, "note", n.id)])
+        assertTrue(relationRows.isEmpty())
+        assertWrittenChecked(3)
+    }
+
+    /** Rot, wenn `createRelation` die neue Relation nicht an den Guard gibt oder ungeprüft schreibt. */
+    @Test
+    fun `Anlegen einer Relation prüft die neue Relation und schreibt mit geprüftem Kontext`() {
+        prepared()
+        val result = createLink()
+        assertEquals(
+            PlannedChange(emptyList(), listOf(
+                PlannedRelationChange(RelationRef(LINK, n.id, q.id), null, RelationState(false)),
+            )),
+            checkNotNull(checkedChange).planned,
+        )
+        assertEquals(RelationInstance(tenant, result.relationId, LINK, n.id, q.id, 1), relationRows[result.relationId])
+        assertWrittenChecked(1)
+    }
+
+    /** Rot, wenn `deleteRelation` die Relation ohne Ruhenszustand an den Guard gibt oder ungeprüft schreibt. */
+    @Test
+    fun `Entfernen einer Relation prüft die entfernte Relation mit Ruhenszustand`() {
+        prepared()
+        dormant += LINK
+        assertEquals(2L, deleteLink().version)
+        assertEquals(
+            PlannedChange(emptyList(), listOf(
+                PlannedRelationChange(RelationRef(LINK, n.id, p.id), RelationState(true), null),
+            )),
+            checkNotNull(checkedChange).planned,
+        )
+        assertNull(relationRows[linked.relationId])
+        assertWrittenChecked(1)
+    }
+
+    /** Rot, wenn `createRelation` auch ohne Änderung prüft (SPEC-440 Nr. 2 e)). */
+    @Test
+    fun `eine bestehende Relation anzulegen prüft nicht`() {
+        prepared()
+        advantage = true
+        assertEquals(linked.relationId, createLink(target = p.id).relationId)
+        assertEquals(opening + listOf("Lesen", "MutationGuard"), phases)
+        assertNull(checkedChange)
+    }
+
+    private fun assertWrittenChecked(events: Int) {
+        val written = state.outbox.map { it.second }
+        assertEquals(events, written.size)
+        assertTrue(written.all { entry -> entry.causes.actors.all { it.checked } })
+        val audit = state.audit.takeLast(events)
+        val rights = AuditRightsChange(emptyList(), listOf(LINK))
+        assertTrue(audit.all { it.outcome == "EXECUTED" && it.rightsChange == rights })
+    }
+
+    private companion object {
+        const val LINK = "link"
+        const val PEER = "peer"
+        const val OWNER = "owner"
+    }
+}

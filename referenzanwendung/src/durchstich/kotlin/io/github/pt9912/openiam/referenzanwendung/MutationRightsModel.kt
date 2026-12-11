@@ -11,14 +11,18 @@ internal object MutationRightsModel {
     /**
      * Regelpaket des Prüftyps. [readAllowedAfter] setzt eine Leseregel über [LINK] mit Bedingung auf `summary`,
      * [plainRead] eine ohne Wertbedingung; [group] erlaubt `object.update` an einer Identität über ein Objekt des
-     * Prüftyps, das über [LINK] auf sie und über [OTHER_LINK] auf den Handelnden zeigt.
+     * Prüftyps, das über [LINK] auf sie und über [OTHER_LINK] auf den Handelnden zeigt. [prohibitions] setzt zwei
+     * Verbote: Lesen eines Objekts des Prüftyps, das über [LINK] auf den Handelnden zeigt, und Ändern einer Identität
+     * über ein Objekt wie bei [group].
      */
-    fun bytes(version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false):
-        ByteArray {
+    fun bytes(
+        version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
+        prohibitions: Boolean = false,
+    ): ByteArray {
         val rules = buildList {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
-            add(rule("write", listOf("object.create", "object.update", "attribute.write"), resource()))
-            add(rule("link", listOf("relation.create"), resource()) + mapOf("target" to "ANY"))
+            add(rule("write", listOf("object.create", "object.update", "object.delete", "attribute.write"), resource()))
+            add(rule("link", listOf("relation.create", "relation.delete"), resource()) + mapOf("target" to "ANY"))
             add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
             if (plainRead) add(rule("plain", listOf("object.read"), resource()) + mapOf(
                 "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
@@ -26,6 +30,14 @@ internal object MutationRightsModel {
             if (group) add(rule("group", listOf("object.update"), mapOf("typeId" to "identity")) + mapOf(
                 "permission" to PERMISSION, "path" to listOf(step(LINK, "REVERSE"), step(OTHER_LINK, "FORWARD")),
             ))
+            if (prohibitions) {
+                add(rule("deny_link", listOf("object.read"), resource(), "PROHIBITION") + mapOf(
+                    "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
+                ))
+                add(rule("deny_group", listOf("object.update"), mapOf("typeId" to "identity"), "PROHIBITION") + mapOf(
+                    "permission" to PERMISSION, "path" to listOf(step(LINK, "REVERSE"), step(OTHER_LINK, "FORWARD")),
+                ))
+            }
             if (readAllowedAfter != null) {
                 val expected = if (readAllowedAfter) "nachher" else "niemals"
                 add(rule("read", listOf("object.read"), resource()) + mapOf(
@@ -57,8 +69,8 @@ internal object MutationRightsModel {
     private fun step(relation: String, direction: String) =
         mapOf("relation" to relation, "direction" to direction, "repeat" to "ONCE")
 
-    private fun rule(id: String, actions: List<String>, resource: Any) =
-        mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions, "resource" to resource)
+    private fun rule(id: String, actions: List<String>, resource: Any, effect: String = "ALLOWANCE") =
+        mapOf("ruleId" to id, "effect" to effect, "actions" to actions, "resource" to resource)
 
     private fun writeCase(): Map<String, Any> {
         val objectId = "00000000-0000-0000-0000-000000000075"

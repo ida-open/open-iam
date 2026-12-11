@@ -77,6 +77,22 @@ class EngineObjectWriter(
         return rights?.prepare(tx, tenantId, changes.single(), relations)
     }
 
+    /** Die Relationsarten des Löschens sind die deklarierten des Typs, aus- und eingehend (SPEC-440 Nr. 6 i)). */
+    internal fun prepareDeletion(tx: Transaction, tenantId: TenantId, typeId: String): ObjectMutationRights.Prepared? {
+        if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
+        val outgoing = catalog.snapshot(typeId)?.relationDefinitions.orEmpty().map { it.relationId }
+        val incoming = catalog.deletionDeclarations(typeId)?.incomingRelations.orEmpty()
+            .map { it.definition.relationId }
+        return rights?.prepareDeletion(tx, tenantId, typeId, (outgoing + incoming).toSet())
+    }
+
+    internal fun prepareRelation(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String,
+    ): ObjectMutationRights.Prepared? {
+        if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
+        return rights?.prepareRelation(tx, tenantId, relationTypeId)
+    }
+
     override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
         if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
         require(write.validations == WriteValidations.APPLY)
