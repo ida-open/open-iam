@@ -127,10 +127,20 @@ wenn allein dieses Glied fehlt (A = übernommen, – = `ALLOWLIST_INVALID`).
 | `x = 0` mit Vorzeichenbit | `1`, 1 | – | – | – | **A** | – | – | `x = 0`/Vorzeichen |
 | neutraler Punkt | `1`, 0 | – | – | – | – | – | **A** | neutral |
 | Ordnung 2 | `p - 1`, 0 | – | – | – | – | **A** | – | Untergruppe |
-| Ordnung 4 | `0`, 0 | – | – | – | – | **A** | – | Untergruppe |
-| gemischte Ordnung (B + Punkt der Ordnung 2) | `p - 4/5 mod p`, 1 | – | – | – | – | **A** | – | Untergruppe |
+| Ordnung 4 (beide Punkte) | `0`, 0 und `0`, 1 | – | – | – | – | **A** | – | Untergruppe |
+| Ordnung 8 (alle vier Punkte) | `y8a`, 0 und 1; `y8b`, 0 und 1 | – | – | – | – | **A** | – | Untergruppe |
+| gemischte Ordnung 2L (B + Punkt der Ordnung 2) | `p - 4/5 mod p`, 1 | – | – | – | – | **A** | – | Untergruppe |
+| gemischte Ordnung 4L (B + je Punkt der Ordnung 4) | zwei Punkte, Konstanten `Y_ORD4L_*` | – | – | – | – | **A** | – | Untergruppe |
+| gemischte Ordnung 8L (B + je Punkt der Ordnung 8) | vier Punkte, Konstanten `Y_ORD8L_*` | – | – | – | – | **A** | – | Untergruppe |
 | keine Wurzel | `2`, 0 (ebenso 7, 11, 13) | – | – | – | – | – | – | **verdeckt** durch Untergruppe |
-| Dekodierung (keine SPKI, falsche Länge, falsche OID) | — | – | – | – | – | – | – | `KeyFactory`/kanonische Form, außerhalb von `Ed25519PublicPoint` |
+| Dekodierung (Punkt mit 31 oder 33 Bytes, Base64 ohne SPKI, OID von X25519 oder Ed448) | — | – | – | – | – | – | – | `KeyFactory`, außerhalb von `Ed25519PublicPoint` |
+
+`y8a` = 55188659117513257062467267217118295137698188065244968500265048394206261417927 (Wert des Code-Reviews F-1,
+nachgerechnet: dekodiert mit Vorzeichen 0, `4T` nicht neutral, `8T` neutral), `y8b` =
+2707385501144840649318225287225658788936804267575313519463743609750303402022. Die Gruppe der Punkte kleiner Ordnung ist
+zyklisch der Ordnung 8; mit dem neutralen Punkt und dem Punkt der Ordnung 2 sind alle acht belegt, und B plus jeder der
+sieben außer dem neutralen alle Punkte gemischter Ordnung zu B. Werte und Ordnungen sind außerhalb des Repos mit
+Ganzzahl-Arithmetik nach RFC 8032 §5.1 gerechnet (Addition, Vielfache mit 8, 4L, 8L).
 
 - **Wurzel:** Ohne sie entsteht ein `x`, dessen Punkt nicht auf der Kurve liegt; das Vielfache mit L ist dann nicht der
   neutrale Punkt, und die Untergruppe weist ab. Den Punkt, der trennt, gibt es an der Prüfung nicht; getrennt wird
@@ -150,12 +160,18 @@ wenn allein dieses Glied fehlt (A = übernommen, – = `ALLOWLIST_INVALID`).
 | `x = 0` mit Vorzeichenbit | `ein Ed25519-Punkt mit x gleich 0 und gesetztem Vorzeichenbit macht die Liste ungueltig` |
 | neutraler Punkt | `der neutrale Ed25519-Punkt macht die Liste ungueltig` |
 | Ordnung 2 | `ein Ed25519-Punkt der Ordnung 2 macht die Liste ungueltig` |
-| Ordnung 4 | `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig` |
-| gemischte Ordnung | `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig` |
+| Ordnung 4 | `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig` (`ord4-0`, `ord4-1`) |
+| Ordnung 8 | `ein Ed25519-Punkt der Ordnung 8 macht die Liste ungueltig` (`ord8-0` bis `ord8-3`) |
+| gemischte Ordnung 2L, 4L, 8L | `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig` (`ord2L`, `ord4L-0`, `ord4L-1`, `ord8L-0` bis `ord8L-3`) |
 | keine Wurzel | `zu einem Ed25519-y ohne Wurzel gibt es kein x, und die Liste ist ungueltig` — `recoverX` gibt für `y` = 2, 7, 11, 13 mit beiden Vorzeichenbits `null` und zum Basispunkt dessen `x`; die Liste mit diesen `y` ist ungültig |
-| Dekodierung (SPKI, Länge, OID) | `Algorithmus, Kurve und DER-Form passen zum Schluessel, sonst ist die Liste ungueltig` und die Fälle zur kanonischen Form (unverändert) |
+| Dekodierung (SPKI, Länge, OID) | `ein Ed25519-Schluessel mit falscher Punktlaenge, ohne SPKI oder mit fremder OID macht die Liste ungueltig` (`laenge-31`, `laenge-33`, `ohne-spki`, `oid-x25519`, `oid-ed448`) |
 
-**Mutationsproben (2026-12-11, Wegwerfkopie auf `4f4cec36a`, je Probe `make test`, rot auf JDK 21 und 25).** Je Glied
+Jeder Punkt bzw. Schlüssel einer Zeile ist eine eigene Zusicherung in einem `assertAll` und nennt im Bruch seinen Namen;
+ein Bruch an einem Punkt verdeckt die übrigen nicht.
+
+**Mutationsproben (2026-12-11, Wegwerfkopie auf `4f4cec36a`, je Probe `make test`, rot auf JDK 21 und 25).** Nach
+`AGENTS.md` §6: Vorgänger auf `main` ist `5ca89f22a`; bis zum belegten Stand ändern sich `Ed25519PublicPoint.kt`,
+`TenantAllowlistTest.kt`, `spec/specification.md` und dieser Plan. Je Glied
 eine Mutation in `Ed25519PublicPoint`; rot wurde genau der Fall der Zeile, die das Glied trennt, kein anderer:
 
 | Glied | Mutation | roter Fall |
@@ -169,6 +185,28 @@ eine Mutation in `Ed25519PublicPoint`; rot wurde genau der Fall der Zeile, die d
 Gegenprobe zur Zelle „verdeckt“: Wurzel gestrichen und die Zusicherungen am Dekodierschritt entfernt, `make test` mit
 Exit 0 — an der Übergabe weist die Untergruppe `y` = 2, 7, 11, 13 ab. Äquivalent bleibt `y.signum() < 0` (die JDK
 dekodiert `y` vorzeichenlos, slice-329 §3).
+
+**Nachproben zu den Punkten kleiner und gemischter Ordnung (2026-12-11, Wegwerfkopie aus `git archive` des Zweigstands
+`23fdd090e`, `make test`, Exit 2, rot auf JDK 21 und 25, je Punkt aus dem Bericht gelesen).** Nach `AGENTS.md` §6:
+Vorgänger auf `main` ist `012351320`; bis zum belegten Stand ändern sich `Ed25519PublicPoint.kt`,
+`TenantAllowlistTest.kt`, `spec/specification.md`, dieser Plan, der Review-Bericht unter `docs/reviews/` und die
+Stempel von `blf-catalog` und `referenzanwendung`.
+
+| Mutation | rote Punkte | grün geblieben, wie gerechnet |
+|---|---|---|
+| Untergruppe gestrichen | alle: `ord2L`, `ord4-0`, `ord4-1`, `ord4L-0`, `ord4L-1`, `ord8-0` bis `ord8-3`, `ord8L-0` bis `ord8L-3`, dazu Ordnung 2 | — |
+| `GROUP_ORDER` mal 4 in `multiplyByGroupOrder` | `ord2L`, `ord4-0`, `ord4-1`, `ord4L-0`, `ord4L-1`, Ordnung 2 | `ord8-*`, `ord8L-*`: ihre Ordnung teilt 4L nicht |
+
+Ein Glied, das allein die neuen Punkte trennen, gibt es nicht; die Punkte belegen die Soll-Menge von `SPEC-336` Nr. 1
+(„ein Punkt kleiner oder gemischter Ordnung wird abgewiesen“), nicht die Trennung. Die Fälle der Dekodierung haben keine
+Mutation: Die Abweisung leistet `KeyFactory` der JDK, nicht Code des Repos.
+
+**Beleg der Durchstiche:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` liefen auf
+`30a3f0a09` mit Exit 0 (753 s, 85 s, 56 s; 434, 13 und 1 Fall, keiner rot oder übersprungen). Bis zum Endstand ändern
+sich nach `git diff --name-only 30a3f0a09 HEAD` allein `TenantAllowlistTest.kt` (Testquelle von `blf-catalog`), dieser
+Plan, der Review-Bericht unter `docs/reviews/`, die mit `main` zusammengeführten Plan-Dokumente (`roadmap.md`,
+`wave-012-teststufen.md`, slice-382 bis slice-390) und die Stempel `test-blf-catalog-jdk21`, `-jdk21.abdeckung`,
+`-jdk25` und `test-referenzanwendung-jdk21`, `-jdk21.abdeckung`, `-jdk25`. Keine davon lesen die Durchstiche.
 
 ## 4. Trigger
 
