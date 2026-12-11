@@ -162,6 +162,11 @@ liegt in `done/`, und seine Folge-ADR zu
 Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,
 slice-297, slice-303 für `blf-catalog` und `blf-model`), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
+**Startvermerk (2026-12-11):** Der Operator lässt den Slice vor der Annahme der Folge-ADR und neben slice-328 in
+`in-progress/` starten. Für die vier Module dieses Slice steht die Bezugsgröße fest (Ziel gemessen allein an
+`make test`); der JDBC-Rand der Folge-ADR betrifft sie nicht. Die Closure fährt die drei Durchstiche nach
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
