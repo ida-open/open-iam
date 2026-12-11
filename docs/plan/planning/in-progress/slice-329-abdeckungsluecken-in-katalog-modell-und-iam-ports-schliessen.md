@@ -151,6 +151,36 @@ Aussagen-Berührung steht hier gar nicht.
   Allowlist ignoriert den Mandanten; Rundung eines Zahlausdrucks vertauscht; in jeder Prüfung mit mehreren Gliedern
   jedes Glied einzeln.
 
+**Plan des Implementers (2026-12-11, vor dem ersten Fall).**
+
+Neu gemessen mit `make test` auf dem Startstand `8e263ac7f` (Messdateien je Klasse mit JaCoCo ausgewertet):
+`blf-catalog` 1048 von 1350, `blf-model` 1091 von 1394, `open-iam-api` 608 von 846, `open-iam-domain` 28 von 38. Für
+80 % fehlen 32, 25, 69 und 3 Zeilen. Ungedeckt sind im Gegenstand vor allem `TenantAllowlist` mit `AllowlistRecords`,
+`ApprovalKeys` und `Ed25519PublicPoint` (zusammen 166), der Konstruktor von `RulePackageCatalog` mit der übernommenen
+Allowlist, `NumericExpressions` (58), die Leser der Audit-Ergänzungen und von `policyChange` (rund 170), die Sichten
+und Mengen von `SourcePort` (rund 90) und `RoleOwnerPrincipal` (10).
+
+| Testdatei (neu oder geändert) | Ort | Fälle und Zusage |
+|---|---|---|
+| TenantAllowlistTest (neu) | `blf/core/blf-catalog/src/test/` | Übernahme nach `SPEC-336` Nr. 1 bis 5 und Prüfung der Liste: erste Version 1 mit `ALLOWLIST_CHANGE`, `changedBy` und `addedKeyIds`; gleiche Liste in anderer Reihenfolge ohne Wirkung; leere Liste vor der ersten Übernahme Version 0; geänderter Principal und entfernter Schlüssel; Actor `system/allowlist` ohne `changedBy`; ungültige Listen (doppelte `keyId`, ein Schlüssel mit zwei Principals auch unter zweiter Kodierung, nicht kanonisches Base64, Kurve und Algorithmus, Punkt außerhalb der Gruppe) mit `ALLOWLIST_INVALID`, `REJECTED` und unverändertem Stand; Mandant gesperrt, gelöscht und unbekannt; nicht initialisiert; fremder Mandant sieht den Stand nicht; `CONFLICT` bis zur Grenze und darüber, mit gesperrter Aktivierung nach Nr. 5 |
+| UebernommeneAllowlistTest (neu) | `blf/core/blf-catalog/src/test/` | Katalog mit übernommenem Stand (`SPEC-336` Nr. 4 und 5, `SPEC-041` d) und e)): Aktivierung gegen den übernommenen Stand; abgewiesene Unterschrift nach Entfernen des Schlüssels; die Liste eines fremden Mandanten trägt keine Unterschrift; nach gescheiterter Übernahme `RULE_PACKAGE_NOT_APPROVED`, bis eine gelingt; Laden prüft gegen die Schlüsselhistorie |
+| CatalogFixture (geändert) | `blf/core/blf-catalog/src/test/` | `MemoryRecords.find` ordnet bei `descending` absteigend nach Schlüssel, wie der Port es zusagt; die bestehenden Abfragen ohne `descending` bleiben unverändert |
+| NumericExpressionsTest (neu) | `blf/testing/blf-model-tests/src/test/` | `SPEC-460` Nr. 4, 6, 7 und 10: Literale, Ergebnistypen und Abweisungen der Signaturen, Rundung von `div` und `round` bei der Hälfte, `floor` und `ceil`, Vergleich nach Zahlenwert, Grenzen 64 Bit und 38 Stellen, Division durch null, `toNumber`, `min` und `max` einer leeren Sammlung |
+| AuditSupplementTest, AuditJsonTest (geändert) | `blf/testing/blf-model-tests/src/test/` | `SPEC-123` Manipulationserkennung a) (2) bis (4): gespeicherte Ergänzungen lesen zurück, was sie schrieben, je Gruppe (`allowlistChange`, `ruleApproval`, `tenantChange`, `chainMaintenance`, `rejectionSummary`, `policyChange` und die Installationszeile); ein unbekannter Schlüssel und eine nicht kanonische UUID sind unlesbar |
+| SourcePortTypesTest (neu) | `iam/ports/open-iam-api/src/test/` | `SPEC-359` Nr. 1, 6 und 10 a) b), `SPEC-360` Nr. 4 und 6 a), `SPEC-356` Nr. 1, `SPEC-362` Nr. 1 und 4 d): geschlossene Mengen gleich der Spezifikation, 22 paarweise verschiedene Namen von `counts`, Felder der Sichten ohne `tenantId` und die anderen ausgenommenen Felder |
+| RoleOwnerPrincipalTest (neu) | `iam/domain/open-iam-domain/src/test/` | `SPEC-308` Nr. 1 b): allein das kanonische JSON-Array `[issuer, principalId]` wird gelesen; jede andere Form ist kein Eintrag |
+
+- Grenze bei den Sichten in `open-iam-api`: Der Typ trägt keine Logik; die Fälle prüfen Feldmenge und geschlossene
+  Mengen gegen die Spezifikation. Was die Umsetzung mit den Feldern tut, prüfen die Fälle von `open-iam-identity` und
+  die Durchstiche, nicht dieser Slice.
+- Testnähte im Hauptcode: keine. Die Fälle von `TenantAllowlist` erreichen `current`, `historical` und `canActivate`
+  über den Katalog und den Port; `internal` reicht im selben Modul.
+- Kriterien der Anforderungen im Bezug: [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+  (Freigabe vor Aktivierung gegen die Liste des Mandanten) und
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (fremder Mandant)
+  bekommen je einen Fall in den Katalog-Fällen oben; die übrigen Kriterien der Anforderungen im Bezug sind
+  Gegenstand anderer Slices und hier nicht zugesagt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
