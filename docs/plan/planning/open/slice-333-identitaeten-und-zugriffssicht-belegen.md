@@ -94,9 +94,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `iam/application/open-iam-identity/src/test/`, `iam/application/open-iam-access/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.

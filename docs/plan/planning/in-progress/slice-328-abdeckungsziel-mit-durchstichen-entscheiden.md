@@ -105,8 +105,10 @@ ohne Testumgebung auf.
 - Keine Ausnahme vom Pflichtlauf der Durchstiche für Diffs allein unter `src/test/` oder in den Untergrenzen und kein
   neues Gate dafür — Entscheid des Operators vom 2026-12-11; die ADR führt die Ausnahme als verworfene Option T3,
   `SPEC-054` und die Träger in `.claude/` bleiben unverändert.
-- Keine Änderung an den Plänen der Slices für den JDBC-Rand außer slice-347 — den Abgleich an Nr. 7 der ADR macht der
-  Planner (§3, Folgepflicht).
+- Keine Änderung an den offenen Modul-Slices außer zwei Angleichungen (§3) — die DoD-Zeile zu den Durchstichen
+  folgt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), und die Pläne mit
+  JDBC-Rand folgen Nr. 7 und Nr. 8 der ADR; Liefer-Punkte, Gegenstand und Reihenfolge bleiben, wie der Planner sie
+  geschnitten hat.
 - Kein Neuschnitt der Fall-Slices — ihn hat der Planner gemacht ([Welle](../wave-011-testabdeckung.md) §5); die
   Modul-Slices setzen allein die Folge-ADR aus diesem Slice als `Accepted` voraus, nicht slice-342.
 - Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
@@ -160,7 +162,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` (neue ADR, Index) | neu | Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Rolle: Architect |
 | `spec/specification.md` | update | Festlegung der Entscheidung, Historie |
 | `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`, `tools/repo/stempel.sh` | update | Herkunftszeile nur für eine Einheit des letzten `make test` (`build/stempel/einheiten`), die gemessen ist; das entscheidet `stempel.sh gemessen` mit wählbarer Zieldatei, keine Kopie; Fälle mit eigener Liste und Zieldatei |
-| `docs/plan/planning/open/slice-347-…` | update | Folgepflicht: Ausnahme je JDBC-Klasse bauen |
+| `docs/plan/planning/open/slice-330-…` bis `slice-353-…` ohne slice-342 | update | DoD: die Closure fährt die drei Durchstiche nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review (Review r4, F-31); slice-329 gleicht sein eigener Zweig an |
+| `docs/plan/planning/open/slice-338-…` bis `slice-341-…`, `slice-347-…` bis `slice-353-…` | update | JDBC-Rand nach Nr. 7 und Nr. 8 der ADR (Review r4, F-32); in slice-347 zusätzlich die Ausnahme je JDBC-Klasse |
 | `docs/plan/planning/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
 | `stempel/fixtures-coverage-check` | update | schreibt allein der Lauf von `make gates` fort (`AGENTS.md` §3.8) |
 | `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Bindung an die Folge-ADR, Exit-2-Zweig des Gates |
@@ -203,16 +206,16 @@ a), b) und d) fest und begründet sie, c) ist Randbedingung:
   Build-Dateien, kein Bytecode, und nimmt `src/test/` aus; ein Textmuster für `if`, `when`, `?:` verfehlte vom
   Compiler erzeugte Zweige. Die Regel hält deshalb die Zählung der Zweige durch JaCoCo im Gate; „nur Abfrage und
   Zuordnung“ darüber hinaus hält der Reviewer.
-- Folgepflicht für den Planner (JDBC-Rand):
-  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
-  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
-  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
-  [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
-  [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md) und
-  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) planen
-  „Testnähte: Keine erwartet“ mit Doubles von JDBC aus `java.lang.reflect.Proxy`. Vor ihrem Start gleicht der Planner
-  §1 und §3 an Nr. 7 der ADR an: Fälle gegen Fakes schmaler Interfaces, die Naht als Testnaht, die Durchstiche an der
-  Closure. Dieser Slice ändert die sechs Pläne nicht.
+- JDBC-Rand in den Plänen, angeglichen in diesem Slice an Nr. 7 und Nr. 8 der ADR (Review r4, F-32). Geprüft je Slice
+  am Hauptcode des Gegenstands, ob Logik selbst auf JDBC zugreift:
+  - Mit Testnaht in §1 und Zeile `src/main/` in §3: slice-338, slice-339, slice-340, slice-347, slice-348, slice-349
+    und slice-350 (`blf-persistence-postgresql` führt kein Interface vor JDBC, die Speicher rufen JDBC selbst);
+    slice-341 (`PostgresArchive`, `ArchiveConnection`); slice-353 (`RegistryTextUpgrade`,
+    `ObjectVersionProvenanceUpgrade`).
+  - Ohne Testnaht: slice-351 und slice-352. Ihre Kompositionen reichen `() -> Connection` an die Adapter durch und
+    greifen nicht selbst auf JDBC zu; ihre Pläne verlieren allein die Doubles von JDBC.
+  - Die bestehenden Fälle gegen Doubles von JDBC in `blf-persistence-postgresql` bleiben erlaubt; ob slice-347 sie
+    umzieht, entscheidet slice-347 (Review r4, F-34).
 - Testquellen (Entscheid des Operators vom 2026-12-11): Die Liste der Dateien in
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) bleibt; die ADR führt die
   Ausnahme für `src/test/` und die Untergrenzen als verworfene Option T3. `SPEC-054` und die Träger in `.claude/`

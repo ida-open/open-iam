@@ -92,9 +92,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -126,8 +125,12 @@ Aussagen-Berührung steht hier gar nicht.
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Keine erwartet. Die Fälle laufen gegen die Doubles aus `blf-testing` und `open-iam-testing` und gegen
-  Doubles von JDBC im Testquellsatz.
+- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
+  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). Die Klassen im Gegenstand greifen
+  nicht selbst auf JDBC zu; die Kompositionen reichen `() -> Connection` an die Adapter der Persistenz durch. Eine Naht
+  im Produktionscode ist nicht erwartet. Die Fälle laufen gegen die Doubles aus `blf-testing` und `open-iam-testing` und
+  rufen keine Verbindung ab; was über einen Adapter auf JDBC geht, belegen die Slices der Persistenz und die
+  Durchstiche.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Ziel ohne Bindung des Betreibers angenommen;
   Freigabe ohne Nachweis; Policy-Daten eines fremden Mandanten; in jeder Bedingung der Freigabe jedes Glied einzeln.
 

@@ -50,8 +50,11 @@ derselben Module davor liegt. Ziel: `referenzanwendung` erreicht mit diesem Slic
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
   allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
-  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
+- Kein Produktionscode außer den Testnähten — Testnaht nach
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7: Die Logik von `RegistryTextUpgrade` und
+  `ObjectVersionProvenanceUpgrade` greift selbst auf JDBC zu; der Slice legt diesen Zugriff hinter schmale Interfaces
+  des Moduls, die je eine Klasse ohne Verzweigung mit JDBC umsetzt. §3 nennt jede Naht mit Grund vor dem Code; eine Naht
+  darüber hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zur Basiskomposition und keiner zu Zielen und Freigabe — die tragen
   [slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md) und
   [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
@@ -95,9 +98,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -116,6 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `referenzanwendung/src/main/` | update | Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 (§1): schmale Interfaces für `RegistryTextUpgrade` und `ObjectVersionProvenanceUpgrade`, Klassen mit JDBC |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -129,8 +132,12 @@ Aussagen-Berührung steht hier gar nicht.
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Keine erwartet. Die Fälle laufen gegen die Doubles aus `blf-testing` und `open-iam-testing` und gegen
-  Doubles von JDBC im Testquellsatz.
+- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
+  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). `RegistryTextUpgrade` und
+  `ObjectVersionProvenanceUpgrade` greifen selbst auf JDBC zu (Katalog, Historie); je eines bekommt ein schmales
+  Interface, eine Klasse, die es ohne Verzweigung mit JDBC umsetzt, und einen Fake im Testquellsatz (§1).
+  `AuditChainVerification` und `Referenzschema` reichen Verbindungen nur durch; ihre Fälle rufen keine ab. Sonst laufen
+  die Fälle gegen die Doubles aus `blf-testing` und `open-iam-testing`.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Upgrade ohne Bindung an den Katalog; Prüfung
   meldet leere Kette als gültig; Schlüsseldatei ohne Prüfung der Rechte gelesen; in jeder Bedingung der Bindung jedes
   Glied einzeln.
