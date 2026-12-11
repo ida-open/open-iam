@@ -8483,23 +8483,30 @@ Anm. 10: Teststufen.
    Fixtures selbst mit.
 8. **DDL der Integration:** Eine Integrationseinheit, die ein vom Schema-Generator erzeugtes DDL installiert, liest es
    als eingecheckte Datei ihres Quellsatzes neben dem neutralen Schema, aus dem es erzeugt ist; sie ruft den Generator
-   nicht.
+   nicht. Ein Paar ist eine `schema.yaml` unter `src/integration/fixtures/ddl/` des Projekts mit dem DDL `schema.sql`
+   im selben Verzeichnis; ein Projekt hat ein oder mehrere Paare, je DDL eines. Die Paare liegen dort auch, bevor das
+   Projekt den Quellsatz `integration` hat; ein Projekt ohne den Quellsatz hat die Generator-Einheit nach b) und keine
+   Einheit nach Nr. 2, und die Zeile „Umgestellte Adapter“ (Nr. 9) nennt es nicht.
    - a) **Ableitung in `make test`:** Ein Unit-Test im Projekt des Adapters leitet aus den Testtypen der Einheit, dort
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
      eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
      Adapter sein neutrales Schema als Ressource aus, statt es aus Typen abzuleiten, vergleicht der Test das
-     eingecheckte byte-gleich mit dieser Ressource.
-   - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`. Ihr Lauf erzeugt mit dem Image des
-     Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und vergleicht es byte-gleich mit
-     dem eingecheckten; eine Abweichung ist Exit 1. Die Einheit liest das Image allein aus
-     `tools/repo/integration/compose-generator.yaml`, die der Form nach Nr. 3 folgt. Eingänge sind neutrales
-     Schema, DDL, diese Datei samt den Dateien, auf die sie nach Nr. 3 c) zeigt, Aufruf- und Laufskript und die
+     eingecheckte byte-gleich mit dieser Ressource. Der Test hält jedes Paar; ein Paar ohne Ableitung ist rot. Bindet
+     die Ableitung Schemaressourcen von Modulen (SPEC-446), gehören sie zum Snapshot: Sie liegen als Kopie bei den
+     Fixtures des Paars, und die Ableitung liest allein diese Kopien, nie die Ressourcen des Core.
+   - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`, eine je Projekt mit Paar. Ihr Lauf erzeugt
+     je Paar mit dem Image des Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und
+     vergleicht es byte-gleich mit dem eingecheckten; eine Abweichung in einem Paar ist Exit 1, ein Projekt ohne Paar
+     Exit 2. Die Einheit liest das Image allein aus
+     `tools/repo/integration/compose-generator.yaml`, die der Form nach Nr. 3 folgt. Eingänge sind je Paar neutrales
+     Schema und DDL, diese Datei samt den Dateien, auf die sie nach Nr. 3 c) zeigt, Aufruf- und Laufskript und die
      Hash-Funktion samt Eingangsliste; der Digest geht wie in Nr. 3 c) ein. Sie ist gestempelt wie Nr. 3 und Nr. 4,
      hat die Pflicht nach Nr. 6 a) und fährt in `make integration-test` vor den Einheiten, die das DDL lesen.
 
-   `make integration-ddl-schreiben-<Name des Gradle-Projekts>` schreibt neutrales Schema und DDL neu; es gehört nicht
-   zu `make gates`. Exit 0, wenn beide Dateien geschrieben sind; 2 nach SPEC-121 Nr. 4, wenn Docker, das Image oder
-   ein Werkzeug fehlt oder die Ableitung scheitert; bei Exit 2 bleiben beide Dateien unverändert.
+   `make integration-ddl-schreiben-<Name des Gradle-Projekts>` schreibt neutrales Schema und DDL jedes Paars neu; es
+   gehört nicht zu `make gates`. Exit 0, wenn die Dateien jedes Paars geschrieben sind; 2 nach SPEC-121 Nr. 4, wenn
+   Docker, das Image oder ein Werkzeug fehlt oder die Ableitung scheitert; bei Exit 2 bleiben alle Dateien
+   unverändert.
 9. **Übergang:** Umgestellt wird je Adapter. Ein Adapter ist **umgestellt**, sobald sein Projekt eine
    Integrationseinheit nach Nr. 2 mit gültigem Stempel hat, deren Vertragsfälle denen des Fake-Laufs gleichen; die
    Slice-Closure, an der das zuerst gilt, ist seine Umstellung, und ihr Diff trägt ihn in die Zeile „Umgestellte
@@ -8547,8 +8554,8 @@ Anm. 10: Teststufen.
     Beispiel nach SPEC-082 mit einer Kante außerhalb der Allowlist in einer Konfiguration des Quellsatzes
     `integration` ist ein Befund von `make architecture-check` (Nr. 2). Der Unit-Test nach Nr. 8 a) vergleicht als
     Gegenprobe eine Kopie des neutralen Schemas mit einem geänderten Byte und verlangt Ungleichheit.
-    `make integration-test` fährt die Generator-Einheit vor ihrem Lauf einmal gegen eine Kopie des DDL mit einem
-    geänderten Byte und verlangt Exit 1, sonst endet es mit Exit 2 (Nr. 8 b)).
+    `make integration-test` fährt die Generator-Einheit vor ihrem Lauf je Paar einmal gegen eine Kopie des DDL mit
+    einem geänderten Byte und verlangt Ungleichheit, sonst endet es mit Exit 2 (Nr. 8 b)).
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
@@ -23243,3 +23250,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
+| 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |

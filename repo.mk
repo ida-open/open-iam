@@ -181,7 +181,8 @@ durchstich-abdeckung: | test
 
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
-.PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql
+.PHONY: integration-test integration-test-blf-archive-postgresql integration-ddl-schreiben-blf-archive-postgresql \
+	integration-test-blf-persistence-postgresql integration-ddl-schreiben-blf-persistence-postgresql
 
 integration-test: ## Alle Integrations- und Generator-Einheiten ohne passenden Stempel und eine Stichprobe; braucht Docker — KEIN Gate
 	@bash tools/repo/stempel.sh integration
@@ -192,6 +193,15 @@ integration-test-blf-archive-postgresql: ## Generator- und Integrationseinheit v
 integration-ddl-schreiben-blf-archive-postgresql: ## Neutrales Schema und DDL des Archivs neu schreiben; braucht Docker — KEIN Gate
 	@bash tools/repo/integration-test.sh ddl-schreiben blf/adapters/driven/blf-archive-postgresql \
 	  blf/adapters/driven/blf-archive-postgresql/src/main/resources/META-INF/open-iam/archive/open-iam-archive.yaml \
+	  "$$(sed -n 's/^ *image: *//p' tools/repo/integration/compose-generator.yaml)"
+
+integration-test-blf-persistence-postgresql: ## Generator-Einheit von blf-persistence-postgresql; braucht Docker — KEIN Gate
+	@bash tools/repo/stempel.sh integration blf-persistence-postgresql
+
+# Die neutralen Schemas leitet der Task ddlAbleitung des Adapters aus dem Snapshot ab (SPEC-542 Anm. 10 Nr. 8 a)).
+integration-ddl-schreiben-blf-persistence-postgresql: ## Neutrale Schemas und DDL der Persistenz neu schreiben; braucht Docker — KEIN Gate
+	@bash tools/repo/integration-test.sh ddl-schreiben blf/adapters/driven/blf-persistence-postgresql \
+	  ableitung:blf-persistence-postgresql \
 	  "$$(sed -n 's/^ *image: *//p' tools/repo/integration/compose-generator.yaml)"
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
