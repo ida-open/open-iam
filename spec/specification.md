@@ -4602,7 +4602,10 @@ jeder.
      jeder bestimmte Teil durch seinen Wert mit Typ ersetzt, offene Teile mit ihrem Namen, vereinfacht allein nach den
      Regeln der drei Werte. Gleich sind zwei nur bei gleichen Operatoren und Funktionen in gleicher Reihenfolge,
      gleichen Werten und Typen, gleichen offenen Namen und gleichen fehlenden oder unbestimmten Werten, ohne jede
-     weitere Umformung; so liefert ein gleicher Restausdruck bei keinem Aufruf ein anderes Ergebnis. Mit ruhenden
+     weitere Umformung; so liefert ein gleicher Restausdruck bei keinem Aufruf ein anderes Ergebnis. Ein Zahlenwert im
+     Restausdruck trägt den Typ, den sein Ausdruck nach SPEC-460 Nr. 7 hat (`INTEGER` oder `DECIMAL`); ein `DECIMAL`
+     ist bei zwei Kodierungen desselben Werts gleich. Die bestimmten Teile wertet das Framework nach denselben Regeln
+     aus wie die Entscheidung (SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 7 und 10). Mit ruhenden
      Beziehungen vergleicht das Framework je Sicht: Gleich ist allein, was in der Sicht mit allen und in der ohne die
      ruhenden jeweils vorher und nachher gleich ist.
    - b) Ändert sich ein Wert, den `r` als `subject.*` liest, an `i`, sind für diese Regel, sofern `permission`
@@ -5112,12 +5115,18 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      deren Einträge die Rechteprüfung nach SPEC-386 Nr. 4 f) in dieser Transaktion tatsächlich lief und bestand.
      Eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch, wenn sie alle Regeln
      ausschließt. Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar.
-     Ohne aktives Modell ist die Menge leer. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
+     Ohne aktives Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er
+     keine Identität aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der
+     Menge. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
      den betroffenen Eintrag nicht als bestandene Prüfung. Der Anwendungsfall verwendet die Positionen nach
      SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
      Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
      unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
-     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). `open` und `check`
+     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme beim
+     Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
+     `Reject(POLICY_UNAVAILABLE)`, wie bei `decide` (SPEC-382 Nr. 1 b)); `TransactionFailed` erreicht den Aufrufer nach
+     SPEC-441 Nr. 2, `ScopeViolation` als Programmfehler, ein Laufzeitfehler (`java.lang.Error`) unverändert. Ein
+     ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. `open` und `check`
      schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
    - b) **Vorgesehene Änderung.**
 
@@ -23209,3 +23218,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Teststufe allein nach der Bindung; geschlossene Tabelle der Targets mit Testumgebung mit Stufe und Pflichtlauf je Closure-Art, darunter `make security-negative-test` als E2E-Target an Slice- und Welle-Closure; Ausnahme der Slice-Closure für Markdown in jedem Zustand gleich; geschlossene Form der Compose-Datei einer Integrations- oder Generator-Einheit mit Exit 2 und Befund in `make stempel-check`; vollständige Umstellung als Slice-Closure mit eigener Zeile; `STICHPROBE` und `STICHPROBE_INTEGRATION` gegenseitig ausgeschlossen; Kennung mit dem Wert von `default`; Stufe der Fälle der Spalte „E2E“ in SPEC-307 (SPEC-542 Anm. 10, SPEC-054, SPEC-088, SPEC-307, SPEC-513 Anm. 6 Satz 6) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 90 (SPEC-539) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-policy` 95 (SPEC-539) |
+| 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
+| 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |

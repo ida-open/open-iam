@@ -190,6 +190,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelRightsChangeGuard.kt` | update | E1 bis E5: Fangstelle in `check`, Positionen in `Allow`; E6: Referenzen in der Sicht; E8: Kandidaten der Vorschau |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/TenantModelPolicy.kt` | update | E7: `activeReadReferences` |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ModelEvaluation.kt` | refactor, nur nach Frage 1 | gemeinsame Auswertung der Werte; ihr Ergebnis in `decide` bleibt |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ExpressionValues.kt` | neu | gemeinsame Auswertung bestimmter Werte nach Frage 1 |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/MutationModelComparison.kt` | update | E8: erreichte `x` vor der Vorschau |
 | `spec/specification.md` (`SPEC-388`, `SPEC-386`, Historie) | update | Festlegungen zu Frage 2, 3 und 4 |
 | `blf/core/blf-policy/src/test/kotlin/…/policy/` (`MutationConditionReaderTest`, `RightsChangeGuardTest`, `ChangeKindGuardTest`, `GuardPreviewTest`, `RightsRelevanceTest`, `GuardFixture`) | update | Zellen B1 bis B8 und E1 bis E8 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und den Spec-Stellen der Matrix |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -258,6 +260,47 @@ slice-331 §3 erneut, soweit sie Code treffen, den dieser Slice ändert.
 | K12 | Prüfung des Vorliegens in der Sicht je Art der Referenz (Objekt, Ende einer Beziehung) einzeln entfernt; fremder Mandant anders als unbekannt | E6 (P5a, P5b) |
 | K13 | `activeReadReferences` ohne `subject.*` bzw. ohne `target.*` | E7 (P8) |
 | K14 | Kandidaten allein aus dem Delta und den Identitäten | E8 (P9) |
+
+**Architect-Durchgang (2026-12-11, vom Operator bestätigt).**
+
+1. **Mitbenutzung: ja.** Die Auswertung bestimmter Werte (`exists`, `isNull`, `coalesce`, Vergleiche, Logik, `not`,
+   `containsItem`, Arithmetik über `NumericExpressions`, Prüfung der Wertgröße und der Stellen je Knoten) steht in
+   einem internen Objekt `ExpressionValues` in `blf-policy`. `ModelEvaluation` und `MutationConditionReader` rufen es
+   beide; im Reader bleibt allein die Schicht der offenen Teile, des Restausdrucks und der Absorption nach `SPEC-386`
+   Nr. 4 a). Grund: Eine zweite Auswertung driftet, wie L3 bis L7 zeigen; mit einer gelten die Festlegungen aus
+   slice-364 und slice-375 in beiden. Die Grenzen der Wertgröße und der Stellen gelten damit auch im Vergleich. Das
+   Ergebnis von `decide` ändert sich nicht: verschoben wird Code, kein Zweig; die Fälle aus slice-330 laufen mit.
+   Keine ADR: Die Entscheidung bleibt innerhalb eines Moduls ohne neue Abhängigkeit.
+2. **Ausnahmen in `check`:** wie `decide`. Jede `RuntimeException` beim Lesen oder Auswerten ergibt
+   `Reject(POLICY_UNAVAILABLE)`; `TransactionFailed`, `ScopeViolation` und `Error` erreichen den Aufrufer. Handle und
+   leeres Delta werden davor geprüft. Satz in `SPEC-388` Nr. 1 a).
+3. **Positionen ohne Identität:** Das Ist gilt. Ein Eintrag ohne Identität vorher und nachher fehlt in
+   `evaluatedActorIndexes`. Satz in `SPEC-388` Nr. 1 a).
+4. **Zahlen im Restausdruck:** Ein Zahlenwert ist im Restausdruck herstellbar, etwa
+   `gt(toNumber(principal.issuer), resource.rank)`, aber sein Typ steht statisch fest (Schematyp,
+   `NumericExpressions.resultType`, `coalesce` mit gleichen Typen), und `ObjectValue.Decimal` ist normalisiert. Ein
+   Wechsel von `INTEGER` nach `DECIMAL` an derselben Stelle ist nicht herstellbar: **B6 und K6 entfallen**; die
+   Festlegung (Typ des Ausdrucks, `DECIMAL` über die Kodierung gleich) steht in `SPEC-386` Nr. 4 a) und gilt für
+   slice-364 weiter.
+
+**Weg je Zelle.**
+
+- B1 bis B3, B5, B7, B8, E1 bis E3: `MutationConditionReader` wertet alle Argumente aus; sind alle bestimmt, rechnet
+  `ExpressionValues` wie `decide`. Mit einem offenen Teil: in `and` und `or` macht ein fehlender oder unbestimmter Wert
+  das Glied unbekannt, vor der Absorption; ein bestimmtes Glied, das kein Wahrheitswert ist, ist ein Typfehler; in
+  jeder anderen Funktion macht ein unbestimmter Wert sie unbekannt, ein fehlender in der Arithmetik fehlend, sonst
+  unbekannt. B4 folgt daraus über `check`.
+- E1 bis E4: `check` fängt nach Frage 2. E5: unverändert, Fall und Satz.
+- E6: Vor dem Vergleich prüft `check` mit aktivem Modell jedes Objekt mit Vorherbild im Delta und jedes Ende einer
+  Beziehung im Delta, das nicht im Delta angelegt wird, mit `find` in der Mandantensicht; die Typen der Enden kommen
+  aus den Relationsdefinitionen der Typen der Policy. Fehlt eines, ist das Ergebnis `POLICY_UNAVAILABLE`.
+- E7: `activeReadReferences` nennt je Typ die Attribute aus `mutationAttributes`, also auch die als `subject.*` und
+  `target.*` gelesenen.
+- E8: Sind berechnete Attribute gewählt, bestimmt der Vergleich vor der Vorschau die über geänderte Beziehungen
+  erreichten `x` der Regeln, deren Typ ein gewähltes Attribut trägt, und nennt sie in `pendingCandidates`; der
+  Vergleich übernimmt die so bestimmten Enden, sodass der Aufwand nicht zweimal zählt.
+- `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in beiden Auswertungen falsch bzw. wahr statt
+  Typfehler; die Zelle E1 nimmt für „Vergleich“ die Ordnung. Träger: slice-364 (Werte des Modells).
 
 ## 4. Trigger
 
