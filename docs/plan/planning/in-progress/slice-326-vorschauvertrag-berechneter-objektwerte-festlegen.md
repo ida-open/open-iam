@@ -135,6 +135,48 @@ Defekte der Vorschau in `PolicyViolationTest` bleiben rot. Nicht rot werden kann
 schließt §1 aus (Verhalten), und `slice-334` schließt sie mit Verweis auf diesen Slice aus; die Closure nennt deshalb
 ihren Träger.
 
+**Fortschreibung des Implementers (2026-12-11, vor dem Code).**
+
+Ist-Stand gegen den Plan: Den skalaren Vertrag verwenden allein `CalculatedValuePreviewContract` und `MemoryPreview` in
+`blf-testing`; `CalculatedObjectValuePreview` verwenden `RuleGraphCalculationPreview`, `ModelRightsChangeGuard`,
+`MutationModelComparison` und `MutationModelComparisonTest`. Die Referenzanwendung übergibt
+`RuleGraphCalculationPreview` an `ModelRightsChangeGuard` und bleibt unverändert. Die Datei-Tabelle gilt so; in
+`blf-testing` steht `PreviewContract` in `CalculatedValuePreviewContract.kt`. `ContractGateTest`,
+`PolicyMemoryContracts`, `ModuleScopeViolationTest` und `docs/user/eigenen-adapter-schreiben.md` nennen nur den
+Vertragsnamen `CalculatedValuePreview` und die Fallkennung und bleiben unverändert.
+
+Verhalten: In `blf-engine` und `blf-policy` ändern sich allein Namen und Typen; die Engine berechnet schon
+`ObjectValue`, und `blf-policy` liest schon diese Form. Es entfällt allein die Projektion `legacy()` in `blf-api`, die
+außer dem Fallkatalog niemand aufruft. Das Testdouble `MemoryPreview` gewinnt das Attribut `scores`; das ist Aufbau des
+Falls, kein Verhalten des Produkts.
+
+Form des Falls, gegen SPEC-388 Nr. 1 d) und SPEC-304 Nr. 1 gerechnet:
+
+- `PreviewContract.SCORES = "scores"`, berechnet als `ObjectValue.IntegerList([score])` desselben Objekts; der
+  gespeicherte Stand eines Objekts trägt `scores` passend zu `score`.
+- `CVP-CT-01` fragt unter A mit der Auswahl `{score, scores}`, Kandidat wie bisher `pending/score`. Unter A ist
+  `pending` nicht ausstehend, also zwei Einträge für `changed`: `score` 7 → 11 und `scores` `[7]` → `[11]`, je in beiden
+  Sichten gleich (die Beziehung unter A ruht nicht), `pending = false`.
+- `ISO-01` bleibt bei der Auswahl `{score}`; seine Erwartungen und Aufwände ändern sich nicht.
+- `MemoryPreview` liefert je gewählter Definition des Typs einen Eintrag, `scores` nur, wenn die Auswahl es nennt.
+  `PREVIEW_WRITES_*` schreibt den Wert unter die Attributkennung seines Eintrags.
+- `PREVIEW_LIST_AS_MISSING`: `preview` liefert `MissingInput`, sobald ein Eintrag eine Liste trägt. Marker „vor
+  bestätigtem Commit liefert MissingInput“, rot allein `CVP-CT-01`.
+- `PREVIEW_LIST_AS_SCALAR`: `preview` ersetzt jede Liste durch `TypedValue.Integer` ihres ersten Elements. Marker
+  „attributeId=scores), all=PreviewValues(before=Integer(value=7)“, rot allein `CVP-CT-01`.
+
+Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h): Der Slice ändert kein
+Verhalten der Prüfung auf eigene Vorteile; ihre Boundary- und Negative-Kriterien tragen weiter die Fälle und Tests von
+`blf-policy`, die dieser Slice nur in Typnamen berührt. Kein neues ungehaltenes Verbot.
+
+Mutationen (Wegwerfkopie): die beiden neuen Defekte; Erwartung von `scores` als `TypedValue`; `MemoryPreview` liefert
+`scores` immer (erwartet rot `ISO-01`) und nie (erwartet rot `CVP-CT-01`); `CVP-CT-01` ohne `scores` in Auswahl und
+Erwartung (erwartet: beide Defekte grün, also `PolicyViolationTest` rot); Vertauschen von `MissingInput` und
+`LimitExceeded` in `ModelRightsChangeGuard.values`; ein falscher Wert in `RuleGraphCalculationPreview` (erwartet grün,
+akzeptierte Lücke oben).
+
+Gelesen wurden: SPEC-001, SPEC-304 Nr. 1, SPEC-386 Nr. 4 f), `ARC-085` und die Vertragstabelle der Sicht.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
