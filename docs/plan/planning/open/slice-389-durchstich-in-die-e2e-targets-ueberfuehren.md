@@ -1,0 +1,184 @@
+# Slice slice-389: Durchstich in die E2E-Targets überführen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+
+**Bezug:** [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
+[LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
+[LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
+[LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) ·
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 c), Nr. 4, Nr. 6, §Übergang Schritt 7) ·
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) ·
+[ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md).
+
+**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` · `SPEC-088` · `SPEC-117` · `SPEC-540`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der Quellsatz `durchstich` enthält allein Fälle der Stufe E2E, sie laufen hinter den E2E-Targets, die die
+Spezifikation für die Basiskomposition führt (`make e2e-embedded` und die Targets der Keycloak-Integrations-E2E), die
+Durchstich-Targets gehen in ihnen auf, und die Träger folgen der vollständigen Umstellung. Seine Closure ist die
+vollständige Umstellung nach §Übergang von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Bericht nach `SPEC-089` und keine Abdeckungsmatrix — `slice-390`.
+- Keine weitere Komposition, kein `make e2e-distributed` und kein `make e2e-conformance` — gebaut ist allein die
+  Basiskomposition; beides trägt `wave-007-kompositionen`.
+- Keine neuen Szenarien — der Slice überführt den Bestand; fehlende Szenarien der Matrix nennt `slice-390` mit Träger.
+- Kein Release-Gate — `wave-008-release`; Nr. 4 d) der ADR steht in der Spezifikation.
+- Kein Smoke-Subset an jeder Closure — Alternative F der ADR ist verworfen, ihr Trigger steht in der ADR.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] E2E-Targets: Jeder Fall, den `slice-383` als E2E führt, läuft hinter einem E2E-Target der Spezifikation; jede
+      Klasse der Inventur mit anderer Stufe hat ihren Quellsatz verlassen (Abgleich in §7); die Durchstich-Targets und
+      ihre Skripte sind entfernt oder gehen in den E2E-Targets auf, und kein Dokument außerhalb von `docs/plan/` und der
+      Historie nennt sie noch als Pflicht.
+- [ ] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
+      `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` nach Nr. 4 a) und b) ohne Übergangsregel,
+      `harness/README.md` §Sensors und die Sensor-Beschreibungen auf die E2E-Targets, `make durchstich-abdeckung` mit
+      dem Gegenstand nach Nr. 6 (Integrationseinheiten und E2E-Targets).
+- [ ] Beleg: Alle E2E-Targets enden auf dem Closure-Stand mit Exit 0, das Aggregat mit gültigen Stempeln; §7 nennt die
+      Dauer der E2E-Targets zusammen und die des Aggregats mit lauter ungültigen Stempeln (Trigger der ADR).
+- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
+      Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7. Statt
+      der Durchstich-Targets, die dieser Slice ablöst, fahren die E2E-Targets auf dem Closure-Stand.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `referenzanwendung/` (E2E-Quellsatz, Build-Datei, Compose-Dateien) | update | Rest des Quellsatzes als E2E hinter den Targets der Spezifikation |
+| `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh`, `tools/repo/durchstich-schema.sh`, `tools/repo/durchstich-abdeckung.sh` | update, entfernt | Skripte der E2E-Targets; Messlauf nach Nr. 6 |
+| `repo.mk` | update | E2E-Targets statt Durchstich-Targets |
+| `.claude/commands/close-welle.md`, `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Pflichtläufe nach Nr. 4 ohne Übergang |
+| `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/` | update | Zeilen, Sensor-Beschreibungen, Entwickler-Doku der Targets |
+| `spec/specification.md` (nur falls ein Target-Name abweicht) | update | Ein Name, den die Spezifikation führt, und der gebaute bleiben gleich |
+
+- Ob der Quellsatz umbenannt wird, folgt aus dem Eintrag der Teststufen (`slice-382`); der Plan legt keinen Namen fest.
+- Die Szenario-Kennungen nach `SPEC-083` bekommen die Fälle hier nur, soweit der Target-Vertrag sie verlangt; die
+  Zuordnung zu Anforderungen trägt `slice-390`.
+- Abgleich mit der Inventur: Jede Zeile der Tabelle aus `slice-383` hat ihren Ausgang (verlagert mit Slice, E2E hier).
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-383`, `slice-384`, `slice-385` samt seinen Folge-Slices, `slice-387`,
+`slice-388` und jeder Folge-Slice aus `slice-383` für weitere Adapter liegen in `done/`; kein Slice, der
+`referenzanwendung/` ändert, liegt in `in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Überführung und Nachzug der Träger passen nicht in einen Lauf;
+  dann teilt der Planner die Überführung je Target, und der letzte Teil trägt die Träger und die vollständige
+  Umstellung.
+- `in-progress` → `open` (blockiert): Ein Fall im Quellsatz hat keine Stufe E2E, und sein Umzug ist nicht geschlossen;
+  dann wartet der Slice auf dessen Slice.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, alle E2E-Targets enden mit Exit 0 auf dem Closure-Stand, und die
+Closure-Notiz verankert Review und Verifikation. Mit dieser Closure gilt Nr. 4 der ADR ohne Übergang.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die E2E-Targets der Spezifikation versprechen mehr, als die Basiskomposition liefert (Bericht nach `SPEC-089`, beide
+  Läufe); das gebaute Target trägt dann den Namen ohne die ganze Zusage.
+- Ein Bruch der Verdrahtung aus einem Core-Slice fällt nach der Umstellung erst an der Welle-Closure oder an einem Slice
+  mit Diff an der Komposition auf (ADR §Konsequenzen).
+- Die Dauer der E2E-Targets wächst über die der drei Durchstiche, weil Fälle nicht mehr eine Komposition teilen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt Testquellen,
+Build-Konvention, Skripte und Dokumente dieser einen Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
+`BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot` (offen, 1×) — Nr. 4 b) und die Welle-Closure fangen es;
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (offen, 2×) — dritter Liefer-Punkt;
+`BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×); `BEO-ALL/pflichtgate-ohne-stufe` (offen, 1×) — jedes E2E-Target hat
+seine Stufe; verkörpert und zu beachten: `BEO-ALL/target-zeile-hinter-dem-inhalt`.
+
+Alle berührten Sub-Areas GF.

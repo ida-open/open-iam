@@ -1,0 +1,168 @@
+# Welle wave-012-teststufen: Teststufen Unit, Integration, E2E
+
+**Lifecycle:** Diese Datei entsteht bei der **Eröffnung** der Welle und liegt
+flach unter `docs/plan/planning/`; bei Closure wandert sie per `git mv` nach
+`done/` (neben ihre `wave-<Kennung>-results.md`). Der Zustand ist die
+Verzeichnis-Position — kein Status-Feld. **Geplante Wellen bekommen noch keine
+Datei:** Sie stehen in der Roadmap unter *Nächste Wellen* und nirgends sonst —
+zwei Positionen, nicht drei.
+
+**Zielmeilenstein:** kein Meilenstein-Bezug.
+
+**Verantwortlich:** Claude (Planner). **Datum:** 2026-12-11.
+
+---
+
+## 1. Welle-Ziel
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht.
+
+Die Tests sind nach [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) in drei Stufen geschnitten, und die
+Umstellung ist vollständig: Logik prüft `make test` gegen Fakes, jeder Adapter mit Fällen gegen sein System hat eine
+gestempelte Integrationseinheit ohne Komposition, und der Quellsatz `durchstich` enthält allein E2E-Fälle hinter den
+E2E-Targets der Spezifikation. Ein Slice, der allein Core oder umgestellte Adapter ändert, fährt an seiner Closure
+keinen Lauf mit Docker außer den Integrationseinheiten, deren Stempel er ungültig macht; ein roter Lauf nennt seine
+Stufe.
+
+Auslöser ist die Vorgabe des Operators vom 2026-12-11, Integrationstests des Frameworks und E2E zu trennen; ein
+Durchgang der drei Durchstich-Targets dauert nach seiner Angabe rund 15 Minuten und läuft an jeder Slice-Closure mit
+Code ([ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a),
+[ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 5). Die Integrationsstufe ersetzt keinen E2E-Lauf, den
+das Lastenheft je Komposition und Release verlangt; sie zieht die Prüfung eines Adapters an den Ort vor, an dem ein
+Fehler ihn nennt.
+
+## 2. Trigger (Welle startet)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Regeln — ein Trigger ist **beobachtbar** dann, wenn ein *anderer*
+Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähnt
+werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
+dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
+
+- [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) steht auf `Accepted` (erfüllt am 2026-12-11). Die Welle hat
+  keine Vorgänger-Welle.
+
+## 3. Closure-Trigger (Welle schließt)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
+einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
+
+- Alle Slices aus §4 liegen in `done/`, dazu jeder Folge-Slice, den `slice-383` für einen weiteren Adapter oder
+  `slice-385` je Modul anlegt.
+- Die vollständige Umstellung nach §Übergang der ADR ist erreicht: Der Quellsatz `durchstich` (oder sein Nachfolger)
+  enthält allein E2E-Fälle, abgeglichen mit der Zuordnung aus `slice-383`; die Liste der umgestellten Adapter in der
+  Spezifikation nennt jeden Adapter, dem die Inventur Integrationsfälle zuordnet.
+- Die Welle-Closure fährt die Läufe nach Nr. 4 c) von [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), als
+  erste Closure nach der neuen Regel: alle E2E-Targets auf einem frischen Klon des Closure-Stands, dazu das Aggregat der
+  Integration mit Stempeln und Stichprobe; `make e2e-report` erzeugt dort die Matrix.
+- `make gates` ist auf `main` grün.
+- Trigger-Audit mit gemessenen Werten: [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) (Brüche durch Slices
+  ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
+  Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),
+  [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
+  [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md); Messort sind die Dauern, die die Closures der Slices
+  nennen.
+- Closure-Notiz in `wave-012-teststufen-results.md`.
+
+## 4. Slices in dieser Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine — der Zustand eines Slice ist sein
+Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
+
+Die Kennung ist ein **Link auf die Slice-Datei**; `<lifecycle>` ist das
+Verzeichnis, in dem sie gerade liegt (`open`, `next`, `in-progress` oder `done`).
+Der Pfad nennt den Ort, keinen Status — er wird beim Übergang des Slice wie jeder
+andere Link nachgezogen, und ein Link-Check meldet das fehlende Ziel, wenn es
+vergessen wird.
+
+| Slice | Titel | Größe | Bezug |
+|---|---|---|---|
+| [slice-382](in-progress/slice-382-teststufen-in-der-spezifikation-festlegen.md) | Teststufen in der Spezifikation festlegen | M | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-383](open/slice-383-durchstich-faelle-nach-teststufe-inventarisieren.md) | Durchstich-Fälle nach Teststufe inventarisieren | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-384](open/slice-384-rahmen-der-integrationsstufe-mit-dem-archiv-bauen.md) | Rahmen der Integrationsstufe mit dem Archiv bauen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-385](open/slice-385-logik-aus-dem-durchstich-nach-make-test-ziehen.md) | Logik aus dem Durchstich nach make test ziehen | L | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-386](open/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md) | DDL der PostgreSQL-Persistenz als Fixture prüfen | M | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-387](open/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) | PostgreSQL-Persistenz auf die Integrationsstufe umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-388](open/slice-388-keycloak-connector-auf-die-integrationsstufe-umstellen.md) | Keycloak-Connector auf die Integrationsstufe umstellen | M | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+
+Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
+DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
+Generator-Einheit eine eigene gestempelte Einheit mit eigenem Eingang ist und die Persistenz den größten Bestand im
+Durchstich hat; Schritt 7 in die Überführung in die E2E-Targets mit der vollständigen Umstellung (`slice-389`) und
+Bericht und Matrix (`slice-390`), weil die Matrix an der Kennzeichnung der Fälle aus `slice-342` hängt und die
+vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt ein eigener Slice: Sie ist die
+Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` schneidet der Planner nach der Inventur je
+Modul; der Plan nennt das als Start-Bedingung.
+
+## 5. Abhängigkeiten
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Struktur: fünf Abschnitte.
+
+- Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
+  `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,
+  soweit die Module verschieden sind. `slice-389` nach `slice-385` samt Folge-Slices, `slice-387`, `slice-388` und jedem
+  Folge-Slice weiterer Adapter; `slice-390` nach `slice-389` und `slice-342`.
+- Je Zeitpunkt hält höchstens ein Slice dieser Welle eine Komponente in `in-progress/`. Alle Integrations-Slices
+  schreiben das Aggregat, die Liste der umgestellten Adapter und `harness/README.md` §Sensors; zwei parallele Läufe
+  führen `main` vor der Closure zusammen und fahren das Aggregat auf dem zusammengeführten Stand.
+- Läuft neben `wave-011-testabdeckung` und `wave-004-kern`. Ein Slice dieser Welle startet nicht, solange ein Slice
+  dieser Wellen an derselben Komponente in `in-progress/` liegt, und umgekehrt: `slice-384` nicht neben `slice-341`;
+  `slice-386` und `slice-387` nicht neben `slice-338` bis `slice-340` und `slice-347` bis `slice-350`; `slice-385` nicht
+  neben dem Modul-Slice desselben Moduls. Ab der Closure von `slice-387` trägt die Integrationseinheit die JDBC-Klassen
+  der Persistenz, die [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt; die
+  Persistenz-Slices der Testabdeckung, die danach starten, nennen sie statt der Durchstiche.
+- Ab der Closure von `slice-384` gilt für Slices aller Wellen die Regel je Adapter nach §Übergang von
+  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md); deren Pläne nennen in der DoD noch die drei Durchstiche
+  nach [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Maßgeblich ist die ADR in
+  der Fassung der Träger (`.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`); ein Plan muss dafür
+  nicht umgeschrieben werden.
+- Blockiert: `wave-007-kompositionen` — sie baut E2E beider Kompositionen auf den E2E-Targets aus `slice-389` auf. Wird
+  blockiert von: keiner Welle; der Trigger in §2 ist eine ADR.
+- Register-Sichtung (2026-12-11): `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (offen, 2×) und
+  `BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot` (offen, 1×) sind der Anlass dieser Welle;
+  `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) trifft jeden Umzug-Slice (`slice-384`, `slice-385`,
+  `slice-387`, `slice-388`); `BEO-ALL/waechter-vor-dem-bestand` (offen, 2×) trägt den Schnitt Rahmen mit Archiv;
+  `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) und `BEO-ALL/pflichtgate-ohne-stufe` (offen, 1×) betreffen die
+  Zuordnung. Keine Beobachtung erreicht mit dieser Welle 3×; keine braucht einen eigenen Slice.
+
+## 6. Out-of-Scope für diese Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Eröffnung Schritt 1 — Out-of-Scope gehört zur
+Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
+der Closure-Trigger unerreichbar wird.
+
+- Keine Änderung am Lastenheft — der Change Request nach §Folgen für das Lastenheft von
+  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) ist ein eigener Vorgang des Menschen. Ohne ihn läuft jeder
+  Pflichtfall, den das Lastenheft je Komposition verlangt, weiter als E2E; der Begriff „Integrations-E2E“ (etwa
+  [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e)) bleibt E2E, die
+  Schemaprüfung nach [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) bleibt in jeder
+  Komposition.
+- Keine weitere Komposition, kein `make e2e-distributed`, kein `make e2e-conformance` und keine Parität —
+  `wave-007-kompositionen`.
+- Kein Release-Gate und kein Lauf der Integrationseinheiten ohne Stempel im Release — `wave-008-release`; Nr. 4 d) der
+  ADR steht mit `slice-382` in der Spezifikation.
+- Keine Integration für Adapter und Connectoren, die noch nicht gebaut sind — sie bekommen ihre Einheit mit dem Slice,
+  der sie baut (Nr. 7 der ADR, `wave-006-adapter`).
+- Keine Untergrenze und kein Zeilenziel — `wave-011-testabdeckung`; verlagerte Fälle heben Ist-Werte, die Sperrklinke
+  schreibt dort.
+- Kein Smoke-Subset der E2E an jeder Slice-Closure — Alternative F der ADR, vorbereitet für ihren Trigger.
+- Kein CI-Runner und kein Docker in `make gates` — Nr. 5 der ADR.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
+§Herkunfts-Anker für Steering-Loop-Regeln — dort die **Ruheort-Regel**: Die
+beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
+nicht vom Schreibort.
+
+Ergebnis: `wave-012-teststufen-results.md` entsteht bei der Closure in `done/`.
+
+Zähler: ../observations/README.md (Ruheort-Pfad).
