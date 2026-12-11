@@ -257,7 +257,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary
   (Zusammenwirken)“ — [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md). Löschen,
   Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 —
-  [Slice 321](../next/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
+  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
   Slice 073.
 - **Entscheidung zu V-3** (Lesart von SPEC-386 Nr. 4 e) Satz 2): keine Lücke der Spezifikation. Die Bedingung des
   Satzes ist die Gleichheit der Urheber mit denen der Anlage bei erster Bestimmung, nicht die Herkunft des Auftrags.
