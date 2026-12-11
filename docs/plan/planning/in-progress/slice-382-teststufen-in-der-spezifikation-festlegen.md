@@ -127,20 +127,23 @@ zurückgenommen, die Review-Berichte nennen sie in anderer Bedeutung, und eine L
 Spezifikation festlegt: Quellsatz `integration`, Kennungen `integration-<Projekt>-jdk<z>` und `ddl-<Projekt>`, Targets
 `make integration-test`, `make integration-test-<Projekt>`, `make integration-ddl-schreiben-<Projekt>`, Compose-Dateien
 `src/integration/compose.yaml` und `tools/repo/integration/compose-generator.yaml`, die Variable
-`STICHPROBE_INTEGRATION`, die Menge der E2E-Targets (Anm. 10 Nr. 1 c)) und der neue Stufenname „Release-Kandidat“ statt
-„Main / Integration“. Kein Name nennt „Integration“ für etwas, das E2E ist; die Integrations-E2E des Lastenhefts
-ordnet Nr. 1 c) ausdrücklich der Stufe E2E zu.
+`STICHPROBE_INTEGRATION`, die geschlossene Tabelle der Targets mit Testumgebung samt den E2E-Targets (Anm. 10 Nr. 1),
+die geschlossene Form der Compose-Datei (Nr. 3), die Zeile „Vollständige Umstellung“ (Nr. 9) und der neue Stufenname
+„Release-Kandidat“ statt „Main / Integration“. Kein Name nennt „Integration“ für etwas, das E2E ist; die
+Integrations-E2E des Lastenhefts ordnet Nr. 1 c) ausdrücklich der Stufe E2E zu.
 
 **Matrix der Pflichtläufe an der Slice-Closure** (Anm. 10 Nr. 6 und Nr. 9; „6 a)“ heißt: jeder Stempel einer
 Integrations- und Generator-Einheit ist gültig, sonst `make integration-test`; es gilt in jeder Zelle, nach Nr. 4 a)
 der ADR ohne Ausnahme; „Durchstiche“ heißt `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`
-auf dem Stand der Closure). Dateien der Doku-Ausnahme nach `SPEC-054` zählen in keiner Diff-Art mit.
+auf dem Stand der Closure). Dateien der Ausnahme der Slice-Closure nach `SPEC-054` (auch Markdown unter
+`referenzanwendung/`) zählen in keiner Diff-Art und in keinem Umstellungsstand mit; sie lösen keinen Lauf nach Nr. 6 b)
+oder Nr. 9 aus, 6 a) gilt für sie wie für jeden Diff.
 
 | Umstellungsstand | Allein Core | Umgestellte Adapter und Core | Übrige mit Code | Allein Doku |
 |---|---|---|---|---|
-| Kein Adapter umgestellt | Durchstiche und 6 a) (ADR §Übergang, „jeder andere Slice mit Code“) | Zelle leer: ohne umgestellten Adapter ist ein solcher Diff einer allein im Core, es gilt die Zelle links | Durchstiche und 6 a); auch ein Diff allein unter `src/test/` eines Moduls | 6 a); keine Durchstiche, keine E2E (Doku-Ausnahme nach `SPEC-054` für Läufe mit Testumgebung) |
+| Kein Adapter umgestellt | Durchstiche und 6 a) (ADR §Übergang, „jeder andere Slice mit Code“) | Zelle leer: ohne umgestellten Adapter ist ein solcher Diff einer allein im Core, es gilt die Zelle links | Durchstiche und 6 a); auch ein Diff allein unter `src/test/` eines Moduls | 6 a), auch mit `make integration-test`, wenn ein Stempel ungültig ist; keine Durchstiche, keine E2E (Dateien der Ausnahme sind kein Auslöser nach Nr. 6 b) und Nr. 9) |
 | Mindestens einer umgestellt | 6 a); keine Durchstiche; 6 b) löst ein solcher Diff nie aus (ADR §Übergang, erster Punkt) | 6 a); keine Durchstiche, keine E2E | Durchstiche und 6 a); auch ein Diff allein unter `src/test/` eines Moduls, das weder Core noch umgestellter Adapter ist | 6 a); keine Durchstiche, keine E2E |
-| Vollständig umgestellt | 6 a) | 6 a) | 6 a) und, wenn der Diff einen Auslöser nach Anm. 10 Nr. 7 ändert, 6 b) alle E2E-Targets | 6 a); keine E2E |
+| Vollständig umgestellt | 6 a) | 6 a) | 6 a) und, wenn der Diff einen Auslöser nach Anm. 10 Nr. 7 ändert, 6 b) alle E2E-Targets der Tabelle in Nr. 1, darunter `make security-negative-test` | 6 a); keine E2E |
 
 Welle-Closure: bis zur vollständigen Umstellung Durchstiche auf frischem Klon und, wenn es eine Integrations- oder
 Generator-Einheit gibt, `make integration-test`, danach Anm. 10 Nr. 6 c). Release: unverändert Release-Gate,
@@ -160,7 +163,11 @@ Integration“, „nie gestempelt“, „mit Testumgebung“):**
 | `SPEC-088` Zeile „Nightly“ | nachgezogen: „Slice- oder Welle-Closure“ |
 | `SPEC-081` „Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111)“ | unberührt: verweist auf beide Stellen, die nachgezogen sind |
 | `SPEC-089`, `SPEC-055` c) („Integrations-E2E“) | unberührt: Release-Pflicht nach dem Lastenheft; die Stufe nennt Anm. 10 Nr. 1 c) |
-| `SPEC-307` (Tabelle, `START-E2E`, `MSG-E2E`, `PRC-E2E`, „je Integration“), `SPEC-299` Nr. 5 (`OWN-ADAPTER`), `SPEC-105` (`LIB-E2E`) | Text unberührt; Stufe und Auslöser stehen jetzt in Anm. 10 Nr. 1 a) bis c) und Nr. 7 (F-1, F-12), der Wortlaut dieser Stellen bleibt wahr |
+| `SPEC-307` (Spalte „E2E“, `START-E2E`, `MSG-E2E`, `PRC-E2E`, „je Integration“) | nachgezogen (N-3, N-6): „je Starter“, `PRC-E2E` in der weiteren Komposition, jeder Fall der Spalte hat die Stufe seiner Bindung nach Anm. 10 Nr. 1 d) |
+| `SPEC-299` Nr. 5 (`OWN-ADAPTER`), `SPEC-105` (`LIB-E2E`), `SPEC-455` Nr. 7 (`OBS-CT`) | unberührt: die Stufe folgt aus der Bindung (Anm. 10 Nr. 1 c) und d)), der Wortlaut nennt keine Stufe |
+| `SPEC-050`, `SPEC-098`, `SPEC-036`, `SPEC-037`, `SPEC-064`, `SPEC-203`, `SPEC-065` | unberührt: Stufe und Pflichtlauf jedes ihrer Targets stehen in der Tabelle von Anm. 10 Nr. 1 (N-2); `SPEC-054` nennt `make security-negative-test` an beiden Closure-Arten statt „schneller Negativtests“ |
+| `SPEC-513` Anm. 6 Satz 6 | nachgezogen (N-9): `STICHPROBE` mit einer Kennung einer Integrations- oder Generator-Einheit ist Exit 2; das tut `tools/repo/stempel.sh` heute schon, weil `make test` diese Einheiten nicht kennt |
+| `SPEC-399` `POL-E2E-019` (Orakel `POL-CT-05` über `OWN-ADAPTER-04`) | unberührt: ein Fall der Bindung Unit unter den E2E-Szenarien, nach Anm. 10 Nr. 1 d) ein Befund der Inventur (ADR §Übergang, zweiter Schritt), kein E2E |
 | `SPEC-540` Anm. 9 Nr. 1 | nachgezogen (F-10): der Messlauf schreibt keinen Stempel |
 | `SPEC-136` | unberührt: sagt allein, dass die Spezifikation das Soll der Gates beschreibt |
 | `SPEC-441` Nr. 7 (5) „Der PostgreSQL-Durchstich liest …“, `ARCH-NEG-30` „Referenz-Durchstich“ | unberührt: nennen einen Fall bzw. eine Zone, keine Stufe oder Pflicht; die Stufe des Falls legt die Inventur fest |
@@ -170,22 +177,39 @@ Integration“, „nie gestempelt“, „mit Testumgebung“):**
 
 | Befund | Ausgang |
 |---|---|
-| F-1 Geschlossene Menge deckt die Bestandsstellen nicht | geschlossen in Anm. 10 Nr. 1: Was ein E2E-Target fährt, ist E2E, auch `START-E2E`, `MSG-E2E`, `PRC-E2E` an eigenem Testaufbau (Nr. 1 c) der ADR: „Ihre Targets sind die der Spezifikation“; `SPEC-307` nennt diese Targets); `LIB-E2E` ist E2E, sein Target läuft allein im Release; `OWN-ADAPTER` läuft im Testkit-Test und ist Unit (Nr. 1 a)). Testaufbauten liegen unter `referenzanwendung/` und sind damit Auslöser nach Nr. 7. Der Wortlaut „seine E2E“ für einen Testaufbau ist Teil des Change Requests (§6) |
-| F-2 Eingang des Stempels mit zwei Lesarten | geschlossen in Nr. 3 c) und Nr. 8 b): Digest allein aus dem Text von `src/integration/compose.yaml` bzw. `tools/repo/integration/compose-generator.yaml`, beide Namen erfasst `make compose-pin-check`; er geht als Datei (Pfad, Art, SHA-256) nach `SPEC-513` Anm. 6 Satz 4 ein, ohne eigenen Wert |
+| F-1 Geschlossene Menge deckt die Bestandsstellen nicht | in der Nachschau wiedergefunden (N-1, N-2, N-6) und dort geschlossen |
+| F-2 Eingang des Stempels mit zwei Lesarten | in der Nachschau wiedergefunden (N-4) und dort geschlossen |
 | F-3 Ausnahme ohne Deckung in der ADR | geschlossen in Nr. 6 a), Nr. 9 und `SPEC-054`: Nr. 6 a) gilt an jeder Slice-Closure, auch der eines Doku-Diffs; die Doku-Ausnahme gilt allein für Läufe mit Testumgebung. Ein Doku-Diff kann einen Stempel ungültig machen (Markdown-Datei in einem Projektverzeichnis oder im Rahmen; heute liegt dort keine). Markdown aus den Eingängen zu nehmen widerspräche Nr. 2 b) der ADR („das ganze Verzeichnis jedes Projekts“); gewählt ist deshalb der Wortlaut von Nr. 4 a) |
 | F-4 Vorbedingung ohne Exit-Zweig | geschlossen in Nr. 4: Lauf nach `make test`, Prüfung von Hülle und Bericht von `make contract-test` vor Docker, sonst Exit 2 ohne Lauf und ohne Stempeländerung |
-| F-5 Zustand ohne Prüfung gegen seine Bedingung | geschlossen in Nr. 9 und Nr. 5: „umgestellt“ über die Bedingung der ADR; die Liste nennt genau die Projekte mit Quellsatz `integration`, `make stempel-check` ist rot bei Abweichung in beiden Richtungen; die Zeile „Stand“ entfällt, die vollständige Umstellung ist ein Zustand mit Bedingung (`make help` nach `SPEC-136`) |
+| F-5 Zustand ohne Prüfung gegen seine Bedingung | in der Nachschau wiedergefunden (N-7) und dort geschlossen; die Liste der umgestellten Adapter hält `make stempel-check` gegen die Projekte mit Quellsatz `integration` in beiden Richtungen |
 | F-6 Pflichtlauf ohne Träger im Übergang | geschlossen in Nr. 6, Nr. 9, `SPEC-054` und `SPEC-088`: `make integration-test` ist Pflicht, wenn es eine Integrations- oder Generator-Einheit gibt |
 | F-7 Wächter ohne Pflichtfall | geschlossen in Nr. 10: Proben in `make stempel-probe` (Docker im Test-Task, Klassenpfad direkt und transitiv, Vergleich der Vertragsfälle, Vorbedingungen, `make stempel-check` mit Liste), Gegenprobe des Byte-Vergleichs in Nr. 8 a) und vor dem Lauf der Generator-Einheit |
-| F-8 Kennungsform mit zwei Lesarten | geschlossen in Nr. 2: „der Wert von `default` (etwa `jdk21`)“ |
-| F-9 Geteilte Steuervariable | geschlossen in Nr. 4: `STICHPROBE_INTEGRATION`, fremde Kennung Exit 2, `STICHPROBE` wirkt nicht |
+| F-8 Kennungsform mit zwei Lesarten | in der Nachschau wiedergefunden (N-5) und dort geschlossen |
+| F-9 Geteilte Steuervariable | in der Nachschau wiedergefunden (N-9) und dort geschlossen |
 | F-10 Zwei Lesarten einer Schreibregel | geschlossen in Nr. 3 und `SPEC-540` Anm. 9 Nr. 1: Stempel schreibt allein ein Target nach Nr. 2; der Messlauf schreibt, ändert und löscht keinen |
 | F-11 Target ohne Exit-Codes | geschlossen in Nr. 8: Exit 0 und 2, Dateien bei 2 unverändert |
-| F-12 Begriff doppelt belegt | geschlossen in Nr. 1 b): Spring Boot und Micronaut sind Bausteine, keine Stufe; ihre `START-E2E` sind E2E |
+| F-12 Begriff doppelt belegt | in der Nachschau wiedergefunden (N-3) und dort geschlossen |
 | F-13 Commit löst auf `main` nicht auf | geschlossen in §2: der Beleg nennt den Vorgänger auf `main` und die Dateien bis zum belegten Stand (`AGENTS.md` §6) |
 | F-14 Fitness Function ohne Festlegung | geschlossen in Nr. 2 (Allowlist der Projektkanten, `make architecture-check`) und Nr. 10 (Probe mit Docker-Aufruf in `make stempel-probe`) |
 | F-15 Wiedervergabe einer Anmerkungsnummer | akzeptiertes Negativ: Eine Anmerkungsnummer ist eine Position in §7, keine Kennung; die Berichte zu slice-328 nennen „Anm. 10“ stets mit `SPEC-541`, das nicht wiederkehrt. Eine Umnummerierung brächte eine Lücke in der Folge der Anmerkungen und nichts Auflösbares |
 | F-16 Grenze ohne ihren Träger | geschlossen in Nr. 11: die Pflichtläufe nach Nr. 6 a) bis c) und Nr. 9 hält die Verifikation der Slice- und Welle-Closure |
+
+**Befunde der Nachschau `docs/reviews/2026-12-11-slice-382-nachschau.md` und ihr Ausgang** (je Klasse):
+
+| Befund | Ausgang |
+|---|---|
+| N-1, N-6 Geschlossene Menge deckt die Bestandsstellen nicht (Stufe) | geschlossen in Anm. 10 Nr. 1: einziges Kriterium ist die Bindung, nicht Name, Ort oder Target (Nr. 1 Satz 2 der ADR). Ein Test, der Core und mindestens einen Adapter gegen eine Testumgebung bindet, ist weder Unit noch Integration und damit E2E (`START-E2E`, `MSG-E2E`, `LIB-E2E`); Nr. 1 d): ein Fall anderer Bindung im Quellsatz der E2E oder in einem Target der Tabelle ist ein Befund der Inventur, kein E2E. `PRC-E2E` steht nicht mehr unter den Testaufbauten |
+| N-2 Geschlossene Menge deckt die Bestandsstellen nicht (Targets) | geschlossen in Anm. 10 Nr. 1: geschlossene Tabelle aller Targets mit Testumgebung der Spezifikation mit Stufe und Pflichtlauf an Slice-Closure, Welle-Closure und Release, darunter `make security-negative-test`, `make oidc-security-check`, `make embedded-smoke`, `make conformance-check` (E2E-Targets, bei Auslöser), `make library-first-e2e`, `make consumer-smoke`, `make performance-test` (allein Release, mit Grund); Targets ohne Test einer Stufe benannt. `SPEC-054` und `SPEC-088` nennen an beiden Closure-Arten „alle E2E-Targets nach Anm. 10 Nr. 1, darunter `make security-negative-test`“; eine Lesart je Closure-Art |
+| N-3 Begriff doppelt belegt | geschlossen in Anm. 10 Nr. 1 d) und `SPEC-307`: Ein Vertragsfall ist gegen Fake oder Beispiel-Adapter Unit, gegen das echte System Integration; `OWN-ADAPTER` ist Unit, `OBS-CT` Integration; die Spalte „E2E“ in `SPEC-307` nennt den Nachweis des Bausteins, jeder Fall hat die Stufe seiner Bindung. Die übrigen Bedeutungen von „Integration“ (Starter, Schnittstellen, „Integrations-E2E“) nennt Nr. 1 d). Der Widerspruch zum Wortlaut „seine E2E“ des Lastenhefts steht in §6 als Teil des Change Requests |
+| N-4 Eingang des Stempels mit zwei Lesarten | geschlossen in Anm. 10 Nr. 3: geschlossene Menge der Formen, die eine Datei einbringen (`volumes` kurz und lang mit `bind`, `env_file`, `file` unter `configs` und `secrets`), und geschlossene Form der Compose-Datei (Schlüssel oberster Ebene und je Dienst). `build`, `extends`, `include`, `name`, Volumes mit `driver_opts` und jeder andere Schlüssel verletzen sie: Lauf Exit 2 vor Docker, `make stempel-check` rot (Nr. 5), also ein Wächter in `make gates`; Compose läuft allein mit `-f` auf diese Datei. Proben in Nr. 10. Abgewiesen statt gehasht sind `build` (das `FROM` eines Dockerfiles hält `make compose-pin-check` nicht) und `extends`/`include` (eine zweite Compose-Datei, deren Name das Pin-Gate nicht sicher erfasst) |
+| N-5 Kennungsform mit zwei Lesarten | geschlossen in Nr. 2: `jdk<z>` mit `<z>` dem Wert des Eintrags, sonst von `default`; Beispiel aus `default=21`: `integration-blf-archive-postgresql-jdk21` |
+| N-7 Zustand ohne Prüfung gegen seine Bedingung | geschlossen in Nr. 9: die vollständige Umstellung ist die Slice-Closure, nach der die Bedingung gilt (Ereignis wie in der ADR); ihr Diff setzt die Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation dieser Closure hält die Bedingung, ein später falsch abgelegter Fall ist ein Befund der Inventur und macht sie nicht rückgängig |
+| N-8 Ausnahme mit Geltung nur in einer Phase | geschlossen in Nr. 6 (Einleitung), Nr. 7 und `SPEC-054`: dieselbe Ausnahme, auch Markdown unter `referenzanwendung/`, in jedem Zustand; Nr. 11 nennt die Grenze (Markdown, das ein Szenario liest) |
+| N-9 Geteilte Steuervariable ohne Abgrenzung | geschlossen in Nr. 4 und `SPEC-513` Anm. 6 Satz 6: in beiden Richtungen Exit 2 für eine Kennung der anderen Stufe, Probe in Nr. 10 |
+| N-10 Adressform uneinheitlich | geschlossen: Historie nennt „Satz 8“ |
+| N-11 Begründung weiter als die Regel | geschlossen in der Matrix oben: Spalte „Allein Doku“ nennt 6 a) samt `make integration-test` bei ungültigem Stempel und begründet allein die fehlenden Läufe nach Nr. 6 b) und Nr. 9 |
+| N-12 Wächter ohne Pflichtfall | geschlossen in Nr. 2 und Nr. 10: die Allowlist gilt auch für die Konfigurationen des Quellsatzes, ein Beispiel nach `SPEC-082` mit einer Kante außerhalb ist Befund von `make architecture-check`. Das Beispiel legt slice-384 an, der den Rahmen baut |
+| N-13 Pin an zwei Orten | akzeptiertes Negativ: Grenze in Nr. 11, die Gleichheit beider Pins hält das Review, solange beide Dateien ihn tragen; ein Wechsel des Pins ist selten und berührt beide Dateien im selben Diff, ein eigenes Gate dafür trägt mehr als der Fehler kostet |
 
 ## 4. Trigger
 
@@ -242,10 +266,15 @@ dasteht.
     Satz (Gleichheit je Komposition, Schemadatei gegen reale Testdatenbank); die Spezifikation führt die DDL-Prüfung
     der Integration (Anm. 10 Nr. 8) zusätzlich, nicht statt des Nachweises je Komposition.
   - [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): „seine Testumgebung und
-    seine E2E“ nennt den Integrationstest eines Bausteins nicht; `SPEC-307` bleibt beim Wortlaut. Die E2E je Baustein
-    an einem eigenen Testaufbau (`START-E2E`, `MSG-E2E`) führt Anm. 10 Nr. 1 c) als E2E, weil ein E2E-Target sie
-    fährt; ob das Lastenheft „E2E über eine Komposition oder einen Testaufbau“ sagt, entscheidet der Change Request
-    (Vorschlag der ADR, Zeile zu dieser Anforderung).
+    seine E2E“ verlangt für jeden Baustein E2E und nennt den Integrationstest eines Bausteins nicht. Nach der Bindung
+    (Anm. 10 Nr. 1 d)) hat das Testkit keine E2E: `OWN-ADAPTER` ist Unit, und die Gegenprobe „ein Baustein ohne
+    E2E-Lauf lässt das Gate fehlschlagen“ hätte für `blf-testing` und `open-iam-testing` keinen E2E-Lauf, den sie
+    zählt. `OBS-CT` in der Spalte „E2E“ von `blf-observability-otel` ist Integration; E2E bleibt dort E2E-015. Die
+    E2E je Baustein an einem eigenen Testaufbau (`START-E2E`, `MSG-E2E`) ist E2E nach der Bindung (Core und Adapter
+    gegen eine Testumgebung), das Lastenheft sagt aber „Komposition“. Die Spezifikation schränkt den Wortlaut nicht
+    ein: `SPEC-307` behält die Spalte „E2E“ als Nachweis des Bausteins und nennt die Stufe jedes Falls. Ob das
+    Lastenheft „Nachweis“ statt „E2E“ je Baustein sagt und „E2E über eine Komposition oder einen Testaufbau“,
+    entscheidet der Change Request (Vorschlag der ADR, Zeile zu dieser Anforderung).
   - [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), Messmethode:
     Konkurrenz- und Crash-Fixtures ohne Stufe; Anm. 10 Nr. 1 b) nennt Konkurrenz und Abbruch eines Adapters als Fälle
     der Integration, ohne die E2E-Assertions der Anforderung zu ersetzen.
