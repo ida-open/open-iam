@@ -152,6 +152,267 @@ Aussagen-Berührung steht hier gar nicht.
   Mutationstabelle nennt die Spec-Lücke aus §6. Ein Verhalten gegen eine Spec-Stelle wird nicht festgeschrieben.
 - Testnähte: keine. Kein Produktionscode ändert sich.
 
+**Mutationstabelle (2026-12-11).** Gelaufen in `../open-iam-mut-343`, einem eigenen Arbeitsbaum. Der erste Lauf stand
+auf f642e8380 und 6eb3c43f9, der zweite auf b753f820d; je Probe lief `:blf-policy:test` mit `ModelPackageReadTest` und
+`ModelCaseReadTest`. Jede Probe ersetzt genau eine Stelle; rot heißt: mindestens ein Fall schlägt fehl. Der zweite
+Lauf wiederholt mit gelöschtem Übersetzungsstand jede Probe, die im ersten grün blieb oder nicht übersetzte, und
+die Proben zu den Fällen aus b753f820d; in der Tabelle steht sein Ergebnis. Eine grüne Probe nennt ihre Äquivalenz
+oder den Punkt aus §6. Ein Fall, der nur das Ist festschreiben würde, ist nicht angelegt. Eine Probe, die nicht
+übersetzt, nennt ihren Ersatz.
+`TenantModelPolicy` ist hier nur mit den Zweigen des Berichts vertreten (`T*`); Prüfung des Stands,
+`rightsRelevant` und Auswertung gehören zu slice-330 und slice-331.
+
+| Probe | Datei | Mutation | Ergebnis |
+|---|---|---|---|
+| P01 | `ModelPackageReader.kt` | Prüfung der Felder der Wurzel entfernt | rot: `Modellpaket mit Regeln Prozessen oder Funktionstrennung wird abgewiesen`, `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P02 | `ModelPackageReader.kt` | metadata nicht mehr zulässig | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss`, `metadata und schemaRefs folgen ihrer Form` |
+| P03 | `ModelPackageReader.kt` | schemaRefs nicht mehr zulässig | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P04 | `ModelPackageReader.kt` | Werte von metadata nicht als Text geprüft | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P05 | `ModelPackageReader.kt` | metadata ungeprüft | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P06 | `ModelPackageReader.kt` | schemaRefs ohne Typprüfung | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P07 | `ModelPackageReader.kt` | schemaRefs ungeprüft | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P08 | `ModelPackageReader.kt` | Felder von policyModel ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P09 | `ModelPackageReader.kt` | rules optional | rot: `fehlende Pflichtteile des Modells werden abgewiesen` |
+| P10 | `ModelPackageReader.kt` | doppelte ruleId angenommen | rot: `doppelte ruleId wird abgewiesen` |
+| P11 | `ModelPackageReader.kt` | protectedAttributes optional | rot: `fehlende Pflichtteile des Modells werden abgewiesen` |
+| P12 | `ModelPackageReader.kt` | doppeltes geschütztes Attribut angenommen | grün; Spec-Lücke §6: Eindeutigkeit ohne Zusage |
+| P13 | `ModelPackageReader.kt` | Prüffälle nie gelesen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (21) |
+| P14 | `ModelPackageReader.kt` | doppelte caseId angenommen | grün; Spec-Lücke §6: Eindeutigkeit ohne Zusage |
+| P15 | `ModelPackageReader.kt` | Felder eines geschützten Attributs ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P16 | `ModelPackageReader.kt` | Attribut des geschützten Eintrags ungeprüft | rot: `geschuetztes Attribut ausserhalb der Struktur wird abgewiesen` |
+| P17 | `ModelPackageReader.kt` | Typ des geschützten Eintrags ungeprüft | rot: `geschuetztes Attribut ausserhalb der Struktur wird abgewiesen`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P18 | `ModelPackageReader.kt` | unbekanntes onDenied als DENY | rot: `geschuetztes Attribut ausserhalb der Struktur wird abgewiesen` |
+| P19 | `ModelPackageReader.kt` | HIDE als DENY gelesen | rot: `geschuetztes Attribut ergibt beim Lesen sein onDenied` |
+| P20 | `ModelPackageReader.kt` | Felder einer Regel ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P21 | `ModelPackageReader.kt` | Form der ruleId ungeprüft | grün; Spec-Lücke §6: Form von `ruleId` |
+| P22 | `ModelPackageReader.kt` | Verbot als Erlaubnis | rot: `Ziel einer Relationsregel fehlt leer oder unpassend`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P23 | `ModelPackageReader.kt` | Erlaubnis als Verbot | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (17) |
+| P24 | `ModelPackageReader.kt` | unbekannte Wirkung als Erlaubnis | rot: `Wirkung und Ressource ausserhalb der Struktur werden abgewiesen` |
+| P25 | `ModelPackageReader.kt` | relationTypes ohne relation.* | rot: `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen` |
+| P26 | `ModelPackageReader.kt` | relationTypes bei gemischten Aktionen | rot: `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen` |
+| P27 | `ModelPackageReader.kt` | relationTypes ohne Prüfung der Relation | rot: `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen` |
+| P28 | `ModelPackageReader.kt` | Prozessregel: Teil resource == null | grün; äquivalent: `TENANT_ACTIONS` und `PROCESS_ACTIONS` sind disjunkt, die Aktionsprüfung weist vorher ab |
+| P29 | `ModelPackageReader.kt` | Prozessregel: Teil Aktionen | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P30 | `ModelPackageReader.kt` | Prozessregel: Aktionen als any | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P31 | `ModelPackageReader.kt` | Prozessregel: Teil permission | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P32 | `ModelPackageReader.kt` | Prozessregel: Teil path | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P33 | `ModelPackageReader.kt` | Prozessregel: Teil Pfad im Ziel | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P34 | `ModelPackageReader.kt` | Prozessregel: Bedingung liest beliebig | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P35 | `ModelPackageReader.kt` | Prozessregel: Quelle der Bedingung beliebig | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P36 | `ModelPackageReader.kt` | Prozessregel: Zielbedingung liest beliebig | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P37 | `ModelPackageReader.kt` | Prozessregel: Quelle der Zielbedingung beliebig | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P38 | `ModelPackageReader.kt` | readsOnly: Attribut immer zulässig | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P39 | `ModelPackageReader.kt` | readsOnly: Aufruf nicht durchlaufen | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` |
+| P40 | `ModelPackageReader.kt` | readsOnly: Literal unzulässig | rot: `Prozessfrage wird mit ihrem Prozess gelesen`, `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen` u. a. (4) |
+| P41 | `ModelPackageReader.kt` | Bedingung ohne BOOLEAN angenommen | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen`, `Ziel einer Relationsregel fehlt leer oder unpassend` u. a. (3) |
+| P42 | `ModelPackageReader.kt` | fehlendes Ziel: Teil !prohibited | rot: `Ziel einer Relationsregel fehlt leer oder unpassend`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P43 | `ModelPackageReader.kt` | fehlendes Ziel: Teil Relationsaktion | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (28) |
+| P44 | `ModelPackageReader.kt` | fehlendes Ziel: Teil field == null | rot: `Prozessfrage wird mit ihrem Prozess gelesen`, `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` u. a. (5) |
+| P45 | `ModelPackageReader.kt` | fehlendes Ziel: any als all | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P46 | `ModelPackageReader.kt` | target ohne relation.* | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P47 | `ModelPackageReader.kt` | target bei gemischten Aktionen | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P48 | `ModelPackageReader.kt` | ANY nicht erkannt | rot: `Prozessfrage wird mit ihrem Prozess gelesen`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P49 | `ModelPackageReader.kt` | Felder des Ziels ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P50 | `ModelPackageReader.kt` | Zieltyp passend zur Relation ungeprüft | grün; Spec-Lücke §6: Zieltyp passt nicht zur Relation |
+| P51 | `ModelPackageReader.kt` | Zieltyp grenzt Kandidaten nicht ein | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P52 | `ModelPackageReader.kt` | leerer Zielpfad nicht als fehlend | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P53 | `ModelPackageReader.kt` | Zieltyp der Bedingung nie bestimmt | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P54 | `ModelPackageReader.kt` | leeres Ziel: Teil typeId | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P55 | `ModelPackageReader.kt` | leeres Ziel: Teil path | rot: `Prozessregel ausserhalb von Nr 2 g wird abgewiesen`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P56 | `ModelPackageReader.kt` | leeres Ziel: Teil condition | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P57 | `ModelPackageReader.kt` | leeres Ziel eines Verbots als fehlend | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P58 | `ModelPackageReader.kt` | leeres Ziel einer Erlaubnis als Verstoß | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| P59 | `ModelPackageReader.kt` | TENANT nicht erkannt | rot: `Aktion ausserhalb von SPEC-383 oder unpassend zur Ressource wird abgewiesen`, `Pfad ausserhalb der Typen und Relationen wird abgewiesen` u. a. (5) |
+| P60 | `ModelPackageReader.kt` | Felder der Ressource ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P61 | `ModelPackageReader.kt` | Typ der Ressource ungeprüft | rot: `Wirkung und Ressource ausserhalb der Struktur werden abgewiesen` |
+| P62 | `ModelPackageReader.kt` | Aktionsmengen vertauscht | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (29) |
+| P63 | `ModelPackageReader.kt` | Aktion ungeprüft | rot: `Aktion ausserhalb von SPEC-383 oder unpassend zur Ressource wird abgewiesen` |
+| P64 | `ModelPackageReader.kt` | leere Aktionsliste angenommen | grün; Spec-Lücke §6: leere und doppelte Aktionen |
+| P65 | `ModelPackageReader.kt` | doppelte Aktion angenommen | grün; Spec-Lücke §6: leere und doppelte Aktionen |
+| P66 | `ModelPackageReader.kt` | attributes: Teil type == null | nicht übersetzbar (Smart-Cast); äquivalent: bei `TENANT` weist die Aktionsprüfung `attribute.*` vorher ab |
+| P67 | `ModelPackageReader.kt` | attributes: Teil Aktionen | rot: `attributes ausserhalb von attribute-Regeln oder unbekannt wird abgewiesen` |
+| P68 | `ModelPackageReader.kt` | attributes: Aktionen als any | rot: `attributes ausserhalb von attribute-Regeln oder unbekannt wird abgewiesen` |
+| P69 | `ModelPackageReader.kt` | attributes ohne Attributprüfung | rot: `attributes ausserhalb von attribute-Regeln oder unbekannt wird abgewiesen` |
+| P70 | `ModelPackageReader.kt` | Literal TEXT falsch typisiert | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `Identitaet wird mit Art Aktivitaet und Attributen gelesen` u. a. (5) |
+| P71 | `ModelPackageReader.kt` | Literal BOOLEAN falsch typisiert | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P72 | `ModelPackageReader.kt` | Literal INTEGER falsch typisiert | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen`, `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P73 | `ModelPackageReader.kt` | Literal UUID angenommen | grün; Abweichung §6: Profil ohne `UUID`-Literal |
+| P74 | `ModelPackageReader.kt` | Literal DECIMAL falsch typisiert | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P75 | `ModelPackageReader.kt` | Literal DATETIME falsch typisiert | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `zwei Kodierungen desselben Werts werden gleich gelesen` u. a. (4) |
+| P76 | `ModelPackageReader.kt` | Quelle call.permissions entfernt | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` u. a. (3) |
+| P77 | `ModelPackageReader.kt` | Quelle principal.systemRoles entfernt | grün; Abweichung §6: der Parser nimmt die Quelle nicht an, der Zweig ist unerreichbar |
+| P78 | `ModelPackageReader.kt` | call.time falsch typisiert | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` u. a. (3) |
+| P79 | `ModelPackageReader.kt` | Quelle principal.issuer entfernt | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P80 | `ModelPackageReader.kt` | Quelle principal.principalId entfernt | grün; Abweichung §6: der Parser nimmt die Quelle nicht an, der Zweig ist unerreichbar |
+| P81 | `ModelPackageReader.kt` | Quelle principal.principalType entfernt | grün; Abweichung §6: der Parser nimmt die Quelle nicht an, der Zweig ist unerreichbar |
+| P82 | `ModelPackageReader.kt` | subject liest die Ressource | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen`, `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` u. a. (4) |
+| P83 | `ModelPackageReader.kt` | target liest die Ressource | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen`, `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| P84 | `ModelPackageReader.kt` | Attribut der Ressource unlesbar | rot: `unbestimmter Wert wird als unbestimmt gelesen`, `zwei Kodierungen desselben Werts werden gleich gelesen` u. a. (5) |
+| P85 | `ModelPackageReader.kt` | fremde Quelle liest die Ressource | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P86 | `ModelPackageReader.kt` | pseudonymisiert angenommen | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P87 | `ModelPackageReader.kt` | Attributtyp: Teil dataType | rot: `zwei Kodierungen desselben Werts werden gleich gelesen`, `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` u. a. (3) |
+| P88 | `ModelPackageReader.kt` | Attributtyp: Teil elementType | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P89 | `ModelPackageReader.kt` | Attributtyp: LIST<TEXT> angenommen | grün; Abweichung §6: Profil ohne `LIST<TEXT>` |
+| P90 | `ModelPackageReader.kt` | Arithmetik nicht erkannt | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P91 | `ModelPackageReader.kt` | Elementtyp der Liste fehlt | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P92 | `ModelPackageReader.kt` | coalesce nicht erkannt | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P93 | `ModelPackageReader.kt` | coalesce ungleicher Typen | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P94 | `ModelPackageReader.kt` | Ergebnistyp von coalesce fest | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P95 | `ModelPackageReader.kt` | Signatur der Prädikate ungeprüft | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P96 | `ModelPackageReader.kt` | containsItem ohne Signatur | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P97 | `ModelPackageReader.kt` | exists ohne attr | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P98 | `ModelPackageReader.kt` | isNull unzulässig | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P99 | `ModelPackageReader.kt` | logische Operatoren ohne BOOLEAN | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P100 | `ModelPackageReader.kt` | eq als geordneter Vergleich | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P101 | `ModelPackageReader.kt` | Ordnung als ungeordneter Vergleich | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P102 | `ModelPackageReader.kt` | unbekanntes Prädikat zulässig | grün; äquivalent: jeder Operator der Policy endet vorher in einem eigenen Zweig |
+| P103 | `ModelPackageReader.kt` | Zahl gegen Nicht-Zahl | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P104 | `ModelPackageReader.kt` | ungleiche Typen vergleichbar | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P105 | `ModelPackageReader.kt` | jede Art geordnet | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P106 | `ModelPackageReader.kt` | Sammlungen vergleichbar | rot: `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` |
+| P107 | `ModelPackageReader.kt` | TEXT nicht geordnet | rot: `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` |
+| P108 | `ModelPackageReader.kt` | DATETIME nicht geordnet | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen` u. a. (3) |
+| P109 | `ModelPackageReader.kt` | unbekannter Typ als document | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`, `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` u. a. (6) |
+| P110 | `ModelPackageReader.kt` | Felder von process ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| P111 | `ModelPackageReader.kt` | Paketkennung ungeprüft | rot: `Prozessfrage wird mit ihrem Prozess gelesen`, `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen` |
+| P112 | `ModelPackageReader.kt` | Paketkennung bis 65 | rot: `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen` |
+| P113 | `ModelPackageReader.kt` | Paketkennung bis 63 | rot: `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen` |
+| P114 | `ModelPackageReader.kt` | leere Paketkennung | rot: `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen` |
+| P115 | `ModelPackageReader.kt` | Definitionskennung ungeprüft | grün; Spec-Lücke §6: Form von `definitionId` |
+| P116 | `ModelPackageReader.kt` | unbekanntes Attribut als erstes | rot: `Attributwerte in der Textform ihres Typs`, `Identitaet wird mit Art Aktivitaet und Attributen gelesen` u. a. (10) |
+| P117 | `ModelPackageReader.kt` | Nicht-Objekt als leeres Objekt | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P118 | `ModelPackageReader.kt` | unbekannte Felder angenommen | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen`, `Modellpaket mit Regeln Prozessen oder Funktionstrennung wird abgewiesen` u. a. (3) |
+| P119 | `ModelPackageReader.kt` | Pflichtfeld als leere Liste | rot: `fehlende Pflichtteile des Modells werden abgewiesen` |
+| P120 | `ModelPackageReader.kt` | Nicht-Wahrheitswert als wahr | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen`, `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
+| P121 | `ModelPackageReader.kt` | Nicht-Text als leerer Text | rot: `metadata und schemaRefs folgen ihrer Form` |
+| P122 | `ModelPackageReader.kt` | Nicht-Liste als leere Liste | rot: `Attributwerte in der Textform ihres Typs`, `metadata und schemaRefs folgen ihrer Form` |
+| R01 | `ModelRelations.kt` | Regel ohne path | nicht übersetzbar (Smart-Cast); Ersatz R01b |
+| R02 | `ModelRelations.kt` | leerer Pfad angenommen | grün; Spec-Lücke §6: leerer Pfad einer Regel |
+| R03 | `ModelRelations.kt` | Felder eines Schritts ungeprüft | rot: `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen` |
+| R04 | `ModelRelations.kt` | role_assignment und account_of zulässig | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R05 | `ModelRelations.kt` | role_assignment zulässig | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R06 | `ModelRelations.kt` | account_of zulässig | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R07 | `ModelRelations.kt` | unbekannte Richtung als FORWARD | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R08 | `ModelRelations.kt` | unbekannte Wiederholung als ONCE | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R09 | `ModelRelations.kt` | Richtung vertauscht | rot: `ruhende Beziehung wird als ruhend gelesen`, `Prozessregel ausserhalb von Nr 2 g wird abgewiesen` u. a. (4) |
+| R10 | `ModelRelations.kt` | Schritt ohne Typprüfung | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen`, `ein Schritt ZERO_OR_MORE behaelt den Typ davor` |
+| R11 | `ModelRelations.kt` | unpassender Schritt nicht am Schritt | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen`, `ein Schritt ZERO_OR_MORE behaelt den Typ davor` |
+| R12 | `ModelRelations.kt` | ZERO_OR_MORE wie ONCE | rot: `ein Schritt ZERO_OR_MORE behaelt den Typ davor` |
+| R13 | `ModelRelations.kt` | jeder Schritt wie ZERO_OR_MORE | rot: `ein Schritt ZERO_OR_MORE behaelt den Typ davor` |
+| R14 | `ModelRelations.kt` | Pfad endet beliebig | rot: `Pfad ausserhalb der Typen und Relationen wird abgewiesen` |
+| R15 | `ModelRelations.kt` | outgoing: Teil Quelltyp | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`, `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen` |
+| R16 | `ModelRelations.kt` | outgoing: Teil bekannt | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| R17 | `ModelRelations.kt` | targets: Teil Quelltyp | grün; Spec-Lücke §6: nicht eindeutiger Zieltyp; der Quelltyp wirkt allein auf die Wahl des Zieltyps |
+| R18 | `ModelRelations.kt` | targets: Teil relationTypes | rot: `gueltiges Modell mit jedem Regelteil hat keinen Verstoss` |
+| R19 | `ModelRelations.kt` | unbekannte Relation als document_unit | rot: `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` |
+| R20 | `ModelRelations.kt` | Berechtigung bis 129 | rot: `permission folgt dem Namensmuster bis 128 Zeichen` |
+| R21 | `ModelRelations.kt` | Berechtigung bis 127 | rot: `permission folgt dem Namensmuster bis 128 Zeichen` |
+| R22 | `ModelRelations.kt` | leere Berechtigung | rot: `permission folgt dem Namensmuster bis 128 Zeichen` |
+| R23 | `ModelRelations.kt` | Doppelpunkt unzulässig | rot: `permission folgt dem Namensmuster bis 128 Zeichen` |
+| R24 | `ModelRelations.kt` | Leerzeichen zulässig | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen`, `permission folgt dem Namensmuster bis 128 Zeichen` |
+| C01 | `ModelCaseReader.kt` | Felder eines Falls ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C02 | `ModelCaseReader.kt` | leere caseId angenommen | grün; Spec-Lücke §6: leere `caseId` |
+| C03 | `ModelCaseReader.kt` | Felder der Ausgangslage ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C04 | `ModelCaseReader.kt` | leere records abgewiesen | rot: `leere records werden angenommen` |
+| C05 | `ModelCaseReader.kt` | records angenommen | grün; Abweichung §6: keine `records` im Profil |
+| C06 | `ModelCaseReader.kt` | Identität und gleiches Objekt angenommen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (15) |
+| C07 | `ModelCaseReader.kt` | Felder der Anfrage ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C08 | `ModelCaseReader.kt` | unbekannte Erwartung als DENY | rot: `FAILED und unbekannte Erwartung werden abgewiesen` |
+| C09 | `ModelCaseReader.kt` | call nie gelesen | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`, `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C10 | `ModelCaseReader.kt` | Felder eines Objekts ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C11 | `ModelCaseReader.kt` | Typ eines Objekts ungeprüft | rot: `Prozessfrage wird mit ihrem Prozess gelesen`, `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` u. a. (5) |
+| C12 | `ModelCaseReader.kt` | unbestimmtes Attribut ungeprüft | rot: `unbestimmter Wert wird als unbestimmt gelesen` |
+| C13 | `ModelCaseReader.kt` | Wert konkret und unbestimmt angenommen | rot: `unbestimmter Wert wird als unbestimmt gelesen` |
+| C14 | `ModelCaseReader.kt` | unbestimmte Werte nie gelesen | rot: `unbestimmter Wert wird als unbestimmt gelesen` |
+| C15 | `ModelCaseReader.kt` | doppeltes Objekt angenommen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (33) |
+| C16 | `ModelCaseReader.kt` | Felder einer Identität ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C17 | `ModelCaseReader.kt` | unbekannte Art als PERSON | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen` |
+| C18 | `ModelCaseReader.kt` | active immer wahr | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen` |
+| C19 | `ModelCaseReader.kt` | Attribute der Identität nie gelesen | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen` |
+| C20 | `ModelCaseReader.kt` | Felder einer Rolle ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C21 | `ModelCaseReader.kt` | Berechtigung der Rolle ungeprüft | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
+| C22 | `ModelCaseReader.kt` | doppelte Berechtigung angenommen | grün; Spec-Lücke §6: doppelte Berechtigung einer Rolle |
+| C23 | `ModelCaseReader.kt` | Felder eines Verantwortlichen ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C24 | `ModelCaseReader.kt` | principalId optional | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
+| C25 | `ModelCaseReader.kt` | dormant ungeprüft | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
+| C26 | `ModelCaseReader.kt` | unbekannte Identität zugeordnet | rot: `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen` |
+| C27 | `ModelCaseReader.kt` | principal und process beliebig | rot: `genau eines von principal und process` |
+| C28 | `ModelCaseReader.kt` | principal und process vertauscht | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (33) |
+| C29 | `ModelCaseReader.kt` | Felder des Principals der Anfrage ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C30 | `ModelCaseReader.kt` | Felder eines Principals ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C31 | `ModelCaseReader.kt` | unbekannte Identität eines Principals | rot: `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C32 | `ModelCaseReader.kt` | unbekannte Systemrolle | rot: `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C33 | `ModelCaseReader.kt` | jede Rolle wirkt | rot: `ein Fall besteht genau bei gleichem Ergebnis in der Reihenfolge der Faelle` |
+| C34 | `ModelCaseReader.kt` | fremder Principal als geführter | rot: `Principal ohne Eintrag hat keine Identitaet` |
+| C35 | `ModelCaseReader.kt` | Principal ohne identityId mit Identität | rot: `Principal ohne Eintrag hat keine Identitaet` |
+| C36 | `ModelCaseReader.kt` | doppelte Kennung angenommen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (34) |
+| C37 | `ModelCaseReader.kt` | Felder einer Beziehung ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C38 | `ModelCaseReader.kt` | Beziehung: Quelle ungeprüft | rot: `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C39 | `ModelCaseReader.kt` | Beziehung: Ziel ungeprüft | rot: `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C40 | `ModelCaseReader.kt` | Beziehung ruhend ohne Angabe | rot: `ruhende Beziehung wird als ruhend gelesen` |
+| C41 | `ModelCaseReader.kt` | ruhend nie gelesen | rot: `ruhende Beziehung wird als ruhend gelesen` |
+| C42 | `ModelCaseReader.kt` | doppelte Beziehung angenommen | grün; Spec-Lücke §6: doppelte Beziehung |
+| C43 | `ModelCaseReader.kt` | Felder der Ressource ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C44 | `ModelCaseReader.kt` | RECORD angenommen | grün; Abweichung §6: kein `recordKind` im Profil |
+| C45 | `ModelCaseReader.kt` | unbekannte Art als OBJECT | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C46 | `ModelCaseReader.kt` | Typ der Ressource ungeprüft | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C47 | `ModelCaseReader.kt` | Typbezug beliebig | grün; Spec-Lücke §6: `typeId` der Ressource im Prüffall |
+| C48 | `ModelCaseReader.kt` | Objektbezug beliebig | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C49 | `ModelCaseReader.kt` | objectId bei NEW angenommen | grün; Spec-Lücke §6: `objectId` nur bei `OBJECT` |
+| C50 | `ModelCaseReader.kt` | requireObject: Teil id != null | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`, `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C51 | `ModelCaseReader.kt` | requireObject: Teil geführt | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C52 | `ModelCaseReader.kt` | proposed: Teil vorhanden | nicht übersetzbar (Smart-Cast); Ersatz C52b |
+| C53 | `ModelCaseReader.kt` | proposed: Teil NEW | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C54 | `ModelCaseReader.kt` | proposed bei OBJECT angenommen | nicht übersetzbar (Smart-Cast); Ersatz C54b |
+| C55 | `ModelCaseReader.kt` | Attribut bei TENANT als document | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C56 | `ModelCaseReader.kt` | attributeId ungeprüft | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C57 | `ModelCaseReader.kt` | proposed nie gelesen | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C58 | `ModelCaseReader.kt` | Relation und Ziel einzeln | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C59 | `ModelCaseReader.kt` | Relation der Anfrage ungeprüft | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C60 | `ModelCaseReader.kt` | Ziel der Anfrage: Teil vorhanden | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (31) |
+| C61 | `ModelCaseReader.kt` | Ziel der Anfrage ungeprüft | rot: `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen` |
+| C62 | `ModelCaseReader.kt` | proposedRelations bei OBJECT | grün; Spec-Lücke §6: `proposedRelations` nur bei `NEW` |
+| C63 | `ModelCaseReader.kt` | proposedRelations immer abgewiesen | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C64 | `ModelCaseReader.kt` | Felder einer vorgeschlagenen Beziehung ungeprüft | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C65 | `ModelCaseReader.kt` | vorgeschlagene Relation ungeprüft | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C66 | `ModelCaseReader.kt` | vorgeschlagenes Ziel ungeprüft | rot: `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C67 | `ModelCaseReader.kt` | Aktion des Falls ungeprüft | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C68 | `ModelCaseReader.kt` | checkAction: TENANT | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C69 | `ModelCaseReader.kt` | checkAction: Attribut | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C70 | `ModelCaseReader.kt` | checkAction: Relation | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C71 | `ModelCaseReader.kt` | checkAction: Objekt | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C72 | `ModelCaseReader.kt` | Attribut des Werts ungeprüft | rot: `Attributwerte in der Textform ihres Typs`, `Identitaet wird mit Art Aktivitaet und Attributen gelesen` |
+| C73 | `ModelCaseReader.kt` | INTEGER als DECIMAL gelesen | rot: `Attributwerte in der Textform ihres Typs`, `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen` |
+| C74 | `ModelCaseReader.kt` | DECIMAL als INTEGER gelesen | rot: `Attributwerte in der Textform ihres Typs`, `zwei Kodierungen desselben Werts werden gleich gelesen` |
+| C75 | `ModelCaseReader.kt` | Element von LIST<INTEGER> als DECIMAL | rot: `Attributwerte in der Textform ihres Typs` |
+| C76 | `ModelCaseReader.kt` | Element von LIST<DECIMAL> ungeprüft | rot: `Attributwerte in der Textform ihres Typs` |
+| C77 | `ModelCaseReader.kt` | LIST<TEXT> angenommen | grün; Abweichung §6: Profil ohne `LIST<TEXT>` |
+| C78 | `ModelCaseReader.kt` | DATETIME ungeprüft | rot: `Attributwerte in der Textform ihres Typs`, `zwei Kodierungen desselben Werts werden gleich gelesen` |
+| C79 | `ModelCaseReader.kt` | Attributgrenze ungeprüft | grün; Spec-Lücke §6: Grenzen eines Attributs im Prüffall |
+| C80 | `ModelCaseReader.kt` | Felder von call ungeprüft | rot: `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen` |
+| C81 | `ModelCaseReader.kt` | Zeit von call nie gelesen | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` |
+| C82 | `ModelCaseReader.kt` | Berechtigungen von call nie gelesen | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` |
+| C83 | `ModelCaseReader.kt` | nicht kanonische UUID angenommen | rot: `Kennungen sind kanonische UUID` |
+| C84 | `ModelCaseReader.kt` | ModelCase.request ohne call | rot: `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` |
+| T01 | `TenantModelPolicy.kt` | passed immer wahr | rot: `ein Fall besteht genau bei gleichem Ergebnis in der Reihenfolge der Faelle` |
+| T02 | `TenantModelPolicy.kt` | passed immer falsch | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (16) |
+| T03 | `TenantModelPolicy.kt` | fehlendes Ziel als RULE_PACKAGE_REJECTED | rot: `Ziel einer Relationsregel fehlt leer oder unpassend` |
+| T04 | `TenantModelPolicy.kt` | ruleId stets der ersten Regel | rot: `Aktion ausserhalb von SPEC-383 oder unpassend zur Ressource wird abgewiesen`, `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen` u. a. (13) |
+| T05 | `TenantModelPolicy.kt` | ruleId auch ausserhalb einer Regel | grün; Spec-Lücke §6: `ruleId` außerhalb einer Regel |
+| P123 | `ModelPackageReader.kt` | Regel ohne target | nicht übersetzbar (Smart-Cast); Ersatz P123b |
+| P124 | `ModelPackageReader.kt` | DENY als HIDE gelesen | rot: `geschuetztes Attribut ergibt beim Lesen sein onDenied` |
+| P125 | `ModelPackageReader.kt` | Prüffälle stets gelesen | grün; äquivalent für `checkCandidate`, das die Fälle stets liest; die Aktivierung ist Gegenstand von slice-330 |
+| C85 | `ModelCaseReader.kt` | checkAction Objekt: Teil Attributaktion | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C86 | `ModelCaseReader.kt` | checkAction Objekt: Teil Relationsaktion | grün; Spec-Lücke §6: Aktion des Prüffalls passend zur Ressource |
+| C87 | `ModelCaseReader.kt` | true als falsch gelesen | grün; Abweichung §6: `BOOLEAN` im Prüffall als Zeichenkette |
+| C88 | `ModelCaseReader.kt` | false als wahr gelesen | grün; Abweichung §6: `BOOLEAN` im Prüffall als Zeichenkette |
+| C89 | `ModelCaseReader.kt` | Nicht-Wahrheitswert als wahr | grün; Abweichung §6: `BOOLEAN` im Prüffall als Zeichenkette |
+| C90 | `ModelCaseReader.kt` | Textwert verworfen | rot: `Identitaet wird mit Art Aktivitaet und Attributen gelesen` |
+| R01b | `ModelRelations.kt` | Regel ohne path abgewiesen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (29) |
+| C52b | `ModelCaseReader.kt` | proposed: Teil vorhanden (ohne Smart-Cast-Bruch) | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (33) |
+| C54b | `ModelCaseReader.kt` | proposed bei OBJECT angenommen | grün; Spec-Lücke §6: `proposed` nur bei `NEW` |
+| P123b | `ModelPackageReader.kt` | Regel ohne target abgewiesen | rot: `Attributwerte in der Textform ihres Typs`, `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen` u. a. (29) |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -198,6 +459,49 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+
+**Spec-Lücken und Abweichungen aus dem Lauf (2026-12-11).** Keiner dieser Punkte hat einen Fall, der das Ist
+festschreibt. Jeder trägt: Träger: die Closure legt einen Slice in `open/` an.
+
+Lücken (die Spezifikation sagt nichts, der Code entscheidet):
+
+- Feldpfad: `SPEC-387` Nr. 9 b) nennt „Feldpfad ohne Wert“, aber keine Form, auch nicht, ob er das verletzte Feld
+  oder das umgebende Objekt nennt (beim unbekannten `typeId` eines geschützten Attributs nennt er den Eintrag).
+  Träger: die Closure legt einen Slice in `open/` an.
+- `ruleId` eines Verstoßes außerhalb einer Regel und bei doppelter `ruleId`: Nr. 9 b) sagt nicht, welche `ruleId`
+  dann im Bericht steht. Träger: die Closure legt einen Slice in `open/` an.
+- „je Verstoß“ in Nr. 9 b): Der Bericht nennt nur den ersten Verstoß; ob alle zu nennen sind, legt die
+  Spezifikation nicht fest. Träger: die Closure legt einen Slice in `open/` an.
+- `testCases`: Die Struktur in `SPEC-384` Nr. 1 führt das Feld ohne `?`; der Code liest es optional.
+  Träger: die Closure legt einen Slice in `open/` an.
+- Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte
+  Aktionen, doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit
+  gleicher Kennung, ein Wert zugleich konkret und unbestimmt, doppelte Berechtigung einer Rolle.
+  Träger: die Closure legt einen Slice in `open/` an.
+- Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer
+  Zielbedingung; leerer `path` einer Regel. Träger: die Closure legt einen Slice in `open/` an.
+- Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell.
+  Träger: die Closure legt einen Slice in `open/` an.
+- Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei
+  `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen
+  eines Attributs (Skala, Präzision) für Werte des Prüffalls. Träger: die Closure legt einen Slice in `open/` an.
+- `PackageRef` oder Inhalt, der nicht zum Stand in `checkedEnvelope` passt: Der Bericht dafür ist nicht festgelegt.
+  Träger: die Closure legt einen Slice in `open/` an.
+
+Abweichungen (der Code weicht von einer Spec-Stelle ab):
+
+- Profil des Modells: Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
+  `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy
+  statt `SPEC-186` Nr. 2 und 3, Literal und Attribut ohne `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`, `containsItem`
+  nur über Textlisten. Träger: die Closure legt einen Slice in `open/` an.
+- Pseudonymisierte Attribute: Der Code weist sie auch in `exists`, `isNull` und im Vergleich mit demselben Attribut
+  ab, gegen `SPEC-186` Nr. 5. Träger: die Closure legt einen Slice in `open/` an.
+- `principal.principalId`, `principal.principalType` und `principal.systemRoles` sind Quellen nach `SPEC-460`
+  Nr. 3 b), der Parser des Ausdrucks weist die Namen aber ab. Träger: die Closure legt einen Slice in `open/` an.
+- `BOOLEAN` im Prüffall: Der Code liest die Zeichenkette `"true"` statt des JSON-Werts `true` nach `SPEC-460` Nr. 4.
+  Träger: die Closure legt einen Slice in `open/` an.
+- `systemRoles` eines Principals im Prüffall wirken auf keine Entscheidung, die eine Regel des Profils beobachten
+  kann. Träger: die Closure legt einen Slice in `open/` an.
 
 ## 7. Closure-Notiz
 
