@@ -129,6 +129,9 @@ emittierten Durchsetzungsschicht):
     Boundary- und Negative-Kriterium der `LH-*` im Bezug gegen den Weg: je Kriterium ein Fall, der unter seinem Bruch
     rot wird, oder eine Zeile in der Liste, die es als ungehaltenes Verbot nennt. Ergänzt der Lauf die Liste, prüft
     er die DoD im selben Commit. · seit wave-010-durchstich
+    Legt Code eine Eigenschaft des Builds oder der Gates fest, die über den Slice hinaus wirkt (Prozessmodell, Caches,
+    Parallelität, Werkzeugaufruf), hält der Lauf vor dem Code an und meldet sie für eine ADR; er legt sie nicht im Code
+    fest, auch nicht mit einem Kommentar als Begründung. · seit slice-396 — Durchsetzung: Review; permanent.
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
