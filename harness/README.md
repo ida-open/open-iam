@@ -130,6 +130,8 @@ Zeile.
   und die Sollmenge der gezielt
   [eingespielten Verletzungen](../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/EngineContractViolationTest.kt)
   · seit slice-139.
+- Das [Beispiel über der Grenze](sensors/solid-check.md#beispiele) in `make solid-fixtures` belegt, dass
+  `make solid-check` Kotlin-Pfade über der Grenze eines einzelnen Arguments der Befehlszeile prüft · seit slice-371.
 
 ## Traceability rules
 

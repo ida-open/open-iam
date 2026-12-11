@@ -128,9 +128,13 @@ Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
 `slice-371` ist kein Modul-Slice: Er hebt keine Untergrenze und hat keine Mutationsprobe als Closure-Pflicht. Er steht
 hier, weil keine offene Welle die Gates trägt und diese Welle sie braucht: Ihr Closure-Trigger verlangt `make gates`
 grün auf `main`, ihre Modul-Slices lassen die Prüfmenge von `make solid-check` wachsen, und jeder ihrer Läufe in einem
-eigenen Arbeitsbaum (`AGENTS.md` §6) scheitert heute an der Länge der Eingabe von Detekt (Befund W-3 aus der
-Verifikation von `slice-330`). Er startet sofort, vor dem nächsten Modul-Slice, und zählt nicht gegen das WIP-Limit in
-§5, weil er weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
+eigenen Arbeitsbaum (`AGENTS.md` §6) stieß an die Länge der Eingabe von Detekt (Befund W-3 aus der Verifikation von
+`slice-330`). Er startet sofort, vor dem nächsten Modul-Slice, und zählt nicht gegen das WIP-Limit in §5, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Seine Closure (§7 des Plans) belegt die Übergabe per
+Argumentdatei: Die Länge der Wurzel und die Zahl der Kotlin-Dateien begrenzen `make solid-check` nicht mehr, und
+`make solid-fixtures` prüft eine Eingabe über der Grenze. Für die Modul-Slices bleibt aus ihr: Ein Liefer-Punkt, der
+einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
+(`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen`).
 
 ## 5. Abhängigkeiten
 
