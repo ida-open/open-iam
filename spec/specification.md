@@ -8491,7 +8491,9 @@ Anm. 10: Teststufen.
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
      eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
      Adapter sein neutrales Schema als Ressource aus, statt es aus Typen abzuleiten, vergleicht der Test das
-     eingecheckte byte-gleich mit dieser Ressource.
+     eingecheckte byte-gleich mit dieser Ressource. Der Test hält jedes Paar; ein Paar ohne Ableitung ist rot. Bindet
+     die Ableitung Schemaressourcen von Modulen (SPEC-446), gehören sie zum Snapshot: Sie liegen als Kopie bei den
+     Fixtures des Paars, und die Ableitung liest allein diese Kopien, nie die Ressourcen des Core.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`, eine je Projekt mit Paar. Ihr Lauf erzeugt
      je Paar mit dem Image des Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und
      vergleicht es byte-gleich mit dem eingecheckten; eine Abweichung in einem Paar ist Exit 1, ein Projekt ohne Paar
@@ -23248,4 +23250,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
-| 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`; Generator-Einheit auch ohne Quellsatz `integration` (SPEC-542 Anm. 10 Nr. 8) |
+| 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
