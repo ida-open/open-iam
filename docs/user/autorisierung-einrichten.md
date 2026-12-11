@@ -222,7 +222,9 @@ Framework prüft nicht, wer übergibt.
    vollständigen Liste auf, am besten mit der ändernden Person (`changedBy`). Jeder Eintrag führt `keyId`, `algorithm`
    (`ED25519` oder `ECDSA_P256`), `publicKey`, `validFrom`, `validUntil`, wahlweise `principal` und `revokedAt`.
    `publicKey` ist ein Ed25519- oder P-256-Schlüssel als DER `SubjectPublicKeyInfo`, in kanonischem Base64 mit
-   Auffüllzeichen. Eine andere Form führt bei der Übergabe zu `ALLOWLIST_INVALID`.
+   Auffüllzeichen. Angenommen wird ein Ed25519-Schlüssel nur, wenn sein Punkt nach RFC 8032 gültig ist, wie ihn jede
+   übliche Schlüsselerzeugung liefert; ein Punkt kleiner oder gemischter Ordnung und der neutrale Punkt werden
+   abgewiesen. Eine andere Form führt bei der Übergabe zu `ALLOWLIST_INVALID`.
    Aktiviert wird nur, solange der Schlüssel jeder Unterschrift gültig und nicht widerrufen ist; ein früheres
    `signedAt` ersetzt das nicht.
 2. Geben Sie allen Instanzen dieselbe Liste.
