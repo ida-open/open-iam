@@ -191,6 +191,7 @@ oben):
 | # | Mutation | Ergebnis | rot durch |
 |---|---|---|---|
 | R3 | gelöschte Objekte zählen als `x` | rot | gelöschtes Objekt mit Verbot gegen den Handelnden zählt nicht als `x` |
+| X3 | die Ziel-Prüfung vergleicht gelöschte Objekte (Wegwerfkopie auf `50b4786f6`) | rot | gelöschtes Objekt zählt auch als Ziel nicht als `x` |
 | R1 | der `catch` in `plannedMutation` wirft `Replayed` weiter | rot | Wiederholung liefert das aufgezeichnete Ergebnis |
 | R9 | `plannedMutation` liest keine Wiederholung | rot | Wiederholung liefert das aufgezeichnete Ergebnis |
 | R6, R7, R8 | `createRelation`, `deleteRelation`, `delete` lesen die Wiederholung nicht | rot | Wiederholung, je an der eigenen Operation |
