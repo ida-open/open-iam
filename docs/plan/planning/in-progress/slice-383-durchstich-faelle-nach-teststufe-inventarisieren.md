@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** — (das Ergebnis steht in diesem Plan, nicht in der Spezifikation).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-383`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
