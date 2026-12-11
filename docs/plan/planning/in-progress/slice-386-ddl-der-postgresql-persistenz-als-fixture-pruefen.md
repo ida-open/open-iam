@@ -161,12 +161,56 @@ Test-Task des Adapters; kein Fall kommt in den Quellsatz `durchstich`.
 
 **Benannt statt gebaut:** Kein Lauf hält den Snapshot gegen den Core: Typen und Modulkopien können vom Core abweichen,
 ohne dass `make test` rot wird; dann prüft die Integration die Persistenz gegen einen alten Stand, der Durchstich
-leitet weiter frisch ab. Die Gleichheit bei Anlage belegt ein einmaliger Vergleich mit der Ableitung des Core (§7).
+leitet weiter frisch ab. Die Gleichheit bei Anlage belegt ein einmaliger Vergleich mit der Ableitung des Core
+(Belege des Laufs unten).
 Kriterien der `LH-*` im Bezug:
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) — die Ableitung zweimal
 byte-gleich hält weiter der bestehende Fall nach `SPEC-024`; dieser Slice fügt die Bindung des Fixtures hinzu.
 
 **Durchstiche: an der Closure** (Auftrag). Der Lauf belegt `make test`, die Proben, die Mutationen und `make gates`.
+
+**Entscheidungen des Laufs:**
+
+- Die Build-Datei der Persistenz trägt zwei Anweisungen mehr (Ressourcen von `test`, Task `ddlAbleitung`); die
+  Allowlist in `.a-check.yml` nennt genau diese. Unter `make test` läuft ein Test-Task in einem leeren Verzeichnis
+  außerhalb des Baums, ein Fixture erreicht ihn deshalb allein über den Klassenpfad.
+- `SPEC-542` Anm. 10 Nr. 10: Die Gegenprobe der Generator-Einheit verlangt Ungleichheit der Kopie mit dem Erzeugnis,
+  so wie das Laufskript sie seit dem Archiv prüft, nicht Exit 1; der Satz ist nachgezogen.
+- Eine Modulkopie geht nicht in den Hash der Generator-Einheit ein; sie ist Eingang der Ableitung in `make test`
+  (Verzeichnis des Projekts in der Hülle des Test-Tasks).
+
+**Belege des Laufs:**
+
+- Einmaliger Vergleich mit dem Core (Wegwerf-Profil in `Referenzschema`, nicht committet): `Referenzschema.registry`
+  über `TypeRegistry` mit einer Kopie von `RegistryStoreTestTypes` und `PostgresSchema.derive(emptyList(), …)` sind
+  byte-gleich mit der Ableitung aus Snapshot und Modulkopien (`cmp`, beide gleich).
+- Byte-Stabilität des Generators: `make integration-ddl-schreiben-blf-persistence-postgresql` nach dem ersten Schreiben
+  erneut, Fixtures unverändert (`sha256sum` vor und nach); `make integration-ddl-schreiben-blf-archive-postgresql`
+  lässt das Archiv unverändert.
+- `make gates` auf `b197353dd`: Exit 0; `DdlFixtureTest` 5 Fälle grün je JDK. Stempel in `d204a3132`.
+- `make integration-test`: Exit 0, `ddl-blf-archive-postgresql`, `ddl-blf-persistence-postgresql` und
+  `integration-blf-archive-postgresql-jdk21` gelaufen `PASS`; `make integration-test-blf-persistence-postgresql`
+  danach Exit 0, übernommen.
+- `tools/repo/integration-probe.sh`: 207 Fälle, 0 anders.
+
+**Mutationen** (Wegwerf-Arbeitsbaum, entfernt):
+
+| Mutation | Sensor | Ergebnis |
+|---|---|---|
+| ein Byte in `referenzschema/schema.sql`, eines in `grundschema/schema.sql` | `integration-test.sh ddl` | je Exit 1 mit Nennung des Paars |
+| anderer Digest in `compose-generator.yaml` | Hash von `ddl-blf-persistence-postgresql` | anderer Hash |
+| Feld `tag` des Snapshots `UUID` → `TEXT` | `make test` | `DdlFixtureTest` `referenzschema` rot |
+| ein Byte in `grundschema/schema.yaml` | `make test` | `DdlFixtureTest` `grundschema` rot |
+| Spaltentyp in der Kopie `blf-security.yaml` | `make test` | `DdlFixtureTest` `referenzschema` rot; ein YAML-Kommentar dort bleibt grün, die Ableitung liest Tabellen, nicht Bytes |
+| Einheit ohne Hülle nicht gefunden (`stempel.sh`) | `integration-probe.sh` | Exit 2, „keine Einheit ddl-persistenz“ |
+| nur das erste Paar verglichen (`integration-test.sh`) | `integration-probe.sh` | „Abweichung im zweiten Paar“ rot |
+| nur das erste Paar im Eingang (`stempel.sh`) | `integration-probe.sh` | „Eingang ohne Hülle zwei/…“ rot |
+| Allowlist ohne die zwei Anweisungen | `make architecture-check` | Exit 1, zwei `shape-unlisted` |
+
+**Für `slice-387`:** Der Snapshot `DdlFixtureQuellen.registryStoreTypes` liegt im Testquelltext; die Fälle der
+Integration erreichen ihn, wenn der Quellsatz `integration` die Ausgabe von `test` sieht oder der Snapshot dorthin
+zieht. Mit dem Plugin `openiam.integration` entfällt die Anweisung `sourceSets.test { … }` der Build-Datei samt
+Allowlist.
 
 ## 4. Trigger
 
