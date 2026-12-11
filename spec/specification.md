@@ -2100,7 +2100,11 @@ Freigeber-Schlüssel (SPEC-185).
    unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder `publicKey` ist
    in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c, der Wert
    gleicht dem erneut kodierten dekodierten Wert). Dekodiert trägt er DER `SubjectPublicKeyInfo` nach SPEC-463
-   Nr. 6 c), mit Ed25519 bzw. EC auf der benannten Kurve P-256 passend zu `algorithm`. Ein Aufruf für
+   Nr. 6 c), mit Ed25519 bzw. EC auf der benannten Kurve P-256 passend zu `algorithm`. Der Punkt eines
+   Ed25519-Schlüssels ist nach RFC 8032 Abschnitt 5.1.3 dekodierbar: `y` ist kleiner als p = 2^255 - 19, zu `y` gibt es
+   ein `x` auf der Kurve, und `x = 0` steht nicht mit gesetztem Vorzeichenbit. Er liegt zudem in der Untergruppe
+   primer Ordnung L (RFC 8032 Abschnitt 5.1) und ist nicht der neutrale Punkt; ein Punkt kleiner oder gemischter
+   Ordnung wird abgewiesen. Ein Aufruf für
    `INSTALLATION` verlangt die gültige `INSTALLATION_ID` nach SPEC-354; ohne sie gilt
    `INSTALLATION_CONFIGURATION_INVALID` vor der Prüfung der Liste.
    Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
@@ -22955,3 +22959,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Vorschau berechneter Werte: `CalculatedValuePreview` ist der einzige Vertrag, seine Werte tragen jede Form nach SPEC-001, auch Listen; `MissingInput` allein bei fehlender Referenz; Fall `CVP-CT-01` mit einem Listenwert (SPEC-388 Nr. 1 d), SPEC-304 Nr. 1) |
 | 2026-12-11 | Vorschau berechneter Werte: Gegenstand von `CalculatedValuePreview` als Vorschau berechneter Objektwerte bei einer vorgesehenen Änderung, abgegrenzt von `UndeterminedValuePort.preview` (SPEC-388 Nr. 1 d)) |
 | 2026-12-11 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 70 (SPEC-539) |
+| 2026-12-11 | Übernahme der Freigeberschlüssel: Ein Ed25519-Punkt ist nach RFC 8032 Abschnitt 5.1.3 dekodierbar (`y` kleiner p, `x` vorhanden, kein `x = 0` mit Vorzeichenbit), liegt in der Untergruppe primer Ordnung und ist nicht der neutrale Punkt, sonst `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |

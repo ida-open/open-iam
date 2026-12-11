@@ -90,13 +90,55 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-336` Nr. 1, Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint.kt` | update, falls die Prüfung entfällt | Prüfung folgt dem Satz |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint.kt` | update, allein wenn der Fall der Wurzel es braucht | Die Prüfung bleibt (Entscheidung unten); nur der Dekodierschritt wird für den trennenden Fall der Wurzel erreichbar |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest`) | update | Fälle je Glied zu [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und `SPEC-336` Nr. 1 |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Ausgang der Mutationsproben aus slice-329 §3 („Grün geblieben“): `y >= p` allein und die Wurzelprüfung allein sind
   dort gegenüber der Gruppenordnung äquivalent, die Gruppenordnung allein und `point != IDENTITY` allein ohne Zusage.
   Feste Punkte B, 3B, 5B, 10B liegen schon als Fälle vor; ein Punkt kleiner Ordnung und der neutrale Punkt fehlen.
+
+**Entscheidung des Architects (2026-12-11):** `SPEC-336` Nr. 1 verlangt die Dekodierung nach RFC 8032 Abschnitt 5.1.3,
+die Untergruppe primer Ordnung und die Abweisung des neutralen Punkts; die Prüfung in `Ed25519PublicPoint` bleibt.
+Grund: Zu einem Punkt kleiner Ordnung gibt es keinen geheimen Schlüssel, eine gültige Unterschrift darunter kann jeder
+erzeugen, und der Principal des Eintrags trüge eine Unterschrift, die nicht seine ist
+([LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), THR-006); ein
+Punkt gemischter Ordnung macht die Prüfung einer Unterschrift vom Verfahren des Prüfers abhängig. Mit der Untergruppe
+gilt für beide Algorithmen dasselbe: angenommen werden die Punkte der Gruppe primer Ordnung außer dem neutralen.
+**Keine ADR:** Der Satz schärft eine Annahmebedingung an bestehender Stelle, ohne Baustein, Abhängigkeit oder
+Schnittstelle zu ändern; die Spezifikation ist dafür fortschreibbar. **P-256 bleibt beim Wortlaut** („auf der benannten
+Kurve P-256“) — akzeptiertes Negativ: Bei Kofaktor 1 liegt jeder Kurvenpunkt außer dem Punkt im Unendlichen in der
+Gruppe primer Ordnung, eine Untergruppen-Frage entsteht nicht, und die Glieder haben Fälle (slice-329 §3).
+
+**Berichtigung zu slice-329 §3:** `y >= p` ist nicht verdeckt. JDK 21 nimmt `y` beim Dekodieren von SPKI unreduziert
+an und kodiert ihn gleich zurück; `y = p + 1` ist die zweite Kodierung des neutralen Punkts, besteht ohne das Glied
+`y < p` alle übrigen (der Vergleich mit dem neutralen Punkt sieht `y` unreduziert) und trennt es. Verdeckt ist allein
+die Wurzel. Die Matrix stammt aus einem Modell der Prüfung (`isValid` je Glied abgeschaltet) und aus einem Lauf von
+`KeyFactory("Ed25519")` unter JDK 21; der Implementer belegt jede Zeile mit seinem Fall.
+
+**Zustandsmatrix je Glied** — Eingabe ist `publicKey` als SPKI mit `algorithm = ED25519`, `y` und Vorzeichenbit von
+`x` in der Kodierung nach RFC 8032 (p = 2^255 - 19, B der Basispunkt mit `y = 4/5 mod p`). Spalten „ohne …“: Ergebnis,
+wenn allein dieses Glied fehlt (A = übernommen, – = `ALLOWLIST_INVALID`).
+
+| Fall | Kodierung (`y`, Vorzeichen) | Soll | ohne `y < p` | ohne Wurzel | ohne `x = 0`/Vorzeichen | ohne Untergruppe | ohne neutral | trennt |
+|---|---|---|---|---|---|---|---|---|
+| Basispunkt (Kontrolle) | `4/5 mod p`, 0 | A | A | A | A | A | A | — (liegt vor) |
+| zweite Kodierung des neutralen Punkts | `p + 1`, 0 | – | **A** | – | – | – | – | `y < p` |
+| `x = 0` mit Vorzeichenbit | `1`, 1 | – | – | – | **A** | – | – | `x = 0`/Vorzeichen |
+| neutraler Punkt | `1`, 0 | – | – | – | – | – | **A** | neutral |
+| Ordnung 2 | `p - 1`, 0 | – | – | – | – | **A** | – | Untergruppe |
+| Ordnung 4 | `0`, 0 | – | – | – | – | **A** | – | Untergruppe |
+| gemischte Ordnung (B + Punkt der Ordnung 2) | `p - 4/5 mod p`, 1 | – | – | – | – | **A** | – | Untergruppe |
+| keine Wurzel | `2`, 0 (ebenso 7, 11, 13) | – | – | – | – | – | – | **verdeckt** durch Untergruppe |
+| Dekodierung (keine SPKI, falsche Länge, falsche OID) | — | – | – | – | – | – | – | `KeyFactory`/kanonische Form, außerhalb von `Ed25519PublicPoint` |
+
+- **Wurzel:** Ohne sie entsteht ein `x`, dessen Punkt nicht auf der Kurve liegt; das Vielfache mit L ist dann nicht der
+  neutrale Punkt, und die Untergruppe weist ab. Den Punkt, der trennt, gibt es an der Prüfung nicht; getrennt wird
+  einen Schritt tiefer: Ein Fall am Dekodierschritt (`y = 2` ergibt kein `x`) färbt sich bei fehlender Wurzelprüfung
+  rot. Die Fälle an der Übergabe bleiben dennoch, weil sie `ALLOWLIST_INVALID` an
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) binden.
+- **Gleichheit über den Wert** (`AGENTS.md` §3.9): `y = p + 1` ist der Gegenfall einer unzulässigen zweiten Kodierung,
+  abgewiesen vor dem Vergleich der Schlüssel.
 
 ## 4. Trigger
 
