@@ -43,6 +43,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
+import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import java.time.Instant
 import java.util.UUID
 
@@ -59,11 +60,20 @@ import java.util.UUID
  * antwortet mit [preview] und hält jede Auswahl in [selections] fest; mit [failure] scheitern `find` und
  * `relations` der Sicht.
  * [reads] zählt jeden Zugriff auf Identitäten, Rollen, Vorschau, vorgemerkte Beziehungen und die Datenhaltung.
+ *
+ * Die Sicht führt die Identitäten [IDENTITY] und [OTHER_IDENTITY], das Dokument [DOCUMENT] und die Einheit [UNIT],
+ * soweit [state] sie nicht schon mit Werten führt: Jede bestehende Referenz der Fälle liegt in der Mandantensicht
+ * (SPEC-388 Nr. 1 a)).
  */
 internal class GuardWorld(
     private val rules: List<Map<String, Any>>?,
     val state: DecisionFixture.State = DecisionFixture.state(),
 ) {
+    init {
+        listOf("identity" to IDENTITY, "identity" to OTHER_IDENTITY, "document" to DOCUMENT, "org_unit" to UNIT)
+            .filter { it !in state.objects }.forEach { (type, id) -> state.put(type, id) }
+    }
+
     val identities = mutableMapOf(OWN to setOf(IDENTITY), THIRD to setOf(OTHER_IDENTITY))
     val identitiesBefore = mutableMapOf<ActorRecord, Set<UUID>>()
     val access = mutableMapOf<UUID, List<RelationRef>>()
@@ -179,14 +189,20 @@ internal class GuardWorld(
         return guard.check(tx, guard.open(tx, TENANT), change, actors.toList())
     }
 
-    /** Kleinste Grenze, bei der [change] mit [actor] besteht; die Vorschau meldet dabei, was [preview] liefert. */
-    fun need(change: RightsChange, actor: ActorRecord, upper: Long = 10_000): Long {
+    /**
+     * Kleinste Grenze, bei der das Ergebnis von [change] mit [actor] [passes] erfüllt, ohne Angabe `Allow`; die
+     * Vorschau meldet dabei, was [preview] liefert.
+     */
+    fun need(
+        change: RightsChange, actor: ActorRecord, upper: Long = 10_000,
+        passes: (RightsCheck) -> Boolean = { it is RightsCheck.Allow },
+    ): Long {
         var low = 0L
         var high = upper
-        check(check(change, actor, limit = high) is RightsCheck.Allow) { "besteht nicht bei $high" }
+        check(passes(check(change, actor, limit = high))) { "besteht nicht bei $high" }
         while (low < high) {
             val middle = (low + high) / 2
-            if (check(change, actor, limit = middle) is RightsCheck.Allow) high = middle else low = middle + 1
+            if (passes(check(change, actor, limit = middle))) high = middle else low = middle + 1
         }
         return low
     }

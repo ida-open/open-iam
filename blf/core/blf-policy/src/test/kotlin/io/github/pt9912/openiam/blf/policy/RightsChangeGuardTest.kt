@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -202,6 +203,50 @@ class RightsChangeGuardTest {
         world.identities[OWN] = emptySet()
         world.identitiesBefore[OWN] = setOf(IDENTITY)
         assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * W14: SPEC-386 Nr. 7 — für das Entfallen eines Namens zählen allein Zuweisungen: Eine offene Anfrage `ASSIGN`
+     * mit dem Namen des Verbots hält ihn beim Beenden der Zuweisung nicht.
+     */
+    @Test
+    fun `eine offene Anfrage haelt den Namen beim Beenden nicht`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(
+            assignment(secret, id = "a1"),
+            RoleAssignmentCandidate.OpenAssignRequest("request", "role", setOf(secret), null, null),
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * W15: SPEC-386 Nr. 3 — ein Principal ohne zugeordnete Identität hat keine: Dieselbe Änderung, die für die eigene
+     * Identität ein Vorteil ist, weist der Guard für einen Eintrag ohne Identität vorher und nachher nicht ab. Welche
+     * Positionen `Allow` dabei nennt, prüft der Fall nicht.
+     */
+    @Test
+    fun `ein Principal ohne Identitaet hat keinen Vorteil`() {
+        val world = world()
+        world.identities[OWN] = emptySet()
+        assertTrue(world.check(freeing, OWN) is RightsCheck.Allow)
+    }
+
+    /**
+     * W16: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 — das Zurückschreiben berechneter Werte wird wie ein Befehl
+     * verglichen: Steigt `score` am Dokument der eigenen Identität über 3, ist es ein Vorteil; sinkt er, keiner.
+     */
+    @Test
+    fun `Zurueckschreiben eines berechneten Werts zu Gunsten weist ab`() {
+        val scored = rule("allow_score", "object.read") + mapOf(
+            "permission" to PERMISSION, "path" to ownerPath,
+            "condition" to op("gt", attr("resource", "score"), integer("3")),
+        )
+        fun writing(from: Long, to: Long) = change(
+            listOf(updated(document("score" to TypedValue.Integer(from)), document("score" to TypedValue.Integer(to)))),
+            context = RightsCheckContext.RECALCULATION_WRITE,
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world(scored).check(writing(1, 5), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), world(scored).check(writing(5, 1), OWN))
     }
 
     /**

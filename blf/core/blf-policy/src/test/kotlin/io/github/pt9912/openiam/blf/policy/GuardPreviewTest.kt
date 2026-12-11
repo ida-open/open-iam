@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
 import io.github.pt9912.openiam.blf.policy.GuardWorld.Companion.OWN
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
+import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
@@ -214,5 +215,42 @@ class GuardPreviewTest {
             world.selections.size
         }
         assertEquals(listOf(0, 1), selected)
+    }
+
+    /**
+     * V12: SPEC-386 Nr. 4 a) — gleich ist allein, was in beiden Sichten vorher und nachher gleich ist. Der Weg zur
+     * eigenen Identität besteht in beiden Sichten, daneben erreicht die Prüfung eine ruhende Beziehung; steigt `score`
+     * allein in der Sicht ohne ruhende Beziehungen über 3, ist es ein Vorteil.
+     */
+    @Test
+    fun `ein Vorteil allein in der Sicht ohne ruhende Beziehungen weist ab`() {
+        val state = DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY)
+            .link("document_editor", DOCUMENT, OTHER_IDENTITY, dormant = true)
+        val world = GuardWorld(listOf(scored), state)
+        world.preview = { values(all = pair(5, 5), withoutDormant = pair(1, 5)) }
+        assertEquals(reject, world.check(renaming, OWN))
+    }
+
+    /**
+     * V13: SPEC-388 Nr. 1 a) — eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch,
+     * wenn sie alle Regeln ausschließt: Ohne Wegende an der Identität wählt die Vorschau nichts, und die Position des
+     * Eintrags steht in `Allow`.
+     */
+    @Test
+    fun `eine Vorpruefung, die alle Regeln ausschliesst, zaehlt die Position`() {
+        val world = GuardWorld(listOf(scored))
+        assertEquals(allow, world.check(renaming, OWN))
+        assertEquals(0, world.selections.size)
+    }
+
+    /**
+     * V14: SPEC-388 Nr. 1 d) und SPEC-386 Nr. 4 g) — die Auswahl nennt als Kandidaten für ausstehende Neuberechnung
+     * den gelesenen berechneten Wert des geänderten Objekts.
+     */
+    @Test
+    fun `die Auswahl nennt den gelesenen Wert des geaenderten Objekts als Kandidaten`() {
+        val world = world()
+        world.check(renaming, OWN)
+        assertTrue(score in world.selections.single().pendingCandidates)
     }
 }

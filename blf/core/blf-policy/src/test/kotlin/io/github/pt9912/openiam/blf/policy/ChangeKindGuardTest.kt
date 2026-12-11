@@ -2,7 +2,9 @@ package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -25,8 +27,10 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -233,6 +237,128 @@ class ChangeKindGuardTest {
             GuardWorld(listOf(named("ALLOWANCE", "frei")), state).need(renaming("offen", "zu"), OWN)
         }
         assertEquals(needs[0], needs[1])
+    }
+
+    /**
+     * A14: SPEC-386 Nr. 4 d) — über die hinzugekommenen Enden vergleicht die Prüfung je erreichtem `x` in aufsteigender
+     * Reihenfolge von Typ und Kennung und bricht beim ersten Vorteil ab: Unter 20 Dokumenten an der Einheit braucht der
+     * Vorteil am Dokument mit der kleinsten Kennung eine kleinere Grenze als der Vorteil allein an einem späteren.
+     */
+    @Test
+    fun `der Vergleich laeuft aufsteigend und endet beim ersten Vorteil`() {
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        val free = rule("allow_unit_free", "object.read") + mapOf(
+            "permission" to PERMISSION, "path" to unitPath,
+            "condition" to op("eq", attr("resource", "name"), text("frei")),
+        )
+        val needs = listOf(true, false).map { first ->
+            val state = DecisionFixture.state()
+            documents(20).forEachIndexed { index, id ->
+                val name = if ((index == 0) == first) "frei" else "offen"
+                state.put("document", id, "name" to TypedValue.Text(name)).link("document_unit", id, UNIT)
+            }
+            val world = GuardWorld(listOf(free), state)
+            assertEquals(reject, world.check(joining, OWN))
+            world.need(joining, OWN) { it != RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED) }
+        }
+        assertTrue(needs[0] < needs[1], "erstes Dokument ${needs[0]}, spätere ${needs[1]}")
+    }
+
+    /**
+     * A15: SPEC-386 Nr. 1 und Nr. 4 d) — bei einem Weg eines `target` ist `x` das Ziel und die Quelle offen; ein Weg
+     * und ein als `target.*` gelesener Wert sind rechterelevant. Entsteht der Weg zum Ziel an der eigenen Identität,
+     * ist es unter einer Erlaubnis ein Vorteil und unter einem Verbot keiner; wird die Bedingung des Ziels unter einer
+     * Erlaubnis wahr oder unter einem Verbot falsch, ist es ein Vorteil.
+     */
+    @Test
+    fun `Weg und Wert eines Ziels sind rechterelevant`() {
+        fun relate(effect: String, target: Map<String, Any>) =
+            rule("relate_" + effect.lowercase(), "relation.create", effect = effect) + mapOf(
+                "permission" to PERMISSION, "relationTypes" to listOf("document_unit"), "target" to target,
+            )
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        val path = mapOf("path" to listOf(step("identity_unit", "REVERSE")))
+        assertEquals(reject, GuardWorld(listOf(relate("ALLOWANCE", path))).check(joining, OWN))
+        assertEquals(allow, GuardWorld(listOf(relate("PROHIBITION", path))).check(joining, OWN))
+        val named = mapOf("condition" to op("eq", attr("target", "name"), text("frei")))
+        fun unit(from: String, to: String) = change(listOf(updated(
+            GuardFixture.instance("org_unit", UNIT, "name" to TypedValue.Text(from)),
+            GuardFixture.instance("org_unit", UNIT, "name" to TypedValue.Text(to)),
+        )))
+        assertEquals(reject, GuardWorld(listOf(relate("ALLOWANCE", named))).check(unit("offen", "frei"), OWN))
+        assertEquals(reject, GuardWorld(listOf(relate("PROHIBITION", named))).check(unit("frei", "offen"), OWN))
+    }
+
+    /**
+     * A16: SPEC-386 Nr. 4 e) — ein in dieser Änderung angelegtes `x` zählt nicht: Ein neues Dokument mit Weg zur
+     * eigenen Identität, das eine Erlaubnis erfüllt, ist kein Vorteil.
+     */
+    @Test
+    fun `ein angelegtes Objekt zaehlt nicht als x`() {
+        val fresh = UUID.fromString("00000000-0000-4000-8000-000000000777")
+        val created = GuardFixture.instance("document", fresh, "name" to TypedValue.Text("frei"))
+        val creating = change(
+            listOf(PlannedObjectChange(null, created)),
+            listOf(added("document_owner", fresh, IDENTITY)),
+        )
+        assertEquals(allow, GuardWorld(listOf(named("ALLOWANCE", "frei"))).check(creating, OWN))
+    }
+
+    /**
+     * A17: SPEC-386 Nr. 4 e) — ein in dieser Änderung gelöschtes Objekt zählt nicht als `x`, auch nicht mit einem
+     * Verbot gegen die eigene Identität.
+     */
+    @Test
+    fun `ein geloeschtes Objekt zaehlt nicht als x auch nicht mit Verbot`() {
+        val deleting = change(
+            listOf(PlannedObjectChange(document("name" to TypedValue.Text("offen")), null)),
+            listOf(removed("document_owner", DOCUMENT, IDENTITY)),
+        )
+        assertEquals(allow, owned(named("PROHIBITION", "offen")).check(deleting, OWN))
+    }
+
+    /**
+     * A18: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 a) — eine Änderung allein des Ruhens ist darstellbar und wird je Sicht
+     * verglichen: Wacht die Beziehung zur eigenen Identität auf, entsteht in der Sicht ohne ruhende Beziehungen der Weg
+     * einer Erlaubnis, und das ist ein Vorteil.
+     */
+    @Test
+    fun `eine Aenderung allein des Ruhens wird je Sicht verglichen`() {
+        val world = GuardWorld(listOf(named("ALLOWANCE", "offen")),
+            DecisionFixture.state().put("document", DOCUMENT, "name" to TypedValue.Text("offen"))
+                .link("document_owner", DOCUMENT, IDENTITY, dormant = true))
+        val waking = change(relations = listOf(PlannedRelationChange(
+            RelationRef("document_owner", DOCUMENT, IDENTITY), RelationState(true), RelationState(false),
+        )))
+        assertEquals(reject, world.check(waking, OWN))
+    }
+
+    /**
+     * A19: SPEC-386 Nr. 4 a) — `principal.*` ist offen wie `call.*`: Unter einer Erlaubnis mit offenem Teil ist der
+     * neue Weg zur eigenen Identität möglich, ein Vorteil; unter einem Verbot nachher nicht sicher, vorher gab es
+     * keinen Weg, kein Vorteil.
+     */
+    @Test
+    fun `principal ist offen`() {
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        fun open(effect: String) = viaUnit(effect) + ("condition" to op("eq", attr("principal", "issuer"), text("x")))
+        fun world(effect: String) =
+            GuardWorld(listOf(open(effect)), DecisionFixture.state().link("document_unit", DOCUMENT, UNIT))
+        assertEquals(reject, world("ALLOWANCE").check(joining, OWN))
+        assertEquals(allow, world("PROHIBITION").check(joining, OWN))
+    }
+
+    /**
+     * A20: SPEC-386 Nr. 4 c) und Nr. 7 — ausgewertet wird mit allen nicht beendeten Zuweisungen, auch noch nicht
+     * begonnenen: Verleiht allein eine künftige Zuweisung den Berechtigungsnamen, ist die neue Erlaubnis ein Vorteil.
+     */
+    @Test
+    fun `eine noch nicht begonnene Zuweisung zaehlt`() {
+        val world = owned(named("ALLOWANCE", "frei"))
+        world.assignments[IDENTITY] = listOf(RoleAssignmentCandidate.Assignment(
+            "later", "role", setOf(PERMISSION), Instant.parse("2027-01-01T00:00:00Z"), null,
+        ))
+        assertEquals(reject, world.check(renaming("offen", "frei"), OWN))
     }
 
     /** [DOCUMENT] und weitere Dokumente, zusammen [count]. */
