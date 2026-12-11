@@ -80,7 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Übergang vollständig: §3 trägt vor dem Text die Matrix aus Umstellungsstand (kein Adapter · mindestens einer ·
       vollständig) und Diff-Art (allein Core · umgestellte Adapter und Core · übrige mit Code · allein Doku), je Zelle
       die Pflichtläufe der Slice-Closure; der neue Eintrag hat für jede Zelle einen Satz, und keine Zelle ist offen.
-- [ ] `make gates` grün. Der Diff ändert allein Dokumente; die Closure fährt keine Durchstiche
+- [x] `make gates` grün (Exit 0 auf `8836dbac4`, keine Stempel geändert). Der Diff ändert allein Dokumente; die
+      Closure fährt keine Durchstiche
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) gilt für Diffs außerhalb
       der Doku).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
