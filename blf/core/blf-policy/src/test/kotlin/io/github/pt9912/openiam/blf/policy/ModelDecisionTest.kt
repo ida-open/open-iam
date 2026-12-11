@@ -513,6 +513,11 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, ask(listOf(allowIf(op("exists", name), "object.create"))))
         assertEquals(Outcome.DENY, ask(listOf(allowIf(op("isNull", name), "object.create"))))
         assertEquals(Outcome.DENY, ask(listOf(allowIf(op("ne", name, text("x")), "object.create"))))
+        val fallback = eq(op("coalesce", name, text("x")), text("x"))
+        assertEquals(Outcome.DENY, ask(listOf(allowIf(fallback, "object.create"))))
+        val proposedToo = hidden.copy(proposed = mapOf("name" to TypedValue.Text("x")))
+        val named = allowIf(eq(name, text("x")), "object.create")
+        assertEquals(Outcome.DENY, create(proposedToo, state(), named))
         assertEquals(Outcome.DENY, ask(listOf(createAll, denyIf(eq(name, text("x")), "object.create"))))
         assertEquals(Outcome.ALLOW, ask(listOf(createAll, denyIf(op("isNull", name), "object.create"))))
     }
