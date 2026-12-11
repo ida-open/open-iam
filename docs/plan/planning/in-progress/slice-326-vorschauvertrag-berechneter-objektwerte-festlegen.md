@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-388 Nr. 1 d) · SPEC-386 Nr. 4 f) · `ARC-085`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-326`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 

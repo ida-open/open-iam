@@ -257,7 +257,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Regelpakets)“ — [Slice 324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md); „Boundary
   (Zusammenwirken)“ — [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md). Löschen,
   Anlegen und Löschen von Relationen bei aktivem Modell nach SPEC-386 Nr. 2 —
-  [Slice 321](../open/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
+  [Slice 321](../in-progress/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md), Voraussetzung von
   Slice 073.
 - **Entscheidung zu V-3** (Lesart von SPEC-386 Nr. 4 e) Satz 2): keine Lücke der Spezifikation. Die Bedingung des
   Satzes ist die Gleichheit der Urheber mit denen der Anlage bei erster Bestimmung, nicht die Herkunft des Auftrags.
@@ -265,7 +265,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ungeprüfter Vorteil entsteht nicht; ein Aktivierungsauftrag fällt über die Herkunftsart `ACTIVATION` nicht unter
   die Ausnahme (I-1). Der dritte Fall von `RecalculationRightCheckTest` hält diese Lesart.
 - **Entscheidung zu V-5:** Spezifikation und Code nennen den Vorschauvertrag verschieden; die Festlegung trifft der
-  Architect in [Slice 326](../open/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md).
+  Architect in [Slice 326](../in-progress/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md).
 - **Steering-Loop-Eintrag:** Nach dem Zusammenführen von `main` in einen Slice-Zweig mit Kotlin-Änderungen fährt der
   Lauf die drei Durchstiche, bevor er auf dem Stand weiterbaut oder ihn ins Review gibt; `make gates` meldet ihren
   Bruch nicht ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1). Auslöser:
