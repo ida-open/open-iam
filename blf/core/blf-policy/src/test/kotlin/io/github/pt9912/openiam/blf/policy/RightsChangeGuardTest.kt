@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AssignmentState
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
+import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
@@ -104,16 +106,16 @@ class RightsChangeGuardTest {
         val tx = tx()
         val foreign = world.guard().open(tx, TENANT)
         val before = world.reads
-        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, foreign, freeing, listOf(OWN)) })
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, foreign, c, a) }
         val alien = object : RightsChangeHandle {}
-        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, alien, freeing, listOf(OWN)) })
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, alien, c, a) }
         val other = guard.open(tx(), TENANT)
-        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, other, freeing, listOf(OWN)) })
+        withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, other, c, a) }
         assertEquals(before + 1, world.reads, "allein die Sicht von open")
         val handle = guard.open(tx, TENANT)
         assertEquals(RightsCheck.Allow(setOf(0)), guard.check(tx, handle, freeing, listOf(THIRD)))
         val used = world.reads
-        withoutIds(assertThrows<IllegalArgumentException> { guard.check(tx, handle, freeing, listOf(THIRD)) })
+        withoutIds<IllegalArgumentException>(freeing, listOf(THIRD)) { c, a -> guard.check(tx, handle, c, a) }
         assertEquals(used, world.reads)
     }
 
@@ -126,20 +128,20 @@ class RightsChangeGuardTest {
     fun `fremder Mandant ist ScopeViolation vor dem Datenzugriff`() {
         val world = world()
         val guard = world.guard()
-        withoutIds(assertThrows<ScopeViolation> { guard.open(tx(OTHER_TENANT), TENANT) })
+        withoutIds<ScopeViolation>(freeing, listOf(OWN, THIRD)) { _, _ -> guard.open(tx(OTHER_TENANT), TENANT) }
         assertEquals(0, world.reads)
         assertEquals(emptyList<Any>(), world.locks)
         val tx = tx()
         val handle = guard.open(tx, TENANT)
         val opened = world.reads
-        withoutIds(assertThrows<ScopeViolation> { guard.check(tx(OTHER_TENANT), handle, freeing, listOf(OWN)) })
+        withoutIds<ScopeViolation>(freeing, listOf(OWN)) { c, a -> guard.check(tx(OTHER_TENANT), handle, c, a) }
         val foreign = instance("document", DOCUMENT, "name" to value("offen"), tenant = OTHER_TENANT)
         val crossing = change(listOf(updated(foreign, foreign.copy(properties = mapOf("name" to value("frei"))))))
         val second = guard.open(tx, TENANT)
-        withoutIds(assertThrows<ScopeViolation> { guard.check(tx, second, crossing, listOf(OWN)) })
+        withoutIds<ScopeViolation>(crossing, listOf(OWN)) { c, a -> guard.check(tx, second, c, a) }
         val moving = change(listOf(updated(document("name" to value("offen")), foreign)))
         val third = guard.open(tx, TENANT)
-        withoutIds(assertThrows<ScopeViolation> { guard.check(tx, third, moving, listOf(OWN)) })
+        withoutIds<ScopeViolation>(moving, listOf(OWN)) { c, a -> guard.check(tx, third, c, a) }
         assertEquals(opened + 2, world.reads, "allein die Sichten des zweiten und dritten open")
     }
 
@@ -236,11 +238,25 @@ class RightsChangeGuardTest {
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
     }
 
-    /** Text der Ausnahme ohne Mandanten- und Objektkennung (SPEC-388 Nr. 1, Nr. 1 a)). */
-    private fun withoutIds(failure: Throwable) {
+    /**
+     * [call] wirft [T] mit einem Text ohne eine Kennung aus der Eingabe von `open` und `check` (SPEC-388 Nr. 1,
+     * Nr. 1 a)): ohne die Mandanten beider Transaktionen, Issuer, `principalId`, Identität und Person jedes
+     * Handelnden, Kennung, Typ und Mandant jedes Objekts und Art und Enden jeder Relation im Delta und ohne eine
+     * Zeichenfolge in der Form einer UUID.
+     */
+    private inline fun <reified T : Throwable> withoutIds(
+        change: RightsChange, actors: List<ActorRecord>, call: (RightsChange, List<ActorRecord>) -> Unit,
+    ) {
+        val failure = assertThrows<T> { call(change, actors) }
+        val objects = change.planned.objects.flatMap { listOfNotNull(it.before, it.after) }
+        val ids = listOf(TENANT.value, OTHER_TENANT.value) +
+            actors.flatMap { listOfNotNull(it.issuer, it.principalId, it.identityId, it.personId).map(Any::toString) } +
+            objects.flatMap { listOf(it.id.toString(), it.typeId, it.tenantId.value) } +
+            change.planned.relations.flatMap {
+                listOf(it.relation.relationTypeId, it.relation.sourceId.toString(), it.relation.targetId.toString())
+            }
         val text = failure.toString()
-        val tenants = listOf(TENANT.value, OTHER_TENANT.value)
-        assertTrue(tenants.none { it in text } && !UUID_TEXT.containsMatchIn(text), text)
+        assertTrue(ids.none { it in text } && !UUID_TEXT.containsMatchIn(text), text)
     }
 
     private companion object {

@@ -98,8 +98,9 @@ class MutationConditionReaderTest {
     }
 
     /**
-     * L5: SPEC-460 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts;
-     * Zeitpunkte und ganze Zahlen ordnen nach ihrem Wert, je Grenze gleich und eins daneben.
+     * L5: SPEC-460 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts, ganze
+     * Zahlen vergleichen ihren Zahlenwert. SPEC-460 Nr. 6 mit SPEC-001 — `lt` bis `ge` vergleichen zwei `DATETIME`, und
+     * ein `DATETIME` ist ein UTC-Zeitpunkt: der frühere liegt vor dem späteren. Je Grenze gleich und eins daneben.
      */
     @Test
     fun `Zahlen und Zeitpunkte vergleichen ihren Wert`() {
