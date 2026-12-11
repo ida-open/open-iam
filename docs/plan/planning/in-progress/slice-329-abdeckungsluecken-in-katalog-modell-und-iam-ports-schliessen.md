@@ -107,9 +107,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `blf/testing/blf-model-tests/src/test/`, `iam/ports/open-iam-api/src/test/`,
       `iam/domain/open-iam-domain/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -166,9 +165,42 @@ und Mengen von `SourcePort` (rund 90) und `RoleOwnerPrincipal` (10).
 | UebernommeneAllowlistTest (neu) | `blf/core/blf-catalog/src/test/` | Katalog mit übernommenem Stand (`SPEC-336` Nr. 4 und 5, `SPEC-041` d) und e)): Aktivierung gegen den übernommenen Stand; abgewiesene Unterschrift nach Entfernen des Schlüssels; die Liste eines fremden Mandanten trägt keine Unterschrift; nach gescheiterter Übernahme `RULE_PACKAGE_NOT_APPROVED`, bis eine gelingt; Laden prüft gegen die Schlüsselhistorie |
 | CatalogFixture (geändert) | `blf/core/blf-catalog/src/test/` | `MemoryRecords.find` ordnet bei `descending` absteigend nach Schlüssel, wie der Port es zusagt; die bestehenden Abfragen ohne `descending` bleiben unverändert |
 | NumericExpressionsTest (neu) | `blf/testing/blf-model-tests/src/test/` | `SPEC-460` Nr. 4, 6, 7 und 10: Literale, Ergebnistypen und Abweisungen der Signaturen, Rundung von `div` und `round` bei der Hälfte, `floor` und `ceil`, Vergleich nach Zahlenwert, Grenzen 64 Bit und 38 Stellen, Division durch null, `toNumber`, `min` und `max` einer leeren Sammlung |
-| AuditSupplementTest, AuditJsonTest (geändert) | `blf/testing/blf-model-tests/src/test/` | `SPEC-123` Manipulationserkennung a) (2) bis (4): gespeicherte Ergänzungen lesen zurück, was sie schrieben, je Gruppe (`allowlistChange`, `ruleApproval`, `tenantChange`, `chainMaintenance`, `rejectionSummary`, `policyChange` und die Installationszeile); ein unbekannter Schlüssel und eine nicht kanonische UUID sind unlesbar |
+| AuditStoredGroupsTest (neu; im Lauf statt Änderungen an AuditSupplementTest und AuditJsonTest, die ihre Gruppen unverändert behalten) | `blf/testing/blf-model-tests/src/test/` | `SPEC-123` Manipulationserkennung a) (2) bis (4): gespeicherte Ergänzungen lesen zurück, was sie schrieben, je Gruppe (`allowlistChange`, `ruleApproval`, `tenantChange`, `chainMaintenance`, `confirmation` mit `decisionId` in der Mandantenzeile; `policyChange`, `ruleApproval`, `archiveChange`, `messagingChange` und `rejectionSummary` in der Installationszeile); ein unbekannter, umbenannter oder fehlender Schlüssel, ein JSON-`null` und eine nicht kanonische UUID sind unlesbar |
 | SourcePortTypesTest (neu) | `iam/ports/open-iam-api/src/test/` | `SPEC-359` Nr. 1, 6 und 10 a) b), `SPEC-360` Nr. 4 und 6 a), `SPEC-356` Nr. 1, `SPEC-362` Nr. 1 und 4 d): geschlossene Mengen gleich der Spezifikation, 22 paarweise verschiedene Namen von `counts`, Felder der Sichten ohne `tenantId` und die anderen ausgenommenen Felder |
 | RoleOwnerPrincipalTest (neu) | `iam/domain/open-iam-domain/src/test/` | `SPEC-308` Nr. 1 b): allein das kanonische JSON-Array `[issuer, principalId]` wird gelesen; jede andere Form ist kein Eintrag |
+
+**Mutationsproben (2026-12-11, Wegwerfkopie auf `57d6dca66`, je Probe der Test-Task des Moduls mit den neuen
+Testklassen).** Jede Zeile nennt die Stelle, die Mutation und den Fall, der rot wurde; grün gebliebene stehen mit Grund
+darunter.
+
+| Stelle | Mutation | roter Fall |
+|---|---|---|
+| `TenantAllowlist.apply` | Initialisierung nicht geprüft; Gültigkeit ignoriert; Freigabe der Aktivierung nach Erfolg entfernt | NOT_INITIALIZED; jede ungültige Liste; CONFLICT bis zur Grenze und gesperrte Aktivierung im Katalog |
+| `TenantAllowlist.adopt` | CONFLICT-Bedingung `false`; `>=` statt `>` an `TRANSACTION_MAX_ATTEMPTS`; Sperre auch bei ungültiger Liste; Sperre entfernt | Schreibfehler ohne Wiederholung; fünf CONFLICT; Lesart der ungültigen Liste; gesperrte Aktivierung |
+| `requireActive` | je Zustand einzeln herausgenommen (`null`, `DELETED`, `SUSPENDED`, `DELETION_PENDING`); Code vertauscht | nicht aktiver Mandant |
+| `apply` (Fehlerart) | `UNAVAILABLE` als `CONFLICT` | Schreibfehler ohne Wiederholung |
+| `applyToActiveTenant` | gleiche Liste nicht erkannt; ohne Ordnung nach `keyId`; Version +2; Erfassung der ungültigen Liste entfernt | leere Übergabe; andere Reihenfolge; erste Übernahme; ungültige Listen |
+| `changes` und Erfassung | `added`, `removed`, `changed` je leer; Actor statt `changedBy` Systemactor; `reasonCode`, `outcome`, `objectRef.version` | erste Übernahme; Folgeversion mit Historie; ungültige Listen |
+| `ApprovalKeys` | doppelte `keyId`; ein Schlüssel mit zwei Principals; SPKI-Vergleich; Ed25519- und P-256-Punktprüfung; `x >= p`; Kurvengleichung; Parameter P-256; kanonisches Base64 | je der Fall gleichen Namens |
+| `Ed25519PublicPoint` | `x = 0` bei ungeradem Vorzeichen; `y >= p` zusammen mit der Gruppenordnung; Quadratwurzel zusammen mit der Gruppenordnung | nicht dekodierbarer Ed25519-Punkt |
+| `PackageApprovals` | `canActivate` übergangen; Laden gegen die heutige statt die Version der Entgegennahme; Aktivierung gegen Version 1 | die drei Katalog-Fälle mit übernommener Liste |
+| `NumericExpressions` | Literal-Formen, 64 Bit, `toNumber`-Typ und -Form, `min`/`max`-Signatur und -Typ, `div`-Typ, `round`-Typ und Bereich 0 bis 18, `isNumber` je Typ, `abs`/`floor`/`ceil`-Typ, Vergleich nach Wert, `lt`/`le`/`gt`/`ge`, `min`/`max` je Sammlung, Rundungsarten, Skala 18, `longValueExact`, 38 Stellen je Wert und Liste, `add`/`sub`/`mul` | je der Fall gleichen Namens (43 Proben) |
+| Audit-Lesen und -Schreiben | unbekannter Schlüssel; UUID-Form; JSON-`null`; Speicherzeit abgeschnitten; je Gruppe ein vertauschtes oder fehlendes Feld (`allowlistChange`, `ruleApproval`, `archiveChange`, `rejectionSummary`, `gap`, Aufbewahrungsbereich, `confirmation`, `tenantChange`, `headAuditId`, `policyChange`, `reasonCode`, `decisionId`) | Rücklesen je Zeile; Unlesbarkeit |
+| `RoleOwnerPrincipal` | Länge; Elementtyp je Position; Surrogat je Position; kanonischer Vergleich; gefangene Ausnahme | je der Fall gleichen Namens |
+| `SourcePort`-Typen | `tenantId` an `SourceView`; `causes` an `SourceRunView`; `mac` an `SourceBlockView`; `old`/`new` vertauscht; je Menge ein Wert mehr; Grund `CONFLICT` als `MISSING` | Sicht- und Mengenfälle; 22 verschiedene Namen |
+
+Grün geblieben: `y >= p` allein und die Quadratwurzelprüfung allein in `Ed25519PublicPoint` — beide Fälle hält
+auch die Prüfung der Gruppenordnung (bei `y = p` ist `y` gleich 0, der Punkt hat Ordnung 4), mit ihr zusammen
+mutiert werden sie rot; die Gruppenordnung allein bleibt grün, weil die Spezifikation sie nicht verlangt (Spec-Lücke,
+siehe unten). Die Prüfung auf Division durch null in `NumericExpressions` allein: Ohne sie wirft `BigDecimal`, und
+`evaluate` meldet denselben `EVALUATION_ERROR` — äquivalent bis auf die Meldung. Ein JSON-Objekt als Werteliste in
+`RoleOwnerPrincipal` allein: Der kanonische Vergleich weist es ebenso ab.
+
+**Spec-Lücken aus dem Lauf.** `SPEC-336` Nr. 1 verlangt für Ed25519 nicht, dass der Punkt in der Untergruppe
+primer Ordnung liegt; der Code weist den neutralen Punkt und Punkte kleiner Ordnung ab, kein Fall sagt es zu. Actor
+und `objectRef` des abgewiesenen `ALLOWLIST_CHANGE` legt die Spezifikation nicht fest; die Fälle prüfen sie nicht.
+Ob eine gescheiterte Erfassung einer ungültigen Liste die Aktivierung sperrt, sagen `SPEC-336` Nr. 1 und 5 nicht
+eindeutig; der Fall hält die Lesart des Codes fest und nennt sie so.
 
 - Grenze bei den Sichten in `open-iam-api`: Der Typ trägt keine Logik; die Fälle prüfen Feldmenge und geschlossene
   Mengen gegen die Spezifikation. Was die Umsetzung mit den Feldern tut, prüfen die Fälle von `open-iam-identity` und
