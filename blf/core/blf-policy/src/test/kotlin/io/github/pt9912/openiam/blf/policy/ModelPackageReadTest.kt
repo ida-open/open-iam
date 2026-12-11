@@ -159,6 +159,39 @@ class ModelPackageReadTest {
         }
     }
 
+    /**
+     * Ein Ausdruck mit einer Funktion außerhalb der geschlossenen Mengen von SPEC-186 Nr. 2 und Nr. 3 ist ein Verstoß
+     * (SPEC-384 Nr. 3, Nr. 2 d)), auch als Argument eines zulässigen Operators.
+     *
+     * Grenze: Eine Funktion aus SPEC-186 Nr. 2 außerhalb der Teilmenge, die der Code im Modell liest, ist nicht
+     * geprüft (Abweichung im Plan, §6).
+     */
+    @Test
+    fun `Ausdruck mit unzulaessiger Funktion wird mit Regel abgewiesen`() {
+        val cases = mapOf(
+            "oben" to op("matches", attr("resource", "name"), text("a")),
+            "als Argument" to op("and", bool(true), op("matches", attr("resource", "name"), text("a"))),
+        )
+        for ((name, condition) in cases) {
+            withRule(readCondition("bad", condition)).also { report ->
+                runCatching { report.rejected("condition", "bad") }.onFailure { throw AssertionError(name, it) }
+            }
+        }
+    }
+
+    /**
+     * Die Tiefe eines Knotens ist 1 plus die seines tiefsten Arguments (SPEC-460 Nr. 11); ein Ausdruck tiefer als
+     * `MAX_EXPRESSION_DEPTH` = 32 (SPEC-006) ist ein Verstoß (SPEC-384 Nr. 3), einer mit genau dieser Tiefe nicht.
+     */
+    @Test
+    fun `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen`() {
+        val maxExpressionDepth = 32
+        fun nested(depth: Int): Map<String, Any> =
+            (2..depth).fold<Int, Map<String, Any>>(bool(true)) { inner, _ -> op("not", inner) }
+        check(model(rules = listOf(readRule(), readCondition("deep", nested(maxExpressionDepth))))).accepted()
+        withRule(readCondition("bad", nested(maxExpressionDepth + 1))).rejected("condition", "bad")
+    }
+
     /** `resource.*` ist bei der Ressource `TENANT` ein Verstoß (SPEC-384 Nr. 3). */
     @Test
     fun `resource-Attribut bei TENANT wird abgewiesen`() {

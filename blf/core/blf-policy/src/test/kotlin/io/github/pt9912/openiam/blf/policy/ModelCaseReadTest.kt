@@ -363,14 +363,16 @@ class ModelCaseReadTest {
     }
 
     /**
-     * Rollen: Berechtigungen als Namen (SPEC-384 Nr. 2 a)), `owners` mit `issuer` und `principalId` und wahlweise
-     * `dormant` als Wahrheitswert, `assignedTo` allein geführte Identitäten (Nr. 4, Nr. 4 a) und d)).
+     * Rollen: Berechtigungen als Namen ohne Doppelte (SPEC-308 Nr. 1 a), SPEC-384 Nr. 2 a)), `owners` mit `issuer`
+     * und `principalId` und wahlweise `dormant` als Wahrheitswert, `assignedTo` allein geführte Identitäten (Nr. 4,
+     * Nr. 4 a) und d)).
      */
     @Test
     fun `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen`() {
         val owner = mapOf("issuer" to "i", "principalId" to "p", "dormant" to true)
         withState(state(roles = listOf(role() + ("owners" to listOf(owner))))).accepted()
         withState(state(roles = listOf(role(permissions = listOf("a b"))))).rejected("permissions", value = "a b")
+        withState(state(roles = listOf(role(permissions = listOf("a", "b", "a"))))).rejected("roles")
         withState(state(roles = listOf(role() + ("owners" to listOf(owner - "principalId"))))).rejected("principalId")
         withState(state(roles = listOf(role() + ("owners" to listOf(owner + ("dormant" to "ja")))))).rejected("dormant")
         withState(state(roles = listOf(role(assignedTo = listOf(OTHER_IDENTITY))))).rejected("assignedTo")
@@ -393,7 +395,7 @@ class ModelCaseReadTest {
     }
 
     /**
-     * Anfrage: `kind` aus SPEC-382 Nr. 1 h); ein `OBJECT` nennt ein geführtes Objekt mit Typ und Kennung; Attribut,
+     * Anfrage: `kind` aus SPEC-382 Nr. 1 h); ein `OBJECT` nennt ein geführtes Objekt mit seiner Kennung; Attribut,
      * Relation und Ziel sind bekannt bzw. geführt, Relation und Ziel stehen zusammen (SPEC-382 Nr. 1 h), SPEC-384
      * Nr. 4 c) und d)).
      */
@@ -402,7 +404,6 @@ class ModelCaseReadTest {
         val unit = UNIT.toString()
         withRequest(request(resource = objectResource() + ("kind" to "THING"))).rejected("kind", value = "THING")
         withRequest(request(resource = objectResource(id = UNIT))).rejected("resource")
-        withRequest(request(resource = objectResource() - "typeId")).rejected("resource")
         withRequest(request(resource = objectResource() - "objectId")).rejected("resource")
         withRequest(request(resource = objectResource("nope"))).rejected("typeId", value = "nope")
         withRequest(request("attribute.read", objectResource()) + ("attributeId" to "nope")).rejected("attributeId")
