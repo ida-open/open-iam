@@ -46,8 +46,12 @@ einer gelesenen Relation unter aktivem Modell voraus.
 
 - Anlegen und Ändern mit eingebetteten Relationen — Slice 291 hat sie gebunden.
 - Gemeinsamer Rollenweg mit Keycloak und Umstellung der Referenzkomposition — Slice 073.
-- Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — `wave-005-iam` mit den
-  IAM-Modulen, die sie anbieten.
+- Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — die IAM-Module, die sie
+  anbieten, entstehen in `wave-005-iam`. Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md), Trigger: Start
+  des Slice, der den ersten Organisationsbefehl bzw. den jeweiligen Weg baut, spätestens Start dieser Welle.
+- Löschen teilnehmerpflichtiger Typen (Identität) unter aktivem Modell — `delete` weist sie weiter mit
+  `POLICY_UNAVAILABLE` ab (§3 Schritt 4), weil ihr IAM-Modul den Löschweg führt. Träger ist dieselbe Roadmap-Zeile,
+  Trigger: Start des Slice, der das Löschen einer Identität über ihr IAM-Modul baut, spätestens Start dieser Welle.
 - Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` —
   [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 
@@ -124,8 +128,8 @@ der Tabelle (Schritt 17).
    `RestrictedRelationSource` wie beim Ändern. Ohne gebundene Prüfung bleibt `checkActiveModel`.
 3. Nach der Prüfung schreiben die Operationen mit dem geprüften Schreibkontext (Handelnde mit `checked`, Urheber) und
    tragen `rightsChange` in die Audit-Ereignisse der Wirkung und der Abweisung (SPEC-386 Nr. 2).
-4. Teilnehmerpflichtige Typen weist `delete` weiter mit `POLICY_UNAVAILABLE` ab (Identität; Träger: die IAM-Wege in
-   `wave-005-iam`, §1).
+4. Teilnehmerpflichtige Typen weist `delete` weiter mit `POLICY_UNAVAILABLE` ab (Identität; Träger: Zeile
+   `wave-005-iam` der [Roadmap](roadmap.md) mit Trigger, §1).
 
 **Fälle je Liefer-Punkt** (die Erwartung folgt der genannten Spec-Stelle, nicht der Ausgabe):
 
