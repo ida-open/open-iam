@@ -43,8 +43,11 @@ Disziplin.
 dem Stand, der nach `main` geht
 ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Das geht der Regel
 vor, Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
-An jeder Slice-Closure bestätigt die Verifikation ohne Docker, dass `make stempel-check` keine Integrations- oder
-Generator-Einheit ohne gültigen Stempel nennt; nennt es eine, ist das ein Befund (§Übergang von
+Die Ausnahme von den Durchstichen an der Closure gilt allein für einen Diff in Projekten der Zeile „Umgestellte
+Adapter“ (`SPEC-542` Anm. 10 Nr. 9), im Core und in Dateien der Ausnahme; ein Projekt der Zeile „Teilweise umgestellte
+Adapter“ zählt nicht, ein Diff darin fährt die Durchstiche. An jeder Slice-Closure bestätigt die Verifikation ohne
+Docker, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel nennt; nennt es
+eine, ist das ein Befund (§Übergang von
 [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). Durchsetzung: Verifikation;
 Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit slice-384
 

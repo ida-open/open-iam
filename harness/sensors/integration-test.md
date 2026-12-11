@@ -33,8 +33,8 @@ passendem Stempel wird übernommen; im Aggregat fährt eine davon als Stichprobe
 danach `down -v`. Nach `PASS` schreibt der Lauf den Stempel, sonst löscht er ihn.
 
 `make stempel-check` rechnet die Hashes ohne Docker, nennt jede Einheit ohne gültigen Stempel und ist rot für eine
-verletzte Form und für eine Abweichung der Zeile „Umgestellte Adapter“ der Spezifikation von den Projekten mit
-Quellsatz `integration`.
+verletzte Form und für eine Abweichung der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ der
+Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in genau einer der beiden Zeilen.
 
 ## Beispiele
 
@@ -59,7 +59,8 @@ aus der Ausgabe des Quellsatzes `test`.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema` und `referenzschema`. Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` und
-die Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL.
+die Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL. Die
+Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

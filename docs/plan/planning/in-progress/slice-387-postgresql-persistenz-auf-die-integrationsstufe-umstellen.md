@@ -22,8 +22,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) ·
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 
-**Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` (Liste der umgestellten Adapter) · `SPEC-256` ·
-`SPEC-540`.
+**Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 5, Nr. 8, Nr. 9 und Nr. 10 (Zeilen „Umgestellte Adapter“ und
+„Teilweise umgestellte Adapter“) · `SPEC-256` · `SPEC-540`.
 
 **Verantwortlich:** Claude (Zweig `slice-387`).
 
@@ -44,9 +44,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Ports, die mit Grundschema und Referenzschema aus
 [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md) auskommen, laufen dort gegen
 PostgreSQL ohne Komposition, mit gültigem Stempel und je Port der Datei `ports` der Menge der Vertragsfälle des
-Fake-Laufs; sie verlassen den Durchstich. Der Adapter steht in der Liste der Spezifikation (§3), und seine
-JDBC-Klassen trägt ab hier die Integrationseinheit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
-Nr. 6).
+Fake-Laufs; sie verlassen den Durchstich. Der Adapter steht in der Zeile „Teilweise umgestellte Adapter“ der
+Spezifikation (§3). Die JDBC-Klassen der zehn Ports aus §3 trägt ab hier die Integrationseinheit
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6); die von `record-store`, `unit-of-work` und
+`policy-data-source` bleiben bei
+[slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,6 +58,10 @@ Nr. 6).
 - Keine Vertragsfälle, die ein eigenes Schema oder Fehler beim Commit brauchen (`policy-data-source`, `record-store`,
   `unit-of-work`) —
   [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+- Kein Eintrag in „Umgestellte Adapter“ und keine Ausnahme von den Durchstichen für einen Diff in der Persistenz —
+  die Systemfälle liegen bis
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+  im Durchstich; erst dessen Closure verschiebt den Adapter.
 - Keine Unit-Fälle der Persistenz gegen Fakes und keine Untergrenze — `slice-338` bis `slice-340` und `slice-347` bis
   `slice-350` (`wave-011-testabdeckung`).
 - Kein E2E-Fall — was über die Komposition läuft, bleibt im Durchstich bis `slice-389`.
@@ -75,10 +81,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       DDL aus [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md); die Menge je Port ist
       gleich der des Fake-Laufs im Bericht von `make contract-test`, und die umgezogenen Fälle stehen nicht mehr im
       Quellsatz `durchstich`; §3 nennt je Fall Quelle und Ziel.
-- [ ] Umgestellt: Die Einheit hat einen gültigen Stempel, der Adapter steht in der Liste der Spezifikation mit Zeile in
-      der Historie, und §7 nennt die JDBC-Klassen, die
-      [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8 ausnimmt, mit der
-      Integrationseinheit als Träger.
+- [ ] Teilweise umgestellt: Die Einheit hat einen gültigen Stempel, der Adapter steht in der Zeile „Teilweise
+      umgestellte Adapter“ mit Zeile in der Historie, `make stempel-check` hält beide Zeilen, und §7 nennt die
+      JDBC-Klassen der zehn Ports aus §3, die [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7
+      und Nr. 8 ausnimmt, mit der Integrationseinheit als Träger.
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
@@ -100,10 +106,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Compose-Datei der Einheit, Build-Datei) | neu, update | Vertrags- und Systemfälle gegen PostgreSQL |
+| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Compose-Datei der Einheit, Build-Datei) | neu, update | Vertragsfälle der zehn Ports gegen PostgreSQL |
 | `referenzanwendung/src/durchstich/` (Fälle der Persistenz) | update, entfernt | Umzug ohne Doppelung |
 | Konfiguration von a-check (`shapes`) | update | Allowlist der Projektkanten der Persistenz |
-| `spec/specification.md` (Liste, Historie) | update | Eintrag der Persistenz |
+| `spec/specification.md` (`SPEC-542` Anm. 10, Historie) | update | Zeile „Teilweise umgestellte Adapter“ mit der Persistenz |
+| `tools/repo/stempel.sh`, `tools/repo/integration-probe.sh` | update | `make stempel-check` hält beide Zeilen, Probe dazu |
+| `.claude/agents/planner.md`, `.claude/agents/verifier.md`, `.claude/commands/implement-slice.md` | update | Ausnahme von den Durchstichen allein für „Umgestellte Adapter“ |
 | `harness/README.md` §Sensors, `harness/sensors/` | update | Target der Einheit |
 | `stempel/` | update | Stempel der Läufe |
 
@@ -112,8 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
   `RecalculationStoreContract`, `PolicyDataSourceContract`, `PseudonymVaultContract`, `PseudonymKeyContract`,
   `AuditChainStoreContract`, `TenantRegistryContract`, `UnitOfWorkContract`. Welche davon der Adapter umsetzt, sagt der
   Lauf am Start aus dem Code; die Liste ist der Ausgang, nicht die Grenze.
-- Die Systemfälle übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`.
-- Mutationsproben je Systemfall: eine Mutation, die den Durchstich-Fall rot machte, wird im Integrationsfall rot.
+- Mutationsproben je Port: eine Mutation im Hauptcode des Adapters macht einen Vertragsfall des Ports rot.
 
 ### Plan des Laufs (Implementer, 2026-12-11)
 
@@ -142,11 +149,14 @@ additiven Referenzschema (`PostgresRecalculationDurchstichTest` „vorhandene Au
 **Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): jeder Fall der Tabelle ist
 Integration der Persistenz (`slice-383` §3: `I P`); kein Fall kommt in den Quellsatz `durchstich`.
 
-**Eintrag in die Liste schon hier** (Entscheidung des Laufs nach Auftrag): Das Plugin `openiam.integration` macht das
-Projekt zu einem mit Quellsatz `integration`, und `make stempel-check` meldet ein solches Projekt außerhalb der Zeile
-„Umgestellte Adapter“ mit Exit 1 (`SPEC-542` Anm. 10 Nr. 5 und Nr. 9). Die einfachste konsistente Form ist der Eintrag
-mit diesem Slice; die Bedingung „umgestellt“ nach Nr. 9 (Einheit mit gültigem Stempel, Vertragsfälle gleich dem
-Fake-Lauf je Port der Datei `ports`) erfüllt er. Die Folge für die Durchstiche dazwischen steht in §6.
+**Zeile „Teilweise umgestellte Adapter“** (Entscheidung nach Review F-1): Das Plugin `openiam.integration` macht das
+Projekt zu einem mit Quellsatz `integration`, und `make stempel-check` verlangt jedes solche Projekt in einer Zeile
+(`SPEC-542` Anm. 10 Nr. 5 und Nr. 9). Die Persistenz trägt nur einen Teil ihrer Fälle der Integration, deshalb steht sie
+in der neuen Zeile „Teilweise umgestellte Adapter“: Ihre Einheit ist gestempelt und Pflicht wie die eines umgestellten
+Adapters, die Ausnahme von den Durchstichen gilt nicht, ein Diff in der Persistenz fährt sie an der Closure weiter.
+[slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+verschiebt sie nach „Umgestellte Adapter“. `stempel.sh check` hält beide Zeilen, `make stempel-probe` belegt sie,
+und die Ausnahme in Planner, Verifier und `implement-slice` nennt allein „Umgestellte Adapter“.
 
 **Bau:**
 
@@ -171,7 +181,7 @@ Fake-Lauf je Port der Datei `ports`) erfüllt er. Die Folge für die Durchstiche
 | Fall greift am Adapter | je Port wird ein Vertragsfall rot, wenn der Adapter die Zusage bricht | Nr. 1 b) | Mutation je Port im Hauptcode, ein Lauf |
 | DDL als Fixture | Fälle installieren `ddl/*/schema.sql`, rufen keinen Generator | Nr. 8 | Lauf ohne Generator-Image; Mutation: Byte im DDL der Vorlage |
 | Klassenpfad | ohne Core, Komposition, zweiten Adapter | Nr. 2 | Wächter des Plugins in jedem Gradle-Lauf |
-| Liste | Zeile nennt die Persistenz; ohne sie ist `make stempel-check` rot | Nr. 5, Nr. 9 | Mutation: Eintrag entfernt |
+| Zeilen | „Teilweise umgestellte Adapter“ nennt die Persistenz; fehlt sie in beiden Zeilen oder steht in beiden, ist `make stempel-check` rot | Nr. 5, Nr. 9, Nr. 10 | Mutation: Eintrag entfernt; Proben in `make stempel-probe` |
 | Umzug ohne Doppelung | kein umgezogener Lauf im Quellsatz `durchstich` | Nr. 9 | `grep` auf die Läufe |
 
 **Benannt statt gebaut:** Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` laufen hier
@@ -203,7 +213,7 @@ weiter [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-p
   `counter-store` `FAIL` (die Fälle lesen das Fixture).
 - `ports` mit `record-store` ohne Lauf → `FAIL` „Ports des Berichts weichen … ab“.
 - Liste ohne `blf-persistence-postgresql` → `stempel.sh check` Exit 1 mit „hat den Quellsatz integration und fehlt
-  unter Umgestellte Adapter“.
+  unter Umgestellte Adapter“ (Stand vor F-1; nach F-1 neu belegt, Zeilen unten).
 - Doppelung: kein Lauf der zehn Verträge mehr im Quellsatz `durchstich` außer `recalculation-store` auf dem additiven
   Referenzschema (Träger
   [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)).
@@ -247,14 +257,13 @@ dasteht.
   die Systemfälle mit den Migrations-DDL, die übrigen Vertragsfälle und die Zeile „Snapshot gegen den Core“ aus
   [slice-386](../done/slice-386-ddl-der-postgresql-persistenz-als-fixture-pruefen.md). Die Risiken „Systemfall braucht
   den Core“ und „Einheit wird lang“ gehen mit den Systemfällen dorthin.
-- Liste vor den Systemfällen: Mit dem Eintrag (§3) fährt ein Diff allein in der Persistenz oder im Core keine
-  Durchstiche mehr (`SPEC-542` Anm. 10 Nr. 9), obwohl die Systemfälle der Persistenz bis zur Closure von
-  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) im
-  Durchstich liegen; ein solcher Diff dazwischen bleibt an ihnen ungeprüft.
+- Liste vor den Systemfällen: entfallen. Die Persistenz steht in „Teilweise umgestellte Adapter“ (§3, Review F-1); ein
+  Diff in ihr fährt die Durchstiche weiter.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 - Lücken im Testkit (Lauf, §3): Kein Vertragsfall von `object-store` ändert mit veralteter Version, keiner von
   `audit-log` prüft die Sequenznummer; je eine Mutation dort blieb grün. Der Adapter ist nicht betroffen, die Fälle
-  gelten für jeden Adapter des Ports. Ausgang offen bis zur Closure: Folge-Slice am Testkit oder Beobachtung.
+  gelten für jeden Adapter des Ports. Ausgang: Träger (§6 dort)
+  [slice-397](../open/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
 
 ## 7. Closure-Notiz
 

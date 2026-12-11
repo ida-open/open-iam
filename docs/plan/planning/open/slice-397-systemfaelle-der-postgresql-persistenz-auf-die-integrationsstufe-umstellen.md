@@ -54,8 +54,11 @@ Vertragsfällen im Testkit.
   gegen den Core; weicht er ab, prüft die Integration gegen einen alten Stand. Dieser Slice entscheidet, ob ein Fall
   den Snapshot gegen die Ableitung des Core hält, oder nennt den Träger.
 
-Den Eintrag der Persistenz in die Zeile „Umgestellte Adapter“ trägt schon `slice-387`, weil `make stempel-check` ein
-Projekt mit Quellsatz `integration` außerhalb der Zeile rot meldet (§3 dort).
+Bis hier steht die Persistenz in der Zeile „Teilweise umgestellte Adapter“ (`slice-387`, §3 dort): Ihre Einheit ist
+Pflicht, ein Diff in ihr fährt die Durchstiche. Dieser Slice verschiebt die Persistenz am Ende aus „Teilweise
+umgestellte Adapter“ in „Umgestellte Adapter“, mit Zeile in der Historie; ab seiner Closure gilt für sie die Ausnahme
+von den Durchstichen. Die JDBC-Klassen von `record-store`, `unit-of-work` und `policy-data-source` trägt erst ab hier
+die Integrationseinheit.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,7 +78,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ziel und die Zusicherungen, die er behält.
 - [ ] Vertragsfälle und Paare: `policy-data-source`, `record-store` und `unit-of-work` stehen in `src/integration/ports`
       mit der Menge des Fake-Laufs; jedes Migrations-DDL ist ein Paar mit Ableitung in `make test` und in der
-      Generator-Einheit.
+      Generator-Einheit; die Persistenz steht in „Umgestellte Adapter“ und nicht mehr in „Teilweise umgestellte
+      Adapter“.
 - [ ] Snapshot: Ein Fall hält Snapshot und Modulkopien gegen die Ableitung des Core, oder §7 nennt den Träger.
 - [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für ihre Diff-Art.
@@ -95,6 +99,7 @@ nicht die Antwort.
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Paare, `ports`) | neu, update | Systemfälle, Vertragsfälle, Migrations-DDL |
 | `referenzanwendung/src/durchstich/` (Fälle der Persistenz) | update, entfernt | Umzug ohne Doppelung |
+| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Persistenz nach „Umgestellte Adapter“ |
 | `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
 | `stempel/` | update | Stempel der Läufe |
 
@@ -123,6 +128,10 @@ verankert Review und Verifikation.
 - Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
   alle E2E-Targets“.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
+  blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports.
+- Lücke im Testkit, `audit-log`: Kein Vertragsfall prüft die Sequenznummer des Logs; im Lauf von `slice-387` blieb die
+  Sequenz `+ 2` grün. Gilt für jeden Adapter des Ports.
 
 ## 7. Closure-Notiz
 
