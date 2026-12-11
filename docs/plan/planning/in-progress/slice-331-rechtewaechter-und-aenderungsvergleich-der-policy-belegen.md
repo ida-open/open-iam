@@ -156,25 +156,31 @@ Aussagen-Berührung steht hier gar nicht.
 | W2 | dieselbe Änderung durch einen Dritten | `Allow({0})` | `SPEC-386` Nr. 3, `SPEC-388` Nr. 1 a) |
 | W3 | zwei gleiche Einträge eines Dritten; Dritter und eigene Person | `Allow({0, 1})`; `Reject(OWN_ADVANTAGE_REJECTED)` | `SPEC-388` Nr. 1 a) |
 | W4 | ohne aktives Modell | `Allow(∅)` | `SPEC-386` Nr. 1, `SPEC-388` Nr. 1 a) |
-| W5 | Handle einer anderen Instanz, einer anderen Transaktion desselben Mandanten, zweite Nutzung | `IllegalArgumentException` vor jedem Datenzugriff | `SPEC-388` Nr. 1 a) |
-| W6 | `open` und `check` in der Transaktion eines anderen Mandanten; Objekt eines anderen Mandanten im Delta | `ScopeViolation` vor jedem Datenzugriff | `SPEC-388` Nr. 1 |
+| W5 | Handle einer anderen Instanz oder Umsetzung, einer anderen Transaktion desselben Mandanten, zweite Nutzung | `IllegalArgumentException` vor jedem Datenzugriff | `SPEC-388` Nr. 1 a) |
+| W6 | `open` und `check` in der Transaktion eines anderen Mandanten; Objekt eines anderen Mandanten im Delta, vorher oder allein nachher | `ScopeViolation` vor jedem Datenzugriff | `SPEC-388` Nr. 1 |
 | W7 | `open` | nimmt den Zähler der Zuordnungen des Mandanten | `SPEC-386` Nr. 6 |
 | W8 | Grenze 0, Prüfung braucht Schritte | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-386` Nr. 5 |
 | W9 | Beenden einer Zuweisung (Verarbeitung): Name eines Verbots entfällt an eigener Identität; dasselbe an einem Dritten; Name ohne Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow`; `Allow` | `SPEC-386` Nr. 7 b) |
 | W10 | Typfehler eines Werts der Sicht in einer Bedingung | `Reject(POLICY_UNAVAILABLE)` | `SPEC-386` Nr. 5, `SPEC-385` Nr. 6, `SPEC-389` |
 | W11 | Grenze ohne Angabe | `POLICY_CHANGE_CHECK_EFFORT` = 100000 | `SPEC-392` |
+| W12 | `TransactionFailed` beim Lesen durch die Sicht | erreicht den Aufrufer | `SPEC-388`, `SPEC-441` Nr. 2 |
 | A1 | Attribut eines Objekts: Erlaubnis wird möglich; Erlaubnis entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4, 4 d), `SPEC-389` |
 | A2 | Attribut: Verbot vorher sicher, nachher nicht sicher; Verbot kommt hinzu | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 |
 | A3 | Relation hinzu: Weg zur Identität entsteht unter Erlaubnis; unter Verbot | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
 | A4 | Relation weg: Verbotsweg entfällt; Erlaubnisweg entfällt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 d) |
 | A5 | Relation einer Art, die kein Weg nennt | `Allow` | `SPEC-386` Nr. 1 |
 | A6 | Wert `subject.*` an der eigenen Identität | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 b) |
+| A7 | offene Anfrage `ASSIGN` mit dem Berechtigungsnamen; ohne | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 c) |
+| A8 | vorgemerkter Zugriff schließt den Weg zur eigenen Identität; ohne | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 c) |
+| A9 | Regel mit `process` | für die eigene Identität kein Vorteil, `Allow` | `SPEC-385` Nr. 1 |
+| A10 | in der Änderung angelegte Identität der eigenen Person gewinnt eine Erlaubnis | `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 3, 4 b) |
 | L1 | `false and offen`, `offen and false`, `true or offen`; `true and offen`, `false or offen` | falsch; falsch; wahr; offen; offen | `SPEC-386` Nr. 4 a) |
 | L2 | Verbot mit `call.*`: gleicher Restausdruck vorher und nachher; geänderter | `Allow`; `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 a) |
 | L3 | fehlender Wert in `exists`, `isNull`, `coalesce` und außerhalb, auch neben einem bestimmten Glied (ohne Kurzschluss) | bestimmt in den drei Funktionen, sonst unbekannt | `SPEC-386` Nr. 4 a), `SPEC-385` Nr. 4 |
 | L4 | unbekannt im Verbot vorher, nachher falsch; unbekannt in der Erlaubnis | `OWN_ADVANTAGE_REJECTED`; nicht möglich | `SPEC-386` Nr. 4 a) |
-| L5 | `eq` bis `ge` je Art: Text nach Bytes, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl | Ordnung und Gleichheit der Werte | `SPEC-385` Nr. 4, `AGENTS.md` §3.9 |
+| L5 | `eq` bis `ge` je Art: Text nach Codepunkten, Zeitpunkt, Dezimal (zwei Kodierungen desselben Werts), ganze Zahl; ganze Zahl gegen Dezimal | Ordnung und Gleichheit der Werte; `1.0` gleicht `1` | `SPEC-385` Nr. 4, `SPEC-186` Nr. 7 und 8, `AGENTS.md` §3.9 |
 | L6 | `containsItem` über eine Liste mit n Elementen | 3 Knoten und n Schritte | `SPEC-172`, `SPEC-386` Nr. 5 |
+| L7 | arithmetischer Operator (`add`), den das Modell zulässt | ausgewertet wie in `SPEC-186` | `SPEC-385` Nr. 4, `SPEC-186` Nr. 7 |
 | V1 | `Values` mit einem Wert zu Gunsten; derselbe ohne Änderung | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 f), `SPEC-388` Nr. 1 d) |
 | V2 | `MissingInput` | `Reject(POLICY_UNAVAILABLE)` | `SPEC-388` Nr. 1 d) |
 | V3 | `LimitExceeded` | `Reject(POLICY_LIMIT_EXCEEDED)` | `SPEC-388` Nr. 1 d) |
@@ -183,6 +189,7 @@ Aussagen-Berührung steht hier gar nicht.
 | V6 | ohne erreichte ruhende Beziehung, `all` gleich `withoutDormant`, zu Gunsten | `OWN_ADVANTAGE_REJECTED` | `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 a) |
 | V7 | Weg nur über ruhende Beziehung: `all` zu Gunsten, `withoutDormant` ohne Änderung; umgekehrt | `OWN_ADVANTAGE_REJECTED`; `Allow` | `SPEC-386` Nr. 4 a), `SPEC-388` Nr. 1 d) |
 | V8 | berechneter Wert `subject.*`, gespeichert falsch, nachher wahr | Regel bleibt in der Vorprüfung, `OWN_ADVANTAGE_REJECTED` | `SPEC-386` Nr. 4 f), g) |
+| V9 | Regel durch die Vorprüfung ausgeschlossen: ohne Berechtigungsnamen, `subject.*` vorher und nachher falsch, kein Wegende an der Identität | keine Auswahl an die Vorschau | `SPEC-386` Nr. 4 f) |
 
 - V4 und V5 messen den Verbrauch vor der Vorschau aus `remainingEffort` und den der ganzen Prüfung als kleinste Grenze,
   bei der sie mit `effort` null besteht; dass `effort` ihn um genau seinen Wert erhöht, folgt aus der Spezifikation.
@@ -193,6 +200,27 @@ Aussagen-Berührung steht hier gar nicht.
   Nr. 2 außerhalb von `ObjectCommandPort` trägt die Zeile `wave-005-iam` der
   [Roadmap](roadmap.md). Kein Fall schreibt die Abweisung fest.
 - Testnähte: keine. Kein Hauptcode ändert sich.
+
+**Lauf (2026-12-11).**
+
+- Die Zeilen W12, A7 bis A10 und V9 kamen im Lauf zur Matrix, nachdem die Messung Zweige der Vorprüfung und der
+  Identitäten als ungedeckt zeigte; ihre Erwartungen stehen in derselben Spec-Stelle wie die übrigen Zellen.
+- Fälle, neu unter `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/`: `GuardFixture`
+  (Welt mit Sicht, Katalog und Doubles), `RightsChangeGuardTest` (W), `ChangeKindGuardTest` (A), `GuardPreviewTest`
+  (V), `MutationConditionReaderTest` (L). Die Zellen W10, L3 (Glied neben einem bestimmten, ohne Kurzschluss), L5
+  (ganze Zahl gegen Dezimal) und L7 haben keinen eingecheckten Fall: Sie sind rot gegen das Ist und stehen in §6.
+- Proben gegen das Ist, nicht eingecheckt, je rot gelaufen am Stand der Fälle:
+
+| Probe | Zelle | Stand | Erwartet | Ist |
+|---|---|---|---|---|
+| P1 | W10 | `gt` mit Text aus der Sicht gegen ganze Zahl | `Reject(POLICY_UNAVAILABLE)` | `ClassCastException` verlässt `check` |
+| P2a | L3 | `and(false, eq(fehlend, …))` | unbekannt | falsch |
+| P2b | L3 | `or(true, eq(fehlend, …))` | unbekannt | wahr |
+| P2c | L3, L4 | Verbot `and(name == "x", rank == 1)`, `name` „y“, `rank` fehlt, dann 2 | `OWN_ADVANTAGE_REJECTED` | `Allow` |
+| P3a | L5 | `eq(1, 1.0)` | wahr | falsch |
+| P3b | L5 | `lt(1, 1.5)` | wahr | `ClassCastException` |
+| P3c | L5, W10 | Bedingung `score < 1.5` im Wächter | Ergebnis nach `SPEC-386` | `ClassCastException` verlässt `check` |
+| P4 | L7 | `add(score, 1)` in einer Bedingung | ausgewertet | `Reject(POLICY_UNAVAILABLE)` |
 
 ## 4. Trigger
 
@@ -235,6 +263,22 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+- **Befund aus dem Lauf (Klasse: Auswertung der Ausdrücke im Änderungsvergleich).** `MutationConditionReader` und der
+  Wächter weichen an vier Zellen der Matrix vom Wortlaut ab (Proben P1 bis P4 in §3):
+  - W10: Ein Typfehler aus einem Wert der Sicht verlässt `check` als `ClassCastException`, statt
+    `POLICY_UNAVAILABLE` (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5); der Wächter fängt allein `BlfException`.
+  - L3: `and` und `or` werten mit Kurzschluss; `SPEC-385` Nr. 4 zählt jeden genannten Wert, und `SPEC-386` Nr. 4 a)
+    verweist für fehlende Werte dorthin. Folge an einem Verbot (P2c): Ein Verbot, das vorher nach der Spezifikation
+    unbekannt und damit sicher ist, gilt vorher als falsch; der Wegfall wird nicht als Vorteil erkannt.
+  - L5: Eine ganze Zahl gegen eine Dezimalzahl ist ungleich bzw. `ClassCastException`; `SPEC-186` Nr. 7 vergleicht
+    den Zahlenwert.
+  - L7: Ein arithmetischer Operator, den das Modell zulässt, ist `POLICY_UNAVAILABLE` statt ausgewertet.
+
+  Kein Fall schreibt das Ist fest. Träger: ein neuer Slice in `open/`, den die Closure anlegt; die Kennung vergibt der
+  Planner, weil Slice-Nummern auf `main` parallel vergeben werden. Er trägt die ganze Klasse, je Zelle mit Fall und
+  Mutation, und kann mit [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
+  gebündelt werden, der Ausdrücke und Werte des Modells an `SPEC-186` Nr. 2, 3 und 5 angleicht. Die Änderung ist
+  Hauptcode und gehört nicht in diesen Slice (§1).
 
 ## 7. Closure-Notiz
 

@@ -17,10 +17,12 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
+import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsChange
@@ -33,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.AT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.TENANT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
@@ -53,7 +56,8 @@ import java.util.UUID
  * Die Doubles: `identitiesOfActors` liefert je Eintrag die Identitäten aus [identities] unter der Person des Eintrags,
  * vor der Änderung die aus [identitiesBefore], wo es einen Eintrag führt; `unended` liefert je Identität die
  * Zuweisungen und Anfragen aus [assignments]; `planned` die vorgemerkten Beziehungen aus [access]; die Vorschau
- * antwortet mit [preview] und hält jede Auswahl in [selections] fest.
+ * antwortet mit [preview] und hält jede Auswahl in [selections] fest; mit [failure] scheitern `find` und
+ * `relations` der Sicht.
  * [reads] zählt jeden Zugriff auf Identitäten, Rollen, Vorschau, vorgemerkte Beziehungen und die Datenhaltung.
  */
 internal class GuardWorld(
@@ -67,6 +71,9 @@ internal class GuardWorld(
         IDENTITY to listOf(assignment(PERMISSION)), OTHER_IDENTITY to listOf(assignment(PERMISSION)),
     )
     var preview: (PreviewSelection) -> PreviewResult = { PreviewResult.Values(emptyList(), 0) }
+
+    /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
+    var failure: (() -> Throwable)? = null
     val selections = mutableListOf<PreviewSelection>()
     val locks = mutableListOf<Pair<Transaction, TenantId>>()
     var reads = 0
@@ -84,7 +91,16 @@ internal class GuardWorld(
 
     private val data = PolicyDataSource { tx, scope, _ ->
         reads++
-        state.view((scope as TransactionScope.Tenant).tenantId).also { check(it.scope == tx.scope) }
+        val view = state.view((scope as TransactionScope.Tenant).tenantId).also { check(it.scope == tx.scope) }
+        object : PolicyReadView by view {
+            override fun find(typeId: String, objectId: UUID): ObjectInstance? =
+                failure?.let { throw it() } ?: view.find(typeId, objectId)
+
+            override fun relations(
+                relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
+            ): List<ViewRelation> =
+                failure?.let { throw it() } ?: view.relations(relationTypeId, nodeId, end, after, limit)
+        }
     }
 
     private val principals = object : PrincipalIdentity {

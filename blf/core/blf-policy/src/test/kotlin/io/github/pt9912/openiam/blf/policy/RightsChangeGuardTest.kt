@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.TENANT
@@ -205,5 +206,20 @@ class RightsChangeGuardTest {
         val (default, bounded) = world.selections.map { it.remainingEffort }
         assertEquals(100_000L - 500L, default - bounded)
         assertTrue(bounded in 0..500)
+    }
+
+    /**
+     * W12: SPEC-388 und SPEC-441 Nr. 2 — scheitert die umschließende Transaktion beim Lesen durch die Sicht, erreicht
+     * `TransactionFailed` den Aufrufer; der Wächter macht daraus kein Ergebnis.
+     */
+    @Test
+    fun `TransactionFailed beim Lesen erreicht den Aufrufer`() {
+        val world = world()
+        val guard = world.guard()
+        val tx = tx()
+        val handle = guard.open(tx, TENANT)
+        world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
+        val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
     }
 }
