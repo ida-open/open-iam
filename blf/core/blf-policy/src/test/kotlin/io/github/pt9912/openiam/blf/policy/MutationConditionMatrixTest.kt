@@ -205,4 +205,41 @@ class MutationConditionMatrixTest {
             assertEquals(ErrorCode.EVALUATION_ERROR, failure.code, "$expression")
         }
     }
+
+    /**
+     * SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 und SPEC-460 Nr. 10 a) — neben einem offenen Teil: `coalesce` über einen
+     * fehlenden Wert bleibt als Restausdruck stehen; ein fehlender Wert in der Arithmetik ergibt einen fehlenden, in
+     * `eq` einen unbekannten; ein unbestimmter macht jede Funktion unbekannt; ein bestimmtes Glied von `and`, das kein
+     * Wahrheitswert ist, ist ein Typfehler (SPEC-385 Nr. 6).
+     */
+    @Test
+    fun `offener Teil neben fehlendem und unbestimmtem Wert`() {
+        val issuer = Expr.Attr("call.issuer")
+        val missing = Expr.Attr("m")
+        val coalesced = MutationCondition.Call("coalesce", listOf(MutationCondition.Open("call.issuer"), MutationCondition.Fixed(null)))
+        assertEquals(coalesced, reader.read(call("coalesce", issuer, missing)))
+        assertEquals(MutationCondition.Fixed(null), reader.read(call("add", call("toNumber", issuer), missing)))
+        assertEquals(unknown, reader.read(call("eq", issuer, missing)))
+        assertEquals(unknown, reader.read(call("eq", issuer, Expr.Attr("u"))))
+        values["t"] = TypedValue.Text("kein Wahrheitswert")
+        val failure = assertThrows<BlfException> { reader.read(call("and", states.getValue("O"), Expr.Attr("t"))) }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+    }
+
+    /**
+     * Frage 1 mit SPEC-385 Nr. 6 und SPEC-460 Nr. 7 a) — die Grenzen je Knoten gelten auch für einen gelesenen Wert im
+     * Vergleich: ein `DECIMAL` mit 39 Stellen ist `EVALUATION_ERROR`, ein Text über `ENGINE_MAX_VALUE_BYTES`
+     * `POLICY_LIMIT_EXCEEDED`; mit 38 Stellen und genau der Grenze ist er ein Wert.
+     */
+    @Test
+    fun `Grenzen je Knoten gelten fuer gelesene Werte`() {
+        values["d38"] = ObjectValue.Decimal(BigDecimal("1" + "0".repeat(37)).add(BigDecimal.ONE))
+        values["d39"] = ObjectValue.Decimal(BigDecimal("1" + "0".repeat(38)).add(BigDecimal.ONE))
+        values["t1"] = TypedValue.Text("a".repeat(1_048_576))
+        values["t2"] = TypedValue.Text("a".repeat(1_048_577))
+        assertEquals(values["d38"], (reader.read(Expr.Attr("d38")) as MutationCondition.Fixed).value)
+        assertEquals(values["t1"], (reader.read(Expr.Attr("t1")) as MutationCondition.Fixed).value)
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { reader.read(Expr.Attr("d39")) }.code)
+        assertEquals(ErrorCode.POLICY_LIMIT_EXCEEDED, assertThrows<BlfException> { reader.read(Expr.Attr("t2")) }.code)
+    }
 }
