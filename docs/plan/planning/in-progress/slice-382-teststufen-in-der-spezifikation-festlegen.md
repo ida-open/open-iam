@@ -80,9 +80,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Übergang vollständig: §3 trägt vor dem Text die Matrix aus Umstellungsstand (kein Adapter · mindestens einer ·
       vollständig) und Diff-Art (allein Core · umgestellte Adapter und Core · übrige mit Code · allein Doku), je Zelle
       die Pflichtläufe der Slice-Closure; der neue Eintrag hat für jede Zelle einen Satz, und keine Zelle ist offen.
-- [x] `make gates` grün: Exit 0 auf `7cc22b3f9` (Zweig `slice-382`), kein Stempel geändert. Vorgänger auf `main`:
-      `012351320`; bis zum belegten Stand geändert allein `spec/specification.md`, dieser Plan und
-      `docs/reviews/2026-12-11-slice-382-spec.md` (`AGENTS.md` §6). Der Diff ändert allein Dokumente; die
+- [x] `make gates` grün: Exit 0 auf `09cf44bd5` (Zweig `slice-382`), kein Stempel geändert. Vorgänger auf `main`:
+      `012351320`; bis zum belegten Stand geändert allein `spec/specification.md`, dieser Plan,
+      `docs/reviews/2026-12-11-slice-382-spec.md` und `docs/reviews/2026-12-11-slice-382-nachschau.md` (`AGENTS.md`
+      §6). Der Diff ändert allein Dokumente; die
       Closure fährt keine Durchstiche
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) gilt für Diffs außerhalb
       der Doku).
