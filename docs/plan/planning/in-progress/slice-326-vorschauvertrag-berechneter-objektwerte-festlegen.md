@@ -177,6 +177,23 @@ akzeptierte Lücke oben).
 
 Gelesen wurden: SPEC-001, SPEC-304 Nr. 1, SPEC-386 Nr. 4 f), `ARC-085` und die Vertragstabelle der Sicht.
 
+**Ergebnis der Mutationen** (Wegwerfkopie auf dem Code-Commit, je `make test`):
+
+| Mutation | Ergebnis | Begründung |
+|---|---|---|
+| Erwartung von `scores` als `TypedValue` | rot `CVP-CT-01` | `sameEntries` meldet die Abweichung |
+| `MemoryPreview` liefert `scores` immer | rot `ISO-01` | zusätzlicher Eintrag ohne Auswahl |
+| `MemoryPreview` liefert `scores` nie | rot `CVP-CT-01` | Eintrag fehlt |
+| `scores` als Einzelwert berechnet | rot `CVP-CT-01` | Form der Liste |
+| Schlüssel der Einträge allein die Objektkennung | rot `CVP-CT-01` | `scores` fällt weg |
+| Bedingung „ausstehend“ der Kandidaten umgekehrt | rot `ISO-01` | |
+| `CVP-CT-01` ohne `scores` | rot die Zeilen beider Listendefekte in `PolicyViolationTest` | Fall prüft die Form nicht mehr |
+| Listendefekt prüft nur `all` bzw. nur `before` | grün | gleichwertig im Aufbau: beide Sichten und beide Seiten tragen die Liste |
+| Einzelwertdefekt ersetzt nur in `all` | grün | `all` allein färbt `CVP-CT-01` schon rot |
+| `ModelRightsChangeGuard.values`: Fehlerkennungen vertauscht, Aufwand nicht verbucht, Vorschau übersprungen | grün | kein Fall in `make test` führt den Guard über die Vorschau (§6) |
+| `MutationModelComparison`: Sichten vertauscht | grün | ebenso (§6) |
+| `RuleGraphCalculationPreview`: Werte und Ausgänge vertauscht | grün | akzeptierte Lücke oben, kein Fall gegen die Engine |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -208,6 +225,10 @@ dasteht.
 
 - Die Vertragsfälle `CVP-CT-01` und `ISO-01` laufen gegen den skalaren Vertrag; ein Umbenennen ohne Umstellung der
   Fälle lässt sie grün, ohne die Objektwerte zu prüfen.
+- Kein Fall in `make test` führt `ModelRightsChangeGuard` über die Vorschau: Vertauschte Fehlerkennungen von
+  `MissingInput` und `LimitExceeded`, ein nicht verbuchter Aufwand, eine übersprungene Vorschau und vertauschte
+  Ruhenssichten in `MutationModelComparison` bleiben grün. Die Stellen bestanden vor diesem Slice; er ändert dort nur
+  Typnamen. Ob ein Durchstich sie trägt, ist nicht geprüft; die Closure gibt der Lücke einen Träger.
 
 ## 7. Closure-Notiz
 
