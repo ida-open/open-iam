@@ -8520,7 +8520,7 @@ Anm. 10: Teststufen.
    Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein
    Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** `blf-archive-postgresql`.
+   **Umgestellte Adapter:** `blf-archive-postgresql`, `blf-persistence-postgresql`.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -23251,3 +23251,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
 | 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
+| 2026-12-11 | Umgestellte Adapter: `blf-persistence-postgresql` mit Integrationseinheit für die Vertragsfälle auf Grundschema und Referenzschema (SPEC-542 Anm. 10 Nr. 9) |

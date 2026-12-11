@@ -54,7 +54,12 @@ Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Erse
 
 Der Snapshot der Persistenz (Typen im Testquelltext, Schemaressourcen der Core-Module als Kopie unter
 `ddl/referenzschema/module/`) ist gegen den Core nicht geprüft: Ändert der Core seine Ressourcen oder die Abbildung der
-Typen, bleiben Ableitung und Generator-Einheit grün.
+Typen, bleiben Ableitung, Generator-Einheit und Integrationseinheit grün; die Integrationseinheit liest dieselben Typen
+aus der Ausgabe des Quellsatzes `test`.
+
+Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
+`grundschema` und `referenzschema`. Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` und die
+Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

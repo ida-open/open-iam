@@ -1,5 +1,6 @@
 plugins {
     id("openiam.library")
+    id("openiam.integration")
 }
 
 dependencies {
@@ -7,9 +8,13 @@ dependencies {
     implementation(project(":blf-model"))
     implementation(libs.snakeyaml.engine)
     runtimeOnly(libs.postgresql)
+    integrationImplementation(project(":blf-testing"))
 }
 
-sourceSets.test { resources.srcDir("src/integration/fixtures") }
+sourceSets.named("integration") {
+    compileClasspath += sourceSets.test.get().output
+    runtimeClasspath += sourceSets.test.get().output
+}
 
 tasks.register<JavaExec>("ddlAbleitung") {
     classpath = sourceSets.test.get().runtimeClasspath

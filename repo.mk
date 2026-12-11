@@ -195,7 +195,7 @@ integration-ddl-schreiben-blf-archive-postgresql: ## Neutrales Schema und DDL de
 	  blf/adapters/driven/blf-archive-postgresql/src/main/resources/META-INF/open-iam/archive/open-iam-archive.yaml \
 	  "$$(sed -n 's/^ *image: *//p' tools/repo/integration/compose-generator.yaml)"
 
-integration-test-blf-persistence-postgresql: ## Generator-Einheit von blf-persistence-postgresql; braucht Docker — KEIN Gate
+integration-test-blf-persistence-postgresql: ## Generator- und Integrationseinheit von blf-persistence-postgresql; braucht Docker — KEIN Gate
 	@bash tools/repo/stempel.sh integration blf-persistence-postgresql
 
 # Die neutralen Schemas leitet der Task ddlAbleitung des Adapters aus dem Snapshot ab (SPEC-542 Anm. 10 Nr. 8 a)).

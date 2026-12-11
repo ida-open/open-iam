@@ -17,8 +17,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
-import io.github.pt9912.openiam.blf.testing.PseudonymVaultContract
-import io.github.pt9912.openiam.blf.testing.PseudonymVaultSubject
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -36,7 +34,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
-/** Das abgeleitete Tresorschema trägt die Portfälle sowie Rechte und Commit an den echten PostgreSQL-Logins. */
+/** Das abgeleitete Tresorschema trägt Rechte und Commit an den echten PostgreSQL-Logins. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresPseudonymVaultDurchstichTest {
     private lateinit var url: String
@@ -69,18 +67,6 @@ class PostgresPseudonymVaultDurchstichTest {
     @AfterAll
     fun close() {
         if (::app.isInitialized) app.close()
-    }
-
-    @Test
-    fun `Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin`() {
-        val report = PseudonymVaultContract.run("postgresql") {
-            connectionAs().use {
-                it.executeAdmin("TRUNCATE blf_vault.blf_vault_lookup, blf_vault.blf_vault_entry")
-            }
-            PseudonymVaultSubject(app.unitOfWork, app.pseudonymVault)
-        }
-        assertEquals(EXPECTED_CASES, report.cases.map { it.fixtureId })
-        report.assertPassed()
     }
 
     @Test
@@ -255,6 +241,5 @@ class PostgresPseudonymVaultDurchstichTest {
         const val OWNER = "vault_owner"
         const val APP = "vault_app"
         const val NO_EXECUTE = "vault_no_execute"
-        val EXPECTED_CASES = (1..6).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
     }
 }

@@ -18,8 +18,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.OutboxRows
-import io.github.pt9912.openiam.blf.testing.OutboxStoreContract
-import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -40,7 +38,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
-/** Outbox-Vertrag auf dem abgeleiteten Grundschema und Lesbarkeit vorhandener Durchstichdaten. */
+/** Outbox-Spalten auf dem abgeleiteten Grundschema und Lesbarkeit vorhandener Durchstichdaten. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresOutboxStoreDurchstichTest {
     private lateinit var jdbcUrl: String
@@ -71,20 +69,6 @@ class PostgresOutboxStoreDurchstichTest {
                 statement.executeBatch()
             }
         }
-    }
-
-    @Test
-    fun `OutboxStore erfüllt den Persistenzvertrag auf dem abgeleiteten Grundschema`() {
-        OutboxStoreContract.run("postgresql") {
-            DriverManager.getConnection(jdbcUrl).use { connection ->
-                connection.prepareStatement("DELETE FROM blf_outbox WHERE tenant_id IN (?, ?)").use { statement ->
-                    statement.setString(1, ContractTenants.A.value)
-                    statement.setString(2, ContractTenants.B.value)
-                    statement.executeUpdate()
-                }
-            }
-            OutboxStoreSubject(unit, store, rows)
-        }.assertPassed()
     }
 
     @Test
