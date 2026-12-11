@@ -6,12 +6,11 @@ Ein Werkzeug, kein Gate: Es berichtet und hat keine Schwelle, es ist nie gestemp
 [`SPEC-540`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9); Entscheidung
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Der Lauf
 ist ein Diagnosewerkzeug: Er zeigt je Modul, wie viele Zeilen die Durchstiche über `make test` hinaus erreichen, und
-läuft bei Bedarf, ohne
-Pflichtlauf an der Closure nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 (Entscheid des
-Operators; die Folge-ADR aus `slice-328` hält ihn fest). Er ersetzt die
-Pflichtläufe von `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` an der Closure nicht:
-Er fährt sie mit Agent.
+läuft bei Bedarf, ohne Pflichtlauf an der Closure nach
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3
+([ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 4). Das Abdeckungsziel misst er
+nicht, es gilt allein an `make test` (Nr. 1 derselben ADR). Er ersetzt die Pflichtläufe von `make durchstich`,
+`make durchstich-keycloak` und `make durchstich-ganzer-weg` an der Closure nicht: Er fährt sie mit Agent.
 
 Ablauf ([Skript](../../tools/repo/durchstich-abdeckung.sh)):
 

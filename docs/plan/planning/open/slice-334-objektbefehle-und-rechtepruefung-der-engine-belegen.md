@@ -43,7 +43,7 @@ die Rechteprüfung der Neuberechnung in `blf-engine` sind mit Unit-Tests zu
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 182 Zeilen. Ziel: `blf-engine` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit [slice-336](slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein
 `make test`; die Durchstiche zählen nicht (Folge-ADR aus
-[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -93,9 +93,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -121,8 +120,8 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `MutationReadView` (55), `EngineObjectWriter` (36), `RecalculationRightCheck` (26), `ObjectComponent` (25),
   `Evaluator` (18), `ObjectWriteBack` (11), `ObjectDeletionCleanup` (11). Die Liste ist der Ausgang, nicht die Grenze:
   §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
-  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
+  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -136,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-333](slice-333-identitaeten-und-zugriffssicht-belegen.md) liegt in `done/`; kein anderer Slice dieser Welle hält

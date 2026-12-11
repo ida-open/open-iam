@@ -5616,8 +5616,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-533` | `ISSUER_REJECTION_LIMIT` | 100 (ganze Zahl, mindestens 1), konfigurierbar | Zahl der Abweisungen je Aussteller und Zeitfenster, die einzeln im Audit der Installation stehen; die weiteren gehen in das Sammelereignis ein (SPEC-352 Nr. 7); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze 1 ist eine Lesart der Spezifikation, eine Obergrenze gibt es nicht (SPEC-352 Nr. 7 k)) |
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
-| `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls (SPEC-537 Anm. 8); keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
-| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 0, blf-catalog 90, blf-engine 60, blf-model 85, blf-persistence-postgresql 20, blf-policy 15, blf-process 65, blf-rules 85, blf-security 25, blf-testing testkit, open-iam-access 55, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 5, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
+| `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`, gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 0, blf-catalog 90, blf-engine 60, blf-model 85, blf-persistence-postgresql 20, blf-policy 15, blf-process 65, blf-rules 85, blf-security 25, blf-testing testkit, open-iam-access 55, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 5, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -8222,9 +8222,13 @@ Anm. 8: Abdeckung der Hauptquellen.
 6. **Exit:** 0, wenn jedes Projekt mit Hauptcode außer `testkit` seine Untergrenze hält. 1, wenn eines darunter liegt;
    die Ausgabe nennt Projekt, Ist und Untergrenze. 2 nach SPEC-121 Nr. 4, nie grün: Herkunft, Module, Werkzeug oder
    Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5, darunter `testkit` an einem anderen
-   Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Einheit der Herkunft ist
-   nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash; eine Messdatei folgt nicht
-   Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten Klasse gleichen Namens; Messdaten derselben Klasse sind
+   Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Kennung der Herkunft ist
+   keine gemessene Einheit nach Nr. 1 (Form `test-<Projekt>-jdk<z>`, `<z>` das Übersetzungsziel des Projekts nach
+   `gradle/jvm-targets.properties`) oder keine Einheit des letzten `make test` nach `build/stempel/einheiten`, etwa die
+   Messdatei eines Durchstichs; die Liste der Einheiten fehlt, die Datei der Übersetzungsziele fehlt oder nennt für ein
+   Projekt kein Ziel; eine Einheit der Herkunft ist nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre
+   Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
+   Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
    kein Projekt mit Hauptcode; die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
@@ -8242,7 +8246,15 @@ Anm. 8: Abdeckung der Hauptquellen.
    Untergrenze nach der Regel (Hinweis, Exit 0), `testkit` an `blf-testing` (Exit 0); je Exit 2 `testkit` an einem
    anderen Projekt, eine fehlende Messdatei, eine fremde Klassen-Kennung, eine Einheit ohne `PASS`, ein Projekt ohne
    Eintrag, ein Eintrag ohne Projekt, ein Kopf mit anderem Hash als die Herkunft, eine leere Herkunft, eine Klasse in
-   zwei Projekten, unverträgliche Messdaten zweier Messdateien und eine Messdatei außer Byte-Ordnung.
+   zwei Projekten, unverträgliche Messdaten zweier Messdateien, eine Messdatei außer Byte-Ordnung, neben der
+   gemessenen Einheit eine Herkunftszeile mit passendem Kopf und `hash -` unter einer Kennung, die keine gemessene
+   Einheit ist (`durchstich`, ohne Präfix `test-`, mit Anhang nach der JDK, mit anderem JDK als dem Ziel, eines Projekts
+   mit eigenem Ziel unter dem Standard, ein Fixture-Satz), oder keine Einheit des letzten `make test`
+   (`test-gibtsnicht-jdk21`, `test-durchstich-jdk21`), eine Zieldatei ohne Standard, eine fehlende Zieldatei und eine
+   fehlende Liste der Einheiten, je relativ genannt eine fehlende Zieldatei und eine fehlende Liste der Einheiten mit
+   ihrem absoluten Pfad in der Meldung; je Exit 0 die Einheit eines Projekts mit eigenem Ziel, mit absoluten und mit
+   relativen Pfaden beider Listen ab dem Arbeitsverzeichnis des Aufrufs. Die Fälle lesen eine eigene Zieldatei und
+   eine eigene Liste der Einheiten.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsatz `durchstich`) zählen im Gate nicht, ihre Abdeckung berichtet `make durchstich-abdeckung`
     ohne Schwelle (Anm. 9); für die Adapter mit Durchstich hält das Gate die Untergrenze aus den Tests ohne
@@ -22924,4 +22936,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Abdeckung: `testkit` an einem anderen Projekt als den zwei Testkits ist Exit 2; Beispiele für jeden Exit-2-Zweig der Auswertung und der Herkunft (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-10 | Abdeckung durch die Durchstiche als Werkzeug ohne Schwelle: Ablauf, Messung, Messdaten unter `build/`, dreifache Auswertung, Bericht, Exit-Codes, Grenze; Verweise auf die Nummern der Anm. 8 einheitlich (SPEC-540, SPEC-537 Anm. 8 Nr. 1 und 10, SPEC-513 Anm. 6, SPEC-024) |
 | 2026-12-10 | Rechtevergleich bei Rollen und Zuweisungen: Der Zeitraum, in dem ein Name hinzukommt oder entfällt, beginnt mit dem Prüfzeitpunkt `at` (SPEC-386 Nr. 7) |
+| 2026-12-10 | Ziel der Zeilenabdeckung gemessen allein an `make test`, ohne Tests mit Testumgebung; Untergrenzen auf derselben Größe (SPEC-538, SPEC-539) |
+| 2026-12-10 | Abdeckung: Eine Kennung der Herkunft, die keine gemessene Einheit ist, ist Exit 2; Beispiel dazu (SPEC-537 Anm. 8 Nr. 6 und 9) |
+| 2026-12-10 | Abdeckung: Eine Kennung der Herkunft gilt nur als Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts; Beispiele für Form, JDK, Ziel je Projekt und fehlende Listen (SPEC-537 Anm. 8 Nr. 6 und 9) |
+| 2026-12-11 | Abdeckung: Beispiele für relative Pfade der Zieldatei und der Liste der Einheiten (SPEC-537 Anm. 8 Nr. 9) |
 | 2026-12-11 | Untergrenzen der Zeilenabdeckung angehoben nach der Regel: `blf-catalog` 90, `blf-model` 85, `open-iam-api` 80, `open-iam-domain` 95 (SPEC-539) |

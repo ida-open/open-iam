@@ -54,7 +54,7 @@ Ziel: `blf-catalog` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `ma
 diesem Slice mindestens 80 % der Zeilen aus `make test`; `open-iam-api` erreicht mit diesem Slice mindestens 80 % der
 Zeilen aus `make test`; `open-iam-domain` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`. Gemessen
 wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
-[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -138,8 +138,8 @@ Aussagen-Berührung steht hier gar nicht.
   `ApprovalKeys` (26); `NumericExpressions` (58), `Audit*Supplement` (134), `AuditJson` (34), `RulePackageReader` (45);
   in `open-iam-api` die Sichten der Quelle und kleinere Typen (zusammen 238), `RoleOwnerPrincipal` (10). Die Liste ist
   der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
-  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
+  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -256,7 +256,7 @@ diese Lesart fest.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; kein anderer
 Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,

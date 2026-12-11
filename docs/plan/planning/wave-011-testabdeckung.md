@@ -23,8 +23,9 @@ Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat e
 Form, Erzeuger und Matrix entscheidet und baut
 [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
 Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
-allein mit den Unit-Tests aus `make test`, die Durchstiche zählen nicht (Vorgabe des Operators vom 2026-12-10, die
-Folge-ADR aus [slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) hält sie fest), und
+allein mit den Unit-Tests aus `make test`, die Durchstiche zählen nicht (Vorgabe des Operators vom 2026-12-10,
+[ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) aus
+[slice-328](done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) hält sie fest), und
 seine Untergrenze in `make coverage-check` ist nach
 [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf den erreichten Stand
 angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle prüfen Zusagen aus Lastenheft und
@@ -74,7 +75,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Trigger-Audit mit gemessenen Werten: [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (`make gates` im
   Mittel der Welle über 60 s; Einzelwert der Einführung rund 65 s, aus der Closure von `slice-320`),
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (`make coverage-check` über 15 s,
-  Messdateien über 5 MB) und die ADRs aus slice-328 und slice-342.
+  Messdateien über 5 MB), [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) (die drei Durchstich-Targets
+  zusammen über 20 Minuten; Messort sind die Dauern, die jede Closure eines Slice der Welle mit ihren Durchstichen
+  nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus slice-342.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -91,10 +94,10 @@ vergessen wird.
 | Slice | Titel | Module | Bezug |
 |---|---|---|---|
 | [slice-327](done/slice-327-abdeckung-durch-die-durchstiche-messen.md) | Abdeckung durch die Durchstiche messen | Messlauf der Durchstiche (`build-logic`, `tools/repo/`) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
-| [slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-328](done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) | Abdeckung der Festlegungen durch Tests belegen | ADR, Spezifikation, Erzeuger der Matrix, Tags im Bestand | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0094](../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) |
 | [slice-329](in-progress/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
-| [slice-343](open/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) | Lesen von Modellpaket und Prüffällen belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
+| [slice-343](in-progress/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) | Lesen von Modellpaket und Prüffällen belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) | Laden und Auswerten des Berechtigungsmodells belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-331](open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) | Rechtewächter und Änderungsvergleich der Policy belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-332](open/slice-332-betreiberbindung-belegen.md) | Betreiberbindung belegen | `blf-security` | [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0051](../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) |
@@ -130,7 +133,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Dann `slice-328` (Zeilenabdeckung) und `slice-342` (Abdeckung der Festlegungen), nacheinander nach dem WIP-Limit
   unten, in beliebiger Folge. Danach die Modul-Slices in der Reihenfolge der Tabelle unten.
 - Die Modul-Slices beginnen, wenn `slice-328` in `done/` liegt und seine Folge-ADR `Accepted` ist; sie setzen die
-  Bezugsgröße voraus (allein `make test`). `slice-342` blockiert sie nicht: Findet seine Matrix Festlegungen ohne
+  Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
+  `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten, `slice-329` läuft mit Startvermerk.
+- Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
+  Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
+  vor dem Code in §1 und in der DoD. `slice-342` blockiert sie nicht: Findet seine Matrix Festlegungen ohne
   Nachweis, schneidet der Planner dafür eigene Fall-Slices; die Modul-Slices bleiben, wie sie sind.
 - Neuschnitt am 2026-12-10 nach den Vorgaben des Operators (Drift-Log der Roadmap): Jeder Modul-Slice bringt ein Modul
   oder eine kleine Gruppe von Modulen mit Unit-Tests auf mindestens 80 % der Zeilen oder hebt, wo ein Modul für einen
@@ -141,26 +149,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   ([ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
 - Begründung der Reihenfolge: zuerst `slice-329`, die kleinsten Abstände, als Erprobung des Ablaufs; dann die Module mit
   Sicherheitsfunktion nach Abstand (`blf-policy`, `blf-security`, `open-iam-identity` mit `open-iam-access`), dann der
-  Kern (`blf-engine`, `blf-process`); zuletzt die Adapter und die Referenzanwendung, deren Unit-Tests gegen Doubles von
-  JDBC und der Ports laufen und deren Weg am wenigsten erprobt ist. Innerhalb eines Moduls steht der Teil zuerst, der
+  Kern (`blf-engine`, `blf-process`); zuletzt die Adapter und die Referenzanwendung, deren Unit-Tests gegen Fakes
+  schmaler Interfaces und der Ports laufen ([ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7) und
+  deren Weg am wenigsten erprobt ist. Innerhalb eines Moduls steht der Teil zuerst, der
   den Testaufbau anlegt.
 
 | Nr. | Slice | Ist (Bericht 2026-12-10) | Ziel des Slice |
 |---|---|---|---|
-| 1 | slice-329 | `blf-catalog` 77,6 %; `blf-model` 78,3 %; `open-iam-api` 71,7 %; `open-iam-domain` 73,7 % | `blf-catalog` ≥ 80 %; `blf-model` ≥ 80 %; `open-iam-api` ≥ 80 %; `open-iam-domain` ≥ 80 % |
+| 1 | slice-329 | `blf-catalog` 77,6 %; `blf-model` 78,2 %; `open-iam-api` 71,7 %; `open-iam-domain` 73,6 % | `blf-catalog` ≥ 80 %; `blf-model` ≥ 80 %; `open-iam-api` ≥ 80 %; `open-iam-domain` ≥ 80 % |
 | 2 | slice-343 | `blf-policy` 15,1 % | `blf-policy` Untergrenze anheben |
 | 3 | slice-330 | `blf-policy` beim Start messen | `blf-policy` Untergrenze anheben |
 | 4 | slice-331 | `blf-policy` beim Start messen | `blf-policy` ≥ 80 % |
 | 5 | slice-332 | `blf-security` 29,1 % | `blf-security` Untergrenze anheben |
 | 6 | slice-344 | `blf-security` beim Start messen | `blf-security` ≥ 80 % |
-| 7 | slice-345 | `open-iam-identity` 9,7 % | `open-iam-identity` Untergrenze anheben |
-| 8 | slice-333 | `open-iam-identity` beim Start messen; `open-iam-access` 59,4 % | `open-iam-identity` ≥ 80 %; `open-iam-access` ≥ 80 % |
+| 7 | slice-345 | `open-iam-identity` 9,6 % | `open-iam-identity` Untergrenze anheben |
+| 8 | slice-333 | `open-iam-identity` beim Start messen; `open-iam-access` 59,3 % | `open-iam-identity` ≥ 80 %; `open-iam-access` ≥ 80 % |
 | 9 | slice-334 | `blf-engine` 64,2 % | `blf-engine` Untergrenze anheben |
 | 10 | slice-335 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 11 | slice-346 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 12 | slice-336 | `blf-engine` beim Start messen | `blf-engine` ≥ 80 % |
 | 13 | slice-337 | `blf-process` 67,6 %; `blf-engine` beim Start messen | `blf-process` ≥ 80 %; `blf-engine` hält 80 %, Untergrenze anheben |
-| 14 | slice-347 | `blf-persistence-postgresql` 23,3 % | `blf-persistence-postgresql` Untergrenze anheben |
+| 14 | slice-347 | `blf-persistence-postgresql` 23,2 % | `blf-persistence-postgresql` Untergrenze anheben |
 | 15 | slice-348 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 16 | slice-338 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 17 | slice-349 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
@@ -168,7 +177,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 19 | slice-340 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 20 | slice-350 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` ≥ 80 % |
 | 21 | slice-341 | `blf-archive-postgresql` 0,0 % | `blf-archive-postgresql` ≥ 80 % |
-| 22 | slice-351 | `referenzanwendung` 19,1 % | `referenzanwendung` Untergrenze anheben |
+| 22 | slice-351 | `referenzanwendung` 19,0 % | `referenzanwendung` Untergrenze anheben |
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
 | 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
 
@@ -198,12 +207,14 @@ der Closure-Trigger unerreichbar wird.
   Konstruktor hinaus ist ein eigener Slice.
 - Keine Fälle zur Vorschau berechneter Werte in `blf-engine` — `slice-326` aus `wave-004-kern` legt ihren Vertrag fest;
   ihre Fälle bringt der Slice mit, der ihn baut.
-- Keine Fälle zu `EngineJfr`, `EngineMessmarken` und den Messklassen der Persistenz und der Referenzanwendung, außer die
-  Folge-ADR aus `slice-328` verlangt sie — sie tragen die Messung von `make skalierungsmessung`.
+- Keine Fälle zu `EngineJfr`, `EngineMessmarken` und den Messklassen der Persistenz und der Referenzanwendung — sie
+  tragen die Messung von `make skalierungsmessung`;
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) verlangt sie nicht.
 - Kein Ziel für Zweige und kein Mutationslauf als Gate —
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und Alternative D; die
   Mutationsproben der Slices sind gezielt und von Hand.
-- Keine Senkung eines Ziels und keine weitere Ausnahme neben den Testkits — beides braucht eine ADR (`AGENTS.md` §3.6,
+- Keine Senkung eines Ziels und keine weitere Ausnahme neben den Testkits und den JDBC-Klassen nach
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 — beides braucht eine ADR (`AGENTS.md` §3.6,
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 8).
 - Keine Module, die erst entstehen — sie bekommen ihre Untergrenze mit dem Slice, der sie anlegt.
 

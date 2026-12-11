@@ -39,15 +39,18 @@ mit Unit-Tests zu `SPEC-411` belegt; das Modul bekommt seinen ersten Testquellsa
 **Ist und Ziel:** `blf-archive-postgresql` 0,0 % (0 von 309 Zeilen, Untergrenze 0) im Bericht von `make coverage-check`
 auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 309 Zeilen. Ziel: `blf-archive-postgresql` erreicht mit diesem
 Slice mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Durchstiche zählen nicht
-(Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+(Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
   allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
-  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
+- Kein Produktionscode außer den Testnähten — Testnaht nach
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7: Die Logik von `PostgresArchive` und
+  `ArchiveConnection` greift selbst auf JDBC zu; der Slice legt diesen Zugriff hinter schmale Interfaces des Moduls, die
+  je eine Klasse ohne Verzweigung mit JDBC umsetzt. §3 nennt jede Naht mit Grund vor dem Code; eine Naht darüber hinaus
+  ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Nachweis gegen eine echte Datenbank — den führt der Durchstich; der Unit-Test belegt Verbindung, TLS und
   Abbildung des Adapters.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -64,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ablage: `PostgresArchive` und `ArchiveCursors` haben Fälle zu `SPEC-411` gegen Doubles von JDBC.
+- [ ] Ablage: `PostgresArchive` und `ArchiveCursors` haben Fälle zu `SPEC-411` gegen Fakes schmaler Interfaces.
 - [ ] Verbindung und TLS: `ArchiveConnection`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
       `CertificateSignatures` haben Fälle zu `SPEC-411`, darunter eine abgewiesene TLS-Verbindung und ein fremdes
       Zertifikat.
@@ -86,9 +89,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-archive-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
-      für das berührte Modul die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
+- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -107,6 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `blf/adapters/driven/blf-archive-postgresql/src/main/` | update | Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 (§1): schmale Interfaces für `PostgresArchive` und `ArchiveConnection`, Klassen mit JDBC |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -114,16 +117,20 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `PostgresArchive` (82), `ArchiveConnection` (79), `ArchiveJdbcSocketFactory` (42), `CertificateSignatures`
   (27), `ArchiveServerTrust` (25), `ArchiveDatabaseConfiguration` (25), `ArchiveTlsProfile` (23), `ArchiveCursors` (14).
   Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
-  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
+  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Der erste Testquellsatz des Moduls; die Einheit `test-blf-archive-postgresql-jdk21` entsteht mit ihm, JUnit
-  kommt aus `openiam.library`. Braucht ein Fall eine weitere Testabhängigkeit, ist die Zeile in
-  `blf/adapters/driven/blf-archive-postgresql/build.gradle.kts` die benannte Naht, und `make architecture-check` prüft
-  sie gegen die Allowlist. Testzertifikate entstehen im Testquellsatz, wie `TestZertifikate` der Referenzanwendung.
+- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
+  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). `PostgresArchive` und
+  `ArchiveConnection` greifen selbst auf JDBC zu; je eines bekommt ein schmales Interface, eine Klasse, die es ohne
+  Verzweigung mit JDBC umsetzt, und einen Fake im Testquellsatz (§1). Dazu der erste Testquellsatz des Moduls; die
+  Einheit `test-blf-archive-postgresql-jdk21` entsteht mit ihm, JUnit kommt aus `openiam.library`. Braucht ein Fall eine
+  weitere Testabhängigkeit, ist die Zeile in `blf/adapters/driven/blf-archive-postgresql/build.gradle.kts` die benannte
+  Naht, und `make architecture-check` prüft sie gegen die Allowlist. Testzertifikate entstehen im Testquellsatz, wie
+  `TestZertifikate` der Referenzanwendung.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): TLS-Profil erlaubt Klartext; Zertifikat ohne
   Prüfung der Signatur angenommen; Cursor überspringt einen Eintrag; in jeder Bedingung der Vertrauensprüfung jedes
   Glied einzeln.
@@ -133,7 +140,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegt in `done/`; kein

@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-386 Nr. 2, 5 und 6 · SPEC-440 Nr. 5 · SPEC-441
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-321`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -38,9 +38,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 
 Heute enden die drei Operationen bei aktivem Modell immer mit `POLICY_UNAVAILABLE`, auch mit gebundenem Guard. Das ist
-fail-closed, aber SPEC-386 Nr. 2 nennt die Objekt- und Relationsports als geprüfte Wege, und
-[Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) setzt einen Relationswechsel und das Löschen einer
-gelesenen Relation unter aktivem Modell voraus.
+fail-closed, aber SPEC-386 Nr. 2 nennt die Objekt- und Relationsports als geprüfte Wege, und [Slice
+073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) setzt einen Relationswechsel und das Löschen
+einer gelesenen Relation unter aktivem Modell voraus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
