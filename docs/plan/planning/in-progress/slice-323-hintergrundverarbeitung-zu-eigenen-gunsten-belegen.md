@@ -85,13 +85,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `MutationRightsModel` | update | Modell der Hintergrundverarbeitung (`background`) und Regelpaket `backgroundRules` mit zwei berechneten Attributen, Entscheidungsregel und Prozess |
 | `MutationRightsFixture` | update | `prepareBackground`: Prozessrolle, Principal der anderen Person, zwei Prüfobjekte, Aktivierung; Befehl auf die aktuelle Version, Prozessschritte, Zuweisungen, Relationen und Instanzen; Teilnehmer `reported` für die Meldung an den Sollzustand |
 | `MutationRightsBackgroundPostgresTest` | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ |
-| `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Absatz und Zeile zu `make durchstich` nennen die neuen Fälle |
+| `harness/sensors/durchstich.md` | update | Absatz zu `make durchstich` nennt die neuen Fälle; die Zeile in `harness/README.md` §Sensors nennt sie mit „Rechteprüfung“, ihre Zelle steht an der Grenze von 200 Zeichen |
 
 Code im Hauptquelltext ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
 
 Gelesen wurden: SPEC-386 Nr. 2 bis 4 f), g), Nr. 8 b) bis e) und Nr. 9 a), b); SPEC-401 Nr. 1 bis 3; SPEC-402 Nr. 1
-bis 3; SPEC-309 Nr. 3 h); [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 1 bis 6; §3 und §7 der Slices 291, 300, 321
-und 322.
+bis 3; SPEC-309 Nr. 3 h); [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 1 bis 6; §3 und §7 der
+Slices 291, 300, 321 und 322.
 
 **Abgleich vor dem Code** (Stand `e3fd19785`). Ein Prozess führt allein die Befehle aus, deren Handler angebunden sind:
 `ASSIGN_ROLE` und `END_ASSIGNMENT` der Zuweisungsschranke
