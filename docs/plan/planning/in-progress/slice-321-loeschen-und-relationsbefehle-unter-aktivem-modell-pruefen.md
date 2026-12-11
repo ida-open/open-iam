@@ -176,6 +176,20 @@ selbst bekommt keinen. Aufträge belegen die beiden zulässigen Relationsbefehle
 | M36 | geprüfte Handelnde werden nicht markiert | rot | Delta-Fälle aller drei Operationen |
 | M37–M39 | Schreiben vor der Rechteprüfung (je Operation) | rot | Reihenfolge; Abweisung hinterlässt allein ihr Audit |
 
+Nach dem Code-Review (Wegwerfkopie auf `da9f44b27`; R3 mit `MutationModelComparisonTest`, die übrigen mit den Fällen
+oben):
+
+| # | Mutation | Ergebnis | rot durch |
+|---|---|---|---|
+| R3 | gelöschte Objekte zählen als `x` | rot | gelöschtes Objekt mit Verbot gegen den Handelnden zählt nicht als `x` |
+| R1 | der `catch` in `plannedMutation` wirft `Replayed` weiter | rot | Wiederholung liefert das aufgezeichnete Ergebnis |
+| R9 | `plannedMutation` liest keine Wiederholung | rot | Wiederholung liefert das aufgezeichnete Ergebnis |
+| R6, R7, R8 | `createRelation`, `deleteRelation`, `delete` lesen die Wiederholung nicht | rot | Wiederholung, je an der eigenen Operation |
+| R6a, R7a, R8a | dieselben lesen ein anderes Ergebnis (Version 0) | rot | Wiederholung, je an der eigenen Operation |
+
+Der Fall zu R3 nutzt `exists`: Ein Vergleich auf einem Attribut des gelöschten Objekts ist nachher unbestimmt und
+zählt als Verbot (SPEC-386 Nr. 4 a)), so bliebe R3 grün.
+
 M35 ist auf jedem Pfad der Komponente äquivalent: Jedes Objekt im Delta liest `delete` in der Transaktion des
 Mandanten (`prepareObjectRemoval`), und die Relationsbefehle geben kein Objekt. Die Prüfung sichert den Aufruf von
 `check` außerhalb der Komponente ab. Das Öffnen des Guards vor dem ersten Lesen liegt in `commandAccess`, das der Slice
