@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3. Keine Anforderung des Lastenhefts.
 
-**Berührte Spec-Stellen:** `SPEC-537` Anm. 8 · `SPEC-538` · `SPEC-539` · die `SPEC-<NNN>` des Messlaufs aus slice-327.
+**Berührte Spec-Stellen:** `SPEC-537` Anm. 8 Nr. 6 und Nr. 9 · `SPEC-538` · `SPEC-539`.
 
 **Verantwortlich:** Claude (Zweig `slice-328`).
 
@@ -36,7 +36,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Der Architect entscheidet mit einer Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) für **jedes Modul mit
 Hauptcode** außer den Testkits, woran die Welle das Zeilenziel nach `SPEC-538` misst und wie sie die Messung der
-Durchstiche hält; die Spezifikation trägt die Entscheidung, und der Slice baut, was sie für den Messlauf verlangt. Die
+Durchstiche hält; die Spezifikation trägt die Entscheidung. Gebaut wird allein die Nachrüstung von
+`make coverage-check`, mit der das Gate die Fitness Function der ADR hält: Eine Kennung der Herkunft gilt nur, wenn
+sie eine Einheit des letzten `make test` ist und auf dem Übersetzungsziel ihres Projekts gemessen; das entscheidet
+`tools/repo/stempel.sh gemessen`. Die
 zweite Messgröße der Welle, die Abdeckung der Festlegungen aus Spezifikation und Lastenheft durch Tests, entscheidet und
 baut [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
 
@@ -96,9 +99,14 @@ ohne Testumgebung auf.
 - Keine Abdeckung der Festlegungen (Tag-Form, Erzeuger, Matrix) und keine Antwort darauf, wo die Durchstiche Code nur
   ausführen, statt Kriterien zu prüfen — das trägt slice-342; die Zeilenabdeckung misst Ausführung.
 - Keine Fälle für Module und kein Umbau von `make coverage-check` — Fälle schreiben die Modul-Slices; das Gate bleibt
-  nach c). Ausgenommen ist allein die Nachrüstung, mit der das Gate die Fitness Function der Folge-ADR hält: Eine
-  Kennung der Herkunft, die keine gemessene Einheit aus `make test` ist, endet mit Exit 2, mit Fall in
-  `make coverage-fixtures` (Design-Review der ADR, F-1).
+  nach c). Ausgenommen ist allein die Nachrüstung aus dem Ziel: Eine Kennung der Herkunft, die keine Einheit des
+  letzten `make test` ist oder nicht auf dem Übersetzungsziel ihres Projekts gemessen, endet mit Exit 2, mit Fällen in
+  `make coverage-fixtures` (Design-Review der ADR, F-1, F-11, F-12).
+- Keine Ausnahme vom Pflichtlauf der Durchstiche für Diffs allein unter `src/test/` oder in den Untergrenzen und kein
+  neues Gate dafür — Entscheid des Operators vom 2026-12-11; die ADR führt die Ausnahme als verworfene Option T3,
+  `SPEC-054` und die Träger in `.claude/` bleiben unverändert.
+- Keine Änderung an den Plänen der Slices für den JDBC-Rand außer slice-347 — den Abgleich an Nr. 7 der ADR macht der
+  Planner (§3, Folgepflicht).
 - Kein Neuschnitt der Fall-Slices — ihn hat der Planner gemacht ([Welle](../wave-011-testabdeckung.md) §5); die
   Modul-Slices setzen allein die Folge-ADR aus diesem Slice als `Accepted` voraus, nicht slice-342.
 - Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
@@ -126,8 +134,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Frage eine Zahl hat. Sie nennt je Modul, woran sein Ziel gemessen wird, und eine Fitness Function.
 - [ ] Die Spezifikation trägt die Entscheidung in `SPEC-537` bis `SPEC-539` oder der `SPEC-<NNN>` des Messlaufs, mit
       Zeile in der Historie; der ADR-Index nennt die neue ADR.
-- [ ] `make coverage-check` weist eine Kennung der Herkunft, die keine gemessene Einheit aus `make test` ist, mit
-      Exit 2 ab, mit Fall in `make coverage-fixtures` und einer Mutation, die ihn rot macht; die Beschreibungen von
+- [ ] `make coverage-check` weist eine Kennung der Herkunft, die keine Einheit des letzten `make test` ist oder nicht
+      auf dem Übersetzungsziel ihres Projekts gemessen (`tools/repo/stempel.sh gemessen`), mit Exit 2 ab, mit Fällen in
+      `make coverage-fixtures` und je einer Mutation, die sie rot macht; die Beschreibungen von
       `make coverage-check` und `make durchstich-abdeckung` unter `harness/sensors/` und ihre Zeilen in
       `harness/README.md` §Sensors nennen die Folge-ADR.
 - [ ] `make gates` grün.
@@ -151,8 +160,6 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` (neue ADR, Index) | neu | Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Rolle: Architect |
 | `spec/specification.md` | update | Festlegung der Entscheidung, Historie |
 | `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`, `tools/repo/stempel.sh` | update | Herkunftszeile nur für eine Einheit des letzten `make test` (`build/stempel/einheiten`), die gemessen ist; das entscheidet `stempel.sh gemessen` mit wählbarer Zieldatei, keine Kopie; Fälle mit eigener Liste und Zieldatei |
-| `tools/repo/kante-des-durchstichs.sh`, `repo.mk` | neu, update | `make durchstich-kante-check` mit Probe in `make gates`: keine weitere Testquelle auf der Kante der Durchstiche |
-| `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Träger der Ausnahme nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), ergänzt um die Testquellen |
 | `docs/plan/planning/open/slice-347-…` | update | Folgepflicht: Ausnahme je JDBC-Klasse bauen |
 | `docs/plan/planning/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
 | `stempel/fixtures-coverage-check` | update | schreibt allein der Lauf von `make gates` fort (`AGENTS.md` §3.8) |
@@ -170,7 +177,7 @@ Aussagen-Berührung steht hier gar nicht.
   Skript prüft, das `JacocoReport` nicht prüft (Exit 2 bei rotem Durchstich, Kopf der Messdateien, `PASS` der
   Herkunft).
 
-**Stand des Architect (2026-12-10).** Die Folge-ADR ist
+**Stand des Architect (2026-12-10, fortgeschrieben 2026-12-11).** Die Folge-ADR ist
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md), `Proposed`; sie hält die Vorgaben des Operators zu
 a), b) und d) fest und begründet sie, c) ist Randbedingung:
 
@@ -185,22 +192,29 @@ a), b) und d) fest und begründet sie, c) ist Randbedingung:
 - d) Das Skript aus slice-327 bleibt; der Vergleich mit `JacocoReport` auf demselben Stand entfällt mit der Vorgabe.
 - Spezifikation: `SPEC-538` nennt die Bezugsgröße, `SPEC-539` dieselbe Größe für die Untergrenze; `SPEC-537` Anm. 8
   Nr. 6 und Nr. 9 nennen den Exit 2 für eine Kennung der Herkunft, die keine gemessene Einheit des letzten
-  `make test` ist, und die Fälle; `SPEC-541` mit Anm. 10 legt `make durchstich-kante-check` fest; je eine Zeile in der
-  Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die Entscheidung unverändert.
-- JDBC-Rand (Nr. 7, Nr. 8 der ADR, Vorgabe des Operators): Naht hinter schmalen Interfaces, Ausnahme je
+  `make test` ist, und die Fälle; je eine Zeile in der Historie. Die Festlegung des Messlaufs (`SPEC-540`) trägt die Entscheidung unverändert.
+- JDBC-Rand (Nr. 7, Nr. 8 der ADR, Vorgabe des Operators): Logik über dem JDBC-Zugriff wird gegen Fakes schmaler
+  Interfaces getestet, Doubles von JDBC für Logik sind verworfen; fehlt eine Naht, zieht der jeweilige Adapter-Slice
+  sie als Testnaht ein und fährt an der Closure die Durchstiche. Ausnahme je
   verzweigungsfreier JDBC-Klasse mit Pfad und „trägt der Durchstich“. Die Konfiguration des Gates kann heute keine
   Klasse ausnehmen (Einträge je Modul, allein `testkit`); Eintrag, Auswertung, Exit 2 bei einem Zweig und Fälle baut
   der erste Slice mit einer Ausnahme. a-check hält „keine Verzweigung“ nicht genau: Es prüft Text je Pfadzone und
   Build-Dateien, kein Bytecode, und nimmt `src/test/` aus; ein Textmuster für `if`, `when`, `?:` verfehlte vom
   Compiler erzeugte Zweige. Die Regel hält deshalb die Zählung der Zweige durch JaCoCo im Gate; „nur Abfrage und
   Zuordnung“ darüber hinaus hält der Reviewer.
-- Testquellen (Nr. 9 der ADR, Vorgabe des Operators): zweite Teilablösung von
-  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Durchgesehen: alle
-  Build-Dateien und `build-logic`, Quellsatz `durchstich` samt Ressourcen, Compose-Dateien und `keycloak/` der
-  Referenzanwendung, Hauptcode von `blf-testing`, `tools/repo/durchstich*.sh`, `tools/repo/gradle.sh`, `repo.mk`.
-  Einzige gelesene Testquelle ist `blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv`. a-check
-  kann die Build-Kante nicht halten: `referenzanwendung/build.gradle.kts` hat keine Form in `.a-check.yml`, und die
-  Skripte und der Quellsatz `durchstich` liegen außerhalb seiner Zonen. Die Kante hält deshalb das eigene Gate.
+- Folgepflicht für den Planner (JDBC-Rand): [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
+  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
+  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
+  [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md) und
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) planen
+  „Testnähte: Keine erwartet“ mit Doubles von JDBC aus `java.lang.reflect.Proxy`. Vor ihrem Start gleicht der Planner
+  §1 und §3 an Nr. 7 der ADR an: Fälle gegen Fakes schmaler Interfaces, die Naht als Testnaht, die Durchstiche an der
+  Closure. Dieser Slice ändert die sechs Pläne nicht.
+- Testquellen (Entscheid des Operators vom 2026-12-11): Die Liste der Dateien in
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) bleibt; die ADR führt die
+  Ausnahme für `src/test/` und die Untergrenzen als verworfene Option T3. `SPEC-054` und die Träger in `.claude/`
+  bleiben unverändert.
 - Gebaut wird nach b) und d) nichts: kein Anlass, keine Untergrenze, kein neues Werkzeug; `gradle/`, `build-logic/`
   und `tools/repo/durchstich-abdeckung.sh` bleiben unberührt. Gebaut wird allein die Nachrüstung des Gates
   aus dem Design-Review der ADR (F-1): Die Fitness Function sagt zu, dass `make coverage-check` keine Messdatei der
@@ -235,8 +249,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Folge-ADR ist `Accepted`, die Spezifikation trägt sie, `make coverage-check` weist eine Herkunftszeile ohne
-gemessene Einheit ab und `make coverage-fixtures` hält den Fall, und `make gates` ist grün.
+Die Folge-ADR ist `Accepted`, die Spezifikation trägt sie, `make coverage-check` weist eine Herkunftszeile ab, deren
+Kennung keine Einheit des letzten `make test` auf dem Übersetzungsziel ihres Projekts ist, `make coverage-fixtures`
+hält die Fälle, und `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
