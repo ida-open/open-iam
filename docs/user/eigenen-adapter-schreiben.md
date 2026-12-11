@@ -308,6 +308,10 @@ Schließen Sie die Zugriffszählung `ModuleContractAccess` an die Zugriffe der g
 den Zähler unmittelbar vor dem Aufruf und nach der Abweisung. Erfassen Sie auch Sperr- und Schreibzugriffe.
 Für die Vorschau liest `PreviewStateReader` unabhängige Snapshots der festgeschriebenen Bestände vor dem Aufruf und
 nach dem Commit. Halten Sie Werte und Versionen, Aufträge, Ereignisse und Audit je Mandant in diesen Snapshots fest.
+`PreviewWorld.activateStand` aktiviert im Mandanten zwei berechnete Attribute des Typs `PreviewContract.TYPE`: `score`
+nach der Regel, die das KDoc der Methode nennt, und `scores` vom Typ `IntegerList` mit dem einen Element `score`
+desselben Objekts. `CVP-CT-01` fragt beide ab und erwartet `scores` als Liste, nicht als `MissingInput` und nicht als
+Einzelwert.
 
 ## Den Adapter einbinden
 

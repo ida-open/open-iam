@@ -5206,9 +5206,10 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      PreviewValues { before: ObjectValue?, after: ObjectValue? }
      ```
 
-     `CalculatedValuePreview` ist der einzige Vertrag der Vorschau. `before` und `after` tragen jeden Wert in seiner
-     Form nach SPEC-001, auch eine Liste. `MissingInput` folgt allein einer fehlenden Referenz, nie der Form eines
-     Werts.
+     `CalculatedValuePreview` ist der einzige Vertrag für die Vorschau berechneter Objektwerte bei einer vorgesehenen
+     Änderung; die Vorschau eines unbestimmten Werts vor seiner Bestätigung (`UndeterminedValuePort.preview`,
+     SPEC-403 Nr. 1) ist ein anderer Gegenstand. `before` und `after` tragen jeden Wert in seiner Form nach SPEC-001,
+     auch eine Liste. `MissingInput` folgt allein einer fehlenden Referenz, nie der Form eines Werts.
 
      Der Aufrufer wählt die nach SPEC-386 Nr. 4 f) und SPEC-404 Nr. 3–4 zu prüfenden Attributdefinitionen und
      die im Vergleich gelesenen Kandidaten für ausstehende Neuberechnung (SPEC-386 Nr. 4 g)). Die Vorschau
@@ -22946,3 +22947,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Abdeckung: Beispiele für relative Pfade der Zieldatei und der Liste der Einheiten (SPEC-537 Anm. 8 Nr. 9) |
 | 2026-12-11 | Untergrenzen der Zeilenabdeckung angehoben nach der Regel: `blf-catalog` 90, `blf-model` 85, `open-iam-api` 80, `open-iam-domain` 95 (SPEC-539) |
 | 2026-12-11 | Vorschau berechneter Werte: `CalculatedValuePreview` ist der einzige Vertrag, seine Werte tragen jede Form nach SPEC-001, auch Listen; `MissingInput` allein bei fehlender Referenz; Fall `CVP-CT-01` mit einem Listenwert (SPEC-388 Nr. 1 d), SPEC-304 Nr. 1) |
+| 2026-12-11 | Vorschau berechneter Werte: Gegenstand von `CalculatedValuePreview` als Vorschau berechneter Objektwerte bei einer vorgesehenen Änderung, abgegrenzt von `UndeterminedValuePort.preview` (SPEC-388 Nr. 1 d)) |
