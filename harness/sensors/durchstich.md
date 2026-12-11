@@ -62,6 +62,13 @@ Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen mit Auf
 Handelnden verantworteten Dienstidentität, über einen zweiten Principal seiner Identität und zugunsten der
 Dienstidentität werden abgewiesen: an Gruppe und Vorgesetzten der Gewinn am Objektbefehl und über `createRelation`
 und der Wegfall über `deleteRelation` und über das Löschen, an der Abteilung Gewinn und Wegfall am Objektbefehl.
+Die Hintergrundverarbeitung läuft unter einem Modell ohne Erlaubnis für Rückschreiben und Zuweisung, mit einem
+Regelpaket aus zwei berechneten Attributen und einem Prozess, der aus dem Ereignis des ersten Rückschreibens eine Rolle
+zuweist. Setzt der Handelnde die Abteilung einer anderen Identität, wirken beide Rückschreiben und die Zuweisung samt
+Relation und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheber. Setzt er die eigene, weist
+die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
+`REJECTED`). Nachdem ein Prozess aus der Änderung einer anderen Person ihm die Rolle zugewiesen hat, wird das zweite
+Rückschreiben mit seinen Urhebern abgewiesen: Der Wert ist unbestimmt, mit Vermerk und Audit `REJECTED`.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit

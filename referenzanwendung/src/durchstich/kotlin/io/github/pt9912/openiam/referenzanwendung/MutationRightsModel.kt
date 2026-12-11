@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import java.util.UUID
 
 internal object MutationRightsModel {
     const val TYPE = "rights_probe"
@@ -13,6 +14,18 @@ internal object MutationRightsModel {
     const val REPORT = "rights_report"
     const val REPORT_EMPLOYEE = "rights_report_employee"
     const val REPORT_MANAGER = "rights_report_manager"
+
+    /** Berechtigung der Rolle [TEAM_ROLE]; die Regel `team` aus [background] nennt sie. */
+    const val TEAM_PERMISSION = "probe:team"
+
+    /** Wert von `x_department`, aus dem [backgroundRules] den Anzeigenamen, `summary` und die Entscheidung ableitet. */
+    const val TEAM_VALUE = "berichte"
+
+    /** Prozess aus [backgroundRules]. */
+    const val TEAM_PROCESS = "team_nach_berechnung"
+
+    /** Rolle mit [TEAM_PERMISSION], die der Prozess aus [backgroundRules] zuweist. */
+    val TEAM_ROLE: UUID = UUID.fromString("6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5")
 
     /** Quelle eines abgeleiteten Rechts; [bytes] setzt ihre Regel `source`. */
     enum class Source { GROUP, MANAGER, DEPARTMENT }
@@ -135,6 +148,65 @@ internal object MutationRightsModel {
            "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
            "value":{"op":"attr","source":"resource","name":"x_department"}
          }}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Modell der Hintergrundverarbeitung: Steuerung der Regelpakete, Lesen und Ändern von Identitäten ohne
+     * Berechtigung und die Regel `team`: `object.read` am Objekt des Prüftyps mit [TEAM_PERMISSION], dessen [LINK] auf
+     * die Identität zeigt und dessen `summary` [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer schreibenden
+     * Aktion oder eine Zuweisung.
+     */
+    fun background(): ByteArray {
+        val identity = mapOf("typeId" to "identity")
+        val rules = listOf(
+            rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
+            rule("identity", listOf("object.read", "object.update", "attribute.write"), identity),
+            rule("team", listOf("object.read"), resource()) + mapOf(
+                "permission" to TEAM_PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
+                "condition" to mapOf("op" to "eq", "args" to listOf(
+                    mapOf("op" to "attr", "source" to "resource", "name" to "summary"),
+                    mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
+                )),
+            ),
+        )
+        val objectId = "00000000-0000-0000-0000-000000000323"
+        val case = mapOf("caseId" to "identity", "expected" to "ALLOW",
+            "state" to mapOf("objects" to listOf(identity + mapOf("objectId" to objectId,
+                "attributes" to mapOf("x_department" to "vertrieb")))),
+            "request" to mapOf(
+                "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
+                "action" to "object.update", "resource" to identity + mapOf("kind" to "OBJECT", "objectId" to objectId),
+            ))
+        val model = mapOf("rules" to rules, "testCases" to listOf(case), "protectedAttributes" to emptyList<String>())
+        return CanonicalJson.write(mapOf(
+            "formatVersion" to "1", "packageId" to "background-policy", "version" to "1", "policyModel" to model,
+        )).toByteArray()
+    }
+
+    /**
+     * Regelpaket der Hintergrundverarbeitung: `x_display_name` der Identität aus `x_department`, `summary` des Prüftyps
+     * aus `x_display_name` über [LINK] und der Prozess [TEAM_PROCESS], der bei jedem `ObjectChanged.v2` `UPDATED` einer
+     * Identität, deren gespeichertes `x_display_name` [TEAM_VALUE] ist, ihr [TEAM_ROLE] zuweist.
+     */
+    fun backgroundRules(): ByteArray = """
+        {"formatVersion":"1","packageId":"background","version":"1","schemaRefs":["$TYPE","identity"],
+         "rules":[{"ruleId":"team_name","typeId":"identity","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
+           "value":{"op":"attr","source":"resource","name":"x_department"}
+         }},{"ruleId":"summary","typeId":"$TYPE","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+           "value":{"op":"attr","source":"resource","name":"x_display_name","path":["$LINK"]}
+         }},{"ruleId":"in_team","typeId":"identity","when":{"op":"eq","args":[
+           {"op":"attr","source":"resource","name":"x_display_name"},
+           {"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}
+         ]},"effect":{"kind":"DECIDE","decision":"TEAM","explanation":"Anzeigename ist $TEAM_VALUE"}}],
+         "processes":[{"id":"$TEAM_PROCESS",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"in_team"},
+             {"stepId":"route","type":"BRANCH","on":"check","then":"assign","otherwise":"END"},
+             {"stepId":"assign","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
+               "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
+               "roleId":{"op":"literal","type":"UUID","value":"$TEAM_ROLE"}}}]}]}
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)

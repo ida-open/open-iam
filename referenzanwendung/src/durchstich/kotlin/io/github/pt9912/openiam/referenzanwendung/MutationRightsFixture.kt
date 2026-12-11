@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -33,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
@@ -41,6 +43,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculation
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP
@@ -53,6 +56,9 @@ import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_EMPLOYEE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_MANAGER
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.Source
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PROCESS
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_ROLE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import java.sql.Connection
 import java.sql.DriverManager
@@ -78,6 +84,12 @@ internal class MutationRightsFixture(
     private val counter = PostgresCounterStore()
     val context = contextOf(principal.principalId)
 
+    /**
+     * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand. Die Komposition bindet diesen Teilnehmer
+     * statt des `DesiredStateRecorder`, der `permissions` der registrierten Rolle als Text liest.
+     */
+    val reported = mutableListOf<List<UUID>>()
+
     private val ids = seed()
     val app = replica().also { it.allowlistPort.apply(scope, signing.eintraege) }
 
@@ -87,6 +99,7 @@ internal class MutationRightsFixture(
         ::connect, Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE), clock = Clock { now },
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         tenantPolicyEnabled = enabled, lease = { take -> { take().let { probe?.observe(it) ?: it } } },
+        assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
     private fun connect() = DriverManager.getConnection(url)
@@ -319,6 +332,75 @@ internal class MutationRightsFixture(
         }
     }
 
+    /**
+     * Aufbau der Hintergrundverarbeitung: die Rolle [TEAM_ROLE] mit [TEAM_PERMISSION] für Personen, ohne Genehmigung
+     * und ohne Zuweisung, der Principal [OTHER_PRINCIPAL] auf der zweiten Identität, je ein Objekt des Prüftyps mit
+     * [LINK] auf den Handelnden und auf die zweite Identität, danach das Modell und das Regelpaket der
+     * Hintergrundverarbeitung, beide aktiviert.
+     */
+    fun prepareBackground(): Background {
+        app.unitOfWork.execute(scope) { tx ->
+            val values = mapOf(
+                "name" to text("team"), "description" to text("Prozessrolle"),
+                "permissions" to ObjectValue.TextList(listOf(TEAM_PERMISSION)),
+                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
+                "approvalRequired" to TypedValue.Bool(false),
+                "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
+                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+            )
+            val version = checkNotNull(registry.snapshot("role")).version
+            objects.insert(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
+            seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
+        }
+        val own = seedProbe("eigen").also { seedRelation(LINK, it, ids.identity) }
+        val foreign = seedProbe("fremd").also { seedRelation(LINK, it, ids.other) }
+        activate(submitBytes(MutationRightsModel.background()))
+        activate(submitBytes(MutationRightsModel.backgroundRules()))
+        return Background(own, foreign)
+    }
+
+    /** Setzt [attribute] der Identität [identity] auf [value], auf ihre gespeicherte Version, als [actor]. */
+    fun updateIdentity(identity: UUID, attribute: String, value: String, command: String, actor: SecurityContext) {
+        val version = app.unitOfWork.execute(scope) { tx ->
+            checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
+        }
+        val values = mapOf(attribute to text(value))
+        app.commands.update(actor, ObjectUpdate(command, "identity", identity, version, values))
+    }
+
+    /** Führt fällige Prozessschritte aus, bis keiner mehr fällig ist. */
+    fun drainProcesses() {
+        repeat(DRAIN_LIMIT) {
+            if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
+        }
+        error("Prozessschritte enden nicht")
+    }
+
+    /** Identität, Zustand und Herkunft jeder Zuweisung der Rolle [TEAM_ROLE]. */
+    fun teamAssignments(): List<Triple<UUID, String, String>> = rows(
+        "SELECT identity_id, state, origin_kind FROM iam_role_assignment WHERE tenant_id = ? AND role_id = ? " +
+            "ORDER BY identity_id", TEAM_ROLE.toString(),
+    ) { Triple(UUID.fromString(it.getString(1)), it.getString(2), it.getString(3)) }
+
+    /** Ziele der Relationen `role_assignment` der Rolle [TEAM_ROLE]. */
+    fun teamRelations(): List<UUID> = rows(
+        "SELECT target_id FROM rel_role_assignment WHERE tenant_id = ? AND source_id::text = ? ORDER BY target_id",
+        TEAM_ROLE.toString(),
+    ) { UUID.fromString(it.getString(1)) }
+
+    /** Status der Instanzen des Prozesses [TEAM_PROCESS] zu [subject], aufsteigend sortiert. */
+    fun instances(subject: UUID): List<String> = rows(
+        "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$TEAM_PROCESS' " +
+            "AND subject_id::text = ? ORDER BY status", subject.toString(),
+    ) { it.getString(1) }
+
+    /** Wert des Attributs [attribute] am Objekt [objectId] des Typs [type] und ob ein Vermerk dazu besteht. */
+    fun calculated(type: String, objectId: UUID, attribute: String): Pair<ObjectValue?, Boolean> =
+        app.unitOfWork.execute(scope) { tx ->
+            objects.find(tx, tenant, type, objectId, forUpdate = false)?.properties?.get(attribute) to
+                (jobs.findBlock(tx, tenant, objectId, attribute) != null)
+        }
+
     /** Bearbeitet alle fälligen Aufträge und nennt die Ergebnisse je Objekt. */
     fun calculateAll(): Map<UUID, List<JobOutcome>> = app.recalculation.claim(tenant).orEmpty()
         .groupBy({ it.objectId }) { app.recalculation.process(it) }
@@ -338,6 +420,15 @@ internal class MutationRightsFixture(
 
     fun createOutcome(objectId: UUID) = single("SELECT outcome FROM blf_audit WHERE tenant_id = ? " +
         "AND object_id::text = ? AND action = 'OBJECT_CREATE'", objectId.toString())
+
+    private fun <T> rows(sql: String, argument: String, read: (java.sql.ResultSet) -> T): List<T> =
+        connect().use { connection ->
+            connection.prepareStatement(sql).use { statement ->
+                statement.setString(1, tenant.value)
+                statement.setString(2, argument)
+                statement.executeQuery().use { result -> buildList { while (result.next()) add(read(result)) } }
+            }
+        }
 
     private fun single(sql: String, argument: String) = connect().use { connection ->
         connection.prepareStatement(sql).use { statement ->
@@ -363,6 +454,9 @@ internal class MutationRightsFixture(
         val jobs: Set<UUID>, val outbox: Set<UUID>, val command: String?,
     )
 
+    /** Objekte des Prüftyps mit [LINK] auf den Handelnden ([own]) und auf die zweite Identität ([foreign]). */
+    data class Background(val own: UUID, val foreign: UUID)
+
     private data class TestIds(
         val identity: UUID, val resource: UUID, val other: UUID, val employee: UUID, val service: UUID,
     )
@@ -377,6 +471,10 @@ internal class MutationRightsFixture(
 
         /** Principal der vom Handelnden verantworteten Dienstidentität. */
         const val SERVICE_PRINCIPAL = "operator-dienst"
+
+        /** Principal der zweiten Identität; [prepareBackground] ordnet ihn zu. */
+        const val OTHER_PRINCIPAL = "operator-andere"
+        private const val DRAIN_LIMIT = 20
         private const val COMMAND = "update-with-relation"
         private const val CREATE_COMMAND = "create-with-relation"
         private const val RELATION_COMMAND = "rights-command"

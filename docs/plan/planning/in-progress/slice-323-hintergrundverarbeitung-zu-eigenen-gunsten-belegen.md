@@ -82,8 +82,77 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Regelpaket und Prozessdefinition des Durchstichs | neu | Berechnetes Attribut und Prozess mit Beziehung |
-| PostgreSQL-Durchstich der Hintergrundverarbeitung | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ |
+| `MutationRightsModel` | update | Modell der Hintergrundverarbeitung (`background`) und Regelpaket `backgroundRules` mit zwei berechneten Attributen, Entscheidungsregel und Prozess |
+| `MutationRightsFixture` | update | `prepareBackground`: Prozessrolle, Principal der anderen Person, zwei Prüfobjekte, Aktivierung; Befehl auf die aktuelle Version, Prozessschritte, Zuweisungen, Relationen und Instanzen; Teilnehmer `reported` für die Meldung an den Sollzustand |
+| `MutationRightsBackgroundPostgresTest` | neu | Liefer-Punkte 1 bis 3 nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ |
+| `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Absatz und Zeile zu `make durchstich` nennen die neuen Fälle |
+
+Code im Hauptquelltext ändert der Slice nur, wenn ein Fall eine Lücke zeigt; dann nennt §3 sie vor dem Diff.
+
+Gelesen wurden: SPEC-386 Nr. 2 bis 4 f), g), Nr. 8 b) bis e) und Nr. 9 a), b); SPEC-401 Nr. 1 bis 3; SPEC-402 Nr. 1
+bis 3; SPEC-309 Nr. 3 h); [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 1 bis 6; §3 und §7 der Slices 291, 300, 321
+und 322.
+
+**Abgleich vor dem Code** (Stand `e3fd19785`). Ein Prozess führt allein die Befehle aus, deren Handler angebunden sind:
+`ASSIGN_ROLE` und `END_ASSIGNMENT` der Zuweisungsschranke
+([Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)). `CREATE_RELATION` aus SPEC-401
+Nr. 1 hat keinen Handler. Die Beziehung, die der Prozess anlegt, ist darum die Relation `role_assignment` der
+Zuweisung. Den Prozessbefehl zugunsten der auslösenden Person weist die Zuweisungsschranke mit `OWN_ADVANTAGE_REJECTED`
+ab (SPEC-309 Nr. 3 h), [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 3). Das Rückschreiben prüft
+`RecalculationRunner` über `RecalculationRightCheck` mit dem gebundenen Guard. Der Prozess startet im Commit des
+Ereignisses (`OutboxEventWriter` mit `ProcessStarter`), auch des Ereignisses eines Rückschreibens. `EVALUATE_RULE` liest
+das auslösende Objekt im gespeicherten Stand (`ProcessStepEvaluation`).
+
+Ein Rückschreiben kann erst zugunsten der auslösenden Person wirken, wenn der Befehl es nicht konnte (SPEC-386 Nr. 4 f),
+Nr. 9 a)); sonst weist schon der Befehl ab. Hier erhält die auslösende Person die Berechtigung erst nach ihrem Befehl,
+durch eine Zuweisung: „Eine Zuweisung … weist diese Prüfung nicht ab; was über berechnete Werte daraus folgt, prüft
+die Berechnung“ (Nr. 4 f)).
+
+**Befund beim ersten Lauf.** Mit dem `DesiredStateRecorder` der Komposition scheitert jede Zuweisung der registrierten
+Rolle: Er liest `permissions` als Text, die Rolle führt eine Liste (`ClassCastException`, gescheiterter Versuch, Instanz
+bleibt `RUNNING`). Die Fixture bindet darum wie `ProzessRechteFixture` einen Teilnehmer, der die gemeldeten Identitäten
+festhält (`reported`). Träger der Lücke:
+[slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md) („Der produktive Sollzustands-Recorder
+verwendet den typisierten Wert“). Hauptquelltext ändert dieser Slice nicht.
+
+**Aufbau** (`prepareBackground`, je Fall eine Mandanten-Fixture):
+
+1. Modell `background`: Steuerung, Lesen und Ändern von Identitäten ohne Berechtigung, dazu die Regel `team`:
+   `object.read` am Prüftyp mit Berechtigung `probe:team`, Weg `rights_probe_identity` vorwärts, Bedingung
+   `resource.summary` gleich `berichte`. Keine Regel erlaubt Rückschreiben oder Zuweisung; die Verarbeitung fragt die
+   Policy nicht (SPEC-401 Nr. 2).
+2. Regelpaket `background`: `x_display_name` der Identität aus `x_department` (Schritt 1), `summary` des Prüftyps aus
+   `x_display_name` über `rights_probe_identity` (Schritt 2), Entscheidung `in_team` bei `x_display_name` gleich
+   `berichte`, Prozess `team_nach_berechnung` auf `ObjectChanged.v2` `UPDATED` der Identität mit `ASSIGN_ROLE` der
+   Rolle `team` (`probe:team`, ohne Genehmigung).
+3. Prüfobjekte `X` mit `rights_probe_identity` auf `A` und `Y` auf `O`; Principal `operator-andere` auf `O`. `A`
+   (`operator`) und `O` tragen `probe:team` anfangs nicht.
+
+**Fälle je Liefer-Punkt** (`MutationRightsBackgroundPostgresTest`, `make durchstich`; die Erwartung folgt SPEC-386
+Nr. 4, Nr. 8 und Nr. 9 und SPEC-309 Nr. 3 h), nicht der Ausgabe). Die Fälle legen die Reihenfolge der Worker fest:
+Prozessschritte, Neuberechnung, Prozessschritte, Neuberechnung.
+
+| Liefer-Punkt | Fall | Rot unter |
+|---|---|---|
+| 1 | `A` setzt `x_department` von `O` auf `berichte`. Die Instanz aus dem Ereignis des Befehls endet ohne Zuweisung. Schritt 1 schreibt `x_display_name` von `O` zurück, die Instanz aus dessen Ereignis weist `O` die Rolle zu (Zuweisung, Relation, Audit `EXECUTED`). Schritt 2 schreibt `summary` von `Y` ohne Vermerk zurück. Je Schritt neue Aufträge bzw. Outbox; das Ereignis jedes Rückschreibens trägt `operator` | Prüfung weist jedes Rückschreiben bzw. jede Zuweisung mit Vorteil für irgendwen ab |
+| 2 | `A` setzt das eigene `x_department`. Schritt 1 schreibt zurück (`A` trägt `probe:team` nicht). Der Prozessbefehl aus dem Ereignis des Rückschreibens wird abgewiesen: Instanz `FAILED`, Audit `REJECTED` mit `OWN_ADVANTAGE_REJECTED`, keine Zuweisung und keine Relation | Urheber gehen am Rückschreiben oder an der Instanz verloren; Schranke ohne h) |
+| 2 | Danach ändert `O` die Identität von `A`, und die Instanz aus diesem Ereignis weist `A` die Rolle zu (Urheber `O`). Schritt 2 für `X` mit den Urhebern `A` wird abgewiesen: `summary` unbestimmt, Vermerk, Audit `REJECTED` mit `OWN_ADVANTAGE_REJECTED`, Auftrag `COMPLETED` | Urheber gehen am Rückschreiben oder am Auftrag verloren; Abweisung schreibt den Wert |
+| 3 | Gegenprobe: Das Rückschreiben verliert die Urheber (Mutation in der Wegwerfkopie); Ergebnis in der Mutationstabelle unten | — |
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- `CREATE_RELATION` als Prozessbefehl: SPEC-401 Nr. 1 nennt ihn, die Objektkomponente bindet keinen Handler. Der Fall
+  belegt die Beziehung über `role_assignment`. Träger: §6.
+- Meldung an den Sollzustand über den `DesiredStateRecorder`: Träger
+  [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md), §6.
+- Konto oder Zuordnung im Ziel als Vorteil (SPEC-404): Der Durchstich führt kein Ziel.
+
+**Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary
+(Hintergrundverarbeitung)“: Regelpaket mit berechnetem Attribut, Prozess, der eine Beziehung anlegt, und aktives Modell
+ohne Erlaubnis für die Verarbeitung (Aufbau 1); zugunsten einer anderen Person wirkt beides (Punkt 1); zugunsten der
+auslösenden Person wird abgewiesen und auditiert, zwei Verarbeitungsschritte nach dem Auslöser (Punkt 2).
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse): Der Prozess startet aus dem
+Ereignis des Rückschreibens.
 
 ## 4. Trigger
 
@@ -118,6 +187,15 @@ dasteht.
 
 - Die Reihenfolge der Worker im Durchstich ist nicht erzwungen; ein Fall, der nur in einer Reihenfolge läuft, belegt
   die Zwischenschritte nicht.
+  Stand: Beide Fälle legen die Reihenfolge fest (Prozessschritte, Neuberechnung, Prozessschritte, Neuberechnung) und
+  belegen den Zwischenschritt: Die Instanz aus dem Ereignis des Befehls endet ohne Zuweisung (`COMPLETED`), bevor der
+  erste Schritt zurückschreibt; die Zuweisung bzw. Abweisung kommt aus der Instanz des Rückschreibens. Andere
+  Reihenfolgen belegen die Fälle nicht.
+- `CREATE_RELATION` aus SPEC-401 Nr. 1 hat keinen Handler; ein Prozess legt eine Kundenrelation nicht an, und der Fall
+  belegt die Beziehung allein über `role_assignment`. Träger: die Closure legt einen Slice in `open/` an.
+- Der `DesiredStateRecorder` liest `permissions` der registrierten Rolle als Text und lässt jede Zuweisung über einen
+  Prozess scheitern; die Fixture bindet einen eigenen Teilnehmer. Träger:
+  [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md).
 
 ## 7. Closure-Notiz
 
