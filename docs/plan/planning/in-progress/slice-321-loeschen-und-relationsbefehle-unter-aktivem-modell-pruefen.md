@@ -65,9 +65,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die drei Operationen halten die Reihenfolge nach SPEC-440 Nr. 5 mit `RightsChangeGuard`. Eine Abweisung nach
       SPEC-386 Nr. 5 hinterlässt keine Teilmutation und schreibt ihr Audit getrennt; die Prüfung der Rechte erreicht
       keine Abweisung der Versions- oder Wächterprüfung.
-- [ ] `make durchstich` belegt je Operation einen zulässigen Fall mit Objekt bzw. Relation, Aufträgen, Outbox und
-      Audit und einen abgewiesenen zu eigenen Gunsten mit unverändertem Bestand und Audit `REJECTED`, darunter das
-      Löschen einer Relation, das ein Verbot des Handelnden entfallen lässt.
+- [ ] `make durchstich` belegt je Operation einen zulässigen Fall mit Objekt bzw. Relation, Outbox und Audit, bei
+      den Relationsbefehlen mit Aufträgen (das Löschen erzeugt keinen, §3), und einen abgewiesenen zu eigenen Gunsten
+      mit unverändertem Bestand und Audit `REJECTED`, darunter das Löschen einer Relation, das ein Verbot des
+      Handelnden entfallen lässt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

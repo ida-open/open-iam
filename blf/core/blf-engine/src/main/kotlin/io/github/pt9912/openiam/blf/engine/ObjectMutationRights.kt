@@ -81,8 +81,9 @@ class ObjectMutationRights(
         prepare(tx, tenantId, null, setOf(relationTypeId)) { false }
 
     /**
-     * `ADVANCE`, wenn eine Relationsart aus [relationTypes] auf einem Weg des Modells oder einem Leseweg der aktiven
-     * Regelstände liegt oder [changes] ein rechterelevantes Attribut des Typs [typeId] nennt (SPEC-386 Nr. 1, Nr. 6).
+     * `ADVANCE`, wenn eine Relationsart aus [relationTypes] auf einem Weg des Modells oder einem Leseweg einer Regel der
+     * aktiven Regelstände liegt, deren Ausgabe rechterelevant ist, oder [changes] ein rechterelevantes Attribut des Typs
+     * [typeId] nennt (SPEC-386 Nr. 1, Nr. 6). Lesewege von Regeln mit nicht rechterelevanter Ausgabe zählen nicht.
      */
     private fun prepare(
         tx: Transaction, tenantId: TenantId, typeId: String?, relationTypes: Set<String>, changes: (String) -> Boolean,

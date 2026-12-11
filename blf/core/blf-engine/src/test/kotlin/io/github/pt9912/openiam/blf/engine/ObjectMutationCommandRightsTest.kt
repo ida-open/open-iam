@@ -407,6 +407,35 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
+    /**
+     * Gleiche `commandId` liefert das aufgezeichnete Ergebnis, ohne erneute Prüfung und ohne zweite Wirkung
+     * (SPEC-440 Nr. 5 c)). Rot, wenn die Wiederholung nicht über das Ergebnis der Operation gelesen wird.
+     */
+    @Test
+    fun `Wiederholung liefert das aufgezeichnete Ergebnis ohne erneute Prüfung und Wirkung`() {
+        val ordered = listOf("createRelation", "deleteRelation", "delete")
+            .map { name -> operations.first { it.first == name } }
+        for ((name, operation) in ordered) {
+            prepared()
+            val first = operation()
+            val objectsBefore = state.objects.toMap()
+            val relationsBefore = relationRows.toMap()
+            val audit = state.audit.size
+            val outbox = state.outbox.size
+            val applied = participated.size
+            assertTrue("Rechte prüfen" in phases && "Schreiben" in phases, name)
+            phases.clear()
+            assertEquals(first, operation(), name)
+            val effects = setOf("Rechte prüfen", "Schreiben", "Mitschreiben")
+            assertEquals(emptyList<String>(), phases.filter { it in effects }, name)
+            assertEquals(objectsBefore, state.objects, name)
+            assertEquals(relationsBefore, relationRows, name)
+            assertEquals(audit, state.audit.size, name)
+            assertEquals(outbox, state.outbox.size, name)
+            assertEquals(applied, participated.size, name)
+        }
+    }
+
     /** Rot, wenn die Abweisung des Löschens die rechterelevanten Attribute des gelöschten Objekts nicht nennt. */
     @Test
     fun `Abweisung des Löschens nennt die rechterelevanten Attribute des Objekts`() {
