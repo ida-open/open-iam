@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-513` (Anm. 6) · neue Kennung in §7 der Spezifikation für Daemon und Prüfung.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-396`).
 
 **Autor:** Claude (Architect). **Datum:** 2026-12-11.
 
