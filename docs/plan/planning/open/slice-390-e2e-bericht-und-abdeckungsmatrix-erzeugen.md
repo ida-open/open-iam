@@ -103,7 +103,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-389` und `slice-342` liegen in `done/`; kein Slice, der `referenzanwendung/`
-ändert, liegt in `in-progress/`.
+ändert, liegt in `in-progress/`; der Architect hat die Zeile `POL-E2E-019` in `SPEC-399` nach ihrer Stufe Unit
+nachgezogen (R-5 in §3 von `slice-383`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

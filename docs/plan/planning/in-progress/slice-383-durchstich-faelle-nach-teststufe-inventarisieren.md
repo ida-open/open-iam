@@ -66,9 +66,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Moduls, Testtypen, Compose- und Schemadateien), mit lesendem Fall, und jeden Adapter mit Integrationsfällen außer
       Archiv, Persistenz und Keycloak; für jeden solchen Adapter liegt ein Folge-Slice dieser Welle in `open/`, oder §3
       begründet, warum seine Fälle E2E sind.
-- [ ] Angleichung nach Nr. 7 der ADR (Folgepflicht des Planners): Jeder Plan in `open/` und `next/`, der neue Fälle im
-      Quellsatz `durchstich` plant, nennt in §1 und §3 deren Stufe; ein Adapterfall vor der Umstellung seines Adapters
-      ist dort als „Integration“ markiert. §7 listet die angeglichenen Pläne.
+- [ ] Angleichung nach Nr. 7 der ADR (Folgepflicht des Planners): Schritt 12 von `.claude/commands/implement-slice.md`
+      trägt die Regel, nach der ein Slice, der neue Fälle im Quellsatz `durchstich` plant, vor dem ersten Code deren
+      Stufe in §3 nennt und einen Adapterfall vor der Umstellung seines Adapters dort als „Integration“ markiert; die
+      offenen Pläne bleiben unverändert (Begründung in §3).
 - [ ] Befund R-5 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 nennt für `POL-E2E-019` (`SPEC-399`) die Stufe
       nach seiner Bindung.
 - [ ] Befund R-6 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: §3 ordnet einen Test mehrerer Module ohne
@@ -425,8 +426,11 @@ zwei kleine Module eines Bereichs teilen sich einen Folge-Slice, weil sie zusamm
 Angleichung offener Pläne nach Nr. 7: Statt jeden Plan einzeln anzufassen, trägt eine Regel beim Start eines Slice die
 Pflicht, in `.claude/commands/implement-slice.md` Schritt 12: Plant ein Slice neue Fälle im Quellsatz `durchstich`,
 nennt sein §3 vor dem ersten Code deren Stufe, und ein Adapterfall vor der Umstellung seines Adapters ist dort als
-„Integration“ markiert. Ob die Regel den dritten Liefer-Punkt erfüllt, der die Angleichung jedes Plans verlangt,
-entscheidet der Mensch; bis dahin bleibt der Punkt offen.
+„Integration“ markiert. Die Regel ersetzt das Anfassen der Pläne (Entscheidung des Menschen, 2026-12-11): Ein Plan
+ändert sich vor seinem Start ohnehin, und die Regel greift genau dort, beim Plan vor Code.
+
+Fragen an den Architect, je als Start-Bedingung des Slice, der die Antwort braucht: R-6 a) bis c) oben vor `slice-395`,
+die Zeile `POL-E2E-019` in `SPEC-399` (R-5) vor `slice-390`.
 
 ## 4. Trigger
 

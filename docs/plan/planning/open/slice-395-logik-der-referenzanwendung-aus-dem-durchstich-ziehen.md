@@ -104,8 +104,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-383` liegt in `done/`; kein Slice aus `wave-011-testabdeckung` oder
-`wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Dazu hat der Architect beantwortet, was Nr. 1 a)
-von `SPEC-542` Anm. 10 für einen Test mehrerer Module ohne Testumgebung sagt (R-6 a) in §3 von `slice-383`). Läuft neben
+`wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Dazu hat der Architect R-6 a) bis c) aus §3 von
+`slice-383` beantwortet: was `SPEC-542` Anm. 10 Nr. 1 für einen Test mehrerer Module ohne Testumgebung, für einen Test
+zweier Adapter ohne Core und für ein Werkzeug der Referenzanwendung gegen PostgreSQL ohne Core sagt. Läuft neben
 `slice-384`, `slice-385`, `slice-386`, `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module
 verschieden sind.
 
