@@ -124,7 +124,7 @@ Läufe der Tabelle in §3 von `slice-387` und ohne `PostgresPolicyDataSourceDurc
 | Port / Gegenstand | Quelle | Paar | Ziel |
 |---|---|---|---|
 | `policy-data-source` | `PostgresPolicyDataSourceDurchstichTest` (ganz) | `policydaten` (neu, Snapshot der Testtypen) | umgezogen |
-| `record-store` | — (lief nie gegen PostgreSQL) | `satztabellen` (neu, Modulressource der Satztabellen) | neu |
+| `record-store` | — (lief nie gegen PostgreSQL) | `satztabellen` (neu, Modulressource der Satztabellen) | Befund, nicht in `ports` |
 | `unit-of-work` | — (lief nie gegen PostgreSQL) | `referenzschema` | neu |
 | Testkit `object-store` | `PERS-CT-04`: `update` und `delete` mit einer Version unter der gespeicherten | — | Fall ergänzt |
 | Snapshot gegen den Core | Test in `make test` (Referenzanwendung) | — | neu |
@@ -144,8 +144,14 @@ Testumgebung). Kein Fall kommt in den Quellsatz `durchstich`.
   Verbindung mit `08001` scheitern, `OUTCOME_UNKNOWN` lässt `commit` der nächsten Verbindung nach dem Commit mit
   `08006` scheitern. Der Adapter ordnet jeden Fehler von `commit` `OUTCOME_UNKNOWN` zu (SPEC-441 Nr. 2); ein
   `UNAVAILABLE` beim Commit selbst gibt es bei ihm nicht, die Injektion setzt deshalb vor der Transaktion an.
-  `record-store` mit `PostgresRecordStore` über die Kopie der Modulressource; `policy-data-source` mit der Übersetzung
-  der Kennungen aus dem Durchstich-Fall. `ports` nennt die drei.
+  `policy-data-source` mit der Übersetzung der Kennungen aus dem Durchstich-Fall; `unit-of-work` übersetzt den Typ
+  `contract-object` des Vertrags in `contract_object`. `ports` nennt beide.
+- **Befund `record-store` (Lauf):** Gegen `satztabellen` scheitern `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18` und `ISO-03`
+  mit `UnsupportedOperationException: RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt`.
+  `PostgresRecordStore.eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um (Hauptcode, §1 „Ausdrücklich NICHT“). Die
+  übrigen fünf Fälle sind grün. `record-store` steht deshalb nicht in `ports`; das Paar `satztabellen` und die
+  Vorlage der Testumgebung bleiben für den Lauf nach der Korrektur. Der Befund braucht einen Träger in `open/`
+  (Planner).
 - Referenzanwendung: `RegistryStoreTestTypes` und die Testtypen des PDS-Falls liegen unter `src/test/`; der
   Quellsatz `durchstich` sieht die Ausgabe von `test`.
 - Durchstich: `PostgresPolicyDataSourceDurchstichTest` fällt weg.
@@ -160,11 +166,12 @@ Testumgebung). Kein Fall kommt in den Quellsatz `durchstich`.
 | DDL als Fixture | jedes Paar mit Ableitung in `make test` und Generator-Einheit | Nr. 8 | `DdlFixtureTest`, Generator |
 | Snapshot gegen den Core | Ableitung aus dem Core gleich `schema.yaml` | Nr. 8 a) | Mutation an Testtyp und Kopie |
 
-**Benannt statt gebaut:** die Systemfälle (DoD Punkt 1) und der Eintrag unter „Umgestellte Adapter“ (DoD Punkt 2,
-letzter Satz) — beide mit der Rückführung „zu groß“ zum Planner; die Persistenz bleibt unter „Teilweise umgestellte
-Adapter“. Lücke `audit-log` (§6): Die Sequenznummer des Logs ist über keinen Port sichtbar — `AuditLog` und
-`AuditChainStore` geben sie nicht heraus, `records` ordnet nach ihr; eine Sequenz `+ 2` ändert kein Ergebnis eines
-Ports. Ein Vertragsfall kann sie nicht prüfen; die Mutation ist für den Port gleichwertig.
+**Benannt statt gebaut:** die Vertragsfälle von `record-store` (Befund oben), die Systemfälle (DoD Punkt 1) und der
+Eintrag unter „Umgestellte Adapter“ (DoD Punkt 2, letzter Satz) — alle drei mit der Rückführung „zu groß“ zum
+Planner; die Persistenz bleibt unter „Teilweise umgestellte Adapter“. Lücke `audit-log` (§6): Die Sequenznummer des
+Logs ist über keinen Port sichtbar — `AuditLog` und `AuditChainStore` geben sie nicht heraus, `records` ordnet nach
+ihr; eine Sequenz `+ 2` ändert kein Ergebnis eines Ports. Ein Vertragsfall kann sie nicht prüfen; die Mutation ist für
+den Port gleichwertig.
 
 ## 4. Trigger
 
@@ -184,14 +191,21 @@ verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
+- Rückführung „zu groß“ eingetreten (Lauf, 2026-12-11, vor dem Code der Systemfälle; §3 „Plan des Laufs“): Dieser
+  Lauf liefert die Vertragsfälle von `policy-data-source` und `unit-of-work` (`record-store`: Befund, §3), die Paare
+  `policydaten` und `satztabellen`, die Lücke `object-store` und den Snapshot-Fall. Die Systemfälle bleiben im
+  Quellsatz `durchstich`; der Planner schneidet sie nach Paaren.
 - Ein Systemfall braucht Worker oder Prozess des Core (Neuberechnung unter Sperre); Nr. 1 b) schließt den Core aus.
+  Geht mit den Systemfällen an den Schnitt des Planners.
 - Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
-  alle E2E-Targets“.
+  alle E2E-Targets“. Geht mit den Systemfällen an den Schnitt des Planners.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 - Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
-  blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports.
+  blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports. Im Lauf geschlossen: `PERS-CT-04`
+  prüft `update` und `delete` mit einer Version unter der gespeicherten (§3).
 - Lücke im Testkit, `audit-log`: Kein Vertragsfall prüft die Sequenznummer des Logs; im Lauf von `slice-387` blieb die
-  Sequenz `+ 2` grün. Gilt für jeden Adapter des Ports.
+  Sequenz `+ 2` grün. Gilt für jeden Adapter des Ports. Im Lauf geprüft: Die Sequenznummer ist über keinen Port
+  sichtbar, die Mutation ist für den Port gleichwertig (§3, „Benannt statt gebaut“).
 
 ## 7. Closure-Notiz
 

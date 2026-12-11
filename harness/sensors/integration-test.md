@@ -22,7 +22,8 @@ nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
 integration-ddl-schreiben-<Projekt>` schreibt neutrales Schema und DDL jedes Paars neu: beim Archiv aus der
 ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas aus
-dem Snapshot im Testquelltext ableitet (`grundschema`, `referenzschema`). Keines der drei steht in `make gates`.
+dem Snapshot im Testquelltext ableitet (`grundschema`, `policydaten`, `referenzschema`, `satztabellen`). Keines der
+drei steht in `make gates`.
 
 ## Ablauf
 
@@ -52,15 +53,17 @@ Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
 Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Ersetzungsregel), sieht sie nicht.
 
-Der Snapshot der Persistenz (Typen im Testquelltext, Schemaressourcen der Core-Module als Kopie unter
-`ddl/referenzschema/module/`) ist gegen den Core nicht geprüft: Ändert der Core seine Ressourcen oder die Abbildung der
-Typen, bleiben Ableitung, Generator-Einheit und Integrationseinheit grün; die Integrationseinheit liest dieselben Typen
-aus der Ausgabe des Quellsatzes `test`.
+Den Snapshot der Persistenz (Typen im Testquelltext, Schemaressourcen der Core-Module als Kopie unter
+`ddl/referenzschema/module/`) hält `DdlFixtureCoreTest` der Referenzanwendung in `make test` gegen den Core: Die
+Typregistratur leitet aus den Testtypen unter `referenzanwendung/src/test/` mit den Ressourcen des Core `schema.yaml`
+von `referenzschema` und `policydaten` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Die Testtypen
+selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressource von `satztabellen` gehört keinem Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
-`grundschema` und `referenzschema`. Die Vertragsfälle von `policy-data-source`, `record-store` und `unit-of-work` und
-die Systemfälle der Persistenz fährt sie nicht; sie liegen im Durchstich oder laufen nirgends gegen PostgreSQL. Die
-Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
+`grundschema`, `policydaten` und `referenzschema`; das DDL `satztabellen` legt sie als Vorlage an, ohne Fall. Die
+Vertragsfälle von `record-store` fährt sie nicht, weil `PostgresRecordStore.eraseTenant` fehlt, und die Systemfälle der
+Persistenz nicht; diese liegen im Durchstich. Die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein
+Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

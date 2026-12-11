@@ -38,11 +38,14 @@ class DdlFixtureTest {
 
     @Test
     fun `das Referenzschema liest jede Modulressource aus den Kopien`() {
-        val loader = DdlFixtureQuellen.modulKopien()
+        val loader = DdlFixtureQuellen.modulKopien("referenzschema")
         for (modul in DdlFixtureQuellen.REFERENZ_MODULE) {
             assertEquals(1, loader.getResources("META-INF/open-iam/schema/$modul.yaml").toList().size, modul)
         }
         assertEquals(0, loader.getResources("META-INF/open-iam/postgresql-base.yaml").toList().size)
+        val satz = "META-INF/open-iam/schema/${DdlFixtureQuellen.RECORD_MODUL}.yaml"
+        assertEquals(0, loader.getResources(satz).toList().size)
+        assertEquals(1, DdlFixtureQuellen.modulKopien("satztabellen").getResources(satz).toList().size)
     }
 
     /** Die Verzeichnisse unter `ddl/` des Testklassenpfads mit einer `schema.yaml`, relativ zu `ddl/`, sortiert. */

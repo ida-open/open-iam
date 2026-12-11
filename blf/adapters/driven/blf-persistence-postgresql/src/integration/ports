@@ -4,7 +4,9 @@ command-store
 counter-store
 object-store
 outbox-store
+policy-data-source
 pseudonym-vault
 recalculation-store
 relation-store
 tenant-registry
+unit-of-work
