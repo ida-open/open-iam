@@ -207,7 +207,8 @@ eindeutig; der Fall hält die Lesart des Codes fest und nennt sie so.
   die Durchstiche, nicht dieser Slice.
 - Testnähte im Hauptcode: keine. Die Fälle von `TenantAllowlist` erreichen `current`, `historical` und `canActivate`
   über den Katalog und den Port; `internal` reicht im selben Modul.
-- Kriterien der Anforderungen im Bezug: [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+- Kriterien der Anforderungen im Bezug:
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
   (Freigabe vor Aktivierung gegen die Liste des Mandanten) und
   [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (fremder Mandant)
   bekommen je einen Fall in den Katalog-Fällen oben; die übrigen Kriterien der Anforderungen im Bezug sind
