@@ -159,8 +159,8 @@ internal class MutationRightsFixture(
     ): RuleStand = submitBytes(MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions))
 
     /**
-     * Aktiviert das Modell allein mit der Regel der Quelle [source], mit [prohibition] als Verbot, und das Regelpaket
-     * der Quellen.
+     * Aktiviert ein Modell, in dem die Regel der Quelle [source] die einzige mit Berechtigung ist, mit [prohibition] als
+     * Verbot, sonst als Erlaubnis, und das Regelpaket der Quellen.
      */
     fun activateSource(source: Source, prohibition: Boolean) {
         activate(submitBytes(MutationRightsModel.bytes("1", null, source = source, prohibition = prohibition)))
@@ -415,13 +415,13 @@ private object MutationRightsTypes : TypeModuleProvider {
 @Relation(id = OTHER_LINK, target = "identity", min = 0, max = 1)
 private data class MutationRightsProbe(val name: String, @Calculated val summary: String?)
 
-/** Gruppe: hält über [GROUP_OWNS] ein Objekt des Prüftyps, [GROUP_MEMBER] ist ihr Mitglied. */
+/** Gruppe: hält über [GROUP_OWNS] ein Objekt des Prüftyps; das Ziel von [GROUP_MEMBER] ist ihr Mitglied. */
 @ObjectType(GROUP)
 @Relation(id = GROUP_OWNS, target = TYPE, min = 0, max = 1)
 @Relation(id = GROUP_MEMBER, target = "identity", min = 0, max = 1)
 private data class MutationRightsGroup(val name: String, @Calculated val summary: String?)
 
-/** Unterstellung: [REPORT_MANAGER] ist Vorgesetzte der Identität [REPORT_EMPLOYEE]. */
+/** Unterstellung: Das Ziel von [REPORT_MANAGER] ist Vorgesetzte des Ziels von [REPORT_EMPLOYEE]. */
 @ObjectType(REPORT)
 @Relation(id = REPORT_EMPLOYEE, target = "identity", min = 0, max = 1)
 @Relation(id = REPORT_MANAGER, target = "identity", min = 0, max = 1)

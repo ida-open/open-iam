@@ -52,8 +52,9 @@ ohne Weg zum Handelnden, mit erhöhtem Rechtezähler, Outbox, Aufzeichnung und A
 auch mit Auftrag. Abgewiesen mit unverändertem Bestand und Audit `REJECTED` sind das Anlegen einer Relation an die
 eigene Identität, das Entfernen einer Relation, das ein Verbot des Handelnden entfallen lässt, und das Löschen eines
 Objekts, mit dem ein Verbot des Handelnden an einer anderen Identität entfällt.
-Je Quelle eines abgeleiteten Rechts aktiviert ein eigener Fall ein Modell allein mit deren Regel: Gruppenmitgliedschaft
-und Vorgesetztenverhältnis über Prüfrelationen, die Abteilung über `x_department` der Identität. Abgewiesen mit
+Je Quelle eines abgeleiteten Rechts aktiviert ein eigener Fall ein Modell, in dem deren Regel die einzige mit
+Berechtigung ist: Gruppenmitgliedschaft und Vorgesetztenverhältnis über Prüfrelationen, die Abteilung über
+`x_department` der Identität. Abgewiesen mit
 unverändertem Bestand und Audit `REJECTED` sind der Gewinn eines Rechts und der Wegfall eines Verbots des Handelnden am
 Objektbefehl, bei Gruppe und Vorgesetzten auch der Gewinn über `createRelation` und der Wegfall über `deleteRelation`
 und über das Löschen des Objekts, das die Relation trägt. Dieselben Änderungen für eine andere Person mit derselben

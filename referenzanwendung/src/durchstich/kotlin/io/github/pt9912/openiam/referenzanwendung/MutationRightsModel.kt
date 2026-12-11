@@ -14,7 +14,7 @@ internal object MutationRightsModel {
     const val REPORT_EMPLOYEE = "rights_report_employee"
     const val REPORT_MANAGER = "rights_report_manager"
 
-    /** Quelle eines abgeleiteten Rechts, die ein Modell mit [source] allein führt. */
+    /** Quelle eines abgeleiteten Rechts; [bytes] setzt ihre Regel `source`. */
     enum class Source { GROUP, MANAGER, DEPARTMENT }
 
     /**
@@ -79,9 +79,10 @@ internal object MutationRightsModel {
     """.trimIndent().toByteArray()
 
     /**
-     * Regel `source` mit der Berechtigung [PERMISSION]: [Source.GROUP] liest das Objekt des Prüftyps über eine Gruppe,
-     * die es über [GROUP_OWNS] hält und deren [GROUP_MEMBER] die Identität ist; [Source.MANAGER] ändert eine Identität,
-     * deren Unterstellung über [REPORT_MANAGER] auf die Identität zeigt; [Source.DEPARTMENT] liest das Objekt des
+     * Regel `source` mit der Berechtigung [PERMISSION] und dem Effekt [effect]: [Source.GROUP] betrifft `object.read`
+     * am Objekt des Prüftyps, das eine Gruppe über [GROUP_OWNS] hält, deren [GROUP_MEMBER] die Identität ist;
+     * [Source.MANAGER] betrifft `object.update` an einer Identität, auf die eine Unterstellung über [REPORT_EMPLOYEE]
+     * zeigt, deren [REPORT_MANAGER] die Identität ist; [Source.DEPARTMENT] betrifft `object.read` am Objekt des
      * Prüftyps, wenn `subject.x_department` bei der Erlaubnis `review`, beim Verbot `gesperrt` ist.
      */
     private fun sourceRule(source: Source, effect: String): Map<String, Any> = when (source) {
@@ -103,8 +104,8 @@ internal object MutationRightsModel {
     }
 
     /**
-     * Regeln ohne Berechtigung: Ändern, Löschen und Relationen jeden Ziels an Gruppe und Unterstellung, bei
-     * [Source.DEPARTMENT] dazu Ändern und Attributschreiben an `identity`.
+     * Erlaubnisse ohne Berechtigung: an Gruppe und Unterstellung Ändern, Attributschreiben, Löschen sowie Anlegen und
+     * Entfernen von Relationen zu jedem Ziel, bei [Source.DEPARTMENT] dazu Ändern und Attributschreiben an `identity`.
      */
     private fun support(source: Source): List<Map<String, Any>> = buildList {
         for (type in listOf(GROUP, REPORT)) {

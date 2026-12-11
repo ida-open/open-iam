@@ -136,7 +136,9 @@ Identität (Erweiterung der Referenzanwendung), gelesen als `subject.x_departmen
 4. Der Aufbau legt neben dem Handelnden `A` die andere Person `O`, die unterstellte Identität `E` und die Dienstidentität
    `S` an (Art `SERVICE`, `identity_responsible` auf `A`); alle mit `x_department` `gesperrt`. `A`, `O` und `S` tragen
    die Berechtigung der Regel, sodass die Änderung für `O` `O` ein Recht gibt bzw. ein Verbot nimmt. Principals:
-   `operator` und `operator-zweit` auf `A`, `operator-dienst` auf `S`.
+   `operator` und `operator-zweit` auf `A`, `operator-dienst` auf `S`. Der Aufbau gilt für jede Fixture, auch die
+   Fälle aus `MutationRightsPostgresTest`: Dort trägt die zweite Identität jetzt dieselbe Berechtigung, sodass ihre
+   zulässigen Fälle eine Änderung zugunsten einer berechtigten anderen Person belegen.
 
 **Fälle je Liefer-Punkt** (`MutationRightsSourcesPostgresTest`, `make durchstich`; die Erwartung folgt SPEC-386 Nr. 4
 und Nr. 5, nicht der Ausgabe):
@@ -167,10 +169,26 @@ verantwortete Dienstidentität, auch über einen zweiten Principal (Punkt 3), di
 (Punkt 2). Das Anlegen eines neuen Objekts mit ihm als Eigentümer, das ihm an Bestehendem kein Recht gibt, hält Slice
 291 (§1). „Negative (Anlegen zu eigenen Gunsten)“ bleibt bei Slice 291 und `wave-005-iam` (§1).
 
-**Mutationen** (Wegwerfkopie, Sensor `MutationRightsSourcesPostgresTest`): je Bedingung der tragenden Stellen, die
-die Fälle halten sollen — Vergleich je Schritt eines Wegs, Verbot vorher sicher und nachher nicht sicher, geänderte
-`subject.*` am Handelnden, Person einer Dienstidentität, Dienstidentitäten der Person, Einschränkung auf `P`. Ergebnis in
-der Tabelle unten nach dem Lauf.
+**Mutationen** (Wegwerfkopie auf `a5004d883`, `make durchstich` mit Filter auf `MutationRightsSourcesPostgresTest`,
+36 Fälle; M0 ohne Mutation: 0 rot). Je Bedingung der tragenden Stellen, die die Fälle halten sollen:
+
+| # | Stelle | Mutation | Ergebnis | rot durch |
+|---|---|---|---|---|
+| M1 | `MutationModelComparison.compareRule` | Vergleich ohne Objekt nur bei `was != will` oder neu angelegter Identität, nicht bei geändertem `i` (Nr. 4 b)) | rot (2) | beide Abteilungsfälle des Handelnden |
+| M2 | `advantage`, Verbot | Verbot zählt nie als Vorteil | rot (13) | jeder Wegfall eines Verbots aus Punkt 1 und 3 |
+| M3 | `advantage`, Erlaubnis | Erlaubnis zählt nie als Vorteil | rot (11) | jeder Gewinn eines Rechts aus Punkt 1 und 3 |
+| M4 | `changedPathRoots` | allein der erste Schritt eines Wegs wird verglichen | rot (17) | Objektbefehl und Relationsbefehle an Gruppe und Unterstellung, Punkt 1 und 3 |
+| M5 | `changedPathRoots` | kein Rückweg über die vorangehenden Schritte | rot (17) | wie M4 |
+| M6 | `RecordIdentityDirectory.personIds` | Person einer Dienstidentität ist sie selbst | rot (8) | alle Fälle über den Principal der Dienstidentität und zugunsten der Dienstidentität |
+| M7 | `RecordIdentityDirectory.members` | Dienstidentitäten fehlen unter den Identitäten der Person | rot (4) | die Fälle zugunsten der Dienstidentität |
+| M8 | `ModelRightsChangeGuard.compare` | jede Änderung mit Objekt oder Relation im Delta wird abgewiesen | rot (12) | jeder Fall der anderen Person (Punkt 2) |
+
+Die Löschfälle bleiben unter M4 und M5 grün: Das Löschen entfernt mit dem Träger auch die Relation des ersten Schritts
+(`rights_group_owns`, `rights_report_employee`), deren Vergleich unverändert ist; die übrigen Fälle derselben Quelle
+zeigen M4 und M5 rot. Unter M7 bleiben die Fälle über den Principal der Dienstidentität grün: Dessen Person ist `A`,
+und `A` ist ohne die Dienstidentität in `P`. Die Fälle über `operator-zweit` färbt keine Mutation der Prüfung allein:
+Der zweite Principal führt zur Identität `A` wie `operator`; sie belegen die Zuordnung mehrerer Principals zu einer
+Identität (SPEC-346 Nr. 1 a)) am Befehl, nicht eine eigene Bedingung der Prüfung.
 
 ## 4. Trigger
 

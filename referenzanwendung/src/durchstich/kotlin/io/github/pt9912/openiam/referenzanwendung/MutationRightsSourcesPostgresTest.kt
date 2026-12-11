@@ -29,8 +29,9 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * Eigene Vorteile über Gruppenmitgliedschaft, Vorgesetztenverhältnis und Abteilungsattribut an Objektbefehl,
  * `createRelation`, `deleteRelation` und `delete` über die produktive Komposition und PostgreSQL (SPEC-386 Nr. 3
- * bis 5). Jeder Fall aktiviert ein Modell allein mit der Regel seiner Quelle: Ein Hinzufügen prüft sie als Erlaubnis,
- * ein Entfernen und ein Löschen als Verbot. Abgewiesen wird mit `OWN_ADVANTAGE_REJECTED` ohne Zustandsänderung und mit
+ * bis 5). Jeder Fall aktiviert ein Modell, in dem die Regel seiner Quelle die einzige mit Berechtigung ist: als
+ * Erlaubnis beim Hinzufügen einer Relation und beim Wechsel der Abteilung auf `review`, als Verbot beim Entfernen, beim
+ * Löschen und beim Wechsel aus `gesperrt`. Abgewiesen wird mit `OWN_ADVANTAGE_REJECTED` ohne Zustandsänderung und mit
  * Audit `REJECTED`; dieselbe Änderung zugunsten der anderen Person, die dieselbe Berechtigung trägt, gelingt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -302,7 +303,7 @@ class MutationRightsSourcesPostgresTest {
         ACTOR({ it.actorIdentity }), OTHER({ it.otherIdentity }), SERVICE({ it.serviceIdentity }),
     }
 
-    /** Die Änderung der Relation [Shape.variable] und die Aktion ihres Audits. */
+    /** Änderung am Träger einer Relationsquelle und die Aktion ihres Audits. */
     private enum class Change(val audit: String, val adds: Boolean) {
         ADD_BY_UPDATE("OBJECT_UPDATE", true), REMOVE_BY_UPDATE("OBJECT_UPDATE", false),
         CREATE_RELATION("RELATION_CREATE", true), DELETE_RELATION("RELATION_DELETE", false),
