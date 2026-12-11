@@ -51,7 +51,7 @@ test`; die Durchstiche zählen nicht (Folge-ADR aus
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zur Auswertung des Modells, zum Mandanten, zum Wächter oder zum Änderungsvergleich — die tragen
-  [slice-330](../next/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) und
+  [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) und
   [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md); die Teile haben getrennte
   Zusagen (`SPEC-384` gegen `SPEC-385` und `SPEC-386`).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -535,7 +535,7 @@ dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
   tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: weiter offen** — `blf-policy` steht bei 68,29 %;
-  Träger sind [slice-330](../next/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Untergrenze
+  Träger sind [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Untergrenze
   anheben) und [slice-331](../open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) (≥ 80 %).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** — die Lücken und Abweichungen unten; Träger sind
@@ -658,7 +658,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
-  [slice-330](../next/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
+  [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
   von [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“ trägt.
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
@@ -719,7 +719,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) und
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md) in `wave-004-kern`; Hinweis F-7 in §3 von
-  [slice-330](../next/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
+  [slice-330](../in-progress/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md).
 - **Risiken aus §6:** eines weiter offen (80 %, Träger slice-330 und slice-331), eines eingetreten (Träger slice-360 bis
   slice-366), siehe §6.
 
