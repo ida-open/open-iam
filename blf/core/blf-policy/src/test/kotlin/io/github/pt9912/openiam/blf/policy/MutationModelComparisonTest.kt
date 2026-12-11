@@ -4,10 +4,10 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -36,7 +36,7 @@ class MutationModelComparisonTest {
 
     private fun compare(before: ObjectInstance?, stored: ObjectInstance?, after: ObjectInstance) {
         val change = PlannedChange(listOf(PlannedObjectChange(before, after)), emptyList())
-        MutationModelComparison(change, View(stored), View(after), ObjectValuePreviewResult.Values(emptyList(), 0),
+        MutationModelComparison(change, View(stored), View(after), PreviewResult.Values(emptyList(), 0),
             MutationEffort(1000)).check(id, true, true, listOf(rule), emptyList())
     }
 

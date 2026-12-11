@@ -7,8 +7,8 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
-import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
-import io.github.pt9912.openiam.blf.api.ObjectPreviewValues
+import io.github.pt9912.openiam.blf.api.PreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
@@ -22,7 +22,7 @@ internal class MutationModelComparison(
     private val change: PlannedChange,
     private val before: PolicyReadView,
     private val after: PolicyReadView,
-    preview: ObjectValuePreviewResult.Values,
+    preview: PreviewResult.Values,
     private val budget: MutationEffort,
 ) {
     private val values = preview.entries.associateBy { it.ref }
@@ -163,7 +163,7 @@ internal class MutationModelComparison(
             val ref = CalculatedObjectAttributeRef(node.typeId, node.id, id)
             val planned = values[ref]
             if (planned == null) return view.find(node.typeId, node.id)?.properties?.get(id)
-            val value: ObjectPreviewValues = if (includeDormant) planned.all else planned.withoutDormant
+            val value: PreviewValues = if (includeDormant) planned.all else planned.withoutDormant
             return if (later) value.after else value.before
         }
 

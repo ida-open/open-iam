@@ -262,6 +262,14 @@ class PolicyViolationTest {
         ),
         m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_EVENT, "Ereignisse in contract-a", "CVP-CT-01"),
         m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_AUDIT, "Audit in contract-a", "CVP-CT-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_LIST_AS_MISSING,
+            "vor bestätigtem Commit liefert MissingInput", "CVP-CT-01",
+        ),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_LIST_AS_SCALAR,
+            "attributeId=scores), all=PreviewValues(before=Integer(value=7)", "CVP-CT-01",
+        ),
     )
 
     @TestFactory

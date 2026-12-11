@@ -341,23 +341,6 @@ interface MutationAuthorizationStep : AuthorizationStep {
 fun beginMutation(tx: Transaction, context: SecurityContext): Caller
 fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller
 }
-datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedObjectValuePreview.kt
-package io.github.pt9912.openiam.blf.api
-interface CalculatedObjectValuePreview : CalculatedValuePreview {
-fun previewObjectValues( tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection, ): ObjectValuePreviewResult
-override fun preview( tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection, ): PreviewResult = when (val result = previewObjectValues(tx, tenantId, change, selection)) {
-is ObjectValuePreviewResult.Values -> result.legacy()
-ObjectValuePreviewResult.MissingInput -> PreviewResult.MissingInput
-ObjectValuePreviewResult.LimitExceeded -> PreviewResult.LimitExceeded
-}
-}
-sealed interface ObjectValuePreviewResult {
-data class Values(val entries: List<PreviewedObjectValue>, val effort: Long) : ObjectValuePreviewResult
-data object MissingInput : ObjectValuePreviewResult
-data object LimitExceeded : ObjectValuePreviewResult
-}
-data class PreviewedObjectValue( val ref: CalculatedObjectAttributeRef, val all: ObjectPreviewValues, val withoutDormant: ObjectPreviewValues, val pending: Boolean, )
-data class ObjectPreviewValues(val before: ObjectValue?, val after: ObjectValue?)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedValuePreview.kt
 package io.github.pt9912.openiam.blf.api
 import java.util.UUID
@@ -370,7 +353,7 @@ data object MissingInput : PreviewResult
 data object LimitExceeded : PreviewResult
 }
 data class PreviewedValue( val ref: CalculatedObjectAttributeRef, val all: PreviewValues, val withoutDormant: PreviewValues, val pending: Boolean, )
-data class PreviewValues(val before: TypedValue?, val after: TypedValue?)
+data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)
 interface CalculatedValuePreview {
 fun preview( tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection, ): PreviewResult
 }
