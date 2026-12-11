@@ -132,6 +132,8 @@ vergessen wird.
 | [slice-365](open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen und Datensätze im Modell | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
+| [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
+| [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -329,6 +331,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `wave-005-iam`.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
   Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
+- [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und bindet
+  die Objekt- und Relationsbefehle eines Prozesses an die Objektkomponente.
+  [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
+  Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
 - Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Die K-Fälle aus Slice 057 nutzen den

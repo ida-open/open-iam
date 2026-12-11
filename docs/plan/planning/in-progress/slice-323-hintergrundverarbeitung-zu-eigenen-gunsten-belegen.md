@@ -63,22 +63,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein freigegebenes Regelpaket mit berechnetem Attribut und ein Prozess, der eine Rolle zuweist, laufen am
+- [x] Ein freigegebenes Regelpaket mit berechnetem Attribut und ein Prozess, der eine Rolle zuweist, laufen am
       produktiven Einstieg zugunsten einer anderen Person: Wert und Zuweisung stehen mit Aufträgen, Outbox und Audit.
       Den Prozess, der eine Beziehung des Objektmodells anlegt, belegt der Slice nicht (Abweichung, §6).
-- [ ] Zugunsten der auslösenden Person werden Rückschreiben und Prozessbefehl abgewiesen und auditiert, ohne Wert und
+- [x] Zugunsten der auslösenden Person werden Rückschreiben und Prozessbefehl abgewiesen und auditiert, ohne Wert und
       Zuweisung, mit mindestens zwei Verarbeitungsschritten zwischen Auslöser und Wirkung; den Prozessbefehl weist die
       Zuweisungsschranke nach SPEC-309 Nr. 3 h) ab.
-- [ ] Eine Gegenprobe, die die Urheber an einem der Schritte verliert, macht den Fall rot; sie steht mit Ergebnis in §3.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Eine Gegenprobe, die die Urheber an einem der Schritte verliert, macht den Fall rot; sie steht mit Ergebnis in §3.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Closure legt einen Slice in `open/` an, der Relationsbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die Closure legt einen Slice in `open/` an, der Relationsbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre
       Prüfung nach SPEC-386 Nr. 4 d) führt; §6 nennt ihn danach.
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
@@ -179,12 +179,13 @@ SPEC-402 Nr. 9 i) („weist je nach Zeitpunkt der Verarbeitung ab, nie zusätzli
 Regel `team` hängt am abgewiesenen Wert.
 
 **Laufzeit.** `make durchstich` auf `41b00b6e0`: 434 Fälle grün in 787 s (Gradle 12 min 36 s); vor dem Slice 432 Fälle
-in 715 s (Stand von Slice 322). Die Klasse `MutationRightsBackgroundPostgresTest` dauert im JUnit-XML 8,96 s: die Fälle
-1,37 s und 1,68 s, Aufbau und Abbau der Klasse 5,91 s (eigene abgeleitete Datenbank in `@BeforeAll`, eigene
-Archiv-PostgreSQL per Compose). Die drei Durchstiche liegen damit bei etwa 940 s von 1200 s
-([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) T3; Keycloak 79 s, ganzer Weg 76 s). Das schreibt
-`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` fort. Datenbank und Archiv mit einer anderen Klasse zu teilen,
-betrifft alle Klassen mit eigenem Aufbau und gehört in einen eigenen Slice; dieser baut den Aufbau nicht um.
+in 715 s (auf `8056821e4`, Verifikation von slice-322). Die Klasse `MutationRightsBackgroundPostgresTest` dauert im
+JUnit-XML 8,96 s: die Fälle 1,37 s und 1,68 s, Aufbau und Abbau der Klasse 5,91 s (eigene abgeleitete Datenbank in
+`@BeforeAll`, eigene Archiv-PostgreSQL per Compose). Die drei Durchstiche liegen damit bei etwa 940 s von 1200 s
+([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) T3; Keycloak 79 s, ganzer Weg 76 s, beide ohne Stand;
+die Läufe mit Stand stehen in §7). Das schreibt `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` fort. Datenbank
+und Archiv mit einer anderen Klasse zu teilen, betrifft alle Klassen mit eigenem Aufbau und gehört in einen eigenen
+Slice; dieser baut den Aufbau nicht um.
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
@@ -241,16 +242,21 @@ dasteht.
   belegen den Zwischenschritt: Die Instanz aus dem Ereignis des Befehls endet ohne Zuweisung (`COMPLETED`), bevor der
   erste Schritt zurückschreibt; die Zuweisung bzw. Abweisung kommt aus der Instanz des Rückschreibens. Andere
   Reihenfolgen belegen die Fälle nicht.
+  — **Ausgang:** entfallen: Die Fälle legen die Reihenfolge fest und belegen den Zwischenschritt; eine andere
+  Reihenfolge sagt die DoD nicht zu, und die Boundary hängt an keiner bestimmten.
 - **Abweichung:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary
   (Hintergrundverarbeitung)“ verlangt einen Prozess, „der eine Beziehung anlegt“. SPEC-401 Nr. 3 b) sagt: „Die
   Objektkomponente stellt die Objekt- und Relationsbefehle“; angebunden sind allein `ASSIGN_ROLE` und `END_ASSIGNMENT`,
   ein Regelpaket mit `CREATE_RELATION` weist schon das Lesen ab („kein Befehl dieses Wegs“). Die Abweisung eines solchen
   Befehls mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)) ist darum nicht belegt; belegt ist SPEC-309 Nr. 3 h) über die
   Zuweisung, die nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) 1. keine Beziehung
-  ist. Träger: die Closure legt einen Slice in `open/` an.
+  ist. — **Ausgang:** eingetreten, Folge-Slice
+  [slice-380](../open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
 - Der `DesiredStateRecorder` liest `permissions` der registrierten Rolle als Text und lässt jede Zuweisung über einen
   Prozess scheitern; die Fixture bindet einen eigenen Teilnehmer. Träger:
-  [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md).
+  [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md). — **Ausgang:** eingetreten, Folge-Slice
+  [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md) (Liefer-Punkt „Der produktive
+  Sollzustands-Recorder verwendet den typisierten Wert“).
 
 ## 7. Closure-Notiz
 
@@ -266,7 +272,106 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Der Abgleich vor dem Code traf: Rückschreiben und Prozessbefehl laufen über die Prüfung aus
+  slice-291 und die Zuweisungsschranke aus slice-300, und der Slice ändert keinen Hauptcode. Die festgelegte Reihenfolge
+  der Worker hielt die Zwischenschritte sichtbar; die Mutationstabelle in §3 färbt je die erwartete Menge, M1 des
+  Code-Reviews schloss die Lücke am zweiten Schritt.
+- **Was ging anders als geplant:** Der Prozess, „der eine Beziehung anlegt“, war nicht belegbar: `CREATE_RELATION` hat
+  keinen Handler, und die DoD sagte ihn zunächst zu (F-1); der Träger stand bis zu dieser Closure ohne Kennung da (N-1).
+  Mit dem `DesiredStateRecorder` der Komposition scheitert jede Prozess-Zuweisung der Rolle (`ClassCastException`);
+  die Fixture ersetzt ihn, und KDoc wie Sensor-Beschreibung nannten den Weg zunächst produktiv (F-2). Die Laufzeit
+  rechnete zuerst den Aufbau der Klasse nicht mit (F-3) und nannte danach Werte ohne Stand (N-2, V-1). In den Fällen
+  fallen die Personen des Urhebers beim Auslösen und heute zusammen; ein Glied von h) bleibt so ohne Fall (F-5, V-2).
+- **Doku-Update:** Kein öffentlicher Vertrag berührt. `harness/sensors/durchstich.md` beschreibt die Fälle und in
+  §Grenze den ersetzten Teilnehmer und den fehlenden Relationsbefehl; die Zeile in `harness/README.md` trägt weiter
+  (F-7).
+- **Review:** [Code](../../../reviews/2026-12-11-slice-323-code.md) auf `f5692c1e3` (MEDIUM 2, LOW 1, INFO 4),
+  Merge-blockierend: ja (F-1, F-2). [Nachschau](../../../reviews/2026-12-11-slice-323-nachschau.md) auf `5bbd34224`
+  (MEDIUM 1, INFO 1), Merge-blockierend: ja (N-1); N-1 schloss `2f7c12ad8` mit der DoD-Zeile zum Slice für die
+  Relationsbefehle. Finding-Klassen: Zusage der Boundary über einen Ersatzweg belegt, Lücke ohne bestehenden Träger ·
+  Ersetzter Teilnehmer im Belegtext als produktiver Weg beschrieben · Laufzeit eines neuen Durchstich-Falls ohne
+  Klassenaufbau gerechnet · Grüne Mutante als gleichwertig statt redundant getragen bezeichnet · Teilbedingungen eines
+  genutzten Wächters ohne eigenen Fall · Lesart einer Spec-Stelle im Fall festgehalten, ohne Nennung in §3 · Messwert
+  im Plan ohne Stand.
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-11-slice-323-verifikation.md) auf `95faf2692`
+  (LOW 3, INFO 1); DoD erfüllt, Merge-blockierend: nein; Auflagen A-1 bis A-5, erfüllt mit dieser Closure (unten).
+  Finding-Klassen: Messwert im Plan ohne Stand · Teilbedingungen eines genutzten Wächters ohne eigenen Fall ·
+  Vorbedingung eines Falls als Erwartung festgehalten · Benannte Lücke ohne genannten Träger.
+- **Belege mit Commit:** Auf `95faf2692` liefen `make gates` (Exit 0) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) `make durchstich` (Exit 0,
+  434 Fälle, 733 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 68 s) und `make durchstich-ganzer-weg` (Exit 0,
+  1 Fall, 59 s), je ohne Fehlschlag (Verifikation, Eigene Läufe). Die drei Durchstiche dauern zusammen 860 s von den
+  1200 s aus Trigger T3 von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md); vor dem Slice auf
+  `8056821e4` waren es 836 s. Die Mutationen in §3 (`347238b85`) und die Läufe auf `95faf2692` liegen auf dem Zweig
+  `slice-323`; er wird ohne Rebase nach `main` übernommen, damit lösen die Beleg-Commits auf `main` auf. Die
+  Closure-Commits ändern allein Dokumente unter `docs/` und, was `make gates` schreibt, `stempel/`. `make gates` auf
+  `main` nach dem Merge (A-5) ist der Schritt des Merges, nicht dieser Notiz.
+- **Auflagen der Verifikation:**
+  - A-1: Laufzeiten mit Commit oben; der Vergleichswert in §3 nennt `8056821e4`. Register:
+    `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` fortgeschrieben.
+  - A-2: Träger für die heutige Person des auslösenden Urhebers in h) ist
+    [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md), mit dem
+    Fall „die Principal-Zuordnung des Urhebers wechselt zwischen Auslösen und Schritt zur Person der Identität; das
+    Zuweisen endet mit `OWN_ADVANTAGE_REJECTED`“ und Fällen über alle Paare der Glieder. Nicht in
+    [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md): Dessen
+    Gegenstand ist die Person der zugewiesenen Identität beim Auslösen, er wartet auf eine Festlegung der
+    Spezifikation und auf `wave-005-iam`, und seine DoD trägt schon drei Liefer-Punkte.
+  - A-3: [slice-380](../open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) führt die Relations-
+    und Objektbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre Prüfung nach SPEC-386 Nr. 4 d); §6 nennt ihn.
+    Die Objektbefehle stehen im selben Satz von Nr. 3 b), haben ebenfalls keinen Handler und kommen darum mit.
+  - A-4: Träger von „Konto oder Zuordnung im Ziel als Vorteil (SPEC-404)“ aus „Benannt statt gebaut“ ist
+    `DerivedEffectGuard` in der Zeile `wave-005-iam` der [Roadmap](roadmap.md#nächste-wellen), dort mit slice-324
+    und slice-325.
+  - A-5: Jedes Risiko aus §6 trägt seinen Ausgang; die Finding-Klassen stehen oben.
+- **Notizen mit Ausgang:**
+  - F-1, N-1: behoben in DoD und §1 (`2685e5d44`, `2f7c12ad8`); die Abweichung trägt
+    [slice-380](../open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
+  - F-2: behoben (`2685e5d44`); die Ersetzung des `DesiredStateRecorder` trägt
+    [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md) („Der produktive Sollzustands-Recorder
+    verwendet den typisierten Wert“).
+  - F-3, N-2, V-1: behoben in §3 und oben (A-1).
+  - F-4: behoben; die beiden Mutanten heißen „redundant getragen“ und sind in `MutationRightsPostgresTest` rot. Ohne
+    Register-Eintrag: Wortwahl, keine fehlende Prüfung.
+  - F-5, V-2: weiter offen mit Träger
+    [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md).
+  - F-6: behoben mit dem Absatz „Lesart im zweiten Fall“ in §3. V-3: bleibt als Zusicherung; ändert
+    [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) die Wahl der Kandidaten so, dass die
+    Zuweisung an `A` abgewiesen wird, stellt der Aufbau die Rolle anders her.
+  - F-7: Hinweis, ohne Befund.
+  - V-4: Träger genannt (A-4).
+- **Steering-Loop-Eintrag (gezählt, nicht verkörpert):** Nutzt ein Slice einen Wächter als Orakel, dessen Bedingung
+  aus mehreren Gliedern besteht (Zeitpunkte, Personen, Mandant), nennt der Plan, welche Glieder seine Fälle trennen;
+  fallen Glieder zusammen, bekommen sie einen Träger. Sonst bleibt eine Mutation an einem Glied in allen Fällen grün
+  (G2). Auslöser: `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert im Reviewer-Skill); ihr zweiter Zielort, die
+  Mutation jedes Teils einer Bedingung, ist geplant und wird mit der Closure von
+  [wave-004-kern](../wave-004-kern.md) geschrieben, die dieses Auftreten mitliest. Benannte Lücke zwischen
+  Spezifikation und Code: SPEC-401 Nr. 3 b) gibt der Objektkomponente die Objekt- und Relationsbefehle, gebunden ist
+  keiner; Träger slice-380.
+- **Beobachtungs-Register:** `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`
+  ([F-3, V-1](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-323.md); 2×) ·
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt`
+  ([N-2, V-1](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code`
+  ([F-2](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/tragende-stelle-ohne-fall`
+  ([F-5, V-2](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/lesart-ohne-kennzeichnung-im-text`
+  ([F-6, V-3](../observations/BEO-ALL/lesart-ohne-kennzeichnung-im-text/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/spec-luecke-ohne-traeger`
+  ([N-1](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/dod-sagt-ungebautes-zu`
+  ([F-1](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-323.md); verkörpert) ·
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger`
+  ([V-4](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-323.md); verkörpert). Keine neue
+  Beobachtung. Ohne Register-Eintrag: F-4, F-7. Lese-Schritt: Mit diesem Slice erreicht keine Beobachtung neu 3×;
+  `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` steht bei 2×, die übrigen lagen schon über der Schwelle und
+  sind verkörpert.
+- **Folge-Slices:**
+  [slice-380](../open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und Relationsbefehle
+  eines Prozesses) und
+  [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) (Personen des
+  auslösenden Urhebers an der Zuweisungsschranke), beide in [wave-004-kern](../wave-004-kern.md).
+- **Risiken aus §6:** drei; eines entfallen, zwei eingetreten mit Folge-Slice slice-380 bzw. slice-246, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
