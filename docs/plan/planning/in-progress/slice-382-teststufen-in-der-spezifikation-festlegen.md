@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** neuer Eintrag in `specification.md` §7 mit der nächsten freien `SPEC`-Kennung (Teststufen) ·
 `SPEC-024` · `SPEC-513` Anm. 6 · `SPEC-054` · `SPEC-088` · `SPEC-540`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-382`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
