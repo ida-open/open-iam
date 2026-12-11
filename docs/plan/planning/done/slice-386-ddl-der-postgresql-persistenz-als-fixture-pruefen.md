@@ -293,11 +293,11 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - Generator nicht byte-stabil: **entfallen** — zweimaliges Schreiben ließ die Fixtures unverändert (`sha256sum`),
     die Stichprobe der Generator-Einheit fand `PASS`.
   - Snapshot gegen den Core (benannt in §3, Restrisiko): **weiter offen** — Träger §6 von
-    [slice-387](../next/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+    [slice-387](../in-progress/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
 - **Lerneintrag (benannte Spec-Lücke):** Eine Ableitung aus einem Snapshot hält das Fixture gegen den Snapshot, nicht
   den Snapshot gegen seine Quelle. Nr. 8 a) von `SPEC-542` Anm. 10 nennt allein die Testtypen als Snapshot und sagt
   nicht, was ihn an den Core bindet; das entscheidet der Neustart von
-  [slice-387](../next/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
+  [slice-387](../in-progress/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md).
 - **Beobachtungs-Register:** F-1 als Vorgang zu
   [`BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung`](../observations/BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung/observation.md)
   (2×); keine neue Beobachtung.
