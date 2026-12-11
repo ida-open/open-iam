@@ -323,6 +323,7 @@ class ModelPathDecisionTest {
         val graph = state().link("document_unit", DOCUMENT, unit(1)).link("document_unit", DOCUMENT, unit(2), true)
             .link("identity_unit", IDENTITY, unit(1)).link("identity_unit", IDENTITY, unit(3))
             .link("identity_unit", IDENTITY, unit(4))
+        assertEquals(Outcome.ALLOW, decide(model(byPath(viaUnit)), view = graph.view()).outcome)
         val rules = model(byPath(viaUnit), listing())
         val recording = Recording(graph.view())
         assertEquals(Outcome.ALLOW, decide(rules, request(call = permissions(9994)), recording).outcome)

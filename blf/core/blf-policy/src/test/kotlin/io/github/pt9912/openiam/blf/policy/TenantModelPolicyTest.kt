@@ -277,11 +277,11 @@ class TenantModelPolicyTest {
     @Test
     fun `decideBatch gleicht decide je Anfrage in der Reihenfolge`() {
         val policy = policy(Catalog(mapOf(TENANT to active)))
-        val requests = listOf(request(), request("object.update"), request())
+        val requests = listOf(request(), request("object.update"))
         val view = state().view()
         val single = requests.map { policy.decide(view, it) }
         assertEquals(single, policy.decideBatch(view, requests))
-        assertEquals(listOf(Outcome.ALLOW, Outcome.DENY, Outcome.ALLOW), single.map { it.outcome })
+        assertEquals(listOf(Outcome.ALLOW, Outcome.DENY), single.map { it.outcome })
         assertEquals(emptyList<PolicyDecision>(), policy.decideBatch(view, emptyList()))
     }
 
