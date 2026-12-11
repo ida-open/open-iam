@@ -194,6 +194,15 @@ unbekannter Operatoren und Vergleiche bleiben ohne Fall und ohne Probe: Kein vom
 sie. `decideInstallation` verweigert, weil das Profil kein Modell der Installation führt; dieses Modell trägt
 `wave-005-iam` (Mandantenverwaltung).
 
+**Ist nach dem Lauf (2026-12-11).** `make gates` auf eac46f9b4: `blf-policy` deckt 920 von 1208 Zeilen (76,16 %,
+beim Start 846, 70,0 %), Zweige 965 von 1509, Abstand zum Ziel 3,9 Prozentpunkte. Die Regel nach
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ergibt 75; so stehen
+`untergrenzen.txt` und `SPEC-539`. Ungedeckt bleiben im Gegenstand (JaCoCo je Quelldatei aus der Messdatei unter
+`stempel/`, auf eac46f9b4): `TenantModelPolicy` 39, davon 33 in den Zusammenfassungen für `SPEC-386` und 2 im
+Konstruktor mit Standardargument; `ModelEvaluation` 8 in den oben genannten Zweigen ohne erreichbares Modell;
+`ModelPath` 3 in `ends`; `ModelRelations` 4 in `malformed`. `ModelCaseState` ist ganz gedeckt. Außerhalb von §1 bleiben
+`ModelRightsChangeGuard` 134, `MutationModelComparison` 37 und `MutationCondition` 30 für slice-331.
+
 **Mutationstabelle (2026-12-11).** Gelaufen im eigenen Arbeitsbaum open-iam-mut-330 mit Kopien von
 `.harness/state/bin` und `.harness/state/tools`, je Probe `:blf-policy:test` (alle Klassen des Moduls), der
 Arbeitsbaum ist danach entfernt. Der erste Durchgang lief auf 3eb3c9aec. Jede grüne Probe und die eine, die nicht
