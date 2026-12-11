@@ -42,7 +42,9 @@ Slice 291 hält das Kriterium für die Relation eines Wegs am Objektbefehl; sein
 Recht, nicht eine andere Person (Verifikation V-8). Slice 321 bindet die Relationsbefehle und das Löschen an dieselbe
 Prüfung und hält das Kriterium dort für die Relation eines Wegs; dieser Slice belegt die übrigen Quellen an allen vier
 Befehlen. Das Abteilungsattribut ändert allein der Objektbefehl; an den Relationsbefehlen und am Löschen wirken die
-Relationsquellen Gruppe und Vorgesetzte.
+Relationsquellen Gruppe und Vorgesetzte sowie Relationen zu einem zweiten Principal und zu einer Dienstidentität. Das
+Objekt, das diese Relationen im Modell des Durchstichs trägt, ist nicht teilnehmerpflichtig; `delete` erreicht an ihm
+die Rechteprüfung (§6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -69,8 +71,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Dieselbe Änderung für eine andere Person gelingt je Quelle und Befehl aus Punkt 1 unter demselben Modell mit
       Objekt bzw. Relation, Outbox und Audit `EXECUTED`, bei Objektbefehl und Relationsbefehlen mit Aufträgen. Der Fall
       wird rot, wenn die Prüfung jede rechtewirksame Änderung abweist.
-- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine, die einer vom Handelnden verantworteten
-      Dienstidentität ein Recht gibt, werden am Objektbefehl und an `createRelation` abgewiesen und auditiert.
+- [ ] Eine Änderung über einen zweiten Principal derselben Person und eine zugunsten einer vom Handelnden
+      verantworteten Dienstidentität werden ohne Zustandsänderung abgewiesen und auditiert: der Gewinn eines Rechts am
+      Objektbefehl und an `createRelation`, der Wegfall eines Verbots an `deleteRelation` und an `delete` des
+      Objekts, das die Relation trägt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
