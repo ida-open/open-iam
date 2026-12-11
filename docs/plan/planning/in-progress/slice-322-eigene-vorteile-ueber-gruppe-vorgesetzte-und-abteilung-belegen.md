@@ -133,11 +133,11 @@ Identität (Erweiterung der Referenzanwendung), gelesen als `subject.x_departmen
 3. Ein zweites Regelpaket bestimmt `summary` der Gruppe aus `x_given_name` über `rights_group_member`, `summary` der
    Unterstellung über `rights_report_manager` und `x_display_name` der Identität aus `x_department`; so belegen die
    zulässigen Änderungen an Objektbefehl und Relationsbefehlen einen Auftrag.
-4. Der Aufbau legt neben dem Handelnden `A` die andere Person `O`, die unterstellte Identität `E` und die Dienstidentität
-   `S` an (Art `SERVICE`, `identity_responsible` auf `A`); alle mit `x_department` `gesperrt`. `A`, `O` und `S` tragen
-   die Berechtigung der Regel, sodass die Änderung für `O` `O` ein Recht gibt bzw. ein Verbot nimmt. Principals:
-   `operator` und `operator-zweit` auf `A`, `operator-dienst` auf `S`. Der Aufbau gilt für jede Fixture, auch die
-   Fälle aus `MutationRightsPostgresTest`: Dort trägt die zweite Identität jetzt dieselbe Berechtigung, sodass ihre
+4. Der Aufbau legt neben dem Handelnden `A` die andere Person `O`, die unterstellte Identität `E` und die
+   Dienstidentität `S` an (Art `SERVICE`, `identity_responsible` auf `A`); alle mit `x_department` `gesperrt`. `A`, `O`
+   und `S` tragen die Berechtigung der Regel, sodass die Änderung für `O` `O` ein Recht gibt bzw. ein Verbot nimmt.
+   Principals: `operator` und `operator-zweit` auf `A`, `operator-dienst` auf `S`. Der Aufbau gilt für jede Fixture,
+   auch die Fälle aus `MutationRightsPostgresTest`: Dort trägt die zweite Identität dieselbe Berechtigung, sodass ihre
    zulässigen Fälle eine Änderung zugunsten einer berechtigten anderen Person belegen.
 
 **Fälle je Liefer-Punkt** (`MutationRightsSourcesPostgresTest`, `make durchstich`; die Erwartung folgt SPEC-386 Nr. 4
