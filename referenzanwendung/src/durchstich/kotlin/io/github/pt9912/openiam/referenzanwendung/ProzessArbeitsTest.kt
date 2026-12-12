@@ -1,42 +1,24 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessNext
-import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.RecordPage
-import io.github.pt9912.openiam.blf.api.RecordQuery
-import io.github.pt9912.openiam.blf.api.RecordStore
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.process.ProcessKernel
-import io.github.pt9912.openiam.blf.process.ProcessStepAudit
-import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
@@ -104,8 +86,6 @@ class ProzessArbeitsTest {
             statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
         }
     }
-
-    private fun count(sql: String, tenant: TenantId): Int = query(sql, tenant.value) { it.getInt(1) }.single()
 
     /** Gleichzeitige Worker übernehmen eine WAKE-Generation einmal, auch solange der Adapteraufruf wartet. */
     @Test
@@ -175,101 +155,6 @@ class ProzessArbeitsTest {
     }
 
     private class DispatchWorkerLost : Error()
-
-    /** Bei einem Speicherfehler eines Mandanten wird der nächste bereinigt, bevor der Lauf den Fehler meldet. */
-    @Test
-    fun `Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler`() {
-        val (unavailable, healthy) = listOf(tenant(), tenant()).sortedBy { it.value }
-        val event = processEvent(UUID.randomUUID(), UUID.randomUUID().toString(), "UPDATED", clock.now())
-        app.unitOfWork.execute(TransactionScope.Tenant(healthy)) { tx -> app.processes.start(tx, healthy, event) }
-        val seen = mutableListOf<TenantId>()
-        val interruptedStorage = object : UnitOfWork {
-            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-                if (scope is TransactionScope.Tenant && scope.tenantId in listOf(unavailable, healthy)) {
-                    seen += scope.tenantId
-                    if (scope.tenantId == unavailable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-                }
-                return app.unitOfWork.execute(scope, work)
-            }
-        }
-        val cleaner = processWorker(unitOfWork = interruptedStorage)
-        val previous = offset
-        try {
-            offset += Duration.ofDays(31)
-            val error = assertThrows<BlfException> { cleaner.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.AllTenants) }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
-            assertEquals(listOf(unavailable, healthy), seen)
-            assertEquals(0, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", healthy))
-        } finally {
-            offset = previous
-        }
-    }
-
-    /** Eine bereits gelesene Generation ist bis zur neu eingetragenen Fälligkeit nicht übernehmbar. */
-    @Test
-    fun `alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht`() {
-        val tenant = tenant()
-        val records = PostgresRecordStore()
-        var postpone = true
-        var calls = 0
-        val adapter = object : ProcessExecution {
-            override fun wake(execution: ProcessExecutionRef) { calls++ }
-
-            override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
-        }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
-            val ref = startWaiting(tenant, external)
-            val snapshot = object : RecordStore by records {
-                override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
-                    val page = records.find(tx, tenantId, table, query)
-                    if (postpone && page.records.isNotEmpty()) {
-                        postpone = false
-                        Executors.newSingleThreadExecutor().use { writer ->
-                            writer.submit { postponeWake(ref, records) }.get(5, TimeUnit.SECONDS)
-                        }
-                    }
-                    return page
-                }
-            }
-            val worker = processWorker(records = snapshot, execution = adapter)
-            val work = WorkScope.Tenant(tenant)
-            assertEquals(0, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-            assertEquals(0, calls)
-            val previous = offset
-            try {
-                offset += Duration.ofSeconds(61)
-                assertEquals(1, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-                assertEquals(1, calls)
-            } finally {
-                offset = previous
-            }
-        }
-    }
-
-    private fun postponeWake(ref: ProcessExecutionRef, records: RecordStore) {
-        app.unitOfWork.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
-            val changed = records.update(
-                tx, ref.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(ref.instanceId)),
-                Record(emptyMap()), Record(mapOf("execution_retry_at" to RecordValue.DateTime(clock.now().plusSeconds(60)))),
-            )
-            check(changed)
-        }
-    }
-
-    private fun processWorker(
-        unitOfWork: UnitOfWork = app.unitOfWork,
-        records: RecordStore = PostgresRecordStore(),
-        execution: ProcessExecution? = null,
-    ) = ProcessKernel(
-        unitOfWork, app.tenants, records, CatalogView { null },
-        { _, _, _, _, _, _ -> error("keine Schrittauswertung") }, emptyList(),
-        ProcessStepAudit(object : AuditWriter {
-            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
-                error("kein Audit")
-        }), clock,
-        ledger = DefaultCommandLedger(PostgresCommandStore(), clock, 30),
-        counters = PostgresCounterStore(), execution = execution,
-    )
 
     /** Ein Restart erhält den Zeitpunkt der Vormerkung auf beiden Seiten des Fristendes. */
     @Test

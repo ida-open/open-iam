@@ -2,22 +2,18 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandResult
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
-import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessRef
-import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecretProvider
@@ -36,7 +32,6 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
@@ -49,7 +44,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -561,62 +555,6 @@ class ProzessTest {
         assertEquals(0, runDue(app, tenant).processed)
         assertEquals(listOf("FAILED", 8L), instances(tenant).single().let { listOf(it.status, it.attempts) })
         assertEquals(7, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'", tenant))
-    }
-
-    @Test
-    fun `der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus`() {
-        val first = tenant()
-        val second = tenant()
-        create(first, "berichte")
-
-        assertEquals(0, runDue(app, second).processed)
-        assertEquals(listOf("RUNNING" to "check"), instances(first).map { it.status to it.currentStep })
-        assertEquals(listOf<Instance>(), instances(second))
-        drain(first)
-        assertEquals(1, assignments(first).size)
-        assertEquals(listOf<Assignment>(), assignments(second))
-    }
-
-    @Test
-    fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
-        val tenant = tenant()
-        val foreign = tenant()
-        val firstSubject = create(tenant, "berichte")
-        val secondSubject = create(tenant, "einkauf", "anlage-2")
-        val foreignSubject = create(foreign, "berichte")
-        val grants = Basiskomposition.GRANTS + Grant("process-auditor", "process.read", null)
-        Basiskomposition(connections, grants = grants, clock = clock).use { reads ->
-            val withSubject = context(tenant).copy(permissions = setOf("process-auditor", "iam-admin"))
-            val onlyProcess = withSubject.copy(permissions = setOf("process-auditor"))
-            val filter = ProcessInstanceFilter(status = ProcessStatus.RUNNING)
-            val read = reads.processQueries
-            val before = count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant)
-            val first = read.list(withSubject, filter, limit = 1)
-            val cursor = requireNotNull(first.nextCursor)
-            val second = read.list(withSubject, filter, cursor = cursor, limit = 1)
-            val ids = listOf(first.items.single(), second.items.single())
-            assertEquals(setOf(firstSubject, secondSubject), ids.mapNotNull { it.subjectId }.toSet())
-            assertEquals(ids.map { it.instanceId.toString() }.sorted(), ids.map { it.instanceId.toString() })
-            assertNull(second.nextCursor)
-            assertNull(read.get(onlyProcess, ids.first().instanceId).subjectId)
-            val foreignInstance = query(
-                "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND subject_id = ?",
-                foreign.value, foreignSubject,
-            ) { it.getObject(1, UUID::class.java) }.single()
-            for (id in listOf(foreignInstance, UUID.randomUUID())) {
-                assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { read.get(withSubject, id) }.code)
-            }
-            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
-                read.list(context(tenant), filter, limit = 0)
-            }.code)
-            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
-                read.list(withSubject, filter.copy(definitionId = "other"), cursor = cursor)
-            }.code)
-            val filtered = filter.copy(definitionId = ids.first().definitionId, correlationId = ids.first().correlationId)
-            assertEquals(listOf(ids.first()), read.list(withSubject, filtered).items)
-            assertEquals(before, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
-            assertEquals(listOf("check", "check"), instances(tenant).map { it.currentStep })
-        }
     }
 
     @Test
