@@ -63,10 +63,9 @@ Testtypen selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressourc
 Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
-`grundschema`, `policydaten` und `referenzschema`; das DDL `satztabellen` legt sie als Vorlage an, ohne Fall. Die
-Vertragsfälle von `record-store` fährt sie nicht, weil `PostgresRecordStore.eraseTenant` fehlt, und die Systemfälle der
-Persistenz nicht; diese liegen im Durchstich. Die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein
-Diff in ihr fährt an der Closure die Durchstiche.
+`grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
+Speicher über dessen Modulressource. Die Systemfälle der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
+Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

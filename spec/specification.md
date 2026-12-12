@@ -1762,7 +1762,10 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      Programmfehler (Ausnahme ohne Fehlercode).
    - i) `eraseTenant` entfernt höchstens `limit` Datensätze des Mandanten aus allen deklarierten Tabellen,
      verweisende vor den Datensätzen, auf die sie verweisen, und nennt ihre Zahl; ihn ruft allein der Löschlauf
-     (SPEC-301 Nr. 5 b)).
+     (SPEC-301 Nr. 5 b)). Er nimmt keine Schlüsselsperren nach d); die Sperren des Löschlaufs nach SPEC-301 Nr. 5 b)
+     hält der Aufrufer, und unter ihnen gilt die Reihenfolge. Bilden die deklarierten Fremdschlüssel unter den Tabellen
+     mit Mandant einen Zyklus, auch den Verweis einer Tabelle auf sich, ist das ein Programmfehler nach h), den der
+     Adapter schon beim Binden der Schemaressourcen meldet.
    - j) **Vergleich von Text:** Zeichenketten-Kennungen (Korrelationskennung, Ereignis- und Zeilenkennungen als Text)
      vergleicht der Speicher buchstabengenau, ohne Umwandlung der Schreibweise und ohne Sortierfolge, die Groß- und
      Kleinschreibung vereint; das gilt für Schlüssel, eindeutige Indizes, `equals`, Grenzen und Sperren eines
@@ -23262,3 +23265,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
 | 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
 | 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
+| 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |

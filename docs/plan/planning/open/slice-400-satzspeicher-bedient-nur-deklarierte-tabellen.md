@@ -1,4 +1,4 @@
-# Slice slice-398: eraseTenant des Satzspeichers umsetzen
+# Slice slice-400: Satzspeicher bedient nur deklarierte Tabellen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,17 +9,15 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
-[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 b)) ·
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
 
-**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 i) · `SPEC-301` Nr. 5 b) · `SPEC-542` Anm. 10 Nr. 2.
+**Berührte Spec-Stellen:** `SPEC-446` Nr. 2 und Nr. 3 i) · `SPEC-301` Nr. 5 b).
 
-**Verantwortlich:** Claude (Zweig `slice-398`).
+**Verantwortlich:** —
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-12.
 
@@ -34,25 +32,32 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `PostgresRecordStore.eraseTenant` setzt `SPEC-446` Nr. 3 i) um; die Vertragsfälle von `record-store`
-laufen grün in der Integration der Persistenz gegen das Paar `satztabellen`, und `record-store` steht in `ports`.
+**Ziel:** `PostgresRecordStore` setzt `SPEC-446` Nr. 2 durch: Ein Speicher mit Modulressourcen bedient im
+Mandantenpfad allein die Tabellen, die diese Ressourcen deklarieren, und weist jede andere ab. Die Komposition bindet je
+Modul die Artefakte, deren Tabellen es nutzt, sodass `eraseTenant` über alle Speicher jede Mandantentabelle erreicht.
 
-**Übernimmt** aus
-[slice-397](../done/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
-den Befund `record-store` (§3 dort): `eraseTenant` wirft `UnsupportedOperationException`; `PERS-CT-01`, `PERS-CT-10`,
-`PERS-CT-18` und `ISO-03` scheitern.
+**Sicherheitsrelevant**
+([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)): Heute liest der
+Mandantenpfad die Tabellen aus dem Datenbankkatalog. Ein Speicher, der an ein Modul gebunden ist, bedient so auch
+Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. Die Mandantendaten der übrigen
+überdauern den Austritt. Betroffen sind in `Basiskomposition.kt`:
 
-**Sicherheitsrelevant:** `eraseTenant` ist Teil des Austritts eines Mandanten
-([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). Bleiben
-Datensätze stehen, überdauern Daten des Mandanten seinen Austritt; trifft das Löschen einen anderen Mandanten, bricht
-die Trennung. Beides prüft der Slice mit Fall und Mutation (Satztabelle in §2); das Review führt ihn mit
-Sicherheitsbezug.
+- der Speicher für `blf-security` (Feld `records`), über den auch `TenantAllowlist` (`blf-catalog`), die Prozessteile
+  (`blf-process`), der Ersatz von `RecordIdentityDirectory` und `RecordAssignmentRevision` (`open-iam-identity`) und
+  `OrderProcessor` (`open-iam-provisioning`) laufen;
+- die Speicher für `open-iam-access` und `open-iam-identity` in der Komposition der IAM-Module;
+- dazu `BlfModelComposition.kt` mit dem Speicher für `blf-catalog` und jeder Speicher mit dem Konstruktor ohne
+  Modulressourcen.
+
+Aufgefallen beim Durchstich von
+[slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine Tabellen erst
+deklarieren musste, damit `eraseTenant` sie leert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Systemfälle der Persistenz — [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
-- Kein Umbau des Testkits — ein Fall kommt allein für einen Satz der Satztabelle ohne Fall hinzu.
-- Keine Prüfung, dass allein der Löschlauf `eraseTenant` ruft — Zusage an den Aufrufer im Core, nicht an den Adapter.
+- Kein Aufrufer des Löschlaufs — die Verdrahtung von `SPEC-301` Nr. 5 ist ein eigener Gegenstand; dieser Slice
+  schafft die Voraussetzung dafür.
+- Keine Änderung an `RecordStore` in `blf-api` — Nr. 2 ist eine Pflicht des Adapters.
 
 ## 2. Definition of Done
 
@@ -61,33 +66,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `eraseTenant` nach `SPEC-446` Nr. 3 i): `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18` und `ISO-03` laufen grün in
-      der Integration gegen `satztabellen`; `record-store` steht in `src/integration/ports` mit der Menge des
-      Fake-Laufs.
-- [ ] Mutationsprobe: Je Zeile der Satztabelle unten macht eine Mutation des Hauptcodes einen dieser Fälle rot; §7
-      nennt Mutation, Fall und Commit.
+- [ ] Nr. 2 im Speicher: Ein Speicher mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab
+      (Programmfehler nach `SPEC-446` Nr. 3 h)); Gegenfall „nicht deklarierte Tabelle abgewiesen“ je Operation, mit
+      Mutation, die den Gegenfall rot macht.
+- [ ] Komposition: Jeder `PostgresRecordStore` der Referenzanwendung ist an die Artefakte gebunden, deren Tabellen er
+      bedient; ein Fall belegt den Austritt über alle Module: Nach `eraseTenant` auf jedem Speicher bis 0 hat keine
+      Mandantentabelle der Installation mehr eine Zeile des Mandanten, ein zweiter Mandant bleibt unverändert; mit
+      Mutation (ein Speicher ausgelassen).
 - [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) (Hauptcode eines teilweise
-      umgestellten Adapters) und belegt `make stempel-check`.
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und belegt
+      `make stempel-check`.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-
-**Zustandsraum und Satztabelle** (`SPEC-446` Nr. 3 i)):
-
-| Satz | Stände | Ausgang |
-|---|---|---|
-| höchstens `limit` Datensätze | Bestand unter, gleich, über `limit` | Fall `PERS-CT-10` oder neu; Mutation: `limit` ignoriert |
-| des Mandanten | A mit Daten, B mit Daten | Fall `PERS-CT-10` („B unverändert“); Mutation: ohne Filter |
-| aus allen deklarierten Tabellen | eine, mehrere Tabellen | Fall `PERS-CT-10`; Mutation: erste Tabelle allein |
-| verweisende vor verwiesenen | Verweis zwischen Tabellen | Fall `PERS-CT-10`; Mutation: Reihenfolge umgekehrt |
-| nennt ihre Zahl | 0, Teil, Rest | Fall `PERS-CT-10` oder neu; Mutation: Zahl `+ 1` |
-| ruft allein der Löschlauf | — | Ausnahme: Zusage an den Aufrufer (§1) |
-
-`PERS-CT-01`, `PERS-CT-18` und `ISO-03` scheitern heute an der Ausnahme; nach der Korrektur belegen sie, was ihre
-Zeile zusagt, für `eraseTenant` den Geltungsraum, soweit `PERS-CT-18` ihn nennt.
 
 ## 3. Plan (vor Code)
 
@@ -98,9 +91,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/…/PostgresRecordStore.kt` | update | `eraseTenant` nach Nr. 3 i) |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/ports` | update | `record-store` aufnehmen |
-| `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
+| `…/blf-persistence-postgresql/src/main/…/PostgresStores.kt` (`PostgresRecordStore`) | update | Nr. 2 im Mandantenpfad |
+| `referenzanwendung/src/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Artefakte je Speicher |
+| `referenzanwendung/src/durchstich/` | update | Speicher ohne Modulressourcen, Fall des Austritts |
 | `stempel/` | update | Stempel der Läufe |
 
 ## 4. Trigger
@@ -108,13 +101,15 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-397` liegt in `done/`.
+**Start** (`next` → `in-progress`): vor oder zusammen mit dem Slice, der den Löschlauf `eraseTenant` verdrahtet
+(`SPEC-301` Nr. 5 b)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Umsetzung braucht eine Änderung an `RecordStore` oder am Testkit.
-- `in-progress` → `open` (blockiert): Die deklarierten Verweise bilden einen Zyklus, für den Nr. 3 i) keine
-  Reihenfolge setzt; die Spec-Lücke geht an den Architect.
+- `in-progress` → `next` (zu groß): Die Speicher ohne Modulressourcen in den Durchstichen brauchen je eine eigene
+  Ressource; dann teilt der Planner Hauptcode und Durchstiche.
+- `in-progress` → `open` (blockiert): Ein Modul nutzt Tabellen eines anderen über den Satzspeicher, was Nr. 2 außer im
+  Löschlauf ausschließt; die Lücke geht an den Architect.
 
 ## 5. Closure-Trigger
 
@@ -122,7 +117,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-DoD erfüllt, `make gates` auf `main` grün, Stempel der Persistenz gültig, Closure-Notiz mit Lerneintrag.
+DoD erfüllt, `make gates` auf `main` grün, Closure-Notiz mit Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
@@ -131,9 +126,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Zyklische Verweise zwischen deklarierten Tabellen lassen keine Reihenfolge zu.
-- Ein Löschen über `limit` in Schritten lässt verweisende Datensätze ohne Ziel zurück, wenn die Grenze zwischen zwei
-  Tabellen fällt.
+- Der Konstruktor ohne Modulressourcen dient vielen Durchstichen; ihn abzuschaffen oder einzugrenzen kann über den
+  Schnitt hinausgehen.
 
 ## 7. Closure-Notiz
 

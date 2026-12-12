@@ -19,7 +19,8 @@ internal object RecordStoreQueries {
 
     /**
      * `PERS-CT-10`: `find` über Primärschlüssel und Index mit `equals`, Grenzen, fehlenden Werten, `descending` und
-     * Seiten zu einem Datensatz; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen, B bleibt unverändert.
+     * Seiten zu einem Datensatz; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen, B bleibt unverändert,
+     * danach `eraseTenant` von B.
      */
     fun orderBoundsPagesCountAndErase(subject: RecordStoreSubject) {
         insertData(subject)
@@ -198,34 +199,54 @@ internal object RecordStoreQueries {
             parents to count(tenantId, primary(), table.childName)
         }
 
-    /** Alle Datensätze eines Mandanten in beiden Tabellen: `eraseTenant` nennt allein, was es entfernte. */
+    /**
+     * Alle Datensätze eines Mandanten in beiden Tabellen: `eraseTenant` nennt allein, was es entfernte. A wird mit
+     * `limit` 4 über dem Bestand geleert, ab einem Bestand von 4 mit `limit` gleich dem Bestand, leer mit 1; B bleibt
+     * dabei unverändert und wird danach mit `limit` 4 über seinem Bestand von 3 geleert.
+     */
     private fun erase(subject: RecordStoreSubject) = with(subject) {
         insertChildren(A, recChild("k1", "r1"), recChild("k2", "r1"), recChild("k3", "r2"))
         insert(B, recRecord("r1", "g1", 1, "aus B"), recRecord("r2", "g1", 2, "aus B"))
         insertChildren(B, recChild("k1", "r1"))
         oracle(remaining(A) == (12L to 3L)) { "Aufbau von eraseTenant: ${remaining(A)}" }
-        var removed = 0L
-        for (attempt in 1..CALLS) {
-            val before = remaining(A)
-            val reported = unitOfWork.read(A) { tx -> store.eraseTenant(tx, A, 4) }
-            val after = remaining(A)
-            val gone = before.first + before.second - after.first - after.second
-            oracle(gone in 0..4) { "eraseTenant entfernte $gone Datensätze bei limit 4" }
-            oracle(reported.toLong() == gone) { "eraseTenant nennt $reported, entfernt sind $gone" }
-            val orphans = find(A, primary(), table.childName).filter { child ->
-                getRecord(A, (getRecord(A, child, table.childName)?.get("parent") as TypedValue.Text).value) == null
-            }
-            oracle(orphans.isEmpty()) { "eraseTenant entfernte Datensätze, auf die $orphans noch verweisen" }
-            removed += gone
-            if (gone == 0L) break
-        }
+        val removed = eraseAll(A) { stock -> stock.coerceIn(1L, LIMIT.toLong()).toInt() }
         oracle(remaining(A) == (0L to 0L)) { "eraseTenant ließ Datensätze von A stehen: ${remaining(A)}" }
         oracle(removed == 15L) { "eraseTenant entfernte $removed statt 15 Datensätze" }
         oracle(remaining(B) == (2L to 1L)) { "eraseTenant von A änderte B: ${remaining(B)}" }
         oracle(getRecord(B, "r1") == recRecord("r1", "g1", 1, "aus B").set()) {
             "eraseTenant von A änderte einen Datensatz von B"
         }
+        val removedB = eraseAll(B) { LIMIT }
+        oracle(remaining(B) == (0L to 0L) && removedB == 3L) {
+            "eraseTenant von B mit limit über dem Bestand: ${remaining(B)} übrig, $removedB entfernt"
+        }
     }
 
+    /**
+     * Ruft `eraseTenant` für [tenantId], bis ein Aufruf nichts entfernt; [limitFor] wählt `limit` aus dem Bestand vor
+     * dem Aufruf. Je Aufruf: höchstens `limit` entfernt, die genannte Zahl ist die entfernte, kein Verweis ohne Ziel.
+     */
+    private fun RecordStoreSubject.eraseAll(tenantId: TenantId, limitFor: (Long) -> Int): Long {
+        var removed = 0L
+        for (attempt in 1..CALLS) {
+            val before = remaining(tenantId)
+            val limit = limitFor(before.first + before.second)
+            val reported = unitOfWork.read(tenantId) { tx -> store.eraseTenant(tx, tenantId, limit) }
+            val after = remaining(tenantId)
+            val gone = before.first + before.second - after.first - after.second
+            oracle(gone in 0..limit) { "eraseTenant entfernte $gone Datensätze bei limit $limit" }
+            oracle(reported.toLong() == gone) { "eraseTenant nennt $reported, entfernt sind $gone" }
+            val orphans = find(tenantId, primary(), table.childName).filter { child ->
+                val parent = getRecord(tenantId, child, table.childName)?.get("parent") as TypedValue.Text
+                getRecord(tenantId, parent.value) == null
+            }
+            oracle(orphans.isEmpty()) { "eraseTenant entfernte Datensätze, auf die $orphans noch verweisen" }
+            removed += gone
+            if (gone == 0L) break
+        }
+        return removed
+    }
+
+    private const val LIMIT = 4
     private const val CALLS = 20
 }
