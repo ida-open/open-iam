@@ -67,19 +67,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `eraseTenant` nach `SPEC-446` Nr. 3 i): `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18` und `ISO-03` laufen grün in
+- [x] `eraseTenant` nach `SPEC-446` Nr. 3 i): `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18` und `ISO-03` laufen grün in
       der Integration gegen `satztabellen`; `record-store` steht in `src/integration/ports` mit der Menge des
       Fake-Laufs.
-- [ ] Mutationsprobe: Je Zeile der Satztabelle unten macht eine Mutation des Hauptcodes einen dieser Fälle rot; §7
+- [x] Mutationsprobe: Je Zeile der Satztabelle unten macht eine Mutation des Hauptcodes einen dieser Fälle rot; §7
       nennt Mutation, Fall und Commit.
-- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün; die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) (Hauptcode eines teilweise
       umgestellten Adapters) und belegt `make stempel-check`.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 **Zustandsraum und Satztabelle** (`SPEC-446` Nr. 3 i)):
 
@@ -215,6 +215,45 @@ Mutation in `RecordErasure.kt`, gefahren mit `make integration-test-blf-persiste
 | verweisende vor verwiesenen | Reihenfolge umgekehrt | `PERS-CT-10` |
 | verweisende vor verwiesenen | Reihenfolge nach Namen statt Verweisen | `PERS-CT-10` |
 | nennt ihre Zahl | Zahl `+ 1` | `PERS-CT-01`, `PERS-CT-10`, `ISO-03` |
+
+- **Was hat funktioniert:** Die Reihenfolge nach Verweisen und das Löschen je Aufruf hielten `PERS-CT-10`; jede
+  Mutation der Satztabelle schlug an (Tabelle oben). F-2 und F-3 schlossen mit Unit-Fällen in `RecordErasureTest`.
+- **Was ging anders als geplant:** Die Closure lief zweimal rot zurück an den Implementer. Auf `edf119368` erwartete
+  `RecordstoreUndMandantensatzTest` noch die `UnsupportedOperationException` von `eraseTenant` (`make durchstich`
+  Exit 2, 422 Fälle, 1 rot); angepasst in `98c14e586`. Auf `2f8c0d71a` blieb der Datensatz von A stehen (Exit 2,
+  422 Fälle, 1 rot): Der Speicher des Durchstichs kannte `parent` und `child` nicht als deklarierte Tabellen;
+  `470bab4cf` deklariert sie in der Modulressource `durchstich-record`. Der Zyklus-Ausgang ging nicht an den
+  Architect; die Lesart steht in `SPEC-446` Nr. 3 i) (V-1).
+- **Doku-Update:** KDoc von `PostgresRecordStore` und `RecordErasure` (Sperren beim Aufrufer); `SPEC-446` Nr. 3 i)
+  mit Zeile in der Historie; `harness/sensors/integration-test.md`.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-398-review.md). F-1 (MEDIUM, Kommentar sagt mehr als der
+  Code) behoben; F-2 bis F-4 (LOW) behoben; F-5 (INFO, Reichweite an die Verdrahtung gebunden) mit Träger
+  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md); F-6 (INFO) behoben; F-7 (INFO, Commit auf
+  dem Zweig) erledigt, weil ohne Rebase gemergt wird.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-398-verifikation.md), bestanden; V-1 und V-2
+  (LOW) ohne Auflage. Der Mutationsbeleg `951a08627` liegt unverändert im Zweig und mit dem Merge auf `main`.
+- **Belege mit Commit:** `main` (`42a02a413`) liegt im Zweig, der Merge meldete „bereits aktuell“. Auf `f796d589b`
+  liefen `make gates` (Exit 0, `make stempel-check` grün, keine Einheit ohne gültigen Stempel) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 422 Fälle, 619 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 62 s),
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 54 s) und `make integration-test` (Exit 0, 4 Einheiten PASS,
+  `integration-blf-persistence-postgresql-jdk21` als Stichprobe mit 12 Fällen gefahren, drei übernommen, 75 s).
+  Danach ändern die Commits des Zweigs allein `docs/`.
+- **Befund Verdrahtung mit Träger:** Ein `PostgresRecordStore` bedient Tabellen, die seine Module nicht deklarieren;
+  `eraseTenant` erreicht sie nicht, und Daten eines Mandanten überdauern seinen Austritt
+  ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), sicherheitsrelevant).
+  Träger: [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+- **Risiken aus §6:**
+  - Zyklische Verweise: **behoben** — ein Zyklus, auch auf die eigene Tabelle, scheitert mit Ausnahme beim Bau des
+    Speichers; belegt in `RecordErasureTest`.
+  - Verweisende Datensätze ohne Ziel: **entfallen** — eine Tabelle kommt erst an die Reihe, wenn die vorige für den
+    Mandanten leer ist; belegt durch `PERS-CT-10` und die Mutationen der Reihenfolge.
+- **Lerneintrag (geschärfte Regel, Review):** Ein Durchstich-Fall, der den alten Zustand lehrt (hier die Ausnahme
+  von `eraseTenant`), gehört in den Schnitt des Slice, der den Zustand ändert; §3 schloss den Quellsatz `durchstich`
+  aus, und erst die Closure fand ihn. Ein neuer Löschpfad über deklarierte Tabellen deckt Speicher auf, die mehr
+  bedienen, als sie deklarieren; der Plan prüft, welche Tabellen die Speicher tatsächlich bedienen (slice-400).
+- **Beobachtungs-Register:** Evidenz `slice-398` zu `BEO-ALL/kommentar-beschreibt-nicht-den-code`
+  ([Eintrag](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md), F-1). Keine neue Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
