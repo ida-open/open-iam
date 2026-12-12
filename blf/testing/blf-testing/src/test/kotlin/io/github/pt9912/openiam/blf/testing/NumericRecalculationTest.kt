@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
@@ -13,9 +13,16 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.math.BigDecimal
 import java.time.Duration
@@ -26,7 +33,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Numerische Ausdrücke eines Regelpakets über Neuberechnung und Schrittauswertung, mit Speichern im Speicher. */
+/** Numerische Ausdrücke eines Regelpakets über Neuberechnung und Schrittauswertung, gegen die gebundenen Doubles. */
 internal class NumericRecalculationTest {
     @Test
     fun `Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version`() {
@@ -92,22 +99,21 @@ internal class NumericRecalculationTest {
 
     /** Ein Mandant mit dem Typ der Rechnung und einem aktiven Paket aus [rules] oder dem Paket [file]. */
     private class World(rules: Map<String, Map<String, Any>>, file: ByteArray = packageBytes(rules)) {
-        val state = InMemoryState().apply { tenants += TENANT }
-        val unitOfWork = InMemoryUnitOfWork(state)
-        val objects = InMemoryObjects(state)
-        val catalog = StubCatalog(listOf(SNAPSHOT)).apply { activate(TENANT, file.decodeToString()) }
+        private val world = EngineWorld(TENANT)
+        val unitOfWork = world.memoryUnitOfWork
+        val objects = world.objects
+        val catalog = PackageCatalog(listOf(SNAPSHOT)).apply { activate(TENANT, file.decodeToString()) }
         private val now = Instant.parse("2026-12-01T10:00:00Z")
-        private val jobs = InMemoryJobs(state)
+        private val jobs = world.jobs
         private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
         private val component = ObjectComponent(
-            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
-            InMemoryAudit(state), catalog, emptyList(), { now },
-            recalculation = RecalculationScheduler(stands, jobs, { now }),
-            ledger = InMemoryLedger(state), counters = SharedCounter,
+            unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog,
+            emptyList(), { now }, recalculation = RecalculationScheduler(stands, jobs, { now }),
+            ledger = world.ledger { now }, counters = world.counters,
         )
         val runner = RecalculationRunner(
-            unitOfWork, InMemoryTenants(mutableMapOf(TENANT to TenantState.ACTIVE)), jobs, objects, stands, component,
-            { now }, SharedCounter, { _, _ -> RecalculationRights(null, emptyMap()) },
+            unitOfWork, world.tenants, jobs, objects, stands, component, { now }, world.counters,
+            { _, _ -> RecalculationRights(null, emptyMap()) },
             leaseDuration = Duration.ofSeconds(30), random = Random(7),
         )
 
@@ -120,11 +126,11 @@ internal class NumericRecalculationTest {
 
         fun claim() = checkNotNull(runner.claim(TENANT)).single()
 
-        fun versions(id: UUID) = state.history.filter { (tenant, row) -> tenant == TENANT && row.id == id }.map { it.second }
+        fun versions(id: UUID) = world.versions(TENANT, id)
 
-        fun events() = state.outbox.map { it.second.eventId }
+        fun events() = world.events()
 
-        fun jobStatus(id: UUID) = state.jobs[TENANT to id]?.status
+        fun jobStatus(id: UUID) = world.state.jobs[TENANT to id]?.status
     }
 
     private fun validRules(): Map<String, Map<String, Any>> = mapOf(

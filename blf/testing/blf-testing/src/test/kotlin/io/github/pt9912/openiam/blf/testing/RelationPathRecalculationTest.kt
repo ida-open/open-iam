@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -13,11 +13,16 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,18 +30,18 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Der Läufer wertet einen vorhandenen Auftrag mit einem skalaren Relationspfad über Relationen im Speicher aus. */
+/** Der Läufer wertet einen vorhandenen Auftrag mit einem skalaren Relationspfad über die gebundenen Doubles aus. */
 internal class RelationPathRecalculationTest {
     private val tenant = TenantId("relationen")
-    private val state = InMemoryState().apply { tenants += tenant }
-    private val unitOfWork = InMemoryUnitOfWork(state)
-    private val objects = InMemoryObjects(state)
-    private val relations = InMemoryRelations(state)
+    private val world = EngineWorld(tenant)
+    private val unitOfWork = world.memoryUnitOfWork
+    private val objects = world.objects
+    private val relations = world.relations
     private val snapshot = SchemaSnapshot(TYPE, "", listOf(
         PropertyDefinition("name", DataType.TEXT, required = true),
         PropertyDefinition("summary", DataType.TEXT, calculated = true),
     ), listOf(RelationDefinition(RELATION, TYPE, 0, 1)))
-    private val catalog = StubCatalog(listOf(snapshot)).apply {
+    private val catalog = PackageCatalog(listOf(snapshot)).apply {
         activate(tenant, """
             {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["$TYPE"],"rules":[
               {"ruleId":"summary","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
@@ -46,23 +51,22 @@ internal class RelationPathRecalculationTest {
         """.trimIndent())
     }
     private val now = Instant.parse("2026-12-01T10:00:00Z")
-    private val jobs = InMemoryJobs(state)
+    private val jobs = world.jobs
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val component = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
-        InMemoryAudit(state), catalog, emptyList(), { now }, ledger = InMemoryLedger(state), counters = SharedCounter,
-        relations = relations,
+        unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog, emptyList(),
+        { now }, ledger = world.ledger { now }, counters = world.counters, relations = relations,
     )
 
     /** Läuft einmal nach dem nächsten Commit des Läufers. */
     private var afterCommit: (() -> Unit)? = null
-    private val observed = object : UnitOfWork {
+    private val observed = object : UnitOfWork by unitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
             unitOfWork.execute(scope, work).also { afterCommit?.let { run -> afterCommit = null; run() } }
     }
     private val runner = RecalculationRunner(
-        observed, InMemoryTenants(mutableMapOf(tenant to TenantState.ACTIVE)), jobs, objects, stands, component, { now },
-        SharedCounter, { _, _ -> RecalculationRights(null, emptyMap()) }, relations = relations,
+        observed, world.tenants, jobs, objects, stands, component, { now }, world.counters,
+        { _, _ -> RecalculationRights(null, emptyMap()) }, relations = relations,
     )
 
     @Test
@@ -77,7 +81,7 @@ internal class RelationPathRecalculationTest {
         assertNull(missing.properties["summary"])
         assertEquals(2L, complete.version)
         assertEquals(2L, missing.version)
-        claimed.forEach { assertEquals(RecalculationStatus.COMPLETED, state.jobs[tenant to it.jobId]?.status) }
+        claimed.forEach { assertEquals(RecalculationStatus.COMPLETED, world.state.jobs[tenant to it.jobId]?.status) }
     }
 
     @Test
@@ -116,7 +120,7 @@ internal class RelationPathRecalculationTest {
         }
     }
 
-    private fun stored(number: Int) = checkNotNull(state.objects[Triple(tenant, TYPE, id(number))])
+    private fun stored(number: Int) = checkNotNull(world.state.objects[Triple(tenant, TYPE, id(number))])
 
     private fun id(number: Int): UUID = UUID(0, number.toLong())
 

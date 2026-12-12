@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -18,9 +18,15 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,10 +39,10 @@ internal class LocalRelationSchedulingTest {
     private val tenant = TenantId("lokal")
     private val foreign = TenantId("fremd")
     private val roots = 1..102
-    private val state = InMemoryState().apply { tenants += tenant; tenants += foreign }
-    private val unitOfWork = InMemoryUnitOfWork(state)
-    private val objects = InMemoryObjects(state)
-    private val relations = InMemoryRelations(state)
+    private val world = EngineWorld(tenant, foreign)
+    private val unitOfWork = world.memoryUnitOfWork
+    private val objects = world.objects
+    private val relations = world.relations
     private val snapshots = listOf(
         SchemaSnapshot(ROOT, "", listOf("summary", "direct", "copy").map {
             PropertyDefinition(it, DataType.TEXT, calculated = true)
@@ -48,7 +54,7 @@ internal class LocalRelationSchedulingTest {
             emptyList()),
         SchemaSnapshot(OTHER, "", listOf(PropertyDefinition("name", DataType.TEXT, required = true)), emptyList()),
     )
-    private val catalog = StubCatalog(snapshots).apply {
+    private val catalog = PackageCatalog(snapshots).apply {
         val via = "\"$CHAIN\",\"$FINISH\""
         val rule = { attribute: String, path: String ->
             """{"ruleId":"$attribute","typeId":"$ROOT","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
@@ -67,21 +73,19 @@ internal class LocalRelationSchedulingTest {
         }
     }
     private val now = Instant.parse("2026-12-01T10:00:00Z")
-    private val jobs = InMemoryJobs(state)
+    private val jobs = world.jobs
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val reject = MutationParticipant { _, _, changes ->
         if (changes.any { it.after.properties["name"] == TypedValue.Text("Abbruch") }) throw WriteAborted()
     }
     private val component = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
-        InMemoryAudit(state), catalog, listOf(reject), { now },
-        recalculation = RecalculationScheduler(stands, jobs, { now }, relations = relations),
-        ledger = InMemoryLedger(state), counters = SharedCounter, relations = relations,
+        unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog, listOf(reject),
+        { now }, recalculation = RecalculationScheduler(stands, jobs, { now }, relations = relations),
+        ledger = world.ledger { now }, counters = world.counters, relations = relations,
     )
     private val runner = RecalculationRunner(
-        unitOfWork, InMemoryTenants(mutableMapOf(tenant to TenantState.ACTIVE, foreign to TenantState.ACTIVE)), jobs,
-        objects, stands, component, { now }, SharedCounter, { _, _ -> RecalculationRights(null, emptyMap()) },
-        relations = relations,
+        unitOfWork, world.tenants, jobs, objects, stands, component, { now }, world.counters,
+        { _, _ -> RecalculationRights(null, emptyMap()) }, relations = relations,
     )
 
     @Test
@@ -183,10 +187,10 @@ internal class LocalRelationSchedulingTest {
 
     private fun cause(job: RecalculationJob) = (job.cause as RecalculationCause.Change).id
 
-    private fun jobsOf(tenantId: TenantId) = state.jobs.values.filter { it.tenantId == tenantId }
+    private fun jobsOf(tenantId: TenantId) = world.state.jobs.values.filter { it.tenantId == tenantId }
 
     private fun stored(tenantId: TenantId, typeId: String, number: Int) =
-        checkNotNull(state.objects[Triple(tenantId, typeId, id(number))])
+        checkNotNull(world.state.objects[Triple(tenantId, typeId, id(number))])
 
     private fun update(typeId: String, number: Int, attribute: String, value: String, version: Long = 1) =
         ObjectUpdate("update-$number-$attribute-$version", typeId, id(number), version,

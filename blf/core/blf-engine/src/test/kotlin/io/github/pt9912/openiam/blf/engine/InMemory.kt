@@ -32,8 +32,6 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
-import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
@@ -70,11 +68,10 @@ class InMemoryState {
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
     val sequences = mutableMapOf<Triple<TenantId, UUID, String>, Map<String, Long>>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
-    val relations = mutableMapOf<Pair<TenantId, UUID>, RelationInstance>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), sequences.toMap(), relations.toMap(),
+        commands.toMap(), sequences.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -96,8 +93,6 @@ class InMemoryState {
         sequences.putAll(saved.sequences)
         commands.clear()
         commands.putAll(saved.commands)
-        relations.clear()
-        relations.putAll(saved.relations)
     }
 
     class Snapshot(
@@ -110,7 +105,6 @@ class InMemoryState {
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
         val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
         val sequences: Map<Triple<TenantId, UUID, String>, Map<String, Long>>,
-        val relations: Map<Pair<TenantId, UUID>, RelationInstance>,
     )
 }
 
@@ -209,44 +203,6 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         throw UnsupportedOperationException()
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
-}
-
-/** Relationen im Speicher, Seiten in der Ordnung von `UUID.compareTo`; die Prüfung der Enden und von `max` fehlt. */
-class InMemoryRelations(private val state: InMemoryState) : RelationStore by UnusedRelations {
-    override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-        state.relations[tenantId to relationId]?.takeIf { it.relationTypeId == relationTypeId }
-
-    override fun between(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID) =
-        of(tenantId, relationTypeId).singleOrNull { it.sourceId == sourceId && it.targetId == targetId }
-
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
-        state.relations[tenantId to relation.relationId] = relation
-        state.writes += "relation"
-    }
-
-    override fun delete(
-        tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
-    ): Boolean {
-        val found = find(tx, tenantId, relationTypeId, relationId)
-        if (found?.version != expectedVersion) return false
-        state.relations -= tenantId to relationId
-        state.writes += "relation"
-        return true
-    }
-
-    override fun bySource(
-        tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
-    ) = page(of(tenantId, relationTypeId).filter { it.sourceId == sourceId }, after, limit)
-
-    override fun byTarget(
-        tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
-    ) = page(of(tenantId, relationTypeId).filter { it.targetId == targetId }, after, limit)
-
-    private fun of(tenantId: TenantId, relationTypeId: String) =
-        state.relations.filterKeys { it.first == tenantId }.values.filter { it.relationTypeId == relationTypeId }
-
-    private fun page(found: List<RelationInstance>, after: UUID?, limit: Int) =
-        found.sortedBy { it.relationId }.filter { after == null || it.relationId > after }.take(limit)
 }
 
 class InMemoryOutbox(private val state: InMemoryState) : OutboxStore by UnusedOutbox {

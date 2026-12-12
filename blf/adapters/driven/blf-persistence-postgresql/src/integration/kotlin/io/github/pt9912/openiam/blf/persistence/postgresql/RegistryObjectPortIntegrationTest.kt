@@ -107,6 +107,24 @@ class RegistryObjectPortIntegrationTest {
         }
     }
 
+    /** Skalarer Text ohne Pseudonymisierung liegt als JSONB; Live-Spalte und Historie geben ihn unverändert zurück. */
+    @Test
+    fun `skalarer Text bewahrt Nullzeichen und Zeichen außerhalb der BMP`() {
+        val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
+        val glyphs = listOf("\u0000", "😀", "a\u0000\u0000b😀", """{"textParts":["a","b"]}""")
+        val stored = glyphs.map { glyph ->
+            ObjectInstance(tenant, UUID.randomUUID(), OBJECT, "", 1,
+                mapOf("name" to TypedValue.Text("glyph"), "glyph" to TypedValue.Text(glyph)))
+        }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> stored.forEach { objects.insert(tx, tenant, it) } }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            for (instance in stored) {
+                assertEquals(instance, objects.find(tx, tenant, OBJECT, instance.id, false))
+                assertEquals(listOf(instance), objects.versions(tx, tenant, OBJECT, instance.id))
+            }
+        }
+    }
+
     @Test
     fun `eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler`() {
         val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
