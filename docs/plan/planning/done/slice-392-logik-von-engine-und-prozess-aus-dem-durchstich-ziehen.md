@@ -254,7 +254,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Engine-Fälle (neun aus der Inventur, vier aus `slice-385`), die vier Prozessfälle und die Erweiterung von
   `MemoryRecordStore` um deklarierte Tabellen. Diese Erweiterung entscheidet
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
-  (`Accepted`), zusammen mit [slice-404](../next/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
+  (`Accepted`), zusammen mit [slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
   Umgestuft: der Hüllenfall an `slice-395`; der Katalogfall „Aktivierung weist gespeicherten Entwurf ab
   …“ an `slice-393`, das ihn mit dem Katalog an
   [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) abgab;
