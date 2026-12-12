@@ -24,7 +24,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Spezifikation legt fest, was die Prüfoperation und der Schlüsselbestand in `blf-security` heute ohne
-Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E16); kein Fall dort hält ein Ist zu
+Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E17); kein Fall dort hält ein Ist zu
 ihnen fest.
 
 - E1: Ein Signaturintervall von null oder darunter weist `StoredAuditVerifier` mit `AUDIT_CONFIGURATION_INVALID` ab;
@@ -63,6 +63,8 @@ ihnen fest.
   schränkt dort den Mandanten nicht ein.
 - E16: Ein beschädigter jüngster Prüfpunkt zählt mit seiner `sequence` als vorhanden für `CHECKPOINT_NEWEST_MISSING`;
   `SPEC-222` Nr. 4 e) sagt nicht, ob er „vorhanden“ ist.
+- E17: Der Abgleich ersetzt die Siegelzeile nicht durch dieselbe `keyId` mit späterem `validFrom`; `SPEC-236` Nr. 7 d)
+  verlangt allein das spätere `validFrom` und nennt nicht, ob ein Schlüssel zwei Gültigkeitsbeginne haben kann.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -72,7 +74,7 @@ ihnen fest.
 
 ## 2. Definition of Done
 
-- [ ] E1 bis E16: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
+- [ ] E1 bis E17: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
       mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation, oder die Umsetzung folgt dem Satz.
 - [ ] Die Lesarten L1 bis L7 aus §3 von slice-344 sind bestätigt oder durch einen Satz der Spezifikation ersetzt; die
       Fälle dort folgen.
@@ -84,7 +86,7 @@ ihnen fest.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`) | update | Festlegungen zu E1 bis E16 |
+| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`) | update | Festlegungen zu E1 bis E17 |
 | `blf/core/blf-security/src/main/` | update | was die Festlegungen verlangen |
 | Testquellen von `blf-testing` | update | Fälle zu den neuen Sätzen |
 

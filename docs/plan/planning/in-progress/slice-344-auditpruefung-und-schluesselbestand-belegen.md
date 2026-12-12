@@ -165,7 +165,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/test/` | neu, update | Fälle über `AuditPruefBestand`, `SatzWelt` und den gebundenen Doubles, neben `StoredAuditVerifierTest`, `AuditIssuerKeyRecordTest` und `PseudonymKeyStoreTest` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
-| `blf/core/blf-security/src/test/` | neu, update | Fälle an internen Klassen ohne Port, wo kein Double nötig ist |
+| `blf/core/blf-security/src/test/` | keine Änderung | Stand nach dem Lauf: Jede Zelle der Matrix erreicht ihre Klasse über die gebundenen Doubles in `blf-testing`; kein Fall braucht eine interne Klasse ohne Port |
+| [`docs/plan/planning/open/slice-409-…`](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | neu | Träger der Kandidaten ohne Zusage aus der Satztabelle (E1 bis E17) |
 | `docs/developer/bauen-und-testen.md` | update | nennt neue Testklassen von `make test` (`AGENTS.md` §4) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -367,6 +368,83 @@ Träger.
 **Untergrenze:** größtes Vielfaches von 5 unter dem Ist auf dem Closure-Stand nach
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7, erwartet 95; die Zeilen
 über der Untergrenze tragen die Fälle der Matrix, und die Mutationsproben unten belegen, dass sie zusichern.
+
+#### Mutationsproben (Lauf, 2026-12-12)
+
+Je Mutation ein Lauf von `:blf-testing:test` mit den sechs Klassen `AuditPruefoperationTest`, `StoredAuditVerifierTest`,
+`AuditIssuerKeyRecordTest`, `PseudonymSiegelTest`, `PseudonymSchluesselstandTest` und `PseudonymKeyStoreTest` im
+Wegwerf-Arbeitsbaum des committeten Stands `7d81f0697`; M18b lief dort mit dem Fall des Folge-Commits (Kopf mit fremder
+`auditId`). Die Spalte „rot“ nennt die Zellen der Matrix; „alt“ ist ein Fall, der vor diesem Slice bestand.
+
+| Nr. | Stelle | Mutation | rot |
+|---|---|---|---|
+| M01 | `StoredAuditVerifier` Konstruktion | `signingInterval > MAX` → `>=` | P1 (und jeder Fall mit 24 h) |
+| M02 | `StoredAuditVerifier` Konstruktion | `signingInterval <= ZERO ||` weg | grün: E1 in slice-409 |
+| M03 | `StoredAuditVerifier.verify` | Fang von `AuditCursorNotFound` weg | P11 |
+| M04 | `StoredAuditVerifier.verify` | Fang von `TransactionFailed` weg | P11, alt |
+| M05 | `StoredAuditVerifier` Ergebnis | `findings.isEmpty()` → alle `CHECKPOINT_OVERDUE` | P3, AVR-SC |
+| M06 | `StoredAuditVerifier` Seiten | Schleife nach der ersten Seite beendet | P11, alt |
+| M07 | `AuditCheckpointChecks.checkOverdue` | `>` → `>=` | P3 |
+| M08 | `AuditCheckpointChecks.checkOverdue` | Ende ohne Löschzeit | grün: E2 in slice-409 |
+| M09 | `AuditCheckpointChecks.checkNewest` | `>` → `>=` | P5 und weitere |
+| M10 | `AuditCheckpointChecks.checkNewest` | `lastKnown > newest + 1` | P5, AVR-SC |
+| M11 | `AuditCheckpointChecks.checkSignature` | `checkpoint.tenantId != tenantId` weg | P10 |
+| M12 | `AuditCheckpointChecks.checkSignature` | Mandant fest auf `audit-foreign-checkpoint` | P3, P5, P7 bis P9, P12 bis P14 |
+| M13 | `AuditCheckpointChecks.check` | Schlüssel ohne Filter auf den Mandanten | alt |
+| M14 | `AuditCheckpointChecks.checkSequence` | `fromSequence == previous + 1` → `>=` | P14 |
+| M15 | `AuditCheckpointChecks.checkSequence` | `toSequence == sequence - 1` → `<=` | P14 |
+| M16 | `AuditCheckpointChecks.checkSequence` | Restore-Zweig `next && toSequence < sequence` weg | P14 |
+| M17 | `AuditCheckpointChecks.check` | beschädigter Prüfpunkt immer mit Sprung | P13 |
+| M18 | `AuditRecordChecks.finish` | `head.auditId != lastId ||` weg | grün auf `7d81f0697`; Fall ergänzt |
+| M18b | wie M18 | wie M18 | P6 (Kopf mit fremder `auditId`) |
+| M19 | `AuditRecordChecks.finish` | Hash des Kopfs nicht verglichen | P6 |
+| M20 | `AuditRecordChecks.protectedHead` | `current < lastPosition` → `false` | P7 |
+| M21 | `AuditRecordChecks.belongsToChain` | Mandant des Ereignisses nicht verglichen | P10 |
+| M22 | `AuditCheckpointSignatures.bytes` | Form von `headHash` nicht geprüft | P8 |
+| M23 | `AuditCheckpointSignatures.bytes` | Form von `anchorHash` nicht geprüft | P8 |
+| M24 | `AuditCheckpointSignatures.ijson` | I-JSON nicht geprüft | P8 |
+| M25 | `AuditCheckpointSignatures.matchesAlgorithm` | Kurvenprüfung `true` | P9 |
+| M26 | `AuditCheckpointSignatures.matchesAlgorithm` | Glied `curve` weg | grün: äquivalent, P-384 weicht auch in Erzeuger und Ordnung ab |
+| M27 | `AuditIssuerKeyRecord` Konstruktion | `maxAttempts < 1` → `< 0` | I3 |
+| M28b | `AuditIssuerKeyRecord.isRecorded` | Fang von `AuditCursorNotFound` weg | I2 |
+| M29 | `AuditIssuerKeyRecord.matches` | Glied `scope` weg | I1, alt |
+| M30 | `AuditIssuerKeyRecord.matches` | Glied `newValue` weg | I1, alt |
+| M31b | `AuditIssuerKeyRecord.matches` | Glied `action` → `true` | grün: äquivalent, `AuditEventDraft` lässt `policyChange` allein an `SECURITY_POLICY_RELAXED` zu |
+| M32 | `PseudonymSealBinding.acquire` | Zeile ohne Abgleich mit `activeKeyId` fortgeführt | S10, alt |
+| M33 | `PseudonymSealBinding.acquire` | Lesen unter `SHARED` → `NONE` | S2 |
+| M34 | `PseudonymSealBinding.providerActive` | `bits >= 128` → `>= 127` | S7 |
+| M35 | `PseudonymSealBinding.providerActive` | `bits >= 128` → `> 128` | S7 |
+| M36 bis M39 | `PseudonymSealBinding.providerActive` | je Marke `retiredAt`, `revokedAt`, `compromisedFrom`, `destroyedAt` einzeln weg | S5 |
+| M40 | `PseudonymSealBinding.providerSeal` | erfasste Marke nicht geprüft | S6, alt |
+| M41 | `PseudonymSealBinding.acquire` | Erstbindung nie | S2, S4, S6, S7, S9 bis S11 |
+| M42 | `RecordPseudonymKeyStore.compareAndSetSeal` | `validFrom >` → `>=` | S10 |
+| M43 | `RecordPseudonymKeyStore.compareAndSetSeal` | `next.keyId != expected.keyId` weg | grün: E17 in slice-409 |
+| M44 | `RecordPseudonymKeyStore.compareAndSetSeal` | Sperre `EXCLUSIVE` → `NONE` | S10 |
+| M45 | `RecordPseudonymKeyStore.compareAndSetSeal` | Abgleich mit `expected` weg | grün: äquivalent, `RecordStore.update` vergleicht den Vorstand |
+| M46 | `RecordPseudonymKeyStore.compareAndSetSeal` | erfasste Marke nicht geprüft | S10 |
+| M47 | `RecordPseudonymKeyStore.compareAndSetSeal` | Schlüssel ohne erfassten Stand zugelassen | grün: E8 in slice-409 |
+| M48, M49 | `checkProgress` | Glied `keyId` bzw. `purpose` weg | grün: E14 in slice-409 |
+| M50 | `checkProgress` | `version == old + 1` → `>=` | K3 |
+| M51 bis M54 | `checkProgress` | `retains` je `activatedAt`, `retiredAt`, `revokedAt`, `destroyedAt` weg | K1 |
+| M55 | `checkProgress` | `compromisedFrom <=` → `<` | K2 |
+| M56 | `checkProgress` | Bedingung `compromisedFrom` `true` | K2 |
+| M57 | `checkProgress` | Aktivierungsregel weg | K4 |
+| M58 | `checkProgress` | Glied `next.canBeActive` weg | K1, K4 |
+| M59 | `checkProgress` | Glied `old.activatedAt != null` weg | K4, alt |
+| M60 | `RecordPseudonymKeyStore.readKeys` | Schleife nach der ersten Seite beendet | K6 |
+| M61 | `requireKeyScope` | Mandant fest auf `key-state` | K9, S2, S4 bis S7, S9 bis S11 |
+| M62 | `requireKeyScope` | Prüfung weg | grün: äquivalent, der Satzspeicher weist den fremden Mandanten ab |
+| M63 | `compareAndSetKey` | Sperre der Siegelzeile bei `VAULT` weg | grün: E13 in slice-409 |
+| M64 | `compareAndSetKey` | `version == 1` beim Anlegen weg | grün: E12 in slice-409 |
+| M65 | `PseudonymKeyRecord.canBeActive` | Marke `retiredAt` weg | K4, S10 |
+
+**Stand nach dem Lauf** (`make test` und `make coverage-check` auf dem Stand des Commits `7d81f0697`, `make gates` auf
+dem Stand mit dem Fall zu M18b): `blf-security` 989 von 1017 Zeilen (97,2 %), 833 von 976 Zweigen; Untergrenze in
+`SPEC-539` und `untergrenzen.txt` 95, `make coverage-check` ohne Hinweis. Die Hüllen der Integrationseinheiten von
+`blf-archive-postgresql`, `blf-persistence-postgresql` und `open-iam-connector-keycloak` nennen `blf/testing/blf-testing`;
+`make integration-test` hat ihre Stempel nach den neuen Fällen neu geschrieben. In den sieben Klassen des Gegenstands bleibt `AuditRecordChecks` Zeile 108 ohne Fall
+(E5). **Abweichung von der Matrix:** I1 prüft für `action` ein Ereignis anderer Aktion ohne `policyChange`; ein
+`SECURITY_POLICY_RELAXED`-Ereignis mit anderer Aktion lässt `AuditEventDraft` nicht zu (M31b).
 
 ## 4. Trigger
 
