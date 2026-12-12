@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jeder Fall, den `slice-383` als Unit von `blf-engine` und `blf-process` führt (24 `@Test` in 10 Klassen),
 läuft gegen Fakes in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice
-von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
+von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`. Neun Engine-Fälle und die vier aus `slice-385`
+übernommenen trägt nach der Rückführung „zu groß“ (§4) `slice-403`; §3 nennt sie.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,9 +62,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt, läuft in `make
-      test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit
-      Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+- [ ] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt und den §3
+      keinem Träger übergibt, läuft in `make test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich`
+      entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -93,6 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/test/` | neu | verlagerte Unit-Fälle des Prozesskerns und der Instanzsicht |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
 | `docs/plan/planning/in-progress/slice-393-…`, `docs/plan/planning/open/slice-395-…` | update | Träger der umgestuften Fälle nennen sie |
+| `docs/plan/planning/open/slice-403-…`, `docs/plan/planning/wave-012-teststufen.md` | neu, update | Folge-Slice der Fälle, die nicht in den Lauf passten, und seine Zeile in der Welle |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
@@ -124,28 +126,15 @@ gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der
 
 | Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
 |---|---|---|
-| `NumericExpressionsDurchstichTest` „signierter Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | `NumericRecalculationTest`, gleicher Name ohne „signierter“: „Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | Signatur und Aktivierung des Pakets: Katalog, E2E-Fälle von `slice-389` |
+| `NumericExpressionsDurchstichTest` „signierter Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | `NumericRecalculationTest`, gleicher Name ohne „signierter“: „Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | Signatur und Aktivierung des Pakets: `UebernommeneAllowlistTest` „mit dem uebernommenen Stand des Mandanten wird ein Paket entgegengenommen und aktiviert“ (`blf-catalog`); Ausdrücke im signierten Paket: kein Fall |
 | … „Rechenfehler schreibt weder erste Wirkung noch Objektversion oder Ereignis“ | `NumericRecalculationTest`, gleicher Name | — |
-| … „numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand“ | `NumericRecalculationTest`, gleicher Name | Aktivierung des Prozesspakets: Katalog |
+| … „numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand“ | `NumericRecalculationTest`, gleicher Name | Aktivierung des Prozesspakets: `RulePackageCatalogTest` „Uebergabe vergibt sequence und speichert, Aktivierung macht den Stand aktiv“ (`blf-catalog`) |
 | … „numerisch unzulässige Paketargumente nennen ihren Ausdruckspfad“ | `RuleCheckerTest` (`blf-rules`) „numerisch unzulässige Argumente nennen ihren Ausdruckspfad“ | Code `RULE_PACKAGE_REJECTED` der Einreichung: bestehend `RulePackageCatalogTest` (`blf-catalog`) |
 | `RegistryObjectPortDurchstichTest` „der Objektport zählt Codepunkte vor der verlustfreien Textablage“ | `ObjectCommandBoundaryTest`, gleicher Name | verlustfreie Ablage in PostgreSQL: Integration der Persistenz (`RegistryObjectPortIntegrationTest`) |
 | … „verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab“ | `ObjectCommandBoundaryTest`, gleicher Name | — |
 | `RelationPathDurchstichTest` „zwei skalare Schritte lesen am Endobjekt und ein fehlender Schritt lässt den Wert entfallen“ | `RelationPathRecalculationTest`, gleicher Name | — |
 | … „Änderung des Endobjekts nach der Vorbereitung wird vor dem Rückschreiben berücksichtigt“ | `RelationPathRecalculationTest`, gleicher Name | — |
 | `LocalRelationSchedulingDurchstichTest` „lokaler Commit findet alle Ausgangsobjekte über bestehende Kanten“ | `LocalRelationSchedulingTest`, gleicher Name | — |
-| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest`, gleicher Name | — |
-| … „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest`, gleicher Name | — |
-| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest`, gleicher Name, ohne Wartefrist ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)) | — |
-| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | `ModelRecalculationTest`, gleicher Name | Sperrfolge der SQL-Anweisungen (Rechtezähler vor Kettenkopf): E2E, `slice-389` |
-| … „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | `ModelRecalculationTest`, gleicher Name | — |
-| … „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest`, gleicher Name | — |
-| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest`, gleicher Name | Urteil des Wächters: `OwnAdvantageCommandTest` (`blf-policy`, `slice-385`) |
-| … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest`, gleicher Name | — |
-| … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest`, gleicher Name | — |
-| … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest`, gleicher Name | — |
 
 **`blf-process`**
 
@@ -153,8 +142,29 @@ gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der
 |---|---|---|
 | `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
 | … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
-| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | — |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | Zuweisung der Rolle durch den Handler: `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ (bleibt im Durchstich) |
 | … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
+
+**Folge-Slice** — Rückführung „zu groß“ nach §4: Die Fälle brauchen Fakes für offene Anlässe, eine Outbox mit Spur,
+den Brokereingang und die Rechteprüfung des Rückschreibens, die nicht in den Lauf passten. Sie bleiben bis dahin im
+Durchstich; [slice-403](../open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
+mit Ziel-Klasse, Fall und Rest:
+
+| Durchstich-Fall | Träger |
+|---|---|
+| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `slice-403` |
+| … „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `slice-403` |
+| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `slice-403` |
+| … „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `slice-403` |
+| … „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `slice-403` |
+| … „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `slice-403` |
+| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | `slice-403` |
+| … „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | `slice-403` |
+| … „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `slice-403` |
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `slice-403` |
+| … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `slice-403` |
+| … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `slice-403` |
+| … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `slice-403` |
 
 **Umgestuft** — der Fall bindet mehr als die Logik eines dieser Module; er bleibt im Quellsatz, der Träger nennt ihn in
 seinem §3:
