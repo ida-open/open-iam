@@ -40,8 +40,9 @@ internal const val PRUEF_INSTALLATION = "contract-installation"
 internal val pruefZeit: Instant = Instant.parse("2033-01-02T03:04:05.123456789Z")
 
 /**
- * Kette, Prüfpunkte und Mandanten im Speicher über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`,
- * `AuditChainStore` und `TenantRegistry` bestehen (`MemoryContracts`). Ereignisse schreibt `ChainedAuditWriter`.
+ * Kette, Prüfpunkte, Mandanten und Schlüssel im Speicher über den Fakes, die die Vertragsfälle von `UnitOfWork`,
+ * `AuditLog`, `AuditChainStore`, `TenantRegistry` und `AuditKeyProvider` (`MemoryAuditKeys`) bestehen
+ * (`MemoryContracts`, `AuditMemoryContracts`). Ereignisse schreibt `ChainedAuditWriter`.
  * [change], [delete] und [replaceCheckpoints] schreiben an `AuditLog` vorbei in den Bestand, ohne Hash und Kopf
  * nachzuziehen; [forge] zieht den Hash des geänderten Glieds und, ist es das letzte, den Kopf nach, [setHead] setzt den
  * Kopf. [store] liefert dazu Sichten, die eine Zeile als beschädigt lesen oder das Lesen scheitern lassen. Die

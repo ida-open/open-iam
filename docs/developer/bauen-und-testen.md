@@ -185,9 +185,10 @@ Der Vier-Argument-Aufruf bindet keinen Provider.
 `StoredAuditVerifierTest`, `AuditPruefoperationTest` und `AuditIssuerKeyRecordTest` in `blf-testing` prüfen die
 Befunde, Grenzen und Rangfolge der Kettenprüfung und den Ausstellerleser aus `blf-security` über der Kette im Speicher;
 `StoredAuditVerifierTest` bindet dazu die Vertragsfälle der Betreiberprüfung an `StoredAuditVerifier`. Ihr Aufbau
-`AuditPruefBestand` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`, `AuditChainStore` und
-`TenantRegistry` bestehen. Er ändert und entfernt Glieder, setzt den Kettenkopf und ersetzt Prüfpunkte an `AuditLog`
-vorbei im Bestand; beschädigte Glieder und Prüfpunkte markiert er allein in einer Lesesicht.
+`AuditPruefBestand` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`, `AuditChainStore`,
+`TenantRegistry` und `AuditKeyProvider` (`MemoryAuditKeys`) bestehen. Er ändert und entfernt Glieder, setzt den
+Kettenkopf und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Glieder und Prüfpunkte markiert er allein
+in einer Lesesicht.
 `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine nicht lesbare Kette
 und die Rohformen der Governance liefert.
 
