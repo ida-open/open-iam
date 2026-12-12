@@ -151,7 +151,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 Drei Fälle laufen als Unit-Fall in `blf-testing` (Ziel wie genannt) und bleiben zugleich mit voller Prüfung im
 Durchstich, weil sie die Verdrahtung in `Basiskomposition` prüfen und kein anderer Fall sie hält (Durchsicht unten).
-Träger ist [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), mit wortgleichen Fallnamen
+Träger ist [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), mit wortgleichen
+Fallnamen
 in §3 dort: Nach dem Ergebnis zu R-6 a) in §4 von
 [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) ist ein Fall über die
 Verdrahtung in `Basiskomposition` E2E; §3 von slice-395 verweist auf slice-389.
