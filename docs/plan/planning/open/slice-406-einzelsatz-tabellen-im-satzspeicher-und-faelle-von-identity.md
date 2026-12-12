@@ -146,6 +146,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`).
 
-**Vorgelagert — offene Beobachtungen sichten:** im Lauf.
+**Vorgelagert — offene Beobachtungen sichten:** gesichtet im Register `BEO-ALL` am 2026-12-12.
+
+- `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (offen): Die Fälle laufen gegen die gebundenen Doubles; ein eigener
+  Fake des `RecordStore` entsteht nicht. Der vorhandene Fake in `RecordIdentityDirectoryTest` von
+  `open-iam-identity` ist ein Beleg dieser Beobachtung; nimmt ihn dieser Slice nicht mit, nennt §7 ihn.
+- `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (offen): Der Slice schaltet keinen Pflichtlauf ab; die
+  beiden Fälle verlassen den Durchstich erst, wenn sie in `make test` grün sind.
+- `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand` (offen): Der Satzspeicher ändert sein
+  Verhalten nur für eine Form, die bisher abgewiesen wird; §3 nennt den Quellsatz `durchstich` im Schnitt.
+- `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (verkörpert): `make umzugsbilanz` hält die Zeilen
+  `### Fall → Ziel`.
 
 Alle berührten Sub-Areas GF.

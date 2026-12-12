@@ -73,9 +73,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `open-iam-identity`, `open-iam-access`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt
-      und den §3 als Unit des Moduls stuft, läuft in `make test` seines Moduls gegen die gebundenen Doubles und ist
-      aus dem Quellsatz `durchstich` entfernt (Nr. 1 a)); jeder übrige nennt in §3 seinen Träger.
+- [ ] Modul `open-iam-access`: Jeder Fall, den §3 als „Unit access“ stuft, läuft in `make test` des Moduls gegen die
+      gebundenen Doubles und ist aus dem Quellsatz `durchstich` entfernt (Nr. 1 a)). Jeder übrige der 17 Fälle aus
+      `slice-383`, darunter die Fälle von `open-iam-identity` (§1), bleibt dort und nennt in §3 seinen Träger.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -102,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-access/build.gradle.kts` | update | Kante `testImplementation(testFixtures(project(":blf-testing")))` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 a)) |
 | `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/AccessMemory.kt` | neu | gebundene Doubles `MemoryRecordStore` (Schemaressource des Moduls), `MemoryObjectStore`, `MemoryUnitOfWork`; zählt die Aufrufe der Quelle |
-| `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/AccessSourcesContractTest.kt` | neu | ISO-01 der Rollen- und der Vormerkungsquelle |
+| `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/AccessSourcesContractTest.kt` | neu | ISO-01 der Rollen- und der Vormerkungsquelle, Zustandsfilter beider Quellen |
 | `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/RoleResponsibilitiesTest.kt` | neu | Abweisung nicht kanonischer Owner-Paare |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AccessReadDurchstichTest.kt`, `AccessSourcesContractDurchstichTest.kt` | update | verlagerte Fälle und Helfer ohne Aufrufer entfernt |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` (Zeile `make test`), `harness/sensors/durchstich.md` | update | Ort der Kataloge |
@@ -164,8 +164,8 @@ Zählung der JDBC-Anweisungen im Durchstich.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Rollenquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ |
-| `AccessSourcesContractDurchstichTest` „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Vormerkungsquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ |
+| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Rollenquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ (Weg über Komposition und PostgreSQL, Filter `ENDED`) |
+| `AccessSourcesContractDurchstichTest` „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Vormerkungsquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ (Weg über Komposition und PostgreSQL, Filter `valid_to` und `state == SCHEDULED`) |
 | `AccessReadDurchstichTest` „Owner-Paare verlangen die kanonische Schreibweise“ | `RoleResponsibilitiesTest` „Owner-Paare verlangen die kanonische Schreibweise“ | `AccessReadDurchstichTest` „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ |
 
 **Zusicherungen und Entsprechung.** Die Kataloge kommen aus dem Testkit (`EffectiveRoleSourceContract`,
@@ -178,6 +178,8 @@ demselben Aufbau der Fixture, nur über die Doubles statt über PostgreSQL.
 | Rollenquelle | Anträge erreichen die Quelle über `Basiskomposition.accessReads(governance = true, …)`; Lesen über den Adapter von PostgreSQL | Rest: `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen …“ (`OpenAssignRequest` über die Komposition, Lesen über PostgreSQL) |
 | Vormerkungsquelle | vorgemerkte und beantragte Relationen je Mandant, Ausschluss des eigenen Antrags, Identität allein in B, unbekannte Identität; abweichender Mandant ohne Datenzugriff | Ziel, identischer Katalog |
 | Vormerkungsquelle | Anträge über die Komposition, Lesen über PostgreSQL | Rest: `AccessReadDurchstichTest` „Vormerkungen stammen …“ (gebundene Anträge, `PORT_NOT_CONFIGURED`, `TransactionFailed` `UNAVAILABLE`) |
+| Vormerkungsquelle | Filter `valid_to` und `state == SCHEDULED`: der Katalog legt nur geplante Vormerkungen ohne Ende an und prüft sie nicht | Rest: `AccessReadDurchstichTest` „Vormerkungen stammen …“ (`ENDED`, `ACTIVE`, abgelaufen, am Ende); zusätzlich `AccessSourcesContractTest` „Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“ |
+| Rollenquelle | Filter `ENDED`: der Katalog legt nur geplante Zuweisungen an und prüft ihn nicht | Rest: `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen …“ (`ENDED`); zusätzlich `AccessSourcesContractTest` „Rollenquelle übergeht beendete Zuweisungen“ |
 | kanonische Schreibweise | Owner-Eintrag `["…", "…"]` mit Leerzeichen nach dem Komma (`SPEC-308` Nr. 1 b)): `ownersOf` wirft `BlfException` `POLICY_UNAVAILABLE` | Ziel, gleicher Eintrag, gleiche Erwartung |
 | kanonische Schreibweise | Rolle über `PostgresRegisteredObjectStore` geändert und über die Komposition gelesen | Rest: `AccessReadDurchstichTest` „Owner-Paare bleiben …“ (Owner-Liste über PostgreSQL und die Komposition) |
 
@@ -193,6 +195,16 @@ Produktionscode, den auch der Durchstich-Fall ausführt. Gelaufen auf `1f962ae3b
 | ausgeschlossener Antrag nicht weitergegeben | `RecordPlannedAccess.planned` | rot: Vormerkungsquelle („planned ohne die gemeinsame Anfrage“) |
 | Vergleich mit der kanonischen Schreibweise entfernt | `RoleOwnerPrincipal` | rot: „Owner-Paare verlangen die kanonische Schreibweise“ |
 | Filter `valid_to` abgelaufener Vormerkungen entfernt | `RecordPlannedAccess.planned` | grün: der Katalog führt keine abgelaufene Vormerkung, der Durchstich-Fall führte denselben Katalog; kein Verlust, Lücke des Testkits (§6) |
+
+Nach dem Review, gelaufen auf `bae3ef31e` mit den Fällen „Rollenquelle übergeht beendete Zuweisungen“ und
+„Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“:
+
+| Mutation | Stelle | Ergebnis |
+|---|---|---|
+| Filter `valid_to` abgelaufener Vormerkungen entfernt | `RecordPlannedAccess.planned` | rot: „Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“ |
+| Ende der Vormerkung geschlossen (`at <= valid_to`) | `RecordPlannedAccess.planned` | rot: derselbe Fall |
+| Filter `state == SCHEDULED` entfernt | `RecordPlannedAccess.planned` | rot: derselbe Fall |
+| Filter `ENDED` entfernt | `RecordEffectiveRoles.entries` | rot: „Rollenquelle übergeht beendete Zuweisungen“ |
 
 ## 4. Trigger
 
@@ -244,8 +256,12 @@ dasteht.
   damit der Re-Evaluierungs-Trigger von
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
   („ein drittes Mal“) erreicht ist, prüft der Architect vor dem Start von `slice-406`.
-- Der Katalog `PlannedRelationSourceContract` führt keine Vormerkung mit abgelaufenem `valid_to`; den Filter hält kein
-  Fall in `make test` (Mutation in §3 grün), wie vor dem Umzug im Durchstich.
+- Die Kataloge legen nur geplante Sätze ohne Ende an; die Zustandsfilter von `RecordPlannedAccess` (`valid_to`,
+  `state == SCHEDULED`) und von `RecordEffectiveRoles` (`ENDED`) prüfen sie nicht. Im Durchstich halten sie
+  `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ bzw. „Rollen aus
+  Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“; in `make test` halten sie die beiden Fälle
+  „Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“ und „Rollenquelle übergeht beendete
+  Zuweisungen“ (Mutationen in §3 rot). Fälle im Testkit für diese Filter sind nicht Gegenstand dieses Slice.
 
 ## 7. Closure-Notiz
 

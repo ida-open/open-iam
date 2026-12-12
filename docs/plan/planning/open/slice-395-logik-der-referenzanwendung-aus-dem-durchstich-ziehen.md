@@ -113,8 +113,10 @@ Aussagen-Berührung steht hier gar nicht.
   erfasst Abweisungen am Mandanten“, „Lesesicht bindet Typregistratur und listet die registrierte Relation“,
   „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“. Die beiden ersten halten
   zugleich den Weg der Rollen- und der Vormerkungsquelle über die Komposition und PostgreSQL, die die Kataloge in
-  `open-iam-access` nicht prüfen. Die Fälle lesen die Tabellen von `open-iam-identity`; deren Schemaressource lädt
-  das Double erst mit
+  `open-iam-access` nicht prüfen, und die Zustandsfilter beider Quellen (`ENDED` der Rollen; `valid_to` und
+  `state == SCHEDULED` der Vormerkungen), die die Kataloge nicht anlegen; die Filter halten in `make test` zusätzlich
+  zwei Fälle von `AccessSourcesContractTest`. Die Fälle lesen die Tabellen von `open-iam-identity`; deren
+  Schemaressource lädt das Double erst mit
   [slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 - Zu klären, aus der Verifikation von slice-404: `blf_record_values` in
   `referenzanwendung/src/durchstich/resources/META-INF/open-iam/schema/durchstich-record-values.yaml` deklariert einen
@@ -133,7 +135,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `slice-383` beantwortet: was `SPEC-542` Anm. 10 Nr. 1 für einen Test mehrerer Module ohne Testumgebung, für einen Test
 zweier Adapter ohne Core und für ein Werkzeug der Referenzanwendung gegen PostgreSQL ohne Core sagt. Läuft neben
 `slice-384`, `slice-385`, `slice-386`, `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module
-verschieden sind.
+verschieden sind. Für die aus `slice-394` übernommenen Fälle, die Tabellen von `open-iam-identity` lesen, liegt
+[slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
