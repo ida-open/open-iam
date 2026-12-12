@@ -157,6 +157,14 @@ Kennzeichen im Testkit prüft der Test-Task von `open-iam-testing` als Unit.
 | Gruppe fehlt im Ziel | `TARGET_DEFINITION_MISSING` | `SPEC-135` | Mutation: Abbildung 404 im Connector |
 | Realm `master` | `MAPPING_VIOLATION`, keine Anfrage | `SPEC-220` | Mutation: Vergleich auf `master` entfernt |
 
+**Gesehene Rotläufe** (Wegwerfkopie des Stands mit dem Code): `uniqueMatchKey`-Orakel auf `true` färbt die zwei
+Fälle mit zwei Objekten im Ziel rot; `ownReasonCodes` ohne Ersetzung färbt die Fälle mit Kennzeichen rot. In einem
+Lauf gegen Keycloak färben `view-clients` am Service-Account, `g-foreign` in den Rechten, 404 auf `OPERATION_REJECTED`
+und der entfernte Vergleich auf `master` je ihren Fall rot, die Vertragsfälle bleiben grün. Nicht gesehen: die
+Abbildung 401 und ein aus dem Lauf entfernter Vertragsfall; den Vergleich der `ruleId` belegt `make stempel-probe`.
+`manage-users` am Service-Account taugt nicht als Probe: Keycloak entzieht dann der Fixture den Zugriff auf Benutzer
+und Gruppen, der Lauf bricht vor den Fällen ab.
+
 **Durchstiche:** Sie laufen an der Closure. Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
 `make gates`.
 

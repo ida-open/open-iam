@@ -137,29 +137,42 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
         val writes = if (admin == null || method == "GET") emptyList() else classify(method, admin, body)
         val (status, answer, headers) = when {
             admin != null && method == "GET" && readsFail -> Reply(SERVICE_UNAVAILABLE)
-            writes.any { write -> write.second?.let { it in rejections } == true } -> {
-                writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, false) }
-                Reply(FORBIDDEN)
-            }
-            writes.any { it.first in writeFaults } -> {
-                val failure = checkNotNull(writeFaults.remove(writes.first { it.first in writeFaults }.first))
-                writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, false) }
-                Reply(statusOf(failure))
-            }
-            else -> {
-                val forwarded = forward(exchange, method, path, body)
-                val applied = forwarded.status in 200..299
-                writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, applied) }
-                if (loseCreation && writes.any { it.first == TargetAction.CREATE }) {
-                    loseCreation = false
-                    Reply(BAD_GATEWAY)
-                } else forwarded
-            }
+            else -> fault(writes) ?: pass(exchange, method, path, body, writes)
         }
         headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
         exchange.sendResponseHeaders(status, if (answer.isEmpty()) -1 else answer.size.toLong())
         if (answer.isNotEmpty()) exchange.responseBody.use { it.write(answer) }
         exchange.close()
+    }
+
+    /** Die gestellte Abweisung oder Störung der schreibenden Aufrufe; `null`, wenn keine ansteht. */
+    private fun fault(writes: List<Pair<TargetAction, TargetGrant?>>): Reply? {
+        val status = when {
+            writes.any { write -> write.second?.let { it in rejections } == true } -> FORBIDDEN
+            writes.any { it.first in writeFaults } ->
+                statusOf(checkNotNull(writeFaults.remove(writes.first { it.first in writeFaults }.first)))
+            else -> return null
+        }
+        writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, false) }
+        return Reply(status)
+    }
+
+    /** Leitet an Keycloak weiter und vermerkt die Aufrufe; eine verlorene Antwort auf das Anlegen wird 502. */
+    private fun pass(
+        exchange: HttpExchange,
+        method: String,
+        path: String,
+        body: ByteArray,
+        writes: List<Pair<TargetAction, TargetGrant?>>,
+    ): Reply {
+        val forwarded = forward(exchange, method, path, body)
+        val applied = forwarded.status in 200..299
+        writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, applied) }
+        if (loseCreation && writes.any { it.first == TargetAction.CREATE }) {
+            loseCreation = false
+            return Reply(BAD_GATEWAY)
+        }
+        return forwarded
     }
 
     /** Die schreibenden Aufrufe einer Anfrage an die Admin-API, je mit Art und Zuordnung. */
