@@ -222,6 +222,152 @@ und 3 über `canBeActive` und `requiredMac` mit.
   Marke des Schlüssels einzeln weggelassen; Mindestlänge um eins verschoben; Abgleich mit `>=` auf `validFrom`;
   ausschließliche Sperre der Siegelzeile weggelassen; je Glied von `checkProgress` einzeln.
 
+### Plan des Laufs (Implementer, 2026-12-12)
+
+**Gelesen wurden:** `SPEC-222` Nr. 2 bis 6, `SPEC-193`, `SPEC-482`, `SPEC-480` Nr. 6 b) bis f), `SPEC-236` Nr. 3 bis 5
+und 7, `SPEC-237` Nr. 4, `SPEC-244`, `SPEC-207`, `SPEC-441` Nr. 2 g), `SPEC-445`, `SPEC-537` Nr. 8, `SPEC-539`;
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7,
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a),
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b).
+
+**Ist beim Start** (`make test` und `make coverage-check` auf `c56121c15`): `blf-security` 971 von 1017 Zeilen, 763 von
+976 Zweigen, Untergrenze 90, Regel 95. Die Zeilen ohne Fall decken sich mit der Tabelle oben.
+
+**Wahl für die Befunde der Prüfoperation:** `AuditPruefBestand` setzt `FixtureAuditVerifier` um, und
+`StoredAuditVerifierTest` fährt `AuditVerifierContract` gegen `StoredAuditVerifier`. Die Fixture braucht nichts, was
+der Bestand nicht herstellen kann: `setVerificationKeysLoaded` setzt `PruefSchluessel.missing`,
+`loseLatestCheckpointAndTail` kürzt Prüfpunkte und Kette und setzt den Kopf zurück. Die Grenzen der Vertragsfälle
+(24 h und 1 s) sind nicht die der Matrix; die Grenzzellen bekommen eigene Fälle.
+
+**Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`,
+`MemoryAuditChainStore`, `MemoryTenantRegistry`, `MemoryPseudonymKeys`). Einen Provider, der einen Schlüssel mit Marke
+oder zu kurzer Länge als aktiv nennt, stellt `MemoryPseudonymKeys` mit dem `PseudonymDefect`, der genau diese Zusage
+bricht (`ACTIVE_KEY_IGNORES_RETIREMENT`, `…_REVOCATION`, `…_DESTRUCTION`, `…_SIZE`); `SPEC-236` Nr. 5 nennt diesen
+Provider als Fall. Lese- und Sperrbeobachtung geschieht über Delegation an das gebundene Double, wie die Sichten von
+`AuditPruefBestand.store`: Die Sicht reicht jeden Aufruf weiter und hält die Sperrart fest oder wirft an einer
+Seitengrenze. Kein eigener Fake eines Ports ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)).
+
+**Stufe:** alle neuen Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a), im
+Quellsatz `test` von `blf-testing`. **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
+
+**Neue und geänderte Testquellen** (`blf/testing/blf-testing/src/test/kotlin/…/testing/`): `AuditPruefBestand`
+(`FixtureAuditVerifier`, konfigurierbares Intervall, Kopf setzen, Glied mit nachgezogenem Hash fälschen),
+`StoredAuditVerifierTest` (Vertragsfälle), neu `AuditPruefoperationTest` (Liefer-Punkt 1), `AuditIssuerKeyRecordTest`
+(Glieder, Cursor, Grenze der Versuche), neu `PseudonymSiegelTest` (Liefer-Punkt 2), neu `PseudonymSchluesselstandTest`
+(Liefer-Punkt 3).
+
+#### Satztabelle
+
+Ausgang: **F** Zelle mit Fall, **V** vorhandener Fall, **K** Kandidat ohne Festlegung mit Träger
+[slice-409](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (E-Nummer), **A** Ausnahme mit
+Grund, **L** Fall auf einer Lesart (unten).
+
+| Stelle | Satz oder Teilsatz | Ausgang |
+|---|---|---|
+| `SPEC-193` | konfigurierbar bis höchstens 24 h; größerer Wert `AUDIT_CONFIGURATION_INVALID` | F P1, L7 |
+| `SPEC-193` | Untergrenze des Intervalls | K E1 |
+| `SPEC-222` Nr. 2 a) | `sequence` steigt je Mandant lückenlos ab 1 | V (Seiten, Restore), F P13; `sequence` ≤ 0: K E6 |
+| `SPEC-222` Nr. 2 c) | `keyId` nennt einen Schlüssel des Mandanten `tenantId` des Prüfpunkts; nie mit Schlüssel eines anderen | F P10 |
+| `SPEC-222` Nr. 2 c) | unzulässige Zeichenkette ergibt beim Prüfen `CHECKPOINT_SIGNATURE_INVALID` | F P8 (`keyId`), L3 (`headHash`, `anchorHash`) |
+| `SPEC-222` Nr. 2 c) | Zeiten als RFC 3339 mit neun Nachkommastellen | V (Signaturen); Zeit außerhalb von RFC 3339: K E5 |
+| `SPEC-222` Nr. 3, Nr. 4 f) | Prüfpunkt im Abstand des Intervalls; Abstand darüber ist `CHECKPOINT_OVERDUE` | F P3 |
+| `SPEC-222` Nr. 3, Nr. 4 b) | `DELETED`: kein Prüfpunkt im Intervall mehr; die Prüfung läuft unverändert | F P3 (Löschung nach beiden Prüfpunkten); Löschung zwischen beiden: K E2 |
+| `SPEC-222` Nr. 4 b) | offline gegen die Schlüssel des Mandanten; der Schlüssel eines anderen gilt nicht | V (`CHECKPOINT_KEY_UNKNOWN`) |
+| `SPEC-222` Nr. 4 b) | Hashes ab `anchorHash` bis zum Kettenkopf | V; Kopf abweichend: F P6, L1; Kopf auf beschädigtem Glied: K E3 |
+| `SPEC-222` Nr. 4 b) | Prüfpunkt mit vorhandenem Kopf gegen `headHash` und Position | V (Hash), F P7 (Position), L2 |
+| `SPEC-222` Nr. 4 b) | Kopf durch Aufbewahrung entfernt: nur Signatur und `sequence` | V (Restore-Fall); Kopf fehlt ohne Aufbewahrung, gleiche Position zweier Prüfpunkte: K E4 |
+| `SPEC-222` Nr. 4 c) | `unprotectedFromAuditId` | V |
+| `SPEC-222` Nr. 4 e) | `CHAIN_BROKEN` bei Entfernung oder Einfügung | V; fremdes Ereignis: F P10, L4 |
+| `SPEC-222` Nr. 4 e) | `CHECKPOINT_NEWEST_MISSING`, wenn `lastKnownSequence` größer als die jüngste vorhandene `sequence` ist | F P5 |
+| `SPEC-222` Nr. 4 e) | „und kein Ausweis nach Nr. 5 erklärt es“ | V (Restore-Fall, bekannte Sequenz in der Lücke); größer als die jüngste und doch ausgewiesen: A, Nr. 5 d) setzt n = max(r, L) + 1 > L; jüngster Prüfpunkt beschädigt: K E16 |
+| `SPEC-222` Nr. 4 e) | strukturell beschädigter Prüfpunkt `CHECKPOINT_SIGNATURE_INVALID` mit seiner `sequence` | V (mit Sprung), F P13 (ohne Sprung) |
+| `SPEC-222` Nr. 4 e) | strukturell beschädigtes Ereignis `HASH_MISMATCH` | V; Ereignis ohne berechenbaren Hash bei lesbarer Zeile: K E5 |
+| `SPEC-222` Nr. 4 e) | „Die Diagnose enthält die Stelle“ | L6 |
+| `SPEC-222` Nr. 4 f) | `CHECKPOINT_OVERDUE` als `NOTICE` | F P3 |
+| `SPEC-222` Nr. 4 g) | `OK` ohne Befund; jeder Befund `FINDINGS`, auch allein `NOTICE` | F P3, P12 |
+| `SPEC-222` Nr. 4 g) | `NOT_EXECUTED` bei nicht lesbarer Datenhaltung; übrige Felder fehlen, `findings` leer | V (erste Seite), F P11 (zwischen Seiten, Befund davor) |
+| `SPEC-222` Nr. 4 h) | Prüfpunkt fremden Schlüssels ist `MANIPULATION` des Mandanten seiner Kette | V, F P10 |
+| `SPEC-222` Nr. 5 b), d), Schlusssatz | Ausweis mit demselben Bereich ist `RESTORE_GAP`, sonst `CHECKPOINT_SEQUENCE_GAP` | V; F P14; `from` nach `to`: K E6 |
+| `SPEC-222` Nr. 6 a), `SPEC-207` | `algorithm` je Schlüssel `ED25519` oder `ECDSA_P256` | F P9; doppelte `keyId` im Bestand eines Mandanten: K E6 |
+| `SPEC-480` Nr. 6 b), f) | Treffer: `SECURITY_POLICY_RELAXED`, `parameter`, `scope = issuer:<issuer>`, `newValue = minBits` | V (`parameter`), F I1 |
+| `SPEC-480` Nr. 6 f) (2), (3) | Kette nicht lesbar: `PERSISTENCE_UNAVAILABLE` | V (erste Seite), F I2 |
+| `SPEC-445` | mindestens 1, sonst `INSTALLATION_CONFIGURATION_INVALID` | F I3 |
+| `SPEC-236` Nr. 3, `SPEC-244` | `bits` unter 128 nie aktiv | F S7 |
+| `SPEC-236` Nr. 3 | `keyId` aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen | K E11 |
+| `SPEC-236` Nr. 4 b) | der Stand wächst allein, je Feld; `compromisedFrom` fehlend oder früher | F K1, K2 |
+| `SPEC-236` Nr. 4 b) | mit erfasster Marke nicht mehr als aktiviert | F K4; Aktivierung und Marke in einem Schritt: K E14 |
+| `SPEC-236` Nr. 4 c) | Compare-and-Set auf `version`, ein Datensatz je `keyId` | V (veralteter Stand), F K3, L5; Sprung um zwei, Erstanlage ungleich 1: K E12; Wechsel von Zweck oder Kennung: K E14 |
+| `SPEC-236` Nr. 5 | `activeKeyId` nicht bestimmbar, auch bei Marke oder zu kurzer Länge in der Provider-Sicht: `PSEUDONYMIZATION_UNAVAILABLE` | F S4, S5, S7; anderer Zweck: K E7 |
+| `SPEC-236` Nr. 5 | gebrauchte Schlüssel des Bestands | V (Leser), F K6 (über eine Seite hinaus) |
+| `SPEC-236` Nr. 5 | `retiredAt` aus derselben Provider-Sicht wie `activeKeyId` | K E10 |
+| `SPEC-236` Nr. 7 a) | Zeile geteilt sperren, unter der Sperre lesen; fortfahren allein mit dem Schlüssel der Zeile ohne erfasste Marke | V (anderer Schlüssel, `retiredAt`), F S2, S6; erfasster anderer Zweck: K E7 |
+| `SPEC-236` Nr. 7 b) | Zeile fehlt: anlegen; von zwei gleichzeitigen gelingt eine | V, F S9 |
+| `SPEC-236` Nr. 7 d) | die Zeile ändert allein der Abgleich, ausschließlich gesperrt, auf späteres `validFrom`, ohne erfasste Marke | F S10; Ziel ohne erfassten Stand: K E8; Form der Abweisung: K E9; dieselbe Kennung mit anderem `validFrom`: A, Nr. 3 legt `validFrom` je Schlüssel fest |
+| `SPEC-236` Nr. 7 d) | Fortschreiben eines `VAULT`-Schlüssels unter ausschließlicher Sperre der Zeile | K E13 |
+| `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | Mandant, der nicht zum Geltungsraum passt, ist ein Fehler (`ScopeViolation`) | V (`read`), F S11, K9; Geltungsraum `INSTALLATION`: K E15 |
+
+**Lesarten** (je Fall im KDoc genannt):
+
+- L1: Ein Kettenkopf, der ein anderes als das letzte vorhandene Glied oder dessen Hash anders nennt, ist eine Entfernung
+  oder Einfügung am Ende der Kette, also `CHAIN_BROKEN` (`SPEC-222` Nr. 4 b), e)).
+- L2: Ein Prüfpunkt vor der Position eines älteren geschützten ist `CHECKPOINT_HEAD_MISMATCH`: Nr. 4 b) prüft die
+  Position, und die geschlossene Menge (Nr. 4 d)) führt für die Prüfung des Kopfs allein diesen Code.
+- L3: „Eine unzulässige Zeichenkette“ in Nr. 2 c) umfasst `headHash` und `anchorHash` außerhalb von 64 Hexziffern in
+  Kleinbuchstaben, die derselbe Absatz zuvor festlegt.
+- L4: Ein Ereignis eines anderen Mandanten in der Kette ist eine Einfügung; der Fall hält allein `MANIPULATION` an
+  seiner `auditId` fest, nicht den Code.
+- L5: Compare-and-Set auf `version` (Nr. 4 c)) verlangt, dass jede Fortschreibung `version` ändert; eine ohne Änderung
+  ist abgewiesen.
+- L6: Die „Stelle“ eines Befunds an einem Prüfpunkt ist seine `sequence` (Nr. 4 e)).
+- L7: Die Konfigurationsprüfung nach `SPEC-193` ist für die Prüfoperation die Konstruktion von `StoredAuditVerifier`.
+
+#### Matrix der Stände
+
+Erwartung aus der Stelle; „abgewiesen“ heißt: kein Erfolg (`false` oder Ausnahme, E9), und der gespeicherte Stand
+bleibt.
+
+| Zelle | Stand | Erwartung | Stelle | Fall |
+|---|---|---|---|---|
+| P1 | Intervall 24 h; 24 h + 1 ns | konstruiert; `AUDIT_CONFIGURATION_INVALID` | `SPEC-193`, L7 | neu |
+| P3 | Intervall 1 h; Abstand gleich und 1 ns darüber, Mandant `ACTIVE` und `DELETED` (Löschung nach beiden) | `OK`; `FINDINGS` mit genau `CHECKPOINT_OVERDUE` als `NOTICE` | Nr. 3, Nr. 4 b), f), g) | neu |
+| P5 | `lastKnownSequence` fehlt, gleich, größer ohne Ausweis | `OK`; `OK`; genau `CHECKPOINT_NEWEST_MISSING` | Nr. 4 e) | fehlt: Vertragsfall `AVR-SC-02`; mit Ausweis: V; neu |
+| P6 | Kopf passend, mit abweichender `auditId`, mit abweichendem Hash | `OK`; genau `CHAIN_BROKEN`; genau `CHAIN_BROKEN` | Nr. 4 b), e), L1 | passend: V; neu |
+| P7 | Prüfpunkt an, vor seiner Position | `OK`; genau `CHECKPOINT_HEAD_MISMATCH` an seiner `sequence` | Nr. 4 b), L2, L6 | an: V; neu |
+| P8 | `keyId` mit einzelnem Surrogat; `headHash`, `anchorHash` in Großbuchstaben | `CHECKPOINT_SIGNATURE_INVALID` an seiner `sequence` | Nr. 2 c), L3, L6 | neu |
+| P9 | Schlüssel `ECDSA_P256` mit öffentlichem Schlüssel auf P-384, mit ihm signiert | `CHECKPOINT_SIGNATURE_INVALID` | Nr. 6 a), `SPEC-207` | neu |
+| P10 | Prüfpunkt mit `tenantId` B in der Kette von A, mit dem Schlüssel von A signiert; Ereignis von B mit nachgezogenem Hash in der Kette von A | genau ein Befund `MANIPULATION` an der `sequence` bzw. `auditId` | Nr. 2 c), Nr. 4 e), h), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), L4, L6 | neu |
+| P11 | Kette über zwei Seiten, auf der ersten ein geändertes Glied; Cursor zwischen den Seiten entfernt bzw. Lesen scheitert dort | `ChainVerification(tenantId, NOT_EXECUTED)` | Nr. 4 g) | neu |
+| P12 | `HASH_MISMATCH` und `CHECKPOINT_OVERDUE` zugleich | `FINDINGS` mit beiden, `MANIPULATION` und `NOTICE` | Nr. 4 g) | neu |
+| P13 | beschädigter Prüfpunkt ohne Sprung der `sequence` | genau `CHECKPOINT_SIGNATURE_INVALID` | Nr. 4 b), e) | neu |
+| P14 | Sprung mit Ausweis falschen Anfangs, falschen Endes; Restore mit L < r | `CHECKPOINT_SEQUENCE_GAP`; `CHECKPOINT_SEQUENCE_GAP`; genau `RESTORE_GAP` | Nr. 5 b), d), Schlusssatz | neu |
+| I1 | je Glied des Treffers allein abweichend: `action`, `scope`, `newValue` | `false`; mit allen Gliedern `true` | `SPEC-480` Nr. 6 b), f) | `parameter`: V; neu |
+| I2 | Cursor zwischen zwei Seiten entfernt | `PERSISTENCE_UNAVAILABLE` | `SPEC-480` Nr. 6 f) (2), (3) | neu |
+| I3 | `maxAttempts` 1 und 0 | konstruiert; `INSTALLATION_CONFIGURATION_INVALID` | `SPEC-445` | neu |
+| S2 | Zeile liegt vor, Provider nennt ihren Schlüssel; erfasster Stand fehlt bzw. ohne Marke | liefert die Zeile, gelesen unter geteilter Sperre | Nr. 7 a) | neu |
+| S4 | kein aktiver `VAULT`-Schlüssel; Verwahrung nicht erreichbar | `PSEUDONYMIZATION_UNAVAILABLE`, keine Zeile angelegt | Nr. 5 | neu |
+| S5 | Provider nennt Schlüssel mit `retiredAt`, `revokedAt`, `compromisedFrom` bzw. `destroyedAt` als aktiv | `PSEUDONYMIZATION_UNAVAILABLE`, keine Zeile | Nr. 5 | neu |
+| S6 | erfasster Stand des Schlüssels der Zeile mit `revokedAt`, `compromisedFrom` bzw. `destroyedAt` | `PSEUDONYMIZATION_UNAVAILABLE` | Nr. 7 a) | `retiredAt`: V; neu |
+| S7 | Länge 127 (als aktiv genannt) und 128 | `PSEUDONYMIZATION_UNAVAILABLE`; gebunden | Nr. 3, Nr. 5, `SPEC-244` | neu |
+| S9 | Erstbindung, während eine andere Transaktion die Zeile angelegt hat | scheitert, die Zeile der anderen bleibt | Nr. 7 b) | neu |
+| S10 | Abgleich auf späteres, gleiches, früheres `validFrom`; auf Schlüssel mit erfasster Marke (je eine der vier); gegen eine Zeile, die nicht der erwarteten entspricht; Bindung danach | ersetzt unter ausschließlicher Sperre; abgewiesen (sieben Zeilen); `false`; die Bindung liest den neuen | Nr. 7 a), d) | neu |
+| S11 | Zeile von A aus dem Geltungsraum von B lesen und setzen; B bindet daneben seinen Schlüssel | `ScopeViolation`; jede Zeile bleibt bei ihrem Mandanten | `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | neu |
+| K1 | je Feld `activatedAt`, `retiredAt`, `revokedAt`, `destroyedAt`: erfassen, beibehalten, überschreiben, entfernen | `true`, `true`, abgewiesen, abgewiesen | Nr. 4 b) | neu |
+| K2 | `compromisedFrom` erfassen, früher, gleich, später, entfernen | `true`, `true`, `true`, abgewiesen, abgewiesen | Nr. 4 b) | früher: V; neu |
+| K3 | `version` um eins, um null | `true`; abgewiesen | Nr. 4 c), L5 | neu |
+| K4 | Aktivierung bei erfasster Marke (je eine der vier); Marke an aktiviertem und an nie aktiviertem Schlüssel | abgewiesen; `true`, `true` | Nr. 4 b) | neu |
+| K6 | mehr Schlüssel als eine Seite, gebrauchte auf beiden Seiten | `readKeys` und `read` vollständig | Nr. 4, Nr. 5 | neu |
+| K9 | `readKey`, `readKeys`, `compareAndSetKey` für A im Geltungsraum von B | `ScopeViolation` | `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | `read`: V; neu |
+
+**Gegen die Liste „benannt statt gebaut“:** Die drei Liefer-Punkte sagen allein Fälle und Satzzeilen zu; Produktivcode,
+Durchstiche, Auditprüfung der Referenzanwendung und Betreiberbindung schließt §1 aus, und keine Zelle verlangt sie. Die
+Mandantentrennung nach [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+halten P10, S11 und K9; jede andere Boundary- oder Negative-Zusage der Stellen steht in der Satztabelle mit Fall oder
+Träger.
+
+**Untergrenze:** größtes Vielfaches von 5 unter dem Ist auf dem Closure-Stand nach
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7, erwartet 95; die Zeilen
+über der Untergrenze tragen die Fälle der Matrix, und die Mutationsproben unten belegen, dass sie zusichern.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
