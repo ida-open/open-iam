@@ -235,6 +235,10 @@ Policy-Port den Fehler und kann in derselben Transaktion lesen. Ein Sperrkonflik
 Transaktionsträger. Das Produktprofil der IAM-Komposition hat seine eigene
 Freigabe.
 
+Der Austritt über alle Module ruft `eraseTenant` mit einem Mandanten auf jedem Satzspeicher der Basiskomposition, bis
+keiner mehr Datensätze entfernt. Danach hat keine Mandantentabelle, die die Modulressourcen des Referenzschemas
+hinzufügen, eine Zeile dieses Mandanten, und die Zeile eines zweiten Mandanten steht in jeder noch.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.

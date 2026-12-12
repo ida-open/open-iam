@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
@@ -96,14 +97,26 @@ internal object MemoryContracts {
             DrivingAdapterSubject(MemoryDrivingAdapter(defect, rejections), rejections)
         }
 
-    fun target(defect: TargetDefect? = null, reportsRejected: Boolean = true): ContractReport =
+    /**
+     * Fälle von `provisioning-target` gegen das Double; [uniqueMatchKey] und [targetDerivedReasonCode] setzen die
+     * Fähigkeitskennzeichen des Aufbaus, [wrap] legt eine Hülle um das Double und sieht dessen Ziel.
+     */
+    fun target(
+        defect: TargetDefect? = null,
+        reportsRejected: Boolean = true,
+        uniqueMatchKey: Boolean = false,
+        targetDerivedReasonCode: Boolean = false,
+        wrap: (ProvisioningTarget, TargetFixture) -> ProvisioningTarget = { target, _ -> target },
+    ): ContractReport =
         ProvisioningTargetContract.run(ADAPTER_ID) {
             val fixture = MemoryTargetFixture()
             ProvisioningTargetSubject(
-                MemoryProvisioningTarget(fixture, defect, reportsRejected),
+                wrap(MemoryProvisioningTarget(fixture, defect, reportsRejected), fixture),
                 fixture,
                 targetRef(),
                 reportsRejectedRevocations = reportsRejected,
+                uniqueMatchKey = uniqueMatchKey,
+                targetDerivedReasonCode = targetDerivedReasonCode,
             )
         }
 

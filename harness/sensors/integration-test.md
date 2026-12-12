@@ -47,7 +47,24 @@ einen Stellvertreter von `docker` (Paare, Abweichung, Gegenprobe, Schreiben), de
 Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von `gradlew` findet kein `docker`
 und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem gestellten Gradle-Build.
 
+## Einheiten
+
+- `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung; Generator-Einheit für das
+  DDL.
+- `open-iam-connector-keycloak`: Connector gegen Keycloak allein. Der Connector spricht mit einem HTTPS-Proxy im Test.
+  Der Proxy leitet weiter, schreibt die schreibenden Aufrufe mit und spielt die Störungen der Vertragsfälle ein. Die
+  Fälle laufen mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
+  ([`SPEC-450`](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10). Dazu
+  kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe) und der Realm
+  `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit; dass der Service-Account dort dieselben
+  Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
+- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz, teilweise umgestellt
+  (`SPEC-542` Anm. 10 Nr. 9).
+
 ## Grenze
+
+Keycloak spricht in der Einheit des Connectors HTTP. TLS endet am Proxy; die TLS-Einrichtung von Keycloak selbst prüft
+der Durchstich.
 
 Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den Generator richtig ruft, belegt allein
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
@@ -64,7 +81,9 @@ Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
-Speicher über dessen Modulressource. Die Systemfälle der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
+Speicher über dessen Modulressource. Auf `referenzschema` fährt sie dazu den Fall, dass ein Speicher mit
+Modulressourcen im Mandantenpfad jede Operation auf einer nicht deklarierten Tabelle abweist. Die übrigen Systemfälle
+der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
 Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der

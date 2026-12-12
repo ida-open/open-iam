@@ -11,7 +11,8 @@ import java.sql.DriverManager
 
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
 object Referenzschema {
-    private val module = listOf(
+    /** Die Artefakte, deren Schemaressource das Schema der Installation bindet. */
+    val module = listOf(
         "blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
 

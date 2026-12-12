@@ -247,6 +247,12 @@ class PersistenzVertragsfaelleTest {
     }
 
     @Test
+    fun `RecordStore mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab`() {
+        SatzspeicherTabellen(unit(umgebung.datenbank(REFERENZSCHEMA)), DdlFixtureQuellen.modulKopien(REFERENZSCHEMA))
+            .pruefen()
+    }
+
+    @Test
     fun `PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht`() {
         bericht(PolicyDataSourceContract.run("postgresql") {
             PolicyDatenSicht.subjekt(unit(umgebung.datenbank(POLICYDATEN)))

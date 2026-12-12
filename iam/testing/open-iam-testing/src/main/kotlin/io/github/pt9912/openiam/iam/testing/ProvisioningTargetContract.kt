@@ -64,7 +64,8 @@ interface TargetFixture {
  * Aufbau der Fälle von `ProvisioningTarget`: der Connector, das Ziel dahinter und der Bezug des Aufrufs. Die Abbildung
  * in [ref] führt [grantA], [grantB] und [grantC] in der Positivliste, [foreign] nicht, und `ownershipMarker` am ersten
  * `ObjectMapping`. [reportsRejectedRevocations] ist wahr, wenn das Ziel `rejectedRevocations` liefert (SPEC-450 Nr. 2
- * h)).
+ * h)). [uniqueMatchKey] ist wahr, wenn das Ziel den Abgleichswert eindeutig führt; [targetDerivedReasonCode] ist wahr,
+ * wenn das Ziel den `reasonCode` einer Abweisung selbst bildet (SPEC-450 Nr. 10).
  */
 class ProvisioningTargetSubject(
     val target: ProvisioningTarget,
@@ -75,6 +76,8 @@ class ProvisioningTargetSubject(
     val grantB: TargetGrant = TargetGrant("group", "g-b"),
     val grantC: TargetGrant = TargetGrant("group", "g-c"),
     val foreign: TargetGrant = TargetGrant("group", "g-foreign"),
+    val uniqueMatchKey: Boolean = false,
+    val targetDerivedReasonCode: Boolean = false,
 ) {
     internal var beforeWriteCalledTwice: Boolean? = null
 }
@@ -175,7 +178,8 @@ object ProvisioningTargetContract {
     /**
      * `readState` ohne Treffer, mit einem und mit zwei Treffern, mit Seitenfehler: leer; ein Treffer mit `foundBy`
      * (`EXTERNAL_ID` über die Kennung, `MATCH_VALUE` über das Abgleichsmerkmal); zwei Treffer ohne `failure`;
-     * `failure` ohne Treffer; kein schreibender Aufruf.
+     * `failure` ohne Treffer; kein schreibender Aufruf. Bei [ProvisioningTargetSubject.uniqueMatchKey] trägt das zweite
+     * Objekt einen anderen Abgleichswert, und das Lesen liefert allein das erste, ohne `failure`.
      */
     private fun readsAllHits(subject: ProvisioningTargetSubject) = with(subject) {
         seed()
@@ -195,13 +199,22 @@ object ProvisioningTargetContract {
             it.externalId to it.foundBy } == listOf("ext-1" to FoundBy.EXTERNAL_ID)) {
             "ein Treffer über die Kennung: ${byId.matches.map { it.externalId to it.foundBy }} (${byId.failure})"
         }
-        seed(first, TargetObjectSeed("ext-2", matchValue))
-        val two = target.readState(ref, vorgabe())
-        oracle(two.matches.map { it.externalId }.toSet() == setOf("ext-1", "ext-2") && two.matches.size == 2) {
-            "zwei Treffer: ${two.matches.map { it.externalId }} (${two.failure}), erwartet beide"
+        if (uniqueMatchKey) {
+            seed(first, TargetObjectSeed("ext-2", TypedValue.Text("m-2")))
+            val one = target.readState(ref, vorgabe())
+            oracle(one.failure == null && one.matches.map { it.externalId } == listOf("ext-1")) {
+                "eindeutiger Abgleichswert: ${one.matches.map { it.externalId }} (${one.failure}), " +
+                    "erwartet allein ext-1"
+            }
+        } else {
+            seed(first, TargetObjectSeed("ext-2", matchValue))
+            val two = target.readState(ref, vorgabe())
+            oracle(two.matches.map { it.externalId }.toSet() == setOf("ext-1", "ext-2") && two.matches.size == 2) {
+                "zwei Treffer: ${two.matches.map { it.externalId }} (${two.failure}), erwartet beide"
+            }
+            oracle(two.failure == null) { "zwei Treffer: failure ${two.failure}, erwartet keinen (die Mehrdeutigkeit " +
+                "bildet das Framework aus der Zahl der Treffer)" }
         }
-        oracle(two.failure == null) { "zwei Treffer: failure ${two.failure}, erwartet keinen (die Mehrdeutigkeit " +
-            "bildet das Framework aus der Zahl der Treffer)" }
         fixture.failReads()
         val failed = target.readState(ref, vorgabe())
         oracle(failed.failure != null && failed.matches.isEmpty()) {
@@ -380,6 +393,8 @@ object ProvisioningTargetContract {
      * und wirksam, keine neue Zuordnung, das Ergebnis ist der vorübergehende Fehler; die Wiederholung sendet allein,
      * was fehlt. Sechster Fall: `rejectedRevocations` nennt den abgewiesenen Entzug mit `kind`, `name`, `grant` und
      * `reasonCode` in der Reihenfolge der Entzüge, ist ohne Abweisung leer und bei einem Ziel ohne die Angabe `null`.
+     * Bei [ProvisioningTargetSubject.targetDerivedReasonCode] ist der `reasonCode` jeder Abweisung nicht leer statt
+     * gleich dem der Fixture.
      */
     private fun keepsRevocationsAfterAnError(subject: ProvisioningTargetSubject) = with(subject) {
         seed(TargetObjectSeed("ext-1", matchValue, TargetObjectState.ACTIVE, setOf(grantA, grantB)))
@@ -413,10 +428,11 @@ object ProvisioningTargetContract {
         seed(start)
         fixture.rejectRevocation(grantA, "REVOKE_REFUSED")
         val rejected = applyTo(vorgabe("ext-1", null, emptyList()), session()).rejectedRevocations
+            ?.let { ownReasonCodes(it) }
         val revokes = fixture.writes().filter { it.action == TargetAction.REVOKE }.map { it.grant }
         val expected: List<RejectedRevocation>? = if (!reportsRejectedRevocations) null else listOf(
-            RejectedRevocation(DifferenceKind.REVOKE, grantA.name, "REVOKE_REFUSED",
-                grantA),
+            RejectedRevocation(DifferenceKind.REVOKE, grantA.name,
+                if (targetDerivedReasonCode) OWN else "REVOKE_REFUSED", grantA),
         )
         oracle(rejected == expected && revokes.toSet() == setOf(grantA, grantB)) {
             "abgewiesener Entzug: rejectedRevocations $rejected, erwartet $expected (Entzüge $revokes)"
@@ -430,10 +446,25 @@ object ProvisioningTargetContract {
             fixture.rejectRevocation(grantA, "R-A")
             fixture.rejectRevocation(grantB, "R-B")
             val both = applyTo(vorgabe("ext-1", null, emptyList()), session()).rejectedRevocations.orEmpty()
+                .let { ownReasonCodes(it) }
             val order = fixture.writes().filter { it.action == TargetAction.REVOKE }.map { it.grant }
             oracle(both.map { it.grant } == order && both.size == 2) {
                 "zwei Abweisungen: ${both.map { it.grant }}, erwartet in der Reihenfolge der Entzüge $order"
             }
+            oracle(!targetDerivedReasonCode || both.all { it.reasonCode == OWN }) {
+                "zwei Abweisungen: reasonCode ${both.map { it.reasonCode }}, erwartet je einen nicht leeren"
+            }
         }
     }
+
+    /**
+     * Bei [ProvisioningTargetSubject.targetDerivedReasonCode] steht für jeden nicht leeren `reasonCode` [OWN], ein
+     * leerer bleibt; sonst unverändert.
+     */
+    private fun ProvisioningTargetSubject.ownReasonCodes(rejected: List<RejectedRevocation>) =
+        if (!targetDerivedReasonCode) rejected
+        else rejected.map { if (it.reasonCode.isBlank()) it else it.copy(reasonCode = OWN) }
+
+    /** Platzhalter für einen `reasonCode`, den das Ziel selbst gebildet hat. */
+    private const val OWN = "<vom Ziel gebildet>"
 }
