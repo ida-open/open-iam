@@ -103,13 +103,14 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 27 | `ARCH-NEG-25` | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
 | 28 | `ARCH-NEG-26` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
 | 29 | `ARCH-NEG-17` | `B29PortTeilname.kt` (`blf-policy`) | `construct-leak` |
-| 30 | `ARCH-NEG-27` | `build.gradle.kts` von `blf-testing` mit Kante zu `open-iam-api` | `shape-unlisted` |
+| 30 | `ARCH-NEG-27` | `build.gradle.kts` von `blf-testing` mit den Plugins der Zeile des Moduls und Kante zu `open-iam-api` | `shape-unlisted` |
 | 31 | `ARCH-NEG-28` | `build.gradle.kts` von `open-iam-testing` mit Kante zu `open-iam-identity` | `shape-unlisted` |
 | 32 | `ARCH-NEG-17` | `B32PortNamen.kt` (`open-iam-access`), je eine Schnittstelle mit einem der zwölf Namen in `constructs` | zwölf `construct-leak` |
 | 33 | `ARCH-NEG-29` | `B33AuditKetteAlias.kt`, `B33AuditKetteFqn.kt`, `B33Nachbarrolle.kt` und der erlaubte Kettenpfad | `construct-leak` an Alias, FQN und Nachbarpfad. Die Kettenrolle und `MutableList.remove` bleiben grün. |
 | 34 | `ARCH-NEG-30` | `B34AuditAppendAlias.kt`, `B34AuditKotlinText.kt`, `B34AuditJavaText.java` und die erlaubten Schreiber | `construct-leak` an Alias, Kotlin-Interpolation und Java-String. Kotlin-Literal, zentraler Schreiber und `AuditWriter` bleiben grün. |
 | 35 | `ARCH-NEG-29`, `ARCH-NEG-30` | `B35AusserhalbVerdrahtung.kt`, `B35ErlaubteVerdrahtung.kt`, `B35GespiegelterPfad.kt` | `construct-leak` je konkretem Typ auf derselben Zeile außerhalb der Verdrahtung. Verdrahtung und Spiegelpfad bleiben grün. |
 | 36 | `ARCH-NEG-31` | `build.gradle.kts` von `blf-archive-postgresql` mit `integrationImplementation` zu `blf-engine` | `shape-unlisted` |
+| 37 | `ARCH-NEG-33` | `build.gradle.kts` von `open-iam-governance` mit `implementation` auf die Test-Fixtures von `blf-testing`; Gegenprobe `build.gradle.kts` von `open-iam-identity` mit `testImplementation` darauf | `shape-unlisted`; die Gegenprobe bleibt grün |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 

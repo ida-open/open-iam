@@ -9360,8 +9360,12 @@ außerhalb der Zone des zentralen Append-Schreibers (SPEC-440 Nr. 6). Anwendungs
 eine Projektkante außerhalb ihrer Allowlist, etwa die Ablage auf `blf-engine`; Regel nach SPEC-542 Anm. 10 Nr. 2.
 
 `ARCH-NEG-32` Eine Testquelle, das Testkit oder ein Double wartet auf der Wanduhr (`SOLID-ZEIT-01`, SPEC-111). Das
-Beispiel steht an `solid-check`: je Muster ein Treffer in Kotlin und in Java, eine gedeckte Ausnahme, der Träger der
-Wanduhr, ein Warten ohne Frist sowie Kommentar, Zeichenkette und eine Stelle außerhalb der Zone ohne Befund.
+Beispiel steht an `solid-check`: je Muster ein Treffer in Kotlin und in Java, ein Treffer in `src/testFixtures/`, eine
+gedeckte Ausnahme, der Träger der Wanduhr, ein Warten ohne Frist sowie Kommentar, Zeichenkette und eine Stelle
+außerhalb der Zone ohne Befund.
+
+`ARCH-NEG-33` Eine Build-Datei führt eine Kante auf die Test-Fixtures eines Projekts außerhalb der zulässigen
+Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul; Regel nach SPEC-061.
 
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
@@ -9395,6 +9399,7 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
 | `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
+| `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -9427,13 +9432,24 @@ unter `shapes`). Nimmt man die Zeile
 belegt, dass das Beispiel genau diese Zeile trifft.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-27` und `ARCH-NEG-28`:** Je Modul ein Beispiel, weil jedes Testkit-Modul seine
-eigene Allowlist unter `shapes` trägt. Beide Beispiele sind eine Build-Datei, die die des Moduls ganz ersetzt, und
-tragen in Zeile 5 `dependencies {`. Das Beispiel zu `ARCH-NEG-27` trägt die Kanten zu `blf-api` und `blf-model`
-(Gegenprobe, ohne Befund) und in Zeile 8 `implementation(project(":open-iam-api"))`. Das Beispiel zu `ARCH-NEG-28`
-trägt die fünf erlaubten Kanten in den Zeilen 6 bis 10 (Gegenprobe, ohne Befund) und in Zeile 11
-`implementation(project(":open-iam-identity"))`. Der einzige Befund je Beispiel ist die Zeile 5 (Regel
-`shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Lässt die Allowlist des Moduls die Kante zu, entfällt
-der Befund; das belegt, dass das Beispiel genau diese Zeile trifft.
+eigene Allowlist unter `shapes` trägt. Beide Beispiele sind eine Build-Datei, die die des Moduls ganz ersetzt. Das
+Beispiel zu `ARCH-NEG-27` trägt in den Zeilen 1 bis 4 die beiden Plugins der Zeile von `blf-testing` (Gegenprobe, ohne
+Befund), in Zeile 6 `dependencies {`, die Kanten zu `blf-api` und `blf-model` (Gegenprobe, ohne Befund) und in Zeile 9
+`implementation(project(":open-iam-api"))`. Das Beispiel zu `ARCH-NEG-28` trägt in Zeile 5 `dependencies {`, die fünf
+erlaubten Kanten in den Zeilen 6 bis 10 (Gegenprobe, ohne Befund) und in Zeile 11
+`implementation(project(":open-iam-identity"))`. Der einzige Befund je Beispiel ist die Zeile mit `dependencies {`
+(Regel `shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Lässt die Allowlist des Moduls die Kante zu,
+entfällt der Befund; das belegt, dass das Beispiel genau diese Zeile trifft.
+
+**Aufbau und Gegenprobe zu `ARCH-NEG-33`:** Die Kante auf die Test-Fixtures von `blf-testing` lassen allein die Zeilen
+der vier IAM-Module der Anwendungsschicht unter `shapes` zu, und allein in `testImplementation`. Das Beispiel ist die
+Build-Datei von `open-iam-governance`, die die des Moduls ganz ersetzt, mit `dependencies {` in Zeile 5, den Kanten zu
+`open-iam-api` und `open-iam-access` (ohne Befund) und in Zeile 8
+`implementation(testFixtures(project(":blf-testing")))`; der einzige Befund ist die Zeile 5 (`shape-unlisted`). Die
+Gegenprobe ist die Build-Datei von `open-iam-identity` mit `testImplementation(testFixtures(project(":blf-testing")))`,
+gebunden mit `ohne-befund`: Sie belegt, dass die Zeile des Moduls die zulässige Kante zulässt. Die Zeilen von
+`open-iam-access` und `open-iam-provisioning` tragen dieselbe Erweiterung; ihre Pfade belegen im Beispielbaum
+`ARCH-NEG-18` und `ARCH-NEG-10`.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-17` in `open-iam-access`:** Die Zeile für Port-Namen unter `constructs` führt jeden
 Namen einzeln, und ein Beispiel mit einem Namen (`PolicyPort`) lässt einen anderen Eintrag still entfallen. Das zweite
@@ -23398,3 +23414,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Uhr der Fälle im Aufbau (`ContractTiming.clock`, Wanduhr oder `ManualContractClock`), Warten des Testkits auf ihr, Regel `SOLID-ZEIT-01` mit Beispiel `ARCH-NEG-32` (SPEC-087, SPEC-082, SPEC-111, SPEC-299 Nr. 2 d) (1)) |
 | 2026-12-12 | Umzugsbilanz der Testfälle als Gate: Basis gegen den Hauptzweig, Fall und Ort, Tabelle „Fall → Ziel“ mit drei Formen des Ziels und dem Rest, Hinweise, keine Ausnahme, Exit und Bericht, Erkennung mit Selbstprobe, Beispiele als Fixture-Satz `fixtures-umzugsbilanz` (SPEC-544 Anm. 11, SPEC-513 Anm. 6 Nr. 1) |
 | 2026-12-12 | Gebundene Doubles als nicht veröffentlichte Test-Fixtures von `blf-testing`, Testkante der IAM-Module der Anwendungsschicht dorthin und Ort ihrer Unit-Fälle; Double des `RecordStore` über deklarierte Tabellen mit Ordnung je Typ, Probetabellen der Fälle des `RecordStore`; Zone von `SOLID-ZEIT-01` mit `/src/testFixtures/` (SPEC-061, SPEC-107, SPEC-110, SPEC-299 Nr. 2 f), SPEC-441 Nr. 9, SPEC-446 Nr. 2 und Nr. 3 f), SPEC-111, SPEC-542 Anm. 10 Nr. 1 a)) |
+| 2026-12-12 | Beispiel der Kante auf die Test-Fixtures außerhalb der Testkante (`ARCH-NEG-33`), Beispiel von `ARCH-NEG-27` mit den Plugins der Zeile von `blf-testing`, Beispiel von `ARCH-NEG-32` in `src/testFixtures/` (SPEC-082) |

@@ -1,5 +1,6 @@
 plugins {
     id("openiam.library")
+    id("java-test-fixtures")
 }
 
 dependencies {
