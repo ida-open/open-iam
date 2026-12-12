@@ -52,7 +52,8 @@ einer weiteren. Je Zelle sind Ergebnis, Kennung und `rejectedStand` erwartet; �
 **Bündelung:** Alle drei Punkte sind Fehlerausgänge von `TenantModelPolicy` unter derselben Stelle `SPEC-382` Nr. 1 b).
 Die Lücke entscheidet, ob die Angleichung für den Digest drei weitere Prüfungen mitnimmt. Getrennt bauten zwei Slices
 denselben Ausgang zweimal.
-[slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md) passt nicht: Er legt den Bericht von `checkCandidate`
+[slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md) passt nicht: Er legt den Bericht von
+`checkCandidate`
 fest, nicht das Laden für `decide`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
