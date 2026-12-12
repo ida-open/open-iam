@@ -68,7 +68,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung: Sperrwahl aus Modell, Regelständen und
- * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5).
+ * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5). Dazu `create`
+ * und `update` mit eingebetteten Relationen und die Aufträge, die `create` und die Relationsbefehle anlegen.
  */
 internal class ObjectMutationCommandRightsTest {
     private val tenant = TenantId("t")
@@ -238,11 +239,20 @@ internal class ObjectMutationCommandRightsTest {
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
         override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
     }
-    private val port = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
-        listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters, guards = listOf(guard),
-        relations = relationStore, rightsMutation = rights,
+    /** [SUMMARY_RULE] liest `name` über [OWNER]; ohne aktiven Regelstand plant der Scheduler keinen Auftrag. */
+    private val scheduler = RecalculationScheduler(
+        RuleStands(catalog, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
+        relations = relationStore,
     )
+    private fun component(recalculation: RecalculationScheduler? = null) = ObjectComponent(
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
+        listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
+        guards = listOf(guard), relations = relationStore, rightsMutation = rights,
+    )
+    private val port = component()
+
+    /** Wie [port], mit [scheduler]; allein die Fälle zu Auftrag und Anlegen fahren ihn. */
+    private val scheduling = component(scheduler)
     private val writer = EngineObjectWriter(
         objects, catalog, OutboxEventWriter(InMemoryOutbox(state)), { Instant.EPOCH }, UUID::randomUUID, null,
         rights = rights,
@@ -283,12 +293,7 @@ internal class ObjectMutationCommandRightsTest {
 
         model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "summary")))
         assertEquals(CounterMode.SHARED, relationChange(OWNER))
-        stub.activate(tenant, """
-            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
-              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["$OWNER"]}}}
-            ]}
-        """.trimIndent())
+        stub.activate(tenant, SUMMARY_RULE)
         assertEquals(CounterMode.ADVANCE, relationChange(OWNER))
         assertEquals(CounterMode.SHARED, relationChange(LINK))
     }
@@ -583,7 +588,91 @@ internal class ObjectMutationCommandRightsTest {
         assertTrue(audit.all { it.outcome == "EXECUTED" && it.rightsChange == rights })
     }
 
+    /** Modell mit [OWNER] als rechterelevanter Relationsart und aktivem [SUMMARY_RULE]; `create` schreibt mit. */
+    private fun ownerPrepared() {
+        model = modelOf(relations = setOf(OWNER))
+        stub.activate(tenant, SUMMARY_RULE)
+        objectCommands = true
+        phases.clear()
+    }
+
+    private val creator = caller.copy(permissions = caller.permissions + "object.create")
+
+    private fun createOwned() = scheduling.create(creator, ObjectCreation("create-note", "note",
+        mapOf("title" to TypedValue.Text("C")), relations = listOf(RelationAddition(OWNER, p.id))))
+
+    private fun jobObjects() = state.jobs.values.map { it.objectId }.toSet()
+
+    /**
+     * Rot, wenn `create` bei Abweisung zu eigenen Gunsten Objekt, Relation, Auftrag, Outbox oder Aufzeichnung
+     * hinterlässt, ein Teilnehmer mitschreibt, oder das Audit `REJECTED` ohne Grund oder ohne `rightsChange` bleibt.
+     */
+    @Test
+    fun `Abweisung des Anlegens zu eigenen Gunsten hinterlässt allein ihr Audit`() {
+        ownerPrepared()
+        advantage = true
+        val objectsBefore = state.objects.toMap()
+        val relationsBefore = relationRows.toMap()
+        val jobsBefore = state.jobs.toMap()
+        val outboxBefore = state.outbox.toList()
+        val commandsBefore = state.commands.toMap()
+        val failure = assertThrows<BlfException> { createOwned() }
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, failure.code)
+        assertEquals(objectsBefore, state.objects)
+        assertEquals(relationsBefore, relationRows)
+        assertEquals(jobsBefore, state.jobs)
+        assertEquals(outboxBefore, state.outbox)
+        assertEquals(commandsBefore, state.commands)
+        assertTrue(participated.isEmpty())
+        val audit = state.audit.last()
+        assertEquals(listOf("OBJECT_CREATE", "REJECTED", "OWN_ADVANTAGE_REJECTED"),
+            listOf(audit.action, audit.outcome, audit.reasonCode))
+        assertEquals(AuditRightsChange(emptyList(), listOf(OWNER)), audit.rightsChange)
+    }
+
+    /**
+     * Rot, wenn zulässiges `create` ohne Objekt, Relation oder Auftrag am neuen Objekt bleibt, Outbox-Einträge mit
+     * ungeprüftem Urheber schreibt, oder Audit `EXECUTED` ohne `rightsChange` lässt.
+     */
+    @Test
+    fun `zulässiges Anlegen schreibt Objekt, Relation, Auftrag, Outbox und Audit mit geprüftem Urheber`() {
+        ownerPrepared()
+        val outboxBefore = state.outbox.size
+        val auditBefore = state.audit.size
+        val created = createOwned()
+        assertEquals("C", (state.objects[Triple(tenant, "note", created.objectId)]?.properties?.get("title")
+            as TypedValue.Text).value)
+        assertTrue(relationRows.values.any {
+            it.relationTypeId == OWNER && it.sourceId == created.objectId && it.targetId == p.id
+        })
+        assertEquals(setOf(created.objectId), jobObjects())
+        val written = state.outbox.drop(outboxBefore).map { it.second }
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { entry -> entry.causes.actors.isNotEmpty() && entry.causes.actors.all { it.checked } })
+        val audit = state.audit.drop(auditBefore)
+        assertTrue(audit.isNotEmpty())
+        assertTrue(audit.all { it.outcome == "EXECUTED" })
+        assertEquals(AuditRightsChange(emptyList(), listOf(OWNER)), audit.first().rightsChange)
+    }
+
+    /** Rot, wenn `createRelation` oder `deleteRelation` über eine gelesene Relationsart keinen Auftrag anlegt. */
+    @Test
+    fun `Anlegen und Entfernen einer Relation legen je einen Auftrag am Quellobjekt an`() {
+        ownerPrepared()
+        val created = scheduling.createRelation(caller, RelationCreation("create-owner", OWNER, n.id, q.id))
+        assertEquals(setOf(n.id), jobObjects())
+        state.jobs.clear()
+        scheduling.deleteRelation(caller, RelationDeletion("remove-owner", OWNER, created.relationId, created.version))
+        assertEquals(setOf(n.id), jobObjects())
+    }
+
     private companion object {
+        val SUMMARY_RULE = """
+            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
+              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["owner"]}}}
+            ]}
+        """.trimIndent()
         const val LINK = "link"
         const val PEER = "peer"
         const val OWNER = "owner"
