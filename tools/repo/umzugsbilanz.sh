@@ -18,8 +18,8 @@
 # zaehlen nicht. Eine Zeile wird allein geprueft, wenn ihre Zelle Fall eine bilanzpflichtige Kennung nennt.
 # Angaben einer Zelle sind `Klasse` „Methode“ und Markdown-Links; ein Link loest relativ zum Plan auf, ohne Anker.
 # Zusage: Exit 0 ohne Befund und ohne ungueltigen Aufbau; Exit 1 mit Befund; Exit 2 bei ungueltigem Aufbau (Gruende mit
-# Exit 2 unten), einem scheiternden Werkzeug oder einer abweichenden Selbstprobe, auch neben Befunden, die der Lauf
-# dann ebenfalls nennt.
+# Exit 2 unten), einem scheiternden Werkzeug oder einer abweichenden Selbstprobe. Eine unlesbare Stelle im Quelltext
+# nennt der Lauf neben den Befunden der Bilanz; ohne Basis oder mit abweichender Selbstprobe endet er vor der Bilanz.
 # Bericht (Nr. 6): je Befund eine Zeile `pfad: fall: grund`, darunter eingerueckt die Erlaeuterung; Hinweise und die
 # Summe beginnen mit `umzugsbilanz:`. Unter <bericht> umzugsbilanz.json (gate, status, referenz, basis, befunde[] mit
 # ruleId, modul, ergebnis, exceptionId, datei, zeile, fall, meldung; hinweise[]; bilanz[] je bilanzpflichtigem Paar)

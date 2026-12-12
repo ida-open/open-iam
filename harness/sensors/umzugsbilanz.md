@@ -74,7 +74,7 @@ fehlenden Zeile die Datei der Basis, bei einer Zeile des Plans der Plan, bei ein
 |---|---|
 | 0 | Jedes bilanzpflichtige Paar hat eine Zeile ohne Befund, oder es gibt keines; Hinweise möglich |
 | 1 | Mindestens ein Befund (`grund` mit Exit 1 in `--gruende`) |
-| 2 | Ungültiger Aufbau oder Werkzeugfehler; die Ausgabe nennt ihn und daneben jeden Befund, den der Lauf noch fand |
+| 2 | Ungültiger Aufbau oder Werkzeugfehler; eine unlesbare Stelle im Quelltext steht neben den Befunden der Bilanz, ohne Basis oder mit abweichender Selbstprobe endet der Lauf vor ihr |
 
 ## Beispiele
 
