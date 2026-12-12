@@ -85,7 +85,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Prüfoperation: `StoredAuditVerifier`, `AuditCheckpointChecks`, `AuditRecordChecks`, `AuditCheckpointSignatures`
+- [x] Prüfoperation: `StoredAuditVerifier`, `AuditCheckpointChecks`, `AuditRecordChecks`, `AuditCheckpointSignatures`
       und `AuditIssuerKeyRecord` haben je Zelle dieses Zustandsraums einen Fall oder, wo der Wortlaut das Ergebnis nicht
       festlegt, eine Zeile der Satztabelle mit Träger; Erwartung aus `SPEC-222` Nr. 3 bis 5, `SPEC-193` und `SPEC-480`
       Nr. 6 f): Signaturintervall genau 24 h und eine Einheit darüber; Abstand zweier gültiger Prüfpunkte gleich dem
@@ -98,7 +98,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zwischen zwei Seiten nicht lesbar, für die Prüfung und für `isRecorded`; je Glied des Treffers nach
       `SPEC-480` Nr. 6 f) ein Ereignis, dem allein dieses Glied fehlt. Paare nach der Rangfolge von `SPEC-222`
       Nr. 4 g): Befund und Nichtausführung zugleich, `MANIPULATION` und `NOTICE` zugleich.
-- [ ] Siegelschlüssel: `PseudonymSealBinding` und `RecordPseudonymKeyStore` (Siegelzeile) haben je Zelle einen Fall oder
+- [x] Siegelschlüssel: `PseudonymSealBinding` und `RecordPseudonymKeyStore` (Siegelzeile) haben je Zelle einen Fall oder
       eine Zeile der Satztabelle mit Träger; Erwartung aus `SPEC-236` Nr. 5 und Nr. 7 a), b) und d) mit
       [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute): Zeile fehlt
       oder liegt vor; `activeKeyId(VAULT)` nennt den Schlüssel der Zeile, einen anderen oder ist nicht bestimmbar; der
@@ -108,51 +108,52 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       späterem, gleichem und früherem `validFrom`, auf dieselbe Kennung, auf einen Schlüssel ohne erfassten Stand und
       mit Marke, gegen eine Zeile, die nicht der erwarteten entspricht; die Zeile eines Mandanten aus dem Geltungsraum
       eines anderen.
-- [ ] Erfasster Schlüsselstand: `RecordPseudonymKeyStore` (Schlüsselzeilen) hat je Zelle einen Fall oder eine Zeile der
+- [x] Erfasster Schlüsselstand: `RecordPseudonymKeyStore` (Schlüsselzeilen) hat je Zelle einen Fall oder eine Zeile der
       Satztabelle mit Träger; Erwartung aus `SPEC-236` Nr. 4 b) und c): je Feld (`activatedAt`, `retiredAt`,
       `revokedAt`, `destroyedAt`) Erfassen, Beibehalten und Überschreiben eines erfassten Werts; `compromisedFrom`
       früher, gleich und später; `version` um eins, um null und um zwei; Aktivierung eines Schlüssels mit erfasster
       Marke; Fortschreiben eines `VAULT`-Schlüssels unter ausschließlicher Sperre der Siegelzeile (Nr. 7 d)); ein
       Bestand über mehr als eine Seite.
-- [ ] Satztabelle (vor dem ersten Fall in §3): jeder Satz und Teilsatz der Spec-Stellen, die Matrix, Fälle und KDoc
+- [x] Satztabelle (vor dem ersten Fall in §3): jeder Satz und Teilsatz der Spec-Stellen, die Matrix, Fälle und KDoc
       zitieren, mit seinem Ausgang — Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Eine Zelle, deren
       Ergebnis der Wortlaut nicht festlegt (etwa ein Signaturintervall von null oder darunter, oder `CHECKPOINT_OVERDUE`
       nach der Löschung eines Mandanten), bekommt keinen Fall, der das Ist festschreibt, sondern einen Träger in `open/`
       (`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`).
-- [ ] Untergrenze: Die Zeilen von `blf-security` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-security` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
       Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze. Jede
       Zeile, die das Ist über die neue Untergrenze hebt, sichert ein Fall zu
       (`BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung`).
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft, und die Stelle trägt die Aussage des KDoc (`BEO-ALL/rang-zeiger-traegt-aussage-nicht`); keine
       Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins, der Schlüssel des Mandanten fest auf einen Wert — und
       mit einem roten Fall beobachtet, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle
       aus Stelle, Mutation und rotem Fall steht in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder
       ist in §7 als Spec-Lücke mit Träger benannt (Lehre aus slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-security/src/test/`,
       `blf/testing/blf-testing/src/test/` (Fälle über den gebundenen Doubles,
       [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
       Nr. 2 b)), `docs/developer/bauen-und-testen.md` (neue Testklassen, `AGENTS.md` §4), `spec/specification.md`
       (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
       nennt es eine, fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Übergang).
-- [ ] Durchstiche: Der Diff reicht über den Core hinaus (`blf/testing/`, `tools/repo/coverage/untergrenzen.txt`); die
-      Closure fährt `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` einmal, nacheinander,
-      auf dem Stand nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`, nie zugleich mit
-      einem anderen Slice; Exit und Commit stehen in §7. Ist einer rot, geht der Slice zurück an den Implementer
-      ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] E2E: Die Closure fährt die bestehenden E2E-Targets `make e2e-embedded` und `make keycloak-e2e-embedded` einmal,
+      nacheinander, auf dem Stand nach dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`, nie
+      zugleich mit einem anderen Slice; Exit und Commit stehen in §7. Ist einer rot, geht der Slice zurück an den
+      Implementer ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)). Der Diff ändert keinen
+      Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (`src/test/` von `blf-testing`, `untergrenzen.txt`, `docs/`, `spec/`,
+      `stempel/`); die Läufe gehen über die Pflicht hinaus.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -477,8 +478,8 @@ Fällt ein einzelnes Glied weg, weist daher jedes übrige einen Schlüssel auf P
 ganz auf `true` (M25) lässt ihn durch. **Grenze:** Die Äquivalenz hängt am Anbieter der JDK; ein Anbieter, der explizite
 Parameter annimmt, machte jedes Glied tragend.
 
-**Stand nach dem Lauf** (`make test` und `make coverage-check` auf dem Stand des Commits `7d81f0697`, `make gates` auf
-dem Stand mit dem Fall zu M18b): `blf-security` 989 von 1017 Zeilen (97,2 %), 833 von 976 Zweigen; Untergrenze in
+**Stand nach dem Lauf** (`make gates` auf `4188ce13f`, nach der Nacharbeit zum Review; der Lauf auf dem Closure-Stand
+steht in §7): `blf-security` 989 von 1017 Zeilen (97,2 %), 835 von 976 Zweigen; Untergrenze in
 `SPEC-539` und `untergrenzen.txt` 95, `make coverage-check` ohne Hinweis. Die Hüllen der Integrationseinheiten von
 `blf-archive-postgresql`, `blf-persistence-postgresql` und `open-iam-connector-keycloak` nennen
 `blf/testing/blf-testing`; `make integration-test` hat ihre Stempel nach den neuen Fällen neu geschrieben. In den
@@ -527,12 +528,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger in `open/`, und der Fall prüft
-  die Zusage, nicht das Ist.
+  die Zusage, nicht das Ist. **Ausgang: entfallen.** Kein Fall zeigte ein Verhalten gegen die Spezifikation; Review und
+  Verifikation fanden keinen solchen Befund.
 - Die Satztabelle findet Zellen, deren Ergebnis der Wortlaut nicht festlegt (Kandidaten in §3); jede braucht einen
-  Träger, bevor die Closure sie als Ausnahme führt.
+  Träger, bevor die Closure sie als Ausnahme führt. **Ausgang: eingetreten.** E1 bis E18 und die Lesarten L1 bis L8
+  trägt [slice-409](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) in `open/`.
 - Die Bindung von `AuditVerifierContract` an `StoredAuditVerifier` über `AuditPruefBestand` braucht eine Fixture, die
   der Bestand nicht herstellen kann (etwa Laden des Schlüsselbestands nach `setVerificationKeysLoaded`); dann trägt
-  `StoredAuditVerifierTest` die Fälle, und der Plan des Laufs nennt den Grund.
+  `StoredAuditVerifierTest` die Fälle, und der Plan des Laufs nennt den Grund. **Ausgang: entfallen.**
+  `StoredAuditVerifierTest` fährt `AVR-SC-01` bis `-03` über `AuditPruefBestand` gegen `StoredAuditVerifier`; der
+  Bestand stellt jede Fixture her, die Nichtausführung über `PruefSchluesselSicht` (Verifikation V-M2).
 
 ## 7. Closure-Notiz
 
@@ -548,7 +553,70 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Vier neue und drei geänderte Testdateien in `blf/testing/blf-testing/src/test/` belegen die
+  Prüfoperation (`AuditPruefoperationTest`, `AuditIssuerKeyRecordTest`, `StoredAuditVerifierTest` mit `AVR-SC-01` bis
+  `-03` gegen `StoredAuditVerifier`), den Siegelschlüssel (`PseudonymSiegelTest`) und den erfassten Schlüsselstand
+  (`PseudonymSchluesselstandTest`) über `SatzWelt`, `AuditPruefBestand` und die gebundenen Doubles, ohne Hauptcode und
+  ohne Testnaht. Satztabelle und Matrix standen vor dem ersten Fall; jede Zelle ohne Wortlaut ging als **K** an
+  slice-409 statt in einen Fall. `blf-security` liegt bei 97,2 % (989 von 1017 Zeilen, 835 von 976 Zweigen); die
+  Untergrenze steigt nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
+  von 90 auf 95, in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie.
+- **Was ging anders als geplant:** Das Review fand trotz Matrix drei MEDIUM-Befunde. F-1: Der Teilsatz „die andere wird
+  einmal wiederholt“ (`SPEC-236` Nr. 7 b)) hatte keinen Ausgang, eine Mutation an ihm blieb grün. F-2: Die Fälle der
+  Prüfoperation liefen über den eigenen Fake `PruefSchluessel` statt über `MemoryAuditKeys`, entgegen der Aussage des
+  Plans über die Doubles. F-3: Das KDoc von K6 kürzte den Wortlaut von `SPEC-236` Nr. 5. Die Nacharbeit schloss alle
+  drei, die Verifikation bestätigte sie mit eigenen Mutationen (V-M1, V-M2). Die Klassen kehrten in der Verifikation
+  nicht wieder; V-1 und V-2 sind Nachzüge.
+- **Steering-Loop-Eintrag (geschärfte Regel, im Lerneintrag benannt, nicht verkörpert):** Eine Vorbedingung des Aufbaus
+  kann eine Mutation rot färben, die sich im Verhalten nicht unterscheidet. R4 (Vorprüfung unter `EXCLUSIVE` in
+  `PseudonymSealBinding.initialize` entfernt) wird allein über `hiddenSealReads == 0` rot, weil `compareAndSetSeal` die
+  Zeile selbst unter `EXCLUSIVE` liest und gleich abweist. Eine solche Mutation zählt in der Mutationstabelle als
+  äquivalent im Verhalten, mit dem Aufbau als Grund, nicht als roter Beleg der Bedingung; §3 weist R4 so aus. Die
+  Finding-Klassen dieses Slice: Tragende Stelle ohne Fall · Fake eines Ports ohne Vertragslauf · Rang-Zeiger trägt die
+  Aussage nicht · Mutationstabelle lässt Glieder einer Verknüpfung aus · Lesart im KDoc nicht gekennzeichnet · Zwei
+  Ausgänge für einen Teilsatz · Kommentar sagt mehr als der Code.
+- **Benannte Spec-Lücken:** E1 bis E18 und die Lesarten L1 bis L8 aus §3, Träger
+  [slice-409](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md); dazu `AuditRecordChecks`
+  Zeile 108 ohne Fall (E5).
+- **Gate-Beleg:** `main` (`2281011b0`) in `f2013f12d` gemergt, Konflikt allein in der Historie von
+  `spec/specification.md`, beide Seiten erhalten. `make gates` Exit 0 auf `31fa80dc1` (182 s), Test-Stempel in
+  `4d55a98c1`. Auf `888596447` `make coverage-check` Exit 0 (22 s): `blf-security` 97,2 % (989/1017), Zweige 835/976,
+  Untergrenze 95, ohne Hinweis; 22 Module, keines unter der Untergrenze. Den Lauf auf dem Closure-Stand belegt der
+  Nachweis nach dem Move.
+- **E2E:** auf `4d55a98c1`, nacheinander, je mit Speicherdeckel 8G und ohne anderen `make`-Lauf:
+  `make e2e-embedded` Exit 0, 171 Fälle, 0 rot (239 s); `make keycloak-e2e-embedded` Exit 0, 12 + 1 Fälle, 0 rot
+  (121 s). Pflicht waren sie nicht: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)). Bis zum Closure-Stand ändern sich allein
+  `stempel/` und Dokumente unter `docs/`.
+- **Integration:** `make stempel-check` nannte nach dem Merge die drei Integrationseinheiten, deren Hülle
+  `blf/testing/blf-testing` nennt. `make contract-test` Exit 0 (556 Fälle PASS, 21 s), dann `make integration-test`
+  auf `4d55a98c1` Exit 0 (211 s): `blf-archive-postgresql` 6, `blf-persistence-postgresql` 139,
+  `open-iam-connector-keycloak` 6 Fälle gelaufen, DDL des Archivs übernommen, der Persistenz als Stichprobe; Stempel in
+  `888596447`. Danach `make stempel-check` Exit 0 ohne ungültigen Stempel (28 s).
+- **Reiner Test-Slice:** Start ist `c56121c15` auf `main`. Der Merge `f2013f12d` brachte `main` bis `2281011b0` mit;
+  der Anteil dieses Slice ist `git diff --stat 2281011b0 HEAD -- . ':!docs' ':!stempel'`: sieben Dateien unter
+  `blf/testing/blf-testing/src/test/` (1082 Zeilen hinzu, 77 weg), `spec/specification.md` (`SPEC-539`, eine Zeile der
+  Historie) und `tools/repo/coverage/untergrenzen.txt`. Unter `docs/` Plan, slice-409, Review, Verifikation, Register,
+  Welle und `docs/developer/bauen-und-testen.md`; unter `stempel/` 18 Dateien. Kein `src/main/`, keine Testnaht,
+  `blf/core/blf-security/src/test/` unverändert.
+- **Doku-Update:** `docs/developer/bauen-und-testen.md` nennt die neuen Testklassen und seit V-1 `MemoryAuditKeys` im
+  Aufbau, ebenso das KDoc von `AuditPruefBestand` (`31fa80dc1`); kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-344-review.md), F-1 bis F-7, I-1, I-2.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-344-verifikation.md), DoD bis zur Closure
+  erfüllt. V-1 in `31fa80dc1`; V-2 im Stand nach dem Lauf in §3 (Zweige 835 von 976, Lauf auf `4188ce13f`) und im
+  Gate-Beleg oben; V-3 oben, mit den E2E-Targets statt der abgelösten Durchstiche.
+- **Beobachtungs-Register:** `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (F-2;
+  [Beleg](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-344.md); 3×, Schwelle erreicht,
+  wartet auf die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)) ·
+  `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-3;
+  [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-344.md); 8×, wartet auf dieselbe
+  Closure) · `BEO-ALL/tragende-stelle-ohne-fall` (F-1;
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-344.md); verkörpert). Ohne Beleg:
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` — kein Fall schreibt ein Ist fest (Verifikation,
+  Lesarten), die Zellen ohne Wortlaut trägt slice-409; `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` — keine Klasse
+  des Reviews kehrte in der Verifikation wieder. F-4 bis F-7 sind Klassen ohne Eintrag im Register und bleiben unter
+  der Schwelle eines neuen.
+- **Risiken aus §6:** eines eingetreten mit Träger slice-409, zwei entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
