@@ -210,7 +210,7 @@ alles) und ein `AuditWriter`, der vor `ChainedAuditWriter` einen Fehler einspiel
 ### Mutationen
 
 Je Fall eine Mutation am Hauptcode, beobachtet rot im Unit-Fall, im Wegwerfbaum des committeten Stands `4ce555601`
-(`../open-iam-s402-mut`, danach entfernt), je Mutation ein Lauf der Testklasse.
+(eigener Arbeitsbaum neben dem Repo, danach entfernt), je Mutation ein Lauf der Testklasse.
 
 | Fall (Unit) | Mutation | rot |
 |---|---|---|
