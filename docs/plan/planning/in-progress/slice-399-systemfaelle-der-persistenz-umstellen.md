@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 8 und Nr. 9 · `SPEC-256`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-399`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-12.
 
