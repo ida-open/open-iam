@@ -257,7 +257,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   (`Accepted`), zusammen mit [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
   Umgestuft: der Hüllenfall an `slice-395`; der Katalogfall „Aktivierung weist gespeicherten Entwurf ab
   …“ an `slice-393`, das ihn mit dem Katalog an
-  [slice-402](../in-progress/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
+  [slice-402](../done/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
   abgab;
   §3 von `slice-402` nennt ihn seit dem zweiten Merge von `main`.
 - **Mutationen je Fall (V-2):** In Wegwerfkopien des committeten Stands, je Mutation einzeln eingespielt und
