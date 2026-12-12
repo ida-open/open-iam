@@ -103,6 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
+| `tools/repo/integration-test.sh` (`ddl`, `ddl-schreiben`), Task `ddlAbleitung`, `DdlFixtureQuellen` | update | Migrationspaar nach `SPEC-542` Anm. 10 Nr. 8: Ableitung beider Schemas, `schema migrate` mit Rückweg, Vergleich von `up.sql` und `down.sql` |
 
 ### Plan des Laufs (Implementer, 2026-12-12)
 
