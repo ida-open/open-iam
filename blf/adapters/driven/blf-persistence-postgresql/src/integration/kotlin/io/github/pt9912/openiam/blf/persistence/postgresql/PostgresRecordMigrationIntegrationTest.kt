@@ -1,13 +1,11 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.iam.api.TargetGrant
-import io.github.pt9912.openiam.iam.provisioning.TargetObjectJson
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -19,23 +17,41 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Der Vorschritt konvertiert die alten Referenzspalten, d-migrate ergänzt das Prozessschema. */
-class PostgresRecordMigrationDurchstichTest {
+/**
+ * Der Vorschritt `postgresql-record-types.sql` des Adapters konvertiert die alten Referenzspalten der Altform
+ * `record-types-legacy.sql` auf einer leeren Datenbank; der Hinweg des Migrationspaars `process-waiting-upgrade`
+ * ergänzt danach das Prozessschema, und der Katalog gleicht dem einer Kopie von `referenzschema`.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresRecordMigrationIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
     private val correlation = "AbCdEf-".padEnd(128, 'Z')
-    private val expectedCauses = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://oidc", "a\u0000b")))
+    private val expectedCauses =
+        CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://oidc", "a\u0000b")))
     private val causes = CauseSetCodec.write(expectedCauses)
-    private val targetGrant = TargetGrant("realm-role", "reports\u0000reader", "group\u0000id")
+    private val targetGrant =
+        mapOf("kind" to "realm-role", "name" to "reports\u0000reader", "qualifier" to "group\u0000id")
     private val targetExternalId = "connector\u0000object"
     private val legacyGrant = """{"kind":"realm-role","name":"reports\u0000reader","qualifier":"group\u0000id"}"""
-    private val legacyDesired = """{"assignments":[$legacyGrant],"externalId":null,"matchValue":{"text":"ada"},"objectClass":"user","state":"ACTIVE","subjectId":"$PROCESS"}"""
-    private val legacyVerification = """{"assignments":[$legacyGrant],"externalId":"connector\u0000object","stableId":null,"state":"ACTIVE","verifiedAt":999}"""
+    private val legacyDesired = """{"assignments":[$legacyGrant],"externalId":null,"matchValue":{"text":"ada"},""" +
+        """"objectClass":"user","state":"ACTIVE","subjectId":"$PROCESS"}"""
+    private val legacyVerification = """{"assignments":[$legacyGrant],"externalId":"connector\u0000object",""" +
+        """"stableId":null,"state":"ACTIVE","verifiedAt":999}"""
+
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
 
     @Test
     fun `Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung`() {
-        legacy("record_migration_positive").use { connection ->
+        legacy().use { connection ->
             applyMigration(connection)
             connection.createStatement().use { statement ->
                 statement.executeQuery("SELECT * FROM blf_process_instance").use { rows ->
@@ -45,8 +61,8 @@ class PostgresRecordMigrationDurchstichTest {
                     assertEquals(UUID.fromString(PROCESS), rows.getObject("instance_id", UUID::class.java))
                     assertEquals(UUID.fromString(TRIGGER), rows.getObject("trigger_event_id", UUID::class.java))
                     assertNull(rows.getObject("subject_id"))
-                    assertEquals(TRIGGER_AT, rows.getObject("trigger_occurred_at", OffsetDateTime::class.java).toInstant())
-                    assertEquals(Instant.ofEpochMilli(NEGATIVE), rows.getObject("next_run_at", OffsetDateTime::class.java).toInstant())
+                    assertEquals(TRIGGER_AT, instant(rows, "trigger_occurred_at"))
+                    assertEquals(Instant.ofEpochMilli(NEGATIVE), instant(rows, "next_run_at"))
                     assertNull(rows.getObject("lease_until"))
                     assertCauses(rows)
                     assertEquals("jsonb", rows.metaData.getColumnTypeName(rows.findColumn("results")))
@@ -54,9 +70,9 @@ class PostgresRecordMigrationDurchstichTest {
                 }
                 statement.executeQuery("SELECT * FROM iam_provisioning_order").use { rows ->
                     assertTrue(rows.next())
-                    assertEquals(Instant.ofEpochMilli(POSITIVE), rows.getObject("next_run_at", OffsetDateTime::class.java).toInstant())
-                    assertEquals(Instant.ofEpochMilli(-1), rows.getObject("created_at", OffsetDateTime::class.java).toInstant())
-                    assertEquals(Instant.ofEpochMilli(-1001), rows.getObject("visible_until", OffsetDateTime::class.java).toInstant())
+                    assertEquals(Instant.ofEpochMilli(POSITIVE), instant(rows, "next_run_at"))
+                    assertEquals(Instant.ofEpochMilli(-1), instant(rows, "created_at"))
+                    assertEquals(Instant.ofEpochMilli(-1001), instant(rows, "visible_until"))
                     assertNull(rows.getObject("lease_until"))
                     assertEquals("[\"x\", \"y\"]", rows.getString("subject_person_ids"))
                     assertTargetDocuments(rows)
@@ -73,8 +89,10 @@ class PostgresRecordMigrationDurchstichTest {
 
     @Test
     fun `Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen`() {
-        legacy("record_migration_rollback").use { connection ->
-            connection.createStatement().use { it.execute("UPDATE blf_installation_audit_event SET correlation_id = repeat('x', 129)") }
+        legacy().use { connection ->
+            connection.createStatement().use {
+                it.execute("UPDATE blf_installation_audit_event SET correlation_id = repeat('x', 129)")
+            }
             assertEquals("22001", assertThrows(SQLException::class.java) { applyMigration(connection) }.sqlState)
             assertOldTypes(connection, 1)
             connection.createStatement().use { statement ->
@@ -82,11 +100,12 @@ class PostgresRecordMigrationDurchstichTest {
                 statement.execute("""
                     INSERT INTO blf_process_instance
                         (tenant_id, instance_id, package_id, definition_id, definition_version, package_digest,
-                         trigger_event_id, trigger_occurred_at, subject_id, causes, status, correlation_id, current_step,
-                         results, step_attempts, next_run_at, lease_version, lease_until)
-                    SELECT tenant_id, upper(instance_id), package_id, 'andere-definition', definition_version, package_digest,
-                        trigger_event_id, trigger_occurred_at, subject_id, causes, status, correlation_id, current_step,
-                        results, step_attempts, next_run_at, lease_version, lease_until FROM blf_process_instance
+                         trigger_event_id, trigger_occurred_at, subject_id, causes, status, correlation_id,
+                         current_step, results, step_attempts, next_run_at, lease_version, lease_until)
+                    SELECT tenant_id, upper(instance_id), package_id, 'andere-definition', definition_version,
+                        package_digest, trigger_event_id, trigger_occurred_at, subject_id, causes, status,
+                        correlation_id, current_step, results, step_attempts, next_run_at, lease_version, lease_until
+                    FROM blf_process_instance
                 """.trimIndent())
             }
             assertEquals("23505", assertThrows(SQLException::class.java) { applyMigration(connection) }.sqlState)
@@ -101,11 +120,10 @@ class PostgresRecordMigrationDurchstichTest {
     }
 
     @Test
-    fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`(@TempDir work: Path) {
-        val before = schemaResource("/schema/blf-process-before-waiting.yaml")
-        val after = schemaResource("/META-INF/open-iam/schema/blf-process.yaml")
-        val (upgrade, _) = generatePostgresMigration(work, before, after)
-        legacy("record_migration_catalog").use { installed ->
+    fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`() {
+        val upgrade = PersistenzTestumgebung.hinweg("process-waiting-upgrade")
+        legacy().use { installed ->
+            val previousAudit = catalog(installed, AUDIT_TABLES)
             applyMigration(installed)
             val previousProcess = processRow(installed)
             installed.autoCommit = false
@@ -116,13 +134,18 @@ class PostgresRecordMigrationDurchstichTest {
                 assertTrue(migratedProcess.containsKey(column), column)
                 assertNull(migratedProcess[column], column)
             }
-            val generatedUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
-            DriverManager.getConnection(generatedUrl).use { generated ->
-                assertEquals(catalog(generated), catalog(installed))
+            DriverManager.getConnection(umgebung.datenbank(REFERENZSCHEMA, mandanten = false)).use { generated ->
+                assertEquals(catalog(generated, CATALOG_TABLES), catalog(installed, CATALOG_TABLES))
             }
+            val correlation = { row: List<String?> -> row[1] == "column" && row[2] == "correlation_id" }
+            assertEquals(previousAudit.filterNot(correlation), catalog(installed, AUDIT_TABLES).filterNot(correlation))
+            for (table in AUDIT_TABLES) assertCorrelation(installed, table)
             installed.commit()
         }
     }
+
+    private fun instant(rows: ResultSet, column: String): Instant =
+        rows.getObject(column, OffsetDateTime::class.java).toInstant()
 
     private fun processRow(connection: Connection): Map<String, Any?> = connection.createStatement().use { statement ->
         statement.executeQuery("SELECT * FROM blf_process_instance").use { rows ->
@@ -135,19 +158,19 @@ class PostgresRecordMigrationDurchstichTest {
         }
     }
 
-    private fun catalog(connection: Connection): List<List<String?>> = connection.createStatement().use { statement ->
-        statement.executeQuery(CATALOG_QUERY).use { rows ->
-            buildList {
-                while (rows.next()) add((1..4).map(rows::getString))
+    private fun catalog(connection: Connection, tables: List<String>): List<List<String?>> =
+        connection.createStatement().use { statement ->
+            statement.executeQuery(catalogQuery(tables)).use { rows ->
+                buildList {
+                    while (rows.next()) add((1..4).map(rows::getString))
+                }
             }
         }
-    }
 
-    private fun legacy(name: String): Connection = DriverManager.getConnection(createProbeDatabase(name)).also { connection ->
+    private fun legacy(): Connection = DriverManager.getConnection(umgebung.leereDatenbank()).also { connection ->
         connection.createStatement().use { statement ->
             statement.execute("SET TIME ZONE 'America/New_York'")
-            val schema = checkNotNull(javaClass.getResource("/schema/record-types-legacy.sql")).readText()
-            statement.execute(schema)
+            statement.execute(PersistenzTestumgebung.altform("record-types-legacy.sql"))
             statement.execute("""
                 INSERT INTO blf_process_instance
                     (tenant_id, instance_id, package_id, definition_id, definition_version, package_digest,
@@ -156,7 +179,8 @@ class PostgresRecordMigrationDurchstichTest {
                     VALUES ('bestandsmandant', '$PROCESS', 'paket', 'test', '1', 'digest', '$TRIGGER', '$TRIGGER_AT',
                         '$causes', 'RUNNING', '$correlation', 'step', '[3,1,2]', 0, $NEGATIVE, 0);
                 INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action,
-                    object_kind, object_id, occurred_at, correlation_id, outcome, previous_hash, event_hash, appended_at)
+                    object_kind, object_id, occurred_at, correlation_id, outcome, previous_hash, event_hash,
+                    appended_at)
                     VALUES ('bestandsmandant', 1, '$PROCESS', 'test', 'actor', 'write', 'OBJECT', '$PROCESS',
                         '$TRIGGER_AT', '$correlation', 'EXECUTED', 'prev', 'head', 'epoch');
                 INSERT INTO blf_installation_audit_event (installation_id, sequence, audit_id, action, occurred_at,
@@ -207,10 +231,10 @@ class PostgresRecordMigrationDurchstichTest {
         }
         assertEquals(legacyDesired, desired)
         assertEquals(legacyVerification, verification)
-        assertEquals(listOf(targetGrant), TargetObjectJson.read(desired).assignments)
+        assertEquals(listOf(targetGrant), (JsonReader.read(desired) as Map<*, *>)["assignments"])
         val parsed = JsonReader.read(verification) as Map<*, *>
         assertEquals(targetExternalId, parsed["externalId"])
-        assertEquals(targetGrant, TargetObjectJson.grant((parsed["assignments"] as List<*>).single() as Map<*, *>))
+        assertEquals(listOf(targetGrant), parsed["assignments"])
     }
 
     private fun assertCauses(rows: ResultSet) {
@@ -237,17 +261,24 @@ class PostgresRecordMigrationDurchstichTest {
         const val NEGATIVE = -86_400_001L
         const val POSITIVE = 1_710_054_000_001L
         val TRIGGER_AT: Instant = Instant.parse("2026-03-29T00:59:59.124567Z")
-        val CORRELATION_TABLES = listOf("blf_process_instance", "blf_audit", "blf_installation_audit_event", "iam_provisioning_order")
-        val PROCESS_UPGRADE_COLUMNS = setOf("awaited", "execution_pending", "execution_generation", "execution_retry_at",
-            "execution_attempts", "wait_until")
-        val CATALOG_TABLES = CORRELATION_TABLES + listOf("iam_account_creation", "blf_process_correlation", "blf_expected_event")
-        val CATALOG_QUERY = """
+        val CORRELATION_TABLES =
+            listOf("blf_process_instance", "blf_audit", "blf_installation_audit_event", "iam_provisioning_order")
+        val PROCESS_UPGRADE_COLUMNS = setOf(
+            "awaited", "execution_pending", "execution_generation", "execution_retry_at", "execution_attempts",
+            "wait_until",
+        )
+        val AUDIT_TABLES = listOf("blf_audit", "blf_installation_audit_event")
+        val CATALOG_TABLES = CORRELATION_TABLES - AUDIT_TABLES +
+            listOf("iam_account_creation", "blf_process_correlation", "blf_expected_event")
+
+        fun catalogQuery(names: List<String>) = """
             WITH tables AS (
                 SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = 'public' AND c.relname IN (${CATALOG_TABLES.joinToString(",") { "'$it'" }})
+                WHERE n.nspname = 'public' AND c.relname IN (${names.joinToString(",") { "'$it'" }})
             )
             SELECT t.relname, 'column' AS part, a.attname AS name,
-                concat_ws('|', format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid)) AS definition
+                concat_ws('|', format_type(a.atttypid, a.atttypmod), a.attnotnull,
+                    pg_get_expr(d.adbin, d.adrelid)) AS definition
             FROM tables t JOIN pg_attribute a ON a.attrelid = t.oid
             LEFT JOIN pg_attrdef d ON d.adrelid = t.oid AND d.adnum = a.attnum
             WHERE a.attnum > 0 AND NOT a.attisdropped

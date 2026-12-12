@@ -26,7 +26,7 @@ import java.util.Enumeration
  * und die Kopien unter `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopie unter
  * `ddl/schemaableitung/module/` gegen die Ressource des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
- * `upgrade-vorher` trägt die früheren Tabellen dreier Module ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
+ * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
  * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
  */
 object DdlFixtureQuellen {
@@ -46,6 +46,7 @@ object DdlFixtureQuellen {
         "access-read-upgrade-before" to "open-iam-access",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
+        "process-waiting-upgrade-before" to "blf-process",
     )
 
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */

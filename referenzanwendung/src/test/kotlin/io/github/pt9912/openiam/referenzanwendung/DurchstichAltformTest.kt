@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test
  * Kopien des Durchstich-Bestands bei den Fixtures der Persistenz: Jede Altform unter `altformen/` besteht aus
  * Abschnitten, die je mit der Zeile [ABSCHNITT] beginnen und bis zum nächsten Abschnitt, zur Zeile [ERGAENZUNG]
  * oder zum Dateiende reichen; jeder Abschnitt steht Byte für Byte in `schema/durchstich.sql` der Referenzanwendung.
- * Was nach [ERGAENZUNG] steht, hält dieser Test nicht. Die Modulkopie unter `ddl/schemaableitung/module/` gleicht der
+ * Was nach [ERGAENZUNG] steht, hält dieser Test nicht. Die Altformen in [OHNE_KOPIE] sind keine Kopie und haben
+ * keinen Abschnitt; sie liegen allein bei den Fixtures. Die Modulkopie unter `ddl/schemaableitung/module/` gleicht der
  * Ressource `durchstich-record.yaml` des Quellsatzes `durchstich` Byte für Byte; beide liest der Test als
  * Testressource (`build.gradle.kts`, `processTestResources`).
  */
@@ -18,7 +19,8 @@ class DurchstichAltformTest {
     @Test
     fun `jeder Abschnitt einer Altform steht unverändert im Durchstich-DDL`() {
         val quelle = checkNotNull(javaClass.getResource("/schema/durchstich.sql")).readText()
-        val altformen = Files.list(FIXTURES.resolve("altformen")).use { pfade -> pfade.sorted().toList() }
+        val alle = Files.list(FIXTURES.resolve("altformen")).use { pfade -> pfade.sorted().toList() }
+        val altformen = alle.filterNot { it.fileName.toString() in OHNE_KOPIE }
         assertTrue(altformen.isNotEmpty(), "keine Altform")
         for (altform in altformen) {
             val abschnitte = abschnitte(Files.readString(altform))
@@ -26,6 +28,14 @@ class DurchstichAltformTest {
             for (abschnitt in abschnitte) {
                 assertTrue(abschnitt.isNotBlank() && abschnitt in quelle, "$altform: Abschnitt fehlt\n$abschnitt")
             }
+        }
+    }
+
+    @Test
+    fun `eine Altform ohne Kopie liegt bei den Fixtures und hat keinen Abschnitt`() {
+        for (name in OHNE_KOPIE) {
+            val text = Files.readString(FIXTURES.resolve("altformen/$name"))
+            assertTrue(abschnitte(text).isEmpty(), "$name mit Abschnitt")
         }
     }
 
@@ -57,6 +67,7 @@ class DurchstichAltformTest {
     private companion object {
         const val ABSCHNITT = "-- Abschnitt aus durchstich.sql"
         const val ERGAENZUNG = "-- Ergaenzung"
+        val OHNE_KOPIE = setOf("record-types-legacy.sql")
 
         val FIXTURES: Path = Path.of(checkNotNull(DurchstichAltformTest::class.java.getResource("/persistenz")).toURI())
     }

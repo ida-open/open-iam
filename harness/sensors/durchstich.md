@@ -184,9 +184,7 @@ eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Die Prozesslesesicht pr
 den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht. Die
-Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist. Der
-native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand. Der
-Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
+Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
 
 E2E-046 prüft in der lokalen und der brokergebundenen Referenzkomposition die installierte Korrelationsform
 an neuen Objektbefehlen und die buchstabengenaue Speicherung in Outbox, Audit und Prozessinstanz.

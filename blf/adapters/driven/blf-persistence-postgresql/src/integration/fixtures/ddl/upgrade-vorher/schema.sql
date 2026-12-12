@@ -206,6 +206,28 @@ CREATE TABLE "blf_policy_revision" (
     PRIMARY KEY ("tenant_id")
 );
 
+CREATE TABLE "blf_process_instance" (
+    "causes" TEXT NOT NULL,
+    "correlation_id" VARCHAR(128) NOT NULL,
+    "current_step" TEXT NOT NULL,
+    "definition_id" TEXT NOT NULL,
+    "definition_version" TEXT NOT NULL,
+    "instance_id" UUID NOT NULL,
+    "lease_until" TIMESTAMP WITH TIME ZONE,
+    "lease_version" BIGINT NOT NULL,
+    "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "package_digest" TEXT NOT NULL,
+    "package_id" TEXT NOT NULL,
+    "results" JSONB NOT NULL,
+    "status" TEXT NOT NULL,
+    "step_attempts" BIGINT NOT NULL,
+    "subject_id" UUID,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "trigger_event_id" UUID NOT NULL,
+    "trigger_occurred_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY ("tenant_id", "instance_id")
+);
+
 CREATE TABLE "blf_recalculation_block" (
     "attribute_id" TEXT NOT NULL,
     "baseline" TEXT,
@@ -464,6 +486,10 @@ CREATE UNIQUE INDEX "ux_blf_installation_audit_id" ON "blf_installation_audit_ev
 CREATE INDEX "blf_installation_binding_claim_holder" ON "blf_installation_binding_claim" ("holder");
 
 CREATE INDEX "ix_blf_outbox_pending" ON "blf_outbox" ("tenant_id", "sent_at", "occurred_at", "occurred_at_submicro", "event_id");
+
+CREATE INDEX "blf_process_instance_due" ON "blf_process_instance" ("tenant_id", "status", "next_run_at");
+
+CREATE UNIQUE INDEX "blf_process_instance_trigger" ON "blf_process_instance" ("tenant_id", "definition_id", "trigger_event_id");
 
 CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id", "status", "next_run_at");
 
