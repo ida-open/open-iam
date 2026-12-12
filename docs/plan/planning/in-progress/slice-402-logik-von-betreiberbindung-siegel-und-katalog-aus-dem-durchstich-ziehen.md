@@ -59,19 +59,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jeder Fall der Liste in §3 läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein
-      Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+- [x] Jeder Fall der Liste in §3 läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt, außer
+      den vier Fällen, die nach der Durchsicht in §3 die Verdrahtung in `Basiskomposition` prüfen und mit Träger
+      slice-395 dort bleiben; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Beleg: 17
+      `@Test` und eine `@TestFactory` in `blf-testing` grün (Verifikation), Umzugsbilanz bilanzpflichtig 14, Befunde 0.
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung oder dem Fall, der den Rest hält; je Fall wird eine Mutation, die den Durchstich-Fall rot
       machte, im Unit-Fall rot beobachtet, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“, Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -224,7 +226,7 @@ Objektport). `SatzWelt` und `KatalogWelt` bauen diese Teile zusammen.
 | `PseudonymKeyStoreDurchstichTest` „MAC Leser behält gebrauchte Kennungen über erneute Komposition und Mandantengrenze“ | `PseudonymKeyStoreTest` „MAC Leser behält gebrauchte Kennungen über erneute Komposition und Mandantengrenze“ | `PseudonymKeyStoreDurchstichTest` „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ |
 | `PseudonymKeyStoreDurchstichTest` „Erstbindung rollt zurück und ein abweichender Provider ersetzt keinen Siegelstand“ | `PseudonymKeyStoreTest` „Erstbindung rollt zurück und ein abweichender Provider ersetzt keinen Siegelstand“ | `PseudonymKeyStoreDurchstichTest` „wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile“ |
 | `TenantAllowlistPostgresTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistCatalogTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistPostgresTest` „Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos“ · `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
-| `TenantAllowlistPostgresTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `TenantAllowlistCatalogTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `PersistenzVertragsfaelleTest` „AuditLog erfüllt den Persistenzvertrag“ · `TenantAllowlistPostgresTest` „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“ |
+| `TenantAllowlistPostgresTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `TenantAllowlistCatalogTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `AuditSupplementIntegrationTest` „alle Ergänzungen behalten Bytes und exakte Fachwerte in beiden PostgreSQL-Ketten“ |
 | `TenantAllowlistPostgresTest` „nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre“ | `TenantAllowlistCatalogTest` „nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre“ | `TenantAllowlistPostgresTest` „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“ |
 | `TenantAllowlistPostgresTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | `TenantAllowlistCatalogTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
 | `TenantAllowlistPostgresTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `TenantAllowlistCatalogTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
@@ -322,6 +324,66 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** 14 der 18 Quellfälle laufen in `make test` von `blf-testing` gegen die gebundenen Doubles
+  der Test-Fixtures (17 `@Test` und eine `@TestFactory` in `OperatorBindingAdoptionTest`, `PseudonymKeyStoreTest`,
+  `TenantAllowlistCatalogTest`, `RulePackageRejectionTest`, `RuleActivationRejectionTest`; Aufbau `SatzWelt` und
+  `KatalogWelt`) und haben den Quellsatz `durchstich` verlassen. Kein Hauptcode, kein neuer Fake eines Ports; neu ist
+  allein die Kante `testImplementation(project(":blf-catalog"))`. Die Umzugsbilanz ist grün mit 14 bilanzpflichtigen
+  Fällen.
+- **Was ging anders als geplant:** Die Durchsicht nach Review F-1 ergab vier Quellfälle, die die Verdrahtung in
+  `Basiskomposition` prüfen (zwei von `NeuberechnungTest`, „Mandanten gesperrt, geloescht und getrennt“, „Gemischter
+  Altbeleg …“). Sie bleiben mit voller Prüfung im Durchstich, Träger
+  [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3; DoD 1 nimmt sie aus
+  (V-3). Die sechs Katalogfälle aus `slice-385` gingen nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c)
+  ebenfalls an slice-395.
+- **Mutationen:** Tabellen in §3. Unit auf `4ce555601`: 18 Mutationen je in ihrem Fall rot, drei grüne Zwischenstufen
+  offen genannt. Verdrahtung im Durchstich auf `1cb08335a`: `{ true }` statt `initialized::get` und leere Altschlüssel
+  machen je ihren Fall rot (K1, K2). Die Verifikation fügte zwei eigene Mutationen hinzu (A, B), beide rot. Beide
+  Commits liegen im Zweig und kommen mit dem Merge auf `main`.
+- **Doku-Update:** Zeile `make test` in `harness/README.md`, `docs/developer/bauen-und-testen.md`,
+  `harness/sensors/durchstich.md`; kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-402-review.md), merge-blockierend wegen F-1, danach behoben.
+  F-1 (MEDIUM, zwei entfernte Fälle prüften die Verdrahtung in `Basiskomposition`, keine Stufe hielt sie) behoben
+  durch die Durchsicht aller 18 Quellfälle; die vier mit Verdrahtung bleiben im Durchstich. F-2 (Sensor-Zeile und
+  Entwicklerdoku) behoben; F-3 (`legacyKeys` ohne Aufrufer) behoben, „Gemischter Altbeleg …“ ruft ihn wieder; F-4
+  (`blf-security` als zweites Modul neben `blf-catalog`) mit Begründung in §3 beantwortet, nach der Verifikation mit
+  Nr. 2 c) vereinbar. I-1 bis I-5 angenommen, I-6 behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-402-verifikation.md), DoD-konform bis auf die
+  Closure-Pflichten. V-1 (drei Integrationsstempel ungültig) erledigt durch `make integration-test` an der Closure,
+  Stempel in `065cb13cd`; V-2 (Rest-Zelle „Abweisung nennt changedBy …“ nannte Halter ohne Kettenprüfung) behoben, die
+  Zelle nennt `AuditSupplementIntegrationTest` „alle Ergänzungen behalten Bytes und exakte Fachwerte in beiden
+  PostgreSQL-Ketten“; V-3 (DoD 1 sagte mehr zu als geliefert) behoben, DoD 1 nimmt die vier Fälle mit Träger
+  slice-395 aus.
+- **Belege mit Commit:** `main` (`435960fd1`, slice-394) in `904de9f57` gemergt; Konflikte in `harness/README.md`
+  (Zeile `make test`) und `docs/developer/bauen-und-testen.md`, beide Seiten behalten. Auf `904de9f57`: `make gates`
+  Exit 0, 2 min 3 s; Stempel von `open-iam-access` und Referenzanwendung in `1671753d6`. Auf `1671753d6` nacheinander
+  nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), kein anderer
+  Durchstich lief: `make durchstich` Exit 0, 195 Fälle, 0 rot, 4 min 33 s; `make durchstich-keycloak` Exit 0,
+  12 Fälle, 1 min 14 s; `make durchstich-ganzer-weg` Exit 0, 1 Fall, 1 min 3 s; `make contract-test` Exit 0 (556 Fälle
+  PASS, 19 s); `make integration-test` Exit 0 (5 Einheiten PASS, Archiv, Persistenz und Keycloak-Connector gelaufen,
+  3 min 24 s); `make stempel-check` Exit 0 (25 s), es nennt danach keine Integrations- oder Generator-Einheit ohne
+  gültigen Stempel. Danach `main` (`3de1711d1`, allein Planungsdokumente von slice-406 und slice-407) in `d9b5bfc4b`
+  gemergt; Konflikt in slice-395 §3, beide Seiten behalten; die Durchstiche gelten weiter. `make gates` auf dem
+  Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Fake weicht vom Adapter ab: **entfallen** — die Doubles sind an die Vertragsfälle gebunden, und die Reste gegen
+    PostgreSQL haben Halter in „Fall → Ziel“.
+  - Umzug verliert eine Zusicherung: **eingetreten** — die Verdrahtung in `Basiskomposition` (F-1), behoben vor der
+    Verifikation.
+  - Rest der Katalogfälle aus `slice-385`: **weiter offen**, Träger slice-395 §3.
+- **Lerneintrag (benannte Regel-Lücke, Review statt Lauf):** Ob ein Port-Umsetzer aus `blf-security` neben einem
+  Kern-Modul ein „zweites Fachmodul“ nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) ist, entscheidet bisher je Slice der Plan; Nr. 2 c) und die Spezifikation definieren „Fachmodul“ für den
+  Kern nicht. Kehrt die Frage wieder, geht sie an den Architect. Dazu die Grenze des Gates: `make umzugsbilanz` prüft,
+  dass ein Fall in „Rest gehalten von“ existiert, nicht, was er hält. F-1 und V-2 nannten existierende Fälle ohne die
+  zugeschriebene Zusicherung; das fängt allein das Review.
+- **Beobachtungs-Register:** Evidenz `slice-402` zu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`
+  ([Eintrag](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/observation.md)) für F-1, siebtes
+  Auftreten und erstes nach der Verkörperung; `state.md` nennt die Grenze des Gates. V-2 ist eine Nachbarklasse ohne
+  Verlust und zählt dort nicht.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
