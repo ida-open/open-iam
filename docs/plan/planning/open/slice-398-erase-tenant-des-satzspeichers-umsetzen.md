@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 laufen grün in der Integration der Persistenz gegen das Paar `satztabellen`, und `record-store` steht in `ports`.
 
 **Übernimmt** aus
-[slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+[slice-397](../done/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
 den Befund `record-store` (§3 dort): `eraseTenant` wirft `UnsupportedOperationException`; `PERS-CT-01`, `PERS-CT-10`,
 `PERS-CT-18` und `ISO-03` scheitern.
 

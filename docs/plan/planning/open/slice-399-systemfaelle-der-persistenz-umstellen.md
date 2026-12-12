@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8; die Persistenz steht unter „Umgestellte Adapter“.
 
 **Übernimmt** aus
-[slice-397](../in-progress/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+[slice-397](../done/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
 (Rückführung „zu groß“, §3 „Plan des Laufs“ dort):
 
 - die Liste der offenen Fälle: Tabelle von `slice-383` mit Stufe `I P` ohne die Läufe aus §3 von `slice-387` und ohne
