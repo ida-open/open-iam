@@ -121,6 +121,18 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
+**Übernommen aus `slice-393`** (Reste der Durchstich-Fälle, deren Prüflogik dort in die Unit-Stufe zog; Liefer-Punkt
+Audit). Je Rest ein Fall, der die Abbildung im Adapter prüft:
+
+- aus `AuditVerifierDurchstichTest` „ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar“: ein
+  gespeicherter Prüfpunkt mit nicht lesbarem `gap` erscheint in `verificationCheckpoints` als `Damaged` an seiner
+  Sequenz, und `checkpoints` scheitert mit `TransactionFailed` der Art `UNAVAILABLE`;
+- aus „geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar“ und
+  `AuditLesepfadDurchstichTest` „Ausstellerleser belegt Online-Treffer, Archiv-Treffer und die Lesestörung nach
+  Bestätigung“: eine nicht lesbare Kette meldet der Adapter beim Lesen als `TransactionFailed`;
+- aus „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“: eine gespeicherte Governance ohne
+  ein Feld liest der Adapter ohne dieses Feld, eine mit leerem Feld mit leerem Feld.
+
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `PostgresAuditChainStore` (104), `PostgresAuditRows` (70), `PostgresAuditLog` (20), `PostgresAuditChain`
   (16), `ObjectVersionProvenanceJson` (49), `PostgresObjectVersionProvenance` (27); `PostgresPseudonymVault` (102). Die

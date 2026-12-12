@@ -43,6 +43,13 @@ Er übernimmt auch die drei Fälle „Seiten und Schlusskopf …“, „PostgreS
 …“ aus `AuditVerifierDurchstichTest` (Befunde von `StoredAuditVerifier`), obwohl `slice-383` sie als `I P` führt;
 danach entfallen sie im Durchstich.
 
+**Schnitt im Lauf (§4, „zu groß“):** Der Gegenstand beider Module passt nicht in einen Lauf. Dieser Slice zieht die
+Fälle der Audit-Kette um (`StoredAuditVerifier` und `AuditIssuerKeyRecord`, elf Fälle). Die übrigen Fälle von
+`blf-security` (Betreiberbindung, Siegel), alle von `blf-catalog` und die sechs Katalog- und Belegfälle aus
+`slice-385` trägt
+[slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md); dort stehen
+sie namentlich (§3 „Fall → Ziel“ unten).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Adapterfälle — sie ziehen in die Integration ihres Adapters (`slice-384`, `slice-387`, `slice-388` und die
@@ -64,9 +71,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `blf-security`, `blf-catalog`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt, läuft in
-      `make test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit
-      Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+- [ ] Audit-Kette (`StoredAuditVerifier`, `AuditIssuerKeyRecord` aus `blf-security`): Jeder Fall mit Ziel in diesem
+      Slice nach §3 „Fall → Ziel“ läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein
+      Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder Fall mit Ziel `slice-402` steht dort
+      namentlich.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -91,15 +99,69 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/StoredAuditVerifierTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Befunde von `StoredAuditVerifier` gegen die Kette im Speicher |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Ausstellerleser gegen die Kette im Speicher |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditPruefBestand.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Aufbau beider: Kette, Prüfpunkte, Prüfschlüssel, Eingriffe in den Bestand |
+| `referenzanwendung/src/durchstich/` | update | `AuditVerifierDurchstichTest` behält die drei E-Fälle, `AuditLesepfadDurchstichTest` entfällt |
+| `docs/plan/planning/open/slice-402-…` | neu | Träger der übrigen Fälle, namentlich |
+| `docs/plan/planning/open/slice-340-…` | update | Träger der Adapter-Reste aus der Tabelle unten, namentlich |
+| `docs/plan/planning/wave-012-teststufen.md` | update | Zeile von `slice-402` |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
-- Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
-  vor Referenzanwendung, im Core das Modul mit den meisten Unit-Fällen zuerst.
-- Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
-  Ist-Codes.
-- Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- **Stufe** aller Fälle dieses Slice: Unit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a)).
+  Geprüft wird Logik aus `blf-security` gegen Fakes.
+- **Ort `blf-testing`, nicht `blf-security`:** Beide Klassen lesen über `UnitOfWork`, `AuditChainStore`, `AuditLog`
+  und `TenantRegistry`; für jeden dieser Ports führt das Testkit Vertragsfälle. Fakes, die sie bestehen, liegen allein
+  im Testquellsatz von `blf-testing` (`MemoryUnitOfWork`, `MemoryAuditChainStore`, `MemoryAuditLog`,
+  `MemoryTenantRegistry`, gebunden in `MemoryContracts`). `blf-testing` hängt schon mit `testImplementation` an
+  `blf-security`; `blf-security` darf nach seiner Build-Allowlist in `.a-check.yml` nicht an `blf-testing` hängen. Der
+  Fall fährt damit im Test-Task von `blf-testing` in `make test`. Nach der Definition in `slice-383` (das Modul ist das,
+  dessen Test-Task den Fall fährt) ist das eine Umstufung von „U security“ nach „U testing“; Grund ist Nr. 1 a), nicht
+  die Logik.
+- **Neue Fakes von Ports entstehen nicht.** Test-eigen sind: der Prüfschlüssel-Bestand `AuditKeyProvider` (er liefert
+  allein öffentliche Schlüssel, `sign` ruft der Prüfport nicht; wie `FixturePublicAuditKeys` im Durchstich) und
+  Verzierer über `MemoryAuditChainStore`, die eine beschädigte Zeile als `Damaged` liefern, eine Lesestörung als
+  `TransactionFailed` werfen oder Seiten zählen — so wie der Durchstich-Fall die Zeilen per SQL änderte. Eingriffe in
+  den Bestand (Zeile ändern ohne neuen Hash, Glied löschen, Prüfpunkt ersetzen) schreiben über `MemoryTransaction`
+  direkt in die Kette, an `AuditLog` vorbei.
+- Erwartungen aus dem Durchstich-Fall und `SPEC-222` Nr. 4 (Prüfoperation), Nr. 5 (Restore) und Nr. 6 (Schlüssel),
+  für den Ausstellerleser aus `SPEC-480` Nr. 6 f) und `SPEC-445`. Startstand der Quelle ist `main` `ac5cce14a`; jede
+  Zusicherung ist gegen `git show` dieses Stands gelesen.
+- Gelesen wurden `SPEC-222`, `SPEC-480` Nr. 6 f), `SPEC-481`; der Diff ändert keine Spec-Stelle.
+
+**Fall → Ziel.** „Rest“ nennt, was der neue Fall nicht prüft, und wer es hält. Fälle dieses Slice stehen in
+`StoredAuditVerifierTest` (V) bzw. `AuditIssuerKeyRecordTest` (A).
+
+| Quelle (Klasse „Fall“) | Ziel | Zusicherungen und Entsprechung |
+|---|---|---|
+| `AuditVerifierDurchstichTest` „Seiten und Schlusskopf bleiben bei gleichzeitigem Append und Archivwechsel in demselben Lesebild“ | V „Seiten über hundert Glieder, geänderte und beschädigte Zeile und gelöschtes Glied ergeben OK, HASH_MISMATCH und CHAIN_BROKEN“ | mehr als eine Seite, `OK`, Von- und Bis-Kennung; geänderte Zeile `HASH_MISMATCH`; beschädigte Zeile `FINDINGS` mit `HASH_MISMATCH` an ihrer `auditId`, Bis-Kennung bleibt; gelöschtes Glied `CHAIN_BROKEN`. Rest: dasselbe Lesebild trotz Append und Archivwechsel zwischen den Seiten, Lesen der beschädigten Zeile als `Damaged` und Abbruch des gewöhnlichen Lesens hält `AuditPruefLesebildIntegrationTest` „Seiten Prüfpunkte und Kopf bleiben …“ |
+| `AuditVerifierDurchstichTest` „leere Ketten bleiben unverändert und der schreibfreie Adapter weist Kopf-Anlage ab“ | V „leere Ketten sind OK ohne Kopf-Anlage, ein unbekannter Mandant ist TENANT_UNKNOWN und vor der Initialisierung NOT_INITIALIZED“ | beide leeren Ketten `OK` ohne weitere Felder; kein Kopf entsteht (die Prüfung ruft `lockHead` nicht); `TENANT_UNKNOWN`; `NOT_INITIALIZED`. Rest: Abweisung von `lockHead` im schreibfreien Adapter hält `AuditPruefLesebildIntegrationTest` „leere Ketten bleiben im Lesebild leer …“ |
+| `AuditVerifierDurchstichTest` „geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar“ | V gleichnamig | fremder Scope `CHECKPOINT_KEY_UNKNOWN`, gleiche `keyId` mit anderem Schlüssel `CHECKPOINT_SIGNATURE_INVALID`, leerer Bestand `CHECKPOINT_KEY_UNKNOWN`, nicht geladen `NOT_EXECUTED`, Lesestörung `NOT_EXECUTED`. Rest: dass PostgreSQL eine nicht lesbare Tabelle als `TransactionFailed` meldet, hält keiner; Träger `slice-340` |
+| `AuditVerifierDurchstichTest` „ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar“ | V gleichnamig | gültige Lücke `RESTORE_GAP`; beschädigter Prüfpunkt `FINDINGS` mit `CHECKPOINT_SIGNATURE_INVALID` und `CHECKPOINT_SEQUENCE_GAP` an Sequenz 3, ohne `auditId`, `MANIPULATION`. Rest: Lesen des Prüfpunkts mit `gap = '[]'` als `Damaged` und Abbruch des gewöhnlichen Lesens hält keiner; Träger `slice-340` |
+| `AuditVerifierDurchstichTest` „ein jüngerer falscher Prüfpunkt schließt das nach dem gültigen Prüfpunkt offene Fenster nicht“ | V gleichnamig | jede Zusicherung des Falls (Signatur, Kopf, gültiger Kopf, frühere und Kopf-Beschädigung, `unprotectedFromAuditId` je Stand) |
+| `AuditVerifierDurchstichTest` „gültig signierter Restore-Gap und regulär gekürzter Anfang bleiben prüfbar“ | V gleichnamig | jede Zusicherung des Falls (Von-Kennung nach `remove`, `RESTORE_GAP` mit Fenster, falscher Kopf, beschädigte Signatur ohne `RESTORE_GAP`) |
+| `AuditVerifierDurchstichTest` „PostgreSQL erhält Signaturzeit und große Sequenzen für beide Verfahren exakt“ | V „große Sequenzen und Signaturzeit in Nanosekunden ergeben für beide Verfahren je ausgewiesener Lücke RESTORE_GAP“ | je Verfahren und Sequenz `RESTORE_GAP`, beim zweiten Prüfpunkt zweimal. Rest: exakter Rundweg über PostgreSQL hält `AuditPruefLesebildIntegrationTest` „PostgreSQL erhält Signaturzeit …“ |
+| `AuditVerifierDurchstichTest` „Kompromittierter Prüfpunkt nennt das Fenster zwischen den unbetroffenen Prüfpunkten“ | V gleichnamig | jede Zusicherung des Falls (Code, `NOTICE`, Sequenz, Fenster) |
+| `AuditVerifierDurchstichTest` „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“ | V gleichnamig | fester Digest der Projektion mit und ohne leeres `permissions`, `OK` vorher und nachher. Rest: dass PostgreSQL die gespeicherte Rohform ohne das Feld getrennt liefert, hält keiner; Träger `slice-340` |
+| `AuditVerifierDurchstichTest` „die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL“ | bleibt, E (`slice-389`) | — |
+| `AuditVerifierDurchstichTest` „Operator-JVM meldet 0 1 und 2 …“, „Operator-JVM meldet allein die Prüfpunktverspätung …“ | bleiben, E (`slice-389`) | — |
+| `AuditLesepfadDurchstichTest` „Ausstellerleser belegt Online-Treffer, Archiv-Treffer und die Lesestörung nach Bestätigung“ | A „Ausstellerleser besteht die Vertragsfälle über der Kette im Speicher, liest über Seiten und Archiv und weist vor der Initialisierung ab“ | Vertragsfälle `IKR-SC-01`, `IKR-SC-02` mit `AuditIssuerKeyRecord`; `NOT_INITIALIZED`; hundert Glieder und fremder Parameter `false`, passendes Glied nach der ersten Seite `true`. Rest: dieselben Vertragsfälle über der Kette in PostgreSQL hält keiner; die Leseverträge von `AuditChainStore` hält `PersistenzVertragsfaelleTest`, die Lesestörung über eine nicht lesbare Tabelle Träger `slice-340` |
+| `AuditLesepfadDurchstichTest` „Ausstellerleser wiederholt nach Konflikt mit neuer Transaktion bis zur Grenze“ | A gleichnamig | jede Zusicherung des Falls (zwei Versuche mit zwei Transaktionen, je Art Versuchszahl und `PERSISTENCE_UNAVAILABLE`) |
+| `OperatorBindingPostgresTest` „die Betreiberbindungs-Vertragsfälle …“, „unbekannte Quellprofile …“, „Erklaerungen aendern …“ | `slice-402` | — |
+| `PseudonymKeyStoreDurchstichTest` „MAC Leser …“, „Erstbindung rollt zurück …“ | `slice-402` | — |
+| `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen …“, „ohne Freigabe und mit fremden Schluesseln …“ | `slice-402` | — |
+| `TenantAllowlistPostgresTest` die neun Fälle außer „Zwei Replikate …“, „Auditfehler rollt …“, „ungueltiger Auditwert …“, „parallele Loeschung …“, dazu die `@TestFactory` | `slice-402` | — |
+| `TenantModelPostgresTest` „ein defekter aktiver Inhalt …“, „Compiler prueft historische Signaturen …“, „ein fremder gespeicherter Nachweis …“, „Aktivierungsform wird erst …“; `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle …“, „fehlendes und leeres Relationsziel …“ (aus `slice-385`) | `slice-402` | — |
+
+Summe: elf Fälle in diesem Slice, davon drei aus `slice-399`; 22 Fälle und die `@TestFactory` an `slice-402`. Helfer im
+Quellsatz `durchstich`, die danach keinen Aufrufer haben, entfernt der Lauf.
+
+**Mutation je Fall** (DoD Punkt 2; Wegwerf-Arbeitsbaum des committeten Stands, danach entfernt; je Mutation ein Lauf
+von `:blf-testing:test` mit `--tests` der Klasse, Erwartung: der Fall rot). Die Mutation trifft Produktionscode, den
+auch der Durchstich-Fall ausführt. Die Mutation je Fall und ihr beobachtetes Ergebnis ergänzt der Lauf unten.
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu): der Lauf der Vertragsfälle `IKR-SC-01`/`-02` über der Kette in
+PostgreSQL; die Adapter-Reste mit Träger `slice-340` oben.
 
 ## 4. Trigger
 
