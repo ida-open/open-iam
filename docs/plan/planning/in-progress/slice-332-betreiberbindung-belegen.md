@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-357` (Bindung durch den Betreiber) · `SPEC-368` · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-332`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
