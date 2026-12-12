@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` · `SPEC-024`. Die Spec-Stellen der Fälle selbst nennt
 die Inventur je Fall.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-394`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -98,6 +98,61 @@ Aussagen-Berührung steht hier gar nicht.
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
 
+### Befund vor dem ersten Code: blockiert
+
+Stand der Quelle ist `main` `c7473b645`. Gelesen wurden Nr. 1 a) von
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md), die Zeilen unter `shapes` in `.a-check.yml` für
+`open-iam-identity`, `open-iam-access`, `blf-testing` und `open-iam-testing`, `MemoryRecordStore` im Testquellsatz von
+`blf-testing`, `Basiskomposition.accessReads` und `Basiskomposition.identityReads` sowie die drei Durchstich-Klassen.
+Kein Fall kommt ohne eine der beiden Lücken aus; der Lauf ändert deshalb keinen Code und führt den Slice nach §4 zurück
+(`in-progress` → `open`, blockiert). Die Fälle bleiben im Durchstich.
+
+- **Ort.** Gebunden nach Nr. 1 a) sind die `Memory*`-Doubles, die `MemoryContracts` fährt; sie liegen im Testquellsatz
+  von `blf-testing` und sind nur in dessen Test-Task erreichbar. Die Allowlist lässt aus `open-iam-identity` und
+  `open-iam-access` in jeder Konfiguration nur `open-iam-api`, `open-iam-domain`, `blf-api` und `blf-model` zu, aus
+  `blf-testing` nur Projekte `blf-*`, aus `open-iam-testing` weder die beiden Module noch die Testausgabe von
+  `blf-testing`. Kein Test-Task in `make test` sieht eines der Module und die gebundenen Doubles zugleich. Allein
+  `referenzanwendung` hat keine Zeile unter `shapes`; dort hinge der Fall an einer neuen Build-Anweisung, die die
+  Testausgabe von `blf-testing` in den Test-Klassenpfad legt — eine Eigenschaft des Builds über den Slice hinaus, die
+  nach Schritt 13 von `.claude/commands/implement-slice.md` an eine ADR geht —, und er wäre Unit von
+  `referenzanwendung` (`slice-395`).
+- **Satzspeicher.** `MemoryRecordStore` bedient allein die Tabellen des Vertrags (`id`, `(grp, rank)`, `code`) und
+  weist jede andere ab. Alle 17 Fälle lesen oder schreiben IAM-Tabellen über `RecordStore` (Spalte „IAM-Tabellen“
+  unten). Ein eigener Fake im Modul wäre ein Fake eines Ports mit Vertragsfällen ohne Vertragslauf.
+- **Träger** beider Lücken:
+  [slice-404](../open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md). Der Start dieses Slice wartet auf
+  dessen Closure (§4).
+
+### Zuordnung Fall → Ziel
+
+Stufe aller Fälle nach der Inventur: Unit. Das Ziel ist geplant, nicht gebaut; „Bindet außerdem“ nennt, was der
+Durchstich-Fall über die Logik des Moduls hinaus hält und beim Umzug einen Träger braucht.
+
+| Durchstich-Fall | Modul (Inventur) | IAM-Tabellen über `RecordStore`, darunter | Bindet außerdem |
+|---|---|---|---|
+| `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ | access | `iam_role_assignment`, `iam_identity_lifecycle` | Anträge über `Basiskomposition.accessReads` |
+| … „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ | access | `iam_access_grant` | `PORT_NOT_CONFIGURED` aus `Basiskomposition.accessReads`; `TransactionFailed` `UNAVAILABLE` bei fehlender Tabelle (Adapter) |
+| … „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ | identity | `iam_principal_link`, `iam_principal_state`, `iam_dormant_link` | `RoleResponsibilities` (access) mit `RecordPrincipalIdentity` und `RecordDormancy` (identity), verbunden in der Komposition |
+| … „Owner-Paare verlangen die kanonische Schreibweise“ | identity | `iam_principal_link` | wie die Zeile davor |
+| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_role_assignment`, `iam_identity_lifecycle`, `iam_principal_state` | Quellen aus `Basiskomposition.accessReads`; Zählung der JDBC-Anweisungen |
+| … „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_access_grant` | wie die Zeile davor |
+| … „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_principal_link`, `iam_dormant_link` | wie die Zeile davor; Owner über identity |
+| `PrincipalIdentityDurchstichTest` „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ | identity | `iam_identity_lifecycle` | Objektport der Engine, Berechtigung |
+| … „direkte Organisationsanlage wird ohne Fachänderung erfasst“ | identity | `iam_org_revision` | Objektport der Engine, Audit |
+| … „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ | identity | `iam_org_revision` | Objektport der Engine, Audit |
+| … „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ | identity | `iam_identity_lifecycle`, `iam_assignment_revision` | Objektport der Engine; Warten auf die Sperre einer zweiten Transaktion, beobachtet in PostgreSQL |
+| … „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ | identity | `iam_source`, `iam_source_configuration`, `iam_source_link` | Objektport der Engine, Audit |
+| … „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ | identity | `iam_principal_link` | `Basiskomposition.identityReads` |
+| … „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | identity | `iam_tenant_time_zone`, `iam_principal_state` | `Basiskomposition.identityReads` |
+| … „Lesesicht bindet Typregistratur und listet die registrierte Relation“ | identity | `iam_principal_link` | Objektport der Engine, `PORT_NOT_CONFIGURED` der Komposition |
+| … „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ | identity | `iam_principal_link` | Komposition ohne Schlüssel |
+| … „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | identity | `iam_dormant_link`, `iam_principal_link` | Komposition ohne Schlüssel |
+
+Meldung an die Inventur: Die Spalte „Bindet außerdem“ zeigt, dass mehrere Fälle neben der Logik ihres Moduls die
+Engine (`blf-engine`), das jeweils andere Modul oder die Komposition binden. Nach R-6 a) aus `slice-383` wäre ihr Modul
+`referenzanwendung`; „gewöhnliche Relation wartet auf Revision …“ hält die Sperre einer zweiten Transaktion und ist nach
+Nr. 1 c) eher E2E. Die Stufung je Fall nimmt `slice-404` mit der Entscheidung über den Ort auf.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -105,7 +160,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-383` liegt in `done/`; kein Slice aus `wave-011-testabdeckung` oder
 `wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Läuft neben `slice-384`, `slice-385`, `slice-386`,
-`slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind.
+`slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind. Dazu liegt
+[slice-404](../open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) in `done/` (§3, Befund vor dem ersten
+Code).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
