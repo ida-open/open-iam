@@ -1,0 +1,52 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  blf_record_correlation_probe:
+    columns:
+      correlation_id: { max_length: 128, required: true, type: text }
+      marker: { required: true, type: text }
+      tenant_id: { required: true, type: text }
+    indices:
+    - { columns: [tenant_id, marker], name: blf_record_correlation_marker, unique: true }
+    primary_key: [tenant_id, correlation_id]
+  blf_record_key_probe:
+    columns:
+      part_a: { required: true, type: text }
+      part_b: { required: true, type: text }
+      tenant_id: { required: true, type: text }
+    primary_key: [tenant_id, part_a, part_b]
+  blf_record_other_key_probe:
+    columns:
+      part_a: { required: true, type: text }
+      part_b: { required: true, type: text }
+      tenant_id: { required: true, type: text }
+    primary_key: [tenant_id, part_a, part_b]
+  blf_record_rank_probe:
+    columns:
+      id: { required: true, type: text }
+      rank: { required: true, type: biginteger }
+      tenant_id: { required: true, type: text }
+    indices:
+    - { columns: [tenant_id, rank], name: blf_record_rank_order }
+    primary_key: [tenant_id, id]
+  blf_record_uuid_probe:
+    columns:
+      record_id: { required: true, type: uuid }
+      tenant_id: { required: true, type: text }
+    primary_key: [tenant_id, record_id]
+  blf_record_values:
+    columns:
+      active: { required: true, type: boolean }
+      amount: { precision: 18, required: true, scale: 3, type: decimal }
+      day: { required: true, type: date }
+      label: { required: true, type: text }
+      occurred_at: { required: true, timezone: true, type: datetime }
+      optional_payload: { type: json }
+      order_id: { required: true, type: uuid }
+      payload: { required: true, type: json }
+      quantity: { required: true, type: biginteger }
+      tenant_id: { required: true, type: text }
+    indices:
+    - { columns: [tenant_id, optional_payload], name: blf_record_values_optional }
+    primary_key: [tenant_id, order_id]
+version: '1.0.0'

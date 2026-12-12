@@ -9,12 +9,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Testumgebung der Integrationseinheit (SPEC-542 Anm. 10 Nr. 2): der Dienst `postgres` aus
- * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je DDL-Fixture unter `ddl/` (Nr. 8) entsteht eine
- * Vorlagen-Datenbank gleichen Namens; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den Generator
- * ruft sie nicht.
+ * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je Paar unter `ddl/` (Nr. 8) entsteht eine
+ * Vorlagen-Datenbank gleichen Namens, `-` als `_`; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den
+ * Hinweg eines Migrationspaars installiert der Fall ([hinweg]). Den Generator ruft sie nicht.
  * Die Dienste entfernt `tools/repo/integration-test.sh`.
  */
-internal class PersistenzTestumgebung : AutoCloseable {
+class PersistenzTestumgebung : AutoCloseable {
     private val compose = listOf("docker", "compose", "-p", eigenschaft("openiam.integration.composeProjekt"),
         "-f", eigenschaft("openiam.integration.composeDatei"))
     private val laufende = AtomicInteger()
@@ -25,7 +25,13 @@ internal class PersistenzTestumgebung : AutoCloseable {
         try {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            for (name in listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN)) vorlage(name, ddl(name))
+            val paare = listOf(
+                AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
+                REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
+            )
+            for (name in paare) {
+                vorlage(name, ddl(name))
+            }
         } catch (failure: Throwable) {
             runCatching { close() }
             throw failure
@@ -41,9 +47,10 @@ internal class PersistenzTestumgebung : AutoCloseable {
 
     /** Eine frische Kopie der Vorlage [vorlage]; mit [mandanten] tragen [ContractTenants.A] und `B` eine Zeile. */
     fun datenbank(vorlage: String, mandanten: Boolean = true): String {
-        require(vorlage in vorlagen) { "keine Vorlage $vorlage" }
-        val name = "${vorlage}_${laufende.incrementAndGet()}"
-        sql(url("postgres"), "CREATE DATABASE $name TEMPLATE $vorlage")
+        val datei = vorlage.replace('-', '_')
+        require(datei in vorlagen) { "keine Vorlage $vorlage" }
+        val name = "${datei}_${laufende.incrementAndGet()}"
+        sql(url("postgres"), "CREATE DATABASE $name TEMPLATE $datei")
         val url = url(name)
         if (mandanten) {
             sql(url, "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) VALUES " +
@@ -53,11 +60,19 @@ internal class PersistenzTestumgebung : AutoCloseable {
         return url
     }
 
-    /** Legt die Vorlagen-Datenbank [name] mit [ddl] an. */
-    fun vorlage(name: String, ddl: String) {
-        require(name.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(name)) { "ungültige Vorlage $name" }
+    /** Eine frische Datenbank ohne Tabellen, für eine Altform, die der Fall selbst anlegt. */
+    fun leereDatenbank(): String {
+        val name = "leer_${laufende.incrementAndGet()}"
         sql(url("postgres"), "CREATE DATABASE $name")
-        sql(url(name), ddl)
+        return url(name)
+    }
+
+    /** Legt die Vorlagen-Datenbank [name] mit [ddl] an, `-` im Namen als `_`. */
+    fun vorlage(name: String, ddl: String) {
+        val datei = name.replace('-', '_')
+        require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
+        sql(url("postgres"), "CREATE DATABASE $datei")
+        sql(url(datei), ddl)
     }
 
     fun sql(url: String, sql: String) {
@@ -87,16 +102,40 @@ internal class PersistenzTestumgebung : AutoCloseable {
 
     companion object {
         /** Die DDL-Fixtures unter `ddl/`, je eine Vorlagen-Datenbank gleichen Namens. */
+        const val AUFTRAG_AKTUELL = "auftrag-aktuell"
+        const val AUFTRAG_HISTORISCH = "auftrag-historisch"
+        const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
         const val GRUNDSCHEMA = "grundschema"
+        const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"
+        const val SCHEMAABLEITUNG = "schemaableitung"
+        const val UPGRADE_VORHER = "upgrade-vorher"
         private const val COMPOSE_TIMEOUT_SECONDS = 120L
+
+        /** Die eingecheckte Altform `altformen/<name>` (kein Paar nach SPEC-542 Anm. 10 Nr. 8). */
+        fun altform(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/altformen/$name")) {
+                "Altform $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
 
         /** Das eingecheckte DDL `ddl/<name>/schema.sql` (SPEC-542 Anm. 10 Nr. 8). */
         fun ddl(name: String): String =
             checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/schema.sql")) {
                 "DDL-Fixture $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        /** Der eingecheckte Hinweg `ddl/<name>/up.sql` eines Migrationspaars (SPEC-542 Anm. 10 Nr. 8). */
+        fun hinweg(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/up.sql")) {
+                "Migrationspaar $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        /** Der eingecheckte Rückweg `ddl/<name>/down.sql` eines Migrationspaars (SPEC-542 Anm. 10 Nr. 8). */
+        fun rueckweg(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/down.sql")) {
+                "Migrationspaar $name fehlt"
             }.use { String(it.readAllBytes(), Charsets.UTF_8) }
 
         private fun eigenschaft(name: String) =

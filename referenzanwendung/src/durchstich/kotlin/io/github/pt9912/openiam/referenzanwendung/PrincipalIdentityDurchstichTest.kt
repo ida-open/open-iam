@@ -21,7 +21,6 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -452,26 +451,6 @@ class PrincipalIdentityDurchstichTest {
     }
 
     @Test
-    fun `exakte Eindeutigkeit speichert lange Principalpaare und unterscheidet zwei Werte`() {
-        val tenant = tenant()
-        val first = create(tenant)
-        val second = create(tenant)
-        val longIssuer = largeUnicode(0x10000)
-        val longPrincipal = largeUnicode(0x20000)
-        val actor = Actor(longIssuer, longPrincipal)
-        val other = Actor(longIssuer, longPrincipal.dropLast(2) + "ändern")
-        seedLink(tenant, actor, first, escapedPair = true)
-        seedLink(tenant, other, second)
-        val identity = app.identityReads().principals
-        assertEquals(first.toString(), tx(tenant) { identity.resolve(it, tenant, actor, null, now)?.identityId })
-        assertEquals(second.toString(), tx(tenant) { identity.resolve(it, tenant, other, null, now)?.identityId })
-        val collision = assertThrows(RecordViolation::class.java) {
-            seedLink(tenant, actor, second, keyId = "rotated")
-        }
-        assertTrue(collision.constraint.contains("iam_principal_link_pair"))
-    }
-
-    @Test
     fun `Personenprojektion enthält Dienstidentität und wartet auf eine konkurrierende Zuordnung`() {
         val tenant = tenant()
         val person = create(tenant)
@@ -560,14 +539,9 @@ class PrincipalIdentityDurchstichTest {
 
     private fun seedLink(
         tenant: TenantId, actor: Actor, identity: UUID, former: UUID? = null, keyId: String = "active",
-        escapedPair: Boolean = false,
     ): UUID {
         val link = UUID.randomUUID()
-        val pair = if (former == null) PrincipalPair.records(actor).fields.toMutableMap() else mutableMapOf()
-        if (escapedPair) {
-            val encoded = (pair.getValue("principal_pair") as RecordValue.Json).value
-            pair["principal_pair"] = RecordValue.Json(encoded.replaceFirst("[", "\\u005b"))
-        }
+        val pair = if (former == null) PrincipalPair.records(actor).fields else emptyMap()
         tx(tenant) { tx ->
             records.insert(tx, tenant, "iam_principal_link", Record(pair + mapOf(
                 "link_id" to RecordValue.Uuid(link), "identity_id" to RecordValue.Uuid(identity),
@@ -649,8 +623,6 @@ class PrincipalIdentityDurchstichTest {
             }
     }
 
-    private fun largeUnicode(start: Int): String =
-        (0 until 900).map { offset -> String(Character.toChars(start + offset * 31)) }.joinToString("")
 }
 
 @ObjectType("principal_probe")

@@ -1,0 +1,338 @@
+name: "open-iam"
+schema_format: "1.1"
+tables:
+  blf_activation_job:
+    columns:
+      causes: { required: true, type: text }
+      completed: { required: true, type: boolean }
+      cursor: { type: uuid }
+      package_id: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, package_id, sequence, type_id]
+  blf_audit:
+    columns:
+      action: { required: true, type: text }
+      actor_issuer: { required: true, type: text }
+      actor_principal_id: { required: true, type: text }
+      appended_at: { required: true, timezone: true, type: datetime }
+      appended_at_submicro: { type: biginteger }
+      audit_id: { required: true, type: uuid }
+      correlation_id: { max_length: 128, required: true, type: text }
+      drift: { type: text }
+      event_hash: { required: true, type: text }
+      governance: { type: text }
+      ids_are_json: { type: boolean }
+      object_id: { required: true, type: text }
+      object_kind: { required: true, type: text }
+      object_type_id: { type: text }
+      object_version: { type: biginteger }
+      occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submillis: { type: biginteger }
+      outcome: { required: true, type: text }
+      payload: { required: true, type: text }
+      policy_change: { type: text }
+      previous_hash: { required: true, type: text }
+      reason_code: { type: text }
+      rule_package_id: { type: text }
+      rule_package_version: { type: text }
+      sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, audit_id], name: ux_blf_audit_id, unique: true }
+    primary_key: [tenant_id, sequence]
+  blf_audit_checkpoint:
+    columns:
+      anchor_hash: { required: true, type: text }
+      gap: { type: json }
+      head_audit_id: { required: true, type: uuid }
+      head_hash: { required: true, type: text }
+      key_id: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      signature: { required: true, type: text }
+      signed_at: { required: true, timezone: true, type: datetime }
+      signed_at_submicro: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, sequence]
+  blf_audit_head:
+    columns:
+      archived_through: { type: biginteger }
+      audit_id: { type: uuid }
+      event_hash: { type: text }
+      sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
+  blf_command:
+    columns:
+      caller: { required: true, type: text }
+      command_id: { max_length: 128, required: true, type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+      created_at_submicro: { type: biginteger }
+      digest: { type: text }
+      mac_key_id: { max_length: 64, type: text }
+      operation: { required: true, type: text }
+      questions: { required: true, type: json }
+      result: { required: true, type: text }
+      subjects: { required: true, type: json }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, created_at], name: ix_blf_command_created }
+    primary_key: [tenant_id, caller, operation, command_id]
+  blf_deletion_log:
+    columns:
+      archived: { required: true, type: boolean }
+      deleted_at: { required: true, timezone: true, type: datetime }
+      deleted_at_submicro: { type: biginteger }
+      entry_key: { required: true, type: text }
+      object_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, entry_key]
+  blf_durchstich_record_child:
+    columns:
+      id: { required: true, type: text }
+      parent: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, parent], name: durchstich_record_child_parent, references: { columns: [tenant_id, id], on_delete: restrict, table: blf_durchstich_record_parent }, type: foreign_key }
+    primary_key: [tenant_id, id]
+  blf_durchstich_record_parent:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, id]
+  blf_installation_audit_checkpoint:
+    columns:
+      anchor_hash: { required: true, type: text }
+      gap: { type: json }
+      head_audit_id: { required: true, type: uuid }
+      head_hash: { required: true, type: text }
+      key_id: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      signature: { required: true, type: text }
+      signed_at: { required: true, timezone: true, type: datetime }
+      signed_at_submicro: { type: biginteger }
+    primary_key: [sequence]
+  blf_installation_audit_event:
+    columns:
+      action: { required: true, type: text }
+      appended_at: { required: true, timezone: true, type: datetime }
+      appended_at_submicro: { type: biginteger }
+      audit_id: { required: true, type: uuid }
+      correlation_id: { max_length: 128, required: true, type: text }
+      event_hash: { required: true, type: text }
+      installation_id: { required: true, type: text }
+      occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submillis: { type: biginteger }
+      outcome: { required: true, type: text }
+      payload: { required: true, type: text }
+      previous_hash: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+    indices:
+      - { columns: [audit_id], name: ux_blf_installation_audit_id, unique: true }
+    primary_key: [installation_id, sequence]
+  blf_installation_audit_head:
+    columns:
+      archived_through: { type: biginteger }
+      audit_id: { type: uuid }
+      event_hash: { type: text }
+      installation_id: { required: true, type: text }
+      root_hash: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_audit_singleton, type: check }
+    primary_key: [singleton]
+  blf_installation_durchstich_record:
+    columns:
+      id: { required: true, type: text }
+      note: { type: text }
+    indices:
+      - { columns: [note], name: durchstich_installation_note }
+    primary_key: [id]
+  blf_open_input_cause:
+    columns:
+      attribute_id: { type: text }
+      cause_id: { required: true, type: uuid }
+      cause_version: { required: true, type: biginteger }
+      causes: { required: true, type: text }
+      change_id: { required: true, type: uuid }
+      event_id: { type: uuid }
+      input_key: { required: true, type: text }
+      jobs: { type: json }
+      object_id: { required: true, type: uuid }
+      relation_type_id: { type: text }
+      target_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, change_id, object_id, input_key]
+  blf_outbox:
+    columns:
+      aggregate_id: { type: uuid }
+      body: { type: text }
+      causes: { required: true, type: text }
+      event_id: { required: true, type: uuid }
+      handled_at: { timezone: true, type: datetime }
+      handled_at_submicro: { type: biginteger }
+      headers: { type: text }
+      message_digest: { required: true, type: text }
+      message_key: { type: text }
+      occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submicro: { type: biginteger }
+      sent_at: { timezone: true, type: datetime }
+      sent_at_submicro: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+      trace_context: { type: text }
+      type: { type: text }
+    constraints:
+      - { expression: "handled_at_submicro BETWEEN 0 AND 999", name: ck_blf_outbox_handled_at_submicro, type: check }
+      - { expression: "occurred_at_submicro BETWEEN 0 AND 999", name: ck_blf_outbox_occurred_at_submicro, type: check }
+      - { expression: "sent_at_submicro BETWEEN 0 AND 999", name: ck_blf_outbox_sent_at_submicro, type: check }
+    indices:
+      - { columns: [tenant_id, sent_at, occurred_at, occurred_at_submicro, event_id], name: ix_blf_outbox_pending }
+    primary_key: [tenant_id, event_id]
+  blf_package_counter:
+    columns:
+      counter_value: { required: true, type: biginteger }
+      package_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, package_id]
+  blf_policy_revision:
+    columns:
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
+  blf_recalculation_block:
+    columns:
+      attribute_id: { required: true, type: text }
+      baseline: { type: text }
+      causes: { required: true, type: text }
+      inputs: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      since: { required: true, timezone: true, type: datetime }
+      since_submicro: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, object_id, attribute_id]
+  blf_recalculation_job:
+    columns:
+      activation_cause_package_id: { max_length: 64, type: text }
+      attempts: { required: true, type: biginteger }
+      cause_id: { type: uuid }
+      cause_version: { required: true, type: biginteger }
+      causes: { required: true, type: text }
+      job_id: { required: true, type: uuid }
+      lease_until: { timezone: true, type: datetime }
+      lease_until_submicro: { type: biginteger }
+      lease_version: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
+      next_run_at_submicro: { type: biginteger }
+      object_id: { required: true, type: uuid }
+      rule_package_id: { required: true, type: text }
+      rule_package_version: { required: true, type: text }
+      status: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+    indices:
+      - { columns: [tenant_id, status, next_run_at], name: ix_blf_recalculation_due }
+      - { columns: [tenant_id, object_id, rule_package_id, rule_package_version, activation_cause_package_id, cause_version], name: ux_blf_recalculation_activation_cause, unique: true }
+      - { columns: [tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version], name: ux_blf_recalculation_cause, unique: true }
+    primary_key: [tenant_id, job_id]
+  blf_recalculation_stand:
+    columns:
+      attribute_id: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      package_id: { max_length: 64, required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, object_id, package_id, attribute_id]
+  blf_tenant:
+    columns:
+      deletion_due_at: { type: text }
+      erasure_started_at: { type: text }
+      key_destruction_pending: { type: boolean }
+      locks: { required: true, type: text }
+      recorded_destroyed_keys: { type: json }
+      since: { required: true, type: text }
+      state: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id]
+  blf_vault_entry:
+    columns:
+      attribute_id: { required: true, type: text }
+      ref_count: { required: true, type: biginteger }
+      seal_key_id: { max_length: 64, required: true, type: text }
+      sealed: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      token: { required: true, type: text }
+      type_id: { required: true, type: text }
+    primary_key: [tenant_id, type_id, attribute_id, token]
+  blf_vault_lookup:
+    columns:
+      attribute_id: { required: true, type: text }
+      key_id: { max_length: 64, required: true, type: text }
+      mac: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      token: { required: true, type: text }
+      type_id: { required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, type_id, attribute_id, token], name: fk_blf_vault_lookup_entry, references: { columns: [tenant_id, type_id, attribute_id, token], on_delete: restrict, table: blf_vault_entry }, type: foreign_key }
+    primary_key: [tenant_id, type_id, attribute_id, key_id, mac]
+  obj_schema_device:
+    columns:
+      a_code: { required: true, type: json }
+      a_state: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    constraints:
+      - { expression: "a_state IN ('ACTIVE', 'LOCKED')", name: ck_a_state, type: check }
+    indices:
+      - { columns: [tenant_id, a_code], name: ux_33d2f2d87694a415, type: equality, unique: true }
+    primary_key: [tenant_id, id]
+  obj_schema_device_history:
+    columns:
+      id: { required: true, type: uuid }
+      provenance: { type: json }
+      schema_version: { required: true, type: text }
+      state: { required: true, type: json }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+  obj_schema_target:
+    columns:
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id]
+  obj_schema_target_history:
+    columns:
+      id: { required: true, type: uuid }
+      provenance: { type: json }
+      schema_version: { required: true, type: text }
+      state: { required: true, type: json }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+  rel_schema_device_target:
+    columns:
+      relation_id: { required: true, type: uuid }
+      source_id: { required: true, type: uuid }
+      target_id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    constraints:
+      - { columns: [tenant_id, source_id], name: fk_rel_schema_device_target_source, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_schema_device }, type: foreign_key }
+      - { columns: [tenant_id, target_id], name: fk_rel_schema_device_target_target, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_schema_target }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, target_id], name: ix_0891129065a5c217 }
+      - { columns: [tenant_id, source_id], name: ix_7e412e902de4cb89 }
+    primary_key: [tenant_id, relation_id]
+version: "1.0.0"
