@@ -4,5 +4,5 @@
   Werkzeugfehler wäre als Befund oder als Erfolg geendet statt mit Exit 2. Der Implementer fand es beim Bau; jede Zeile
   von `git grep` auf stderr bricht jetzt mit Exit 2 ab, das Beispiel `b_git_scheitert` stellt ein fehlendes Objekt
   der Basis nach.
-**Quelle:** [slice-405](../../../../in-progress/slice-405-umzugsbilanz-als-gate.md) §7;
+**Quelle:** [slice-405](../../../../done/slice-405-umzugsbilanz-als-gate.md) §7;
   [Review](../../../../../../reviews/2026-12-12-slice-405-review.md) §Schwerpunkte des Auftrags Nr. 1.
