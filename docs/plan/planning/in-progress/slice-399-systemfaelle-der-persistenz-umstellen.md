@@ -531,6 +531,16 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   `DurchstichAltformTest`), geänderte Spalte in `berechnungsstand/schema.yaml` („der Berechnungsstand der Persistenz
   …“ in `DdlFixtureCoreTest`).
 
+**Befund V-2 der Verifikation, Träger
+[ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md)** (Proposed). Drei Paare der
+Persistenz tragen einen früheren Stand, den der Adapter nicht mehr ableitet: `auftrag-historisch` (Ausschnitt aus der
+Kopie von `registry-text-v2.yaml`), `auftrag-praezision` (Ausgang ohne die Restspalten) und `berechnungsstand-vorher`
+(Referenzschema ohne `blf_recalculation_stand`). Grund:
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8 a) kennt keine eingefrorene Form. Die
+Spezifikation zieht nach Annahme der ADR durch den Menschen nach. Akzeptiertes Negativ: Bis die Folge-ADR angenommen
+ist, sind die drei Paare nur über die Byte-Kopplung und b) gehalten, nicht über den Adapter. Das ist harmlos, weil sich
+ein früherer Stand nicht mehr ändert und `auftrag-aktuell` den heutigen Stand über den Adapter hält.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
