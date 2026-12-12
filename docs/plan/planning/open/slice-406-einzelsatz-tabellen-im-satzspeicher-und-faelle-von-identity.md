@@ -89,6 +89,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/` | update | verlagerte Fälle verlassen den Quellsatz |
 | `stempel/` | update | Stempel der Test-Tasks |
 
+Nachgezogen nach der Prüfung des Architects (§4), was die Form „Schlüssel allein aus `tenant_id`“ verlangt:
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `RecordDeclarations.kt` (Test-Fixtures von `blf-testing`) | update | Lässt in einer mandantengebundenen Tabelle `primary_key: [tenant_id]` zu, `key` ist dann leer; eine Installationstabelle ohne Schlüsselspalte und ein Fremdschlüssel auf eine solche Tabelle bleiben abgewiesen |
+| `MemoryRecordStore.kt` | update | `get`, `update` und `delete` mit leerem Schlüssel; `find` und `count` über den Primärschlüssel liefern höchstens einen Satz je Mandant |
+| `record-probe.yaml`, `RecordStoreProbes.kt` (Hauptquellen von `blf-testing`) | update | Probetabelle mit `primary_key: [tenant_id]` in `PERS-CT-10`: zweiter Satz desselben Mandanten verletzt den Schlüssel, `get` mit leerem Schlüssel, `find` und `count` höchstens eins, B unberührt, `eraseTenant` von A |
+| `Defect.kt`, `ContractViolationTest` | update | Je eine Verletzung der Form mit Sollmenge, etwa ein zweiter Satz desselben Mandanten angenommen oder der Satz eines anderen Mandanten gelesen |
+| `RecordProbeTest` | update | Die Form verlässt die Liste der abgewiesenen; die beiden Grenzen oben bleiben dort |
+| `src/integration/fixtures/ddl/satztabellen/` von `blf-persistence-postgresql` | update | Probetabelle in Deklaration, `schema.yaml` und `schema.sql`, geschrieben mit `make integration-ddl-schreiben-blf-persistence-postgresql`; der Adapter bedient die Form schon (Tabellen von `open-iam-identity` im Durchstich) |
+| `spec/specification.md` | update | `SPEC-441` Nr. 9: Formliste der Probetabellen um den Schlüssel allein aus der Mandantenspalte |
+| `RecordIdentityDirectoryTest` in `open-iam-identity` | update | Der eigene Fake des `RecordStore` weicht dem gebundenen Double (`BEO-ALL/fake-eines-ports-ohne-vertragslauf`) |
+
 Übernommen aus `slice-394` (Stufe Unit `open-iam-identity`; die Schemaressource lädt das Double nicht):
 
 | Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
@@ -106,6 +119,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-394` liegt in `done/`, und der Architect hat den Re-Evaluierungs-Trigger von
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
 („Ein drittes Mal weist das Double eine Form ab, die ein Modul deklariert“) für diese Form geprüft.
+
+**Ergebnis der Prüfung (Architect, 2026-12-12): Trigger nicht erreicht, keine Folge-ADR.** Das Double lud alle acht
+Schemaressourcen `META-INF/open-iam/schema/*.yaml` des Repos und die Probe-Deklaration einzeln (`RecordDeclarations.of`,
+Stand `435960fd1`). Es weist zwei Dateien ab, mit drei Formen:
+
+1. `durchstich-record-values.yaml` im Quellsatz `durchstich` der Referenzanwendung, Index über `json` ohne
+   `type: equality` (`blf_record_values`): gültig nach `SPEC-470` Nr. 6, abgewiesen nach der Closure von
+   [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md). **Erste Abweisung**, gezählt,
+   obwohl die Datei eine Probe des Adapters ist und keine Ressource eines Moduls mit Datensätzen.
+2. `open-iam-identity.yaml`, Schlüssel allein aus `tenant_id` (`iam_org_revision`, `iam_principal_state`,
+   `iam_tenant_time_zone`, `iam_source_revision`; ohne diese vier lädt die Datei): gültig nach `SPEC-470` Nr. 3 und
+   `SPEC-256` Nr. 11. **Zweite Abweisung.**
+3. Dieselbe Datei wie unter 1., `tenant_id` ohne `max_length: 64` in allen sechs Tabellen: **nicht gezählt**. Die
+   Deklaration verletzt `SPEC-256` Nr. 11; das Double weist eine ungültige Deklaration ab, keine gültige Form ohne
+   Probe. Den Befund trägt
+   [slice-395](slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) mit der Frage zu 1.
+
+Zwei Abweisungen; der Trigger verlangt die dritte. Der Schlüssel allein aus der Mandantenspalte ist ein Primärschlüssel
+nach `SPEC-470`, also eine Form nach
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 3,
+und Nr. 4 verlangt für sie eine Probetabelle; dieser Slice baut sie (§3). Zählte man 3. mit, ergäbe der Neuschnitt
+dasselbe: `json` im Index ohne `type: equality` bleibt nach slice-404 abgewiesen, `tenant_id` ohne Länge ist ungültig,
+und die Liste wächst um diese eine Form, ohne dass Nr. 4 sich ändert. Akzeptiertes Negativ: Ein Fremdschlüssel auf
+eine Einzelsatz-Tabelle bleibt ohne Probe abgewiesen; kein Modul deklariert ihn.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -128,7 +165,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Schemaressource von `open-iam-identity` trägt neben dieser Form eine weitere, die das Double abweist; dann gilt
-  die Rückführung aus §4.
+  die Rückführung aus §4. Die Prüfung in §4 fand keine: Ohne die vier Einzelsatz-Tabellen lädt die Datei.
 
 ## 7. Closure-Notiz
 
