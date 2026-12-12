@@ -1,6 +1,6 @@
 # ADR-0104: Ausführung von Gradle in den Gates
 
-**Status:** Accepted
+**Status:** Deprecated
 
 **Datum:** 2026-12-11
 
@@ -118,6 +118,15 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-11 | Proposed | — |
 | 2026-12-11 | Accepted, vorab durch den Menschen | — |
+| 2026-12-11 | Abgelöst durch ADR-0105 (Trennmittel ersetzt, Entscheidung übernommen) | [ADR-0105](0105-trennung-der-gradle-daemons-je-klon.md) |
+| 2026-12-12 | Deprecated mit ADR-0105 | [ADR-0105](0105-trennung-der-gradle-daemons-je-klon.md) |
+
+**Vermerk (2026-12-12).** Die Entscheidung dieser ADR (Option B, Nr. 1 bis 6) ging vollständig in
+[ADR-0105](0105-trennung-der-gradle-daemons-je-klon.md) auf; diese ersetzte allein die Kennung des Klons nach Nr. 2,
+weil ein `-D` in `org.gradle.jvmargs` unter Gradle 9.9.3 keine Daemons trennt. ADR-0105 ist `Deprecated`, ihr erster
+Re-Evaluierungs-Trigger ist eingetreten, und kein Code der Umsetzung liegt auf `main`. Ein unabhängig gültiger Teil
+bleibt nicht: Die Abgrenzung der Targets mit Testumgebung und die Feststellung zum Kommentar in `gradle.sh` stehen im
+Kontext und entscheiden nichts. `tools/repo/gradle.sh` ruft Gradle weiter mit `--no-daemon` (Option A, Ist).
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
