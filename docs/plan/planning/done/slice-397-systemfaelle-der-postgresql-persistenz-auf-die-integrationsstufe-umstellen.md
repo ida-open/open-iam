@@ -61,7 +61,7 @@ die Durchstiche. Ab der Closure trägt die Integrationseinheit die JDBC-Klassen 
 - Kein E2E-Fall — was über die Komposition läuft, bleibt im Durchstich bis `slice-389`.
 - Keine Änderung am Hauptcode des Adapters — ein Befund gegen den Vertrag bekommt einen Träger in `open/`.
 - Kein `eraseTenant` des Satzspeichers und keine Vertragsfälle von `record-store` in `ports` — Hauptcode; der Befund
-  (§3) geht an [slice-398](../in-progress/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
+  (§3) geht an [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Keine Systemfälle der Persistenz (rund 120 in 32 Klassen, §3) und kein Eintrag unter „Umgestellte Adapter“ — zu groß
   für einen Lauf; Träger ist [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), nach Paaren
   geschnitten.
@@ -156,7 +156,7 @@ Testumgebung). Kein Fall kommt in den Quellsatz `durchstich`.
   `PostgresRecordStore.eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um (Hauptcode, §1 „Ausdrücklich NICHT“). Die
   übrigen fünf Fälle sind grün. `record-store` steht deshalb nicht in `ports`; das Paar `satztabellen` und die
   Vorlage der Testumgebung bleiben für den Lauf nach der Korrektur. Träger ist
-  [slice-398](../in-progress/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
+  [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Referenzanwendung: `RegistryStoreTestTypes` und die Testtypen des PDS-Falls liegen unter `src/test/`; der
   Quellsatz `durchstich` sieht die Ausgabe von `test`.
 - Durchstich: `PostgresPolicyDataSourceDurchstichTest` fällt weg.
@@ -220,7 +220,7 @@ verankert Review und Verifikation.
   Systemfälle sind aus diesem Slice genommen. Ausgang: eingetreten, Träger ist
   [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Befund `record-store` (§3): `eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um. Ausgang: eingetreten, Träger ist
-  [slice-398](../in-progress/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
+  [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Ein Systemfall braucht Worker oder Prozess des Core; die Einheit wird lang, weil sie je Fall eine Datenbank anlegt.
   Ausgang: entfallen für diesen Slice, beide Risiken stehen in §6 von `slice-399`.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten. Ausgang: entfallen, alle Läufe der Closure grün (§7).
@@ -237,7 +237,7 @@ verankert Review und Verifikation.
   je Port und für den Snapshot machte eine Mutation einen Fall rot (§3).
 - **Was ging anders als geplant:** Rückführung „zu groß“ vor dem Code; die Systemfälle trägt
   [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von `record-store`
-  [slice-398](../in-progress/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
+  [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
 - **Doku-Update:** [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
 - **Review:** [Review](../../../reviews/2026-12-12-slice-397-review.md), Merge-blockierend wegen F-1 (MEDIUM),
   behoben; F-2 bis F-4 (LOW) behoben; F-5 und F-6 (INFO). Finding-Klassen: Snapshot-Feld ohne Bindung an

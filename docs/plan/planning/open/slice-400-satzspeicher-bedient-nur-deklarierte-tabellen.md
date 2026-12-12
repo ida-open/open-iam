@@ -50,7 +50,7 @@ Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. D
   Modulressourcen.
 
 Aufgefallen beim Durchstich von
-[slice-398](../in-progress/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine Tabellen erst
+[slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine Tabellen erst
 deklarieren musste, damit `eraseTenant` sie leert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
