@@ -170,6 +170,18 @@ coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender 
 coverage-check: | test
 GATE_CHECKS += coverage-check coverage-fixtures
 
+# Umzugsbilanz der Testfaelle (SPEC-544 Anm. 11; ADR-0109). Das Gate liest Quelltext und git gegen die Basis aus main
+# oder origin/main; es faehrt keinen Test.
+.PHONY: umzugsbilanz umzugsbilanz-fixtures
+
+umzugsbilanz: ## Jeder Testfall, der gegenueber der Basis wegfaellt oder den Quellsatz wechselt, steht mit Ziel und Rest in einem Plan im Diff; Bericht in build/reports — in gates
+	@bash tools/repo/umzugsbilanz.sh
+
+umzugsbilanz-fixtures: ## Die Beispiele von umzugsbilanz als gestellte git-Repositorys in einem Lauf; passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-umzugsbilanz
+
+GATE_CHECKS += umzugsbilanz umzugsbilanz-fixtures
+
 # Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
 # make test die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul ohne Schwelle.
 .PHONY: durchstich-abdeckung
@@ -228,8 +240,8 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | test architecture-fixtures solid-fixtures coverage-fixtures $(TOOL_CHECKS)
-architecture-fixtures solid-fixtures coverage-fixtures: | test
+stempel-check: | test architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures $(TOOL_CHECKS)
+architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures: | test
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 
