@@ -4,4 +4,4 @@
   `io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine`; der Eingang war unverändert. Behalten wurde die
   committete Messung.
 **Quelle:** Closure von
-  [slice-389](../../../../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) §7.
+  [slice-389](../../../../done/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) §7.
