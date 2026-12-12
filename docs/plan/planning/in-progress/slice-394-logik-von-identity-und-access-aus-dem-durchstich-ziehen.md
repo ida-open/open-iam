@@ -49,7 +49,10 @@ Quellsatz `durchstich`; jeder übrige Fall bleibt dort und hat in §3 seinen Tr�
 - Keine Adapterfälle — sie ziehen in die Integration ihres Adapters (`slice-384`, `slice-387`, `slice-388` und die
   Folge-Slices aus `slice-383`).
 - Keine neuen Fälle — der Slice zieht um, was es gibt; neue Fälle für die Zeilenabdeckung trägt
-  `wave-011-testabdeckung`.
+  `wave-011-testabdeckung`. **Ausnahme:** `AccessSourcesContractTest` „Rollenquelle übergeht beendete Zuweisungen“ und
+  „Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“. Sie schließen die Lücke aus Review F-2: Nach
+  dem Umzug hielt kein Fall in `make test` die Zustandsfilter von `RecordEffectiveRoles` und `RecordPlannedAccess`,
+  weil die Kataloge nur geplante Sätze ohne Ende anlegen. Nachgetragen an der Closure (Verifikation V-1).
 - Keine Untergrenze anheben — die Sperrklinke schreibt `wave-011-testabdeckung` je Modul mit WIP-Limit eins
   (`tools/repo/coverage/untergrenzen.txt`, `SPEC-539`); ein Hinweis von `make coverage-check` auf eine höhere
   Untergrenze bleibt stehen.
@@ -73,22 +76,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Modul `open-iam-access`: Jeder Fall, den §3 als „Unit access“ stuft, läuft in `make test` des Moduls gegen die
+- [x] Modul `open-iam-access`: Jeder Fall, den §3 als „Unit access“ stuft, läuft in `make test` des Moduls gegen die
       gebundenen Doubles und ist aus dem Quellsatz `durchstich` entfernt (Nr. 1 a)). Jeder übrige der 17 Fälle aus
       `slice-383`, darunter die Fälle von `open-iam-identity` (§1), bleibt dort und nennt in §3 seinen Träger.
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -181,7 +184,7 @@ demselben Aufbau der Fixture, nur über die Doubles statt über PostgreSQL.
 | Vormerkungsquelle | Filter `valid_to` und `state == SCHEDULED`: der Katalog legt nur geplante Vormerkungen ohne Ende an und prüft sie nicht | Rest: `AccessReadDurchstichTest` „Vormerkungen stammen …“ (`ENDED`, `ACTIVE`, abgelaufen, am Ende); zusätzlich `AccessSourcesContractTest` „Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende“ |
 | Rollenquelle | Filter `ENDED`: der Katalog legt nur geplante Zuweisungen an und prüft ihn nicht | Rest: `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen …“ (`ENDED`); zusätzlich `AccessSourcesContractTest` „Rollenquelle übergeht beendete Zuweisungen“ |
 | kanonische Schreibweise | Owner-Eintrag `["…", "…"]` mit Leerzeichen nach dem Komma (`SPEC-308` Nr. 1 b)): `ownersOf` wirft `BlfException` `POLICY_UNAVAILABLE` | Ziel, gleicher Eintrag, gleiche Erwartung |
-| kanonische Schreibweise | Rolle über `PostgresRegisteredObjectStore` geändert und über die Komposition gelesen | Rest: `AccessReadDurchstichTest` „Owner-Paare bleiben …“ (Owner-Liste über PostgreSQL und die Komposition) |
+| kanonische Schreibweise | Owner-Liste der Rolle über PostgreSQL und die Komposition gelesen; das Ändern der Rolle über `PostgresRegisteredObjectStore` war Aufbau, keine Zusage über Access | Rest: `AccessReadDurchstichTest` „Owner-Paare bleiben …“ (Owner-Liste über PostgreSQL und die Komposition) |
 
 **Mutation je Fall** (DoD Punkt 2): in einem Wegwerf-Arbeitsbaum des committeten Stands, je Mutation ein Lauf von
 `:open-iam-access:test` mit `--tests` der beiden Klassen; Erwartung: der genannte Fall rot. Die Mutation trifft
@@ -278,6 +281,90 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Die Kante auf die Test-Fixtures von `blf-testing` löst Gradle in `open-iam-access` auf
+  (Risiko 3 von [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) entfallen). Drei Fälle
+  ziehen aus dem Quellsatz `durchstich` in `make test` von `open-iam-access` und fahren dort denselben Katalog des
+  Testkits gegen die gebundenen Doubles; die Umzugsbilanz zählt 3 bilanzpflichtige Fälle ohne Befund (1975 → 1977
+  Fälle, zwei davon neu). Die 14 übrigen Fälle stehen wortgleich bei ihren Trägern slice-395, slice-389 und
+  slice-406.
+- **Was ging anders als geplant:** Das Review fand, dass nach dem Umzug kein Fall in `make test` die Zustandsfilter
+  der beiden Quellen hielt (F-2). Die Nacharbeit fügte zwei Fälle hinzu, obwohl §1 neue Fälle ausschloss, und zog §3
+  erst nach dem Code nach (`bae3ef31e` vor `cd973b05a`); §1 blieb stehen, bis die Verifikation es fand (V-1). Der
+  Operator nahm die beiden Fälle als Ausnahme an; §1 trägt sie seit der Closure mit Begründung. Das Double des
+  `RecordStore` weist die Schemaressource von `open-iam-identity` ab; dessen Fälle trägt slice-406.
+- **DoD-Belege:**
+  - Umzug (DoD 1): `AccessSourcesContractTest` (zwei Kataloge, zwei Filterfälle) und `RoleResponsibilitiesTest` in
+    `make test` (`test-open-iam-access-jdk21`/`-jdk25` `PASS` im Lauf von `make gates` unten), aus dem Quellsatz
+    `durchstich` entfernt (`make durchstich` 214 Fälle statt 217). Träger der übrigen 14 in §3 „Stufe je Fall“.
+  - Kein Verlust (DoD 2): Tabelle „Fall → Ziel“ und Zusicherungstabelle in §3; Mutationen M1 bis M5 und N1 bis N4
+    des Implementers, V1 bis V4 der Verifikation auf `15df4fd26` in einem Wegwerf-Arbeitsbaum, je genau ein Fall rot.
+  - `make gates` und Läufe der Closure: unten.
+- **Doku-Update:** `docs/developer/bauen-und-testen.md`, `harness/README.md` (Zeile `make test`),
+  `harness/sensors/durchstich.md`.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-394-review.md), nachgearbeitet in `bae3ef31e` (Code) und
+  `cd973b05a` (Pläne).
+  - F-1 (MEDIUM, DoD-Zeile sagt zu, was der Plan ausschließt): behoben, die Zeile nennt allein `open-iam-access`.
+  - F-2 (LOW, Restträger einer Zusicherung nicht benannt): behoben, zwei Filterfälle in `make test`, Halter in §3
+    und §6.
+  - F-3 (LOW, Abhängigkeit in §3 genannt, im Start-Trigger nicht): behoben, §4 von
+    [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) verlangt slice-406 in
+    `done/`.
+  - F-4 (LOW, Kommentar nennt einen Gegenstand, den die Stelle nicht hat): behoben im KDoc.
+  - F-5 (INFO, Verzierer statt Fake): ohne Handlung.
+  - F-6 (INFO, Diagnose der Abweisung trägt; Sichtung in slice-406 nachholen): behoben, §8 von slice-406 sichtet.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-394-verifikation.md), DoD am Code erfüllt.
+  - V-1 (LOW, §1 schließt neue Fälle aus, die Nacharbeit liefert zwei): behoben an der Closure, Ausnahme in §1 nach
+    Entscheidung des Operators.
+  - V-2 (INFO, Risiko 3 eingetreten): Ausgang unten.
+  - V-3 (INFO, Zusicherungszeile „geändert“ ohne Halter): behoben, die Zeile in §3 nennt das Lesen als Zusicherung
+    und das Ändern als Aufbau.
+- **Belege mit Commit:** `git merge main` ohne Änderung, `main` bei `6094ebf52` = Basis des Zweigs. Alle Läufe auf
+  `52da8c6fc`, nacheinander, mit `systemd-run … MemoryMax`:
+  - `make gates` (12G) Exit 0 in 128 s: `contract-test` 556 Fälle `PASS`, `umzugsbilanz` `PASS` mit 3
+    bilanzpflichtigen Fällen und 0 Befunden, `stempel-check` gültig, `open-iam-access` Zeilen 86.9 %.
+  - `make durchstich` (8G) Exit 0 in 292 s, 214 Fälle, 0 rot.
+  - `make durchstich-keycloak` (8G) Exit 0 in 74 s, 12 Fälle, 0 rot.
+  - `make durchstich-ganzer-weg` (8G) Exit 0 in 58 s, 1 Fall.
+  - `make contract-test` (8G) Exit 0 in 24 s, 556 Fälle `PASS`, übernommen.
+  - `make stempel-check` (8G) Exit 0 in 31 s, keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+    `make integration-test` lief deshalb nicht.
+- **Risiken aus §6:**
+  - Fake weicht vom Adapter ab: **entfallen** — die Fälle laufen gegen die gebundenen Doubles; `AccessMemory` reicht
+    jeden Aufruf unverändert weiter (Review F-5).
+  - Umzug verliert eine Zusicherung: **entfallen** — Zusicherungstabelle in §3, Umzugsbilanz ohne Befund,
+    Verifikation DoD 2.
+  - Zeilenabdeckung steigt über den Plan: **eingetreten** — `open-iam-access` 86.9 % bei Untergrenze 55 %; der
+    Hinweis auf 85 % bleibt nach §1 stehen (V-2).
+  - Reste der Kataloge über Komposition und PostgreSQL: **weiter offen** bis
+    [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), dessen §3 die Halter
+    nennt.
+  - Abweisung der Schemaressource von `open-iam-identity` und Re-Evaluierungs-Trigger von
+    [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md):
+    **weiter offen** bis
+    [slice-406](../open/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md); der Architect
+    prüft den Trigger vor dessen Start.
+  - Zustandsfilter ohne Fall im Katalog: **eingetreten** (Review F-2) und für die Quellen von `open-iam-access`
+    behoben durch die beiden Filterfälle; die Lücke im Katalog des Testkits steht unten als Lerneintrag.
+- **Lerneintrag (benannte Spec-Lücke):** Die Modulverträge `EffectiveRoleSource` und `PlannedRelationSource`
+  (`SPEC-388` Nr. 1) sagen nicht beendete Zuweisungen bzw. vorgemerkte Zugriffe vor ihrem Ende zu; ihre Fälle nach
+  `SPEC-304` Nr. 1 prüfen allein `ISO-01` und legen nur geplante Sätze ohne Ende an. Eine eigene Umsetzung ohne
+  Zustandsfilter besteht den Katalog. Die Fälle in `open-iam-access` halten allein die ausgelieferte Umsetzung.
+  Träger: keiner; ein Folge-Slice in `open/` oder die Annahme ist eine Entscheidung des Operators.
+- **Beobachtungs-Register:**
+  - Evidenz `slice-394` zu `BEO-ALL/plan-nach-code`
+    ([Eintrag](../observations/BEO-ALL/plan-nach-code/observation.md)): Code der Nacharbeit vor §3, §1 bis zur
+    Closure unverändert (V-1). **Dritter Beleg, die Schwelle 3 ist erreicht**; den Ausgang setzt der Lese-Schritt der
+    Closure von `wave-012-teststufen`.
+  - Evidenz `slice-394` zu `BEO-ALL/fake-eines-ports-ohne-vertragslauf`
+    ([Eintrag](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/observation.md)): `SingleTable` und
+    `Relations` in `RecordIdentityDirectoryTest` von `open-iam-identity`; Träger slice-406. Zwei Belege.
+  - Neu: `BEO-ALL/double-weist-deklarierte-form-ab`
+    ([Eintrag](../observations/BEO-ALL/double-weist-deklarierte-form-ab/observation.md)), ein Beleg.
+  - Evidenz `slice-394` zu den verkörperten Einträgen `BEO-ALL/dod-sagt-ungebautes-zu` (F-1),
+    `BEO-ALL/tragende-stelle-ohne-fall` (F-2) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-4). F-3 hat keinen
+    passenden Eintrag; behoben, kein neuer.
+  - `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (Sichtung §8): kein Beleg, die Umzugsbilanz hält den Umzug.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
