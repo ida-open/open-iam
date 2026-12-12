@@ -52,13 +52,13 @@ einer weiteren. Je Zelle sind Ergebnis, Kennung und `rejectedStand` erwartet; �
 **Bündelung:** Alle drei Punkte sind Fehlerausgänge von `TenantModelPolicy` unter derselben Stelle `SPEC-382` Nr. 1 b).
 Die Lücke entscheidet, ob die Angleichung für den Digest drei weitere Prüfungen mitnimmt. Getrennt bauten zwei Slices
 denselben Ausgang zweimal.
-[slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md) passt nicht: Er legt den Bericht von `checkCandidate`
+[slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md) passt nicht: Er legt den Bericht von `checkCandidate`
 fest, nicht das Laden für `decide`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bericht von `checkCandidate` bei nicht passendem `PackageRef` —
-  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md).
+  [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Änderung am Weg des Audit-Ereignisses — der Slice liefert die Angabe `rejectedStand`, aus der es nach
   `SPEC-041` i) entsteht.
 - Keine Prüfung der Unterschriften, von `installationId` oder `scope` — sie nennt `SPEC-041` d) ausdrücklich, und die
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Angabe `rejectedStand` braucht eine Änderung am Typ des
   Ergebnisses von `PolicyPort` in `blf-api`, die über einen kleinen Vertragsschnitt hinausgeht; dann teilt der Planner.
-- `in-progress` → `open` (blockiert): [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md) hält
+- `in-progress` → `open` (blockiert): [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md) hält
   `in-progress/` und ändert dieselbe Prüfung des Stands; dieser Slice wartet auf dessen Closure.
 
 ## 5. Closure-Trigger

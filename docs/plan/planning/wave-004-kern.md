@@ -124,7 +124,7 @@ vergessen wird.
 | [slice-326](done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) | Vorschauvertrag berechneter Objektwerte | SPEC-386, SPEC-388 |
 | [slice-357](done/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) | Untergruppe der Ed25519-Freigabeschlüssel | SPEC-336 |
 | [slice-358](done/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) | Felder der abgewiesenen Allowlist-Übergabe | SPEC-336, SPEC-123 |
-| [slice-360](next/slice-360-bericht-der-modellpruefung-festlegen.md) | Bericht der Modellprüfung | SPEC-387, SPEC-384 |
+| [slice-360](in-progress/slice-360-bericht-der-modellpruefung-festlegen.md) | Bericht der Modellprüfung | SPEC-387, SPEC-384 |
 | [slice-361](open/slice-361-struktur-der-modellregeln-festlegen.md) | Struktur der Modellregeln | SPEC-384, SPEC-385 |
 | [slice-362](open/slice-362-struktur-der-prueffaelle-festlegen.md) | Struktur der Prüffälle | SPEC-384 |
 | [slice-363](open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) | Jeden Verstoß und jedes Pflichtfeld des Modells melden | SPEC-387, SPEC-384 |
