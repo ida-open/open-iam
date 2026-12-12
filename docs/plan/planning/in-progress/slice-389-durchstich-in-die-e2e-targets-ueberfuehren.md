@@ -101,12 +101,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/` (E2E-Quellsatz, Build-Datei, Compose-Dateien) | update | Rest des Quellsatzes als E2E hinter den Targets der Spezifikation |
-| `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh`, `tools/repo/durchstich-schema.sh`, `tools/repo/durchstich-abdeckung.sh` | update, entfernt | Skripte der E2E-Targets; Messlauf nach Nr. 6 |
-| `repo.mk` | update | E2E-Targets statt Durchstich-Targets |
-| `.claude/commands/close-welle.md`, `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md` | update | Pflichtläufe nach Nr. 4 ohne Übergang |
-| `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/` | update | Zeilen, Sensor-Beschreibungen, Entwickler-Doku der Targets |
-| `spec/specification.md` (nur falls ein Target-Name abweicht) | update | Ein Name, den die Spezifikation führt, und der gebaute bleiben gleich |
+| `referenzanwendung/` (Build-Datei, Compose-Dateien) | update | Kommentare und Beschreibungen der Test-Tasks auf die E2E-Targets; die Fälle bleiben, wie sie sind |
+| `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh`, `tools/repo/gradle.sh` | update | Skripte der E2E-Targets, Namen bleiben (Auslöser nach `SPEC-542` Anm. 10 Nr. 7); Meldungen und Kopf nennen die E2E-Targets |
+| `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Messlauf nach Nr. 6 der ADR: Integrationseinheiten und E2E-Targets; der Agent misst auch `integrationTest` |
+| `repo.mk` | update | `make e2e-embedded`, `make keycloak-e2e-embedded`; die drei Durchstich-Targets entfallen |
+| `.claude/commands/close-welle.md`, `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`, `.claude/agents/planner.md` | update | Pflichtläufe nach Nr. 4 ohne Übergang; `planner.md` trägt dieselben Übergangsregeln |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Zeilen und Sensor-Beschreibungen der E2E-Targets und des Messlaufs |
+| `README.md`, `README.de.md`, `docs/developer/bauen-und-testen.md`, `docs/referenzanwendung/` | update | Anleitungen nennen die E2E-Targets |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/` (KDoc in `KeycloakTarget.kt`) | update | KDoc nennt `make keycloak-e2e-embedded` statt der entfallenen Targets |
+| `spec/specification.md` | update | `SPEC-542` Anm. 10 Nr. 1, 5, 7, 9, 11 und die Zeile „Vollständige Umstellung“; `SPEC-540` Anm. 9 (Gegenstand nach Nr. 6); `SPEC-513` Anm. 6 Satz 1; `SPEC-054`, `SPEC-088` ohne Übergang; Historie |
+| Pläne in `docs/plan/planning/open/`, `wave-004-kern.md`, `roadmap.md`, `CO-002` | update | reiner Text: die entfallenen Target-Namen werden die E2E-Targets |
 
 - Ob der Quellsatz umbenannt wird, folgt aus dem Eintrag der Teststufen (`slice-382`); der Plan legt keinen Namen fest.
 - Die Szenario-Kennungen nach `SPEC-083` bekommen die Fälle hier nur, soweit der Target-Vertrag sie verlangt; die
@@ -163,6 +167,68 @@ Aussagen-Berührung steht hier gar nicht.
   Index über `json` ohne `type: equality`, und `tenant_id` steht in allen sechs Tabellen ohne `max_length: 64`
   (`SPEC-256` Nr. 11). Kein Fall mit dieser Deklaration zog in eine Unit-Stufe; über die Deklaration entscheidet der
   Slice, der den Quellsatz überführt.
+
+### Plan des Laufs (Implementer, 2026-12-12)
+
+**Stufe der Fälle.** Jeder der 184 Fälle (`@Test`, `@TestFactory`, `@ParameterizedTest`) des Quellsatzes ist E2E
+(Nr. 1 c)), keiner wechselt Quellsatz oder Projekt; deshalb entfällt die Tabelle „Fall → Ziel“. Der Quellsatz behält
+den Namen `durchstich`: `SPEC-542` Anm. 10 Nr. 4 und Nr. 9 nennen ihn so, und eine Umbenennung machte jeden Fall
+bilanzpflichtig, ohne dass sich seine Stufe ändert. Abgleich je Klasse mit der Inventur aus `slice-383` (Zahl „E“ dort,
+Zuwachs mit Herkunft); Methoden gezählt auf dem Stand nach dem Merge von `main` (`e05e25732`), die Herkunft je Methode
+gegen den Startstand `907164c25` der Inventur:
+
+| Klasse | Fälle | E in `slice-383` | Zuwachs |
+|---|---|---|---|
+| `AccessReadDurchstichTest` | 3 | 0 | 3 aus `slice-395` |
+| `AccessSourcesContractDurchstichTest` | 1 | 0 | 1 aus `slice-395` |
+| `AustrittUeberAlleModuleTest` | 1 | — | neu mit `slice-400`, über alle Speicher der Komposition (E2E nach Nr. 7 der ADR) |
+| `ModelRecalculationPostgresTest` | 8 | 6 | 2 aus `slice-395` |
+| `NeuberechnungTest` | 11 | 9 | 2 aus `slice-395` |
+| `PrincipalIdentityDurchstichTest` | 13 | 5 | 7 aus `slice-395`, 1 aus `slice-394` |
+| `ProzessRechtePostgresTest` | 5 | 2 | 3 aus `slice-395` |
+| `ProzessTest` | 17 | 15 | 1 aus `slice-395`, 1 aus `slice-403` |
+| `RecalculationCatchupDurchstichTest` | 4 | 2 | 2 aus `slice-403` |
+| `RecalculationStandUpgradePostgresTest` | 1 | 0 | 1 aus `slice-399` (E2E über Regelfreigabe, §3 dort) |
+| `TenantAllowlistPostgresTest` | 6 | 4 | 2 aus `slice-395` |
+| `TenantModelPostgresTest` | 10 | 7 | 2 aus `slice-395`, 1 aus `slice-385` |
+| `TenantPolicyGraphDurchstichTest` | 5 | 4 | 1 aus `slice-385` |
+| übrige 31 Klassen | 98 | 98 | — |
+
+Summe 184 = 153 (E der Inventur) + 23 (`slice-395`) + 3 (`slice-403`) + 2 (`slice-385`) + 1 (`slice-394`) + 1
+(`slice-399`) + 1 (`slice-400`). Jede andere Zeile der Inventur hat ihren Quellsatz mit dem dort genannten Slice
+verlassen.
+
+**Zuordnung zu den Targets.** `make keycloak-e2e-embedded` fährt die Fälle mit Tag `keycloak` (`KeycloakDurchstichTest`)
+und `ganzer-weg` (`GanzerWegTest`), je mit eigener Testumgebung aus PostgreSQL und Keycloak wie bisher; damit geht
+`make durchstich-ganzer-weg` darin auf. `make e2e-embedded` fährt alle übrigen gegen PostgreSQL.
+`BetreibergebundenesKeycloakZielTest` bleibt dort: Es bindet ein Keycloak-Ziel mit dem Endpunkt `keycloak.invalid`
+und prüft die Betreiberbindung der Komposition gegen PostgreSQL, kein Szenario gegen die Keycloak-Testinstanz. Die
+Skripte behalten ihre Namen, also bleibt die Liste der Auslöser in Nr. 7 gleich.
+
+**Messlauf (`make durchstich-abdeckung`, Nr. 6 der ADR).** Gegenstand: jede Integrationseinheit aus der Hülle von
+`make test` (`build/stempel/integration/`), gefahren mit `tools/repo/integration-test.sh` ohne Stempel und ohne
+Übernahme, dann `make e2e-embedded` und beide Läufe von `make keycloak-e2e-embedded`. Je Lauf eine Messdatei, weil
+eine Messdatei ihre Klassen in Byte-Ordnung führt und zwei Läufe sich nicht anhängen lassen. Die Generator-Einheiten
+führen keinen Code des Repos aus und sind kein Gegenstand.
+
+**Deklaration von `blf_record_values`.** Sie bleibt unverändert. Kein Fall des Quellsatzes liest eine ihrer sechs
+Tabellen; die Datei ist Quelle der eingefrorenen Kopie, die `DurchstichAltformTest` gegen das Fixture der
+Persistenz hält ([ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md)). Eine
+Änderung hier änderte den eingefrorenen Stand der Integrationseinheit der Persistenz, nicht eine Zusage der E2E. Der
+Rest steht in §6.
+
+**Zusagen und rot gesehene Gegenbeispiele (geplant).**
+
+- `make e2e-embedded` fährt genau die Fälle ohne Tag: Summe der JUnit-Berichte gleich 184 minus die 13 der Keycloak-Tags;
+  Gegenprobe: ein Fall, der in `make e2e-embedded` scheitert, macht das Target rot (Wegwerf-Arbeitsbaum).
+- Verdrahtung der Komposition: `eventRetentionDays` nicht an `RecalculationCatchup` gereicht (Wegwerf-Arbeitsbaum)
+  macht `RecalculationCatchupDurchstichTest` gegen PostgreSQL rot.
+- `make keycloak-e2e-embedded` endet rot, wenn ein Fall des zweiten Laufs (`GanzerWegTest`) scheitert, nicht allein
+  der erste.
+- Messlauf: ohne `integrationTest` in den gemessenen Tasks endet `make durchstich-abdeckung` mit Exit 2 („keine
+  Ausführungsdaten“) für die erste Integrationseinheit.
+
+**Benannt statt gebaut:** kein E2E-Target außer den zwei; kein Bericht nach `SPEC-089`; keine Szenario-Kennungen.
 
 ## 4. Trigger
 
@@ -231,6 +297,10 @@ dasteht.
 - Ein Bruch der Verdrahtung aus einem Core-Slice fällt nach der Umstellung erst an der Welle-Closure oder an einem Slice
   mit Diff an der Komposition auf (ADR §Konsequenzen).
 - Die Dauer der E2E-Targets wächst über die der drei Durchstiche, weil Fälle nicht mehr eine Komposition teilen.
+- Die Deklaration in `durchstich-record-values.yaml` folgt `SPEC-256` Nr. 11 nicht (`tenant_id` ohne `max_length: 64`,
+  Index über `json` ohne `type: equality`) und bleibt so (§3); keine E2E liest die Tabellen. Sie steht damit beim
+  Re-Evaluierungs-Trigger von [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md)
+  wie die zwei Ressourcen im nächsten Punkt.
 - Die Ressourcen `schema/recalculation-job-legacy.sql` und `schema/registry-text-v2.yaml` des Quellsatzes `durchstich`
   sind Quellen ganzer Kopien, die `DurchstichAltformTest` hält; die erste hat außer dieser Kopplung keinen Nutzer
   mehr (aus §6 von `slice-399`). Entfällt der Quellsatz, entfällt sie mit, und für die zweite trifft der
