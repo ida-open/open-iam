@@ -139,7 +139,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-344](../in-progress/slice-344-auditpruefung-und-schluesselbestand-belegen.md) liegt in `done/`; kein anderer Slice dieser Welle
+[slice-344](../in-progress/slice-344-auditpruefung-und-schluesselbestand-belegen.md) liegt in `done/`;
+kein anderer Slice dieser Welle
 hält `in-progress/`; kein Slice aus `wave-004-kern` an derselben Komponente liegt in `in-progress/` (Stand 2026-12-10:
 keiner bekannt). slice-342 ist keine Bedingung.
 
