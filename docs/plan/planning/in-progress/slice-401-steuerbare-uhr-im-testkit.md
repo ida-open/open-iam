@@ -84,15 +84,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/main/` (`ContractSupport.kt`, `EngineContractSupport.kt`, Szenarien, `pki/TestPki.kt`) | neu, update | Uhr der Fälle, Nr. 1 a) und b) der ADR |
 | `blf/testing/blf-testing/src/test/` (Doubles unter `memory/`, Fälle) | update | Nr. 1 c) |
-| `src/test` weiterer Module mit Treffern (`blf-policy`, `blf-process`, `blf-security`, `open-iam-provisioning`, `open-iam-connector-keycloak`) | update | Zone der Regel |
-| `build-logic/` (Test-Task) | update | Vorgabe gegen Hänger, Nr. 2 |
-| `tools/repo/solid-check.sh`, Prüfer unter `tools/repo/solid/pruefer/`, `tools/repo/solid/fixtures/` | update | Regel und Beispiel, Nr. 3 |
+| `src/test` weiterer Module mit Treffern (`blf-process`, `blf-security`, `open-iam-provisioning`) | update | Zone der Regel: Warten ohne Frist, `settle` umbenannt |
+| `tools/repo/solid/ausnahmen.txt` | update | Ausnahmen nach Nr. 3 d) der ADR: `blf-policy` (Budget des Produktivcodes auf der Wanduhr, ohne Parameter) und `open-iam-connector-keycloak` (zwei Stellen; das Modul gehört bis zur Closure von `slice-388` jenem Slice) |
+| `build-logic/` (Test-Task) | update | Vorgabe gegen Hänger, Nr. 2: `junit.jupiter.execution.timeout.default` = 2 min, der längste Fall des Bestands braucht rund 17 s |
+| `tools/repo/solid-check.sh`, `tools/repo/solid-fixtures.sh`, `tools/repo/gradle.sh`, Prüfer unter `tools/repo/solid/pruefer/`, `tools/repo/solid/fixtures/` | update | Regel und Beispiel `Z01` bis `Z06`, Nr. 3; die Zone reicht als Liste an den Prüfer |
 | `spec/specification.md` | update | `Schärft:` der ADR |
-| `harness/sensors/solid-check.md`, `harness/README.md` §Sensors | update | Regel und Beispiel |
+| `harness/sensors/solid-check.md`, `harness/README.md` §Sensors, `docs/user/eigenen-adapter-schreiben.md` | update | Regel, Beispiel und Wahl der Uhr für eigene Adapter |
 | `stempel/` | update | Stempel der Läufe |
 
-Die Messung „vorher“ läuft vor dem ersten Code. Umgestellt wird je Paar aus einem Double und seinen Fällen, ein Commit
-je Paar; die Regel kommt zuletzt, wenn der Bestand sie hält.
+Die Messung „vorher“ läuft vor dem ersten Code. Die Doubles teilen sich `ContractTiming` der Fälle; ein Paar allein auf
+der manuellen Uhr bliebe neben den übrigen auf der Wanduhr nicht stehen. Darum ein Commit für Uhr, Testkit und Doubles,
+einer für die weiteren Module und die Vorgabe gegen Hänger, einer für Regel und Beispiel, einer für Spec und Doku.
 
 ## 4. Trigger
 

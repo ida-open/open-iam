@@ -9269,6 +9269,10 @@ außerhalb der Zone des zentralen Append-Schreibers (SPEC-440 Nr. 6). Anwendungs
 `ARCH-NEG-31` Die Build-Datei eines Adapters mit Quellsatz `integration` führt in einer Konfiguration des Quellsatzes
 eine Projektkante außerhalb ihrer Allowlist, etwa die Ablage auf `blf-engine`; Regel nach SPEC-542 Anm. 10 Nr. 2.
 
+`ARCH-NEG-32` Eine Testquelle, das Testkit oder ein Double wartet auf der Wanduhr (`SOLID-ZEIT-01`, SPEC-111). Das
+Beispiel steht an `solid-check`: je Muster ein Treffer in Kotlin und in Java, eine gedeckte Ausnahme, der Träger der
+Wanduhr, ein Warten ohne Frist sowie Kommentar, Zeichenkette und eine Stelle außerhalb der Zone ohne Befund.
+
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
 Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
@@ -9309,7 +9313,8 @@ Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multime
 `pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
 Im selben Lauf endet `architecture-check` bei einer Konfiguration mit `allow` auf oberster Ebene vor dem Prüfen
-mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an `solid-check`.
+mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel
+`SOLID-ZEIT-01`.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Je Schicht ein Beispiel, weil jede Schicht ihre eigene
 Verbotsliste trägt und ein Eintrag, der entfällt oder nicht greift, sonst grün bliebe. Die Datei des Beispiels liegt im
@@ -10714,7 +10719,12 @@ der Integrationen (SPEC-307) laufen als eigene Testumgebungen außerhalb der Ref
 
 Der Runner pollt fachliche Zustände mit monotoner Deadline (`TEST_DEADLINE_BUDGET` bzw. der Deadline der Szenarioklasse,
 SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176); keine fixen `sleep()`-Wartezeiten als
-Synchronisationsmechanismus. Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
+Synchronisationsmechanismus. Im Testkit vergehen Frist und Beobachtungsfenster auf der Uhr der Fälle (SPEC-299 Nr. 2 d)
+(1)). `ManualContractClock` steht, bis ein Faden außerhalb der über sie gestarteten auf ihr wartet. Dann stellt sie die
+Zeit vor, sobald jeder über sie gestartete Faden auf ihr wartet oder fertig ist, je Schritt bis zur nächsten Frist eines
+wartenden Fadens. Ein Abwesenheitsbeweis kostet so keine Wandzeit. Blockiert ein über sie gestarteter Faden außerhalb
+der Uhr, endet das Warten nach einer festen Wandzeit-Schranke ohne Fortschritt mit `ERROR`, nie mit `PASS`.
+Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
 `ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
 macht den erwarteten Ausfall unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers
@@ -12152,6 +12162,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
+| SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
 
 Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
 `contract-test` ohne Testumgebung; jede Closure (SPEC-054): die betroffenen Fixtures von `contract-test` mit
@@ -12162,6 +12173,10 @@ und jeder weiteren Komposition, `api-compatibility-check` sowie die Security-, S
 fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein nicht ausführbarer Pflicht-Test
 blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit der Feldmenge von SPEC-081; der
 Bericht von `architecture-check` ist Text (SPEC-081).
+
+`SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen oder eine Frist in
+einer Variablen trifft die Regel nicht; das hält das Review. Eine Ausnahme nach SPEC-080 gilt für die Schwellen und für
+`SOLID-ZEIT-01`, nicht für `SOLID-SUP-01`.
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden
@@ -22504,6 +22519,11 @@ Anforderung hinzu.
        Herstellen und je eines für die übrigen Arten nach (2), deren Vereinigung sie ist; jedes Teil hält
        `MAX_FUNCTIONS_PER_INTERFACE` (SPEC-181). Das ist die Auslegung der Einheit „Interface“ wie bei den Teilen eines
        Ports (SPEC-441 Nr. 10), keine Lockerung; der Aufrufer setzt die Vereinigung um.
+       Der Aufbau trägt die Uhr der Fälle (`ContractTiming.clock`, Typ `ContractClock`): Zeitpunkt, Warten mit Frist
+       und Start von Hintergrundarbeit. Jedes Warten des Testkits geht über sie (Frist und Beobachtungsfenster nach
+       SPEC-087). Ohne Angabe ist sie die Wanduhr (`ContractClock.wall()`); der Aufrufer wählt sie mit seinem Adapter:
+       gegen einen echten Adapter die Wanduhr, gegen ein Double, dessen Warten über dieselbe Uhr geht,
+       `ManualContractClock`. Sie ist nicht die Uhr nach (2) c); beide bleiben getrennt.
      - (2) **Mittel** in sechs Arten:
        - a) *Herstellen* des Zustands, den kein Port herstellt (Identitäten und ihre Zuordnung zu Principals, Rollen mit
          Stufen und Zustimmenden, Angebote, Zuweisungen, Zugriffe, Beziehungsarten, Vorgesetzte, Vertretungen, Regeln
@@ -23266,3 +23286,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
 | 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
 | 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |
+| 2026-12-12 | Uhr der Fälle im Aufbau (`ContractTiming.clock`, Wanduhr oder `ManualContractClock`), Warten des Testkits auf ihr, Regel `SOLID-ZEIT-01` mit Beispiel `ARCH-NEG-32` (SPEC-087, SPEC-082, SPEC-111, SPEC-299 Nr. 2 d) (1)) |
