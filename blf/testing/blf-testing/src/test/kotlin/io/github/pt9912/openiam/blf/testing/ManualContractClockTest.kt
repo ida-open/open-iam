@@ -6,11 +6,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.Timeout.ThreadMode
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Die manuelle Uhr der Fälle: Vorstellen über die Fristen der Fäden und die Wandzeit-Schranke gegen Hänger. */
+/**
+ * Die manuelle Uhr der Fälle: Vorstellen über die Fristen der Fäden und die Wandzeit-Schranke gegen Hänger. Jeder Fall
+ * läuft in einem eigenen Faden und scheitert nach [CASE_LIMIT_SECONDS], auch wenn die Schranke der Uhr fehlt.
+ */
+@Timeout(value = ManualContractClockTest.CASE_LIMIT_SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
 class ManualContractClockTest {
     @Test
     fun `ein wartender Faden wacht an seiner Frist auf, ohne Wandzeit`() {
@@ -87,11 +93,13 @@ class ManualContractClockTest {
         return ProcessExecutionSubject(execution, engine, ContractTiming(clock = clock))
     }
 
-    private companion object {
-        val LIMIT: Duration = Duration.ofMillis(300)
+    companion object {
+        const val CASE_LIMIT_SECONDS = 60L
+
+        private val LIMIT: Duration = Duration.ofMillis(300)
 
         /** Sechs Fälle, je höchstens [HANG_LIMIT_MILLIS] Wandzeit am Hänger, mit Spielraum für eine belastete Maschine. */
-        const val HANG_BUDGET_SECONDS = 30L
-        const val HANG_LIMIT_MILLIS = 500L
+        private const val HANG_BUDGET_SECONDS = 30L
+        private const val HANG_LIMIT_MILLIS = 500L
     }
 }
