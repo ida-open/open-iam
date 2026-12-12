@@ -90,8 +90,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       slice-300).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-security/src/test/`,
-      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
-      die Testnähte aus §3.
+      `blf/testing/blf-testing/src/test/` (Fälle über den gebundenen Doubles,
+      [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+      Nr. 2 b)), `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`,
+      dazu allein die Testnähte aus §3.
 - [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -111,7 +113,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `blf/core/blf-security/src/test/` | neu | Fälle zu Prüfung und Kodierung (interne Klassen, ohne Port) |
+| `blf/testing/blf-testing/src/test/` | neu | Fälle zu Übernahme, Zugang, Belegungen und Restore über den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
+| `docs/plan/planning/open/` | neu | [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E7 (unten) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -129,6 +133,93 @@ Aussagen-Berührung steht hier gar nicht.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Codec verliert ein Feld der Bindung; Bindung
   über die Grenze des Mandanten zugelassen; ein Fehlercode durch einen anderen ersetzt; in jeder Prüfung mit mehreren
   Gliedern jedes Glied einzeln.
+
+**Plan des Laufs (2026-12-12, vor dem ersten Fall).**
+
+- Ist beim Start: Messdateien unter `stempel/` auf `67b398d61`, ausgewertet mit JaCoCo je Quelldatei. `blf-security` 914
+  von 1017 Zeilen (89,9 %), Regel nach `SPEC-539` 85, geltend 25. Die Planzahl 29,1 % ist überholt: Seit slice-402
+  fahren `OperatorBindingAdoptionTest` und die Szenarien `OBP-SC-01` bis `OBP-SC-11` in `make test` von `blf-testing`
+  die Übernahme, und ihre Messdatei zählt für `blf-security`. Ungedeckt im Gegenstand: `AdoptOperatorBindings` 40
+  Zeilen (Zugang `activeTarget`, `releaseClaims`, `applyRestore`, Zustand des Mandanten, Wiederholung, Fehlschlag der
+  Abweisung, Übergabe ohne Wirkung auf einen frischen Mandanten), `OperatorBindingRecords` 23 (Freigabe und Restore der
+  Belegungen und Stände, Konfliktzweige), `OperatorBindingChanges` 4, `OperatorBindingValidation` 1,
+  `OperatorBindingCodec` 0; dazu fehlende Zweige in allen fünf.
+- Überschneidung mit slice-402: Was `OBP-SC-01` bis `OBP-SC-11` und die drei Fälle von `OperatorBindingAdoptionTest`
+  prüfen, bekommt keinen zweiten Fall: Form der `bindingId`, Quelle ohne `location`, CSV mit relativem Pfad, Ziel ohne
+  `targetId` oder Endpunkt, doppelte `targetId`, `referenceSecretRefs` an einer Quelle oder gleich einer `secretRef`,
+  SuccessFactors mit HTTP, großem Host, leerem Port, ohne `companyId`, mit zweitem Segment, Netzquelle ohne Endpunkt
+  oder `secretRef`, Belegung über Mandanten (auch die Bindung mit fremder `tenantId`, `OBP-SC-11`, und der Wert eines
+  anderen Mandanten, `OBP-SC-05`, beide zu
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)), vollständige Liste,
+  Entfernen, Ersatz, Kennung ohne Stand, Vergleich jedes Felds, Fehlschlag der Übernahme, unbekanntes Quellprofil,
+  Erklärung mit fremder Klasse, `DECLARED`, `CHANGED`, `WITHDRAWN` und die Warnung.
+- Ort der Fälle: Prüfung und Kodierung sind interne Klassen ohne Port; ihre Fälle liegen im Test-Task von
+  `blf-security`. Übernahme, Zugang, Belegungen und Restore brauchen `UnitOfWork`, `RecordStore`, `TenantRegistry`,
+  `CounterStore` und die Kette; nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)
+  laufen sie im Test-Task von `blf-testing` über `SatzWelt` und die gebundenen Doubles. Eigene Umsetzungen allein für
+  Ports ohne Vertragsfälle: `AuditWriter` vor `ChainedAuditWriter` (zählt Aufrufe, spielt `CONFLICT` oder
+  `UNAVAILABLE` ein) und `TargetRemovalParticipant`. Die Liste der Pfade in der DoD nennt deshalb auch
+  `blf/testing/blf-testing/src/test/`.
+- Stufe aller neuen Fälle: Unit nach
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1; kein Fall im Quellsatz `durchstich`.
+- Gelesen wurden `SPEC-357` Nr. 1 bis 7, `SPEC-368`, `SPEC-300` Nr. 3 b) und d), `SPEC-441` Nr. 2 e) und g),
+  `SPEC-445`, `SPEC-366` Nr. 3 b) und Nr. 8, `SPEC-506` Nr. 1, `SPEC-095` f).
+- Testnähte: keine. Kein Hauptcode ändert sich.
+
+Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle bekommt einen Fall. Spalte „Ort“: S ist
+`blf-security`, T ist `blf-testing`.
+
+| Zelle | Ort | Stand | Erwartung | Stelle |
+|---|---|---|---|---|
+| Z1 | T | leere Erstübergabe an einen Mandanten ohne Stand, zweimal | keine Versionszeile, kein Ereignis, `adopted` leer, kein Zugang | `SPEC-357` Nr. 3 Satz 2, Nr. 5 letzter Satz |
+| Z2 | T | nach der Übernahme eines Ziels: passende Bindung; andere `targetId`; anderer `adapterType`; unbekannte Kennung; Kennung einer Quellbindung; Kennung allein im Mandanten B | die Bindung; sonst je `CONNECTOR_CONFIGURATION_INVALID` | `SPEC-357` Nr. 6, Nr. 2 (Bindung nennt den Adapter) |
+| Z3 | T | nach einer Übernahme scheitert die nächste Transaktion (`UNAVAILABLE`); danach dieselbe Liste ohne Fehler | `PERSISTENCE_UNAVAILABLE`, Stand und Kette bleiben, kein Zugang; danach Zugang ohne neues Ereignis | `SPEC-357` Nr. 3 |
+| Z4 | T | ungültige Übergabe, deren `REJECTED` nicht erfasst werden kann; danach gültige Übergabe | `PERSISTENCE_UNAVAILABLE`, kein Ereignis, Stand bleibt, kein Zugang; danach Zugang | `SPEC-357` Nr. 2 und 3, `SPEC-441` Nr. 2 e) |
+| M1 | T | Mandant unbekannt, `DELETED`, `SUSPENDED`, `DELETION_PENDING`, je mit gültiger und mit ungültiger Liste | `TENANT_UNKNOWN` bzw. `TENANT_SUSPENDED`, kein Ereignis, kein Stand, keine Belegung | `SPEC-300` Nr. 3 b) und d) |
+| W1 | T | Budget 3: `CONFLICT` beim Anhängen zweimal; dreimal; Budget 1: einmal | angenommen nach 3 Versuchen; `PERSISTENCE_UNAVAILABLE` nach genau 3 bzw. 1, nichts geschrieben | `SPEC-441` Nr. 2 e) |
+| W2 | T | `UNAVAILABLE` beim Anhängen | ein Versuch, `PERSISTENCE_UNAVAILABLE` | `SPEC-441` Nr. 2 e) |
+| W3 | T | ungültige Übergabe, Budget 3: `CONFLICT` beim Erfassen zweimal; dreimal | `OPERATOR_BINDING_INVALID` mit einem `REJECTED`; `PERSISTENCE_UNAVAILABLE` ohne Ereignis | `SPEC-357` Nr. 2, `SPEC-441` Nr. 2 e) |
+| W4 | T | `targetsNaming` nennt ein Ziel erst nach der Planung | Wiederholung; das Ziel ist entfernt, die Kennung steht bei den entfernten, der Rechtezähler steigt um 1 | `SPEC-357` Nr. 2, Nr. 4 h), `SPEC-441` Nr. 2 e) |
+| R1 | T | Entfernen einer Zielbindung; Entfernen einer Quellbindung | Rechtezähler +1; unverändert | `SPEC-357` Nr. 4 h) |
+| R2 | T | Endpunkt einer Zielbindung mit Erklärung geändert, Erklärung gleich | `changed` nennt die Bindung, kein Eintrag `singleHolder`, Rechtezähler unverändert | `SPEC-357` Nr. 7 c), `SPEC-366` Nr. 3 b) |
+| B1 | T | Löschlauf von A mit drei Belegungen: Grenze 2, 2, 2 in Transaktionen von A und der Installation | 2, 1, 0 freigegeben; danach bindet B jeden Wert | `SPEC-357` Nr. 2 a) |
+| B2 | T | `releaseClaims` für A in einer Transaktion von B | `ScopeViolation`, keine Belegung frei | `SPEC-441` Nr. 2 g) |
+| B3 | T | Restore nach Übernahmen in A und B | kein Stand, keine Belegung, kein Zugang; B bindet einen Wert von A; die erneute Übergabe von A schreibt ein Ereignis mit allen Kennungen als hinzugefügt und macht den Zugang wirksam | `SPEC-357` Nr. 2 a), Nr. 3, `SPEC-366` Nr. 8 |
+| P1 | T | Instanz ohne Teilnehmer und ohne Zielpfad, Kennung ohne Stand in `removedBindingIds` | keine Wirkung, kein Ereignis | `SPEC-357` Nr. 2 („trifft das auf kein Ziel zu“) |
+| V1 | S | `SecretRef` ohne `scope`, ohne `name`, in `secretRefs` und `referenceSecretRefs` | ungültig | `SPEC-357` Nr. 2, `SPEC-095` f) |
+| V2 | S | Quellbindung mit `singleHolder` | ungültig | `SPEC-357` Nr. 7 a) |
+| V3 | S | `kubernetes`/`User` und `vault`/`entity` mit Begründung aus 1 und 128 Zeichen aller Zeichenarten; `kubernetes`/`entity`, `vault`/`User`, anderer Typ mit `User`, Begründung leer, 129 Zeichen, Leerzeichen, Umlaut | gültig; ungültig | `SPEC-357` Nr. 7 a) |
+| V4 | S | SuccessFactors mit Abfrage, Fragment, Benutzerangabe, Port, ohne Host, nicht lesbarer Adresse | ungültig | `SPEC-357` Nr. 2, `SPEC-506` Nr. 1 |
+| V5 | S | CSV mit U+0000 im Pfad | ungültig | `SPEC-357` Nr. 2 |
+| V6 | S | Zielbindung mit leerem `adapterType` | ungültig | `SPEC-357` Nr. 2 |
+| V7 | S | Kennung mit unzulässigem Zeichen in `removedBindingIds` | ungültig | `SPEC-357` Nr. 2 |
+| V8 | S | eigenes Quellprofil unter `csv`, `successfactors`, leer | die Komposition wird verweigert | `SPEC-357` Nr. 2 (Kennungen vorbehalten) |
+| V9 | S | einzelnes Surrogat in `location`, `technicalAccounts`, `settings`; dieselben Felder mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 a) (kanonisches JSON, Lesart unten), `AGENTS.md` §3.9 |
+| K1 | S | Bindung mit jedem Feld; mit fehlenden und mit leeren optionalen Gruppen | Rundweg gleich, `null` und leere Liste bleiben getrennt | `SPEC-357` Nr. 1 |
+| K2 | S | `settings` in anderer Einfügereihenfolge | gleiche Kodierung | `SPEC-357` Nr. 1 (`Map`), `AGENTS.md` §3.9 |
+
+- Lesart zu V9: Die Belegung bildet `claim_key` aus dem kanonischen JSON des Werts (`SPEC-357` Nr. 2 a)); RFC 8785
+  verlangt gültiges Unicode, ein einzelnes Surrogat hat keine kanonische Form. Die Spezifikation nennt die Abweisung
+  nicht für alle Felder der Bindung; sie steht als E6 beim Träger.
+- Ausnahmen ohne Fall, Träger ist
+  [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md):
+  - E1 Abweichung: Das Budget der Wiederholung ist ohne Angabe 3, `SPEC-445` nennt 5; die Komposition übergibt keines.
+  - E2 Abweichung: Ein Budget unter 1 endet mit `IllegalArgumentException`, `SPEC-445` nennt
+    `INSTALLATION_CONFIGURATION_INVALID`.
+  - E3 Lücke: Leeres Schema, leerer Host und ein Port außerhalb von 1 bis 65535 eines Endpunkts weist die Prüfung ab;
+    `SPEC-357` Nr. 1 nennt allein `port: Int`.
+  - E4 Lücke: Wechselt an derselben Kennung Ziel, Adaptertyp oder Klasse der Erklärung, schreibt die Übernahme
+    `WITHDRAWN` und `DECLARED`; `SPEC-357` Nr. 7 c) nennt „geänderte“ Erklärungen ohne diese Abgrenzung.
+  - E5 Lücke: Ob ein gesperrter Mandant Zugang zu einer Zielbindung erhält; `SPEC-357` Nr. 5 und 6 sagen es nicht.
+  - E6 Lücke: Abweisung einer Bindung mit einzelnem Surrogat außerhalb der belegten Werte (Lesart zu V9).
+  - E7 Lücke: Übernahme ohne `TargetRemovalParticipant` mit Zielpfad (Kennung ohne Stand, Entfernen einer
+    Zielbindung) und eine Quellbindung mit leerer Liste `referenceSecretRefs`: Code bzw. Gültigkeit nicht festgelegt.
+- Ohne Fall, weil unter den Sperren der Übernahme nicht erreichbar: die Konfliktzweige in `OperatorBindingRecords`
+  (`delete`, `update`, verschwundene Belegung, Belegung des eigenen Mandanten) und der Vergleich der Version in
+  `AdoptOperatorBindings.adopt`; seine Mutation ist äquivalent, weil die Übernahme die Änderungen aus dem exklusiv
+  gelesenen Stand neu bildet und ein anderer Modus an der Prüfung des Modus scheitert (W4). Die Mutationstabelle nennt
+  sie mit diesem Ausgang.
 
 ## 4. Trigger
 
