@@ -57,7 +57,7 @@ fand es. Drei Formen: der Fall ohne Nachfolger gelöscht; der neue Fall hält nu
 Outbox oder Auftrag); der Fall einem Träger zugeschrieben, der ihn nach seinem §1 nicht aufnehmen kann. Die erste prüft
 das Gate ganz, die dritte bis zur Nennung im Plan des Trägers, die zweite allein in der Form der Tabelle; was dort nur
 das Review kann, steht als Grenze in der Sensor-Beschreibung
-`harness/sensors/umzugsbilanz.md`. <!-- d-check:ignore (geplant, entsteht mit diesem Slice) -->
+`harness/sensors/umzugsbilanz.md`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -87,33 +87,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `make umzugsbilanz` in `make gates` nach dem neuen `SPEC`-Eintrag (Schärft der ADR aus §3, Schritt 0):
+- [x] `make umzugsbilanz` in `make gates` nach dem neuen `SPEC`-Eintrag (Schärft der ADR aus §3, Schritt 0):
       Basis, Erkennung der Fälle, Form der Tabelle, Auflösung von Ziel und Rest, Exit 0/1/2 nach `SPEC-121` Nr. 4,
       Bericht nach `SPEC-081` (stdout je Befund `pfad: fall: grund`, JSON und JUnit XML unter
       `build/reports/umzugsbilanz/`). Der Bestand ist vor dem ersten Code gemessen (§3, Messung), die Entscheidung des
       Menschen über roten Bestand (§4) ist umgesetzt.
-- [ ] `make umzugsbilanz-fixtures` als Fixture-Satz `fixtures-umzugsbilanz` mit Stempel
+- [x] `make umzugsbilanz-fixtures` als Fixture-Satz `fixtures-umzugsbilanz` mit Stempel
       ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), `SPEC-513`), in der Ordnung von
       `make stempel-check`. Die Beispiele decken die Matrix unten; jedes rote Beispiel nennt seinen erwarteten Befund,
       und eine Mutation im eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6) — Prüfung auf das Ziel, auf den
       Träger, auf die verbotenen Wörter und auf den Quellsatz je einzeln entfernt — macht den Satz rot (Exit 1 oder 2
       mit dem fehlenden Befund). Satztabelle des neuen `SPEC`-Eintrags: jeder Satz mit Zelle und Beispiel, Probe mit
       Träger oder Ausnahme mit Grund.
-- [ ] Sensor-Beschreibung `harness/sensors/umzugsbilanz.md` <!-- d-check:ignore (geplant, entsteht mit diesem Slice) -->
+- [x] Sensor-Beschreibung `harness/sensors/umzugsbilanz.md`
       (Vertrag, Beispiele, Grenze mit dem, was allein das Review kann), Zeilen beider Targets in `harness/README.md`
       §Sensors im selben Commit wie das Target (`AGENTS.md` §4), Hilfetexte in `repo.mk`; die Form der Tabelle steht in
       `.claude/commands/implement-slice.md` dort, wo ein Umzug seinen Plan schreibt.
-- [ ] `make gates` grün.
-- [ ] Die Closure fährt `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` nacheinander
+- [x] `make gates` grün.
+- [x] Die Closure fährt `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` nacheinander
       auf dem Stand, der nach `main` geht (Diff außerhalb der Ausnahmen: `tools/repo/`, `repo.mk`); Exit und Commit in
       §7. Dazu belegt sie, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       nennt.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; Ausgang von `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` auf
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; Ausgang von `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` auf
       `verkörpert` mit Zielort `make umzugsbilanz` und Herkunfts-Anker `seit slice-405`.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 **Zustandsraum der Beispiele** (aus dem Wortlaut des Auftrags; der `SPEC`-Eintrag schärft ihn, die Satztabelle hält
@@ -123,10 +123,10 @@ beide gleich). Eingänge und ihre Stände:
 |---|---|
 | Fall gegenüber der Basis | unverändert · weggefallen · Quellsatz gewechselt (gleiche Kennung in anderem `src/<satz>` oder Projekt) · an einem von zwei Orten weggefallen, am anderen geblieben · innerhalb des Quellsatzes verschoben (Paket oder Datei) · neu |
 | Tabelle „Fall → Ziel“ | fehlt · Plan im Diff ohne Zeile für den Fall · Zeile vorhanden · Zeile in einem Plan außerhalb des Diffs · Zeile außerhalb von §3 |
-| Ziel | Testmethode gleichen Namens im Arbeitsbaum · Testmethode genannten Namens · genannte Methode fehlt · genannte Methode ohne Test-Annotation · Träger in `open/`, `next/` oder `in-progress/`, Fall wortgleich in §3 · Träger nennt den Fall nicht oder nicht wortgleich · Träger in `done/` · Träger existiert nicht · *Gegenstand entfällt* mit Link auf eine ADR, der auflöst · *Gegenstand entfällt* mit Link, der nicht auflöst · mehr als eine Angabe |
+| Ziel | Testmethode gleichen Namens im Arbeitsbaum · Testmethode genannten Namens · genannte Methode fehlt · genannte Methode ohne Test-Annotation · Träger in `open/`, `next/` oder `in-progress/`, Fall wortgleich in §3 · Träger nennt den Fall nicht oder nicht wortgleich · Träger in `done/` · Träger existiert nicht · Träger ist der Plan der Zeile · *Gegenstand entfällt* mit Link auf eine ADR, der auflöst · *Gegenstand entfällt* mit Link, der nicht auflöst · mehr als eine Angabe |
 | Rest gehalten von | jeder Eintrag löst auf (Testmethode oder Träger wie beim Ziel) · ein Eintrag löst nicht auf · „hält keiner“ oder „kein Fall“ (auch in Groß- und Kleinschreibung) · leer · die feste Aussage, dass das Ziel alles hält · `—` bei *Gegenstand entfällt* |
-| Basis | Zweig (`git merge-base HEAD <Referenz>`) · `main` mit Vorgänger (`HEAD^1`) · `main` ohne Vorgänger · `main` fehlt, `origin/main` vorhanden · beide fehlen · kein gemeinsamer Vorfahr · flacher Klon, dem die Basis fehlt |
-| Quelltext | lesbar · Fall-Annotation ohne erkennbare Methode · Klasse unter `@Nested` |
+| Basis | Zweig (`git merge-base HEAD <Referenz>`) · `main` mit Vorgänger (`HEAD^1`) · `main` ohne Vorgänger · `main` fehlt, `origin/main` vorhanden · beide fehlen · kein gemeinsamer Vorfahr · flacher Klon, dem die Basis fehlt · `git` antwortet auf `--is-shallow-repository` weder `true` noch `false` |
+| Quelltext | lesbar · Klassenkopf mit Konstruktor-Parametern · Fall-Annotation ohne erkennbare Methode · Klasse unter `@Nested` |
 
 Rangfolge: Exit 2 (Prüfaufbau ungültig: Basis nicht bestimmbar, `main` und `origin/main` fehlen, flacher Klon ohne
 Basis, Fall nicht lesbar, `@Nested`) vor Exit 1
@@ -142,19 +142,20 @@ zu prüfen); Zeile außerhalb von §3 × sonst gültig (rot); an einem von zwei 
 ohne Tabelle, Ziel existiert nicht, Träger nennt den Fall nicht, verbotenes „hält keiner“, grüner Umzug,
 Quellsatzwechsel.
 
-**Satztabelle** (`SPEC-544` Anm. 11; der Implementer trägt je Zeile die Kennung des Beispiels oder der Probe ein):
+**Satztabelle** (`SPEC-544` Anm. 11; der Implementer trägt je Zeile die Kennung des Beispiels oder der Probe ein; die
+Beispiele sind die Funktionen `b_<name>` in `tools/repo/umzugsbilanz/fixtures/beispiele.sh`):
 
-| Satz | Zellen des Zustandsraums | Ausgang |
-|---|---|---|
-| Nr. 1 Basis | Basis, jeder Stand | je Stand ein Beispiel |
-| Nr. 2 Fall und Ort | Fall, jeder Stand; Quelltext | je Stand ein Beispiel; `@Nested` und Annotation ohne Methode Exit 2 |
-| Nr. 3 Tabelle | Tabelle, Ziel, Rest, jeder Stand | je Stand ein Beispiel; jeder Grund mindestens eines (Nr. 8) |
-| Nr. 4 Hinweise | `Ziel hält alles`; *Gegenstand entfällt* | Beispiel mit Hinweis bei Exit 0 |
-| Nr. 5 Keine Ausnahme | — | Ausnahme: Abwesenheit einer Konfiguration; hält das Review |
-| Nr. 6 Exit und Bericht | Rangfolge; zwei Befunde einer Zeile | Beispiel Exit 2 mit Befund; Beispiel mit zwei Befunden; JSON und JUnit XML |
-| Nr. 7 Erkennung | Quelltext | Selbstprobe im Skript; Mutation der Erkennung ergibt Exit 2 |
-| Nr. 8 Beispiele | jeder Grund | Lauf hält Gründe gegen Beispiele; Mutationsprobe der Closure (DoD) |
-| Nr. 9 Grenze | — | Ausnahme: Review, Sensor-Beschreibung |
+| Satz | Zellen des Zustandsraums | Ausgang | Beispiel oder Probe |
+|---|---|---|---|
+| Nr. 1 Basis | Basis, jeder Stand | je Stand ein Beispiel | Zweig: alle `b_*` auf `arbeit`; `b_main_mit_vorgaenger`, `b_main_nach_merge`, `b_main_ohne_vorgaenger`, `b_origin_main`, `b_keine_referenz`, `b_kein_vorfahr`, `b_flacher_klon`, `b_flach_unbekannt` |
+| Nr. 2 Fall und Ort | Fall, jeder Stand; Quelltext | je Stand ein Beispiel; `@Nested` und Annotation ohne Methode Exit 2 | `b_unveraendert`, `b_wegfall_ohne_tabelle`, `b_wechsel_ohne_zeile`, `b_wechsel_gruen`, `b_zwei_orte`, `b_verschoben_im_ort`, `b_neu`, `b_konstruktor`; `b_nested_und_befund`, `b_quelltext_unlesbar` |
+| Nr. 3 Tabelle | Tabelle, Ziel, Rest, jeder Stand | je Stand ein Beispiel; jeder Grund mindestens eines (Nr. 8) | Matrix in §3 |
+| Nr. 4 Hinweise | `Ziel hält alles`; *Gegenstand entfällt* | Beispiel mit Hinweis bei Exit 0 | `b_ziel_haelt_alles`, `b_gegenstand_entfaellt`; Hinweis einer Zeile ohne Bilanzpflicht: `b_plan_ohne_zeile` |
+| Nr. 5 Keine Ausnahme | — | Ausnahme: Abwesenheit einer Konfiguration; hält das Review | Ausnahme: das Skript liest keine Konfiguration und kennt keine Option außer `--bericht` und `--gruende` |
+| Nr. 6 Exit und Bericht | Rangfolge; zwei Befunde einer Zeile | Beispiel Exit 2 mit Befund; Beispiel mit zwei Befunden; JSON und JUnit XML | `b_nested_und_befund` (Exit 2 mit Befund), `b_zwei_befunde_einer_zeile` (JSON, XML), `b_git_scheitert` (git scheitert mitten im Lauf) |
+| Nr. 7 Erkennung | Quelltext | Selbstprobe im Skript; Mutation der Erkennung ergibt Exit 2 | Selbstprobe in `tools/repo/umzugsbilanz.sh`, darin `Konstruktor.kt` mit Konstruktor-Parametern und innerer Klasse; `b_selbstprobe` |
+| Nr. 8 Beispiele | jeder Grund | Lauf hält Gründe gegen Beispiele; Mutationsprobe der Closure (DoD) | `tools/repo/umzugsbilanz-fixtures.sh` gegen `--gruende`; Mutationsprobe §7 |
+| Nr. 9 Grenze | — | Ausnahme: Review, Sensor-Beschreibung | Ausnahme: `harness/sensors/umzugsbilanz.md` §Grenze |
 
 ## 3. Plan (vor Code)
 
@@ -206,18 +207,64 @@ und wären unter dem Gate rot. Rückblick, je Merge gegen seinen ersten Vorgäng
 selbst ist auf `7885c0968` gegen `HEAD^1` grün. Der Implementer wiederholt die Messung mit dem Werkzeug am Start und
 nennt sie in §7.
 
+**Beispiele je Zelle** (Matrix aus §2; Erwartung mit Spec-Stelle `SPEC-544` Anm. 11; Gründe nach Nr. 6 aus
+`bash tools/repo/umzugsbilanz.sh --gruende`):
+
+| Eingang | Stand | Beispiel | Erwartung (Nr.) |
+|---|---|---|---|
+| Fall | unverändert | `b_unveraendert` | Exit 0 (2) |
+| Fall | weggefallen | `b_wegfall_ohne_tabelle` | Exit 1, `ohne-zeile`, Wegfall (2, 3 d)) |
+| Fall | Quellsatz gewechselt | `b_wechsel_ohne_zeile`, `b_wechsel_gruen` | Exit 1 `ohne-zeile` mit Wechsel; mit Zeile Exit 0 (2) |
+| Fall | an einem von zwei Orten weggefallen | `b_zwei_orte` | Exit 1, `ohne-zeile` (2) |
+| Fall | innerhalb des Quellsatzes verschoben | `b_verschoben_im_ort` | Exit 0 (2) |
+| Fall | neu | `b_neu` | Exit 0 (2) |
+| Tabelle | fehlt | `b_wegfall_ohne_tabelle` | `ohne-zeile` (3 d)) |
+| Tabelle | Plan im Diff ohne Zeile für den Fall | `b_plan_ohne_zeile` | `ohne-zeile` (3) |
+| Tabelle | Zeile vorhanden | `b_wechsel_gruen`, `b_traeger_gruen` | Exit 0 (3) |
+| Tabelle | Zeile in einem Plan außerhalb des Diffs | `b_plan_ausserhalb_des_diffs` | `ohne-zeile` (3) |
+| Tabelle | Zeile außerhalb von §3; andere Kopfzeile | `b_zeile_ausserhalb_3`, `b_kopfzeile_anders` | `ohne-zeile` (3) |
+| Ziel | Testmethode gleichen Namens | `b_wechsel_gruen` | Exit 0 (3 b)) |
+| Ziel | Testmethode genannten Namens | `b_ziel_haelt_alles` | Exit 0 mit Hinweis (3 b), 4) |
+| Ziel | genannte Methode fehlt; ohne Test-Annotation | `b_testmethode_fehlt_ohne_annotation` | `testmethode-fehlt`, `testmethode-ohne-annotation` (3 b), d)) |
+| Ziel | Träger offen, anderer Plan als der der Zeile, Fall wortgleich in §3 | `b_traeger_gruen` | Exit 0 (3 b)) |
+| Ziel | Träger nennt den Fall nicht wortgleich oder allein außerhalb von §3 | `b_traeger_nennt_nicht` | `traeger-nennt-nicht` (3 b)) |
+| Ziel | Träger in `done/`; Träger existiert nicht | `b_traeger_abgeschlossen_und_fehlt` | `traeger-abgeschlossen`, `traeger-fehlt` (3 b)) |
+| Ziel | Träger ist der Plan der Zeile, im Ziel und im Rest | `b_traeger_selbst` | `traeger-selbst`, `rest-unaufgeloest` (3 b), c), d)) |
+| Ziel | *Gegenstand entfällt*, Link löst auf | `b_gegenstand_entfaellt` | Exit 0 mit Hinweis (3 b), 4) |
+| Ziel | *Gegenstand entfällt*, Link löst nicht auf | `b_adr_fehlt` | `adr-fehlt` (3 b), d)) |
+| Ziel | leer; ohne Angabe oder fremder Link; mehr als eine Angabe | `b_ziel_leer_form_mehrdeutig` | `ziel-leer`, `ziel-form`, `ziel-mehrdeutig` (3 b), d)) |
+| Rest | jeder Eintrag löst auf (Testmethode · Träger) | `b_wechsel_gruen` | Exit 0 (3 c)) |
+| Rest | ein Eintrag löst nicht auf; Entscheidung im Rest; leerer Eintrag | `b_rest_unaufgeloest` | `rest-unaufgeloest` (3 c), d)) |
+| Rest | „hält keiner“, „KEIN FALL“; leer | `b_rest_leer_und_verboten` | `rest-verboten`, `rest-leer` (3 d)) |
+| Rest | `Ziel hält alles` | `b_ziel_haelt_alles` | Hinweis, Exit 0 (4) |
+| Rest | `—` bei *Gegenstand entfällt*; `—` ohne sie; anderes nach ihr | `b_gegenstand_entfaellt`; `b_rest_entfall` | Exit 0; `rest-entfall` (3 c)) |
+| Basis | Zweig | alle `b_*` auf `arbeit` | Basis `git merge-base HEAD main` (1) |
+| Basis | `main` mit Vorgänger (direkt, Merge) | `b_main_mit_vorgaenger`, `b_main_nach_merge` | Exit 1, Basis `HEAD^1` (1) |
+| Basis | `main` ohne Vorgänger | `b_main_ohne_vorgaenger` | Exit 0 mit Hinweis (1) |
+| Basis | `main` fehlt, `origin/main` vorhanden | `b_origin_main` | Exit 1, Referenz `origin/main` (1) |
+| Basis | beide fehlen; kein gemeinsamer Vorfahr; flacher Klon | `b_keine_referenz`, `b_kein_vorfahr`, `b_flacher_klon` | Exit 2 (1) |
+| Basis | `git` antwortet auf `--is-shallow-repository` weder `true` noch `false` | `b_flach_unbekannt` | Exit 2 (1) |
+| Quelltext | `@Nested` neben einem Befund | `b_nested_und_befund` | Exit 2, beide genannt (2, 6) |
+| Quelltext | Annotation ohne Methode; Fall ohne Klasse | `b_quelltext_unlesbar` | Exit 2, `methode-unerkannt`, `klasse-unerkannt` (2) |
+| Quelltext | Klassenkopf mit `val`/`var` im primären Konstruktor; innere Klasse mit Konstruktor neben einer Methode gleichen Namens der äußeren | `b_konstruktor` | Exit 1, `ohne-zeile` für `Sub` „e1“, kein `klasse-unerkannt` (2) |
+| Lauf | aus einem Unterverzeichnis; `git` scheitert | `b_unterverzeichnis`, `b_git_scheitert` | wie aus der Wurzel; Exit 2 (6) |
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md), ADR-Index | neu, update | Schritt 0 (Architect), erledigt |
 | `spec/specification.md` §7 | update | `SPEC-544` Anm. 11 und `SPEC-513` Anm. 6 Nr. 1, mit Historie (Architect), erledigt |
-| `spec/specification.md` §7, `SPEC-513` Anm. 6 Nr. 3 | update | Spec-Stelle zieht der Slice nach: Eingänge von `fixtures-umzugsbilanz` mit den Dateinamen, die er anlegt, wie bei den übrigen Sätzen |
-| `tools/repo/umzugsbilanz.sh` | neu | Das Gate: Basis, Fälle beider Stände, Tabellen der Pläne im Diff, Auflösung, Bericht; bash, git, awk, sed nach `tools/repo/environment-inventory.txt` |
-| `tools/repo/umzugsbilanz-fixtures.sh`, `tools/repo/umzugsbilanz/fixtures/` | neu | Beispiele als gestellte git-Repos in einem Wegwerfverzeichnis (wie `tools/repo/pre-push-probe.sh`), Sollbefunde je Beispiel |
+| `spec/specification.md` §7, `SPEC-513` Anm. 6 Nr. 3 | update | Eingänge von `fixtures-umzugsbilanz` mit Dateinamen, mit Historienzeile |
+| `tools/repo/umzugsbilanz.sh` | neu | Das Gate: Selbstprobe, Basis, Fälle beider Stände über `git grep`, Tabellen der Pläne im Diff, Auflösung, Bericht; bash, git, awk, sed, tr, sort, diff nach den Inventaren |
+| `tools/repo/umzugsbilanz-fixtures.sh` | neu | Lauf der Beispiele als gestellte git-Repos in einem Wegwerfverzeichnis (wie `tools/repo/pre-push-probe.sh`), Vergleich von Exit und Befundmenge, Gründe gegen `--gruende` |
+| `tools/repo/umzugsbilanz/fixtures/beispiele.sh` | neu | Die Beispiele mit ihren Sollbefunden; Quelltexte entstehen im Lauf, kein `*.kt` im Repo |
 | `tools/repo/stempel.sh` | update | `fixtures-umzugsbilanz` in `SATZ_LAUF` und `SATZ_EINGANG` |
 | `repo.mk` | update | `umzugsbilanz`, `umzugsbilanz-fixtures` in `GATE_CHECKS`, Ordnung vor `stempel-check` und nach `test` wie die übrigen Sätze |
 | `stempel/fixtures-umzugsbilanz` | neu | Stempel des Laufs, nie von Hand (`AGENTS.md` §3.8) |
-| `harness/sensors/umzugsbilanz.md`, `harness/README.md` §Sensors | neu, update | Vertrag, Beispiele, Grenze | <!-- d-check:ignore (geplant, entsteht mit diesem Slice) -->
-| `.claude/commands/implement-slice.md` | update | Form der Tabelle an der Stelle, an der ein Umzug seinen Plan schreibt |
+| `spec/specification.md` §7, `SPEC-544` Anm. 11 Nr. 2 und Nr. 3 b) | update | Nacharbeit des Reviews (F-3, F-2), mit Historienzeile |
+| `stempel/test-*`, `stempel/*.abdeckung`, `stempel/fixtures-architecture-check`, `stempel/fixtures-solid-check`, `stempel/fixtures-coverage-check` | update | Allein die Zeile `hash`, geschrieben vom Lauf von `make gates`: `tools/repo/stempel.sh` ist Eingang jeder Einheit (Verifikation V-2) |
+| `stempel/ddl-*`, `stempel/integration-*` | update | Allein die Zeile `hash`, geschrieben von `make integration-test` an der Closure: `stempel.sh` und `repo.mk` sind Eingang dieser Einheiten (Verifikation V-1) |
+| `harness/sensors/umzugsbilanz.md`, `harness/README.md` §Sensors | neu, update | Vertrag, Tabelle, Grenze, Ausgänge, Beispiele |
+| `.claude/commands/implement-slice.md` | update | Form der Tabelle in Schritt 12, an der Stelle, an der ein Umzug seinen Plan schreibt |
 
 Commits: ADR; Spezifikation; Gate mit Target, Sensor-Zeile und Beschreibung; Beispiele mit Satz und Stempel; Auftrag
 an den Implementer. Das Gate und seine Beispiele dürfen in einem Commit landen, wenn das Gate ohne Beispiele nicht
@@ -303,6 +350,90 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Mess-, Review- und Verifikationsbelegen.
+
+**Messung mit dem Werkzeug (Implementer, 2026-12-12, vor dem ersten Commit des Gates).** `make umzugsbilanz` auf
+`f9d4dd3ed` (Basis `HEAD^1`): je 1969 Fälle in Basis und Arbeitsbaum, Exit 0, kein Befund des Aufbaus (kein `@Nested`,
+keine Annotation ohne Methode oder Klasse). Rückblick, je Merge in einem abgelösten Arbeitsbaum gegen `HEAD^1`:
+slice-385 `d18fae611` 67, slice-387 `77f558cf2` 7, slice-397 `a89a7e13c` 1, slice-399 `d8bd41d84` 119 bilanzpflichtige
+Paare, je Exit 1 mit `ohne-zeile` (alle Wegfall), gleich der Zählung des Planners. Abgleich mit den JUnit-Berichten des
+Tasks `test` im Hauptarbeitsbaum: Jede der 1328 Kennungen einfacher Fälle (Berichtsname mit `()`) ist erkannt. Von den
+260 erkannten Fällen in `src/test` ohne solchen Berichtsnamen tragen 83 `@TestFactory` (dynamische Namen im Bericht)
+und 177 `@Test`; Stichprobe der zweiten Gruppe: Fälle, die nach dem letzten Bericht ihrer Klasse hinzukamen, und
+Klassen ohne frischen Bericht, weil ihre Einheit den Stempel übernahm. Die Zweige `slice-392` und `slice-393` liegen
+lokal nicht vor und sind nicht gemessen.
+
+- **Was hat funktioniert:** `make umzugsbilanz` steht in `make gates` und ist auf dem Endstand grün (je 1969 Fälle in
+  Basis und Arbeitsbaum, bilanzpflichtig 0). An den vier Merges des Rückblicks endet es mit Exit 1 und genau der
+  Zählung des Planners, alle Befunde `ohne-zeile`, kein Befund des Aufbaus. Die Erkennung über Text trägt den Bestand:
+  Jede der 1328 einfachen Kennungen aus den JUnit-Berichten ist erkannt, die Rückführung „zu groß“ aus §4 trat nicht
+  ein.
+- **Was ging anders als geplant:** Die Matrix wuchs im Lauf um drei Zellen: Konstruktor-Parameter im Klassenkopf
+  (Review F-1), der Plan der Zeile als eigener Träger (F-2, Grund `traeger-selbst`) und ein `git` ohne
+  `--is-shallow-repository` (F-5). Der Implementer fand außerdem, dass `git grep` ein unlesbares Objekt allein auf
+  stderr meldet und mit Exit 1 endet wie ohne Treffer; das Gate bricht jetzt bei jeder Zeile auf stderr mit Exit 2 ab
+  (`b_git_scheitert`).
+- **Ausschluss „Stempel der Test-Einheiten“ (§1, Verifikation V-2):** Der Diff ändert in den Stempeln `test-*`, ihren
+  `.abdeckung` und `fixtures-architecture-check`, `fixtures-solid-check`, `fixtures-coverage-check` allein die Zeile
+  `hash`. Das ist Folge von `tools/repo/stempel.sh` als Eingang jeder Einheit; die Stempel schrieb der Lauf von
+  `make gates` (`AGENTS.md` §3.8). Mechanik und Format der Stempel ändern sich nicht, und der Ausschluss meinte die
+  Mechanik. Dasselbe gilt für die Integrations- und DDL-Stempel (V-1, unten).
+- **Mutationsprobe (DoD 2):** Verifikation auf `ab164f8e5` in einem Wegwerf-Arbeitsbaum, je Mutation eine Zeile des
+  Gates: Ziel, Träger („nennt“, `done/`, eigener Plan), verbotene Wörter, Quellsatz, Konstruktor (mit und ohne
+  Selbstprobe) und `--is-shallow-repository`. Jede endet mit Exit 1 und nennt den fehlenden Befund. Die Eingänge des
+  Satzes ändern sich nach `ab164f8e5` nicht.
+- **Doku-Update:** `harness/sensors/umzugsbilanz.md` (Vertrag, Beispiele, Grenze 1 bis 6), `harness/README.md`
+  §Sensors (beide Targets), Hilfetexte in `repo.mk`, Schritt 12 von `.claude/commands/implement-slice.md` (Form der
+  Tabelle); `SPEC-544` Anm. 11 Nr. 2 und Nr. 3 b) und `SPEC-513` Anm. 6 Nr. 3 mit Historie.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-405-review.md), nachgearbeitet in `4f224eabc`.
+  - F-1 (MEDIUM, Wächter erkennt den Gegenstand an engerer Form als zugesagt: Konstruktor-Parameter): behoben,
+    Selbstprobe `Konstruktor.kt` und `b_konstruktor`.
+  - F-2 (LOW, Wächter-Rand ohne benannte Grenze: Plan als eigener Träger): behoben, Grund `traeger-selbst`,
+    `b_traeger_selbst`.
+  - F-3 (LOW, Verhalten ohne Festlegung in der Spezifikation: `klasse-unerkannt`): behoben in `SPEC-544` Anm. 11 Nr. 2.
+  - F-4 (LOW, Kommentar sagt mehr als der Code: Exit des Fixture-Laufs): behoben, Exit 1 allein am Ende des Laufs.
+  - F-5 (LOW, Werkzeugoption ohne Inventar): behoben, anders als vorgeschlagen: Exit 2 bei jeder Antwort außer `true`
+    und `false`, `b_flach_unbekannt`.
+  - F-6 (INFO, Begleittext in Ziel und Rest): angenommen ohne Änderung.
+  - F-7 (INFO, Beispielbäume anderer Gates): behoben, §Grenze Nr. 6.
+  - F-8 (INFO, Basis in der Zeile von `harness/README.md`): behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-405-verifikation.md), DoD am Code erfüllt.
+  - V-1 (Integrations- und DDL-Stempel ungültig): behoben, `make integration-test` unten, Stempel in `131c79d51`.
+  - V-2 (Stempel der Test-Einheiten trotz §1): benannt oben.
+  - Die Nachträge 1 bis 5 stehen in §2 und §3, Nachtrag 6 in dieser Notiz.
+- **Belege mit Commit:** `git merge main` auf `996eedd7c`: bereits aktuell (`main` bei `f9d4dd3ed`). Darauf
+  `make gates` mit 12G Exit 0 in 128 s (`umzugsbilanz: PASS`, 1969 Fälle je Stand, bilanzpflichtig 0;
+  `fixtures-umzugsbilanz` übernommen PASS). Auf `996eedd7c` nacheinander: `make durchstich` mit 8G Exit 0 in 267 s
+  (217 Fälle, 0 rot), `make durchstich-keycloak` mit 8G Exit 0 in 66 s (12 Fälle, 0 rot),
+  `make durchstich-ganzer-weg` mit 8G Exit 0 in 57 s (1 Fall), `make contract-test` mit 8G Exit 0 in 23 s (556 Fälle
+  PASS, übernommen), `make integration-test` mit 8G Exit 0 in 229 s (fünf Einheiten gelaufen PASS; Integration
+  Archiv 6, Persistenz 139, Keycloak-Konnektor 6 Fälle, dazu die zwei DDL-Einheiten). `131c79d51` ändert gegenüber
+  `996eedd7c` allein die fünf Stempel dieser Einheiten; darauf `make stempel-check` Exit 0 in 31 s ohne ungültigen
+  Stempel.
+- **Risiken aus §6:**
+  - Das Gate wird zur Formübung: **weiter offen** — es zeigt sich erst an den Umzügen unter dem Gate (`slice-389`,
+    `slice-394`, `slice-395`, `slice-402`, `slice-403`); die Sensor-Beschreibung nennt es als Grenze Nr. 1, das Review
+    liest die Spalte. Bekommt `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` einen Beleg unter dem Gate, schlägt
+    jene Closure den Punkt im Reviewer-Skill vor.
+  - Falsch-Positive der Erkennung über Text: **entfallen** für den Bestand — Abgleich mit den JUnit-Berichten (§7,
+    Messung), F-1 behoben; was die Erkennung nicht trägt, nennt Grenze Nr. 3.
+  - Basis auf `main` nach einer Folge direkter Commits: **weiter offen** — trifft allein einen Bruch der Zweig-Regel
+    (`AGENTS.md` §6), steht als Grenze Nr. 4 in der Sensor-Beschreibung.
+  - Lauf ohne lokalen Zweig `main`: **entfallen** — `origin/main` ist Referenz (`b_origin_main`); Exit 2 allein, wenn
+    beide fehlen oder ein flacher Klon die Basis nicht trägt (`b_keine_referenz`, `b_flacher_klon`).
+- **Lerneintrag (neuer Sensor):** `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (sechs Belege) ist verkörpert: Ein
+  Fall, der gegenüber der Basis wegfällt oder den Quellsatz wechselt, steht in einer Tabelle „Fall → Ziel“ mit
+  auflösendem Ziel und Rest, sonst wird `make gates` rot. Liegt in `.claude/commands/implement-slice.md` Schritt 12 ·
+  seit slice-405; Durchsetzung `make umzugsbilanz` in `make gates`.
+- **Beobachtungs-Register:**
+  - `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`
+    ([Eintrag](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/observation.md)): Stand von `geplant` auf
+    `verkörpert`.
+  - Evidenz `slice-405` zu `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht`
+    ([Eintrag](../observations/BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht/observation.md)), viertes Auftreten
+    (`git grep` endet bei einem Lesefehler wie ohne Treffer). Der Eintrag ist schon verkörpert, der Stand bleibt.
+    `BEO-ALL/exit-eines-gates-hinter-einer-pipe-verloren` passt nicht: Dort verdeckt eine Pipe den Exit, hier trägt
+    der Exit selbst den Fehler nicht.
+  - Kein offener Eintrag erreicht mit diesem Slice die Schwelle 3.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
