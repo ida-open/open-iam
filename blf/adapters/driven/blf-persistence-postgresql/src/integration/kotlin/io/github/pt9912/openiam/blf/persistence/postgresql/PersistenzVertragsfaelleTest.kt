@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.SATZTABELLEN
 import io.github.pt9912.openiam.blf.testing.AuditChainStoreContract
 import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
 import io.github.pt9912.openiam.blf.testing.AuditLogContract
@@ -40,6 +41,9 @@ import io.github.pt9912.openiam.blf.testing.PseudonymVaultContract
 import io.github.pt9912.openiam.blf.testing.PseudonymVaultSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreContract
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
+import io.github.pt9912.openiam.blf.testing.RecordContractTable
+import io.github.pt9912.openiam.blf.testing.RecordStoreContract
+import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreContract
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistryContract
@@ -234,6 +238,15 @@ class PersistenzVertragsfaelleTest {
     }
 
     @Test
+    fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {
+        val module = DdlFixtureQuellen.modulKopien(SATZTABELLEN)
+        val store = PostgresRecordStore(module, listOf(DdlFixtureQuellen.RECORD_MODUL))
+        bericht(RecordStoreContract.run("postgresql") {
+            RecordStoreSubject(unit(umgebung.datenbank(SATZTABELLEN)), store, RECORD_TABLES)
+        }).assertPassed()
+    }
+
+    @Test
     fun `PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht`() {
         bericht(PolicyDataSourceContract.run("postgresql") {
             PolicyDatenSicht.subjekt(unit(umgebung.datenbank(POLICYDATEN)))
@@ -310,6 +323,10 @@ class PersistenzVertragsfaelleTest {
         const val INSTALLATION = "contract-installation"
         const val AUDIT_CLEAR = "TRUNCATE blf_audit, blf_audit_head, blf_audit_checkpoint, " +
             "blf_installation_audit_event, blf_installation_audit_head, blf_installation_audit_checkpoint"
+        val RECORD_TABLES = RecordContractTable(
+            "blf_contract_record", "blf_contract_record_by_grp_rank", "blf_contract_record_by_code",
+            "blf_contract_record_child", "blf_contract_record_child_parent_fk",
+        )
         val VAULT_CASES = (1..6).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
     }
 }

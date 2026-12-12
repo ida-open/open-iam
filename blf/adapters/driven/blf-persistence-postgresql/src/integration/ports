@@ -7,6 +7,7 @@ outbox-store
 policy-data-source
 pseudonym-vault
 recalculation-store
+record-store
 relation-store
 tenant-registry
 unit-of-work

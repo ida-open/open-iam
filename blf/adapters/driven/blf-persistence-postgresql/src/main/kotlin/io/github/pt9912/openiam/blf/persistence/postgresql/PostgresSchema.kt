@@ -49,17 +49,17 @@ object PostgresSchema {
         return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
     }
 
-    /** Die Installationsnamen aus Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
-    internal fun installationModuleTables(
+    /** Die Tabellen der Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
+    internal fun recordModuleTables(
         classLoader: ClassLoader,
         resourceArtifacts: Collection<String>,
-    ): Set<String> {
+    ): Map<String, SchemaTable> {
         val modules = moduleTables(classLoader, resourceArtifacts)
         val collisions = modules.keys.intersect(baseTables().keys)
         require(collisions.isEmpty()) { "Modulressource deklariert Tabellen des Grundschemas: ${collisions.sorted()}" }
         val installation = modules.filterKeys { it.startsWith(INSTALLATION_TABLE_PREFIX) }
         require(installation.values.none { "tenant_id" in it.columns }) { "Installationstabelle führt tenant_id" }
-        return installation.keys
+        return modules
     }
 
     private fun baseTables(): Map<String, SchemaTable> {
