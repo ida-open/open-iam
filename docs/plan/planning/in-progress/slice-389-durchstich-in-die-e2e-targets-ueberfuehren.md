@@ -101,13 +101,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/` (Build-Datei, Compose-Dateien) | update | Kommentare und Beschreibungen der Test-Tasks auf die E2E-Targets; die Fälle bleiben, wie sie sind |
+| `referenzanwendung/` (Build-Datei, Compose-Dateien, Meldung in `DerivedSchemaProbe.kt`) | update | Kommentare, Beschreibungen der Test-Tasks und der Einstieg der Meldung auf die E2E-Targets; die Fälle bleiben, wie sie sind |
 | `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh`, `tools/repo/gradle.sh` | update | Skripte der E2E-Targets, Namen bleiben (Auslöser nach `SPEC-542` Anm. 10 Nr. 7); Meldungen und Kopf nennen die E2E-Targets |
-| `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Messlauf nach Nr. 6 der ADR: Integrationseinheiten und E2E-Targets; der Agent misst auch `integrationTest` |
+| `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Messlauf nach Nr. 6 der ADR: Integrationseinheiten und E2E-Targets; der Agent misst auch `integrationTest`; `make durchstich-abdeckung` läuft nach `make contract-test`, dessen Bericht die Integrationseinheit vergleicht |
 | `repo.mk` | update | `make e2e-embedded`, `make keycloak-e2e-embedded`; die drei Durchstich-Targets entfallen |
 | `.claude/commands/close-welle.md`, `.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`, `.claude/agents/planner.md` | update | Pflichtläufe nach Nr. 4 ohne Übergang; `planner.md` trägt dieselben Übergangsregeln |
-| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Zeilen und Sensor-Beschreibungen der E2E-Targets und des Messlaufs |
-| `README.md`, `README.de.md`, `docs/developer/bauen-und-testen.md`, `docs/referenzanwendung/` | update | Anleitungen nennen die E2E-Targets |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md`, `harness/sensors/integration-test.md` | update | Zeilen und Sensor-Beschreibungen der E2E-Targets und des Messlaufs; `durchstich.md` behält den Namen, weil abgeschlossene Pläne, Belege und Register ihn als Pfad nennen |
+| `README.md`, `README.de.md`, `docs/developer/bauen-und-testen.md` | update | Anleitungen nennen die E2E-Targets; `docs/referenzanwendung/` nennt allein `tools/repo/durchstich-schema.sh`, dessen Name bleibt |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/` (KDoc in `KeycloakTarget.kt`) | update | KDoc nennt `make keycloak-e2e-embedded` statt der entfallenen Targets |
 | `spec/specification.md` | update | `SPEC-542` Anm. 10 Nr. 1, 5, 7, 9, 11 und die Zeile „Vollständige Umstellung“; `SPEC-540` Anm. 9 (Gegenstand nach Nr. 6); `SPEC-513` Anm. 6 Satz 1; `SPEC-054`, `SPEC-088` ohne Übergang; Historie |
 | Pläne in `docs/plan/planning/open/`, `wave-004-kern.md`, `roadmap.md`, `CO-002` | update | reiner Text: die entfallenen Target-Namen werden die E2E-Targets |
@@ -219,10 +219,12 @@ Rest steht in §6.
 
 **Zusagen und rot gesehene Gegenbeispiele (geplant).**
 
-- `make e2e-embedded` fährt genau die Fälle ohne Tag: Summe der JUnit-Berichte gleich 184 minus die 13 der Keycloak-Tags;
-  Gegenprobe: ein Fall, der in `make e2e-embedded` scheitert, macht das Target rot (Wegwerf-Arbeitsbaum).
-- Verdrahtung der Komposition: `eventRetentionDays` nicht an `RecalculationCatchup` gereicht (Wegwerf-Arbeitsbaum)
-  macht `RecalculationCatchupDurchstichTest` gegen PostgreSQL rot.
+- `make e2e-embedded` fährt genau die Fälle ohne die Tags `keycloak` und `ganzer-weg`; Gegenprobe: ein Fall, der dort
+  scheitert, macht das Target rot (Wegwerf-Arbeitsbaum, die Mutationen der Verdrahtung unten).
+- Verdrahtung der Komposition, je Zeile der Tabelle aus `slice-403` eine Mutation in `Basiskomposition` gegen
+  PostgreSQL in einem Wegwerf-Arbeitsbaum: die Frist aus `eventRetentionDays` verdoppelt an `RecalculationCatchup`;
+  statt `eventCausesCleanupBatchSize` die Standard-Gruppengröße; `processQueries` mit einem Autorisierungsschritt aus
+  den festen Grants statt dem der Komposition. Je Mutation wird der Fall der Zeile rot.
 - `make keycloak-e2e-embedded` endet rot, wenn ein Fall des zweiten Laufs (`GanzerWegTest`) scheitert, nicht allein
   der erste.
 - Messlauf: ohne `integrationTest` in den gemessenen Tasks endet `make durchstich-abdeckung` mit Exit 2 („keine
