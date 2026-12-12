@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Befunde von `StoredAuditVerifier` (`SPEC-222` Nr. 4 bis 6) über der Kette im Speicher ([AuditPruefBestand]). Wie
- * ein Adapter Lesebild, beschädigte Zeilen und gespeicherte Werte liefert, prüft die Integration der Persistenz.
+ * Befunde von `StoredAuditVerifier` (`SPEC-222` Nr. 4 bis 6) über der Kette im Speicher ([AuditPruefBestand]).
+ * Beschädigte Glieder und Prüfpunkte markiert dort eine Lesesicht; der Bestand bleibt dabei unverändert.
  */
 class StoredAuditVerifierTest {
     /** `SPEC-222` Nr. 4 b) und e): über mehr als eine Seite bis zum Kopf; Inhalt, Struktur und Verkettung je Glied. */

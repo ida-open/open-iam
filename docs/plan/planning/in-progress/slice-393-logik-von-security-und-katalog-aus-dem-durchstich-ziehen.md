@@ -76,8 +76,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder Fall mit Ziel `slice-402` steht dort
       namentlich.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
-      ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
-      in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
+      ihrer Entsprechung im Unit-Fall oder dem Fall der Integration, der sie gegen PostgreSQL hält; je Fall wird eine
+      Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet, je neuem Integrationsfall eine
+      Mutation am Adapter, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
@@ -106,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AuditVerifierPostgresFixture.kt` | update | Helfer ohne Aufrufer entfernt (`countHeads`, `FixturePublicAuditKeys.set`, `FixtureSigner.compromised`, Parameter von `verifier`) |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make test` und ihre Beschreibung nennen die Fälle der Auditkette |
 | `docs/plan/planning/open/slice-402-…` | neu | Träger der übrigen Fälle, namentlich |
-| `docs/plan/planning/open/slice-340-…` | update | Träger der Adapter-Reste aus der Tabelle unten, namentlich |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/AuditPruefLesebildIntegrationTest.kt` | update | drei Fälle für die Reste im Adapter: beschädigter Prüfpunkt, nicht lesbare Kette, Rohformen der Governance |
 | `docs/plan/planning/wave-012-teststufen.md` | update | Zeile von `slice-402` |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
@@ -138,16 +139,16 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `AuditVerifierDurchstichTest` „Seiten und Schlusskopf bleiben bei gleichzeitigem Append und Archivwechsel in demselben Lesebild“ | V „Seiten über hundert Glieder, geänderte und beschädigte Zeile und gelöschtes Glied ergeben OK, HASH_MISMATCH und CHAIN_BROKEN“ | mehr als eine Seite, `OK`, Von- und Bis-Kennung; geänderte Zeile `HASH_MISMATCH`; beschädigte Zeile `FINDINGS` mit `HASH_MISMATCH` an ihrer `auditId`, Bis-Kennung bleibt; gelöschtes Glied `CHAIN_BROKEN`. Rest: dasselbe Lesebild trotz Append und Archivwechsel zwischen den Seiten, Lesen der beschädigten Zeile als `Damaged` und Abbruch des gewöhnlichen Lesens hält `AuditPruefLesebildIntegrationTest` „Seiten Prüfpunkte und Kopf bleiben …“ |
 | `AuditVerifierDurchstichTest` „leere Ketten bleiben unverändert und der schreibfreie Adapter weist Kopf-Anlage ab“ | V „leere Ketten sind OK ohne Kopf-Anlage, ein unbekannter Mandant ist TENANT_UNKNOWN und vor der Initialisierung NOT_INITIALIZED“ | beide leeren Ketten `OK` ohne weitere Felder; kein Kopf entsteht (die Prüfung ruft `lockHead` nicht); `TENANT_UNKNOWN`; `NOT_INITIALIZED`. Rest: Abweisung von `lockHead` im schreibfreien Adapter hält `AuditPruefLesebildIntegrationTest` „leere Ketten bleiben im Lesebild leer …“ |
-| `AuditVerifierDurchstichTest` „geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar“ | V gleichnamig | fremder Scope `CHECKPOINT_KEY_UNKNOWN`, gleiche `keyId` mit anderem Schlüssel `CHECKPOINT_SIGNATURE_INVALID`, leerer Bestand `CHECKPOINT_KEY_UNKNOWN`, nicht geladen `NOT_EXECUTED`, Lesestörung `NOT_EXECUTED`. Rest: dass PostgreSQL eine nicht lesbare Tabelle als `TransactionFailed` meldet, hält keiner; Träger `slice-340` |
-| `AuditVerifierDurchstichTest` „ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar“ | V gleichnamig | gültige Lücke `RESTORE_GAP`; beschädigter Prüfpunkt `FINDINGS` mit `CHECKPOINT_SIGNATURE_INVALID` und `CHECKPOINT_SEQUENCE_GAP` an Sequenz 3, ohne `auditId`, `MANIPULATION`. Rest: Lesen des Prüfpunkts mit `gap = '[]'` als `Damaged` und Abbruch des gewöhnlichen Lesens hält keiner; Träger `slice-340` |
+| `AuditVerifierDurchstichTest` „geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar“ | V gleichnamig | fremder Scope `CHECKPOINT_KEY_UNKNOWN`, gleiche `keyId` mit anderem Schlüssel `CHECKPOINT_SIGNATURE_INVALID`, leerer Bestand `CHECKPOINT_KEY_UNKNOWN`, nicht geladen `NOT_EXECUTED`, Lesestörung `NOT_EXECUTED`. Rest: dass PostgreSQL eine nicht lesbare Kette als `TransactionFailed` meldet, hält `AuditPruefLesebildIntegrationTest` „eine nicht lesbare Kette meldet jedes Lesen der Glieder als TransactionFailed“ |
+| `AuditVerifierDurchstichTest` „ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar“ | V gleichnamig | gültige Lücke `RESTORE_GAP`; beschädigter Prüfpunkt `FINDINGS` mit `CHECKPOINT_SIGNATURE_INVALID` und `CHECKPOINT_SEQUENCE_GAP` an Sequenz 3, ohne `auditId`, `MANIPULATION`. Rest: Lesen des Prüfpunkts mit `gap = '[]'` als `Damaged` und Abbruch des gewöhnlichen Lesens hält `AuditPruefLesebildIntegrationTest` „ein Prüfpunkt mit leerem Gap wird als Damaged seiner Sequenz gelesen und das gewöhnliche Lesen scheitert“ |
 | `AuditVerifierDurchstichTest` „ein jüngerer falscher Prüfpunkt schließt das nach dem gültigen Prüfpunkt offene Fenster nicht“ | V gleichnamig | jede Zusicherung des Falls (Signatur, Kopf, gültiger Kopf, frühere und Kopf-Beschädigung, `unprotectedFromAuditId` je Stand) |
 | `AuditVerifierDurchstichTest` „gültig signierter Restore-Gap und regulär gekürzter Anfang bleiben prüfbar“ | V gleichnamig | jede Zusicherung des Falls (Von-Kennung nach `remove`, `RESTORE_GAP` mit Fenster, falscher Kopf, beschädigte Signatur ohne `RESTORE_GAP`) |
 | `AuditVerifierDurchstichTest` „PostgreSQL erhält Signaturzeit und große Sequenzen für beide Verfahren exakt“ | V „große Sequenzen und Signaturzeit in Nanosekunden ergeben für beide Verfahren je ausgewiesener Lücke RESTORE_GAP“ | je Verfahren und Sequenz `RESTORE_GAP`, beim zweiten Prüfpunkt zweimal. Rest: exakter Rundweg über PostgreSQL hält `AuditPruefLesebildIntegrationTest` „PostgreSQL erhält Signaturzeit …“ |
 | `AuditVerifierDurchstichTest` „Kompromittierter Prüfpunkt nennt das Fenster zwischen den unbetroffenen Prüfpunkten“ | V gleichnamig | jede Zusicherung des Falls (Code, `NOTICE`, Sequenz, Fenster) |
-| `AuditVerifierDurchstichTest` „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“ | V gleichnamig | fester Digest der Projektion mit und ohne leeres `permissions`, `OK` vorher und nachher. Rest: dass PostgreSQL die gespeicherte Rohform ohne das Feld getrennt liefert, hält keiner; Träger `slice-340` |
+| `AuditVerifierDurchstichTest` „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“ | V gleichnamig | fester Digest der Projektion mit und ohne leeres `permissions`, `OK` vorher und nachher. Rest: dass PostgreSQL die Rohform ohne das Feld getrennt liefert und beide denselben Digest ergeben, hält `AuditPruefLesebildIntegrationTest` „gespeicherte Governance mit leerem und ohne Feld wird getrennt gelesen und ergibt dieselbe Projektion“ |
 | `AuditVerifierDurchstichTest` „die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL“ | bleibt, E (`slice-389`) | — |
 | `AuditVerifierDurchstichTest` „Operator-JVM meldet 0 1 und 2 …“, „Operator-JVM meldet allein die Prüfpunktverspätung …“ | bleiben, E (`slice-389`) | — |
-| `AuditLesepfadDurchstichTest` „Ausstellerleser belegt Online-Treffer, Archiv-Treffer und die Lesestörung nach Bestätigung“ | A „Ausstellerleser besteht die Vertragsfälle über der Kette im Speicher, liest über Seiten und Archiv und weist vor der Initialisierung ab“ | Vertragsfälle `IKR-SC-01`, `IKR-SC-02` mit `AuditIssuerKeyRecord`; `NOT_INITIALIZED`; hundert Glieder und fremder Parameter `false`, passendes Glied nach der ersten Seite `true`. Rest: dieselben Vertragsfälle über der Kette in PostgreSQL hält keiner; die Leseverträge von `AuditChainStore` hält `PersistenzVertragsfaelleTest`, die Lesestörung über eine nicht lesbare Tabelle Träger `slice-340` |
+| `AuditLesepfadDurchstichTest` „Ausstellerleser belegt Online-Treffer, Archiv-Treffer und die Lesestörung nach Bestätigung“ | A „Ausstellerleser besteht die Vertragsfälle über der Kette im Speicher, liest über Seiten und Archiv und weist vor der Initialisierung ab“ | Vertragsfälle `IKR-SC-01`, `IKR-SC-02` mit `AuditIssuerKeyRecord`; `NOT_INITIALIZED`; hundert Glieder und fremder Parameter `false`, passendes Glied nach der ersten Seite `true`. Rest: den Lauf über der Kette in PostgreSQL zerlegt Nr. 1 b) (die Integration lädt keinen Core); die Leseverträge von `AuditChainStore` über Archiv und Online-Speicher hält `PERS-CT-16` in `PersistenzVertragsfaelleTest`, die Lesestörung `AuditPruefLesebildIntegrationTest` „eine nicht lesbare Kette …“ |
 | `AuditLesepfadDurchstichTest` „Ausstellerleser wiederholt nach Konflikt mit neuer Transaktion bis zur Grenze“ | A gleichnamig | jede Zusicherung des Falls (zwei Versuche mit zwei Transaktionen, je Art Versuchszahl und `PERSISTENCE_UNAVAILABLE`) |
 | `OperatorBindingPostgresTest` „die Betreiberbindungs-Vertragsfälle …“, „unbekannte Quellprofile …“, „Erklaerungen aendern …“ | `slice-402` | — |
 | `PseudonymKeyStoreDurchstichTest` „MAC Leser …“, „Erstbindung rollt zurück …“ | `slice-402` | — |
@@ -179,8 +180,8 @@ genannte Fall, alle übrigen der beiden Klassen blieben grün.
 | „Ausstellerleser besteht die Vertragsfälle …“ | `AuditIssuerKeyRecord`: Suche endet nach der ersten Seite | rot |
 | „Ausstellerleser wiederholt nach Konflikt …“ | `AuditIssuerKeyRecord`: jede Störung wird wiederholt, nicht allein `CONFLICT` | rot |
 
-**Benannt statt gebaut** (die DoD sagt es nicht zu): der Lauf der Vertragsfälle `IKR-SC-01`/`-02` über der Kette in
-PostgreSQL; die Adapter-Reste mit Träger `slice-340` oben.
+**Integrationsfälle der Reste** (DoD Punkt 2): Je neuem Fall eine Mutation am Adapter in einem Wegwerf-Arbeitsbaum,
+ein Lauf von `make integration-test-blf-persistence-postgresql`; Ergebnis unten.
 
 ## 4. Trigger
 
