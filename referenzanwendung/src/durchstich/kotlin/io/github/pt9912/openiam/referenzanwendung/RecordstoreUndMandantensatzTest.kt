@@ -389,10 +389,11 @@ class RecordstoreUndMandantensatzTest {
             assertFalse(failure.message.orEmpty().contains(b.value), name)
             assertEquals(text("nur B"), get(b, "x")?.get("note"), name)
             val own = runCatching { tx(a) { call(it, a) } }.exceptionOrNull()
-            assertEquals(name == "eraseTenant", own is UnsupportedOperationException, "$name: $own")
+            assertNull(own, "$name: $own")
         }
         assertNull(get(a, "x"))
-        assertNotNull(get(a, "n"))
+        assertNull(get(a, "n"), "eraseTenant mit A ließ den Datensatz von A stehen")
+        assertEquals(text("nur B"), get(b, "x")?.get("note"), "eraseTenant mit A änderte B")
     }
 
     @Test

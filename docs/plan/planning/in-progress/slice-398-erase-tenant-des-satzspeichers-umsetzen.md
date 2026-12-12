@@ -48,6 +48,10 @@ Datensätze stehen, überdauern Daten des Mandanten seinen Austritt; trifft das 
 die Trennung. Beides prüft der Slice mit Fall und Mutation (Satztabelle in §2); das Review führt ihn mit
 Sicherheitsbezug.
 
+**Zum Schnitt gehört** die Anpassung des Durchstich-Falls „jede Operation mit dem Mandanten B ist in TENANT von A
+eine ScopeViolation ohne Kennung“ (`RecordstoreUndMandantensatzTest`): `eraseTenant` mit dem eigenen Mandanten
+gelingt und leert A, B bleibt unverändert; die `ScopeViolation` für den fremden Mandanten bleibt.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Systemfälle der Persistenz — [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
