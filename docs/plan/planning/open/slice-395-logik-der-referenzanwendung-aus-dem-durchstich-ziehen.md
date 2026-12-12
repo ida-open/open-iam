@@ -123,7 +123,9 @@ Aussagen-Berührung steht hier gar nicht.
   Index über `json` ohne `type: equality`. Das gebundene Double des `RecordStore` weist diese Form beim Laden ab
   (`SPEC-446` Nr. 3 f)), und die Spec nennt für den Adapter keine Ordnung von `json` in einem solchen Index. Zieht ein
   Fall mit dieser Deklaration in eine Unit-Stufe, entscheidet dieser Slice über die Deklaration oder geht an den
-  Architect.
+  Architect. Dieselbe Datei führt `tenant_id` in allen sechs Tabellen ohne `max_length: 64` und verletzt damit
+  `SPEC-256` Nr. 11; das Double weist sie schon daran ab (Prüfung des Architects in §4 von
+  [slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md)).
 
 ## 4. Trigger
 
