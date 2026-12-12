@@ -7,8 +7,8 @@ import kotlin.concurrent.withLock
 /**
  * Uhr der Fälle (ADR-0106 Nr. 1 a)): Zeitpunkt, Warten mit Frist und Start von Hintergrundarbeit. Jedes Warten des
  * Testkits und der Doubles geht über eine Uhr; [wall] wartet auf der Wanduhr, [ManualContractClock] auf einer Uhr, die
- * vorgestellt wird, sobald alle über sie gestarteten Fäden auf ihr warten. Die Uhr der Fälle ist nicht die fachliche Uhr
- * eines Adapters (`setNow`).
+ * vorgestellt wird, sobald alle über sie gestarteten Fäden auf ihr warten. Die Uhr der Fälle ist nicht die fachliche
+ * Uhr eines Adapters (`setNow`).
  *
  * Diese Datei ist der einzige Ort des Testkits, der auf der Wanduhr wartet (`SOLID-ZEIT-01`, ADR-0106 Nr. 3 c)).
  */
@@ -78,14 +78,16 @@ private object WallContractClock : ContractClock {
 
 /**
  * Uhr der Fälle gegen Doubles (ADR-0106 Nr. 1 b) und c)). Die Zeit steht, bis ein Faden sie vorstellt: [advance] oder
- * ein Warten über [awaitUntil] in einem Faden, den diese Uhr nicht gestartet hat (etwa der Faden des Falls). Vorgestellt
- * wird erst, wenn jeder über [start] gestartete Faden auf der Uhr wartet oder fertig ist, und je Schritt höchstens bis zur
- * nächsten fälligen Frist eines wartenden Fadens; dann wacht jeder wartende Faden auf und wertet seine Bedingung neu aus.
+ * ein Warten über [awaitUntil] in einem Faden, den diese Uhr nicht gestartet hat (etwa der Faden des Falls).
+ * Vorgestellt wird erst, wenn jeder über [start] gestartete Faden auf der Uhr wartet oder fertig ist, und je Schritt
+ * höchstens bis zur nächsten fälligen Frist eines wartenden Fadens; dann wacht jeder wartende Faden auf und wertet
+ * seine Bedingung neu aus.
  *
- * Ein gestarteter Faden, der außerhalb der Uhr blockiert oder ohne Warten auf ihr kreist, hält das Vorstellen an; vergeht
- * [wallLimit] Wandzeit, ohne dass die Uhr vorgestellt wurde, endet das Warten mit [ContractError] (`ERROR` nach SPEC-087),
- * nie mit einem Ergebnis. Bis dahin schläft der vorstellende Faden auf jeder Änderung. Die Zeit läuft nie zurück, und
- * nur ein Vorstellen setzt die Wandzeit-Schranke zurück.
+ * Jedes Warten eines fremden Fadens ([awaitUntil], [advance]) dauert höchstens [wallLimit] Wandzeit; danach endet es
+ * mit [ContractError] (`ERROR` nach SPEC-087), nie mit einem Ergebnis, gleich ob ein gestarteter Faden außerhalb der
+ * Uhr blockiert, ohne Warten auf ihr kreist oder die Uhr in Schritten ohne Ende vorstellt. Eine Unterbrechung des
+ * wartenden Fadens endet ebenso. Kann nichts geschehen, schläft der Faden, bis sich etwas ändert, höchstens
+ * [PARK_NANOS]. Die Zeit läuft nie zurück.
  */
 class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(DEFAULT_WALL_LIMIT_SECONDS)) :
     ContractClock {
@@ -169,27 +171,31 @@ class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(D
     /** Warten eines fremden Fadens: Er stellt die Uhr vor, sobald alle gestarteten Fäden auf ihr warten. */
     private fun drive(timeout: Duration, condition: () -> Boolean): Boolean {
         val deadline = lock.withLock { plus(now, timeout) }
-        var advanced = System.nanoTime()
+        val begun = System.nanoTime()
         while (true) {
             val seen = lock.withLock { epoch }
             if (condition()) return true
+            if (Thread.interrupted()) throw ContractError("das Warten auf der Uhr wurde unterbrochen")
             lock.withLock {
-                val left = saturatedNanos(wallLimit) - (System.nanoTime() - advanced)
-                if (left <= 0) throw ContractError("die Uhr steht, ein Faden kommt nicht zur Ruhe: ${running()}")
+                val left = saturatedNanos(wallLimit) - (System.nanoTime() - begun)
+                if (left <= 0) {
+                    throw ContractError("das Warten auf der Uhr überschreitet $wallLimit Wandzeit: ${running()}")
+                }
                 if (epoch != seen) return@withLock
-                if (quiet()) {
-                    if (now >= deadline) return false
-                    val next = minOf(deadline, started.values.filterNotNull().minOrNull() ?: deadline)
-                    if (next > now) {
-                        now = next
-                        advanced = System.nanoTime()
-                    }
-                    changes++
-                    epoch++
-                    wakeAll()
+                if (!quiet()) {
+                    wake.awaitNanos(left)
                     return@withLock
                 }
-                wake.awaitNanos(left)
+                if (now >= deadline) return false
+                val next = minOf(deadline, started.values.filterNotNull().minOrNull() ?: deadline)
+                if (next <= now) {
+                    wake.awaitNanos(minOf(left, PARK_NANOS))
+                    return@withLock
+                }
+                now = next
+                changes++
+                epoch++
+                wakeAll()
             }
         }
     }
@@ -210,6 +216,9 @@ class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(D
 
     private companion object {
         const val DEFAULT_WALL_LIMIT_SECONDS = 5L
+
+        /** Längster Schlaf eines Wartens, in dem nichts geschehen kann. */
+        const val PARK_NANOS = 1_000_000L
     }
 }
 

@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.testing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
@@ -53,7 +55,43 @@ class ManualContractClockTest {
         }
     }
 
+    @Test
+    fun `ein Double, das nie liefert, endet nach wenigen Sekunden mit ERROR`() {
+        val release = CountDownLatch(1)
+        val started = System.nanoTime()
+        val report = try {
+            ProcessExecutionContract.run("haengt") { _ -> hangingSubject(release) }
+        } finally {
+            release.countDown()
+        }
+        val took = Duration.ofNanos(System.nanoTime() - started)
+        assertEquals(Verdict.ERROR, report.cases.single { it.fixtureId == "PRC-CT-01" }.verdict)
+        assertTrue(took < Duration.ofSeconds(HANG_BUDGET_SECONDS)) { "nach $took" }
+    }
+
+    /** Eine Engine, deren Worker nach `wake` außerhalb der Uhr blockiert und `advance` nie ruft. */
+    private fun hangingSubject(release: CountDownLatch): ProcessExecutionSubject {
+        val clock = ManualContractClock(Duration.ofMillis(HANG_LIMIT_MILLIS))
+        val execution = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) {
+                clock.start("haengender-worker") { release.await() }
+            }
+
+            override fun cancel(execution: ProcessExecutionRef) = Unit
+        }
+        val engine = object : ProcessEngineFixture {
+            override fun restart() = Unit
+
+            override fun setReachable(reachable: Boolean) = Unit
+        }
+        return ProcessExecutionSubject(execution, engine, ContractTiming(clock = clock))
+    }
+
     private companion object {
         val LIMIT: Duration = Duration.ofMillis(300)
+
+        /** Sechs Fälle, je höchstens [HANG_LIMIT_MILLIS] Wandzeit am Hänger, mit Spielraum für eine belastete Maschine. */
+        const val HANG_BUDGET_SECONDS = 30L
+        const val HANG_LIMIT_MILLIS = 500L
     }
 }
