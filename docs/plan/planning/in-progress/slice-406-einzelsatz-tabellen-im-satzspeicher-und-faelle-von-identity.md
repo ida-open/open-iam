@@ -100,16 +100,52 @@ Nachgezogen nach der Prüfung des Architects (§4), was die Form „Schlüssel a
 | `RecordProbeTest` | update | Die Form verlässt die Liste der abgewiesenen; die beiden Grenzen oben bleiben dort |
 | `src/integration/fixtures/ddl/satztabellen/` von `blf-persistence-postgresql` | update | Probetabelle in Deklaration, `schema.yaml` und `schema.sql`, geschrieben mit `make integration-ddl-schreiben-blf-persistence-postgresql`; der Adapter bedient die Form schon (Tabellen von `open-iam-identity` im Durchstich) |
 | `spec/specification.md` | update | `SPEC-441` Nr. 9: Formliste der Probetabellen um den Schlüssel allein aus der Mandantenspalte |
-| `RecordIdentityDirectoryTest` in `open-iam-identity` | update | Der eigene Fake des `RecordStore` weicht dem gebundenen Double (`BEO-ALL/fake-eines-ports-ohne-vertragslauf`) |
+| `RecordIdentityDirectoryTest` in `open-iam-identity` | update | Die eigenen Fakes von `RecordStore` und `RelationStore` und die Uhr als Lambda weichen den gebundenen Doubles (`BEO-ALL/fake-eines-ports-ohne-vertragslauf`); die Fälle laufen in Transaktionen von `MemoryUnitOfWork` |
 
-Übernommen aus `slice-394` (Stufe Unit `open-iam-identity`; die Schemaressource lädt das Double nicht):
+Nachgezogen vom Implementer vor dem Code (Lesen von `PostgresRecordStore.find` gegen die Probe):
 
-| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+| Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PrincipalIdentityDurchstichTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `RecordPrincipalIdentity` und `RecordDormancy` über `MemoryRecordStore`, `MemoryRelationStore` und `MemoryLookupKeys`, gleicher Name | Bindung von `identityReads` an der Komposition hält `PrincipalIdentityDurchstichTest` „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ |
-| `PrincipalIdentityDurchstichTest` „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | `RecordPrincipalIdentity.resolve` ohne `iam_tenant_time_zone`: `PERSISTENCE_UNAVAILABLE` | Weitergabe der Abweisung durch den Objektlesepfad hält `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ |
+| `PostgresStores.kt` (Hauptquellen von `blf-persistence-postgresql`) | update | `find` ohne Index auf einer Tabelle mit Schlüssel allein aus `tenant_id` hat keine Spalte der Ordnung und schreibt heute `ORDER BY` ohne Ausdruck, ein SQL-Fehler. Ohne Spalte entfällt `ORDER BY`; höchstens ein Satz je Mandant. `get` und `update` mit leerem Schlüssel bedient der Adapter schon. Der Integrationslauf der Probe wird vor der Korrektur rot beobachtet |
+| `Defect.kt` | update | `RECORD_SINGLE_SECOND_ACCEPTED` (ein zweiter Satz desselben Mandanten ersetzt den ersten ohne `RecordViolation`) und `RECORD_SINGLE_READS_OTHER_TENANT` (`get` mit leerem Schlüssel liefert ohne eigenen Satz den eines anderen Mandanten), Sollmenge je `PERS-CT-10`. Ein vorhandener Defekt, den die Probe zusätzlich erreicht, bekommt `PERS-CT-10` in seine Sollmenge |
+| `RecordProbeTest` | update | Abgewiesen bleiben die Installationstabelle mit leerem Primärschlüssel und der Fremdschlüssel auf eine Einzelsatz-Tabelle; die Gegenprobe lädt eine Einzelsatz-Tabelle |
+| `PrincipalReadsTest` (neu, `open-iam-identity`) | neu | Die zwei Fälle aus `### Fall → Ziel`; dazu ein Fall, dass `RecordDeclarations.load()` im Test-Task die vier Einzelsatz-Tabellen der Schemaressource lädt |
 
-Ein Entwurf beider Fälle lag im Lauf von `slice-394` vor und scheiterte allein am Laden der Schemaressource.
+**Stufen** nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1: Die beiden Fälle aus
+`### Fall → Ziel` sind Unit `open-iam-identity`. Die Probe ist ein Vertragsfall von `RecordStore`: Unit gegen das Double
+in `make test`, Integration gegen PostgreSQL in `make integration-test-blf-persistence-postgresql`.
+
+**Matrix der Probe** (Tabelle `blf_probe_single`, Spalten `revision biginteger required` und `note text`, Schlüssel
+`[tenant_id]`; `SPEC-446` Nr. 3 a), b), d), e), g), i), `SPEC-441` Nr. 9 `PERS-CT-10`):
+
+| Stand | Aufruf in A | Erwartung |
+|---|---|---|
+| A und B mit je einem Satz | `get` mit leerem Schlüssel; `find` ohne Index, `limit` 10; `count` | der Satz von A; genau dieser eine Satz, ohne `next`; 1 |
+| A mit Satz | `insert` eines zweiten Satzes; `insertIfAbsent` | `RecordViolation` mit `primary_key`, ohne Wirkung; `false`, der Satz bleibt |
+| A mit Satz | `update` mit veraltetem `expected`; mit passendem | `false` ohne Wirkung; `true`, der neue Wert |
+| A und B mit Satz | `delete` mit passendem `expected`, danach `get`, `find`, `count` | `true`; `null`, leer, 0 — nicht der Satz von B |
+| A ohne Satz | `insertIfAbsent` | `true` |
+| A und B mit Satz | `eraseTenant` von A bis 0 | `get` in A `null`, B unverändert |
+
+**Boundary und Negative der `LH-*` im Bezug:**
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Negative („verletzt die
+vereinbarte Fehler- oder Idempotenzsemantik … blockiert das Gate“): die beiden Defekte färben `PERS-CT-10` rot;
+Boundary „eigener Adapter … schlagen bei einer Verletzung fehl“: dieselben Fälle laufen gegen PostgreSQL.
+[LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) führt kein Boundary- oder
+Negative-Kriterium.
+
+Gelesen wurden: `SPEC-441` Nr. 9 mit der Tabelle der Fälle, `SPEC-446` Nr. 2 und Nr. 3 a) bis j), `SPEC-470` Nr. 3,
+`SPEC-542` Anm. 10.
+
+### Fall → Ziel
+
+Übernommen aus `slice-394`. Ein Entwurf beider Fälle lag im Lauf von `slice-394` vor und scheiterte allein am Laden der
+Schemaressource. Die Rest-Zellen nennen in Klammern, was der genannte Fall vom alten hält.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PrincipalIdentityDurchstichTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalReadsTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalIdentityDurchstichTest` „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ (Ruhenssicht über die Komposition auf PostgreSQL) · `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ (Principal-Auflösung über die Komposition) · `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (Komposition ohne Schlüssel des Mandanten, PRINCIPAL_KEY_UNAVAILABLE) · `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ (PostgreSQL mit leerem Schlüssel) |
+| `PrincipalIdentityDurchstichTest` „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | `PrincipalReadsTest` „Principal-Auflösung verlangt die erfasste Mandantenzeitzone“ | `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (der Objektlesepfad gibt eine Abweisung außer IDENTITY_CONTEXT_MISMATCH und ACCESS_DENIED unverändert und ohne Audit weiter) · `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ (PostgreSQL liefert ohne Satz null) |
 
 ## 4. Trigger
 
