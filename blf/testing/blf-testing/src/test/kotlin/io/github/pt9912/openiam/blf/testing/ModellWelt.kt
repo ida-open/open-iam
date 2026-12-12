@@ -46,7 +46,7 @@ import java.util.UUID
  * Modellkatalog über der Datenhaltung im Speicher ([SatzWelt]): `RulePackageCatalog` mit `TenantModelPolicy` als
  * Compiler und Quelle der Entscheidungen, die Freigeberliste `TenantAllowlist`, der Schemaport `SchemaQuery` und der
  * Objektport `ObjectComponent`. Autorisiert wird über `DefaultAuthorizationStep` mit `decideForAuthorization` der
- * Policy; einen Kontext mit Identität weist [OhneIdentitaet] mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit
+ * Policy; einen Kontext mit Identität weist [OhneIdentitaet] ohne Audit mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit
  * Vertragsfällen kommen aus den Test-Fixtures; ein Anhängen an die Kette, das [scheitertAuditBei] trifft, scheitert
  * mit dessen Fehler. Jeder Fall bekommt mit [tenant] einen eigenen aktiven Mandanten.
  */
@@ -135,7 +135,10 @@ internal class ModellWelt {
                 Record(mapOf(column to updated))))
         }
 
-    /** Weist wie die Referenzanwendung jeden Kontext mit Identität ab; sonst entscheidet [authorization]. */
+    /**
+     * Weist jeden Kontext mit Identität mit `IDENTITY_CONTEXT_MISMATCH` ab und schreibt dazu kein Audit; sonst
+     * entscheidet [authorization].
+     */
     private class OhneIdentitaet(private val authorization: AuthorizationStep) : AuthorizationStep by authorization {
         override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) =
             authorization.resolve(tx, context, lock).also {

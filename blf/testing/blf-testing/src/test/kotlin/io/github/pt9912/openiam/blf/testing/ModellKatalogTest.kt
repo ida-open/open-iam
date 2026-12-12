@@ -125,7 +125,7 @@ class ModellKatalogTest {
     }
 
     /**
-     * Die Aktivierung prüft Mandant, Identität und Erlaubnis vor den Feldern: ohne Recht `ACCESS_DENIED`, mit
+     * Die Aktivierung prüft Identität und Erlaubnis vor den Feldern: ohne Recht `ACCESS_DENIED`, mit
      * Identität `IDENTITY_CONTEXT_MISMATCH`, mit Recht und ungültigen Feldern `SCHEMA_VALIDATION_FAILED`, mit
      * unbekannter Version `RULE_PACKAGE_INTEGRITY_FAILED`. Ein Nachweis mit ungültiger Fassung der Freigaberegel ist
      * `SCHEMA_VALIDATION_FAILED` mit einem Audit `RECEIVED` und seinem Digest; das aktive Modell bleibt.

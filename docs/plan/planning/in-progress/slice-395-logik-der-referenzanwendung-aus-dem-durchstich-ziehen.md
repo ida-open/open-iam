@@ -190,10 +190,11 @@ wurden `SPEC-542` Anm. 10 Nr. 1, `SPEC-061`, `SPEC-386` Nr. 7 b), `SPEC-388` Nr.
   (`blf-catalog`), `DefaultAuthorizationStep` und `ChainedAuditWriter` (`blf-security`). Ports mit Vertragsfällen
   kommen aus den Test-Fixtures (`MemoryUnitOfWork`, `MemoryRecordStore` über den Schemaressourcen des Klassenpfads,
   `MemoryTenantRegistry`, `MemoryCounterStore`, `MemoryAuditLog` und `MemoryAuditChainStore` über `SatzWelt`,
-  `MemoryObjectStore`, `MemoryOutboxStore`, `MemoryCommandStore`, `MemoryRecalculationStore`); lokal sind allein Ports
-  ohne Vertragsfälle: `AuthorizationStep` (ein Schritt, der einen Kontext mit Identität abweist, wie die Komposition),
-  `AuditWriter` mit eingespieltem Fehler, `PolicyDataSource`. `blf-testing` bekommt
-  `testImplementation(project(":blf-policy"))`; die Allowlist von `make architecture-check` führt die Kante schon.
+  `MemoryObjectStore`, `MemoryOutboxStore`, `MemoryCommandStore`, `MemoryPolicyData` mit `PolicyDataSourceContract`);
+  lokal sind allein Ports ohne Vertragsfälle: `AuthorizationStep` (ein Schritt, der einen Kontext mit Identität ohne
+  Audit abweist; das Audit der Komposition hält der Durchstich) und `AuditWriter` mit eingespieltem Fehler.
+  `blf-testing` bekommt `testImplementation(project(":blf-policy"))`; die Allowlist von `make architecture-check`
+  führt die Kante schon.
 - **E2E, bleibt im Durchstich, Träger
   [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md)** (wortgleich in §3 dort): jeder Fall,
   der die Verdrahtung einer Komposition prüft und dessen Verdrahtung kein verbliebener Fall hält, und jeder Fall, der
@@ -251,7 +252,7 @@ Zusicherungen, die die Unit-Fälle halten, und ihre Entsprechung:
 | Provisionierungstyp | Registrierung mit dem Provisionierungstyp ohne Wächter: `PORT_NOT_CONFIGURED` mit Port `DerivedEffectGuard`, ohne Verbindung | Ziel, gleicher Aufruf |
 | Verlängern | aktives Modell, Verbot nennt `reports.export`, die Rolle trägt `reports.read`: Verlängern im Kontext `PROCESSING` ist `Reject(POLICY_UNAVAILABLE)`, Beenden derselben Zuweisung durch den Handelnden der eigenen Identität `Allow({0})` | Ziel über `GuardWorld`; Modell und Rollen der Komposition im Rest |
 | Allein das Beenden | ohne Handelnde ist das Beenden `Allow({})`; Relation, Objekt, Rolle, Vermerk, neue Zuweisung, Zuordnung, Principal-Zuordnung, schon beendete Zuweisung, Anfrage und Ausnahme daneben sind je `Reject(POLICY_UNAVAILABLE)` | Ziel, alle zehn Abwandlungen |
-| Historische Signaturen | ein Autorenentwurf ohne Freigabe besteht `check` mit allen Prüffällen; nach Austausch der Signatur des Erstellers in der Quittung ist `check` `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest des Stands; kein aktives Modell | Ziel; die Quittung ändert `KatalogWelt.changeReceipt` im Satzspeicher |
+| Historische Signaturen | ein Autorenentwurf ohne Freigabe besteht `check` mit allen Prüffällen; nach Austausch der Signatur des Erstellers in der Quittung ist `check` `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest des Stands; kein aktives Modell | Ziel; die Quittung ändert `ModellWelt.changeReceipt`, eine Kopie von `KatalogWelt.changeReceipt`, im Satzspeicher |
 | Aktivierungsform | ohne Recht `ACCESS_DENIED`, mit Identität `IDENTITY_CONTEXT_MISMATCH`, mit Recht und ungültigen Feldern `SCHEMA_VALIDATION_FAILED`, unbekannte Version `RULE_PACKAGE_INTEGRITY_FAILED`; Nachweis mit ungültiger Fassung der Freigaberegel `SCHEMA_VALIDATION_FAILED` mit Audit `RECEIVED` und Digest; aktives Modell unverändert | Ziel; die Abweisung der Identität liefert der lokale Schritt wie die Komposition |
 | Dezimalgrenze | vier Prüffälle mit `10000.00` und `0.001` in `amount` und `amounts` bei `@Decimal(precision = 6, scale = 2)`: `checkCandidate` nennt genau einen Inhaltsfehler mit Feldpfad, `submit` ist `RULE_PACKAGE_REJECTED` | Ziel, Typ über `TypeRegistry.register` |
 | Relationsziel | ohne und mit leerem `target`: genau der Inhaltsfehler `POLICY_RELATION_TARGET_MISSING` mit Regel und Feldpfad, `submit` mit demselben Code und Regel und Pfad in der Meldung | Ziel |
@@ -410,6 +411,8 @@ dasteht.
 - Ein Fake weicht vom Adapter ab, und der verlagerte Fall prüft das Verhalten des Fakes statt der Zusage; bis die
   Integration seines Adapters dieselben Vertragsfälle fährt, sieht das kein Lauf.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
+- Der Dezimalfall in `ModellKatalogTest` erwartet den Feldpfad `…attributes.amounts`; nennt der Pfad nach `SPEC-387`
+  Nr. 9 b)(1) das Listenelement, wird die Erwartung beim Zusammenführen angepasst.
 - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls, dessen Slice in `wave-011-testabdeckung` noch aussteht;
   dessen Ist beim Start ist höher als im Plan genannt.
 

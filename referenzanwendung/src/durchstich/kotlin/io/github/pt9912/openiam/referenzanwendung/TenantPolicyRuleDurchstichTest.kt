@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.DOCUMENT
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.DOCUMENT_ID
-import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.DOCUMENT_LINK
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.PARENT
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -96,13 +95,7 @@ private object RuleExamples {
         val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes)
         val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
-        val request = mutableMapOf<String, Any>("resource" to resource, "action" to action)
-        request["principal"] = principal
-        if (action == "attribute.write") request["attributeId"] = "name"
-        if (action.startsWith("relation.")) {
-            request["relationTypeId"] = DOCUMENT_LINK
-            request["targetRef"] = PARENT.toString()
-        }
+        val request = mapOf("resource" to resource, "action" to action, "principal" to principal)
         val fixture = mapOf("caseId" to id, "expected" to expected, "request" to request,
             "state" to mapOf("objects" to listOf(obj, target)))
         return if (at == null) fixture else fixture + ("call" to mapOf("time" to at, "permissions" to emptyList<String>()))

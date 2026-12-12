@@ -190,13 +190,12 @@ Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neubere
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
-Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL und die
-Snapshot-Grenzen seiner Prüffälle.
+Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten und einen zweiten Commit zwischen Modell- und
 Graphlesung sowie den regulären Objektport. Signierte Zeitregeln belegen die Entscheidung. Die Dezimalgrenze der
-Prüffälle und fehlende Relationsziele prüft `make test` in `blf-testing` mit `ModellKatalogTest`.
+Prüffälle (Snapshot-Grenzen) und fehlende Relationsziele prüft `make test` in `blf-testing` mit `ModellKatalogTest`.
 Eine wartende Liste sieht den Rechteentzug nach der üblichen exklusiven Sperre auch beim ersten
 Zählereintrag. Die blockierte Graphabfrage und die kalte Modellabfrage nach einer verzögerten
 Metadatenabfrage belegen die Restfrist. Bei einer nicht lesbaren Relation liefert der direkte
