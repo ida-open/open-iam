@@ -100,6 +100,12 @@ Aussagen-Berührung steht hier gar nicht.
 - Übernommen aus `slice-392` (umgestuft von Unit `blf-process`, die Zusicherung bindet `open-iam-access`,
   `blf-engine` und den Prozesskern), aus `ProzessTest`: „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent
   in Huellform, Zuweisung und Entzug“.
+- Zu klären, aus der Verifikation von slice-404: `blf_record_values` in
+  `referenzanwendung/src/durchstich/resources/META-INF/open-iam/schema/durchstich-record-values.yaml` deklariert einen
+  Index über `json` ohne `type: equality`. Das gebundene Double des `RecordStore` weist diese Form beim Laden ab
+  (`SPEC-446` Nr. 3 f)), und die Spec nennt für den Adapter keine Ordnung von `json` in einem solchen Index. Zieht ein
+  Fall mit dieser Deklaration in eine Unit-Stufe, entscheidet dieser Slice über die Deklaration oder geht an den
+  Architect.
 
 ## 4. Trigger
 

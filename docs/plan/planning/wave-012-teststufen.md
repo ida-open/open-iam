@@ -115,7 +115,7 @@ Fälle aus `slice-342` hängt und die vollständige Umstellung nicht aufhalten s
 ein eigener Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383`
 nach der Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen
 Module; `slice-403` trägt die Engine- und Prozessfälle, die nicht in den Lauf von `slice-392` passten. `slice-393` hat
-im Lauf Betreiberbindung, Siegel und Katalog an `slice-402` abgegeben; `slice-394` wartet auf
+im Lauf Betreiberbindung, Siegel und Katalog an `slice-402` abgegeben; `slice-394` startet nach
 `slice-404`, der Ort und Satzspeicher-Double der IAM-Anwendungsmodule liefert. `slice-396` steht außerhalb der Folge
 der ADR; er betraf allein die Laufzeit von `make gates`.
 `slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst

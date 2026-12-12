@@ -163,6 +163,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind. Dazu liegt
 [slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md)
 in `done/` (§3, Befund vor dem ersten Code).
+Diese Bedingung ist erfüllt: slice-404 ist geschlossen, der Start ist frei. Die Kante
+`testImplementation(testFixtures(project(":blf-testing")))` setzt dieser Slice in die Build-Dateien der beiden Module
+([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+Nr. 2 a)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
