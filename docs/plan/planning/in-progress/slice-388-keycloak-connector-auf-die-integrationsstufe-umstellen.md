@@ -67,23 +67,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Vertragsfälle: Hat das Testkit Vertragsfälle für den Port des Connectors, fährt der Integrations-Quellsatz sie
+- [x] Vertragsfälle: Hat das Testkit Vertragsfälle für den Port des Connectors, fährt der Integrations-Quellsatz sie
       gegen Keycloak, mit derselben Menge wie der Fake-Lauf im Bericht von `make contract-test`; hat es keine, nennt §7
       das als Lücke mit Träger.
-- [ ] Systemfälle: Jeder Fall, den `slice-383` dem Connector als Integration zuordnet, liegt im Integrations-Quellsatz
+- [x] Systemfälle: Jeder Fall, den `slice-383` dem Connector als Integration zuordnet, liegt im Integrations-Quellsatz
       und nicht mehr im Quellsatz `durchstich`; §3 nennt je Fall Quelle, Ziel und die Zusicherungen, die er behält.
-- [ ] Umgestellt: Die Einheit hat einen gültigen Stempel und eine eigene Compose-Datei mit Keycloak allein, Image per
+- [x] Umgestellt: Die Einheit hat einen gültigen Stempel und eine eigene Compose-Datei mit Keycloak allein, Image per
       Digest; der Connector steht in der Liste der Spezifikation mit Zeile in der Historie.
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -239,9 +239,41 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
-**Review:** [Report vom 2026-12-12](../../../reviews/2026-12-12-slice-388-review.md) — Änderungen nötig (F-1 MEDIUM,
-F-2 und F-3 INFO). F-1 behoben durch `RealmRechteKopplungTest` in `make test` (§3 „Nach dem Review“), F-3 durch den
-Merge von `main`.
+- **Was hat funktioniert:** Der Rahmen der Integrationsstufe trug den Connector ohne Umbau; die Vertragsfälle laufen
+  gegen Keycloak allein mit derselben Menge wie der Fake-Lauf, die Systemfälle (Rechtegrenze, Fehlerantworten, Realm
+  `master`) liegen im Integrations-Quellsatz.
+- **Was ging anders als geplant:** Zwei Vertragsfälle setzen Fähigkeiten voraus, die Keycloak nicht hat; das Testkit
+  bekam die Kennzeichen `uniqueMatchKey` und `targetDerivedReasonCode` (Plan-Änderung in §1, `SPEC-450` Nr. 5 und
+  Nr. 10).
+- **Doku-Update:** `SPEC-450` Nr. 5 und Nr. 10, `SPEC-542` Anm. 10 Nr. 9 (Zeile „Umgestellte Adapter“) mit Historie;
+  `harness/README.md` §Sensors und
+  [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
+- **Review:** [Report vom 2026-12-12](../../../reviews/2026-12-12-slice-388-review.md) — F-1 MEDIUM behoben, belegt
+  durch den Kopplungsfall `RealmRechteKopplungTest` in `make test` (§3 „Nach dem Review“, rot gesehen); F-2 und F-3
+  INFO, F-3 durch den Merge von `main` erledigt.
+- **Verifikation:** [Bericht vom 2026-12-12](../../../reviews/2026-12-12-slice-388-verifikation.md) — bestanden;
+  V-1 und V-2 INFO. **V-1 hingenommen:** Den Kopplungsfall nennt der Sensor-Beleg; die Zeile von `make test` in
+  `harness/README.md` bleibt ohne ihn. V-2 steht unten als Restrisiko.
+- **Belege mit Commit:** Auf `83c1103f6`, der `main` (`15cd2caa5`) enthält (Merge „Bereits aktuell“), lief
+  `make gates` (Exit 0, 133 s, ohne neue Stempel); danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Übergang `make durchstich` (Exit 0, 422 Fälle,
+  791 s), `make durchstich-keycloak` (Exit 0, 12 Fälle, 91 s), `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 73 s),
+  `make contract-test` (Exit 0, 556 Fälle `PASS`, 23 s) und `make integration-test` (Exit 0, 5 Einheiten `PASS`,
+  darunter `integration-open-iam-connector-keycloak-jdk21`, `ddl-blf-archive-postgresql` per Stichprobe, 4 s), je
+  ohne Fehlschlag. `make stempel-check` danach grün, keine Einheit ohne gültigen Stempel; kein Stempel geändert. Danach
+  ändern die Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:** „Keycloak startet langsam“ **entfallen** — die Einheit läuft nur ohne gültigen Stempel, an
+  dieser Closure wurde sie übernommen (4 s); „keine Vertragsfälle für den Connector-Port“ **entfallen** — `TGT-CT-*`
+  laufen gegen Keycloak.
+- **Restrisiko (V-2):** `RealmRechteKopplungTest` vergleicht die direkten Zuordnungen des Service-Accounts; eine
+  zusammengesetzte Realm-Rolle oder `defaultRole` allein in der Datei der Referenzanwendung bliebe unbemerkt. Beide
+  Dateien führen derzeit keine.
+- **Lerneintrag (geschärfte Regel):** Zieht ein Fall um, zieht die Datei mit, die er prüft: Im Durchstich prüfte der
+  Rechtefall die Realm-Datei der Referenzanwendung, in der Integration nur ihre Kopie (F-1). Der Plan eines Umzugs nennt
+  je Fall außer Quelle und Ziel auch den geprüften Gegenstand und wer ihn danach hält.
+- **Beobachtungs-Register:** F-1 als Vorgang zu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (jetzt 2×,
+  [Evidence](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/evidence/slice-388.md)).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
