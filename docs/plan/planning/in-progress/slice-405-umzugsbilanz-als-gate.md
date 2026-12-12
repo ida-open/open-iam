@@ -30,7 +30,7 @@ Testfälle; den Gegenstand des Gates sagt keine `LH-*` zu. Die neue ADR (§3, Sc
 Architect geschrieben · `SPEC-513` Anm. 6 Nr. 3 (Eingänge des Satzes mit Dateinamen) zieht der Slice nach (§3) ·
 gelesen: `SPEC-081` (Bericht), `SPEC-121` Nr. 4 (Exit-Codes).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-405`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-12.
 
