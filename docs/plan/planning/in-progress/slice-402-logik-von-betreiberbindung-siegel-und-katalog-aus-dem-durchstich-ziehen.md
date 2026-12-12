@@ -85,9 +85,10 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | verlagerte Unit-Fälle (`OperatorBindingAdoptionTest`, `PseudonymKeyStoreTest`, `RulePackageRejectionTest`, `TenantAllowlistCatalogTest`, `RuleActivationRejectionTest`) und ihre Welten (`SatzWelt`, `KatalogWelt`) |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-catalog"))`; die Allowlist von `make architecture-check` führt die Kante schon |
-| `referenzanwendung/src/durchstich/` | update | verlagerte Fälle und ihre Helfer ohne Aufrufer verlassen den Quellsatz |
+| `referenzanwendung/src/durchstich/` | update | verlagerte Fälle und ihre Helfer ohne Aufrufer verlassen den Quellsatz; die vier Fälle mit Zusicherungen über `Basiskomposition` bleiben mit voller Prüfung (Durchsicht unten) |
 | [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3 | update | übernimmt die Fälle, die nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c) keine Unit eines Kern-Moduls sind, und den Rest der Paketabweisungen |
 | `harness/sensors/durchstich.md` | update | die Beschreibung nennt die verlagerte Zulassungsprobe und die verlagerten Teile der Schlüsselbestandsprobe nicht mehr (`AGENTS.md` §4) |
+| `harness/README.md` §Sensors, `docs/developer/bauen-und-testen.md` | update | `make test` fährt Betreiberbindung, Siegel, Freigeberliste und Abweisungen des Katalogs (`AGENTS.md` §4) |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 Übernommene Fälle (Quelle: Klasse „Fall“ im Quellsatz `durchstich`):
@@ -113,7 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
   `RulePackageCatalog`): `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den
   lesbaren Altstand“ (Katalog).
 
-Summe: 17 `@Test` und eine `@TestFactory`.
+Summe: 17 `@Test` und eine `@TestFactory` in `blf-testing`. Vier der Quellfälle bleiben zusätzlich im Durchstich,
+weil sie die Verdrahtung in `Basiskomposition` prüfen (Durchsicht unten).
 
 **Nach §4 zurückgeführt, Träger**
 **[slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md):**
@@ -127,6 +129,28 @@ Feldpfad“ den Katalog mit `blf-policy` und Engine. Nach
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
 Nr. 2 c) ist ein Fall, der ein zweites Fachmodul oder die Engine bindet, keine Unit seines Moduls; die Komposition der
 Referenzanwendung ist sein Ort.
+
+**Durchsicht der 18 Quellfälle auf Zusicherungen über `Basiskomposition`.** `Basiskomposition` nimmt allein eine
+JDBC-Verbindung und baut daraus die Adapter von PostgreSQL. Ohne PostgreSQL lässt sie sich mit den gebundenen Doubles
+nicht bauen, deshalb gibt es keinen Unit-Fall der Referenzanwendung (Weg a)). Jeder Fall, der die Verdrahtung prüft und
+dessen Verdrahtung kein verbliebener Fall hält, bleibt mit voller Prüfung im Durchstich (Weg b)). Träger ist
+[slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), wortgleich in §3 dort.
+
+| Quellfall | Weg im Durchstich | Zusicherung über `Basiskomposition` | gehalten von |
+|---|---|---|---|
+| `OperatorBindingPostgresTest` drei Fälle | `AdoptOperatorBindings` direkt gebaut | keine | — |
+| `PseudonymKeyStoreDurchstichTest` zwei Fälle | `RecordPseudonymKeyStore` und `PseudonymSealBinding` direkt gebaut | keine | — |
+| `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab …“ | `Scene` baut `RulePackageCatalog` direkt | keine | — |
+| `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen …“ | `app.rules` | Katalog mit Engine verdrahtet: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an; Audit und Schemastand des Katalogs | Fall bleibt im Durchstich |
+| `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln …“ | `app.rules` | wie davor, dazu der Rechtezähler der Komposition | Fall bleibt im Durchstich |
+| `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | `allowlistPort`, `app.close()` | `TenantAllowlist` mit `initialized::get`: nach `close()` `NOT_INITIALIZED` | Fall bleibt im Durchstich |
+| `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation …“ | `allowlistPort`, `rules`, Parameter `allowlist` | Parameter `allowlist` als `legacyKeys` des Katalogs | Fall bleibt im Durchstich |
+| `TenantAllowlistPostgresTest` „Version null …“, „Abweisung nennt changedBy …“, „nicht erfassbare Abweisung …“ | `allowlistPort` | `allowlistPort` ist `TenantAllowlist` mit dem Auditschreiber der Komposition | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck …“ und „ungueltiger Auditwert …“ |
+| `TenantAllowlistPostgresTest` Fabrik „Kanonische Schluesselhuellen …“, „Ablehnung, Ersetzung …“, „Digest und falsche Mandantenbindung …“ | `allowlistPort`, `rules` | der Katalog prüft gegen dieselbe `TenantAllowlist` und dieselbe `INSTALLATION_ID` | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
+| `TenantAllowlistPostgresTest` „warmer Paketladeaufruf …“, „verschiedene historische Versionen …“ | `rules` als `CatalogView`, `lease` | `rules` ist der Katalog ohne Zwischenspeicher | `TenantAllowlistPostgresTest` „parallele Loeschung nach dem ersten Historienlesen …“ |
+
+Die Unit-Fälle der vier verbliebenen Quellfälle bleiben in `blf-testing`: Sie halten die Logik des Katalogs auf der
+Unit-Stufe, der Durchstich hält die Verdrahtung, bis slice-395 sie umzieht.
 
 - Vor dem ersten Code nennt §3 je Fall Stufe, Ziel (Klasse und Testname) und jede Zusicherung mit ihrer Entsprechung;
   einen Rest, den der neue Fall nicht prüft, mit dem Fall, der ihn hält, oder ausdrücklich ohne.
@@ -153,8 +177,12 @@ Nr. 2 b). Jeder Port mit Vertragsfällen läuft über sein gebundenes Double der
 `MemoryTenantRegistry`, `MemoryCounterStore`, `MemoryAuditChainStore`, `MemoryAuditLog`, `MemoryRecalculationStore` und
 `MemoryPseudonymKeys`. Eigene Umsetzungen gibt es allein für Ports ohne Vertragsfälle: `AuthorizationStep` (erlaubt
 alles) und ein `AuditWriter`, der vor `ChainedAuditWriter` einen Fehler einspielt. Die Kette schreibt
-`ChainedAuditWriter`, geprüft wird sie mit `StoredAuditVerifier`, beide aus `blf-security`, wie in `slice-393`.
-`SatzWelt` und `KatalogWelt` bauen diese Teile zusammen.
+`ChainedAuditWriter`, geprüft wird sie mit `StoredAuditVerifier`, beide aus `blf-security`. Sie sind hier die
+Umsetzung der Ports `AuditWriter` und `AuthorizationStep` aus `blf-api` (`SPEC-440` Nr. 6), für die das Testkit weder
+Vertragsfälle noch ein gebundenes Double führt, und kein zweites Fachmodul im Sinn von Nr. 2 c): `EngineWorld` und
+`ObjectPortKernelFixture` binden ebenso `DefaultCommandLedger` aus `blf-security` als Unit von `blf-engine`. Die sechs
+Fälle für slice-395 binden dagegen Entscheidungslogik eines anderen Moduls (`app.policy.check`, `app.policy.decide`,
+Objektport). `SatzWelt` und `KatalogWelt` bauen diese Teile zusammen.
 
 - `OperatorBindingAdoptionTest`: Die Szenarien `OBP-SC-*` laufen gegen `AdoptOperatorBindings` über den Doubles. Die
   Fixture schreibt Entfernungen in die Installationstabelle der Probe-Deklaration und spielt den Auditfehler über einen
@@ -171,14 +199,16 @@ alles) und ein `AuditWriter`, der vor `ChainedAuditWriter` einen Fehler einspiel
 - `RulePackageRejectionTest`: Für den Zyklus und die Version als Zahl gelten `RULE_CYCLE_DETECTED` und
   `RULE_PACKAGE_REJECTED`. Ein fremder Nachweis ist `RULE_PACKAGE_INTEGRITY_FAILED`, ein Stand ohne Freigabe
   `RULE_PACKAGE_NOT_APPROVED`. In den vier Katalogtabellen steht keine Zeile, es gibt keinen aktiven Stand. Die Kette
-  führt die Ereignisse `RULE_PACKAGE_CHANGE` mit Ergebnis und Grund und ist gültig, der Rechtezähler bleibt 0. Der
-  Rest „nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an“ bindet die Engine und geht an `slice-395`.
+  führt die Ereignisse `RULE_PACKAGE_CHANGE` mit Ergebnis und Grund und ist gültig, der Rechtezähler bleibt 0. Die
+  Quellfälle bleiben im Durchstich, weil „nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an“ die
+  Verdrahtung von Katalog und Engine prüft.
 - `TenantAllowlistCatalogTest`: `TenantAllowlist` und `RulePackageCatalog` über `KatalogWelt`. Die Historienlesungen
   zählt ein `RecordStore`, der an das Double weiterreicht und `get` und `find` auf `blf_allowlist` zählt. Der
   Durchstich zählte die SQL-Abfragen auf dieselbe Tabelle; die erwarteten Zahlen sind dieselben. Der Auditfehler der
   nicht erfassbaren Abweisung wird für den Akteur mit unpaarigem Surrogat eingespielt; im Durchstich lehnte PostgreSQL
-  dessen Zeichenkette ab. Jede andere Zusicherung (Version, Kette, `changedBy`, Punkte, Mandantenzustände,
-  Aktivierungen, Altbelege, Digest und Mandantenbindung) steht wörtlich im Unit-Fall.
+  dessen Zeichenkette ab. Jede andere Zusicherung über die Logik (Version, Kette, `changedBy`, Punkte,
+  Mandantenzustände, Aktivierungen, Altbelege, Digest und Mandantenbindung) steht wörtlich im Unit-Fall; was die
+  Fälle über `Basiskomposition` zusichern, steht in der Durchsicht oben.
 - `RuleActivationRejectionTest`: Der Bestand wird über das Double vorbelegt, wie es der Durchstich über
   `PostgresRecordStore` tat. Geprüft werden der Code, der Lifecycle, ein Ereignis mehr in der Kette mit Grund
   `PROCESS_DEFINITION_INVALID`, der aktive Stand und sein Inhalt sowie keine Aufträge und keine offenen Aktivierungen
@@ -188,23 +218,19 @@ alles) und ein `AuditWriter`, der vor `ChainedAuditWriter` einen Fehler einspiel
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `OperatorBindingPostgresTest` „die Betreiberbindungs-Vertragsfälle laufen gegen PostgreSQL und die echte Auditkette“ | `OperatorBindingAdoptionTest` „die Betreiberbindungs-Vertragsfaelle laufen gegen die Uebernahme ueber den Fakes und die verkettete Auditschrift“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ · `PersistenzVertragsfaelleTest` „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ · `OperatorBindingPostgresTest` „Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende“ |
-| `OperatorBindingPostgresTest` „unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen“ | `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
+| `OperatorBindingPostgresTest` „die Betreiberbindungs-Vertragsfälle laufen gegen PostgreSQL und die echte Auditkette“ | `OperatorBindingAdoptionTest` „die Betreiberbindungs-Vertragsfaelle laufen gegen die Uebernahme ueber den Fakes und die verkettete Auditschrift“ | `OperatorBindingPostgresTest` „Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende“ · `PersistenzVertragsfaelleTest` „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ |
+| `OperatorBindingPostgresTest` „unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen“ | `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen“ | `OperatorBindingPostgresTest` „Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende“ |
 | `OperatorBindingPostgresTest` „Erklaerungen aendern nach Wirkung den Rechtezaehler und jede Annahme mit Erklaerung warnt“ | `OperatorBindingAdoptionTest` „Erklaerungen aendern nach Wirkung den Rechtezaehler und jede Annahme mit Erklaerung warnt“ | `PersistenzVertragsfaelleTest` „CounterStore erfüllt den Persistenzvertrag“ |
 | `PseudonymKeyStoreDurchstichTest` „MAC Leser behält gebrauchte Kennungen über erneute Komposition und Mandantengrenze“ | `PseudonymKeyStoreTest` „MAC Leser behält gebrauchte Kennungen über erneute Komposition und Mandantengrenze“ | `PseudonymKeyStoreDurchstichTest` „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ |
 | `PseudonymKeyStoreDurchstichTest` „Erstbindung rollt zurück und ein abweichender Provider ersetzt keinen Siegelstand“ | `PseudonymKeyStoreTest` „Erstbindung rollt zurück und ein abweichender Provider ersetzt keinen Siegelstand“ | `PseudonymKeyStoreDurchstichTest` „wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile“ |
-| `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | `RulePackageRejectionTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) · `PersistenzVertragsfaelleTest` „AuditLog erfüllt den Persistenzvertrag“ |
-| `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | `RulePackageRejectionTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) · `PersistenzVertragsfaelleTest` „CounterStore erfüllt den Persistenzvertrag“ |
-| `TenantAllowlistPostgresTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistCatalogTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistPostgresTest` „Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos“ |
-| `TenantAllowlistPostgresTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `TenantAllowlistCatalogTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `PersistenzVertragsfaelleTest` „AuditLog erfüllt den Persistenzvertrag“ |
+| `TenantAllowlistPostgresTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistCatalogTest` „Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette“ | `TenantAllowlistPostgresTest` „Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos“ · `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
+| `TenantAllowlistPostgresTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `TenantAllowlistCatalogTest` „Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands“ | `PersistenzVertragsfaelleTest` „AuditLog erfüllt den Persistenzvertrag“ · `TenantAllowlistPostgresTest` „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“ |
 | `TenantAllowlistPostgresTest` „nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre“ | `TenantAllowlistCatalogTest` „nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre“ | `TenantAllowlistPostgresTest` „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“ |
-| `TenantAllowlistPostgresTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | `TenantAllowlistCatalogTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | Ziel hält alles |
-| `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | `TenantAllowlistCatalogTest` „Mandanten gesperrt, geloescht und getrennt“ | `PersistenzVertragsfaelleTest` „der Mandantenspeicher erfüllt seinen Vertrag und hält exakte Zeitpunkte“ |
-| `TenantAllowlistPostgresTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `TenantAllowlistCatalogTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
-| `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | `TenantAllowlistCatalogTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
+| `TenantAllowlistPostgresTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | `TenantAllowlistCatalogTest` „Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht“ | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
+| `TenantAllowlistPostgresTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `TenantAllowlistCatalogTest` „Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen“ | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
 | `TenantAllowlistPostgresTest` „warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu“ | `TenantAllowlistCatalogTest` „warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu“ | `TenantAllowlistPostgresTest` „parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar“ |
 | `TenantAllowlistPostgresTest` „verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab“ | `TenantAllowlistCatalogTest` „verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab“ | `TenantAllowlistPostgresTest` „parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar“ |
-| `TenantAllowlistPostgresTest` „Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen“ | `TenantAllowlistCatalogTest` „Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen“ | Ziel hält alles |
+| `TenantAllowlistPostgresTest` „Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen“ | `TenantAllowlistCatalogTest` „Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen“ | `TenantAllowlistPostgresTest` „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ |
 | `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“ | `RuleActivationRejectionTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“ | `RuleActivationPostgresTest` „veraenderte historische Quittung stoppt die Gruppe ohne Cursorfortschritt“ · `PersistenzVertragsfaelleTest` „RecalculationStore erfüllt den Persistenzvertrag und hält exakte Werte“ |
 
 ### Mutationen

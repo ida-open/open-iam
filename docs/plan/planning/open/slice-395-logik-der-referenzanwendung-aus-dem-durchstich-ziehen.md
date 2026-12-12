@@ -108,19 +108,22 @@ Aussagen-Berührung steht hier gar nicht.
   Architect.
 - Übernommen aus `slice-402`, nach
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
-  Nr. 2 c) keine Unit eines Kern-Moduls (Katalog mit Compiler, Policy, Objektport oder Engine). Die Fälle stehen im
-  Durchstich, bis dieser Slice sie umzieht:
+  Nr. 2 c) keine Unit eines Kern-Moduls (Katalog mit Compiler, Policy, Objektport oder Engine), oder sie prüfen die
+  Verdrahtung in `Basiskomposition`, die sich ohne PostgreSQL nicht bauen lässt. Die Fälle stehen mit voller Prüfung
+  im Durchstich, bis dieser Slice sie umzieht:
 
   | Fall | gebunden |
   |---|---|
   | `TenantModelPostgresTest` „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ | Modellkatalog, Compiler, Objektport |
-  | `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | Modellkatalog, Compiler |
-  | `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | Modellkatalog, Audit der Komposition |
+  | `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | Modellkatalog, Compiler, `app.policy.check` (`blf-policy`) |
+  | `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | Modellkatalog, `app.policy.decide` (`blf-policy`), Objektport, Audit der Komposition |
   | `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | Modellkatalog, Policy |
   | `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | Katalog, `blf-policy`, Engine |
   | `TenantPolicyRuleDurchstichTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | Katalog, `blf-policy`, Engine |
-  | `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | Rest: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an (Katalog und Engine) |
-  | `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | Rest: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an (Katalog und Engine) |
+  | `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | `Basiskomposition`: Katalog und Engine; nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an |
+  | `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | `Basiskomposition`: Katalog und Engine; nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an |
+  | `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | `Basiskomposition`: `TenantAllowlist` mit `initialized::get`; nach `close()` ist `allowlistPort` `NOT_INITIALIZED` |
+  | `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | `Basiskomposition`: Parameter `allowlist` als Altschlüssel des Katalogs |
 
 ## 4. Trigger
 

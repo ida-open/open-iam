@@ -3,7 +3,9 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -202,6 +204,42 @@ class NeuberechnungTest {
         assertEquals(listOf(2L, 5L), writeBacks.map { it.objectRef.version })
         assertEquals(setOf(Actor("system", "recalculation") to ("anzeigename" to "1.0.0")), writeBacks.map { it.actor to (it.rulePackageId to it.rulePackageVersion) }.toSet())
         assertEquals(5, count("blf_outbox", tenant))
+    }
+
+    @Test
+    fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
+        val tenant = tenant()
+        val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"x_given_name\"", "\"name\": \"x_display_name\"")
+        val number = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
+        val codes = listOf(cycle, number).map { file ->
+            assertThrows<BlfException> { submit(app, tenant, file.toByteArray(), Basiskomposition.anzeigename()) }.code
+        }
+        assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_PACKAGE_REJECTED), codes)
+        catalogTables.forEach { assertEquals(0, count(it, tenant), it) }
+        assertEquals(
+            listOf("REJECTED" to "RULE_CYCLE_DETECTED", "REJECTED" to "RULE_PACKAGE_REJECTED"),
+            chain(tenant).filter { it.action == "RULE_PACKAGE_CHANGE" }.map { it.outcome to it.reasonCode },
+        )
+        create(app, tenant)
+        assertEquals(0, count("blf_recalculation_job", tenant))
+    }
+
+    @Test
+    fun `ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette`() {
+        val tenant = tenant()
+        val file = Basiskomposition.anzeigename()
+        val foreign = Freigabe().nachweis(TenantId(tenant), file)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { app.rules.submit(context(tenant), file, foreign) }.code)
+        val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), file, freigabe = false)).stand
+        val code = assertThrows<BlfException> { app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest) }.code
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code)
+        assertEquals(0L, rightsRevision(tenant), "eine abgewiesene Aktivierung erhöht den Zähler nicht")
+        assertEquals(
+            listOf("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", "EXECUTED" to null, "REJECTED" to "RULE_PACKAGE_NOT_APPROVED"),
+            chain(tenant).filter { it.action == "RULE_PACKAGE_CHANGE" }.map { it.outcome to it.reasonCode },
+        )
+        create(app, tenant)
+        assertEquals(0, count("blf_recalculation_job", tenant))
     }
 
     @Test

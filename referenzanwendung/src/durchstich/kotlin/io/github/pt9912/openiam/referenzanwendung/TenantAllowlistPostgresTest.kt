@@ -37,6 +37,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -45,6 +46,59 @@ class TenantAllowlistPostgresTest {
     private val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
     private val freigabe = Freigabe()
     private val other = Freigabe()
+
+    @Test
+    fun `Mandanten gesperrt, geloescht und getrennt`() {
+        app().use { application ->
+            val good = tenant(application)
+            val blocked = tenant(application, TenantState.SUSPENDED)
+            val pending = tenant(application, TenantState.DELETION_PENDING)
+            val deleted = tenant(application, TenantState.DELETED)
+            val isolated = tenant(application)
+            val port = application.allowlistPort
+            port.apply(good, freigabe.eintraege)
+            for (scope in listOf(blocked, pending)) {
+                assertCode(ErrorCode.TENANT_SUSPENDED) { port.apply(scope, freigabe.eintraege) }
+                assertTrue(allowlistEvents(application, scope).isEmpty())
+            }
+            for (scope in listOf(deleted, scope())) {
+                assertCode(ErrorCode.TENANT_UNKNOWN) { port.apply(scope, freigabe.eintraege) }
+                assertTrue(allowlistEvents(application, scope).isEmpty())
+            }
+            assertEquals(AllowlistState(0, false), port.apply(isolated, emptyList()))
+            assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
+                val file = Basiskomposition.anzeigename()
+                application.rules.submit(context(isolated), file, freigabe.nachweis(isolated.tenantId, file))
+            }
+            application.close()
+            assertCode(ErrorCode.NOT_INITIALIZED) { port.apply(good, emptyList()) }
+        }
+    }
+
+    @Test
+    fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
+        app(legacyKeys = freigabe.eintraege).use { application ->
+            val tenant = tenant(application)
+            application.allowlistPort.apply(tenant, freigabe.eintraege)
+            val file = Basiskomposition.anzeigename()
+            val firstApproval = freigabe.nachweis(tenant.tenantId, file, freigabe = false)
+            val stand = application.rules.submit(context(tenant), file, firstApproval).stand
+            val legacy = listOf(null)
+            assertEquals(listOf(1L), receiptVersions(application, tenant, stand, stripVersion = true))
+            assertEquals(legacy, receiptVersions(application, tenant, stand))
+
+            application.allowlistPort.apply(tenant, listOf(freigabe.eintraege.first(), other.eintraege.last()))
+            val approval = other.nachweis(tenant.tenantId, file).copy(author = null)
+            assertEquals(stand, application.rules.submit(context(tenant), file, approval).stand)
+            assertEquals(listOf(null, 2L), receiptVersions(application, tenant, stand))
+            assertEquals(stand, activate(application, tenant, stand))
+            application.allowlistPort.apply(tenant, other.eintraege)
+            assertEquals(stand, load(application, tenant, stand))
+            app(legacyKeys = other.eintraege).use { incorrect ->
+                assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(incorrect, tenant, stand) }
+            }
+        }
+    }
 
     @Test
     fun `Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos`() {

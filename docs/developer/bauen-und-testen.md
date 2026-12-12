@@ -190,6 +190,14 @@ Glieder und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Gl
 einer Lesesicht. `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine
 nicht lesbare Kette und die Rohformen der Governance liefert.
 
+`OperatorBindingAdoptionTest`, `PseudonymKeyStoreTest`, `TenantAllowlistCatalogTest`, `RulePackageRejectionTest` und
+`RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung, Schlüsselbestand und Siegel,
+die Freigeberliste und die Abweisungen von Empfang und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
+`KatalogWelt` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `RecordStore`, `TenantRegistry`,
+`CounterStore`, `AuditLog`, `AuditChainStore`, `RecalculationStore` und `PseudonymKeyProvider` bestehen; der
+Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
+verdrahtet, prüft `make durchstich`.
+
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
