@@ -93,9 +93,14 @@ Aussagen-Berührung steht hier gar nicht.
   dafür eine Kennzeichnung der Fälle festgelegt, nimmt dieser Slice sie.
 - Die Gegenproben von [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) stehen als
   Fälle mit gestelltem Bericht im Erzeuger, ohne Docker.
-- `POL-E2E-019` (`SPEC-399`) ist nach der Inventur von `slice-383` Unit: Vertragsfälle des Testkits gegen die
-  Beispiel-Policy im Speicher (`OWN-ADAPTER-04`). Die Matrix führt ihn mit dieser Stufe, nicht als E2E-Szenario; die
-  Zeile in `SPEC-399` zieht der Architect vor dem Erzeuger nach (Befund R-5 des Reviews r3 zu `slice-382`).
+- `POL-E2E-019` (`SPEC-399`) ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit in
+  `make test`; Start-Bedingung R-5 erfüllt, Zeile und Einleitung von `SPEC-399` nachgezogen
+  ([ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md), Proposed). Die Matrix führt ihn bei
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) als Nachweis der Stufe Unit mit Verweis auf
+  `OWN-ADAPTER-04`, nicht als E2E-Szenario und ohne erwarteten Bericht nach `SPEC-089` (Nr. 3 der ADR). Akzeptiertes
+  Negativ: Der Wortlaut „in jeder Komposition“ von
+  [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) gilt für dieses Kriterium ohne
+  Change Request als erfüllt; Grund in den Konsequenzen der ADR.
 
 ## 4. Trigger
 
@@ -104,7 +109,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-389` und `slice-342` liegen in `done/`; kein Slice, der `referenzanwendung/`
 ändert, liegt in `in-progress/`; der Architect hat die Zeile `POL-E2E-019` in `SPEC-399` nach ihrer Stufe Unit
-nachgezogen (R-5 in §3 von `slice-383`).
+nachgezogen (R-5 in §3 von `slice-383`; erfüllt, siehe §3).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
