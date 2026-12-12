@@ -62,24 +62,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jeder Fall aus §3 hat seine Stufe nach dem Ergebnis zu R-6 in §4 (Tabelle „Stufe je Fall“): ein Unit-Fall läuft
+- [x] Jeder Fall aus §3 hat seine Stufe nach dem Ergebnis zu R-6 in §4 (Tabelle „Stufe je Fall“): ein Unit-Fall läuft
       in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt, außer die Tabelle nennt ihn zugleich
       E2E; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder E2E-Fall steht wortgleich
-      in §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+      in §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md). Beleg: Verifikation DoD
+      Nr. 1, Umzugsbilanz `PASS` (§7).
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); jede Zelle „gehalten von“ über Verdrahtung
-      belegt eine Mutation der Komposition, die den Fall gegen PostgreSQL rot macht.
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      belegt eine Mutation der Komposition, die den Fall gegen PostgreSQL rot macht. Beleg: §3 „Mutationen“, V1 bis V3
+      der Verifikation (§7).
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+      Beleg: §7 „Belege mit Commit“.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Beleg: §7 „Review“.
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags. Beleg: §7 „Doku-Update“.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag. Beleg: §7 „Lerneintrag“.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen). Beleg: §7 „Risiken aus §6“.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -431,6 +434,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Zehn Fälle des Quellsatzes `durchstich` laufen in `make test`: vier Prüfungen von
+  Konfiguration und Installationswerten in `BasiskompositionTest` (`referenzanwendung`), zwei Wächterfälle im Kontext
+  `PROCESSING` in `RightsChangeGuardTest` (`blf-policy`), vier Modellfälle in `ModellKatalogTest` (`blf-testing`, mit
+  `ModellWelt` über die gebundenen Doubles). Zwei weitere Fälle stehen als „Unit, dazu E2E“ in beiden Stufen. Im
+  Quellsatz 218 → 208 `@Test`, Umzugsbilanz bilanzpflichtig 10, Befunde 0. Kein `src/main` im Diff; neu ist allein die
+  Kante `testImplementation(project(":blf-policy"))` in `blf-testing`. Die 23 Fälle der Stufe E2E stehen wortgleich in
+  §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
+- **Was ging anders als geplant:** Nichts an Schnitt oder Stufen. Die Zelle „eine Erlaubnis …“ von
+  `ProzessRechtePostgresTest` strich der Implementer vor dem Review, weil ihr Halter unter der Mutation der
+  Rollenquelle grün blieb (§3 „Mutationen“).
+- **Mutationen:** Unit B1 bis B4, G1, G2, M1 bis M6 und Verdrahtung K1 bis K5 im Wegwerfbaum des Stands `c79de83e1`,
+  alle rot in ihrem Fall (§3). Dazu die Verifikation auf `e5c858fff`: V1 (`principalLinks.isEmpty()` in
+  `ModelRightsChangeGuard.endsAssignmentsOnly` entfällt) rot in `RightsChangeGuardTest` „im Kontext PROCESSING …“;
+  V2 (Grenze in `ModelCaseReader.attributes` nur für Listen) rot in `ModellKatalogTest` „signierte Modellprüffälle …“;
+  V3 (Personenquelle in `Basiskomposition.rightsGuard` leer) rot in `ProzessRechtePostgresTest` „die Verarbeitung
+  beendet …“ gegen PostgreSQL. V3 belegt die Personenquelle der Wächter-Zellen, K1 die Rollenquelle (Review I-3).
+  Commit der Mutationstabelle (Review I-6): `c79de83e1` ist Vorfahr des Zweigs; es gibt kein Rebase, der Zweig geht
+  mit `--no-ff` nach `main`, der Commit liegt damit auf dem Hauptzweig.
+- **Doku-Update:** `harness/sensors/durchstich.md` und `docs/developer/bauen-und-testen.md`; die Zeile `make test` in
+  `harness/README.md` nennt Modell, Ladeaudit und Policy schon. Kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-395-review.md), nicht merge-blockierend. F-1 (MEDIUM,
+  `harness/sensors/durchstich.md` rechnete die Snapshot-Grenzen der Prüffälle weiter dem Durchstich zu) behoben, die
+  Klasse vollständig nachgelesen; F-2 (LOW, `OhneIdentitaet` behauptete Gleichheit mit der Komposition), F-3 (LOW,
+  Plan nannte andere Doubles als der Code), F-4 (LOW, KDoc nannte den Mandanten) behoben; I-5 umgesetzt; I-1 bis I-4,
+  I-6 angenommen (I-4 und I-6 unten). Finding-Klassen: Sensor-Zeile nicht nachgezogen · Kommentar nennt eine
+  Gleichheit, die nur zum Teil gilt · Plan nennt andere Doubles als der Code · Test-KDoc nennt eine Prüfung, die der
+  Fall nicht hat.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-395-verifikation.md), nichts blockiert. V-1
+  (drei Integrationsstempel ungültig) erledigt durch `make integration-test`, Stempel in `7d80e5e19`; V-2 (`main`
+  weitergegangen) erledigt durch den Merge und die Läufe unten; I-1 angenommen, an slice-389.
+- **Belege mit Commit:** `main` (`bfa8af1f8`) in `91e765656` gemergt, ohne Konflikt; der Merge bringt allein
+  Planungsdokumente von slice-360. Auf `91e765656` mit Speicherdeckel: `make gates` Exit 0, 2 min 12 s, ohne geänderten
+  Stempel. Danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), vor jedem Lauf kein anderes
+  `make durchstich*` und kein `make integration-test*`: `make durchstich` Exit 0, 171 Fälle, 0 rot, 4 min 28 s;
+  `make durchstich-keycloak` Exit 0, 12 Fälle, 1 min 14 s (daneben liefen zwei fremde `make gates`);
+  `make durchstich-ganzer-weg` Exit 0, 1 Fall, 1 min 3 s; `make contract-test` Exit 0, 556 Fälle PASS, 20 s;
+  `make integration-test` Exit 0, 5 Einheiten PASS, Archiv, Persistenz und Keycloak-Connector gelaufen, 3 min 28 s
+  (davor wartete der Lauf auf ein fremdes `make durchstich`); `make stempel-check` Exit 0, 30 s, es nennt keine
+  Integrations- oder Generator-Einheit ohne gültigen Stempel. Der Arbeitsbaum trug dabei allein die Register-Einträge
+  dieses Commits. `make gates` auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Ein Fake weicht vom Adapter ab: **entfallen** — kein eigener Fake eines Ports mit Vertragsfällen; lokal sind allein
+    `AuditWriter` und `AuthorizationStep` ohne Vertragsfälle (Review I-2), und das Audit der Abweisung, in dem
+    `OhneIdentitaet` von der Komposition abweicht, hält der Fall im Durchstich (F-2).
+  - Der Umzug verliert eine Zusicherung: **entfallen** — Review las jede Zusicherung der zehn Quellfälle gegen ihr
+    Ziel ohne Verlust; jede Rest-Zelle über die Verdrahtung belegt eine Mutation gegen PostgreSQL (K1 bis K5, V3).
+  - Feldpfad der Dezimalliste nach `SPEC-387` Nr. 9 b)(1): **weiter offen** — übergeben an
+    [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md); slice-360 hält die Erwartung
+    `….attributes.amounts` aus `ModellKatalogTest` dort fest (Review I-4).
+  - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls mit ausstehendem Slice der Testabdeckung:
+    **eingetreten** — die Konfigurationsfälle decken in `stempel/test-referenzanwendung-jdk21.abdeckung` weitere
+    Zeilen von `Basiskomposition`; [slice-351](../open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md)
+    liegt in `open/` und misst sein Ist beim Start. Keine Untergrenze angehoben, `make coverage-check` 0 Module unter
+    der Untergrenze.
+- **Lerneintrag (bestätigte Regel, Kandidat; Wiederholung einer verkörperten Klasse):**
+  - Die Regel „Rest-Zelle über Verdrahtung durch Mutation belegen“, Kandidat aus slice-403 und hier DoD Nr. 2, hat
+    gegriffen: Die Klasse „Abdeckung beim Umzug verloren“ trat nicht wieder auf, und der Implementer strich eine Zelle,
+    deren Halter unter der Mutation grün blieb, bevor das Review sie sah. Nicht verkörpert; der Stand steht in
+    `state.md` des Eintrags, die Entscheidung gehört in den Lese-Schritt der Closure der Welle.
+  - „Sensor-Zeile nicht nachgezogen“ trat zum dritten Mal in dieser Welle auf (slice-402 F-2, slice-403 F-5, hier
+    F-1), obwohl `AGENTS.md` §4 die Regel seit slice-321 auf die Sensor-Beschreibung schärft. Die Durchsetzung ist
+    allein das Review; benannt als Lücke: Kein Lauf hält die Sätze einer Sensor-Beschreibung gegen die Fälle, die ein
+    Slice umzieht. Nicht verkörpert.
+- **Beobachtungs-Register:** Evidenz `slice-395` zu `BEO-ALL/target-zeile-hinter-dem-inhalt`
+  ([Eintrag](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/observation.md)) für F-1;
+  `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` ohne Evidenz, `state.md` vermerkt, dass die Mutationsregel hier
+  ohne Befund blieb.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
