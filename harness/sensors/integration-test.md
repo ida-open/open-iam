@@ -125,7 +125,8 @@ Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wur
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,
 Drift- und Governance-Spalten im Hash, tief verschachtelte Governance, die Bindung des ersten Installationsprüfpunkts
 und das Lesebild der Prüfung (Seiten, Prüfpunkte und Kopf aus einem Stand, beschädigte Zeile an ihrer Stelle, leere
-Ketten ohne Kopf-Anlage). Prüfpunkte behalten Signaturzeit und große Sequenzen; die festen Vektoren
+Ketten ohne Kopf-Anlage, beschädigter Prüfpunkt als `Damaged`, nicht lesbare Kette als `TransactionFailed`, Governance
+mit leerem und ohne Feld). Prüfpunkte behalten Signaturzeit und große Sequenzen; die festen Vektoren
 `audit/checkpoint-signatures.tsv` bestehen nach dem Rücklesen eine Signaturprüfung mit JCA. Auf der Altform
 `audit-writer-legacy.sql`, die die Altform `durchstich-audit.sql` (Audit-Abschnitte des Durchstich-DDL) additiv
 erweitert, schreibt sie Altketten ohne Neusiegelung fort. Die Glieder schreibt der Testtyp `Kettenglieder` unter
@@ -141,12 +142,10 @@ Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer A
 Vertragsfälle des Auftragsspeichers.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
-Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer vier, die im Durchstich bleiben: die
-drei Fälle „Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten …“ von
-`AuditVerifierDurchstichTest` prüfen Befunde des Verifiers im Core (Stufe Unit des Core, Träger slice-393), der Fall „d
-migrate erhaelt alte Auftraege …“ von `RecalculationStandUpgradePostgresTest` läuft den Worker der Neuberechnung (Stufe
-E2E, Träger slice-389). Die Persistenz steht unter „Umgestellte Adapter“, ein Diff allein in ihr fährt an der Closure
-keine Durchstiche.
+Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der im Durchstich bleibt: der
+Fall „d migrate erhaelt alte Auftraege …“ von `RecalculationStandUpgradePostgresTest` läuft den Worker der
+Neuberechnung (Stufe E2E, Träger slice-389). Die Persistenz steht unter „Umgestellte Adapter“, ein Diff allein in ihr
+fährt an der Closure keine Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
-import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
@@ -45,9 +44,9 @@ internal class AuditVerifierPostgresFixture(val url: String) : FixtureAuditVerif
 
     fun connect() = DriverManager.getConnection(url)
 
-    fun verifier(store: AuditChainStore = storage, initialized: Boolean = true) = StoredAuditVerifier(
-        PostgresUnitOfWork.readOnlySnapshot(::connect), store, tenants, keys, AUDIT_VERIFY_INSTALLATION,
-    ) { initialized }
+    fun verifier() = StoredAuditVerifier(
+        PostgresUnitOfWork.readOnlySnapshot(::connect), storage, tenants, keys, AUDIT_VERIFY_INSTALLATION,
+    ) { true }
 
     fun clear() {
         execute("TRUNCATE blf_tenant, blf_audit, blf_audit_head, blf_audit_checkpoint, " +
@@ -161,14 +160,6 @@ internal class AuditVerifierPostgresFixture(val url: String) : FixtureAuditVerif
         connect().use { connection -> connection.createStatement().use { it.execute(sql) } }
     }
 
-    fun countHeads(): Int = connect().use { connection ->
-        connection.createStatement().use { statement ->
-            statement.executeQuery(
-                "SELECT (SELECT count(*) FROM blf_audit_head)+(SELECT count(*) FROM blf_installation_audit_head)",
-            ).use { rows -> rows.next(); rows.getInt(1) }
-        }
-    }
-
     fun draft(scope: TransactionScope, sequence: Long, at: Instant = auditVerifyTime) = AuditEventDraft(
         tenantId = scope.auditTenant(), auditId = UUID(0, sequence), actor = Actor("fixture", "synthetic-operator"),
         action = "OBJECT_CREATE", objectRef = ObjectRef("OBJECT", "contract-object", "object-$sequence", 1),
@@ -185,10 +176,6 @@ internal class FixturePublicAuditKeys : AuditKeyProvider {
 
     fun signers(scope: TransactionScope): List<FixtureSigner> = keysets.getOrPut(scope) {
         mutableListOf(FixtureSigner.create(scope, "Schlüssel-😀", AuditKeyAlgorithm.ED25519))
-    }
-
-    fun set(scope: TransactionScope, vararg signers: FixtureSigner) {
-        keysets[scope] = signers.toMutableList()
     }
 
     fun enable(scope: TransactionScope) {
@@ -217,8 +204,6 @@ internal class FixtureSigner(val publicKey: AuditSigningKey, private val pair: K
         signature.update(independentCheckpointBytes(checkpoint))
         return checkpoint.copy(signature = Base64.getUrlEncoder().withoutPadding().encodeToString(signature.sign()))
     }
-
-    fun compromised(at: Instant): FixtureSigner = FixtureSigner(publicKey.copy(compromisedFrom = at), pair)
 
     companion object {
         fun create(scope: TransactionScope, keyId: String, algorithm: AuditKeyAlgorithm): FixtureSigner {

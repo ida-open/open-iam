@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
@@ -9,11 +10,15 @@ import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
@@ -22,6 +27,7 @@ import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,8 +39,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 /**
  * Das Lesebild der Kettenprüfung auf je einer Kopie des DDL-Fixtures `grundschema`: Seiten, Prüfpunkte und Kopf liest
  * eine schreibfreie Transaktion aus demselben Stand, eine beschädigte Zeile bleibt an ihrer Stelle sichtbar, Prüfpunkte
- * behalten Signaturzeit und große Sequenzen exakt, und das Lesen einer leeren Kette legt keinen Kopf an. Die Glieder
- * schreibt [Kettenglieder] über den Port; die Befunde aus diesem Lesebild bildet die Prüfung im Core.
+ * behalten Signaturzeit und große Sequenzen exakt, und das Lesen einer leeren Kette legt keinen Kopf an. Je ein Fall
+ * gilt dem beschädigten Prüfpunkt, der nicht lesbaren Kette und den Rohformen der Governance. Die Glieder schreibt
+ * [Kettenglieder] über den Port; die Befunde aus diesem Lesebild bildet die Prüfung im Core.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
@@ -150,6 +157,75 @@ class AuditPruefLesebildIntegrationTest {
             }
         }
         assertEquals(0, db.countHeads())
+    }
+
+    /** `SPEC-222` Nr. 4 e): ein strukturell beschädigter Prüfpunkt bleibt im Prüflesen an seiner Sequenz sichtbar. */
+    @Test
+    fun `ein Prüfpunkt mit leerem Gap wird als Damaged seiner Sequenz gelesen und das gewöhnliche Lesen scheitert`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        db.append(draft(scope, 1))
+        val first = db.checkpoint(scope, 1)
+        val gap = AuditGap(2, 2, TIME, TIME.plusSeconds(2))
+        val third = db.unsigned(scope, 3, TIME.plusSeconds(3), gap).copy(signature = "c2lnbmF0dXJl")
+        db.save(scope, third)
+        val readable = listOf(AuditVerificationCheckpoint.Readable(first), AuditVerificationCheckpoint.Readable(third))
+        assertEquals(readable, db.verificationCheckpoints(scope))
+
+        db.execute("UPDATE blf_audit_checkpoint SET gap = '[]' WHERE tenant_id = 'audit-records' AND sequence = 3")
+        assertEquals(
+            listOf(AuditVerificationCheckpoint.Readable(first), AuditVerificationCheckpoint.Damaged(3)),
+            db.verificationCheckpoints(scope),
+        )
+        val ordinaryReadFailed = assertThrows(TransactionFailed::class.java) { db.checkpoints(scope) }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, ordinaryReadFailed.kind)
+    }
+
+    /** `SPEC-222` Nr. 4 g): Prüflesen und gewöhnliches Lesen einer nicht lesbaren Kette scheitern statt leer. */
+    @Test
+    fun `eine nicht lesbare Kette meldet jedes Lesen der Glieder als TransactionFailed`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        db.append(draft(scope, 1))
+        db.checkpoint(scope, 1)
+        db.execute("ALTER TABLE blf_audit RENAME TO blf_audit_unreadable")
+        val reads = listOf<() -> Unit>({ db.verification(scope) }, { db.chain(scope) })
+        for (read in reads) {
+            val failure = assertThrows(TransactionFailed::class.java) { read() }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+        }
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 b): Ein leeres Feld der Governance wird mit dem Feld gelesen, ein fehlendes ohne. Beide
+     * Rohformen ergeben dieselbe Projektion und denselben Ereignis-Hash nach `AuditJson`.
+     */
+    @Test
+    fun `gespeicherte Governance mit leerem und ohne Feld wird getrennt gelesen und ergibt dieselbe Projektion`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val fields = mapOf(
+            "approvalRequired" to true, "approvalStages" to listOf(mapOf("approvals" to 1L, "kind" to "OWNERS")),
+            "identityKinds" to listOf("PERSON"), "owners" to listOf(listOf("issuer", "owner")),
+            "permissions" to emptyList<String>(),
+        )
+        db.append(
+            draft(scope, 1).copy(action = "ROLE_CHANGE", governance = Governance("ACTIVATE", after = fields)),
+            archived = true,
+        )
+        val expected = "7cc05a6aa4f223d0bcba786b439ca1cb0dfa378907edc51a5f1f39f577fdde1e"
+        fun read(): AuditEvent {
+            val event = db.chain(scope).single().event
+            val verified = (db.verification(scope).single() as AuditVerificationRecord.Readable).record.event
+            assertEquals(event, verified)
+            assertEquals(event.eventHash, Kettenglieder.hash(event.draft, event.previousHash))
+            val projection = AuditJson.eventContent(event.draft, event.previousHash).getValue("governance")
+            assertEquals(expected, Sha256.hex(CanonicalJson.bytes(projection)))
+            return event
+        }
+        assertEquals(emptyList<String>(), checkNotNull(read().draft.governance?.after)["permissions"])
+        db.execute(
+            "UPDATE blf_audit SET governance = (governance::jsonb #- '{after,permissions}')::text " +
+                "WHERE tenant_id = 'audit-records' AND sequence = 1",
+        )
+        assertFalse(checkNotNull(read().draft.governance?.after).containsKey("permissions"))
     }
 
     private fun keyPair(algorithm: AuditKeyAlgorithm) = when (algorithm) {
