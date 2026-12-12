@@ -96,11 +96,79 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/` (Integrations-Quellsatz, Paare, `DdlFixtureQuellen`) | neu, update | Systemfälle und Paare |
-| `referenzanwendung/src/durchstich/` | entfernt | umgezogene Fälle |
-| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Zeile der Persistenz (Architect) |
-| `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt der Einheit und des Durchstichs |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
+| `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
+| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
+| `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
+
+### Plan des Laufs (Implementer, 2026-12-12)
+
+**Rückführung „zu groß“ eingetreten, nach dem ersten Teil.** Die Liste aus §1 hat 123 Fälle in 32 Klassen: 131 Fälle
+`I P` der Tabelle von [slice-383](../done/slice-383-durchstich-faelle-nach-teststufe-inventarisieren.md), ohne die
+sieben Läufe aus §3 von [slice-387](../done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
+und ohne `PostgresPolicyDataSourceDurchstichTest`. Geschnitten nach Paaren trägt dieser Lauf das Paar `grundschema`:
+29 Fälle in 7 Klassen, ohne Kante nach §3 von `slice-383` außer der Schemaableitung (Kante Nr. 4), die das Fixture
+ersetzt. Die übrigen 94 Fälle bleiben im Quellsatz `durchstich` (Tabelle „Offen“); die Persistenz bleibt unter
+„Teilweise umgestellte Adapter“.
+
+**Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): jeder Fall dieses Teils ist
+Integration der Persistenz; keiner braucht Worker oder Prozess des Core, keiner geht an die E2E.
+
+**Umfang dieses Teils** (Paar je Fall `grundschema`; Quelle `…DurchstichTest`, Ziel `…IntegrationTest` im
+Integrations-Quellsatz; Zusicherungen je Fall unverändert, Aufbau ohne Komposition):
+
+| Stamm von Quelle und Ziel | Fälle | Ersatz im Aufbau |
+|---|---|---|
+| `PostgresTenantLock` | 1 | Fixture statt `installDerivedSchema` |
+| `PostgresCommandLock` | 2 | ebenso |
+| `PostgresCommandStore` | 2 | ebenso |
+| `PostgresCounterStore` | 6 | ebenso |
+| `PortableRecalculationBlocks` | 5 | ebenso |
+| `PostgresOutboxStore` | 7 | Mandanten der Vorlage; Altform `bytea` |
+| `PostgresRecalculation` (6 von 8) | 6 | Fixture statt `installDerivedSchema` |
+
+Satztabelle der Zusicherungen: Jede Zusicherung der 29 Fälle steht unverändert im Integrationsfall; ausgetauscht ist
+allein der Aufbau. Ausnahme mit Grund: Der Fall „Vorhandene bytea-Zeile …“ legte die Altform der Outbox mit
+`Basiskomposition.schema()` auf der Datenbank des Durchstichs an; er legt sie jetzt aus der Kopie
+`altformen/outbox-bytea.sql` (Abschnitt `blf_outbox` des Durchstich-DDL der Referenzanwendung) auf einer leeren
+Datenbank an. Die Kopie ist handgeschrieben und kein Erzeugnis des Generators, also kein Paar nach Nr. 8.
+
+**Bau:** `MitPersistenzUmgebung` gibt allen Klassen der Einheit eine Testumgebung je Lauf; der Store der Wurzel
+schließt sie. `PersistenzTestumgebung` ist öffentlich und hat `leereDatenbank` und `altform`. Im Durchstich bleiben von
+`PostgresRecalculationDurchstichTest` die zwei Fälle auf Migrations-DDL.
+
+**Offen** (94 Fälle in 26 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+
+- `RecordstoreUndMandantensatzTest` 14, `PostgresRecordValuesDurchstichTest` 6, `PostgresSchemaDurchstichTest` 1:
+  Modulressource `durchstich-record.yaml` (Kante 6), Kante 4.
+- `ObjektUndRelationsspeicherTest` 11, `OutboxUndNeuberechnungsspeicherTest` 8: Tabellen des Durchstich-DDL, Kante 4.
+- `PersistenzSignaturenTest` 8, `ProvisionierungsspeicherTest` 7: Kanten 2 und 4.
+- `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2, Altform
+  `record-types-legacy.sql`, `RecalculationPriorityFixture`.
+- `PostgresRecalculationDurchstichTest` 2: Migrations-DDL aus `registry-text-v2.yaml`, Altform
+  `recalculation-job-legacy.sql`.
+- `AuditLesepfadDurchstichTest` 5, `AuditSchreibpfadDurchstichTest` 3, `AuditSupplementDurchstichTest` 2: Kante 3
+  (`ChainedAuditWriter`), Altform `audit-writer-legacy.sql`.
+- `AuditVerifierDurchstichTest` 3, `AuditCheckpointPostgresSignaturesTest` 1, `KetteMitDriftTest` 1: Kanten 1, 3, 4.
+- `PostgresPseudonymVaultDurchstichTest` 3: Kante 4 (Rollen aus dem Durchstich-DDL).
+- `AccessReadUpgradeDurchstichTest` 1, `PseudonymKeyStoreDurchstichTest` 1, `RegistryLegacyDurchstichTest` 1:
+  Migrationspaare `*-upgrade-before`, Kanten 2, 3 und 5.
+- `RegistryObjectPortDurchstichTest` 3, `ObjectVersionProvenancePostgresTest` 1: Kanten 4 und 7.
+- `DurchstichTest`, `MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `PrincipalIdentityDurchstichTest` je 1:
+  Kante 4, bei `PrincipalIdentity…` dazu 2 und 5.
+
+**Ergebnis des Laufs** (Mutationen in einem Wegwerf-Arbeitsbaum auf `a0db04ca7`, danach entfernt):
+
+- `make gates` Exit 0; `make integration-test` Exit 0, `integration-blf-persistence-postgresql-jdk21` gelaufen `PASS`,
+  die sieben Klassen mit 29 Fällen grün, `PersistenzVertragsfaelleTest` unverändert 12 Fälle.
+- Im Durchstich, ein Lauf allein der Klasse: `PostgresRecalculationDurchstichTest` 2 Fälle grün.
+- Mutation je Klasse im Hauptcode des Adapters, ein Lauf der Einheit, je Klasse genau der Fall rot, der die Zusage
+  hält: Mandantensperre ohne geteilte Beratungssperre (Vorrang, Leser wartet nicht), Sperrschlüssel der Befehle ohne
+  Operation (unabhängige Sperren), `purge` mit `<=` (Grenze), Zähler mit `limit >= 0` (Batch-Grenze), Surrogat im
+  Ausgangswert erlaubt (Unicode), Textheader der Altform als JSON gelesen (`bytea`-Zeile), Seitenanker ohne
+  Mandantenprüfung (Seitenanker). Dazu rot in `PersistenzVertragsfaelleTest` `PERS-CT-11`, `PERS-CT-17`, `ISO-06`,
+  `ISO-07`.
 
 ## 4. Trigger
 
