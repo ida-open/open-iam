@@ -11,17 +11,18 @@
 # (Distribution, Caches, Daemon-Verzeichnis). Gradle laeuft auf der JDK `default`.
 # JAVA_HOME, GRADLE_USER_HOME und VIPER_HOME der Umgebung werden nicht gelesen, Optionen an die JVM aus der Umgebung
 # (Liste bei `unset`) werden entfernt, und die Pruefsummen der Abhaengigkeiten gelten ausser beim Schreiben streng.
-# `durchstich` faehrt den Durchstich-Test der Referenzanwendung gegen die Datenbank, deren JDBC-Adresse
-# OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie. `keycloak` faehrt die Tests mit dem Tag
-# keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL (https, Zertifikat in OPENIAM_KEYCLOAK_CA_FILE);
+# `durchstich` faehrt die Faelle von make e2e-embedded (Quellsatz durchstich der Referenzanwendung) gegen die Datenbank,
+# deren JDBC-Adresse OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie. `keycloak` faehrt die
+# Tests mit dem Tag keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL (https, Zertifikat in
+# OPENIAM_KEYCLOAK_CA_FILE);
 # Compose-Projekt und -Dateien, deren Keycloak der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und
 # OPENIAM_KEYCLOAK_COMPOSE_FILES. Das Client-Geheimnis OPENIAM_KEYCLOAK_CLIENT_SECRET erreicht den Test allein ueber die
 # Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
-# Nennt OPENIAM_DURCHSTICH_ABDECKUNG ein Verzeichnis, reichen `durchstich`, `keycloak` und `ganzer-weg` es als
-# Eigenschaft openiam.durchstich.abdeckung weiter: der Agent von JaCoCo misst den Test-Task (openiam.stempel); Aufrufer
-# ist tools/repo/durchstich-abdeckung.sh.
+# Nennt OPENIAM_DURCHSTICH_ABDECKUNG ein Verzeichnis, reichen `durchstich`, `keycloak`, `ganzer-weg` und `integration`
+# es als Eigenschaft openiam.durchstich.abdeckung weiter: der Agent von JaCoCo misst den Test-Task (openiam.stempel);
+# Aufrufer ist tools/repo/durchstich-abdeckung.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
 # `ddl-ableitung` faehrt den Task ddlAbleitung des Projekts: je DDL-Fixture das abgeleitete neutrale Schema als
@@ -165,7 +166,7 @@ args=(-p "$root" --no-daemon --console=plain
 case "$command" in
 test) args+=(--offline --dependency-verification strict jvmMatrixTest) ;;
 durchstich)
-	[ -n "${OPENIAM_DURCHSTICH_JDBC_URL:-}" ] || die "OPENIAM_DURCHSTICH_JDBC_URL fehlt — make durchstich"
+	[ -n "${OPENIAM_DURCHSTICH_JDBC_URL:-}" ] || die "OPENIAM_DURCHSTICH_JDBC_URL fehlt — make e2e-embedded"
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL")
 	;;
@@ -174,7 +175,7 @@ keycloak | ganzer-weg)
 	[ "$command" = keycloak ] || task=ganzerWegTest
 	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_CA_FILE OPENIAM_KEYCLOAK_CLIENT_SECRET \
 		OPENIAM_KEYCLOAK_SECRET_FILE OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILES; do
-		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak oder make durchstich-ganzer-weg"
+		[ -n "${!name:-}" ] || die "$name fehlt — make keycloak-e2e-embedded"
 	done
 	args+=(--offline --dependency-verification strict ":referenzanwendung:$task"
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL"
@@ -215,7 +216,7 @@ checksums)
 	;;
 esac
 case "$command" in
-durchstich | keycloak | ganzer-weg)
+durchstich | keycloak | ganzer-weg | integration)
 	[ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
 		args+=("-Popeniam.durchstich.abdeckung=$OPENIAM_DURCHSTICH_ABDECKUNG")
 	;;

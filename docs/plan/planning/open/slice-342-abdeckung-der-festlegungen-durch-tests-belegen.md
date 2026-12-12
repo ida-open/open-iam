@@ -54,19 +54,19 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
   `make spec-abdeckung-selbsttest` prüft den Erzeuger mit Mutationen; `make e2e-abdeckung` deklariert je E2E-Stufe ihre
   Kennungen und einen Block „Nicht belegt“. Quellen dort, nur lesend: `tools/spec-abdeckung.sh`,
   `spec-abdeckung.md` und `e2e-abdeckung.md` unter `docs/plan/`, `harness/README.md` (§Sensors).
-- **c) Testarten und Stempel.** Welche Arten zählen — Unit (`make test`), Durchstich, Contract (`make contract-test`) —
-  und wie Bestanden-Ergebnisse übernommener Stempel einfließen: Eine übernommene Einheit fährt nicht und schreibt keinen
-  neuen JUnit-Bericht ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); die Stempel bleiben,
-  sonst dauert `make gates` zu lange. Vorbild im Repo ist der Bericht von `make contract-test` aus dem gestempelten
-  Test-Task ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)).
+- **c) Testarten und Stempel.** Welche Arten zählen — Unit (`make test`), Integration, E2E, Contract
+  (`make contract-test`) — und wie Bestanden-Ergebnisse übernommener Stempel einfließen: Eine übernommene Einheit fährt
+  nicht und schreibt keinen neuen JUnit-Bericht ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md));
+  die Stempel bleiben, sonst dauert `make gates` zu lange. Vorbild im Repo ist der Bericht von `make contract-test` aus
+  dem gestempelten Test-Task ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)).
 - **d) Gate oder Werkzeug.** Ob die Matrix ein Gate in `make gates` oder ein Werkzeug wird, und ob ein strenger Modus
   bei Festlegungen ohne Nachweis bricht (tdswire: `SPEC_ABDECKUNG_STRENG=1`).
 - **e) Bestand.** Wie die vorhandenen Kommentare nachgetaggt werden: Die Tests unter `blf/`, `iam/` und
   `referenzanwendung/` nennen schon 212 verschiedene `SPEC-*`-Kennungen, ohne Tag-Form; die Spezifikation führt rund
   278 Festlegungen.
 - **f) Grenze.** tdswire hält fest: Der Tag nennt die gemeinte Festlegung, ob die Assertions sie belegen, urteilt der
-  Leser. Die ADR sagt, wer hier urteilt, und ob gezielte Mutationsproben je Modul dort ergänzen, wo die Durchstiche
-  Code nur ausführen.
+  Leser. Die ADR sagt, wer hier urteilt, und ob gezielte Mutationsproben je Modul dort ergänzen, wo die Läufe mit
+  Testumgebung Code nur ausführen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,7 +74,7 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
   Planner nach der Matrix schneidet.
 - Keine Zeilenabdeckung und keine Entscheidung über die Messung der Durchstiche — das trägt
   [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
-- Kein Wegfall der Stempel und kein Lauf der Durchstiche in `make gates` — die Laufzeit von `make gates` hängt an den
+- Kein Wegfall der Stempel und kein Lauf der E2E-Targets in `make gates` — die Laufzeit von `make gates` hängt an den
   Stempeln ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)), die Testumgebung bleibt außerhalb
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)).
 - Keine Änderung an Lastenheft oder Wortlaut der Festlegungen — die Matrix liest Kennungen; eine Festlegung ohne

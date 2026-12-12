@@ -41,7 +41,7 @@ internal fun generatePostgresDdl(work: Path, schema: ByteArray): String {
 
 internal fun runSchemaGenerator(work: Path, vararg arguments: String): Int {
     val image = checkNotNull(System.getenv("OPENIAM_DURCHSTICH_SCHEMA_GENERATOR")) {
-        "Der gepinnte Schema-Generator fehlt. Einstieg: make durchstich"
+        "Der gepinnte Schema-Generator fehlt. Einstieg: make e2e-embedded"
     }
     val owner = "${Files.getAttribute(work, "unix:uid")}:${Files.getAttribute(work, "unix:gid")}"
     val process = ProcessBuilder(

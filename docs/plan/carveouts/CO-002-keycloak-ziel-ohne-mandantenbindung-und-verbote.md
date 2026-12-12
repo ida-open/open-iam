@@ -67,8 +67,8 @@ Drei Bedingungen. Der zweite Teil von Nr. 3 ist offen.
 1. `slice-048` liegt in `done/` , mit je einem Fall zu V-2, V-3 (Mandantenbindung) und V-5, der unter Mutation rot
    wird.
 2. `referenzanwendung/keycloak/realm-openiam-ziel.json` gibt dem Service-Account aus `realm-management` allein die
-   Rollen nach `SPEC-095` b), ohne `manage-users` und ohne `view-clients`, und `make durchstich-keycloak` und
-   `make durchstich-ganzer-weg` laufen damit grün; Träger ist `slice-058`.
+   Rollen nach `SPEC-095` b), ohne `manage-users` und ohne `view-clients`, und `make keycloak-e2e-embedded`
+   läuft damit grün; Träger ist `slice-058`.
 3. `slice-249` weist dieselbe `SecretRef`, `workloadIdentity` oder `location` in zwei Mandanten einschließlich
    der Voreinstellung der Basiskomposition ab (`SPEC-357` Nr. 2 a)).
    `slice-250` weist die Gegenstellenbindung nach und hält die Zugangsdaten auch beim Tokenabruf von einer

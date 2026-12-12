@@ -38,7 +38,7 @@ neuen Skript im nächsten Release.
 
 ## 2. Generator
 
-Der Durchstich und die Registry-Vorbereitung verwenden d-migrate 1.18.0 (MIT-Lizenz) als gepinntes
+Die E2E-Targets und die Registry-Vorbereitung verwenden d-migrate 1.18.0 (MIT-Lizenz) als gepinntes
 JVM-Container-Image. Der Generator läuft dabei ohne Datenbank und ohne Netz. Die ursprünglichen Befunde in
 Abschnitt 2 beziehen sich auf Version 1.16.1. Die
 [Wiederholungsproben für 1.18.0](../plan/adr/belege/0034/versionswechsel-1.18.0/README.md) und der
@@ -128,7 +128,7 @@ Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess des Migrations
 
 ## 4. Werte der Pins
 
-Für die Durchstiche ist der Generator in `tools/repo/durchstich-schema.sh` per Digest gepinnt. Die Runner-Artefakte
+Für die E2E-Targets ist der Generator in `tools/repo/durchstich-schema.sh` per Digest gepinnt. Die Runner-Artefakte
 und das Basis-Image der Tabelle beschreiben die vorgesehene Flyway-Komposition. Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |

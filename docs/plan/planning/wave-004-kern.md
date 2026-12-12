@@ -44,7 +44,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 - Alle zugeordneten Slices liegen in `done/` und der gemeinsame Stand ist auf `main` integriert.
-- `make gates` und `make durchstich-ganzer-weg` bestehen auf diesem Stand. Eine Objektänderung über einen
+- `make gates` und `make keycloak-e2e-embedded` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
   ihren Entzug. E2E-042 belegt zusätzlich den verteilten Nachholweg am aktiven Modell sowie

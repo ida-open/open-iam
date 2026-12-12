@@ -53,7 +53,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 |---|---|---|---|
 | M1 Bauboden und Messentscheidung | wave-001 | `wave-001-geruest-und-gates` liegt in `done/` | erreicht: [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |
 | M2 Port-Stand für parallele Adapter-Sessions | wave-002 | `make contract-test` ist grün gegen Testdoubles, und der Signaturstand der Ports liegt auf `main` | erreicht: 2026-12-08, [`slice-147`](../done/wave-002-ports/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) |
-| M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | erreicht: `make durchstich-ganzer-weg`, [Closure-Notiz](../done/wave-010-durchstich-results.md) |
+| M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | erreicht: `GanzerWegTest` in `make keycloak-e2e-embedded`, [Closure-Notiz](../done/wave-010-durchstich-results.md) |
 | M4 Funktionsumfang | wave-004 bis wave-007 | E2E und Parität beider Kompositionen sind grün | offen |
 | M5 Erstes Release | wave-008 | Alle Artefakte sind veröffentlicht und per Consumer-Lauf aufgelöst (`SPEC-064`); die Abnahme verlangt dazu die Quickstart-Läufe externer Entwickler (`SPEC-204`, bei Major- und Minor-Releases) und die bestandenen Ausfall- und Wiederanlauffälle (`SPEC-488`) | offen |
 

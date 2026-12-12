@@ -74,8 +74,8 @@ eine Lesart und sind mit der Festlegung anzupassen: V9 (E6, einzelnes Surrogat i
 - [ ] E3 bis E13: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
       mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation. V7, V9 und K2 in slice-332 folgen der
       Festlegung.
-- [ ] `make gates` grün; die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
+- [ ] `make gates` grün; die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) an der Closure.
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
 
 ## 3. Plan (vor Code)
@@ -94,7 +94,7 @@ liegt in `in-progress/`.
 
 ## 5. Closure-Trigger
 
-DoD vollständig, Review-Report liegt vor, `make gates` und die Durchstiche sind grün.
+DoD vollständig, Review-Report liegt vor, `make gates` und die bestehenden E2E-Targets sind grün.
 
 ## 6. Risiken und offene Punkte
 

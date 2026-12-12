@@ -125,7 +125,7 @@ make docs-check
 make gates          # runs without network
 ```
 
-Run `make durchstich-ganzer-weg` to exercise identity creation, rule evaluation, role assignment, provisioning and
+Run `make keycloak-e2e-embedded` to exercise identity creation, rule evaluation, role assignment, provisioning and
 revocation against PostgreSQL and Keycloak. The first run may download the pinned container images.
 
 How the build is set up and tested: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md)

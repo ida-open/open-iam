@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# durchstich-keycloak.sh — startet PostgreSQL und Keycloak aus referenzanwendung/compose.yaml und compose-keycloak.yaml und
-# faehrt Tests dagegen.
+# durchstich-keycloak.sh — Laufskript von make keycloak-e2e-embedded: startet PostgreSQL und Keycloak aus
+# referenzanwendung/compose.yaml und compose-keycloak.yaml und faehrt Tests dagegen; das Target ruft es je Aufruf einmal.
 # Aufruf: durchstich-keycloak.sh [keycloak|ganzer-weg] — `keycloak` (Vorgabe) faehrt die Tests der Provisionierung (Tag
 # keycloak), `ganzer-weg` den ganzen Weg der Referenzanwendung (Tag ganzer-weg); das Argument geht an gradle.sh.
 # Zusage: Projektname je Lauf (openiam-keycloak-<pid>-<zufall>), Ports vom Host vergeben; zwei Klone stoeren einander

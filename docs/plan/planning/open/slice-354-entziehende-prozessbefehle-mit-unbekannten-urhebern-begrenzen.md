@@ -72,7 +72,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Verbot ohne aktives Modell fest, je mit Zeile in ihrer Historie, oder eine ADR schärft sie in `Schärft:`.
 - [ ] `END_ASSIGNMENT` mit `unknown`: Trägt die Rolle einen von einem Verbot genannten Namen, endet die Instanz ohne
       Wirkung in `FAILED` mit `CAUSES_MISSING`; ohne solchen Namen wirkt das Beenden. Fall und Gegenfall in
-      `make test` und in `make durchstich`.
+      `make test` und in `make e2e-embedded`.
 - [ ] `DELETE_RELATION` mit `unknown` folgt derselben Bedingung für eine Relationsart in einem Weg, den ein Verbot
       nennt, mit Fall und Gegenfall.
 - [ ] `make gates` grün.
@@ -122,8 +122,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Spezifikation und Code nennen denselben Vertrag, die Fälle sind belegt, `make gates` und die Durchstiche nach
-[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) sind grün, und die Closure-Notiz
+Spezifikation und Code nennen denselben Vertrag, die Fälle sind belegt, `make gates` und die bestehenden E2E-Targets
+nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) sind grün, und die Closure-Notiz
 verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte

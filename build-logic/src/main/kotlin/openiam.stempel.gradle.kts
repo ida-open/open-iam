@@ -139,13 +139,14 @@ if (lauf != null && project != rootProject) {
     }
 }
 
-// Abdeckung der Durchstiche (make durchstich-abdeckung): Allein mit der Eigenschaft openiam.durchstich.abdeckung, ein
-// Verzeichnis, und ohne openiam.stempel.lauf misst der Agent von JaCoCo an den Tasks durchstichTest, keycloakTest und
-// ganzerWegTest; jeder andere Test-Task faehrt ohne Agent. Ein gemessener Task gilt nie als aktuell und schreibt nach dem
+// Abdeckung der Tests mit Testumgebung (make durchstich-abdeckung): Allein mit der Eigenschaft
+// openiam.durchstich.abdeckung, ein Verzeichnis, und ohne openiam.stempel.lauf misst der Agent von JaCoCo an den Tasks
+// durchstichTest, keycloakTest und ganzerWegTest (E2E) und integrationTest (Integrationseinheit); jeder andere
+// Test-Task faehrt ohne Agent. Ein gemessener Task gilt nie als aktuell und schreibt nach dem
 // Lauf <verzeichnis>/<projekt>-<task>.txt, die Klassenzeilen ohne die Testklassen des Tasks; ohne Ausfuehrungsdaten
 // schreibt er nichts. Kopplung: tools/repo/durchstich-abdeckung.sh setzt den Kopf davor und wertet aus.
 val durchstichAbdeckung: File? = providers.gradleProperty("openiam.durchstich.abdeckung").orNull?.let(::File)
-val durchstichTasks = setOf("durchstichTest", "keycloakTest", "ganzerWegTest")
+val durchstichTasks = setOf("durchstichTest", "keycloakTest", "ganzerWegTest", "integrationTest")
 
 if (durchstichAbdeckung != null && lauf == null && project != rootProject) {
     pluginManager.withPlugin("java") {
@@ -167,8 +168,8 @@ if (durchstichAbdeckung != null && lauf == null && project != rootProject) {
                     exec.delete()
                     text.delete()
                 }
-                // Kopplung: referenzanwendung/build.gradle.kts setzt testClassesDirs dieser Tasks auf den Quellsatz
-                // durchstich; gelesen wird der Wert im Lauf.
+                // Kopplung: referenzanwendung/build.gradle.kts und openiam.integration setzen testClassesDirs dieser
+                // Tasks auf die Quellsaetze durchstich und integration; gelesen wird der Wert im Lauf.
                 doLast {
                     val testKlassen = (this as Test).testClassesDirs.files.map { it.toPath() }
                     if (exec.isFile) {

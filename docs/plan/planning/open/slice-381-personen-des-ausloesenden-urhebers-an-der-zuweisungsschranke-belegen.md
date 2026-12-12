@@ -118,7 +118,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, die Mutationen sind rot, `make gates` und `make durchstich` sind grün, und die
+Die Liefer-Punkte sind belegt, die Mutationen sind rot, `make gates` und `make e2e-embedded` sind grün, und die
 Closure-Notiz verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
@@ -128,7 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Jeder Fall im Durchstich verlängert ihn; die drei Durchstiche nähern sich Trigger T3 von
+- Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). Der Plan nennt die Dauer des Falls mit Stand.
 

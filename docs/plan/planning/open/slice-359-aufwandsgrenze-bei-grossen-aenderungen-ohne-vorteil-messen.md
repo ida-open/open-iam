@@ -69,8 +69,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ausgang in §7: Entweder liegt die Grenze über den Größen, die das Lastenheft und die Spezifikation für einen
       Mandanten nennen, dann ist die Beobachtung mit Begründung `gestrichen`; oder §7 nennt die Spec-Lücke mit Träger
       (Slice in `open/` mit Architect-Durchgang).
-- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).

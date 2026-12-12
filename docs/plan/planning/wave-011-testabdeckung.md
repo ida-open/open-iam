@@ -23,8 +23,8 @@ Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat e
 Form, Erzeuger und Matrix entscheidet und baut
 [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
 Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
-allein mit den Unit-Tests aus `make test`, die Durchstiche zählen nicht (Vorgabe des Operators vom 2026-12-10,
-[ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) aus
+allein mit den Unit-Tests aus `make test`, die Läufe mit Testumgebung zählen nicht (Vorgabe des Operators vom
+2026-12-10, [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) aus
 [slice-328](done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) hält sie fest), und
 seine Untergrenze in `make coverage-check` ist nach
 [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf den erreichten Stand
@@ -35,9 +35,9 @@ Fälle ohne Prüfung zu bekommen.
 Der Bericht von [slice-327](done/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand
 `0999b2e7d`, mit dem Merge `f1dc964a1` auf `main`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
 Modul mit Hauptcode über 80 % der Zeilen außer `open-iam-api` (71,9 %). Ausgeführt heißt nicht geprüft; deshalb
-zählen die Durchstiche nicht zum Ziel. Dass viele Module vor allem über die Durchstiche getestet sind, ist historisch;
-die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose je Modul, wie
-viele Zeilen die Durchstiche über `make test` hinaus erreichen.
+zählen die Läufe mit Testumgebung nicht zum Ziel. Dass viele Module vor allem über die Durchstiche getestet sind, ist
+historisch; die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose je
+Modul, wie viele Zeilen die Läufe mit Testumgebung über `make test` hinaus erreichen.
 
 Stand der Messung allein durch `make test` am 2026-12-10 (`2352b6a44`), Zeilen: `blf-policy` 15,1 %, `blf-security`
 29,1 %, `blf-engine` 64,2 %, `blf-process` 67,6 %, `blf-catalog` 77,6 %, `blf-model` 78,2 %, `open-iam-identity` 9,6 %,
@@ -71,13 +71,16 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   angehoben.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
-- `make gates` ist auf `main` grün; die Durchstiche laufen auf dem Stand grün, der die letzte Untergrenze anhebt.
+- `make gates` ist auf `main` grün; die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 laufen auf dem Stand grün,
+  der die letzte Untergrenze anhebt.
 - Trigger-Audit mit gemessenen Werten: [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (`make gates` im
   Mittel der Welle über 60 s; Einzelwert der Einführung rund 65 s, aus der Closure von `slice-320`),
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (`make coverage-check` über 15 s,
-  Messdateien über 5 MB), [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) (die drei Durchstich-Targets
-  zusammen über 20 Minuten; Messort sind die Dauern, die jede Closure eines Slice der Welle mit ihren Durchstichen
-  nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus slice-342.
+  Messdateien über 5 MB), [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) (die Läufe mit Testumgebung an
+  der Closure zusammen über 20 Minuten, seit der vollständigen Umstellung die bestehenden E2E-Targets nach
+  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4; Messort sind die Dauern, die jede Closure eines
+  Slice der Welle mit diesen Läufen nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus
+  slice-342.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle

@@ -83,8 +83,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ausfall der Sicht: Fälle je Kennung der Matrix ergeben `FAILED` mit `POLICY_UNAVAILABLE`; die Probe aus
       slice-330 §6 ist rot, jedes Glied der geänderten Bedingung ist einzeln mutiert in einem eigenen Arbeitsbaum
       (`AGENTS.md` §6).
-- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.

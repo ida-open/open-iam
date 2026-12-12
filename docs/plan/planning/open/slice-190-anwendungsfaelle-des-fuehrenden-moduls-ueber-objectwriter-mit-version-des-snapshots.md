@@ -67,7 +67,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       KDoc, die ihn nennt, entfallen. Ein Fall belegt: Der Datensatz trägt die Version des Snapshots, und eine
       Zeile mit leerer Version wird abgewiesen.
 - [ ] Die fünf Stellen der Durchstiche mit `schema_version ''` tragen eine Version aus einem Snapshot oder schreiben
-      über den Weg des Moduls; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün
+      über den Weg des Moduls; `make e2e-embedded` und `make keycloak-e2e-embedded` grün
       (nicht in `make gates`, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md); der Beleg
       nennt den Stand).
 - [ ] `make gates` grün.
