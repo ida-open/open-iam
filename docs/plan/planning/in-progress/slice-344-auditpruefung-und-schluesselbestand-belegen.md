@@ -441,10 +441,11 @@ Wegwerf-Arbeitsbaum des committeten Stands `7d81f0697`; M18b lief dort mit dem F
 **Stand nach dem Lauf** (`make test` und `make coverage-check` auf dem Stand des Commits `7d81f0697`, `make gates` auf
 dem Stand mit dem Fall zu M18b): `blf-security` 989 von 1017 Zeilen (97,2 %), 833 von 976 Zweigen; Untergrenze in
 `SPEC-539` und `untergrenzen.txt` 95, `make coverage-check` ohne Hinweis. Die Hüllen der Integrationseinheiten von
-`blf-archive-postgresql`, `blf-persistence-postgresql` und `open-iam-connector-keycloak` nennen `blf/testing/blf-testing`;
-`make integration-test` hat ihre Stempel nach den neuen Fällen neu geschrieben. In den sieben Klassen des Gegenstands bleibt `AuditRecordChecks` Zeile 108 ohne Fall
-(E5). **Abweichung von der Matrix:** I1 prüft für `action` ein Ereignis anderer Aktion ohne `policyChange`; ein
-`SECURITY_POLICY_RELAXED`-Ereignis mit anderer Aktion lässt `AuditEventDraft` nicht zu (M31b).
+`blf-archive-postgresql`, `blf-persistence-postgresql` und `open-iam-connector-keycloak` nennen
+`blf/testing/blf-testing`; `make integration-test` hat ihre Stempel nach den neuen Fällen neu geschrieben. In den
+sieben Klassen des Gegenstands bleibt `AuditRecordChecks` Zeile 108 ohne Fall (E5). **Abweichung von der Matrix:** I1
+prüft für `action` ein Ereignis anderer Aktion ohne `policyChange`; ein Ereignis mit `policyChange` und anderer Aktion
+als `SECURITY_POLICY_RELAXED` lässt `AuditEventDraft` nicht zu (M31b).
 
 ## 4. Trigger
 
