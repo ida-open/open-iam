@@ -154,7 +154,7 @@ gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der
 **Folge-Slice** — Rückführung „zu groß“ nach §4: Die Engine-Fälle brauchen Doubles für offene Anlässe, eine Outbox
 mit Spur, den Brokereingang und die Rechteprüfung des Rückschreibens, die nicht in den Lauf passten; die Prozessfälle
 einen `MemoryRecordStore` mit den Tabellen des Prozesskerns (§3, Prozessfälle). Sie bleiben bis dahin im
-Durchstich; [slice-403](../next/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
+Durchstich; [slice-403](../in-progress/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
 mit Ziel-Klasse, Fall und Rest:
 
 | Durchstich-Fall | Träger |
@@ -250,7 +250,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 - **Was ging anders als geplant:** Der erste Lauf legte die Fälle nach `blf-engine` und `blf-process` gegen eigene
   Fakes von Ports mit Vertragsfällen (Review F-1). Der Umbau zog die Engine-Fälle nach `blf-testing`. Die vier
   Prozessfälle gingen zurück in den Durchstich, weil `MemoryRecordStore` die Tabellen des Prozesskerns nicht führt.
-- **Schnitt:** [slice-403](../next/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) übernimmt 13
+- **Schnitt:** [slice-403](../in-progress/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) übernimmt 13
   Engine-Fälle (neun aus der Inventur, vier aus `slice-385`), die vier Prozessfälle und die Erweiterung von
   `MemoryRecordStore` um deklarierte Tabellen. Diese Erweiterung entscheidet
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
