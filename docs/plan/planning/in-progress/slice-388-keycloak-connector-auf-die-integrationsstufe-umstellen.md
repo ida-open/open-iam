@@ -239,6 +239,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+**Review:** [Report vom 2026-12-12](../../../reviews/2026-12-12-slice-388-review.md) — Änderungen nötig (F-1 MEDIUM,
+F-2 und F-3 INFO). F-1 behoben durch `RealmRechteKopplungTest` in `make test` (§3 „Nach dem Review“), F-3 durch den
+Merge von `main`.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
