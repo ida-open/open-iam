@@ -183,7 +183,16 @@ demselben Aufbau der Fixture, nur über die Doubles statt über PostgreSQL.
 
 **Mutation je Fall** (DoD Punkt 2): in einem Wegwerf-Arbeitsbaum des committeten Stands, je Mutation ein Lauf von
 `:open-iam-access:test` mit `--tests` der beiden Klassen; Erwartung: der genannte Fall rot. Die Mutation trifft
-Produktionscode, den auch der Durchstich-Fall ausführt. Ergebnis trägt der Lauf unten nach.
+Produktionscode, den auch der Durchstich-Fall ausführt. Gelaufen auf `1f962ae3b`:
+
+| Mutation | Stelle | Ergebnis |
+|---|---|---|
+| Ende des Intervalls geschlossen (`at <= validTo`) | `RecordEffectiveRoles.effective` | rot: Rollenquelle („effective unter A am Ende“) |
+| Mandantenprüfung nach dem ersten Datenzugriff | `RecordEffectiveRoles.effective` | rot: Rollenquelle („Datenzugriff vor der Abweisung“) |
+| Mandantenprüfung entfernt | `RecordPlannedAccess.planned` | rot: Vormerkungsquelle („Datenzugriff vor der Abweisung“) |
+| ausgeschlossener Antrag nicht weitergegeben | `RecordPlannedAccess.planned` | rot: Vormerkungsquelle („planned ohne die gemeinsame Anfrage“) |
+| Vergleich mit der kanonischen Schreibweise entfernt | `RoleOwnerPrincipal` | rot: „Owner-Paare verlangen die kanonische Schreibweise“ |
+| Filter `valid_to` abgelaufener Vormerkungen entfernt | `RecordPlannedAccess.planned` | grün: der Katalog führt keine abgelaufene Vormerkung, der Durchstich-Fall führte denselben Katalog; kein Verlust, Lücke des Testkits (§6) |
 
 ## 4. Trigger
 
@@ -235,6 +244,8 @@ dasteht.
   damit der Re-Evaluierungs-Trigger von
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
   („ein drittes Mal“) erreicht ist, prüft der Architect vor dem Start von `slice-406`.
+- Der Katalog `PlannedRelationSourceContract` führt keine Vormerkung mit abgelaufenem `valid_to`; den Filter hält kein
+  Fall in `make test` (Mutation in §3 grün), wie vor dem Umzug im Durchstich.
 
 ## 7. Closure-Notiz
 
