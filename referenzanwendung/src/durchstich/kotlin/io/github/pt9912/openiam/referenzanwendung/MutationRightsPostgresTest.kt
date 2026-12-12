@@ -2,14 +2,10 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import java.nio.file.Path
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,30 +30,6 @@ class MutationRightsPostgresTest {
     @AfterAll
     fun closeArchive() {
         if (::archive.isInitialized) archive.close()
-    }
-
-    @Test
-    fun `gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch`() {
-        fixture("rights-allowed").use { test ->
-            test.activate("1", false)
-            test.installCalculation()
-            val before = test.state()
-            val command = test.update()
-            val result = test.app.commands.update(test.context, command)
-            val after = test.state()
-            assertEquals(2L, result.version)
-            assertEquals(before.revision + 1, after.revision)
-            assertNotNull(after.relation)
-            assertEquals(LINK, after.relation?.relationTypeId)
-            assertEquals(1L, after.relation?.version)
-            assertNotNull(after.command)
-            assertTrue((after.jobs - before.jobs).isNotEmpty())
-            assertTrue((after.outbox - before.outbox).isNotEmpty())
-            assertNull(after.value?.properties?.get("summary"))
-            assertEquals(result, test.app.commands.update(test.context, command))
-            assertEquals(after, test.state())
-            assertEquals("EXECUTED", test.outcome())
-        }
     }
 
     @Test
@@ -116,52 +88,6 @@ class MutationRightsPostgresTest {
             assertEquals(listOf("SHARED") + List(limit - 1) { "ADVANCE" }, probe.modes)
             assertEquals(before.copy(revision = before.revision + limit), test.state())
             assertNull(test.outcome())
-        }
-    }
-
-    @Test
-    fun `Rückschreiben führt den offenen Urheber allein der gelesenen Kante`() {
-        fixture("rights-inputs").use { test ->
-            test.activate("1", false)
-            test.installCalculation()
-            test.app.commands.update(test.context, test.update())
-            test.addOpenEdgeCauses()
-            val before = test.state()
-            assertEquals(JobOutcome.COMPLETED, test.calculate())
-            val after = test.state()
-            assertEquals(TypedValue.Text("nachher"), after.value?.properties?.get("summary"))
-            val authors = test.eventActors(after.outbox - before.outbox)
-            assertTrue(MutationRightsFixture.READ_AUTHOR in authors)
-            assertFalse(MutationRightsFixture.OTHER_AUTHOR in authors)
-        }
-    }
-
-    /** Erste Bestimmung aus der Anlage mit allein deren Urhebern zählt das Objekt als angelegt (Nr. 4 e) Satz 2). */
-    @Test
-    fun `Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt`() {
-        fixture("rights-first").use { test ->
-            test.activate("1", true)
-            test.installCalculation()
-            val created = test.app.commands.create(test.context, test.createLinked())
-            assertEquals(setOf(JobOutcome.COMPLETED), test.calculateAll()[created.objectId]?.toSet())
-            assertEquals(TypedValue.Text("nachher") to false, test.summary(created.objectId))
-        }
-    }
-
-    @Test
-    fun `Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts`() {
-        fixture("rights-end").use { test ->
-            test.activate("1", false)
-            test.installCalculation()
-            test.app.commands.update(test.context, test.update())
-            test.addOpenEndCauses()
-            val before = test.state()
-            assertEquals(JobOutcome.COMPLETED, test.calculate())
-            val after = test.state()
-            assertEquals(TypedValue.Text("nachher"), after.value?.properties?.get("summary"))
-            val authors = test.eventActors(after.outbox - before.outbox)
-            assertTrue(MutationRightsFixture.READ_END_AUTHOR in authors)
-            assertFalse(MutationRightsFixture.OTHER_AUTHOR in authors)
         }
     }
 

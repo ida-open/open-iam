@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
-import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
@@ -225,9 +224,6 @@ internal class MutationRightsFixture(
     fun update() = ObjectUpdate(COMMAND, TYPE, ids.resource, 1, mapOf("name" to text("nachher")),
         addRelations = listOf(RelationAddition(LINK, ids.identity)))
 
-    fun createLinked() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("neu")),
-        relations = listOf(RelationAddition(LINK, ids.identity)))
-
     /** Wert und Vermerk von `summary` am Objekt [objectId] nach der Neuberechnung. */
     fun summary(objectId: UUID): Pair<ObjectValue?, Boolean> = app.unitOfWork.execute(scope) { tx ->
         objects.find(tx, tenant, TYPE, objectId, forUpdate = false)?.properties?.get("summary") to
@@ -243,30 +239,6 @@ internal class MutationRightsFixture(
             outbox.unhandled(tx, tenant, 100).map { it.eventId }.toSet(),
             single("SELECT digest FROM blf_command WHERE tenant_id = ? AND command_id = ?", COMMAND),
         )
-    }
-
-    fun addOpenEdgeCauses() = app.unitOfWork.execute(scope) { tx ->
-        app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), OTHER_LINK, ids.resource, ids.identity, 1))
-        for ((type, author) in listOf(LINK to READ_AUTHOR, OTHER_LINK to OTHER_AUTHOR)) {
-            val change = UUID.randomUUID()
-            val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, author)))
-            jobs.addOpenCause(tx, tenant, OpenInputCause(
-                tenant, change, ids.resource, null, type, ids.identity, ids.resource, 1, null, cause, null,
-            ))
-        }
-    }
-
-    /**
-     * Offener Urheber [READ_END_AUTHOR] an dem Attribut des Endobjekts, das die Berechnung liest, und
-     * [OTHER_AUTHOR] an demselben Attribut eines Objekts, das sie nicht liest.
-     */
-    fun addOpenEndCauses() = app.unitOfWork.execute(scope) { tx ->
-        for ((objectId, author) in listOf(ids.identity to READ_END_AUTHOR, UUID.randomUUID() to OTHER_AUTHOR)) {
-            val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, author)))
-            jobs.addOpenCause(tx, tenant, OpenInputCause(
-                tenant, UUID.randomUUID(), objectId, "x_given_name", null, null, objectId, 2, null, cause, null,
-            ))
-        }
     }
 
     /**
@@ -342,11 +314,6 @@ internal class MutationRightsFixture(
     fun calculateAll(): Map<UUID, List<JobOutcome>> = app.recalculation.claim(tenant).orEmpty()
         .groupBy({ it.objectId }) { app.recalculation.process(it) }
 
-    fun calculate(): JobOutcome {
-        val job = app.recalculation.claim(tenant).orEmpty().single()
-        return app.recalculation.process(job)
-    }
-
     fun eventActors(eventIds: Set<UUID>): Set<String> = app.unitOfWork.execute(scope) { tx ->
         outbox.unhandled(tx, tenant, 100).filter { it.eventId in eventIds }
             .flatMap { event -> event.causes.actors.map { it.principalId } }.toSet()
@@ -396,10 +363,6 @@ internal class MutationRightsFixture(
     )
 
     companion object {
-        const val READ_AUTHOR = "author-read"
-        const val READ_END_AUTHOR = "author-read-end"
-        const val OTHER_AUTHOR = "author-unread"
-
         /** Zweiter Principal der Identität des Handelnden. */
         const val SECOND_PRINCIPAL = "operator-zweit"
 
@@ -410,7 +373,6 @@ internal class MutationRightsFixture(
         const val OTHER_PRINCIPAL = "operator-andere"
         private const val DRAIN_LIMIT = 20
         private const val COMMAND = "update-with-relation"
-        private const val CREATE_COMMAND = "create-with-relation"
         private const val RELATION_COMMAND = "rights-command"
         private val registry = Basiskomposition.registry(listOf(MutationRightsTypes))
         fun schema() = Referenzschema.registry(registry)

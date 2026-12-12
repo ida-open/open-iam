@@ -564,20 +564,6 @@ class ProzessTest {
     }
 
     @Test
-    fun `der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus`() {
-        val first = tenant()
-        val second = tenant()
-        create(first, "berichte")
-
-        assertEquals(0, runDue(app, second).processed)
-        assertEquals(listOf("RUNNING" to "check"), instances(first).map { it.status to it.currentStep })
-        assertEquals(listOf<Instance>(), instances(second))
-        drain(first)
-        assertEquals(1, assignments(first).size)
-        assertEquals(listOf<Assignment>(), assignments(second))
-    }
-
-    @Test
     fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
         val tenant = tenant()
         val foreign = tenant()

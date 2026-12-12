@@ -198,6 +198,14 @@ die Freigeberliste und die Abweisungen von Empfang und Aktivierung eines Regelpa
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
 verdrahtet, prüft `make durchstich`.
 
+`RecalculationCatchupTest`, `BrokerMessageIntakeTest`, `ModelRecalculationTest`, `EmbeddedRelationCommandTest`,
+`RecalculationAuthorsTest`, `ProcessWorkTest` und `ProcessInstanceQueriesTest` in `blf-testing` prüfen Nachholen
+offener Neuberechnungen, Brokereingang, Anlagenachweis, Objektbefehl mit eingebetteter Relation, Urheber beim
+Rückschreiben, Arbeit des Prozesskerns und die Lesesicht der Prozessinstanzen. Ihr Aufbau `EngineWorld`,
+`MutationRightsWorld` und `ProcessWorld` liegt über den Fakes, die die Vertragsfälle bestehen, darunter
+`MemoryRecordStore` über den Tabellen von `blf-process`. Wie `Basiskomposition` und `BlfModelComposition` diese Teile
+verdrahten, mit Frist und Gruppengröße des Nachholens und der Lesesicht ohne Audit, prüft `make durchstich`.
+
 `AccessSourcesContractTest` und `RoleResponsibilitiesTest` in `open-iam-access` fahren die ISO-01-Kataloge der
 Rollen- und der Vormerkungsquelle und die Abweisung nicht kanonischer Owner-Paare über den Test-Fixtures von
 `blf-testing`: `MemoryRecordStore` über der Schemaressource des Moduls, `MemoryObjectStore` und `MemoryUnitOfWork`.

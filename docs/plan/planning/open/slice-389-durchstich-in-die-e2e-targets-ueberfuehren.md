@@ -111,6 +111,14 @@ Aussagen-Berührung steht hier gar nicht.
 - Übernommen aus `slice-394` (umgestuft von Unit `open-iam-identity`, der Fall beobachtet über Engine und Komposition
   die Wartekante einer zweiten Transaktion in PostgreSQL): `PrincipalIdentityDurchstichTest` „gewöhnliche Relation
   wartet auf Revision und legt den Ruheeintrag im Commit ab“.
+- Übernommen aus `slice-403` (Unit-Fall dort in `blf-testing`; im Durchstich verbleibt die Verdrahtung in
+  `Basiskomposition`, die kein anderer Fall hält, nach dem Ergebnis zu R-6 a) in §4 von `slice-395` E2E):
+
+  | Fall | Verdrahtung |
+  |---|---|
+  | `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | Frist aus `eventRetentionDays` an `RecalculationCatchup` (`recalculationCatchup` der Komposition) |
+  | `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | Gruppengröße aus `eventCausesCleanupBatchSize` an `RecalculationCatchup` |
+  | `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `processQueries` mit dem Autorisierungsschritt der Komposition schreibt beim Lesen und bei Abweisungen kein Audit (`SPEC-491` Nr. 3); Rechte aus den Grants der Komposition |
 
 ## 4. Trigger
 
