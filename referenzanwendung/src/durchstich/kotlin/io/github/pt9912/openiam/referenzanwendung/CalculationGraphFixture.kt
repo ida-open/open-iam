@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -142,6 +143,11 @@ internal class CalculationGraphFixture(
     }
 
     fun purgeSent(sentUntil: Instant) = inTenant(TENANT) { tx -> outbox.purgeSent(tx, TENANT, sentUntil, 100) }
+
+    fun suspendTenant(tenant: TenantId) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+        val current = checkNotNull(app.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
+        app.tenants.update(tx, current.copy(state = TenantState.SUSPENDED, version = current.version + 1), current.version)
+    }
 
     fun list(tenant: TenantId = TENANT) = inTenant(tenant) { tx -> jobs.list(tx, tenant, null, null, null, 100) }
 

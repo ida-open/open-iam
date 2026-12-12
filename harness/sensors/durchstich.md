@@ -148,8 +148,8 @@ lässt eine andere fällige Instanz unverändert. Im Adapterbetrieb liest ein Wa
 aus PostgreSQL. Konkurrierende Worker übernehmen dieselbe Generation einmal. Ein ausgefallener Aufruf bleibt bis zur
 Lease-Wiederaufnahme vorgemerkt. Der Fristfall liest vor und nach Fristende vorgemerkte Ereignisse über eine neue
 Prozesskomposition. Die mandantenübergreifende Bereinigung nach einem Speicherfehler, eine nach der Auswahl neu
-eingetragene Wartezeit des Weckauftrags, den Schrittlauf je Mandant und die Prozesslesesicht mit Objektleserecht und
-Cursor prüft `make test` in `blf-testing` gegen die Doubles des Testkits. Die Prozessrechteprobe läuft mit aktivem
+eingetragene Wartezeit des Weckauftrags und den Schrittlauf je Mandant prüft `make test` in `blf-testing` gegen die
+Doubles des Testkits. Die Prozessrechteprobe läuft mit aktivem
 Modell und zugeordnetem Principal. Die Verarbeitung weist die Rolle einer Identität zu, die nicht dem Auslöser
 gehört, der Identität des Auslösers nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein Verbot gegen
 die auslösende Person aufhebt. Beide Abweisungen
@@ -158,7 +158,8 @@ Die Fälle zu Zuweisen und Beenden prüfen Zuweisung, Relation, Ereignis, Audit 
 Erlaubnis und im Kontext `PROCESSING` das Ergebnis der Prüfung. Dazu kommen ein erneuter Lauf desselben Schritts mit
 derselben `commandId` ohne zweite Wirkung und der Rollback beim Scheitern des Sollzustands. Im Kontext `PROCESSING`
 lässt der Rechtevergleich allein das Beenden nicht beendeter Zuweisungen zu; jedes weitere Delta, ein Verlängern und
-eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Der Wartefall verbraucht eine
+eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Die Prozesslesesicht prüft Mandant und Objektleserecht,
+bindet den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht. Die
 Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
@@ -239,7 +240,8 @@ Die Spezifikation führt die Verträge zu
 [Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
 
-Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen fährt die produktive Calculation-Komposition. Zwei
+Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
+eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
+und berechnete Werte aus der produktiven Calculation-Komposition und hält deren Frist und Gruppengröße. Zwei
 Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne
-Quellenzeile. Fehlende und abgelaufene Outbox-Zeilen, eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten
-und erneute Zustellung prüft `make test` in `blf-testing` gegen die Doubles des Testkits.
+Quellenzeile.
