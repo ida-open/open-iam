@@ -1,8 +1,9 @@
 // Werkzeuge von make solid-check (SPEC-077, SPEC-111; ADR-0014): Task suppression faehrt solid.Suppression (Konsist),
 // Task :detekt:detekt faehrt Detekt; pruefen faehrt beide, mit --parallel gleichzeitig.
 // Eigenschaften, gesetzt von tools/repo/gradle.sh solid: solid.wurzel (Wurzel des Repositorys), solid.liste (Datei mit je
-// Zeile einem Kotlin-Pfad relativ zur Wurzel), solid.konfig (Detekt-Konfiguration), solid.bericht (Verzeichnis, in das
-// detekt.xml und suppression.txt kommen).
+// Zeile einem Kotlin-Pfad relativ zur Wurzel), solid.zeitliste (die Pfade aus solid.liste in der Zone von SOLID-ZEIT-01),
+// solid.konfig (Detekt-Konfiguration), solid.bericht (Verzeichnis, in das detekt.xml, suppression.txt und wartezeit.txt
+// kommen).
 // Kopplung: tools/repo/solid-check.sh liest beide Dateien; Task aufloesen holt, was pruefen braucht (gradle.sh fetch).
 plugins {
     java
@@ -20,6 +21,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 val wurzel = providers.gradleProperty("solid.wurzel")
 val liste = providers.gradleProperty("solid.liste")
+val zeitliste = providers.gradleProperty("solid.zeitliste")
 val bericht = providers.gradleProperty("solid.bericht")
 
 val suppression = tasks.register<JavaExec>("suppression") {
@@ -28,7 +30,10 @@ val suppression = tasks.register<JavaExec>("suppression") {
     workingDir(wurzel)
     outputs.upToDateWhen { false }
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf(wurzel.get(), liste.get(), "${bericht.get()}/suppression.txt")
+        listOf(
+            wurzel.get(), liste.get(), "${bericht.get()}/suppression.txt", zeitliste.get(),
+            "${bericht.get()}/wartezeit.txt",
+        )
     })
 }
 

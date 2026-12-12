@@ -5,3 +5,4 @@ A-OHNE-BEFUND|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/ko
 A-GUELTIG-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|gueltig neben einer abgelaufenen|Beispiel|2030-12-31|BEISPIEL-5
 A-ABGELAUFEN-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|abgelaufen neben einer gueltigen|Beispiel|2030-06-14|BEISPIEL-5
 A-GUELTIG-OHNE|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|gueltig neben einer abgelaufenen ohne Befund|Beispiel|2030-12-31|BEISPIEL-5
+Z-GUELTIG|SOLID-ZEIT-01|tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z03_Gedeckt.kt|Beispiel|ARCH-NEG-32, eine gedeckte Wartezeit der Wanduhr|Beispiel|2030-12-31|BEISPIEL-6

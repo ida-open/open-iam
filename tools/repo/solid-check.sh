@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # solid-check.sh — das Gate `make solid-check` (SPEC-077, SPEC-080, SPEC-081, SPEC-111; ADR-0014).
 # Aufruf: solid-check.sh [--quellen <verz>] [--ausnahmen <datei>] [--konfig <datei>] [--bericht <verz>]
-#                        [--heute <JJJJ-MM-TT>]
+#                        [--heute <JJJJ-MM-TT>] [--zeit-traeger <pfad>]
 # Pruefmenge: die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-standard` ausser unter docs/, tools/ und
 # .harness/; mit --quellen allein die unter <verz> (relativ zur Wurzel). Vorgaben: Ausnahmen tools/repo/solid/ausnahmen.txt,
-# Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC.
+# Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC, Traeger
+# der Wanduhr blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt.
 # Regeln: SOLID-SUP-01 (Kotlin: Konsist, tools/repo/solid/pruefer; Java: Textmuster @SuppressWarnings ausserhalb von
-# Kommentaren, Zeichenketten und Textbloecken) und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt); die Regel-ID
-# einer Schwelle ist ihr Name.
+# Kommentaren, Zeichenketten und Textbloecken), SOLID-ZEIT-01 und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt);
+# die Regel-ID einer Schwelle ist ihr Name.
+# SOLID-ZEIT-01 (ADR-0106 Nr. 3): in der Zone (Pfade mit /src/test/ und unter blf/testing/*/src/main/ und
+# iam/testing/*/src/main/), ausser im Traeger der Wanduhr, ist jeder Aufruf von Thread.sleep, TimeUnit.<Einheit>.sleep und
+# settle ein Befund, ebenso await, get, poll, tryAcquire, tryLock und awaitTermination mit einem Argument, das den Namen
+# TimeUnit oder Duration oder eine Einheit von TimeUnit traegt. Kotlin: Konsist (solid.Wartezeit); Java: dieselben
+# Muster als Text ausserhalb von Kommentaren, Zeichenketten und Textbloecken. Gemeldet wird die Zeile des Aufrufs mit
+# Empfaenger.
 # Ausnahmen (SPEC-080): je Zeile exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue, Zeilen mit #
-# und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen, scope eine Datei der Pruefmenge, expiresAt ein Tag
+# und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen oder SOLID-ZEIT-01, scope eine Datei der Pruefmenge, expiresAt ein Tag
 # JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
 # (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId), auch neben einer gueltigen; ohne Befund
 # steht sie als FAIL mit Zeile 0.
@@ -23,7 +30,7 @@
 # Bericht: je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout; unter <bericht> befunde.txt
 # (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json (gate, status und je Befund ruleId, modul, datei, zeile,
 # ergebnis, exceptionId; SPEC-081) und solid-check.xml (JUnit), dazu die Rohberichte
-# detekt.xml und suppression.txt. Modul ist das Verzeichnis vor /src/ im Pfad, sonst das erste.
+# detekt.xml, suppression.txt und wartezeit.txt. Modul ist das Verzeichnis vor /src/ im Pfad, sonst das erste.
 # Kopplung: tools/repo/gradle.sh solid faehrt die Werkzeuge; tools/repo/solid-fixtures.sh prueft dieses Skript.
 set -euo pipefail
 
@@ -33,7 +40,10 @@ ausnahmen="$root/tools/repo/solid/ausnahmen.txt"
 konfig="$root/tools/repo/solid/detekt.yml"
 bericht="$root/build/reports/solid-check"
 heute=""
+traeger="blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt"
 schwellen=(MAX_CYCLOMATIC_COMPLEXITY MAX_LINES_PER_FUNCTION MAX_LINES_PER_CLASS MAX_FUNCTIONS_PER_INTERFACE)
+# Regeln, fuer die eine Ausnahme gilt; SOLID-SUP-01 kennt keine.
+ausnehmbar=("${schwellen[@]}" SOLID-ZEIT-01)
 regeln=(CyclomaticComplexMethod LongMethod LargeClass TooManyFunctions)
 
 die() {
@@ -52,6 +62,7 @@ while [ $# -gt 0 ]; do
 	--konfig) konfig="$2" ;;
 	--bericht) bericht="$2" ;;
 	--heute) heute="$2" ;;
+	--zeit-traeger) traeger="$2" ;;
 	*) die "unbekannte Option $1" ;;
 	esac
 	shift 2
@@ -106,6 +117,12 @@ done <"$arbeit/alle"
 sort -o "$arbeit/kotlin" "$arbeit/kotlin"
 sort -o "$arbeit/java" "$arbeit/java"
 cat "$arbeit/kotlin" "$arbeit/java" >"$arbeit/menge"
+# Die Zone von SOLID-ZEIT-01 ohne den Traeger der Wanduhr.
+zone() {
+	grep -E '(^|/)src/test/|^(blf|iam)/testing/[^/]+/src/main/' "$1" | grep -vxF -- "$traeger" || true
+}
+zone "$arbeit/kotlin" >"$arbeit/zeit-kotlin"
+zone "$arbeit/java" >"$arbeit/zeit-java"
 
 # (2) die Detekt-Konfiguration: Eine Ueberschreitung geht allein ueber eine Ausnahme durch, nie ueber den Linter.
 [ -r "$konfig" ] || die "$konfig fehlt"
@@ -148,9 +165,9 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 	id="${feld[0]}" regel="${feld[1]}" scope="${feld[2]}" ablauf="${feld[6]}"
 	[ -z "${GESEHEN[$id]+x}" ] || die "$ausnahmen:$nr: exceptionId $id steht doppelt"
 	GESEHEN[$id]=1
-	case " ${schwellen[*]} " in
+	case " ${ausnehmbar[*]} " in
 	*" $regel "*) ;;
-	*) die "$ausnahmen:$nr: Regel $regel ist keine Schwelle von solid-check; SOLID-SUP-01 kennt keine Ausnahme (SPEC-111)" ;;
+	*) die "$ausnahmen:$nr: Regel $regel ist keine Schwelle von solid-check und nicht SOLID-ZEIT-01; SOLID-SUP-01 kennt keine Ausnahme (SPEC-111)" ;;
 	esac
 	grep -qxF -- "$scope" "$arbeit/menge" || die "$ausnahmen:$nr: $scope ist keine Datei der Pruefmenge (scope-fremd)"
 	tag_gueltig "$ablauf" || die "$ausnahmen:$nr: expiresAt $ablauf ist kein Tag JJJJ-MM-TT"
@@ -160,12 +177,13 @@ done <"$ausnahmen"
 # (4) die Werkzeuge
 echo "solid-check: Werkzeuge starten ($(wc -l <"$arbeit/kotlin" | tr -d ' ') Kotlin-, $(wc -l <"$arbeit/java" |
 	tr -d ' ') Java-Dateien)" >&2
-bash "$root/tools/repo/gradle.sh" solid "$arbeit/kotlin" "$konfig" "$bericht" >"$arbeit/gradle.log" 2>&1 || {
+bash "$root/tools/repo/gradle.sh" solid "$arbeit/kotlin" "$konfig" "$bericht" "$arbeit/zeit-kotlin" \
+	>"$arbeit/gradle.log" 2>&1 || {
 	cat "$arbeit/gradle.log" >&2
 	die "der Lauf von Detekt und Konsist scheiterte"
 }
 [ -f "$bericht/detekt.xml" ] || die "Detekt schrieb keinen Bericht"
-[ -f "$bericht/suppression.txt" ] || die "Konsist schrieb keinen Bericht"
+[ -f "$bericht/suppression.txt" ] && [ -f "$bericht/wartezeit.txt" ] || die "Konsist schrieb keinen Bericht"
 
 # Befunde als regel|datei|zeile
 : >"$arbeit/roh"
@@ -187,11 +205,16 @@ while IFS= read -r ort; do
 	[[ "$ort" =~ ^(.+):([0-9]+)$ ]] || die "Konsist meldet eine fremde Zeile: $ort"
 	printf 'SOLID-SUP-01|%s|%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >>"$arbeit/roh"
 done <"$bericht/suppression.txt"
-# Java: @SuppressWarnings, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen. Ein Vorlauf
-# ersetzt Kommentare, Zeichenketten, Zeichen und Textbloecke durch Leerzeichen und laesst die Zeilenumbrueche stehen;
-# gemeldet wird die Zeile des @.
-while IFS= read -r datei; do
-	awk -v d="$datei" '
+while IFS= read -r ort; do
+	[[ "$ort" =~ ^(.+):([0-9]+)$ ]] || die "Konsist meldet eine fremde Zeile: $ort"
+	grep -qxF -- "${BASH_REMATCH[1]}" "$arbeit/zeit-kotlin" || die "Konsist meldet ${BASH_REMATCH[1]} ausserhalb der Zone"
+	printf 'SOLID-ZEIT-01|%s|%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >>"$arbeit/roh"
+done <"$bericht/wartezeit.txt"
+# Java: Ein Vorlauf ersetzt Kommentare, Zeichenketten, Zeichen und Textbloecke durch Leerzeichen und laesst die
+# Zeilenumbrueche stehen; die Muster laufen ueber den bereinigten Text.
+# rein <datei>: der bereinigte Text von <datei> auf stdout.
+rein() {
+	awk '
 		{ text = text $0 "\n" }
 		END {
 			n = length(text); st = 0; i = 1; rein = ""
@@ -213,7 +236,18 @@ while IFS= read -r datei; do
 				if (st == 5 && c3 == "\"\"\"") { st = 0; rein = rein "   "; i += 3; continue }
 				rein = rein " "; i++
 			}
-			zeile = 1
+			printf "%s", rein
+		}
+	' "$1"
+}
+# SOLID-SUP-01: @SuppressWarnings, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen;
+# gemeldet wird die Zeile des @.
+while IFS= read -r datei; do
+	rein "$root/$datei" >"$arbeit/rein" || die "awk scheitert an $datei"
+	awk -v d="$datei" '
+		{ rein = rein $0 "\n" }
+		END {
+			n = length(rein); zeile = 1
 			for (i = 1; i <= n; i++) {
 				c = substr(rein, i, 1)
 				if (c == "\n") zeile++
@@ -229,8 +263,72 @@ while IFS= read -r datei; do
 				if (name ~ /^(java\.lang\.)?SuppressWarnings$/) print "SOLID-SUP-01|" d "|" zeile
 			}
 		}
-	' "$root/$datei" >>"$arbeit/roh" || die "awk scheitert an $datei"
+	' "$arbeit/rein" >>"$arbeit/roh" || die "awk scheitert an $datei"
 done <"$arbeit/java"
+# SOLID-ZEIT-01 in Java: ein Name, Leerraum, dann die Klammer, ohne Typ davor (sonst eine Deklaration). sleep
+# trifft auf Thread und TimeUnit.<Einheit>, settle immer, die Namen mit Frist, wenn ein Argument bis zur schliessenden
+# Klammer einen Fristnamen traegt. Gemeldet wird die Zeile des Anfangs des Empfaengers.
+while IFS= read -r datei; do
+	rein "$root/$datei" >"$arbeit/rein" || die "awk scheitert an $datei"
+	awk -v d="$datei" '
+		{ rein = rein $0 "\n" }
+		END {
+			n = length(rein)
+			for (i = 1; i <= n; i++) {
+				if (substr(rein, i, 1) != "(") continue
+				# Name vor der Klammer
+				j = i - 1
+				while (j >= 1 && substr(rein, j, 1) ~ /[ \t\r\n]/) j--
+				e = j
+				while (j >= 1 && substr(rein, j, 1) ~ /[A-Za-z0-9_$]/) j--
+				name = substr(rein, j + 1, e - j)
+				if (name == "") continue
+				# Eine Deklaration: vor dem Namen steht ein Typ (Bezeichner ausser einem Schluesselwort, oder >).
+				v = j
+				while (v >= 1 && substr(rein, v, 1) ~ /[ \t\r\n]/) v--
+				if (v >= 1 && substr(rein, v, 1) == ">" && substr(rein, v - 1, 1) != "-") continue
+				if (v >= 1 && substr(rein, v, 1) ~ /[A-Za-z0-9_$]/) {
+					w = v
+					while (w >= 1 && substr(rein, w, 1) ~ /[A-Za-z0-9_$]/) w--
+					if (substr(rein, w + 1, v - w) !~ /^(return|throw|else|case|yield|assert)$/) continue
+				}
+				# Empfaenger: Teile und Punkte davor, Leerraum dazwischen
+				k = j; empf = ""
+				while (k >= 1) {
+					m = k
+					while (m >= 1 && substr(rein, m, 1) ~ /[ \t\r\n]/) m--
+					if (m < 1 || substr(rein, m, 1) != ".") break
+					m--
+					while (m >= 1 && substr(rein, m, 1) ~ /[ \t\r\n]/) m--
+					t = m
+					while (m >= 1 && substr(rein, m, 1) ~ /[A-Za-z0-9_$]/) m--
+					if (t == m) break
+					empf = substr(rein, m + 1, t - m) (empf == "" ? "" : "." empf)
+					k = m
+				}
+				treffer = 0
+				if (name == "settle") treffer = 1
+				if (name == "sleep" && empf ~ /^((java\.lang\.)?Thread|(java\.util\.concurrent\.)?TimeUnit\.[A-Z]+)$/) treffer = 1
+				if (name ~ /^(await|get|poll|tryAcquire|tryLock|awaitTermination)$/) {
+					tiefe = 1; arg = ""
+					for (p = i + 1; p <= n && tiefe > 0; p++) {
+						c = substr(rein, p, 1)
+						if (c == "(") tiefe++
+						if (c == ")") tiefe--
+						if (tiefe > 0) arg = arg c
+					}
+					if (arg ~ /(^|[^A-Za-z0-9_$])(TimeUnit|Duration|NANOSECONDS|MICROSECONDS|MILLISECONDS|SECONDS|MINUTES|HOURS|DAYS)([^A-Za-z0-9_$]|$)/) treffer = 1
+				}
+				if (!treffer) continue
+				anfang = (empf == "" ? j + 1 : k + 1)
+				while (substr(rein, anfang, 1) ~ /[ \t\r\n]/) anfang++
+				zeile = 1
+				for (p = 1; p < anfang; p++) if (substr(rein, p, 1) == "\n") zeile++
+				print "SOLID-ZEIT-01|" d "|" zeile
+			}
+		}
+	' "$arbeit/rein" >>"$arbeit/roh" || die "awk scheitert an $datei"
+done <"$arbeit/zeit-java"
 
 # (5) Ausnahmen anwenden: gueltig deckt (PASS), abgelaufen laesst stehen (FAIL mit exceptionId). Eine abgelaufene
 # Ausnahme ohne Befund blockiert ebenso (SPEC-080): Sie steht als FAIL mit Zeile 0 im Bericht.

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# solid-fixtures.sh — die Beispiele von solid-check (SPEC-077, SPEC-080, SPEC-082 ARCH-NEG-06, SPEC-111).
+# solid-fixtures.sh — die Beispiele von solid-check (SPEC-077, SPEC-080, SPEC-082 ARCH-NEG-06 und ARCH-NEG-32,
+# SPEC-111).
 # Aufruf: solid-fixtures.sh
 # Zusage: Exit 0 genau dann, wenn
 #   (1) ein Lauf von tools/repo/solid-check.sh allein ueber tools/repo/solid/fixtures/beispiel/, mit den Ausnahmen
-#       tools/repo/solid/fixtures/ausnahmen.txt und heute = 2030-06-15, mit Exit 1 endet, seine Befundzeilen
+#       tools/repo/solid/fixtures/ausnahmen.txt, heute = 2030-06-15 und dem Beispiel Z04 als Traeger der Wanduhr, mit
+#       Exit 1 endet, seine Befundzeilen
 #       `pfad:zeile: regel ergebnis [exceptionId]` als Multimenge gleich denen in tools/repo/solid/fixtures/erwartet.txt
 #       sind, solid-check.json und solid-check.xml darunter Status FAIL bzw. so viele failures wie FAIL-Zeilen tragen und
 #       solid-check.json jeden Schluessel der Feldmenge im ganzen Bericht so oft traegt wie vorgesehen: gate, status und
@@ -34,6 +36,7 @@ heute=2030-06-15
 felder_kopf=(gate status befunde)
 felder_befund=(ruleId modul datei zeile ergebnis exceptionId)
 beispiel="$root/tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel"
+traeger="$satz/beispiel/src/test/kotlin/beispiel/Z04_Traeger.kt"
 # Je Fall eine Zeile der Ausnahmedatei; jede endet vor dem ersten Werkzeug mit Exit 2.
 faelle_ausnahme=(
 	"E01-LEER|MAX_LINES_PER_FUNCTION|$satz/beispiel/src/main/kotlin/beispiel/H02_Funktionslaenge.kt||ohne Owner|Beispiel|2030-12-31|BEISPIEL-3"
@@ -85,7 +88,7 @@ aendern() {
 # (1) der eine Lauf mit den Werkzeugen
 status=0
 bash "$pruefer" --quellen "$satz/beispiel" --ausnahmen "$root/$satz/ausnahmen.txt" --bericht "$arbeit/bericht" \
-	--heute "$heute" >"$arbeit/ausgabe" 2>"$arbeit/fehler" || status=$?
+	--heute "$heute" --zeit-traeger "$traeger" >"$arbeit/ausgabe" 2>"$arbeit/fehler" || status=$?
 [ "$status" -ne 2 ] || { cat "$arbeit/fehler" >&2; die "solid-check endete mit Exit 2"; }
 sort "$arbeit/ausgabe" >"$arbeit/ist"
 sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' "$root/$satz/erwartet.txt" >"$arbeit/soll-mit-fall"

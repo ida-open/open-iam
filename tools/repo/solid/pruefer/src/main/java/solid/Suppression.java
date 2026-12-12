@@ -25,9 +25,14 @@ import org.jetbrains.kotlin.psi.KtTypeReference;
  * Ausdruck). Treffer ist ein Name aus {@code Suppress} und {@code SuppressWarnings}, auch voll qualifiziert, ein
  * Import-Alias darauf und ein {@code typealias} darauf, auch ueber Ketten von Aliassen und mit Namen in Backticks.
  *
- * <p>Aufruf: {@code Suppression <wurzel> <liste> <ausgabe>}. {@code <liste>} nennt je Zeile einen Pfad relativ zu
- * {@code <wurzel>}; {@code <ausgabe>} bekommt je Fundstelle eine Zeile {@code pfad:zeile}, sortiert. Exit 2, wenn
- * Konsist nicht genau die genannten Dateien liest (etwa eine Datei unter dem Build-Verzeichnis der Wurzel).
+ * <p>Wartezeiten der Wanduhr (SOLID-ZEIT-01, SPEC-111) prueft {@link Wartezeit} im selben Syntaxbaum, allein in den
+ * Dateien aus {@code <zeitliste>}.
+ *
+ * <p>Aufruf: {@code Suppression <wurzel> <liste> <ausgabe> <zeitliste> <zeitausgabe>}. {@code <liste>} nennt je Zeile
+ * einen Pfad relativ zu {@code <wurzel>}, {@code <zeitliste>} eine Teilmenge davon; {@code <ausgabe>} und
+ * {@code <zeitausgabe>} bekommen je Fundstelle eine Zeile {@code pfad:zeile}, sortiert. Exit 2, wenn Konsist nicht genau
+ * die genannten Dateien liest (etwa eine Datei unter dem Build-Verzeichnis der Wurzel) oder {@code <zeitliste>} einen
+ * Pfad ausserhalb von {@code <liste>} nennt.
  *
  * <p>Grenze: Ein {@code typealias} ausserhalb der Liste ist unbekannt.
  */
@@ -36,8 +41,8 @@ public final class Suppression {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3) {
-            abbruch("Aufruf: Suppression <wurzel> <liste> <ausgabe>");
+        if (args.length != 5) {
+            abbruch("Aufruf: Suppression <wurzel> <liste> <ausgabe> <zeitliste> <zeitausgabe>");
         }
         Path wurzel = Path.of(args[0]).toRealPath();
         Path konsistWurzel = Path.of(Konsist.INSTANCE.getProjectRootPath()).toRealPath();
@@ -51,7 +56,15 @@ public final class Suppression {
                 pfade.add(konsistWurzel.relativize(datei).toString());
             }
         }
+        Set<String> zone = new HashSet<>();
+        for (String zeile : Files.readAllLines(Path.of(args[3]))) {
+            if (!zeile.isEmpty()) {
+                zone.add(wurzel.relativize(wurzel.resolve(zeile).toRealPath()).toString());
+            }
+        }
         TreeSet<String> funde = new TreeSet<>();
+        TreeSet<String> wartezeiten = new TreeSet<>();
+        Set<String> gelesen = new HashSet<>();
         if (!pfade.isEmpty()) {
             KoScope scope = Konsist.INSTANCE.scopeFromFiles(pfade);
             if (scope.getFiles().size() != pfade.size()) {
@@ -76,6 +89,12 @@ public final class Suppression {
                 }
                 String text = datei.getText();
                 String pfad = wurzel.relativize(Path.of(datei.getVirtualFilePath()).toRealPath()).toString();
+                gelesen.add(pfad);
+                if (zone.contains(pfad)) {
+                    for (int offset : Wartezeit.stellen(datei)) {
+                        wartezeiten.add(pfad + ":" + zeile(text, offset));
+                    }
+                }
                 for (KtAnnotationEntry a : PsiTreeUtil.findChildrenOfType(datei, KtAnnotationEntry.class)) {
                     if (a.getShortName() != null && hier.contains(a.getShortName().asString())) {
                         funde.add(pfad + ":" + zeile(text, a.getTextRange().getStartOffset()));
@@ -83,7 +102,11 @@ public final class Suppression {
                 }
             }
         }
+        if (!gelesen.containsAll(zone)) {
+            abbruch("die Zeitliste nennt Pfade ausserhalb der Liste");
+        }
         Files.write(Path.of(args[2]), funde);
+        Files.write(Path.of(args[4]), wartezeiten);
     }
 
     // Suppress, SuppressWarnings und jeder typealias der Dateien, der auf einen dieser Namen zeigt, bis nichts mehr
