@@ -3,11 +3,6 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Actor
-import io.github.pt9912.openiam.blf.api.AttributeType
-import io.github.pt9912.openiam.blf.api.CommandDeclaration
-import io.github.pt9912.openiam.blf.api.FieldDeclaration
-import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -50,9 +45,6 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
-import io.github.pt9912.openiam.blf.model.ApprovalRole
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
@@ -265,47 +257,6 @@ class RuleActivationPostgresTest {
         assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest), event.ruleApproval)
     }
 
-    @Test
-    fun `Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand`() {
-        val commands = ProcessDeclarations(listOf(CommandDeclaration(
-            "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)),
-        )))
-        with(Scene("activation-old-process", commands)) {
-            val (active, draft) = storeLegacyProcessStands(legacyCreationPlan("1"), legacyCreationPlan("2"))
-            val audits = audits()
-            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, assertThrows<BlfException> { activate(draft) }.code)
-            assertEquals(listOf("PUBLISHED", "DRAFT"), listOf(persistedStatus(active), persistedStatus(draft)))
-            assertEquals(audits + 1, audits())
-            assertEquals("PROCESS_DEFINITION_INVALID", lastRejection())
-            assertEquals(listOf(active), read { catalog.activeStands(it, tenant) })
-            assertEquals(active, read { catalog.standContent(it, tenant, active.packageId, active.version) }?.stand)
-            assertEquals(emptyList<RecalculationJob>(), listed())
-            assertTrue(open().isEmpty())
-
-            val conflict = packageFile("1", "other", withProcess = false, withCalculations = true)
-                .decodeToString().replace(PACKAGE, "rules.conflict").encodeToByteArray()
-            val candidate = submitFile(conflict)
-            assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, assertThrows<BlfException> { activate(candidate) }.code)
-            assertEquals(listOf(active), read { catalog.activeStands(it, tenant) })
-        }
-    }
-
-    private fun legacyCreationPlan(version: String): ByteArray = """
-        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],
-         "rules":[
-           {"ruleId":"label","typeId":"$FIRST","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-            "attributeId":"label","value":{"op":"literal","type":"TEXT","value":"legacy"}}},
-           {"ruleId":"observe","typeId":"$FIRST","effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}
-         ],
-         "processes":[{"id":"observe_change","trigger":{"eventType":"ObjectChanged.v2","typeId":"$FIRST"},
-           "steps":[
-             {"stepId":"observe","type":"EVALUATE_RULE","ruleId":"observe"},
-             {"stepId":"route","type":"BRANCH","on":"observe","then":"create","otherwise":"END"},
-             {"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",
-              "fields":{"typeId":{"op":"literal","type":"TEXT","value":"$OTHER"}}}
-           ]}]}
-    """.trimIndent().encodeToByteArray()
-
     private inner class Scene(name: String, private val processDeclarations: ProcessDeclarations = declarations) {
         val tenant = TenantId(name)
         val firstObjects = List(2 * groupSize + 1) { UUID(0, it + 1L) }
@@ -439,72 +390,6 @@ class RuleActivationPostgresTest {
         }
 
         fun submitFile(file: ByteArray) = catalog.submit(context(), file, keys.nachweis(tenant, file)).stand
-
-        /** Vorbestehender Katalogbestand mit regulär signierten, kanonischen Belegen und vollständigem Lifecycle. */
-        fun storeLegacyProcessStands(active: ByteArray, draft: ByteArray): Pair<RuleStand, RuleStand> = read { tx ->
-            val previous = storeLegacyReceipt(tx, active, 1, "PUBLISHED")
-            val candidate = storeLegacyReceipt(tx, draft, 2, "DRAFT")
-            records.insert(tx, tenant, RulePackageCatalog.SEQUENCE, Record(mapOf(
-                "counter_id" to TypedValue.Text("rule_package"), "last_sequence" to TypedValue.Integer(candidate.sequence),
-            )))
-            records.insert(tx, tenant, RulePackageCatalog.STATE, Record(mapOf(
-                "state_key" to TypedValue.Text("package:${previous.packageId}"),
-                "package_id" to TypedValue.Text(previous.packageId),
-                "active_version" to TypedValue.Text(previous.version), "active_digest" to TypedValue.Text(previous.digest),
-                "active_sequence" to TypedValue.Integer(previous.sequence),
-                "highest_sequence" to TypedValue.Integer(previous.sequence), "revision" to TypedValue.Integer(1),
-            )))
-            previous to candidate
-        }
-
-        private fun storeLegacyReceipt(tx: Transaction, file: ByteArray, sequence: Long, status: String): RuleStand {
-            val content = PackageEnvelope.read(file)
-            val stand = RuleStand(content.packageId, content.version, content.digest, sequence)
-            val key = mapOf(
-                "package_id" to TypedValue.Text(stand.packageId), "version" to TypedValue.Text(stand.version),
-                "digest" to TypedValue.Text(stand.digest),
-            )
-            records.insert(tx, tenant, RulePackageCatalog.RECEIPT, Record(key + mapOf(
-                "sequence" to TypedValue.Integer(sequence), "received_at" to TypedValue.Text(clock.now().toString()),
-                "content" to TypedValue.Text(content.canonical), "signatures" to TypedValue.Text(receivedSignatures(file)),
-            )))
-            records.insert(tx, tenant, RulePackageCatalog.LIFECYCLE, Record(key + ("status" to TypedValue.Text(status))))
-            return stand
-        }
-
-        private fun receivedSignatures(file: ByteArray): String {
-            val approval = keys.nachweis(tenant, file)
-            val signatures = listOf(checkNotNull(approval.author), checkNotNull(approval.approver))
-                .zip(ApprovalRole.entries).map { (signature, role) ->
-                    val principal = checkNotNull(keys.eintraege.single { it.keyId == signature.keyId }.principal)
-                    mapOf(
-                        "role" to role.name, "keyId" to signature.keyId,
-                        "approvalPolicyVersion" to approval.approvalPolicyVersion,
-                        "signedAt" to signature.signedAt, "signature" to signature.signature,
-                        "issuer" to principal.issuer, "principalId" to principal.principalId,
-                        "receivedAt" to clock.now().toString(),
-                    )
-                }
-            return CanonicalJson.write(mapOf(
-                "installationId" to INSTALLATION, "tenantId" to tenant.value, "signatures" to signatures,
-            ))
-        }
-
-        fun persistedStatus(stand: RuleStand): String? = read { tx ->
-            val key = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
-            val row = records.get(tx, tenant, RulePackageCatalog.LIFECYCLE, key, LockMode.NONE)
-            (row?.fields?.get("status") as? TypedValue.Text)?.value
-        }
-
-        fun lastRejection(): String? = DriverManager.getConnection(url).use { connection ->
-            connection.prepareStatement(
-                "SELECT reason_code FROM blf_audit WHERE tenant_id = ? AND action = 'RULE_PACKAGE_CHANGE' " +
-                    "AND outcome = 'REJECTED' ORDER BY sequence DESC LIMIT 1",
-            ).use { statement ->
-                statement.setString(1, tenant.value)
-                statement.executeQuery().use { row -> if (row.next()) row.getString(1) else null }
-            }
-        }
 
         fun activate(stand: RuleStand) = catalog.activate(context(), stand.packageId, stand.version, stand.digest)
 

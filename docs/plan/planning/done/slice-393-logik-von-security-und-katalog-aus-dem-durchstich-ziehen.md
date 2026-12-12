@@ -47,7 +47,7 @@ danach entfallen sie im Durchstich.
 Fälle der Audit-Kette um (`StoredAuditVerifier` und `AuditIssuerKeyRecord`, elf Fälle). Die übrigen Fälle von
 `blf-security` (Betreiberbindung, Siegel), alle von `blf-catalog` und die sechs Katalog- und Belegfälle aus
 `slice-385` trägt
-[slice-402](../in-progress/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
+[slice-402](../done/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
 ; dort stehen
 sie namentlich (§3 „Fall → Ziel“ unten).
 
@@ -258,7 +258,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   die drei E-Fälle; der Quellsatz `durchstich` hat 226 statt 237 Fälle. Kein Hauptcode, kein neuer Fake eines Ports.
 - **Was ging anders als geplant:** Der Gegenstand beider Module passte nicht in einen Lauf (§4 „zu groß“). Der Schnitt
   im Lauf gibt
-  [slice-402](../in-progress/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
+  [slice-402](../done/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
   22 Fälle
   und die `@TestFactory` aus `blf-security` und `blf-catalog`, dazu die sechs Katalog- und Belegfälle aus `slice-385`;
   alle stehen dort namentlich. Drei Reste der umgezogenen Fälle gingen zuerst an

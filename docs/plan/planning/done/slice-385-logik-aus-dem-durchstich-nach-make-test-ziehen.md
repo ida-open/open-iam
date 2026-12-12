@@ -284,7 +284,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   F-5 (INFO, m1b und m1e grün) angenommen, der Durchstich fing beide ebenso wenig.
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-385-verifikation.md), verifiziert. V-1 (INFO):
   Auf dem Zweig `slice-393` gibt slice-393 die sechs Katalog- und Belegfälle aus §3 „Umgestuft“ an
-  [slice-402](../in-progress/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
+  [slice-402](../done/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md)
   weiter;
   `slice-402` ist ihr Endträger, sobald dieser Zweig auf `main` liegt. Den Konflikt in den Plänen von slice-392 und
   slice-393 löst, wer als Zweiter merged. V-2 und V-3 oben.

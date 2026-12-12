@@ -1,14 +1,11 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.AuditSingleHolderTransition
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.CounterKey
-import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.Endpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
@@ -16,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.SecretRef
-import io.github.pt9912.openiam.blf.api.SingleHolder
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -41,9 +37,7 @@ import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.testing.BindingChange
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
-import io.github.pt9912.openiam.blf.testing.OperatorBindingScenarios
 import io.github.pt9912.openiam.blf.testing.OperatorBindingSourceFixture
-import io.github.pt9912.openiam.blf.testing.OperatorBindingSubject
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -55,9 +49,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.logging.Handler
-import java.util.logging.LogRecord
-import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -101,26 +92,6 @@ class OperatorBindingPostgresTest {
         uow.execute(TransactionScope.Installation) { tx ->
             for (tenantId in listOf(A, B)) tenants.insert(tx, Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
-    }
-
-    @Test
-    fun `die Betreiberbindungs-Vertragsfälle laufen gegen PostgreSQL und die echte Auditkette`() {
-        OperatorBindingScenarios.run("postgresql") {
-            reset()
-            val fixture = Fixture()
-            OperatorBindingSubject(fixture.port, fixture)
-        }.assertPassed()
-    }
-
-    @Test
-    fun `unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen`() {
-        val port = adoption()
-        val source = OperatorBinding(A, "custom", BindingKind.SOURCE, "ghost", location = "/anders")
-        assertEquals(ErrorCode.OPERATOR_BINDING_INVALID,
-            assertThrows<BlfException> { port.apply(A, listOf(source), emptyList()) }.code)
-        assertTrue(port.adopted(A).isEmpty())
-        assertTrue(claims().isEmpty())
-        assertNull(version(A))
     }
 
     @Test
@@ -247,46 +218,6 @@ class OperatorBindingPostgresTest {
     }
 
     @Test
-    fun `Erklaerungen aendern nach Wirkung den Rechtezaehler und jede Annahme mit Erklaerung warnt`() {
-        val port = adoption()
-        val first = target(A).copy(adapterType = "vault", singleHolder = SingleHolder("entity", "DEC-1"))
-        val second = first.copy(singleHolder = SingleHolder("entity", "DEC-2"))
-        val warnings = ArrayList<LogRecord>()
-        val logger = Logger.getLogger(AdoptOperatorBindings::class.java.name)
-        val collector = object : Handler() {
-            override fun publish(record: LogRecord) { warnings.add(record) }
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
-        logger.addHandler(collector)
-        try {
-            assertEquals(ErrorCode.OPERATOR_BINDING_INVALID, assertThrows<BlfException> {
-                port.apply(A, listOf(first.copy(singleHolder = SingleHolder("User", "DEC-1"))), emptyList())
-            }.code)
-            port.apply(A, listOf(first), emptyList())
-            assertEquals(1L, revision(A))
-            port.apply(A, listOf(second), emptyList())
-            assertEquals(1L, revision(A))
-            port.apply(A, listOf(second), emptyList())
-            assertEquals(2L, version(A))
-            assertEquals(3, warnings.size)
-            assertTrue(warnings.all { it.parameters.toList() == listOf("target", "entity") })
-            val replacement = second.copy(bindingId = "replacement")
-            port.apply(A, listOf(replacement), listOf(second.bindingId))
-            assertEquals(2L, revision(A))
-            port.apply(A, listOf(replacement.copy(singleHolder = null)), emptyList())
-            assertEquals(3L, revision(A))
-            val changes = events(A).mapNotNull { it.draft.bindingChange }.flatMap { it.singleHolder }
-            assertEquals(listOf("DECLARED", "CHANGED", "WITHDRAWN", "DECLARED", "WITHDRAWN"),
-                changes.map { it.change.name })
-            assertTrue(changes.filter { it.change == AuditSingleHolderTransition.WITHDRAWN }
-                .all { it.justification == null })
-        } finally {
-            logger.removeHandler(collector)
-        }
-    }
-
-    @Test
     fun `eine spaetere lokale Stoerung kann nicht hinter einem fruehen Commit verschwinden`() {
         val afterCommit = CountDownLatch(1)
         val publishCommit = CountDownLatch(1)
@@ -399,10 +330,6 @@ class OperatorBindingPostgresTest {
 
     private fun events(tenantId: TenantId) = uow.execute(TransactionScope.Tenant(tenantId)) { tx ->
         chain.records(tx, tx.scope, null, 100).map { it.event }
-    }
-
-    private fun revision(tenantId: TenantId) = uow.execute(TransactionScope.Tenant(tenantId)) { tx ->
-        counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.READ)
     }
 
     private fun claims(): Map<String, String> = connect().use { connection ->
