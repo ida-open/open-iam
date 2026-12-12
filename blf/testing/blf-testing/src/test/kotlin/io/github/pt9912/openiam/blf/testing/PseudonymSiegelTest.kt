@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealBinding
@@ -30,8 +31,8 @@ import org.junit.jupiter.api.assertThrows
  * Siegelschlüssel nach `SPEC-236` Nr. 5 und Nr. 7: `PseudonymSealBinding` und die Siegelzeile von
  * `RecordPseudonymKeyStore` über den Tabellen im Satzspeicher im Speicher ([SatzWelt]). Die Schlüssel liefert
  * `MemoryPseudonymKeys`; ein Provider, der einen Schlüssel mit Marke oder zu kurzer Länge als aktiv nennt, ist dasselbe
- * Double mit dem `PseudonymDefect`, der genau diese Zusage bricht. [Sicht] reicht jeden Aufruf an den Satzspeicher
- * weiter und hält die Sperrart jedes Lesens der Siegelzeile fest.
+ * Double mit dem `PseudonymDefect`, der genau diese Zusage bricht. [Sicht] liegt über dem Satzspeicher, hält die
+ * Sperrart jedes Lesens der Siegelzeile fest und spielt allein eine fehlend gelesene Siegelzeile ein.
  */
 class PseudonymSiegelTest {
     private val welt = SatzWelt()
@@ -158,20 +159,34 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 b): Von zwei gleichzeitigen Erstbindungen gelingt eine. Hat eine andere Transaktion die Zeile
-     * angelegt, nachdem diese sie fehlend las, scheitert diese, und die Zeile der anderen bleibt; die Wiederholung
-     * findet sie.
+     * `SPEC-236` Nr. 7 b): Von zwei gleichzeitigen Erstbindungen gelingt eine, die andere wird einmal wiederholt wie
+     * bei einem doppelten Suchschlüssel (`SPEC-237` Nr. 4): ohne Teilzustand zurückgerollt, und die Wiederholung
+     * findet die Zeile. Lesart: Die Bindung beendet den Versuch der anderen mit `TransactionFailed` der Art
+     * `CONFLICT`, auf den der Anwendungsfall `work` neu ausführt (`SPEC-441` Nr. 2 d) und e)); die Grenze auf eine
+     * Wiederholung und `PSEUDONYMIZATION_UNAVAILABLE` danach trägt der Anwendungsfall, nicht die Bindung. Das gilt, ob
+     * die andere die Zeile ohne Sperre fehlend las oder auch unter ausschließlicher Sperre bis zum Anlegen. Die
+     * Wiederholung prüft die gefundene Zeile nach Nr. 7 a): Nennt der Provider der anderen ihren Schlüssel, bindet sie
+     * die Zeile; nennt er einen anderen, endet sie mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Zeile bleibt die der
+     * ersten.
      */
     @Test
-    fun `eine Erstbindung gegen eine zwischenzeitlich angelegte Zeile scheitert und überschreibt sie nicht`() {
-        val tenant = TenantId("seal-race")
-        val winner = PseudonymSealState("vault-winner", firstAt)
-        assertEquals(winner, bind(tenant, PseudonymSealBinding(store, provider(tenant, winner))))
-        val loser = PseudonymSealBinding(store, provider(tenant, PseudonymSealState("vault-loser", laterAt)))
-        sicht.hideSealOnce = true
-        assertThrows<Exception> { bind(tenant, loser) }
-        assertEquals(winner, seal(tenant))
-        assertEquals(winner, bind(tenant, PseudonymSealBinding(store, provider(tenant, winner))))
+    fun `die Verliererin einer Erstbindung endet mit CONFLICT, und ihre Wiederholung findet die Zeile`() {
+        for (hiddenReads in listOf(1, 3)) {
+            val tenant = TenantId("seal-race-$hiddenReads")
+            val winner = PseudonymSealState("vault-winner", firstAt)
+            assertEquals(winner, bind(tenant, PseudonymSealBinding(store, provider(tenant, winner))))
+            val sameView = PseudonymSealBinding(store, provider(tenant, winner))
+            val otherView = PseudonymSealBinding(store, provider(tenant, PseudonymSealState("vault-loser", laterAt)))
+            for ((loser, repeated) in listOf(sameView to winner, otherView to null)) {
+                sicht.hiddenSealReads = hiddenReads
+                val first = assertThrows<TransactionFailed> { bind(tenant, loser) }
+                assertEquals(TransactionFailed.Kind.CONFLICT, first.kind, "$hiddenReads")
+                assertEquals(0, sicht.hiddenSealReads, "$hiddenReads")
+                assertEquals(winner, seal(tenant))
+                if (repeated == null) assertUnavailable(tenant, loser) else assertEquals(repeated, bind(tenant, loser))
+                assertEquals(winner, seal(tenant))
+            }
+        }
     }
 
     /**
@@ -269,20 +284,22 @@ class PseudonymSiegelTest {
         introduce(tenant, seal.keyId, KeyPurpose.VAULT, 256, seal.validFrom)
     }
 
-    /** Reicht jeden Aufruf an [inner] weiter; hält die Sperrart jedes Lesens der Siegelzeile fest. */
+    /**
+     * Reicht jeden Aufruf an [inner] weiter und hält die Sperrart jedes Lesens der Siegelzeile fest. Solange
+     * [hiddenSealReads] größer als null ist, liefert ein Lesen der Siegelzeile `null`, ohne [inner] zu fragen, wie vor
+     * dem Commit einer anderen Transaktion, und zählt [hiddenSealReads] herunter.
+     */
     private class Sicht(private val inner: RecordStore) : RecordStore by inner {
         val sealLocks = mutableListOf<LockMode>()
-
-        /** Liest die Siegelzeile beim nächsten Lesen ohne Sperre als fehlend, wie vor dem Commit einer anderen. */
-        var hideSealOnce = false
+        var hiddenSealReads = 0
 
         override fun get(
             tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode,
         ): Record? {
             if (table != SEAL_TABLE) return inner.get(tx, tenantId, table, key, lock)
             sealLocks += lock
-            if (hideSealOnce && lock == LockMode.NONE) {
-                hideSealOnce = false
+            if (hiddenSealReads > 0) {
+                hiddenSealReads--
                 return null
             }
             return inner.get(tx, tenantId, table, key, lock)

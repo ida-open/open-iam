@@ -87,8 +87,8 @@ class AuditIssuerKeyRecordTest {
     /**
      * `SPEC-480` Nr. 6 f) mit b): Ein Treffer ist ein Ereignis `SECURITY_POLICY_RELAXED` mit `parameter`
      * `TOKEN_RSA_MIN_BITS`, `scope = "issuer:<issuer>"` und `newValue` gleich `minBits`. Ein Ereignis anderer `action`
-     * (ohne `policyChange`, das allein `SECURITY_POLICY_RELAXED` trägt) und je eines, dem allein `scope` oder `newValue`
-     * fehlt, ist kein Treffer; das mit allen Gliedern ist einer.
+     * (ohne `policyChange`, das allein `SECURITY_POLICY_RELAXED` trägt) und je eines, dem allein `scope` oder
+     * `newValue` fehlt, ist kein Treffer; das mit allen Gliedern ist einer.
      */
     @Test
     fun `ein Ereignis anderer action oder mit anderem scope oder newValue ist kein Treffer`() {

@@ -55,8 +55,8 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 b): Erfasst werden ein bisher fehlendes und ein früheres `compromisedFrom`; derselbe Wert bleibt;
-     * ein späteres oder das Entfernen ist abgewiesen.
+     * `SPEC-236` Nr. 4 b): Erfasst werden ein bisher fehlendes und ein früheres `compromisedFrom`; derselbe Wert
+     * bleibt; ein späteres oder das Entfernen ist abgewiesen.
      */
     @Test
     fun `compromisedFrom wird erfasst und vorverlegt, nicht später gesetzt und nicht entfernt`() {
@@ -74,8 +74,8 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 c): Compare-and-Set auf `version`; eine Fortschreibung um eins wirkt. Lesart: Compare-and-Set auf
-     * `version` verlangt, dass jede Fortschreibung `version` ändert; eine ohne Änderung ist abgewiesen.
+     * `SPEC-236` Nr. 4 c): Compare-and-Set auf `version`; eine Fortschreibung um eins wirkt. Lesart: Compare-and-Set
+     * auf `version` verlangt, dass jede Fortschreibung `version` ändert; eine ohne Änderung ist abgewiesen.
      */
     @Test
     fun `eine Fortschreibung ohne neue version ist abgewiesen, eine um eins wirkt`() {
@@ -114,20 +114,35 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 und Nr. 5: Der Bestand führt einen Datensatz je `keyId`, und die gebrauchten `MAC`-Schlüssel
-     * (ohne `destroyedAt`, mit `activatedAt`) liest der Leser vollständig, auch über mehr Schlüssel als eine Seite.
+     * `SPEC-236` Nr. 4 und Nr. 5 mit 5 a): Der Bestand führt einen Datensatz je `keyId`. Als gebraucht führt das
+     * Framework einen `MAC`-Schlüssel ohne `destroyedAt`, mit `activatedAt`, `retiredAt`, `revokedAt` oder
+     * `compromisedFrom`; diese liest der Leser vollständig, auch über mehr Schlüssel als eine Seite. Ein bloß
+     * eingeführter, ein vernichteter und ein `VAULT`-Schlüssel gehören nicht dazu.
      */
     @Test
     fun `Bestand und gebrauchte Kennungen werden über mehr als eine Seite vollständig gelesen`() {
-        val records = (0 until 150).map { index ->
-            val activated = if (index % 2 == 0) first else null
-            PseudonymKeyRecord("mac-%03d".format(index), KeyPurpose.MAC, activatedAt = activated, version = 1)
+        val forms = listOf<(PseudonymKeyRecord) -> PseudonymKeyRecord>(
+            { it.copy(activatedAt = first) },
+            { it.copy(retiredAt = first) },
+            { it.copy(revokedAt = first) },
+            { it.copy(compromisedFrom = first) },
+            { it },
+            { it.copy(activatedAt = first, destroyedAt = second) },
+            { it.copy(purpose = KeyPurpose.VAULT, activatedAt = first) },
+        )
+        val records = (0 until 154).map { index ->
+            forms[index % forms.size](PseudonymKeyRecord("key-%03d".format(index), KeyPurpose.MAC, version = 1))
         }
         inTenant { tx -> records.forEach { assertTrue(store.compareAndSetKey(tx, tenant, null, it)) } }
+        val used = records.filter {
+            it.purpose == KeyPurpose.MAC && it.destroyedAt == null &&
+                listOf(it.activatedAt, it.retiredAt, it.revokedAt, it.compromisedFrom).any { time -> time != null }
+        }
+        assertEquals(88, used.size)
         inTenant { tx ->
             assertEquals(records.toSet(), store.readKeys(tx, tenant).toSet())
-            assertEquals(150, store.readKeys(tx, tenant).size)
-            assertEquals(records.filter { it.activatedAt != null }.map { it.keyId }.toSet(), store.read(tx, tenant))
+            assertEquals(154, store.readKeys(tx, tenant).size)
+            assertEquals(used.map { it.keyId }.toSet(), store.read(tx, tenant))
         }
     }
 

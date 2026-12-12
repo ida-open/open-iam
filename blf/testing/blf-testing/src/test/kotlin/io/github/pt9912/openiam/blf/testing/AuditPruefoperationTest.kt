@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
-import io.github.pt9912.openiam.blf.api.AuditSigningKey
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
@@ -18,10 +17,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
-import java.security.KeyPairGenerator
-import java.security.spec.ECGenParameterSpec
+import io.github.pt9912.openiam.blf.testing.memory.AuditDefect
+import java.security.interfaces.ECPublicKey
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -146,7 +144,7 @@ class AuditPruefoperationTest {
         val first = db.append(db.draft(scope, 1), pruefZeit).event
         db.append(db.draft(scope, 2), pruefZeit)
         db.append(db.draft(scope, 3), pruefZeit)
-        val signer = db.keys.signers(scope).single()
+        val signer = db.signer(scope)
         db.save(scope, db.checkpoint(scope, 1, pruefZeit.plusSeconds(1), signer))
         assertEquals(VerificationResult.OK, db.verifier().verifyChain(tenant, 1).result)
         val earlier = AuditHead(first.draft.auditId, first.eventHash)
@@ -165,20 +163,19 @@ class AuditPruefoperationTest {
     fun `unzulässige keyId, anchorHash und headHash ergeben CHECKPOINT_SIGNATURE_INVALID an der Sequenz`() {
         val db = AuditPruefBestand()
         val surrogate = prepared(db, "form-key")
-        val surrogateSigner = PruefSigner.create(surrogate, "Schlüssel-\uD800", AuditKeyAlgorithm.ED25519)
-        db.keys.set(surrogate, surrogateSigner)
+        val surrogateSigner = db.introduce(surrogate, "Schlüssel-\uD800", AuditKeyAlgorithm.ED25519)
         db.save(surrogate, db.checkpoint(surrogate, 1, pruefZeit.plusSeconds(1), surrogateSigner))
         assertEquals(listOf(SIGNATURE_INVALID_AT_1), db.verifier().verifyChain(surrogate.tenantId, 1).pairs())
 
         val anchor = prepared(db, "form-anchor")
-        val anchorSigner = db.keys.signers(anchor).single()
+        val anchorSigner = db.signer(anchor)
         val anchored = db.checkpoint(anchor, 1, pruefZeit.plusSeconds(1), anchorSigner)
         assertNotEquals(anchored.anchorHash, anchored.anchorHash.uppercase())
         db.save(anchor, anchorSigner.sign(anchored.copy(anchorHash = anchored.anchorHash.uppercase())))
         assertEquals(listOf(SIGNATURE_INVALID_AT_1), db.verifier().verifyChain(anchor.tenantId, 1).pairs())
 
         val head = prepared(db, "form-head")
-        val headSigner = db.keys.signers(head).single()
+        val headSigner = db.signer(head)
         val headed = db.checkpoint(head, 1, pruefZeit.plusSeconds(1), headSigner)
         assertNotEquals(headed.headHash, headed.headHash.uppercase())
         db.save(head, headSigner.sign(headed.copy(headHash = headed.headHash.uppercase())))
@@ -186,32 +183,34 @@ class AuditPruefoperationTest {
     }
 
     /**
-     * `SPEC-222` Nr. 6 a) mit `SPEC-207`: `ECDSA_P256` ist ECDSA auf P-256. Ein Schlüssel dieses Verfahrens mit einem
-     * öffentlichen Schlüssel auf P-384 verifiziert keinen Prüfpunkt, auch nicht den mit seinem privaten Schlüssel
-     * signierten: `CHECKPOINT_SIGNATURE_INVALID`. Derselbe Aufbau auf P-256 ist `OK`.
+     * `SPEC-222` Nr. 6 a) mit `SPEC-207`: `ECDSA_P256` ist ECDSA auf P-256. Ein Schlüssel dieses Verfahrens, dessen
+     * Schlüsselpaar auf P-384 liegt, verifiziert keinen Prüfpunkt, auch nicht den mit seinem privaten Schlüssel
+     * signierten: `CHECKPOINT_SIGNATURE_INVALID`. Derselbe Aufbau auf P-256 ist `OK`. Das Paar auf P-384 liefert das
+     * gebundene Double mit `KEY_INSTALLATION_WRONG_CURVE` für den Installationsschlüssel `inst-ec`.
      */
     @Test
     fun `ein ECDSA_P256-Schlüssel auf P-384 verifiziert nicht, auf P-256 schon`() {
-        val db = AuditPruefBestand()
-        for ((curve, expected) in listOf("secp256r1" to emptyList(), "secp384r1" to listOf(SIGNATURE_INVALID_AT_1))) {
-            val tested = prepared(db, "curve-$curve")
-            val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(curve)) }
-                .generateKeyPair()
-            val key = AuditSigningKey(
-                tested.tenantId, "curve", AuditKeyAlgorithm.ECDSA_P256, pair.public, Instant.EPOCH,
-            )
-            val signer = PruefSigner(key, pair)
-            db.keys.set(tested, signer)
-            db.save(tested, db.checkpoint(tested, 1, pruefZeit.plusSeconds(1), signer))
-            assertEquals(expected, db.verifier().verifyChain(tested.tenantId, 1).pairs(), curve)
+        val installation = TransactionScope.Installation
+        for ((defect, expected) in listOf(
+            null to Pair(256, emptyList()),
+            AuditDefect.KEY_INSTALLATION_WRONG_CURVE to Pair(384, listOf(SIGNATURE_INVALID_AT_1)),
+        )) {
+            val db = AuditPruefBestand(defect)
+            db.append(db.draft(installation, 1), pruefZeit)
+            val signer = db.introduce(installation, "inst-ec", AuditKeyAlgorithm.ECDSA_P256)
+            val key = db.keys.keys(installation).single()
+            assertEquals(AuditKeyAlgorithm.ECDSA_P256, key.algorithm)
+            assertEquals(expected.first, (key.publicKey as ECPublicKey).params.curve.field.fieldSize)
+            db.save(installation, db.checkpoint(installation, 1, pruefZeit.plusSeconds(1), signer))
+            assertEquals(expected.second, db.verifier().verifyInstallationChain(1).pairs(), "$defect")
         }
     }
 
     /**
      * `SPEC-222` Nr. 2 c) und Nr. 4 h) mit LH-FA-36: Ein Prüfpunkt mit `tenantId` eines anderen Mandanten in der Kette
-     * von A, signiert mit dem Schlüssel von A, ist genau ein Befund `MANIPULATION` von A an seiner `sequence` (Stelle
-     * nach Nr. 4 e)). Nr. 4 e), Lesart: Ein Ereignis eines anderen Mandanten mit nachgezogenem Hash in der Kette von A
-     * ist eine Einfügung, genau ein Befund `MANIPULATION` an seiner `auditId`.
+     * von A, signiert mit dem Schlüssel von A, ist genau ein Befund `MANIPULATION` von A; Lesart: die Stelle des
+     * Befunds (Nr. 4 e)) ist seine `sequence`. Nr. 4 e), Lesart: Ein Ereignis eines anderen Mandanten mit
+     * nachgezogenem Hash in der Kette von A ist eine Einfügung, genau ein Befund `MANIPULATION` an seiner `auditId`.
      */
     @Test
     fun `Prüfpunkt und Ereignis eines anderen Mandanten in der Kette sind je eine MANIPULATION des Mandanten`() {
@@ -219,7 +218,7 @@ class AuditPruefoperationTest {
         val foreign = TenantId("audit-foreign")
         db.tenant(foreign, TenantState.ACTIVE)
         val checkpointed = prepared(db, "foreign-checkpoint")
-        val signer = db.keys.signers(checkpointed).single()
+        val signer = db.signer(checkpointed)
         val own = db.checkpoint(checkpointed, 1, pruefZeit.plusSeconds(1), signer)
         db.replaceCheckpoints(checkpointed) { it + signer.sign(own.copy(tenantId = foreign)) }
         val checkpointReport = db.verifier().verifyChain(checkpointed.tenantId, 1)
@@ -328,7 +327,7 @@ class AuditPruefoperationTest {
         )) {
             val tested = prepared(db, "gap-$name")
             db.appendCheckpoint(tested, pruefZeit.plusSeconds(1))
-            val signer = db.keys.signers(tested).single()
+            val signer = db.signer(tested)
             db.save(tested, db.checkpoint(tested, 5, pruefZeit.plusSeconds(4), signer, gap = gap))
             val expected = if (name == "exact") FindingCode.RESTORE_GAP else FindingCode.CHECKPOINT_SEQUENCE_GAP
             assertEquals(listOf(expected), db.verifier().verifyChain(tested.tenantId, 5).codes(), name)
@@ -337,7 +336,7 @@ class AuditPruefoperationTest {
         val restored = prepared(db, "gap-restore")
         db.appendCheckpoint(restored, pruefZeit.plusSeconds(1))
         db.appendCheckpoint(restored, pruefZeit.plusSeconds(2))
-        val signer = db.keys.signers(restored).single()
+        val signer = db.signer(restored)
         val headTime = db.chain(restored).last().event.draft.occurredAt
         val known = 1L
         val restoreGap = AuditGap(3, known, headTime, pruefZeit.plusSeconds(10))
