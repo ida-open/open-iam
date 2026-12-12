@@ -183,7 +183,7 @@ Leser, öffnet aber genau die Lücke, die Nr. 1 a) schließen soll.
 |---|---|---|
 | 2026-12-12 | Proposed | [slice-404](../planning/done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) |
 | 2026-12-12 | Accepted durch den Menschen, Testkante für alle vier IAM-Anwendungsmodule | — |
-| 2026-12-12 | Trigger „drittes Mal abgewiesen“ geprüft: zwei Abweisungen, nicht erreicht; Schlüssel allein aus `tenant_id` als Probe nach Nr. 4 | [slice-406](../planning/open/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) §4 |
+| 2026-12-12 | Trigger „drittes Mal abgewiesen“ geprüft: zwei Abweisungen, nicht erreicht; Schlüssel allein aus `tenant_id` als Probe nach Nr. 4 | [slice-406](../planning/in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) §4 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
