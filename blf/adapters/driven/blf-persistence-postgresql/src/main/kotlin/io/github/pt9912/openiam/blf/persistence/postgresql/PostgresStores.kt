@@ -471,8 +471,11 @@ class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
  * Primärschlüssel `false`. `find` ordnet mit `NULLS LAST` aufsteigend und mit `NULLS FIRST` absteigend; `next` steht,
  * wenn nach dem letzten Datensatz der Seite ein weiterer folgt.
  *
- * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
- * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` leert nach der Prüfung des Geltungsraums die Mandantentabellen
+ * Mit Modulressourcen nehmen Installations- und Mandantenpfad allein Tabellen dieser Ressourcen an; eine andere
+ * Mandantentabelle weist jede Operation vor dem Zugriff auf die Datenbank mit einer `IllegalArgumentException` ab,
+ * die keine [ScopeViolation] ist. Ohne Modulressourcen nimmt der Installationspfad keine Tabelle an, und der
+ * Mandantenpfad nimmt jede Tabelle des Datenbankkatalogs an. Schlüssel und Spalten liest der Speicher aus dem
+ * Datenbankkatalog. `eraseTenant` leert nach der Prüfung des Geltungsraums die Mandantentabellen
  * der gebundenen Modulressourcen in der Reihenfolge ihrer deklarierten Verweise ([RecordErasure]); ohne Modulressourcen
  * wirft es `UnsupportedOperationException`. Deklarieren die Modulressourcen einen Zyklus unter diesen Verweisen,
  * scheitert schon der Bau des Speichers.
@@ -485,19 +488,21 @@ class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
  */
 class PostgresRecordStore private constructor(
     private val installationTables: Set<String>,
+    private val tenantTables: Set<String>?,
     private val erasure: RecordErasure?,
 ) : RecordStore {
-    /** Speicher für die vorhandenen Mandantentabellen. */
-    constructor() : this(emptySet(), null)
+    /** Speicher für die Mandantentabellen des Datenbankkatalogs, ohne Installationstabellen. */
+    constructor() : this(emptySet(), null, null)
 
     private constructor(moduleTables: Map<String, SchemaTable>) : this(
         moduleTables.keys.filterTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) },
+        moduleTables.keys.filterNotTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) },
         RecordErasure.of(moduleTables),
     )
 
     /**
-     * Die Schemaressourcen der gebundenen Module geben die operablen Installationstabellen und die Tabellen von
-     * `eraseTenant` vor.
+     * Die Schemaressourcen der gebundenen Module geben die operablen Installations- und Mandantentabellen und die
+     * Tabellen von `eraseTenant` vor.
      */
     constructor(classLoader: ClassLoader, resourceArtifacts: Collection<String>) :
         this(PostgresSchema.recordModuleTables(classLoader, resourceArtifacts))
@@ -528,6 +533,7 @@ class PostgresRecordStore private constructor(
     private fun connectionFor(tx: Transaction, tenantId: TenantId?, table: String): Connection {
         if (table.startsWith(INSTALLATION_TABLE_PREFIX) != (tenantId == null)) throw ScopeViolation()
         if (tenantId == null && table !in installationTables) throw ScopeViolation()
+        require(tenantId == null || tenantTables?.contains(table) != false) { "Tabelle ist nicht deklariert: $table" }
         return tx.jdbc(tenantId)
     }
 

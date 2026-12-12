@@ -48,14 +48,17 @@ tasks.register<Sync>("auditVerifikationKlassenpfad") {
 }
 
 // DdlFixtureCoreTest, DurchstichAltformTest und AuditKopplungCoreTest lesen die Fixtures der Persistenz als
-// Testressourcen unter persistenz/, DurchstichAltformTest die Modulressource durchstich-record.yaml des Quellsatzes
-// durchstich unter durchstich/, AuditKopplungCoreTest die Signaturvektoren des Core unter kern/.
+// Testressourcen unter persistenz/, DurchstichAltformTest die Modulressourcen durchstich-record.yaml und
+// durchstich-record-values.yaml des Quellsatzes durchstich unter durchstich/, AuditKopplungCoreTest die
+// Signaturvektoren des Core unter kern/.
 tasks.named<Copy>("processTestResources") {
     val fixtures = "blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures"
     from(rootProject.layout.projectDirectory.dir(fixtures)) { into("persistenz") }
     val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
     from(rootProject.layout.projectDirectory.file(signatures)) { into("kern") }
-    from(layout.projectDirectory.file("src/durchstich/resources/META-INF/open-iam/schema/durchstich-record.yaml")) {
+    val modulSchemas = "src/durchstich/resources/META-INF/open-iam/schema"
+    from(layout.projectDirectory.dir(modulSchemas)) {
+        include("durchstich-record.yaml", "durchstich-record-values.yaml")
         into("durchstich")
     }
 }

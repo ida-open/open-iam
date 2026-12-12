@@ -43,7 +43,8 @@ class ProvisionierungsspeicherIntegrationTest {
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val unitOfWork = PostgresUnitOfWork(connections)
     private val tenants = PostgresTenantRegistry()
-    private val records = PostgresRecordStore()
+    private val records =
+        PostgresRecordStore(DdlFixtureQuellen.modulKopien(REFERENZSCHEMA), listOf("open-iam-provisioning"))
     private val relations = PostgresRelationStore()
     private val identity = UUID.randomUUID()
     private val role = UUID.randomUUID()

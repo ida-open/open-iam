@@ -45,7 +45,9 @@ class PersistenzSignaturenIntegrationTest {
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val unitOfWork = PostgresUnitOfWork(connections)
     private val tenants = PostgresTenantRegistry()
-    private val records = PostgresRecordStore()
+    private val records = PostgresRecordStore(
+        DdlFixtureQuellen.modulKopien(REFERENZSCHEMA), listOf("blf-catalog", "open-iam-provisioning"),
+    )
     private val subject = UUID.randomUUID()
 
     @BeforeAll

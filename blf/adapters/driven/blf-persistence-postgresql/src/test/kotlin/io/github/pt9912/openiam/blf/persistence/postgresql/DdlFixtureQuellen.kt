@@ -23,9 +23,9 @@ import java.util.Enumeration
  * Kopplung: [registryStoreTypes], [policyDataTypes], [schemaAbleitungTypes] und [listenobjektTypes] gleichen außer in
  * `version` den Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes`,
  * `SchemaAbleitungTestTypes` und `ListenobjektTestTypes` unter `src/test/` der Referenzanwendung. Deren
- * `DdlFixtureCoreTest` hält die vier Snapshots, die vier `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
- * gegen den Core; `DurchstichAltformTest` hält die Kopie unter `ddl/schemaableitung/module/` gegen die Ressource des
- * Durchstichs.
+ * `DdlFixtureCoreTest` hält die vier Snapshots, die vier `schema.yaml` und die Kopien unter
+ * `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopien unter
+ * `ddl/schemaableitung/module/` gegen die Ressourcen des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
  * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
@@ -41,6 +41,9 @@ object DdlFixtureQuellen {
 
     /** Artefakt der Modulressource mit den Satztabellen der Systemfälle unter `ddl/schemaableitung/module/`. */
     const val SYSTEM_RECORD_MODUL = "durchstich-record"
+
+    /** Artefakt der Modulressource mit den Mandantentabellen der Satzwerte unter `ddl/schemaableitung/module/`. */
+    const val WERTE_RECORD_MODUL = "durchstich-record-values"
 
     /** Je früherem Modul unter `ddl/upgrade-vorher/module/` das Modul, in das sein Migrationspaar überführt. */
     val UPGRADE_MODULE = mapOf(

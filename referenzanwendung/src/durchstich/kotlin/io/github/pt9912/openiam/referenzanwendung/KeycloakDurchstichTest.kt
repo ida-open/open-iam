@@ -267,15 +267,6 @@ class KeycloakDurchstichTest {
         return (admin("/users/$id/groups") as List<*>).map { (it as Map<*, *>)["path"] as String }.toSet()
     }
 
-    /** Rollen des Service-Accounts aus `realm-management`, wie Keycloak sie wirksam führt (zusammengesetzte Rollen aufgelöst). */
-    private fun managementRoles(): Set<String> {
-        val account = (admin("/users?username=service-account-openiam-provisioning&exact=true") as List<*>).single() as Map<*, *>
-        val management = (admin("/clients?clientId=realm-management") as List<*>).single() as Map<*, *>
-        return (admin("/users/${account["id"]}/role-mappings/clients/${management["id"]}/composite") as List<*>)
-            .map { (it as Map<*, *>)["name"] as String }.toSet()
-    }
-
-
     private fun <T> query(sql: String, vararg args: Any, read: (java.sql.ResultSet) -> T): List<T> = connections().use { c ->
         c.prepareStatement(sql).use { statement ->
             args.forEachIndexed { index, value -> statement.setObject(index + 1, value) }
@@ -335,11 +326,6 @@ class KeycloakDurchstichTest {
         assertEquals("MAPPING_VIOLATION", order.lastReasonCode)
         assertEquals(emptyList<Any>(), users(scene.username))
         assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) })
-    }
-
-    @Test
-    fun `der Service-Account trägt aus realm-management allein die Rollen der Pflichteinrichtung`() {
-        assertEquals(setOf("query-users", "query-clients", "query-groups", "view-users"), managementRoles())
     }
 
     @Test

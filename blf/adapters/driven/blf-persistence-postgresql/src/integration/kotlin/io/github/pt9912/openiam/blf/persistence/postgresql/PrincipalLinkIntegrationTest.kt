@@ -29,7 +29,8 @@ import org.junit.jupiter.api.extension.ExtendWith
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
 class PrincipalLinkIntegrationTest {
-    private val records = PostgresRecordStore()
+    private val records =
+        PostgresRecordStore(DdlFixtureQuellen.modulKopien(REFERENZSCHEMA), listOf("open-iam-identity"))
     private lateinit var url: String
 
     @BeforeAll

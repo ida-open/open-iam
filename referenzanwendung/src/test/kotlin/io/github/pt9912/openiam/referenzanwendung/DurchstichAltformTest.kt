@@ -11,8 +11,9 @@ import org.junit.jupiter.api.Test
  * Abschnitten, die je mit der Zeile [ABSCHNITT] beginnen und bis zum nächsten Abschnitt, zur Zeile [ERGAENZUNG]
  * oder zum Dateiende reichen; jeder Abschnitt steht Byte für Byte in `schema/durchstich.sql` der Referenzanwendung.
  * Was nach [ERGAENZUNG] steht, hält dieser Test nicht. Die Altformen in [OHNE_KOPIE] sind keine Kopie und haben
- * keinen Abschnitt; sie liegen allein bei den Fixtures. Die Modulkopie unter `ddl/schemaableitung/module/` gleicht der
- * Ressource `durchstich-record.yaml` des Quellsatzes `durchstich` Byte für Byte; beide liest der Test als
+ * keinen Abschnitt; sie liegen allein bei den Fixtures. Die Modulkopien unter `ddl/schemaableitung/module/` gleichen
+ * den Ressourcen `durchstich-record.yaml` und `durchstich-record-values.yaml` des Quellsatzes `durchstich` Byte für
+ * Byte; beide Seiten liest der Test als
  * Testressource (`build.gradle.kts`, `processTestResources`).
  */
 class DurchstichAltformTest {
@@ -40,12 +41,12 @@ class DurchstichAltformTest {
     }
 
     @Test
-    fun `die Modulkopie der Schemaableitung gleicht der Ressource des Durchstichs`() {
-        val ressource = checkNotNull(javaClass.getResourceAsStream("/durchstich/durchstich-record.yaml")).use {
-            it.readAllBytes()
+    fun `jede Modulkopie der Schemaableitung gleicht der Ressource des Durchstichs`() {
+        for (name in listOf("durchstich-record.yaml", "durchstich-record-values.yaml")) {
+            val ressource = checkNotNull(javaClass.getResourceAsStream("/durchstich/$name")).use { it.readAllBytes() }
+            val kopie = FIXTURES.resolve("ddl/schemaableitung/module/$name")
+            assertArrayEquals(ressource, Files.readAllBytes(kopie), name)
         }
-        val kopie = FIXTURES.resolve("ddl/schemaableitung/module/durchstich-record.yaml")
-        assertArrayEquals(ressource, Files.readAllBytes(kopie))
     }
 
     private fun abschnitte(text: String): List<String> {

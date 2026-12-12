@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
@@ -270,7 +271,22 @@ class Basiskomposition(
         initialized: () -> Boolean,
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
-    private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-security"))
+    private val catalogRecords = moduleRecords("blf-catalog")
+    private val processRecords = moduleRecords("blf-process")
+    private val securityRecords = moduleRecords("blf-security")
+    private val accessRecords = moduleRecords("open-iam-access")
+    private val identityRecords = moduleRecords("open-iam-identity")
+    private val provisioningRecords = moduleRecords("open-iam-provisioning")
+
+    /**
+     * Je Modulressource der Installation ein Speicher, der allein deren Tabellen bedient; `eraseTenant` auf jedem
+     * erreicht zusammen die Mandantentabellen aller sechs Ressourcen.
+     */
+    val recordStores: List<RecordStore> = listOf(
+        catalogRecords, processRecords, securityRecords, accessRecords, identityRecords, provisioningRecords,
+    )
+
+    private fun moduleRecords(artifact: String) = PostgresRecordStore(javaClass.classLoader, listOf(artifact))
     private val objectPersistence = if (registry == null) {
         val store = PostgresObjectStore()
         ObjectPersistence(store, store)
@@ -303,19 +319,19 @@ class Basiskomposition(
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
-    val operatorBindings = AdoptOperatorBindings(unitOfWork, records, tenants, counters, audit, clock,
+    val operatorBindings = AdoptOperatorBindings(unitOfWork, securityRecords, tenants, counters, audit, clock,
         sourceProfiles, targetRemoval)
     val targetBindings: List<ProvisioningTargetBinding> = configuredTargets.map { configured ->
         configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
     private val initialized = AtomicBoolean()
-    private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
+    private val tenantAllowlist = TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val typeRegistry = registry ?: LEGACY_REGISTRY
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, processObjectSnapshots,
+        unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
@@ -333,7 +349,8 @@ class Basiskomposition(
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
     /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
-    private val directory: IdentityDirectory = identity?.directory ?: RecordIdentityDirectory(records, relations)
+    private val directory: IdentityDirectory =
+        identity?.directory ?: RecordIdentityDirectory(identityRecords, relations)
 
     /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit `tenantPolicyEnabled`. */
     private val rightsGuard: ModelRightsChangeGuard? by lazy {
@@ -353,7 +370,7 @@ class Basiskomposition(
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(
-        objectStore, relations, records, directory, targetBindings, clock, processAudit,
+        objectStore, relations, provisioningRecords, directory, targetBindings, clock, processAudit,
     )
 
     /**
@@ -365,9 +382,9 @@ class Basiskomposition(
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(
-        objectStore, relations, records, events, processAudit, assignmentParticipant ?: desiredState, clock,
+        objectStore, relations, accessRecords, events, processAudit, assignmentParticipant ?: desiredState, clock,
         directory = directory,
-        revision = identity?.assignmentRevision ?: RecordAssignmentRevision(records),
+        revision = identity?.assignmentRevision ?: RecordAssignmentRevision(identityRecords),
         people = identity?.let { AssignmentPeople.linked(it.principals, it.principals::lockAssignments) }
             ?: AssignmentPeople.recorded(directory),
         rights = rightsGuard,
@@ -375,7 +392,8 @@ class Basiskomposition(
 
     /** Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb. */
     val processes: ProcessKernel = ProcessKernel(
-        unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
+        unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
+        listOf(access.assign, access.end),
         processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
         eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
         eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
@@ -383,7 +401,8 @@ class Basiskomposition(
 
     /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
     val processQueries: ProcessInstanceQueryPort = ProcessInstanceQueries(
-        unitOfWork, records, registry?.let { objectStore } ?: PostgresRegisteredObjectStore(processObjectSnapshots),
+        unitOfWork, processRecords,
+        registry?.let { objectStore } ?: PostgresRegisteredObjectStore(processObjectSnapshots),
         authorization, counters, initialized::get,
     )
 
@@ -444,7 +463,7 @@ class Basiskomposition(
     private fun bindPseudonymEquality(): PseudonymValueEquality? {
         val guard = identityGuard ?: return null
         val equality = PseudonymEqualityForms(
-            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(records),
+            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
         )
         return PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
             if (guard.isSourceManaged(tx, attribute, objectId)) equality.matches(tx, attribute, mode, stored, proposed)
@@ -493,7 +512,7 @@ class Basiskomposition(
                 it.records, it.directory, it.dormancy, it.assignmentRevision, catalog, typeRegistry.markings::portAccess,
                 clock,
             )
-        } ?: IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
+        } ?: IdentityLifecycleRecorder(identityRecords, clock)) + furtherParticipants,
         guards = listOfNotNull(identityGuard),
         clock = clock,
         recalculation = scheduler,
@@ -536,7 +555,6 @@ class Basiskomposition(
         if (registry?.snapshot("role") == null || governance != (requests != null)) {
             throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         }
-        val accessRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access"))
         val principals = bound.principals
         val dormancy = bound.dormancy
         val owners = RoleOwnerSource { tx, tenantId, roleId, principal ->
@@ -552,11 +570,10 @@ class Basiskomposition(
     }
 
     private fun identityBindings(lookupKeys: LookupKeyProvider): IdentityBindings {
-        val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
-        val directory = RecordIdentityDirectory(records, relations)
+        val directory = RecordIdentityDirectory(identityRecords, relations)
         return IdentityBindings(
-            records, directory, RecordPrincipalIdentity(records, directory, lookupKeys),
-            RecordDormancy(records, lookupKeys), RecordAssignmentRevision(records),
+            identityRecords, directory, RecordPrincipalIdentity(identityRecords, directory, lookupKeys),
+            RecordDormancy(identityRecords, lookupKeys), RecordAssignmentRevision(identityRecords),
         )
     }
 
@@ -598,7 +615,7 @@ class Basiskomposition(
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     val provisioningWork: IamBackgroundWorkPort =
-        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants)
+        OrderProcessor(unitOfWork, provisioningRecords, objectStore, relations, targetBindings, clock, audit, tenants)
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)

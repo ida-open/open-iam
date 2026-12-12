@@ -52,7 +52,24 @@ je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
 Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von `gradlew` findet kein `docker`
 und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem gestellten Gradle-Build.
 
+## Einheiten
+
+- `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung; Generator-Einheit für das
+  DDL.
+- `open-iam-connector-keycloak`: Connector gegen Keycloak allein. Der Connector spricht mit einem HTTPS-Proxy im Test.
+  Der Proxy leitet weiter, schreibt die schreibenden Aufrufe mit und spielt die Störungen der Vertragsfälle ein. Die
+  Fälle laufen mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
+  ([`SPEC-450`](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10). Dazu
+  kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe) und der Realm
+  `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit; dass der Service-Account dort dieselben
+  Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
+- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz, teilweise umgestellt
+  (`SPEC-542` Anm. 10 Nr. 9).
+
 ## Grenze
+
+Keycloak spricht in der Einheit des Connectors HTTP. TLS endet am Proxy; die TLS-Einrichtung von Keycloak selbst prüft
+der Durchstich.
 
 Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den Generator richtig ruft, belegt allein
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
@@ -72,9 +89,10 @@ E2E gehalten; die Modulressourcen von `satztabellen` und `schemaableitung` gehö
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
-Speicher über dessen Modulressource. Dazu fährt sie auf `grundschema` die Systemfälle der Speicher für Mandanten,
-Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln, Index und
-erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
+Speicher über dessen Modulressource. Auf `referenzschema` weist ein Speicher mit Modulressourcen im Mandantenpfad jede
+Operation auf einer nicht deklarierten Tabelle ab. Dazu fährt sie auf `grundschema` die Systemfälle der Speicher für
+Mandanten, Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln,
+Index und erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
 Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
 Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen der
 Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
@@ -92,10 +110,10 @@ Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie 
 Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
-Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen) liegen unter `altformen/` bei den Fixtures;
-sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag`
-unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test`
-gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars schreibt der Testtyp
+Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen) liegen unter `altformen/` bei den Fixtures; sie
+sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter
+`src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
+`ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars schreibt der Testtyp
 `Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls `open-iam-identity` hält.
 
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,

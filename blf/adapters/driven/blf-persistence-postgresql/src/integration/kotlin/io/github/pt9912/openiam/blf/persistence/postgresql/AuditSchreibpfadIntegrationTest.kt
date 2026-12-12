@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
@@ -13,11 +15,9 @@ import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
 import io.github.pt9912.openiam.blf.api.ScopeViolation
-import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.security.MessageDigest
@@ -221,15 +221,13 @@ class AuditSchreibpfadIntegrationTest {
     private fun assertInvalidAuditRollsBack(db: Database, writer: Kettenglieder) {
         val valid = policy(2)
         val invalid = policy(14).copy(objectRef = valid.objectRef.copy(version = 9_007_199_254_740_992L))
-        val table = "blf_audit_probe_effect"
-        db.execute("CREATE TABLE $table (tenant_id text NOT NULL, id text NOT NULL, PRIMARY KEY (tenant_id, id))")
         assertThrows(IllegalArgumentException::class.java) {
             db.unit.execute(installationScope) { tx ->
-                PostgresRecordStore().insert(tx, tenant, table, Record(mapOf("id" to TypedValue.Text("effect"))))
+                PostgresCounterStore().lock(tx, tenant, CounterKey.Package("effect"), CounterMode.ADVANCE, null)
                 writer.append(tx, tenantScope, listOf(valid, invalid))
             }
         }
-        assertEquals(emptyList<Any>(), db.rows("SELECT id FROM $table"))
+        assertEquals(emptyList<Any>(), db.rows("SELECT package_id FROM blf_package_counter"))
         assertEquals(emptyList<Any>(), db.rows("SELECT * FROM blf_audit"))
         assertEquals(emptyList<Any>(), db.rows("SELECT * FROM blf_audit_head"))
     }

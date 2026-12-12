@@ -511,7 +511,19 @@ dasteht.
   alle E2E-Targets“.
 - Eine Kante aus §3 von `slice-383` lässt sich ohne Komposition nicht ersetzen.
 - Ein `PostgresRecordStore` erreicht mit `eraseTenant` allein die Tabellen seiner Module; die Bindung je Modul und
-  den Austritt über alle Speicher trägt [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+  den Austritt über alle Speicher trägt
+  [slice-400](../done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+- `PostgresRecordStore` ohne Modulressourcen kommt allein in Testquellsätzen vor; die umgezogenen Durchstich-Fälle
+  binden je Speicher die Modulressourcen, deren Tabellen er bedient (aus §6 von slice-400). Stand nach dem Merge von
+  `main`: Die umgezogenen Fälle binden ihn an Modulkopien — `PostgresRecordValues…` an `durchstich-record` und
+  `durchstich-record-values` (Kopie unter `ddl/schemaableitung/module/`, `DurchstichAltformTest` hält sie gegen die
+  Ressource), `PrincipalLink…` an `open-iam-identity`, `Provisionierungsspeicher…` an `open-iam-provisioning`,
+  `PersistenzSignaturen…` an `blf-catalog` und `open-iam-provisioning`; der Rollback-Fall des Audit-Schreibpfads
+  schreibt statt in eine Probetabelle über `PostgresCounterStore`. Ohne Modulressourcen bleiben in der Integration
+  allein Fälle, die den Konstruktor selbst prüfen (`PostgresSchemaIntegrationTest` „unconfigured“,
+  `SatzspeicherTabellen`). Im Durchstich nutzen ihn weiter `ProzessRechteFixture`, `MutationRightsFixture`,
+  `SourcePseudonymEqualityDurchstichTest`, `PrincipalIdentityDurchstichTest`, `ProzessLadeauditDurchstichTest`,
+  `TenantAllowlistPostgresTest`, `ProzessTest` und `ProzessArbeitsTest`, alle Fälle der Stufe E2E.
 
 ## 7. Closure-Notiz
 
