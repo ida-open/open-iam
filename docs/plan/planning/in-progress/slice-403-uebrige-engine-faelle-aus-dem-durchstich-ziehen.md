@@ -172,7 +172,7 @@ keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`
 | Cleanup | Lauf über alle Mandanten meldet `PERSISTENCE_UNAVAILABLE`, erreicht beide in Reihenfolge, der gesunde ist bereinigt | Ziel über `ProcessKernel` |
 | Dispatch-Wartezeit | eine zwischen Auswahl und Übernahme verschobene Fälligkeit verhindert den Aufruf; nach ihr genau ein Aufruf | Ziel; `ProcessExecution` aus den Test-Fixtures mit Zähler über Delegation |
 | Mandant des Aufrufs | Lauf für den zweiten Mandanten führt nichts aus; erste Instanz bleibt am Schritt, der zweite hat keine; danach läuft allein der erste | Ziel; Zuweisung durch den Handler im Rest |
-| Prozessport | Seiten mit Cursor, Kennungen sortiert, Objektkennung nur mit Leserecht, fremde und unbekannte Instanz `ACCESS_DENIED`, ohne Prozessrecht `ACCESS_DENIED`, Cursor an Filter gebunden, Filter nach Definition und Korrelation, kein Audit, Instanzen unverändert | Ziel über `ProcessInstanceQueries` mit lokaler Autorisierung; Rechtevergabe der Komposition im Rest |
+| Prozessport | Seiten mit Cursor, Kennungen sortiert, Objektkennung nur mit Leserecht, fremde und unbekannte Instanz `ACCESS_DENIED`, ohne Prozessrecht `ACCESS_DENIED`, Cursor an Filter gebunden, Filter nach Definition und Korrelation, kein Audit, Instanzen unverändert | Ziel über `ProcessInstanceQueries` mit lokaler Autorisierung, ohne `kein Audit`: Der Port führt keinen Audit-Port im Konstruktor, und das `DefaultAuthorizationStep` der Komposition schreibt selbst kein Audit; die gezählten Auditzeilen der Komposition hält kein Fall mehr (§6); Rechtevergabe der Komposition im Rest |
 
 ## 4. Trigger
 
@@ -211,6 +211,8 @@ dasteht.
   Probetabellen, nicht diese. Weist das Double eine Form aus `blf-process.yaml` ab, bleiben die Prozessfälle im
   Durchstich (Rückführung nach §4).
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
+- Das Lesen der Prozessinstanzen über die Komposition ohne neue Auditzeile hält nach dem Umzug kein Fall. Der Port
+  hat keinen Audit-Port; eine Auditzeile entstünde erst, wenn die Komposition einen Schritt mit Audit davorsetzt.
 - Die Brokerfälle prüfen Nebenläufigkeit; ohne Wartefrist braucht der Fall eine Naht zur Reihenfolge, die über
   Sichtbarkeit oder Konstruktor hinausgehen kann (dann Rückführung nach §4).
 
