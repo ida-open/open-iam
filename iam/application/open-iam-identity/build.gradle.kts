@@ -7,4 +7,5 @@ dependencies {
     api(project(":blf-api"))
     implementation(project(":open-iam-domain"))
     implementation(project(":blf-model"))
+    testImplementation(testFixtures(project(":blf-testing")))
 }

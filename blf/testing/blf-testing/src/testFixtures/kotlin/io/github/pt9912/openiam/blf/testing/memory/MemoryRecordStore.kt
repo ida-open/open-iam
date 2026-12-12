@@ -15,11 +15,11 @@ import io.github.pt9912.openiam.blf.api.Transaction
 
 /**
  * `RecordStore` im Speicher über die Tabellen aus [declarations] (SPEC-446 Nr. 2): Primärschlüssel aus einer oder
- * mehreren Spalten, Indizes ohne und mit Eindeutigkeit, eindeutige Indizes `type: equality`, Fremdschlüssel mit
- * `restrict`, `required` und `max_length`; Werte nach [RecordValues]. Eine andere Tabelle weist jede Operation mit einer
- * `IllegalArgumentException` ab, ebenso einen nicht deklarierten Index, eine fremde Spalte und einen Wert falschen Typs.
- * Ein Index `type: equality` dient keiner Abfrage. `eraseTenant` leert die Mandantentabellen, verweisende vor den
- * Tabellen, auf die sie verweisen.
+ * mehreren Spalten oder allein aus `tenant_id` (leerer `key`, ein Satz je Mandant), Indizes ohne und mit
+ * Eindeutigkeit, eindeutige Indizes `type: equality`, Fremdschlüssel mit `restrict`, `required` und `max_length`; Werte
+ * nach [RecordValues]. Eine andere Tabelle weist jede Operation mit einer `IllegalArgumentException` ab, ebenso einen
+ * nicht deklarierten Index, eine fremde Spalte und einen Wert falschen Typs. Ein Index `type: equality` dient keiner
+ * Abfrage. `eraseTenant` leert die Mandantentabellen, verweisende vor den Tabellen, auf die sie verweisen.
  */
 class MemoryRecordStore(private val defect: Defect?, private val declarations: RecordDeclarations) : RecordStore {
     private val values = RecordValues(defect)
@@ -67,7 +67,10 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
         if (defect == Defect.RECORD_SCOPE_CHECK_AFTER_LOCK) tx.memory().lock(stored, lock)
         tx.checkRecordScope(tenantId)
         tx.memory().lock(stored, lock)
-        if (defect != Defect.IGNORES_TENANT_READ) return tx.memory().get(stored) as Record?
+        val foreign = defect == Defect.IGNORES_TENANT_READ ||
+            (defect == Defect.RECORD_SINGLE_READS_OTHER_TENANT && declared.key.isEmpty())
+        val own = tx.memory().get(stored) as Record?
+        if (!foreign || (own != null && defect != Defect.IGNORES_TENANT_READ)) return own
         return constraints.rows(tx, tenantId, declared.name, true).entries
             .firstOrNull { it.key.id == stored.id }?.value as Record?
     }
@@ -104,7 +107,8 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
         val caseless = ifAbsent && defect == Defect.RECORD_INSERT_IF_ABSENT_CASE_INSENSITIVE
         val wanted = keyOf(table, key, caseless)
         val ignoreTenant = defect == Defect.UNIQUE_ACROSS_TENANTS
-        val taken = constraints.rows(tx, tenantId, table.name, ignoreTenant).keys.any { other ->
+        val secondAccepted = defect == Defect.RECORD_SINGLE_SECOND_ACCEPTED && table.key.isEmpty()
+        val taken = !secondAccepted && constraints.rows(tx, tenantId, table.name, ignoreTenant).keys.any { other ->
             ((other.id as Pair<*, *>).second as List<*>).map { constraints.fold(it as RecordValue, caseless) } == wanted
         }
         val self = stored(tenantId, table, key)

@@ -40,7 +40,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import java.nio.file.Path
 import java.security.SecureRandom
@@ -395,17 +394,6 @@ class PrincipalIdentityDurchstichTest {
     }
 
     @Test
-    fun `Objektlesepfad verlangt die erfasste Mandantenzeitzone`() {
-        val tenant = tenant(zone = null)
-        val person = create(tenant)
-        seedLink(tenant, principal, person)
-        val reads = app.identityReads()
-        rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
-            reads.objects.get(context(tenant, person), "identity", person)
-        }
-    }
-
-    @Test
     fun `Lesesicht bindet Typregistratur und listet die registrierte Relation`() {
         Basiskomposition({ DriverManager.getConnection(url) }).use { legacy ->
             rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads() }
@@ -491,50 +479,6 @@ class PrincipalIdentityDurchstichTest {
             assertEquals(other, readers.principals.actorRecord(it, tenant, principal, now).identityId)
             assertTrue(readers.principals.belongsTo(it, tenant, prior, service, person))
         }
-    }
-
-    @Test
-    fun `Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge`() {
-        val tenant = tenant()
-        val first = create(tenant)
-        val second = create(tenant)
-        val link = seedLink(tenant, principal, first)
-        val relation = RelationRef("identity_responsible", first, second)
-        val reversed = RelationRef("identity_responsible", second, first)
-        val reads = app.identityReads()
-        seedDormancy(tenant, first, relation)
-        assertTrue(reassign(tenant, link, second, CountDownLatch(1)))
-        tx(tenant) {
-            assertEquals(second, reads.principals.actorRecord(it, tenant, principal, now).identityId)
-            assertEquals(listOf(false, true, true, false), reads.dormancy.restricted(
-                it, tenant, listOf(reversed, relation, relation, reversed),
-            ))
-            assertTrue(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal))
-            assertFalse(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-b", principal))
-            rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
-                val unavailable = withoutLookupKeys.identityReads().dormancy
-                unavailable.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal)
-            }
-        }
-    }
-
-    private fun seedDormancy(tenant: TenantId, identity: UUID, relation: RelationRef) = tx(tenant) { tx ->
-        val common = mapOf(
-            "identity_id" to RecordValue.Uuid(identity), "party_person_ids" to RecordValue.Json("[]"),
-            "since" to RecordValue.DateTime(now), "version" to TypedValue.Integer(1),
-        )
-        records.insert(tx, tenant, "iam_dormant_link", Record(common + mapOf(
-            "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "kind" to TypedValue.Text("ROLE_OWNER"),
-            "ref" to TypedValue.Text("role-a"), "link_key" to TypedValue.Text("role-entry"),
-            "key_id" to TypedValue.Text("active"),
-            "principal_key" to TypedValue.Text(keys.digest(tenant, principal, "active")),
-        )))
-        records.insert(tx, tenant, "iam_dormant_link", Record(common + mapOf(
-            "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "kind" to TypedValue.Text("RELATION"),
-            "relation_type_id" to TypedValue.Text(relation.relationTypeId),
-            "link_key" to TypedValue.Text("relation-entry"),
-            "source_id" to RecordValue.Uuid(relation.sourceId), "target_id" to RecordValue.Uuid(relation.targetId),
-        )))
     }
 
     private fun seedLink(

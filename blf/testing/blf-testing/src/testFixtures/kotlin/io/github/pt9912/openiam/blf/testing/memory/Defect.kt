@@ -859,4 +859,10 @@ enum class Defect {
 
     /** `max_length` zählt UTF-16-Einheiten statt Zeichen. */
     RECORD_MAX_LENGTH_UTF16,
+
+    /** Mit Schlüssel allein aus `tenant_id` ersetzt ein zweiter Satz desselben Mandanten den ersten. */
+    RECORD_SINGLE_SECOND_ACCEPTED,
+
+    /** Mit Schlüssel allein aus `tenant_id` liefert `get` ohne eigenen Satz den eines anderen Mandanten. */
+    RECORD_SINGLE_READS_OTHER_TENANT,
 }

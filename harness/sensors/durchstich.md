@@ -62,8 +62,9 @@ Rollback bei Ausfall der Audit-Datenhaltung und die ausbleibende Fachwirkung bei
 Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibung von Abweisung und Endzustand.
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
-die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
-Mandantenzeitzone und die Typregistratur an der Relationsliste. Die exakte Gleichheitsregel für lange
+den Ruheeintrag im Commit und die Sperre am Zuordnungszähler. Ein weiterer Fall belegt die Typregistratur an der
+Relationsliste. Ruhenssicht nach dem Umhängen und die verlangte Mandantenzeitzone prüft `PrincipalReadsTest` von
+`open-iam-identity` in `make test`. Die exakte Gleichheitsregel für lange
 Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
 Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei

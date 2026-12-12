@@ -687,8 +687,10 @@ class PostgresRecordStore private constructor(
             after(order, cursor, query.descending)
         }
         val direction = if (query.descending) "DESC NULLS FIRST" else "ASC NULLS LAST"
-        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}${filter.sql}${behind?.sql.orEmpty()} " +
-            "ORDER BY ${order.joinToString(", ") { "$it $direction" }} LIMIT ?"
+        // Ohne Spalte der Ordnung (Schlüssel allein aus tenant_id, ohne Index) gibt es höchstens einen Satz.
+        val ordered = if (order.isEmpty()) "" else " ORDER BY ${order.joinToString(", ") { "$it $direction" }}"
+        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}${filter.sql}${behind?.sql.orEmpty()}" +
+            "$ordered LIMIT ?"
         val records = RecordLocks(connection, tenantId, table).page(query.lock, keys) {
             connection.prepareStatement(sql).use {
                 val next = bindAll(it, 1, tenantId, filter.values + behind?.values.orEmpty())
