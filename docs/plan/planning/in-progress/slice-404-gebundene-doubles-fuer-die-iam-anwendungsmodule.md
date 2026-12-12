@@ -196,6 +196,21 @@ belegen `B14` und `B12`, die Kante selbst belegt erst `slice-394` am echten Buil
 IAM-Module (Abgrenzung §1). Die Ordnung von `text` folgt der Sortierfolge der Datenbank der Integration (`en_US.utf8`
 auf musl, Bytefolge), wie die Fälle des Bestands.
 
+**Plan verfeinert (5→4, im Lauf).**
+
+- Die Zeile „Wert `json`“ entfällt samt `RECORD_JSON_NOT_CANONICAL`. Die Speicherform von `json` ist kanonisch, und der
+  Gleichheitsindex prüft genau diese Form. Eine nicht kanonische Speicherform fiele deshalb schon unter
+  `RECORD_EQUALITY_NOT_ENFORCED`: Der Fall „gleicher Wert in anderer Schreibweise“ wird rot, sobald der Gleichheitsindex
+  schweigt. Ein eigener Defekt hätte keine eigene Zelle.
+- Das Zurücklesen von `decimal` (Skala der Spalte), `date` und `boolean` läuft in `PERS-CT-09` (Abschnitt
+  `blf_probe_length`), nicht in `PERS-CT-10`.
+- `make test` bestätigt das: Drei bestehende Verletzungen treffen über die neuen Abschnitte einen Fall mehr.
+  `UNIQUE_ACROSS_TENANTS` trifft zusätzlich `PERS-CT-09` (Gleichheitsindex in B), `INSERT_IF_ABSENT_OVERWRITES`
+  zusätzlich `PERS-CT-14` (UUID in zwei Schreibweisen) und `INSERT_IF_ABSENT_ALWAYS_TRUE` zusätzlich `PERS-CT-10`
+  (zusammengesetzter Schlüssel).
+- Die Sollmengen in `ContractViolationTest` sind genau nachgezogen.
+- Das Beispiel `B30` trägt die zwei Plugins der neuen Zeile von `blf-testing`. Sein Befund rückt deshalb auf Zeile 6.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
