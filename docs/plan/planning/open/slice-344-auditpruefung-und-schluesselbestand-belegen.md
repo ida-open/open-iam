@@ -46,6 +46,10 @@ derselben Module davor liegt. Ziel: `blf-security` erreicht mit diesem Slice min
 Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
+**Vermerk aus der Closure von [slice-332](../in-progress/slice-332-betreiberbindung-belegen.md):** Das Ist oben ist
+überholt. `blf-security` liegt bei 94,9 % (966 von 1017 Zeilen, Untergrenze 90); die 80 % sind erreicht. Der Planner
+schneidet Ziel und DoD vor dem Start neu.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst

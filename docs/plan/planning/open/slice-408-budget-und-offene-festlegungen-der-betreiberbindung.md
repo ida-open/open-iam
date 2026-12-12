@@ -24,9 +24,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Übernahme der Bindungen in `blf-security` folgt `SPEC-445`, und die Spezifikation legt fest, was die
-Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E10). Die Fälle,
-die dort das Ist zu E6 und E9 festschrieben, sind entfernt; zu keinem der Punkte hält slice-332 das Ist mit einem
-Fall.
+Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E13). Die Fälle,
+die dort das Ist zu E6 außerhalb von `location` und zu E9 festschrieben, sind entfernt. Drei Fälle von slice-332 halten
+eine Lesart und sind mit der Festlegung anzupassen: V9 (E6, einzelnes Surrogat in `location`), V7 (E12) und K2 (E13).
 
 - E1 Abweichung: `AdoptOperatorBindings` wiederholt bei `CONFLICT` ohne Angabe höchstens dreimal, `SPEC-445` nennt 5;
   die Komposition der Referenzanwendung übergibt kein Budget.
@@ -40,17 +40,27 @@ Fall.
 - E5 Lücke: Ob ein gesperrter Mandant Zugang zu einer Zielbindung erhält (`SPEC-357` Nr. 5 und 6); das Ist verweigert
   ihn.
 - E6 Lücke: Die Prüfung weist jede Bindung ab, deren kanonisches JSON ein einzelnes Surrogat trägt, auch außerhalb der
-  Werte, die `SPEC-357` Nr. 2 a) als kanonisches JSON belegt.
+  Werte, die `SPEC-357` Nr. 2 a) als kanonisches JSON belegt. Anzupassen: V9 in slice-332 verlangt die Abweisung für
+  `location`.
 - E7 Lücke: Eine Übernahme ohne `TargetRemovalParticipant` mit Zielpfad (Kennung ohne Stand in `removedBindingIds`,
   Entfernen einer Zielbindung) endet mit `PERSISTENCE_UNAVAILABLE`; eine Quellbindung mit leerer Liste
   `referenceSecretRefs` ist ungültig. Beides legt `SPEC-357` Nr. 2 nicht fest.
 - E8 Lücke: `AdoptOperatorBindings.releaseClaims` weist eine Grenze unter 1 mit `IllegalArgumentException` ab;
   `SPEC-357` Nr. 2 a) nennt für den Löschlauf keine Grenze.
-- E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer leeren Kennung verweigert
-  `OperatorBindingValidation` mit `IllegalArgumentException`; `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber
-  keine Folge.
-- E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt; `SPEC-357` Nr. 2 sagt
-  nicht, ob eine solche Angabe „nennt“.
+- E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer Kennung ohne andere Zeichen als
+  Leerzeichen (`isBlank`, auch die leere) verweigert `OperatorBindingValidation` mit `IllegalArgumentException`;
+  `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber keine Folge.
+- E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt, ebenso `scope` oder `name`
+  einer `SecretRef` aus Leerzeichen; `SPEC-357` Nr. 2 sagt nicht, ob eine solche Angabe „nennt“.
+- E11 Lücke: Nennen zwei Kennungen einer Übergabe dasselbe Ziel, ruft `AdoptOperatorBindings` den
+  `TargetRemovalParticipant` für das Ziel einmal (`distinct()`); kein Fall prüft das, eine Mutation ohne `distinct()`
+  bleibt grün. `SPEC-357` Nr. 4 sagt nicht, ob je Ziel oder je Kennung entfernt wird.
+- E12 Lücke: `SPEC-357` Nr. 2 legt die Form einer `bindingId` fest und sagt zugleich, eine Kennung in
+  `removedBindingIds` ohne übernommenen Stand, die kein Ziel nennt, bleibe ohne Wirkung. Das Ist weist eine Kennung
+  unzulässiger Form dort mit `OPERATOR_BINDING_INVALID` ab. Anzupassen: V7 in slice-332.
+- E13 Lücke: Ob derselbe Wert einer Bindung stets dieselbe gespeicherte Form hat (`settings` in anderer
+  Einfügereihenfolge); `SPEC-357` Nr. 3 vergleicht nach `bindingId` und verlangt es nicht. Anzupassen: K2 in
+  slice-332.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,8 +71,9 @@ Fall.
 ## 2. Definition of Done
 
 - [ ] E1 und E2: Budget nach `SPEC-445` in Übernahme und Komposition, mit Fall und Mutation.
-- [ ] E3 bis E10: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
-      mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation.
+- [ ] E3 bis E13: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
+      mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation. V7, V9 und K2 in slice-332 folgen der
+      Festlegung.
 - [ ] `make gates` grün; die Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
@@ -71,7 +82,7 @@ Fall.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E10 |
+| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E13 |
 | `blf/core/blf-security/src/main/` | update | Budget nach `SPEC-445` und, was die Festlegungen verlangen |
 | `referenzanwendung/src/main/` | update | Budget in der Komposition |
 | Testquellen von `blf-security` und `blf-testing` | update | Fälle zu den neuen Sätzen |

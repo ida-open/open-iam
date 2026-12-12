@@ -71,38 +71,38 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Übernahme: `AdoptOperatorBindings` hat Fälle zu `SPEC-357` mit jedem Fehlercode nach `SPEC-368`, darunter eine
+- [x] Übernahme: `AdoptOperatorBindings` hat Fälle zu `SPEC-357` mit jedem Fehlercode nach `SPEC-368`, darunter eine
       Bindung über die Grenze des Mandanten
       ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)).
-- [ ] Datensätze und Prüfung: `OperatorBindingRecords`, `OperatorBindingValidation` und `OperatorBindingChanges` haben
+- [x] Datensätze und Prüfung: `OperatorBindingRecords`, `OperatorBindingValidation` und `OperatorBindingChanges` haben
       Fälle zu `SPEC-357`: gültige Bindung, jede Abweisung, Änderung gegen den Bestand.
-- [ ] Kodierung: `OperatorBindingCodec` hat Fälle zum Rundweg jedes Felds und zur Abweisung einer unzulässigen Form vor
+- [x] Kodierung: `OperatorBindingCodec` hat Fälle zum Rundweg jedes Felds und zur Abweisung einer unzulässigen Form vor
       dem Vergleich (`AGENTS.md` §3.9).
-- [ ] Untergrenze: Die Zeilen von `blf-security` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-security` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
       Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-security/src/test/`,
       `blf/testing/blf-testing/src/test/` (Fälle über den gebundenen Doubles,
       [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
       Nr. 2 b)), `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`,
       dazu allein die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün. Die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -206,8 +206,12 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
   Träger.
 - Klasse „Fall schreibt das Ist fest, wo die Spezifikation schweigt“: Durchgesehen sind alle Zellen von V und K.
   Entfernt sind der Fall zu einem eigenen Quellprofil unter vorbehaltener Kennung (E9), die Felder `technicalAccounts`
-  und `settings` in V9 (E6) und die Angabe aus einem Leerzeichen in V6 (E10). Jede übrige Zelle prüft eine Folge, die
-  ihre Spec-Stelle nennt.
+  und `settings` in V9 (E6) und die Angabe aus einem Leerzeichen in V6 (E10). Lesarten mit Träger sind V9 (oben, E6),
+  V7 und K2: V7 verlangt `OPERATOR_BINDING_INVALID` für eine Kennung unzulässiger Form in `removedBindingIds`,
+  `SPEC-357` Nr. 2 sagt zugleich, eine Kennung ohne Stand, die kein Ziel nennt, bleibe ohne Wirkung (E12); K2 verlangt
+  die gleiche gespeicherte Form für `settings` in anderer Einfügereihenfolge, Nr. 3 vergleicht nach `bindingId` und
+  verlangt sie nicht (E13). Legt slice-408 die Folge anders fest, sind diese Fälle anzupassen; ihr KDoc nennt die
+  Lesart als Zusage. Jede übrige Zelle prüft eine Folge, die ihre Spec-Stelle nennt.
 - Ausnahmen ohne Fall, Träger ist
   [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md):
   - E1 Abweichung: Das Budget der Wiederholung ist ohne Angabe 3, `SPEC-445` nennt 5; die Komposition übergibt keines.
@@ -223,10 +227,16 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
     Zielbindung) und eine Quellbindung mit leerer Liste `referenceSecretRefs`: Code bzw. Gültigkeit nicht festgelegt.
   - E8 Lücke: Der Löschlauf weist eine Grenze unter 1 mit `IllegalArgumentException` ab; `SPEC-357` Nr. 2 a) nennt
     keine Grenze.
-  - E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer leeren Kennung verweigert die Komposition
-    mit `IllegalArgumentException`; `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber keine Folge.
-  - E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt; `SPEC-357` Nr. 2 sagt
-    nicht, ob eine solche Angabe „nennt“.
+  - E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer Kennung ohne andere Zeichen als
+    Leerzeichen (`isBlank`, auch die leere) verweigert die Komposition mit `IllegalArgumentException`; `SPEC-357` Nr. 2
+    nennt die Kennungen vorbehalten, aber keine Folge.
+  - E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt, ebenso `scope` oder
+    `name` einer `SecretRef` aus Leerzeichen (`isNotBlank`); `SPEC-357` Nr. 2 sagt nicht, ob eine solche Angabe
+    „nennt“.
+  - E11 Lücke: Nennen zwei Kennungen einer Übergabe dasselbe Ziel, meldet `notifyRemoval` es einmal (`distinct()`,
+    Mutation D7 des Reviews bleibt grün); `SPEC-357` Nr. 4 sagt nicht, ob je Ziel oder je Kennung entfernt wird.
+  - E12 Lücke: Form der Kennungen in `removedBindingIds` gegen „bleibt … ohne Wirkung“ (`SPEC-357` Nr. 2), Lesart V7.
+  - E13 Lücke: Gleichheit der gespeicherten Form bei gleichem Wert (`SPEC-357` Nr. 1 und 3), Lesart K2.
 - Untergrenze: Die Zeile 49 von `AdoptOperatorBindings` (Default von `sourceProfiles`) trägt keine Zusage der
   Spezifikation; kein Fall prüft sie, und die Untergrenze hängt nicht an ihr. Sie folgt der Regel aus dem Ist ohne diese
   Zeile.
@@ -245,7 +255,7 @@ Je Mutation ein Lauf von `:blf-security:test` und `:blf-testing:test` mit dem Fi
 Stand `fe7bce1f5`, M25 bis M27 erneut auf `eec5651f3`; der Baum ist entfernt. Der Zweig wird nicht rebased und geht
 mit `--no-ff` nach `main`, so liegen die genannten Commits auf dem Hauptzweig. Nach der Nacharbeit zum Review liefen
 M4, M6, M7, M18, M19 und M24 erneut auf `5c0c2936e`: M4, M6, M7 und M24 rot wie unten, M18 und M19 grün, weil der Fall
-zu E9 entfernt ist. Ohne Mutation sind alle 30 Fälle der
+zu E9 entfernt ist. Ohne Mutation sind alle 29 Fälle der
 vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`, A `AdoptOperatorBindings`, R
 `OperatorBindingRecords`, C `OperatorBindingChanges`. Genannt ist die Zelle des roten Falls.
 
@@ -293,9 +303,9 @@ Ohne Mutation, weil ohne Fall mit Träger
 [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und unter 1
 (E1, E2), Form des Endpunkts (E3), Übergang einer Erklärung mit anderem Schlüssel (E4), Zugang im gesperrten Mandanten
 (E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8), vorbehaltene Profilkennung
-(E9, M18 und M19); ohne Mutation, weil unter den Sperren nicht erreichbar: die Konfliktzweige in R. Offen, weder
-gehalten noch Lücke: `notifyRemoval` meldet jedes Ziel einmal (`distinct()`), wenn zwei Kennungen dasselbe Ziel nennen;
-kein Fall prüft das, die Mutation bleibt grün.
+(E9, M18 und M19); ohne Mutation, weil unter den Sperren nicht erreichbar: die Konfliktzweige in R. Grün ohne Fall,
+Spec-Lücke mit demselben Träger: `notifyRemoval` meldet jedes Ziel einmal (`distinct()`), wenn zwei Kennungen dasselbe
+Ziel nennen (E11, D7 des Reviews).
 
 ## 4. Trigger
 
@@ -335,9 +345,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: entfallen** — `blf-security` 94,9 % (966 von 1017
+  Zeilen) aus `make test` auf dem Closure-Stand.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  erreichen kann. **Ausgang: eingetreten** — das Budget der Wiederholung weicht von `SPEC-445` ab (E1, E2 in §3); kein
+  Fall schreibt das Ist fest, Träger
+  [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md). Das Modul erreicht das Ziel
+  trotzdem.
 
 ## 7. Closure-Notiz
 
@@ -353,7 +367,70 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Drei Testdateien belegen Prüfung und Kodierung (`OperatorBindingValidationTest`,
+  `OperatorBindingCodecTest` in `blf-security`) sowie Übernahme, Zugang, Wiederholung, Belegungen und Restore
+  (`OperatorBindingOperationsTest` in `blf-testing` über `SatzWelt` und die gebundenen Doubles), ohne Hauptcode und ohne
+  Testnaht. Unter dem Filter `*OperatorBinding*` laufen 29 Fälle. `blf-security` steigt von 89,9 % beim Start auf
+  94,9 % (966 von 1017 Zeilen); die Untergrenze steigt nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 von 25 auf 90, in
+  `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` gleich, mit Zeile in der Historie. Vierzehn eigene Mutationen
+  der Verifikation über alle fünf Klassen wurden an der Zelle rot, die §3 nennt.
+- **Was ging anders als geplant:** Die Planzahl 29,1 % war beim Start überholt: Seit slice-402 fahren
+  `OperatorBindingAdoptionTest` und `OBP-SC-01` bis `OBP-SC-11` die Übernahme in `make test`. Das Review fand zwei
+  Klassen. F-1: Die zuerst eingetragene Untergrenze 95 hing an einer Zeile ohne Zusicherung (Default
+  `sourceProfiles = emptyMap()`), gedeckt allein, weil ein Testhelfer den Parameter wegließ; die Nacharbeit nahm den
+  Helfer zurück, die Untergrenze ist 90. F-2: Fälle schrieben das Ist fest, wo `SPEC-357` keine Folge nennt (V8, V9
+  außerhalb von `location`); nach der Nacharbeit fand die Verifikation dieselbe Klasse an K2 und V7 (V-1).
+- **Steering-Loop-Eintrag (benannte Spec-Lücken):** `SPEC-357` legt für E3 bis E13 in §3 keine Folge fest, darunter
+  die drei Lesarten, die Fälle halten: V9 (E6), V7 (E12) und K2 (E13). Träger ist
+  [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md); er führt V7, V9 und K2 als
+  Fälle, die mit der Festlegung anzupassen sind (V-1, Weg b): Text, am Code ändert sich nichts). Die beiden
+  Finding-Klassen sind neu im Register: `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (F-2, V-1) und
+  `BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung` (F-1). Verkörpert ist keine Regel: §1 „Kein Fall, der ein
+  Verhalten gegen die Spezifikation festschreibt“ deckt den Verstoß, nicht das Schweigen der Stelle; beide Einträge
+  stehen bei 1×.
+- **Spec-Lücke aus D7 (V-2):** Mutation D7 (`distinct()` in `notifyRemoval`) bleibt grün. `SPEC-357` Nr. 4 sagt nicht,
+  ob ein Ziel, das zwei Kennungen derselben Übergabe nennen, je Ziel oder je Kennung entfernt wird. Lücke E11, Träger
+  slice-408.
+- **Gate-Beleg:** `make gates` Exit 0 nach dem Merge von `main` (`bfa8af1f8`), Stempel in `7d3a5964d`;
+  `coverage-check` meldet `blf-security` 94,9 % gegen Untergrenze 90 ohne Hinweis auf eine höhere Untergrenze,
+  `contract-test` 556 Fälle PASS. Den Lauf auf dem Closure-Stand belegt der Nachweis nach dem Move.
+- **Durchstiche:** nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) auf
+  `7d3a5964d`, nacheinander: `make durchstich` 181 Fälle (253 s), `make durchstich-keycloak` 12 Fälle (70 s),
+  `make durchstich-ganzer-weg` 1 Fall (61 s), je Exit 0. Bis zum Closure-Stand ändern
+  sich allein Dokumente unter `docs/` und `stempel/`.
+- **Integration (V-6):** `make integration-test` auf `7d3a5964d` Exit 0 (231 s): die drei Einheiten mit
+  ungültigem Stempel gelaufen (`blf-archive-postgresql` 6, `blf-persistence-postgresql` 139,
+  `open-iam-connector-keycloak` 6 Fälle), DDL des Archivs übernommen, der Persistenz als Stichprobe; Stempel in
+  `7c00948ae`. Davor `make contract-test` Exit 0 (556 Fälle, 31 s), danach `make stempel-check` Exit 0 ohne ungültigen
+  Stempel (45 s).
+- **Reiner Test-Slice:** Start ist `67b398d61` auf `main`. Der Merge `bc34f5d1c` brachte `main` bis `bfa8af1f8` mit;
+  der Anteil dieses Slice ist `git diff --stat bfa8af1f8 HEAD -- . ':!docs' ':!stempel'`: drei Testdateien unter
+  `blf/core/blf-security/src/test/` und `blf/testing/blf-testing/src/test/` (683 Zeilen hinzu), `spec/specification.md`
+  (`SPEC-539`, eine Zeile der Historie) und `tools/repo/coverage/untergrenzen.txt`. Unter `docs/` außer Plan und Reviews
+  zusätzlich `docs/developer/bauen-und-testen.md` (V-3): Sie ist die Sensor-Beschreibung von `make test`, die nach
+  `AGENTS.md` §4 im selben Commit nachzieht, wenn neue Fälle hinzukommen. Kein `src/main/`, keine Testnaht.
+- **Doku-Update:** `docs/developer/bauen-und-testen.md` nennt `OperatorBindingOperationsTest`; kein öffentlicher Vertrag
+  berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-332-review.md), F-1 bis F-5.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-332-verifikation.md), Merge nicht blockiert. V-1
+  nach Weg b) (§3, slice-408), V-2 als E11, V-3 hier, V-4 (29 Fälle) und V-5 (E9 auf `isBlank`, E10 mit `scope` und
+  `name` einer `SecretRef`) in §3 und slice-408, V-6 oben. Nachtrag 4 (Merge mit `--no-ff`, kein Rebase) trägt der
+  Merge nach `main`.
+- **Hinweis für slice-344:** Seine Annahme, `blf-security` liege unter 80 %, gilt nicht mehr; sein §1 trägt einen
+  Vermerk, Ziel und DoD schneidet der Planner vor dem Start neu.
+- **Beobachtungs-Register:** `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (F-2, V-1;
+  [Beleg](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-332.md); neu,
+  1×) · `BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung` (F-1;
+  [Beleg](../observations/BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung/evidence/slice-332.md); neu, 1×) ·
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (F-2 nach V-1;
+  [Beleg](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-332.md); 5×, wartet auf die
+  Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)) · `BEO-ALL/rang-zeiger-traegt-aussage-nicht`
+  (KDoc von K2 und V7, V-1;
+  [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-332.md); 7×, wartet auf dieselbe
+  Closure) · `BEO-ALL/tragende-stelle-ohne-fall` (D7, F-5, V-2;
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-332.md); verkörpert).
+- **Risiken aus §6:** eines entfallen (80 %), eines eingetreten mit Träger slice-408, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
