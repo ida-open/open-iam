@@ -1,6 +1,6 @@
 # ADR-0108: Gebundene Doubles als Test-Fixtures, Satzspeicher über deklarierte Tabellen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-12
 
@@ -182,6 +182,7 @@ Leser, öffnet aber genau die Lücke, die Nr. 1 a) schließen soll.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-12 | Proposed | [slice-404](../planning/open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) |
+| 2026-12-12 | Accepted durch den Menschen, Testkante für alle vier IAM-Anwendungsmodule | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

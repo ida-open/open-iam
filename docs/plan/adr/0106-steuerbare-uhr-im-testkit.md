@@ -130,3 +130,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-12 | Proposed | — |
 | 2026-12-12 | Accepted durch den Menschen | — |
+| 2026-12-12 | Teilweise abgelöst in Nr. 3 a) (Zone von `SOLID-ZEIT-01`) | [ADR-0108](0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) |
