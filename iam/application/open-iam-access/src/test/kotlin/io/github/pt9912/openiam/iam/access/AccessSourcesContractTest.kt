@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.RoleGrant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -17,12 +19,13 @@ import io.github.pt9912.openiam.blf.testing.RoleAssignments
 import io.github.pt9912.openiam.iam.access.AccessMemory.Companion.text
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
  * Die ISO-01-Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
- * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`. Gezählt wird jeder Aufruf
- * der Quelle an diese beiden Ports.
+ * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`, dazu die Zustandsfilter
+ * beider Quellen, die die Kataloge nicht anlegen. Gezählt wird jeder Aufruf der Quelle an diese beiden Ports.
  */
 class AccessSourcesContractTest {
     @Test
@@ -40,11 +43,53 @@ class AccessSourcesContractTest {
             PlannedRelationSubject(fixture.planned, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
         }.assertPassed()
     }
+
+    @Test
+    fun `Rollenquelle übergeht beendete Zuweisungen`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("zustand-rollen")
+        val identity = UUID.randomUUID()
+        val role = UUID.randomUUID().toString()
+        val from = fixture.time.minusSeconds(60)
+        fixture.addIdentity(tenant, identity)
+        fixture.defineRole(tenant, role, setOf("read"))
+        fixture.assign(tenant, identity, role, "geplant", from, null)
+        fixture.assign(tenant, identity, role, "beendet", from, null, "ENDED")
+
+        val effective = fixture.memory.write(tenant) { fixture.roles.effective(it, tenant, identity, fixture.time) }
+        val unended = fixture.memory.write(tenant) { fixture.roles.unended(it, tenant, identity) }
+
+        assertEquals(listOf(RoleGrant(role, "geplant", setOf("read"))), effective)
+        assertEquals(
+            listOf(RoleAssignmentCandidate.Assignment("geplant", role, setOf("read"), from, null)), unended,
+        )
+    }
+
+    @Test
+    fun `Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("zustand-vormerkungen")
+        val identity = UUID.randomUUID()
+        fun relation() = RelationRef("access", identity, UUID.randomUUID())
+        val open = relation()
+        val later = relation()
+        fixture.reserve(tenant, identity, open)
+        fixture.reserve(tenant, identity, later, "SCHEDULED", fixture.time.plusSeconds(1))
+        fixture.reserve(tenant, identity, relation(), "SCHEDULED", fixture.time)
+        fixture.reserve(tenant, identity, relation(), "SCHEDULED", fixture.time.minusSeconds(1))
+        fixture.reserve(tenant, identity, relation(), "ACTIVE")
+        fixture.reserve(tenant, identity, relation(), "ENDED")
+
+        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null) }
+
+        assertEquals(setOf(open, later), planned.toSet())
+        assertEquals(2, planned.size)
+    }
 }
 
-/** Bestand der Kataloge in den Tabellen von Access; Antragsbeiträge entstehen am Port der Komposition. */
+/** Bestand der Kataloge in den Tabellen von Access; Antragsbeiträge liefert [AccessContractRequests]. */
 private class AccessContractFixture : RoleAssignments, PlannedAccess {
-    private val time = Instant.parse("2029-01-01T00:00:00Z")
+    val time: Instant = Instant.parse("2029-01-01T00:00:00Z")
     val memory = AccessMemory()
     private val requests = AccessContractRequests()
     val roles = RecordEffectiveRoles(memory.records, memory.objects, requests)
@@ -69,11 +114,16 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
     override fun assign(
         tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String,
         validFrom: Instant, validTo: Instant?,
+    ) = assign(tenantId, identityId, roleId, assignmentId, validFrom, validTo, "SCHEDULED")
+
+    fun assign(
+        tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String,
+        validFrom: Instant, validTo: Instant?, state: String,
     ) = memory.write(tenantId) { tx ->
         memory.insert(tx, tenantId, AssignmentGate.TABLE, Record(mapOf(
             "assignment_id" to text(assignmentId), "identity_id" to text(identityId), "role_id" to text(roleId),
             "valid_from" to text(validFrom), "valid_to" to validTo?.let { RecordValue.DateTime(it) },
-            "state" to text("SCHEDULED"), "origin_kind" to text("DIRECT"), "origin_causes" to text("{}"),
+            "state" to text(state), "origin_kind" to text("DIRECT"), "origin_causes" to text("{}"),
             "version" to TypedValue.Integer(1),
         )))
     }
@@ -83,13 +133,19 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
         validTo: Instant?, approved: Boolean,
     ) = requests.role(tenantId, identityId, OpenRoleRequest(requestId, roleId, validFrom, validTo))
 
-    override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) = memory.write(tenantId) { tx ->
+    override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
+        reserve(tenantId, identityId, relation, "SCHEDULED")
+
+    fun reserve(
+        tenantId: TenantId, identityId: UUID, relation: RelationRef, state: String, validTo: Instant? = null,
+    ) = memory.write(tenantId) { tx ->
         ensureIdentity(tx, tenantId, identityId)
         memory.insert(tx, tenantId, RecordPlannedAccess.TABLE, Record(mapOf(
             "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
             "identity_id" to text(identityId), "target_id" to text(relation.targetId),
-            "relation_type_id" to text(relation.relationTypeId), "state" to text("SCHEDULED"),
-            "valid_from" to RecordValue.DateTime(time.plusSeconds(5)), "origin_kind" to text("DIRECT"),
+            "relation_type_id" to text(relation.relationTypeId), "state" to text(state),
+            "valid_from" to RecordValue.DateTime(time.plusSeconds(5)),
+            "valid_to" to validTo?.let { RecordValue.DateTime(it) }, "origin_kind" to text("DIRECT"),
             "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
         )))
     }
