@@ -623,7 +623,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   angenommen.
 - **Abweichung von DoD-Zeile 1:** Die Zeile kennt als Ausgang neben der Integration allein E2E mit Träger `slice-389`.
   Die drei Fälle von `AuditVerifierDurchstichTest` gehen an die Unit-Stufe des Core mit Träger
-  [slice-393](../open/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1 namentlich):
+  [slice-393](../next/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1 namentlich):
   Ihre Zusicherungen sind Befunde von `StoredAuditVerifier`; den Anteil des Adapters hält
   `AuditPruefLesebildIntegrationTest`. „d migrate erhaelt alte Auftraege …“ geht wie in der Zeile vorgesehen an die
   E2E mit Träger [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
