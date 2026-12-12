@@ -46,7 +46,7 @@ Probetabelle läuft. Danach ziehen die beiden Fälle von `PrincipalIdentityDurch
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
   Nr. 2 c) keine Unit des Moduls; sie trägt
   [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) bzw.
-  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
+  [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
 - Keine weitere Form des Doubles — allein der Schlüssel aus `tenant_id`; jede weitere abgewiesene Form ist ein eigener
   Befund nach dem Re-Evaluierungs-Trigger der ADR.
 

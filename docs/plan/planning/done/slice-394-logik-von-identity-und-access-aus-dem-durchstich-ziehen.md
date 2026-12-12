@@ -63,7 +63,7 @@ Quellsatz `durchstich`; jeder übrige Fall bleibt dort und hat in §3 seinen Tr�
 - Keine Fälle, die neben der Logik ihres Moduls die Komposition, die Engine oder das andere Modul binden — nach
   Nr. 2 c) der ADR keine Unit des Moduls; sie übernehmen
   [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) und
-  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (§3).
+  [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (§3).
 - Keine Fälle von `open-iam-identity` und keine Kante in dessen Build-Datei — das Double des `RecordStore` weist die
   Schemaressource des Moduls beim Laden ab (Schlüssel allein aus `tenant_id`), und eine neue Form des Doubles ist
   nach §1 kein Umzug; sie trägt

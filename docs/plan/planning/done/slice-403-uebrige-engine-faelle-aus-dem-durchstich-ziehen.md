@@ -151,7 +151,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 Drei Fälle laufen als Unit-Fall in `blf-testing` (Ziel wie genannt) und bleiben zugleich mit voller Prüfung im
 Durchstich, weil sie die Verdrahtung in `Basiskomposition` prüfen und kein anderer Fall sie hält (Durchsicht unten).
-Träger ist [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), mit wortgleichen Fallnamen
+Träger ist [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), mit wortgleichen Fallnamen
 in §3 dort: Nach dem Ergebnis zu R-6 a) in §4 von
 [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) ist ein Fall über die
 Verdrahtung in `Basiskomposition` E2E; §3 von slice-395 verweist auf slice-389.
@@ -279,7 +279,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 - **Was ging anders als geplant:** Drei Quellfälle prüfen die Verdrahtung in `Basiskomposition` (Frist und
   Gruppengröße des Nachholens, Lesesicht ohne Audit nach `SPEC-491` Nr. 3); sie bleiben mit voller Prüfung im
   Durchstich (Review F-1, F-2). Ihr Träger ist
-  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) statt slice-395: Nach dem Ergebnis
+  [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) statt slice-395: Nach dem Ergebnis
   des Architects zu R-6 a) in §4 von
   [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md),
   das beim Zusammenführen
