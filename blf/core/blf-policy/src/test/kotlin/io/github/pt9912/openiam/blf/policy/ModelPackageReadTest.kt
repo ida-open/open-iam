@@ -505,4 +505,28 @@ class ModelPackageReadTest {
         val text = CanonicalJson.write(mapOf("packageId" to "model", "version" to "1", "policyModel" to model()))
         checkContent(text, PackageRef("other", "1", "sha256:" + Sha256.hex(text))).rejected("$.formatVersion")
     }
+
+    /**
+     * Vor dem Abgleich mit `packageRef` liest die Prüfung die Form der Datei ohne das unbekannte Feld: Eine JSON-Zahl
+     * nennt ihren Feldpfad auch bei fremdem Stand, ein unbekanntes Feld nur bei passendem; bei fremdem Stand steht
+     * allein der Verstoß an `$` im Bericht (SPEC-387 Nr. 9 b) (3)).
+     */
+    @Test
+    fun `unbekanntes Feld wird erst nach dem Abgleich mit dem Stand geprueft`() {
+        val text = CanonicalJson.write(
+            mapOf("extra" to "x", "formatVersion" to "1", "packageId" to "model", "version" to "1",
+                "policyModel" to model()),
+        )
+        val digest = "sha256:" + Sha256.hex(text)
+        checkContent(text, PackageRef("model", "1", digest)).rejected("$.extra")
+        assertEquals(
+            ModelCheckReport(
+                listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, null, "$")), emptyList(),
+                RightsRelevant(emptyList(), emptyList(), emptyList()),
+            ),
+            checkContent(text, PackageRef("other", "1", digest)),
+        )
+        val number = text.replace("\"extra\":\"x\"", "\"extra\":1")
+        checkContent(number, PackageRef("other", "1", digest)).rejected("$.extra")
+    }
 }
