@@ -46,7 +46,9 @@ und die vier Prozessfälle trägt nach der Rückführung (§4) `slice-403`; §3 
 - Keine Adapterfälle — sie ziehen in die Integration ihres Adapters (`slice-384`, `slice-387`, `slice-388` und die
   Folge-Slices aus `slice-383`).
 - Keine neuen Fälle — der Slice zieht um, was es gibt; neue Fälle für die Zeilenabdeckung trägt
-  `wave-011-testabdeckung`.
+  `wave-011-testabdeckung`. Der Integrationsfall „skalarer Text bewahrt Nullzeichen und Zeichen außerhalb der BMP“ ist
+  kein neuer Fall in diesem Sinn und kein Adapterfall eines Folge-Slice: Er hält den Rest des umgezogenen
+  Codepunkt-Falls, die Ablage in PostgreSQL, die nach dem Umzug kein Fall hielt (Review F-2).
 - Keine Untergrenze anheben — die Sperrklinke schreibt `wave-011-testabdeckung` je Modul mit WIP-Limit eins
   (`tools/repo/coverage/untergrenzen.txt`, `SPEC-539`); ein Hinweis von `make coverage-check` auf eine höhere
   Untergrenze bleibt stehen.
@@ -62,23 +64,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt und den §3
+- [x] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt und den §3
       keinem Träger übergibt, läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; der Ort
       ist der Test-Task von `blf-testing`, dessen Doubles die Vertragsfälle des Testkits bestehen (Nr. 1 a)), für
       `RuleCheckerTest` ohne Port der Test-Task von `blf-rules`.
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -120,7 +122,9 @@ Aussagen-Berührung steht hier gar nicht.
   setzt eine Delegation `object : X by memory`. Lokale Stubs nur für Ports ohne Vertragsfälle: `AuthorizationStep`,
   `CatalogView`, `AuditWriter` (wie `ObjectPortKernelAudit`), `MutationParticipant`. Die Build-Kante
   `testImplementation(project(":blf-engine"))` von `blf-testing` besteht. Die Fakes in `blf-engine` (`InMemory.kt`)
-  bekommen keinen neuen Port.
+  bekommen keinen neuen Port. Die Uhr (`Clock`, ein Port mit Vertragsfällen) geben die Fälle als festes Lambda
+  `{ now }`, wie `ObjectPortKernelFixture`: Eine Zeitquelle, die nie verstellt wird, hat kein Verhalten, in dem sie vom
+  Adapter abweichen könnte. Für einen anderen Port mit Vertragsfällen ist das kein Vorbild.
 - **Prozessfälle:** `ProcessKernel` und `ProcessInstanceQueries` lesen und schreiben `blf_process_instance` und
   `blf_expected_event` über `RecordStore`. `MemoryRecordStore` führt allein die Tabellen des Vertrags (`id`,
   `(grp, rank)`, `code`) und vergleicht nur `Integer` und `Text`; Uhrzeit- und UUID-Grenzen der Prozessindizes
@@ -179,7 +183,7 @@ seinem §3:
 | Durchstich-Fall | Grund | Träger |
 |---|---|---|
 | `ProzessTest` „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“ | Nutzinhalt aus `AssignmentGate` (`open-iam-access`), Hülle aus `OutboxEventWriter` (`blf-engine`), Korrelation aus dem Prozesskern: zwei Core-Module ohne gemeinsame Abhängigkeit (R-6 in `slice-383`) | `slice-395` |
-| `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“ | Abweisung und Altstand liegen in `RulePackageCatalog` (`blf-catalog`) | `slice-393` |
+| `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“ | Abweisung und Altstand liegen in `RulePackageCatalog` (`blf-catalog`) | `slice-402` (von `slice-393` mit dem Katalog abgegeben) |
 
 ## 4. Trigger
 
@@ -237,6 +241,86 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Neun Fälle laufen in `make test`: acht im Test-Task von `blf-testing` gegen die Doubles,
+  die `MemoryContracts` gegen die Vertragsfälle fährt (`NumericRecalculationTest` 3, `ObjectCommandBoundaryTest` 2,
+  `RelationPathRecalculationTest` 2, `LocalRelationSchedulingTest` 1), einer in `RuleCheckerTest` (`blf-rules`). Dazu
+  kommt der Integrationsfall „skalarer Text bewahrt Nullzeichen und Zeichen außerhalb der BMP“ der Persistenz. Der
+  Quellsatz `durchstich` hat 217 statt 226 Fälle auf `main`. Kein Hauptcode geändert, `InMemory.kt` unberührt.
+- **Was ging anders als geplant:** Der erste Lauf legte die Fälle nach `blf-engine` und `blf-process` gegen eigene
+  Fakes von Ports mit Vertragsfällen (Review F-1). Der Umbau zog die Engine-Fälle nach `blf-testing`. Die vier
+  Prozessfälle gingen zurück in den Durchstich, weil `MemoryRecordStore` die Tabellen des Prozesskerns nicht führt.
+- **Schnitt:** [slice-403](../open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) übernimmt 13
+  Engine-Fälle (neun aus der Inventur, vier aus `slice-385`), die vier Prozessfälle und die Erweiterung von
+  `MemoryRecordStore` um deklarierte Tabellen. Für diese Erweiterung schreibt der Architect eine ADR, Status `Proposed`,
+  zusammen mit [slice-404](../open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md); sie liegt noch nicht
+  auf `main`. Umgestuft: der Hüllenfall an `slice-395`; der Katalogfall „Aktivierung weist gespeicherten Entwurf ab
+  …“ an `slice-393`, das ihn mit dem Katalog an
+  [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) abgab;
+  §3 von `slice-402` nennt ihn seit dem zweiten Merge von `main`.
+- **Mutationen je Fall (V-2):** In Wegwerfkopien des committeten Stands, je Mutation einzeln eingespielt und
+  zurückgesetzt; Protokolle im Lauf-Verzeichnis (`summary.txt`, `summary3.txt`, `integration.log`, `cl-summary4.txt`).
+  - Arbeitsbaum `open-iam-s392-mut`, Stand `d79999446` (Fälle in `blf-testing`): `min` liest `max` für
+    Integer-Listen → „Ausdruck speichert …“ rot; `value.length` statt `codePointCount` → „misst Text in Codepunkten
+    …“ rot; Relationspfad liest am Quell- statt am Zielobjekt → beide Relationspfadfälle rot; der Vorwärtsscan liest
+    nur die erste Seite → „lokaler Commit findet alle Ausgangsobjekte …“ rot. Eine Mutation des Textwegs der Persistenz
+    machte beide Textfälle der Integration rot (Wortlaut der Mutation nicht protokolliert).
+  - Arbeitsbaum `open-iam-s392-mut2`, Stand `17d6ad89e`: m4 (Überlauf liefert `null` statt `EVALUATION_ERROR`) →
+    „Rechenfehler …“ rot; m5 (Division durch null liefert 0) → „numerischer Schrittfehler …“ rot (und
+    „Rechenfehler …“); m6 (Pfad ohne Argumentindex) → `RuleCheckerTest` „numerisch unzulässige Argumente …“ rot;
+    m7 (Prüfung des verwalteten Typs umgekehrt) → „verwalteter Typ …“ rot; m8 (skalarer TEXT umgeht `jsonText`, ohne
+    Zerlegung am Nullzeichen) → allein „skalarer Text bewahrt …“ rot, der Listenfall grün.
+  - Verifikation, Wegwerfkopie auf `71d0f3cb5`: M1 (`value.length`), M2 (`round` mit `HALF_EVEN`), M3 (nur erste Seite
+    eingehender Kanten) je rot.
+  - Vor F-1, Arbeitsbaum `open-iam-s392-mut`, Stand `48d0f2129` (Fälle noch in `blf-engine`): die Pfad-Mutation in
+    `RuleChecker` machte zwei andere Fälle rot, nicht den numerischen; m6 trifft die Stelle in `NumericExpressions`.
+    Die Mutationen der Prozessfälle dort gelten Fällen, die jetzt `slice-403` trägt.
+
+  Jeder der neun Fälle und der Integrationsfall war unter mindestens einer Mutation rot.
+- **Doku-Update:** `harness/sensors/durchstich.md`; kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-392-review.md), blockierend wegen F-1.
+  - F-1 (HIGH, Fakes von Ports mit Vertragsfällen ohne Vertragslauf): **behoben.** Die Engine-Fälle laufen in
+    `blf-testing` gegen die gebundenen Doubles; die Prozessfälle gingen an `slice-403`.
+  - F-2 (MEDIUM, skalarer Text mit U+0000 in PostgreSQL ohne Fall): **behoben** durch den Integrationsfall, m8 rot.
+  - F-3 (LOW, Zuordnung nennt Zusicherungen nicht): **behoben** in §3.
+  - F-4 (LOW, Testname verspricht Ablage): **behoben** durch Umbenennung.
+  - F-5 (MEDIUM, Sensor-Beschreibung): **behoben** in `harness/sensors/durchstich.md`.
+  - F-6 (INFO, doppelte Übergabezeile): **erledigt** mit dem Merge von `main`.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-392-verifikation.md), Closure-blockierend V-1.
+  - V-1 (MEDIUM, Integrationsstempel von Archiv und Keycloak-Connector ungültig): **behoben**, `make integration-test`
+    und die Stempel in `f1c693149` und nach dem zweiten Merge in `860f86a56`.
+  - V-2 (LOW, Mutationsbeleg fehlt): **behoben**, Liste oben; m4 bis m7 decken die vier Fälle ohne Beleg.
+  - V-3 (INFO, Uhr nicht genannt): **behoben** in §3 „Fakes“.
+  - V-4 (INFO, Abgrenzung nennt Integrationsfall nicht): **behoben** in §1.
+- **Belege mit Commit:** Zwei Merges von `main`: `17d6ad89e` (slice-394, slice-404) und `a1d27d3c5` (slice-393,
+  Plan von slice-405; `main` bewegte sich während der Läufe). Beleg ist der zweite Stand, `434532506`, nacheinander
+  nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a):
+  `make durchstich` Exit 0, 217 Fälle, 0 rot, 4 min 25 s; `make durchstich-keycloak` Exit 0, 12 Fälle, 1 min 5 s;
+  `make durchstich-ganzer-weg` Exit 0, 1 Fall, 57 s. Danach `make contract-test` Exit 0 (556 Fälle PASS, 21 s),
+  `make integration-test` Exit 0 (5 Einheiten PASS, drei gelaufen: Persistenz 139, Archiv 6, Keycloak-Connector 6
+  Fälle; 3 min 16 s), `make stempel-check` Exit 0, keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
+  `make gates` auf `a1d27d3c5` Exit 0 (2 min 57 s). Auf dem ersten Stand `17d6ad89e` liefen dieselben Targets mit
+  Exit 0 (`make durchstich` 228 Fälle, 5 min 17 s). `make gates` auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Fake weicht vom Adapter ab: **eingetreten** — `InMemoryRelations` ordnete UUIDs mit Vorzeichen (F-1), behoben;
+    die Fälle nutzen jetzt die gebundenen Doubles, lokal bleiben nur Ports ohne Vertragsfälle und die feste Uhr.
+  - Umzug verliert eine Zusicherung: **eingetreten** — skalare Textablage (F-2) und zwei Zuordnungen (F-3), behoben.
+  - Zeilenabdeckung steigt: **eingetreten** — `blf-rules` von 87,2 % auf 90,5 %, `make coverage-check` meldet den
+    Hinweis auf 90 %; die Untergrenze bleibt 85 % (§1), die Sperrklinke trägt `wave-011-testabdeckung`.
+  - Messung von `blf-engine` aus `blf-testing`: **entfallen** — die Messung schließt die Klassen der Engine ein,
+    `blf-engine` stieg von 2309 auf 2333 gedeckte Zeilen.
+- **Lerneintrag (benannte Regel, Beobachtung neu):** Selbst geschriebene Fakes von Ports mit Vertragsfällen fielen
+  erst im Review auf (HIGH). `InMemoryRelations` ordnete UUIDs mit Vorzeichen, PostgreSQL ohne; bei der Hälfte
+  zufälliger Kennungen läge die Seitenfolge anders. Kein Lauf hätte es gefunden: Der Fake fährt die Vertragsfälle nicht,
+  und den Durchstich-Fall, der den Weg gegen PostgreSQL hielt, löschte derselbe Diff. Neu im Register als
+  `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (1×); ein Sensor dafür, etwa a-check gegen Implementierungen von
+  Port-Schnittstellen in Testquellen außerhalb von `blf-testing`, ist benannt, nicht gebaut.
+- **Beobachtungs-Register:**
+  - Evidenz `slice-392` zu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`
+    ([Eintrag](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/observation.md)) für F-2, sechstes
+    Auftreten; Stand `geplant` mit Träger `slice-405`, unverändert.
+  - Neu `BEO-ALL/fake-eines-ports-ohne-vertragslauf`
+    ([Eintrag](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/observation.md)) für F-1, erstes Auftreten.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
