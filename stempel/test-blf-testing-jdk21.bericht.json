@@ -41,7 +41,7 @@
 {"ruleId":"PERS-CT-01","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-09","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-10","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
-{"ruleId":"PERS-CT-14","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"ohne den Typ uuid (Value führt keinen Wert uuid)","exceptionId":null},
+{"ruleId":"PERS-CT-14","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-18","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-02","portId":"record-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},

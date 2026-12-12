@@ -42,7 +42,7 @@
   <testcase classname="memory.record-store" name="PERS-CT-01"/>
   <testcase classname="memory.record-store" name="PERS-CT-09"/>
   <testcase classname="memory.record-store" name="PERS-CT-10"/>
-  <testcase classname="memory.record-store" name="PERS-CT-14 (Teil)"/>
+  <testcase classname="memory.record-store" name="PERS-CT-14"/>
   <testcase classname="memory.record-store" name="PERS-CT-18"/>
   <testcase classname="memory.record-store" name="ISO-01"/>
   <testcase classname="memory.record-store" name="ISO-02"/>
