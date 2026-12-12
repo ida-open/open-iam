@@ -9,9 +9,10 @@ import org.junit.jupiter.api.Test
 /**
  * Kopien des Durchstich-Bestands bei den Fixtures der Persistenz: Jede Altform unter `altformen/` besteht aus
  * Abschnitten, die je mit der Zeile [ABSCHNITT] beginnen und bis zum nächsten Abschnitt, zur Zeile [ERGAENZUNG]
- * oder zum Dateiende reichen; jeder Abschnitt steht Byte für Byte in `schema/durchstich.sql` der Referenzanwendung. Was nach
- * [ERGAENZUNG] steht, hält dieser Test nicht. Die Modulkopie unter `ddl/schemaableitung/module/` gleicht der
- * Ressource `durchstich-record.yaml` des Quellsatzes `durchstich` Byte für Byte.
+ * oder zum Dateiende reichen; jeder Abschnitt steht Byte für Byte in `schema/durchstich.sql` der Referenzanwendung.
+ * Was nach [ERGAENZUNG] steht, hält dieser Test nicht. Die Modulkopie unter `ddl/schemaableitung/module/` gleicht der
+ * Ressource `durchstich-record.yaml` des Quellsatzes `durchstich` Byte für Byte; beide liest der Test als
+ * Testressource (`build.gradle.kts`, `processTestResources`).
  */
 class DurchstichAltformTest {
     @Test
@@ -30,9 +31,11 @@ class DurchstichAltformTest {
 
     @Test
     fun `die Modulkopie der Schemaableitung gleicht der Ressource des Durchstichs`() {
-        val ressource = Path.of("src/durchstich/resources/META-INF/open-iam/schema/durchstich-record.yaml")
+        val ressource = checkNotNull(javaClass.getResourceAsStream("/durchstich/durchstich-record.yaml")).use {
+            it.readAllBytes()
+        }
         val kopie = FIXTURES.resolve("ddl/schemaableitung/module/durchstich-record.yaml")
-        assertArrayEquals(Files.readAllBytes(ressource), Files.readAllBytes(kopie))
+        assertArrayEquals(ressource, Files.readAllBytes(kopie))
     }
 
     private fun abschnitte(text: String): List<String> {

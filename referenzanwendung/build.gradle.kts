@@ -47,10 +47,14 @@ tasks.register<Sync>("auditVerifikationKlassenpfad") {
     from(configurations.runtimeClasspath)
 }
 
-// DdlFixtureCoreTest liest die DDL-Fixtures der Persistenz als Testressourcen unter persistenz/ddl/.
+// DdlFixtureCoreTest und DurchstichAltformTest lesen die Fixtures der Persistenz als Testressourcen unter persistenz/,
+// DurchstichAltformTest die Modulressource durchstich-record.yaml des Quellsatzes durchstich unter durchstich/.
 tasks.named<Copy>("processTestResources") {
     val fixtures = "blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures"
     from(rootProject.layout.projectDirectory.dir(fixtures)) { into("persistenz") }
+    from(layout.projectDirectory.file("src/durchstich/resources/META-INF/open-iam/schema/durchstich-record.yaml")) {
+        into("durchstich")
+    }
 }
 
 // Der Quellsatz durchstich sieht die Ausgabe von test: Testtypen wie RegistryStoreTestTypes liegen allein unter
