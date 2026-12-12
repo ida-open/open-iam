@@ -19,6 +19,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.A
  *   mit der Wirkung, dass ein verwiesener Datensatz nicht entfernt wird.
  * - [installationName] mit denselben fachlichen Spalten wie [name] und Primärschlüssel `id`.
  *   Die Modulressource deklariert sie als Installationstabelle ohne `tenant_id`.
+ *
+ * Die Namen in [PROBE] sind die der Probe-Deklaration ([RecordStoreContract.probeDeclaration]).
  */
 data class RecordContractTable(
     val name: String,
@@ -28,12 +30,21 @@ data class RecordContractTable(
     val childReference: String,
 ) {
     val installationName: String get() = "blf_installation_record_contract"
+
+    companion object {
+        /** Die Tabellen der Fälle unter den Namen der Probe-Deklaration. */
+        val PROBE = RecordContractTable(
+            "blf_contract_record", "blf_contract_record_by_grp_rank", "blf_contract_record_by_code",
+            "blf_contract_record_child", "blf_contract_record_child_parent_fk",
+        )
+    }
 }
 
 /**
  * Aufbau der Fälle von `RecordStore`: die `UnitOfWork`, der Speicher und die Tabellen. Den Zustand stellt jeder Fall
  * über `insert` her und liest ihn über `get` und `find`; der Aufrufer legt die Mandanten [ContractTenants.A] und
- * [ContractTenants.B] an.
+ * [ContractTenants.B] an. Der Speicher bedient die Tabellen der Probe-Deklaration
+ * ([RecordStoreContract.probeDeclaration]) unter deren Namen; [table] nennt die Tabellen der Fälle darunter.
  */
 class RecordStoreSubject(
     val unitOfWork: UnitOfWork,
@@ -46,6 +57,15 @@ class RecordStoreSubject(
 object RecordStoreContract {
     const val PORT_ID = "record-store"
 
+    /** Classpath-Pfad der Probe-Deklaration im Format nach SPEC-470 Nr. 9 (SPEC-441 Nr. 9). */
+    const val PROBE_RESOURCE = "io/github/pt9912/openiam/blf/testing/record-probe.yaml"
+
+    /** Die Probe-Deklaration: die Tabellen der Fälle und je Form, die das Double hält, eine Tabelle. */
+    fun probeDeclaration(): String {
+        val url = RecordStoreContract::class.java.classLoader.getResource(PROBE_RESOURCE)
+        return requireNotNull(url) { "$PROBE_RESOURCE fehlt im Classpath" }.readText(Charsets.UTF_8)
+    }
+
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> RecordStoreSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, cases)
@@ -54,9 +74,7 @@ object RecordStoreContract {
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-09", RecordStoreRules::compareAndSetViolationsAndLocks),
         ContractCase("PERS-CT-10", RecordStoreQueries::orderBoundsPagesCountAndErase),
-        ContractCase("PERS-CT-14", RecordStoreRules::textIsCaseSensitive).partial(
-            "ohne den Typ uuid (Value führt keinen Wert uuid)",
-        ),
+        ContractCase("PERS-CT-14", RecordStoreRules::textIsCaseSensitive),
         ContractCase("PERS-CT-18", RecordStoreScope::scopeIsChecked),
         ContractCase("ISO-01", RecordStoreIsolation::readsStayInTheTenant),
         ContractCase("ISO-02", RecordStoreIsolation::selectionStaysInTheTenant),

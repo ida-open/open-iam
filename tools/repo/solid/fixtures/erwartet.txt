@@ -64,3 +64,4 @@ Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImpo
 Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImport.java:9: SOLID-ZEIT-01 FAIL
 Z09 -
 Z10 -
+Z11 tools/repo/solid/fixtures/beispiel/src/testFixtures/kotlin/beispiel/Z11_TestFixtures.kt:5: SOLID-ZEIT-01 FAIL

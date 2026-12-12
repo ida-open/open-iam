@@ -9,8 +9,8 @@
 # Regeln: SOLID-SUP-01 (Kotlin: Konsist, tools/repo/solid/pruefer; Java: Textmuster @SuppressWarnings ausserhalb von
 # Kommentaren, Zeichenketten und Textbloecken), SOLID-ZEIT-01 und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt);
 # die Regel-ID einer Schwelle ist ihr Name.
-# SOLID-ZEIT-01 (ADR-0106 Nr. 3): in der Zone (Pfade mit /src/test/ und unter blf/testing/*/src/main/ und
-# iam/testing/*/src/main/), ausser im Traeger der Wanduhr, ist jeder Aufruf von Thread.sleep, TimeUnit.<Einheit>.sleep,
+# SOLID-ZEIT-01 (ADR-0106 Nr. 3): in der Zone (Pfade mit /src/test/ und /src/testFixtures/, unter
+# blf/testing/*/src/main/ und iam/testing/*/src/main/), ausser im Traeger der Wanduhr, ist jeder Aufruf von Thread.sleep, TimeUnit.<Einheit>.sleep,
 # sleep auf einer statisch importierten Einheit, sleep ohne Empfaenger nach statischem Import aus Thread und
 # settle ein Befund, ebenso await, get, poll, tryAcquire, tryLock und awaitTermination mit einem Argument, das den Namen
 # TimeUnit oder Duration oder eine Einheit von TimeUnit traegt. Kotlin: Konsist (solid.Wartezeit); Java: dieselben
@@ -120,7 +120,7 @@ sort -o "$arbeit/java" "$arbeit/java"
 cat "$arbeit/kotlin" "$arbeit/java" >"$arbeit/menge"
 # Die Zone von SOLID-ZEIT-01 ohne den Traeger der Wanduhr.
 zone() {
-	grep -E '(^|/)src/test/|^(blf|iam)/testing/[^/]+/src/main/' "$1" | grep -vxF -- "$traeger" || true
+	grep -E '(^|/)src/(test|testFixtures)/|^(blf|iam)/testing/[^/]+/src/main/' "$1" | grep -vxF -- "$traeger" || true
 }
 zone "$arbeit/kotlin" >"$arbeit/zeit-kotlin"
 zone "$arbeit/java" >"$arbeit/zeit-java"

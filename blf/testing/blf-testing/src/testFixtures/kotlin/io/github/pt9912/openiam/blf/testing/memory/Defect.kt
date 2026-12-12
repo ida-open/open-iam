@@ -826,4 +826,37 @@ enum class Defect {
 
     /** Zwei Datensätze ohne Wert kollidieren im eindeutigen Index, wenn dieselbe Transaktion beide schreibt. */
     RECORD_UNIQUE_NULLS_COLLIDE_IN_BATCH,
+
+    /** Der Primärschlüssel aus mehreren Spalten gilt allein mit seiner ersten Spalte. */
+    RECORD_KEY_FIRST_COLUMN_ONLY,
+
+    /** `text` ordnet Groß- und Kleinschreibung vereint. */
+    RECORD_TEXT_ORDER_CASELESS,
+
+    /** `biginteger` ordnet nach der Dezimalschreibweise als Text. */
+    RECORD_INTEGER_ORDER_AS_TEXT,
+
+    /** `uuid` ordnet nach den beiden Hälften mit Vorzeichen. */
+    RECORD_UUID_SIGNED,
+
+    /** `datetime` hält Nanosekunden, statt auf Mikrosekunden zu kürzen. */
+    RECORD_DATETIME_NANOS,
+
+    /** `datetime` rundet Nanosekunden auf die nächste Mikrosekunde, statt zu kürzen. */
+    RECORD_DATETIME_ROUNDED,
+
+    /** `json` speichert den geschriebenen Text, statt ihn kanonisch zu schreiben. */
+    RECORD_JSON_NOT_CANONICAL,
+
+    /** Ein eindeutiger Index `type: equality` lässt denselben Wert zweimal zu. */
+    RECORD_EQUALITY_NOT_ENFORCED,
+
+    /** `max_length` lässt einen längeren Wert zu. */
+    RECORD_MAX_LENGTH_NOT_ENFORCED,
+
+    /** `max_length` weist schon einen Wert genau dieser Länge ab. */
+    RECORD_MAX_LENGTH_EXCLUSIVE,
+
+    /** `max_length` zählt UTF-16-Einheiten statt Zeichen. */
+    RECORD_MAX_LENGTH_UTF16,
 }

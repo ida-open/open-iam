@@ -1,0 +1,73 @@
+name: open-iam
+schema_format: '1.1'
+tables:
+  blf_contract_record:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, grp, rank], name: blf_contract_record_by_grp_rank }
+      - { columns: [tenant_id, code], name: blf_contract_record_by_code, unique: true }
+    primary_key: [tenant_id, id]
+  blf_contract_record_child:
+    columns:
+      id: { required: true, type: text }
+      parent: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - name: blf_contract_record_child_parent_fk
+        type: foreign_key
+        columns: [tenant_id, parent]
+        references: { table: blf_contract_record, columns: [tenant_id, id], on_delete: restrict }
+    primary_key: [tenant_id, id]
+  blf_installation_record_contract:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+    primary_key: [id]
+  blf_probe_composite:
+    columns:
+      note: { type: text }
+      part: { required: true, type: text }
+      seq: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, part, seq]
+  blf_probe_datetime:
+    columns:
+      at: { timezone: true, type: datetime }
+      id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, at], name: blf_probe_datetime_by_at }
+    primary_key: [tenant_id, id]
+  blf_probe_json:
+    columns:
+      doc: { type: json }
+      id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, doc], name: blf_probe_json_doc, type: equality, unique: true }
+    primary_key: [tenant_id, id]
+  blf_probe_length:
+    columns:
+      amount: { precision: 10, scale: 2, type: decimal }
+      day: { type: date }
+      flag: { type: boolean }
+      id: { required: true, type: text }
+      label: { max_length: 4, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, id]
+  blf_probe_uuid:
+    columns:
+      id: { required: true, type: uuid }
+      note: { type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, id]
+version: '1.0.0'
