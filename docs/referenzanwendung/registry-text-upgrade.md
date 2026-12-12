@@ -139,7 +139,7 @@ die Historie des bestätigten Zielschemas gebunden.
 
 Halten Sie die alte Referenzanwendung und alle Worker an und sichern Sie die Datenbank.
 Für einen Bestand mit nativen Datensatztypen verwenden Sie das neutrale
-[Ausgangsschema](../../referenzanwendung/src/durchstich/resources/schema/blf-process-before-waiting.yaml)
+[Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-waiting-upgrade-before.yaml)
 und die aktuelle neutrale
 [Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml).
 Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuerst den

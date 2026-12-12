@@ -39,6 +39,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jeder Fall, den `slice-383` als Unit von `blf-security` und `blf-catalog` führt (22 `@Test` und eine
 `@TestFactory` in 6 Klassen), läuft gegen Fakes in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`.
 Der Slice ist ein Folge-Slice von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
+Er übernimmt auch die drei Fälle „Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten
+…“ aus `AuditVerifierDurchstichTest` (Befunde von `StoredAuditVerifier`), obwohl `slice-383` sie als `I P` führt;
+danach entfallen sie im Durchstich.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

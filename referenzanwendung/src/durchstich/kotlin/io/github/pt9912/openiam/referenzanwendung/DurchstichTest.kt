@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
-import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -375,26 +374,6 @@ class DurchstichTest {
             listOf(rejected.action, rejected.outcome, rejected.reasonCode, rejected.objectRef.id),
         )
         assertEquals(1, chain(owner).size)
-    }
-
-    @Test
-    fun `der Persistenzadapter aendert die Zeile eines anderen Mandanten nicht, auch ohne vorheriges Lesen`() {
-        val owner = tenant()
-        val other = tenant()
-        val created = ada(owner)
-        val store = PostgresObjectStore()
-        val foreign = ObjectInstance(TenantId(other), created.objectId, "identity", "", 2, names("Eve", "Mallory"))
-        val written = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
-            store.update(tx, TenantId(other), foreign, expectedVersion = 1)
-        }
-        assertEquals(false, written)
-        assertEquals(
-            listOf("Ada" to 1L),
-            query("SELECT x_given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
-                it.getString(1) to it.getLong(2)
-            },
-        )
-        assertEquals(0, count("obj_identity_history", other))
     }
 
     @Test

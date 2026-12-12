@@ -1,0 +1,28 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_process_instance:
+    columns:
+      causes: { required: true, type: text }
+      correlation_id: { max_length: 128, required: true, type: text }
+      current_step: { required: true, type: text }
+      definition_id: { required: true, type: text }
+      definition_version: { required: true, type: text }
+      instance_id: { required: true, type: uuid }
+      lease_until: { timezone: true, type: datetime }
+      lease_version: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
+      package_digest: { required: true, type: text }
+      package_id: { required: true, type: text }
+      results: { required: true, type: json }
+      status: { required: true, type: text }
+      step_attempts: { required: true, type: biginteger }
+      subject_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      trigger_event_id: { required: true, type: uuid }
+      trigger_occurred_at: { required: true, timezone: true, type: datetime }
+    indices:
+      - { columns: [tenant_id, status, next_run_at], name: blf_process_instance_due }
+      - { columns: [tenant_id, definition_id, trigger_event_id], name: blf_process_instance_trigger, unique: true }
+    primary_key: [tenant_id, instance_id]
+version: "1.0.0"

@@ -8491,7 +8491,11 @@ Anm. 10: Teststufen.
    im selben Verzeichnis; ein Projekt hat ein oder mehrere Paare, je DDL eines. Die Paare liegen dort auch, bevor das
    Projekt den Quellsatz `integration` hat; ein Projekt ohne den Quellsatz hat die Generator-Einheit nach b) und keine
    Einheit nach Nr. 2, und keine der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ (Nr. 9) nennt
-   es.
+   es. Ein **Migrationspaar** liegt ebenso in einem eigenen Verzeichnis darunter: Ausgangsschema `before.yaml`,
+   Zielschema `after.yaml` und die DDL `up.sql` (Hinweg) und `down.sql` (Rückweg), die der Generator mit
+   `schema migrate` samt Rückweg aus beiden erzeugt. Für a), b) und das Schreibtarget ist es ein Paar: a) hält jedes
+   der beiden neutralen Schemas, b) erzeugt beide DDL und vergleicht jedes byte-gleich. Ein Verzeichnis ist entweder
+   Paar oder Migrationspaar.
    - a) **Ableitung in `make test`:** Ein Unit-Test im Projekt des Adapters leitet aus den Testtypen der Einheit, dort
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
      eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
@@ -8499,6 +8503,12 @@ Anm. 10: Teststufen.
      eingecheckte byte-gleich mit dieser Ressource. Der Test hält jedes Paar; ein Paar ohne Ableitung ist rot. Bindet
      die Ableitung Schemaressourcen von Modulen (SPEC-446), gehören sie zum Snapshot: Sie liegen als Kopie bei den
      Fixtures des Paars, und die Ableitung liest allein diese Kopien, nie die Ressourcen des Core.
+     Trägt das neutrale Schema eines Paars einen früheren Stand, den der Adapter nicht mehr ableitet, gilt als dritte
+     Form eine **eingefrorene Kopie** bei den Fixtures des Paars, die ein Unit-Test in `make test` byte-gleich gegen
+     ihre Quelle im Repo hält; die Ableitung liest allein die Kopie. Auf die Kopie oder auf die Ableitung des Adapters
+     wirken dann allein drei benannte Schritte, je eine Funktion der Ableitung: Ausschnitt einer Tabelle, Entfernen
+     einer Tabelle, Entfernen benannter Spalten; das Ergebnis vergleicht der Test wie bei jedem Paar. Zu jedem
+     früheren Stand hält ein Paar mit Ableitung des Adapters den heutigen Stand derselben Tabelle.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`, eine je Projekt mit Paar. Ihr Lauf erzeugt
      je Paar mit dem Image des Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und
      vergleicht es byte-gleich mit dem eingecheckten; eine Abweichung in einem Paar ist Exit 1, ein Projekt ohne Paar
@@ -8530,9 +8540,9 @@ Anm. 10: Teststufen.
    `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein Fall der Stufe
    Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** `blf-archive-postgresql`, `open-iam-connector-keycloak`.
+   **Umgestellte Adapter:** `blf-archive-postgresql`, `blf-persistence-postgresql`, `open-iam-connector-keycloak`.
 
-   **Teilweise umgestellte Adapter:** `blf-persistence-postgresql`.
+   **Teilweise umgestellte Adapter:** keine.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -23297,4 +23307,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
 | 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
 | 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |
+| 2026-12-12 | DDL der Integration: Migrationspaar aus Ausgangs- und Zielschema mit `up.sql` und `down.sql` aus `schema migrate`, gehalten wie ein Paar durch Ableitung und Generator-Einheit (SPEC-542 Anm. 10 Nr. 8) |
+| 2026-12-12 | Zeile „Umgestellte Adapter“: `blf-persistence-postgresql` trägt alle Fälle der Stufe Integration in seiner Integrationseinheit, die Zeile „Teilweise umgestellte Adapter“ ist leer (SPEC-542 Anm. 10 Nr. 9) |
+| 2026-12-12 | DDL der Integration: Ein früherer Stand, den der Adapter nicht mehr ableitet, gilt als abgeleitet aus einer eingefrorenen, in `make test` byte-gleich gegen ihre Quelle gehaltenen Kopie, mit allein den Schritten Ausschnitt, Entfernen einer Tabelle und Entfernen benannter Spalten; den heutigen Stand derselben Tabelle hält ein Paar am Adapter (SPEC-542 Anm. 10 Nr. 8 a)) |
 | 2026-12-12 | Uhr der Fälle im Aufbau (`ContractTiming.clock`, Wanduhr oder `ManualContractClock`), Warten des Testkits auf ihr, Regel `SOLID-ZEIT-01` mit Beispiel `ARCH-NEG-32` (SPEC-087, SPEC-082, SPEC-111, SPEC-299 Nr. 2 d) (1)) |

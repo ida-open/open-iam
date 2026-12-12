@@ -1,0 +1,12 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_recalculation_stand:
+    columns:
+      attribute_id: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      package_id: { max_length: 64, required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, object_id, package_id, attribute_id]
+version: "1.0.0"

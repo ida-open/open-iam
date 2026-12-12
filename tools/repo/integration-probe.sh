@@ -12,8 +12,8 @@
 # und die Reihenfolge Generator vor Integration; die Generator-Einheit eines Projekts ohne Huelle mit zwei Paaren
 # (Eingaenge, Lauf, Uebernahme, Abweichung); STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeilen
 # „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“; integration-test.sh ddl und ddl-schreiben gegen einen
-# Stellvertreter von docker, der das Schema als DDL kopiert (Paare, Abweichung, Gegenprobe, Schreiben aus Datei und
-# Verzeichnis); der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
+# Stellvertreter von docker, der das Schema als DDL kopiert (Paare und Migrationspaare: Aufruf, Abweichung je DDL,
+# Gegenprobe je DDL, Form, Schreiben aus Datei und Verzeichnis); der Vergleich der Vertragsfaelle (integration-test.sh vergleich); die Umgebung, mit der
 # `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
 # (openiam.integration) an einem gestellten Gradle-Build.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
@@ -375,21 +375,24 @@ check_fall "Zeile fehlt" 1 "Zeile Umgestellte Adapter fehlt"
 
 # --- Generator-Einheit ohne Huelle und mit zwei Paaren (Nr. 8 b)) ---
 
-# baum_p: baum mit einem Projekt zweig/persistenz ohne Huelle, Paaren eins/ und zwei/ und einer Datei daneben.
+# baum_p: baum mit einem Projekt zweig/persistenz ohne Huelle, Paaren eins/ und zwei/, dem Migrationspaar drei/ und
+# einer Datei daneben.
 kp=ddl-persistenz
 baum_p() {
-	local q="$t/zweig/persistenz/src/integration/fixtures/ddl"
+	local m q="$t/zweig/persistenz/src/integration/fixtures/ddl"
 	baum
-	mkdir -p "$q/eins" "$q/zwei/module"
+	mkdir -p "$q/eins" "$q/zwei/module" "$q/drei"
 	printf 'eins\n' >"$q/eins/schema.yaml"
 	printf 'ddl eins\n' >"$q/eins/schema.sql"
 	printf 'zwei\n' >"$q/zwei/schema.yaml"
 	printf 'ddl zwei\n' >"$q/zwei/schema.sql"
 	printf 'modul\n' >"$q/zwei/module/modul.yaml"
+	for m in before.yaml after.yaml up.sql down.sql; do printf 'drei %s\n' "$m" >"$q/drei/$m"; done
 	git -C "$t" add -A
 	printf '%s\n' "$ki" "$kd" "$kp" >"$t/build/stempel/einheiten"
 }
 for f in eins/schema.yaml:aendert eins/schema.sql:aendert zwei/schema.yaml:aendert zwei/schema.sql:aendert \
+	drei/before.yaml:aendert drei/after.yaml:aendert drei/up.sql:aendert drei/down.sql:aendert \
 	zwei/module/modul.yaml:gleich; do
 	baum_p
 	vorher="$(hash "$kp")"
@@ -420,8 +423,9 @@ check_fall "ohne Huelle, ohne Stempel" 0 "$kp ohne Stempel"
 
 # --- integration-test.sh ddl und ddl-schreiben gegen einen Stellvertreter von docker (Nr. 8 b)) ---
 
-# Der Stellvertreter schreibt schema.sql als Kopie von schema.yaml des eingebundenen Verzeichnisses; mit PROBE_GEN_RC
-# ungleich 0 scheitert er.
+# Der Stellvertreter schreibt schema.sql als Kopie von schema.yaml des eingebundenen Verzeichnisses, mit `schema
+# migrate` up.sql als before.yaml mit after.yaml und down.sql als after.yaml mit before.yaml; mit PROBE_GEN_RC ungleich
+# 0 scheitert er; mit PROBE_MIGRATE_PROTOKOLL vermerkt er jeden migrate-Aufruf, die Quelle des Mounts als X.
 mkdir -p "$tmp/gen/bin"
 cat >"$tmp/gen/bin/docker" <<'STELLVERTRETER'
 #!/bin/sh
@@ -430,7 +434,14 @@ cat >"$tmp/gen/bin/docker" <<'STELLVERTRETER'
 for a in "$@"; do
 	case "$a" in type=bind,source=*) q="${a#type=bind,source=}" && q="${q%%,target=*}" ;; esac
 done
-cp "$q/schema.yaml" "$q/schema.sql"
+case " $* " in
+*" schema migrate "*)
+	[ -z "${PROBE_MIGRATE_PROTOKOLL:-}" ] || echo "$*" | sed 's|source=[^,]*,|source=X,|' >>"$PROBE_MIGRATE_PROTOKOLL"
+	cat "$q/before.yaml" "$q/after.yaml" >"$q/up.sql"
+	cat "$q/after.yaml" "$q/before.yaml" >"$q/down.sql"
+	;;
+*) cp "$q/schema.yaml" "$q/schema.sql" ;;
+esac
 STELLVERTRETER
 chmod +x "$tmp/gen/bin/docker"
 g2="$tmp/gen/baum"
@@ -444,6 +455,15 @@ gen_baum() {
 		printf '%s\n' "$n" >"$gf/$n/schema.yaml"
 		printf '%s\n' "$n" >"$gf/$n/schema.sql"
 	done
+}
+# gen_mig: gen_baum mit dem Migrationspaar mig/, Hin- und Rueckweg wie vom Stellvertreter erzeugt.
+gen_mig() {
+	gen_baum
+	mkdir -p "$gf/mig"
+	printf 'vorher\n' >"$gf/mig/before.yaml"
+	printf 'nachher\n' >"$gf/mig/after.yaml"
+	printf 'vorher\nnachher\n' >"$gf/mig/up.sql"
+	printf 'nachher\nvorher\n' >"$gf/mig/down.sql"
 }
 # gen <Argumente>: integration-test.sh mit dem Stellvertreter; Ausgabe in $AUS, Exit in $RC.
 gen() {
@@ -490,6 +510,78 @@ ist "ddl-schreiben Generator scheitert: Exit" "$RC" 2
 ist "ddl-schreiben Generator scheitert: unveraendert" "$(cat "$gf/eins/schema.yaml"; ls "$gf" | tr '\n' ' ')" \
 	"eins
 eins zwei "
+# Migrationspaare: Aufruf von schema migrate, Hin- und Rueckweg je fuer sich, Gegenprobe, Form.
+migrate_soll="run --rm --pull never --network none --user $(id -u):$(id -g) --mount type=bind,source=X,target=/schema"
+migrate_soll+=" -w /schema bild schema migrate --source=/schema/after.yaml --target=file:/schema/before.yaml"
+migrate_soll+=" --dialect=postgresql --target-version=19 --strict --output=/schema/up.sql --generate-rollback"
+migrate_soll+=" --rollback-output=/schema/down.sql"
+gen_mig
+PROBE_MIGRATE_PROTOKOLL="$tmp/gen/migrate" gen ddl proj bild
+ist "ddl Migrationspaar gleich: Exit" "$RC" 0
+ist "ddl Migrationspaar gleich: keine Meldung" "$AUS" ""
+ist "ddl Migrationspaar: Aufruf von schema migrate" "$(cat "$tmp/gen/migrate")" "$migrate_soll"
+gen_mig
+printf 'anders\n' >"$gf/mig/up.sql"
+gen ddl proj bild
+ist "ddl Hinweg weicht ab: Exit" "$RC" 1
+meldung "ddl Hinweg weicht ab" "ddl/mig/before.yaml weicht von up.sql ab"
+ist "ddl Hinweg weicht ab: Rueckweg nicht genannt" "$(grep -c "weicht von down.sql" <<<"$AUS" || true)" 0
+gen_mig
+printf 'anders\n' >"$gf/mig/down.sql"
+gen ddl proj bild
+ist "ddl Rueckweg weicht ab: Exit" "$RC" 1
+meldung "ddl Rueckweg weicht ab" "ddl/mig/before.yaml weicht von down.sql ab"
+ist "ddl Rueckweg weicht ab: Hinweg nicht genannt" "$(grep -c "weicht von up.sql" <<<"$AUS" || true)" 0
+gen_mig
+printf 'xa\n' >"$gf/mig/before.yaml"
+printf '\n' >"$gf/mig/after.yaml"
+printf 'Qa\n\n' >"$gf/mig/up.sql"
+gen ddl proj bild
+ist "ddl Gegenprobe des Hinwegs greift nicht: Exit" "$RC" 2
+meldung "ddl Gegenprobe des Hinwegs greift nicht" "Gegenprobe: eine Kopie des DDL $gf/mig/up.sql"
+gen_mig
+printf '\n' >"$gf/mig/before.yaml"
+printf 'xa\n' >"$gf/mig/after.yaml"
+printf '\nxa\n' >"$gf/mig/up.sql"
+printf 'Qa\n\n' >"$gf/mig/down.sql"
+gen ddl proj bild
+ist "ddl Gegenprobe des Rueckwegs greift nicht: Exit" "$RC" 2
+meldung "ddl Gegenprobe des Rueckwegs greift nicht" "Gegenprobe: eine Kopie des DDL $gf/mig/down.sql"
+for f in after.yaml up.sql down.sql; do
+	gen_mig
+	rm -f "${gf:?}/mig/$f"
+	gen ddl proj bild
+	ist "ddl Migrationspaar ohne $f: Exit" "$RC" 2
+	meldung "ddl Migrationspaar ohne $f" "$f fehlt neben before.yaml"
+done
+gen_mig
+printf 'mig\n' >"$gf/mig/schema.yaml"
+printf 'mig\n' >"$gf/mig/schema.sql"
+gen ddl proj bild
+ist "ddl Paar und Migrationspaar zugleich: Exit" "$RC" 2
+meldung "ddl Paar und Migrationspaar zugleich" "ist Paar und Migrationspaar zugleich"
+gen_mig
+rm -rf "${gf:?}/eins" "${gf:?}/zwei"
+gen ddl proj bild
+ist "ddl allein ein Migrationspaar: Exit" "$RC" 0
+gen_mig
+mkdir -p "$tmp/gen/mquelle/mig" "$tmp/gen/mquelle/vier"
+printf 'v1\n' >"$tmp/gen/mquelle/mig/before.yaml"
+printf 'n1\n' >"$tmp/gen/mquelle/mig/after.yaml"
+printf 'vier\n' >"$tmp/gen/mquelle/vier/schema.yaml"
+gen ddl-schreiben proj "$tmp/gen/mquelle" bild
+ist "ddl-schreiben Migrationspaar: Exit" "$RC" 0
+ist "ddl-schreiben Migrationspaar: Dateien" "$(cat "$gf"/mig/{before.yaml,after.yaml,up.sql,down.sql} | tr '\n' ' ')" \
+	"v1 n1 v1 n1 n1 v1 "
+ist "ddl-schreiben Migrationspaar: Paar daneben" "$(cat "$gf"/vier/schema.{yaml,sql} | tr '\n' ' ')" "vier vier "
+rm -f "$tmp/gen/mquelle/mig/after.yaml"
+gen_mig
+gen ddl-schreiben proj "$tmp/gen/mquelle" bild
+ist "ddl-schreiben Migrationspaar ohne after.yaml: Exit" "$RC" 2
+ist "ddl-schreiben Migrationspaar ohne after.yaml: unveraendert" "$(cat "$gf/mig/up.sql"; ls "$gf" | tr '\n' ' ')" \
+	"vorher
+nachher
+eins mig zwei "
 gen_baum
 printf 'datei\n' >"$tmp/gen/datei.yaml"
 gen ddl-schreiben proj "$tmp/gen/datei.yaml" bild

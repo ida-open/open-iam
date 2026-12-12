@@ -15,7 +15,8 @@ Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
 Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
-Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schutz und Löschung. Die
+Neuberechnung, Rollback mit Outbox, Lesefehler und den getrennten Altbestand; Transaktionsbindung, Schutz und Löschung
+des Belegs prüft die Integrationseinheit der Persistenz. Die
 Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
 Der Upgrade-Nachweis prüft beide physischen Katalogprofile am gebundenen Installationseinstieg. Ein abweichender
 Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt mit delegiertem Objektspeicher über
@@ -26,10 +27,9 @@ Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
-Die Dezimallistenprobe belegt exakte JSON-Strings je Element, die Abweisung nichtkanonischer
-Werte und den unveränderten Speichervertrag für Text- und Ganzzahllisten. REG-E2E-016 liest
-sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
-mehrfach erreichter Ziele. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
+REG-E2E-016 liest sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
+mehrfach erreichter Ziele; exakte JSON-Strings je Element und die Abweisung nichtkanonischer Werte im Speicher prüft
+die Integrationseinheit der Persistenz. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
 Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT` und das Ende vor dem Folgekommando.
 
 Die Zulassungsprobe weist die Aktivierung eines vorbestehenden Entwurfs mit unzulässigem Rückkehrbereich ab.
@@ -83,9 +83,8 @@ Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibun
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
 die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
-Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
-die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
-auch mit einer zweiten äußeren JSON-Kodierung ab.
+Mandantenzeitzone und die Typregistratur an der Relationsliste. Die exakte Gleichheitsregel für lange
+Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
 Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
 einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
@@ -122,15 +121,8 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
-Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Speicherprobe liest beide JSON-Formen
-und belegt Wertgleichheit für unterschiedliche Dezimal- und Textkodierungen. Einzelne UTF-16-Surrogate
-weist der Speicher beim Lesen und Schreiben zurück. Weitere Fälle belegen die Versionsprüfung,
-die Seitengrenze hinter einem gelöschten Schlüssel und die mandantenbezogene Bereinigung.
-`PortableRecalculationBlocks` liefert alle bestimmten Objektwertformen aus der bestehenden Textspalte.
-SQL-NULL, skalare JSON-Werte und die Pseudonymform behalten ihre Kodierung. Portable Werte tragen einen
-Typ- und Formatmarker. Die bisherigen Leser geben darstellbare Zeilen zurück und weisen portable Zeilen
-außerhalb ihres Wertebereichs ausdrücklich ab. Die Prüfung zur Erstbestimmung und der Objekt-Löschpfad
-lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
+Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Prüfung zur Erstbestimmung und der
+Objekt-Löschpfad lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
 
 Ein wartender wertfreier Auftrag schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein
 bestehendes Objekt zählt der Worker
@@ -152,21 +144,22 @@ Zustellung gelöschte Quelle. Die Zustellung einer Blatt-Anlage erreicht die inz
 mit einer eigenen Ursache; der Relationsauftrag bleibt getrennt.
 
 Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle. Er prüft ihre Trennung und die
-Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,
-den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
+Einmaligkeit beim konkurrierenden Schreiben. Den d-migrate-Plan dieser Tabelle prüft die Integrationseinheit der
+Persistenz.
 
 Der Rückschreibvorrang prüft zwei Replikate mit PostgreSQL. Die Probe belegt die Bestätigung desselben Werts bei
 wartender alter Vorbereitung, den alten Auftrag bei ausstehendem Nachfolger und die Grenze durch eine entfallene
 Regel. Sie prüft außerdem Marker-Tilgung bei Objektlöschung, Rollback beim Lease-CAS und die Verarbeitung alter
-Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Der produktive
-Upgrade-Einstieg weist überlappende Altaufträge, historische Cursor und einen vorhandenen Zielnamen
-im Schema ab. Eine vorinstallierte leere Zieltabelle verdeckt den Konflikt im Altbestand nicht. Der direkte Portfall
+Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Die Abweisungen des
+Upgrade-Einstiegs prüft die Integrationseinheit der Persistenz. Der direkte Portfall
 fängt den Konflikt unter der Objektsperre ab und liest die Marker vor und nach Commit.
 
 Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
-Die Fälle prüfen Altwerte, feste Signaturvektoren nach PostgreSQL-Rücklesen, signierte Anker nach Kürzung,
-das ungeschützte Fenster bei verändertem Kopf und einen Archivwechsel. Die Betreiber-JVM belegt ihre
-Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur und SQL-Ausfall.
+Die Fälle prüfen Altwerte, signierte Anker nach Kürzung, das ungeschützte Fenster bei verändertem Kopf und einen
+Archivwechsel. Die Betreiber-JVM belegt ihre Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur
+und SQL-Ausfall. Der Ausstellerleser findet Treffer online und im Archiv und wiederholt nach Konflikt. Schreib- und
+Lesepfad der Ketten, ihre Ergänzungen und das Rücklesen fester Prüfpunktsignaturen prüft die Integrationseinheit der
+Persistenz.
 
 Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
 das Fortsetzen im neuen JVM-Prozess nach erzwungenem Prozessabbruch und den Rollback von Paketaktivierung oder Gruppe.
@@ -191,9 +184,7 @@ eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Die Prozesslesesicht pr
 den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht. Die
-Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist. Der
-native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand. Der
-Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
+Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
 
 E2E-046 prüft in der lokalen und der brokergebundenen Referenzkomposition die installierte Korrelationsform
 an neuen Objektbefehlen und die buchstabengenaue Speicherung in Outbox, Audit und Prozessinstanz.
