@@ -121,6 +121,7 @@ vergessen wird.
 | [slice-352](open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
+| [slice-407](open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
@@ -135,6 +136,14 @@ Argumentdatei: Die Länge der Wurzel und die Zahl der Kotlin-Dateien begrenzen `
 `make solid-fixtures` prüft eine Eingabe über der Grenze. Für die Modul-Slices bleibt aus ihr: Ein Liefer-Punkt, der
 einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
 (`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen`).
+
+`slice-407` ist kein Modul-Slice, sondern ein Fall-Slice nach §5: Die Zusage der Zustandsfilter in `SPEC-388` Nr. 1 e)
+hat im Katalog des Testkits keinen Fall, eine eigene Umsetzung ohne Filter besteht ihn (Lerneintrag der Closure von
+[slice-394](done/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md)). Er steht hier und nicht in
+`wave-012-teststufen`, weil er keinen Fall zwischen Stufen verschiebt, und nicht in `wave-004-kern` wie die Träger aus
+slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu einer bestehenden Zusage, der Hauptcode
+bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der
+Reihenfolge der Modul-Slices.
 
 Die Abweichungen und Lücken, die die Fälle von
 [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,
