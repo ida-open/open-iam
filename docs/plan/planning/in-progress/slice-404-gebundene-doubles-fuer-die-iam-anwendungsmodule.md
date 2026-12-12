@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-446` Nr. 2 und Nr. 3 f), `SPEC-542` Anm. 10 Nr. 1 a) nach dem `Schärft:` der ADR, vom Architect geschrieben ·
 `SPEC-082` (Beispiele) zieht der Slice nach (§3).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-404`).
 
 **Autor:** Claude (Implementer von `slice-394`, Rückführung „blockiert“). **Datum:** 2026-12-12.
 
