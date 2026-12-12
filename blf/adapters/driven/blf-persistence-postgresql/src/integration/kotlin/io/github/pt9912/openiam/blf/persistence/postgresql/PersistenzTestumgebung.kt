@@ -9,9 +9,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Testumgebung der Integrationseinheit (SPEC-542 Anm. 10 Nr. 2): der Dienst `postgres` aus
- * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je DDL-Fixture unter `ddl/` (Nr. 8) entsteht eine
- * Vorlagen-Datenbank gleichen Namens; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den Generator
- * ruft sie nicht.
+ * `src/integration/compose.yaml` unter dem Compose-Projekt des Laufs. Je Paar unter `ddl/` (Nr. 8) entsteht eine
+ * Vorlagen-Datenbank gleichen Namens, `-` als `_`; jede Datenbank eines Falls ist eine frische Kopie einer Vorlage. Den
+ * Hinweg eines Migrationspaars installiert der Fall ([hinweg]). Den Generator ruft sie nicht.
  * Die Dienste entfernt `tools/repo/integration-test.sh`.
  */
 class PersistenzTestumgebung : AutoCloseable {
@@ -25,7 +25,8 @@ class PersistenzTestumgebung : AutoCloseable {
         try {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            for (name in listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG)) {
+            val paare = listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER)
+            for (name in paare) {
                 vorlage(name, ddl(name))
             }
         } catch (failure: Throwable) {
@@ -43,9 +44,10 @@ class PersistenzTestumgebung : AutoCloseable {
 
     /** Eine frische Kopie der Vorlage [vorlage]; mit [mandanten] tragen [ContractTenants.A] und `B` eine Zeile. */
     fun datenbank(vorlage: String, mandanten: Boolean = true): String {
-        require(vorlage in vorlagen) { "keine Vorlage $vorlage" }
-        val name = "${vorlage}_${laufende.incrementAndGet()}"
-        sql(url("postgres"), "CREATE DATABASE $name TEMPLATE $vorlage")
+        val datei = vorlage.replace('-', '_')
+        require(datei in vorlagen) { "keine Vorlage $vorlage" }
+        val name = "${datei}_${laufende.incrementAndGet()}"
+        sql(url("postgres"), "CREATE DATABASE $name TEMPLATE $datei")
         val url = url(name)
         if (mandanten) {
             sql(url, "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) VALUES " +
@@ -62,11 +64,12 @@ class PersistenzTestumgebung : AutoCloseable {
         return url(name)
     }
 
-    /** Legt die Vorlagen-Datenbank [name] mit [ddl] an. */
+    /** Legt die Vorlagen-Datenbank [name] mit [ddl] an, `-` im Namen als `_`. */
     fun vorlage(name: String, ddl: String) {
-        require(name.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(name)) { "ungültige Vorlage $name" }
-        sql(url("postgres"), "CREATE DATABASE $name")
-        sql(url(name), ddl)
+        val datei = name.replace('-', '_')
+        require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
+        sql(url("postgres"), "CREATE DATABASE $datei")
+        sql(url(datei), ddl)
     }
 
     fun sql(url: String, sql: String) {
@@ -101,6 +104,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"
         const val SCHEMAABLEITUNG = "schemaableitung"
+        const val UPGRADE_VORHER = "upgrade-vorher"
         private const val COMPOSE_TIMEOUT_SECONDS = 120L
 
         /** Die eingecheckte Altform `altformen/<name>` (kein Paar nach SPEC-542 Anm. 10 Nr. 8). */
@@ -113,6 +117,12 @@ class PersistenzTestumgebung : AutoCloseable {
         fun ddl(name: String): String =
             checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/schema.sql")) {
                 "DDL-Fixture $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        /** Der eingecheckte Hinweg `ddl/<name>/up.sql` eines Migrationspaars (SPEC-542 Anm. 10 Nr. 8). */
+        fun hinweg(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/up.sql")) {
+                "Migrationspaar $name fehlt"
             }.use { String(it.readAllBytes(), Charsets.UTF_8) }
 
         private fun eigenschaft(name: String) =

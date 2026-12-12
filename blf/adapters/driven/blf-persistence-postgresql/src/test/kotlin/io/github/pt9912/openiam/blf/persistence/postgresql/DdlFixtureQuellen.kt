@@ -16,8 +16,9 @@ import java.util.Enumeration
 /**
  * Quellen der DDL-Fixtures unter `src/integration/fixtures/ddl/` (SPEC-542 Anm. 10 Nr. 8 a)): je Verzeichnisname die
  * Ableitung seines neutralen Schemas mit dem Adapter, allein aus `blf-api` und `blf-model`. Ein weiteres DDL ist ein
- * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`. Schemaressourcen von
- * Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
+ * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`; ein Migrationspaar ist
+ * ein Eintrag in [migrationen] und ein Verzeichnis mit `before.yaml`, `after.yaml`, `up.sql` und `down.sql`.
+ * Schemaressourcen von Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
  * Kopplung: [registryStoreTypes], [policyDataTypes] und [schemaAbleitungTypes] gleichen außer in `version` den
  * Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes` und `SchemaAbleitungTestTypes`
@@ -25,6 +26,8 @@ import java.util.Enumeration
  * und die Kopien unter `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopie unter
  * `ddl/schemaableitung/module/` gegen die Ressource des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
+ * `upgrade-vorher` trägt die früheren Tabellen dreier Module ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
+ * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -37,6 +40,13 @@ object DdlFixtureQuellen {
 
     /** Artefakt der Modulressource mit den Satztabellen der Systemfälle unter `ddl/schemaableitung/module/`. */
     const val SYSTEM_RECORD_MODUL = "durchstich-record"
+
+    /** Je früherem Modul unter `ddl/upgrade-vorher/module/` das Modul, in das sein Migrationspaar überführt. */
+    val UPGRADE_MODULE = mapOf(
+        "access-read-upgrade-before" to "open-iam-access",
+        "identity-revision-upgrade-before" to "open-iam-identity",
+        "pseudonym-state-upgrade-before" to "blf-security",
+    )
 
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
@@ -54,7 +64,24 @@ object DdlFixtureQuellen {
             PostgresSchema.derive(schemaAbleitungTypes, modulKopien("schemaableitung"), listOf(SYSTEM_RECORD_MODUL))
                 .toByteArray()
         },
+        "upgrade-vorher" to {
+            PostgresSchema.derive(registryStoreTypes, modulKopien("upgrade-vorher"), UPGRADE_MODULE.keys).toByteArray()
+        },
     )
+
+    /** Ausgangs- und Zielschema eines Migrationspaars (`before.yaml`, `after.yaml`). */
+    class Migration(val vorher: () -> ByteArray, val nachher: () -> ByteArray)
+
+    /**
+     * Je Migrationspaar die Ableitung beider Schemas: Ausgang sind die Tabellen des früheren Moduls, Ziel die des
+     * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`.
+     */
+    val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
+        vorher.removeSuffix("-before") to Migration(
+            { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
+            { PostgresSchema.deriveExtension(modulKopien("referenzschema"), listOf(modul), emptySet()).toByteArray() },
+        )
+    }
 
     /** Snapshot der Typen `contract_object` und `contract_node` des Vertrags `policy-data-source`. */
     val policyDataTypes: List<SchemaSnapshot> = listOf(
@@ -127,12 +154,21 @@ object DdlFixtureQuellen {
     fun modulKopien(verzeichnis: String): ClassLoader =
         ModulKopien(DdlFixtureQuellen::class.java.classLoader, "ddl/$verzeichnis/module/")
 
-    /** Schreibt je DDL `<ausgabe>/<Verzeichnis>/schema.yaml`; Aufrufer ist der Task `ddlAbleitung`. */
+    /**
+     * Schreibt je DDL `<ausgabe>/<Verzeichnis>/schema.yaml` und je Migrationspaar `<ausgabe>/<Verzeichnis>/before.yaml`
+     * und `after.yaml`; Aufrufer ist der Task `ddlAbleitung`.
+     */
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == 1) { "Aufruf: DdlFixtureQuellen <ausgabe>" }
-        for ((name, ableitung) in ableitungen) {
-            val ziel = Path.of(args[0], name, "schema.yaml")
+        val dateien = ableitungen.map { (name, ableitung) -> Path.of(args[0], name, "schema.yaml") to ableitung } +
+            migrationen.flatMap { (name, migration) ->
+                listOf(
+                    Path.of(args[0], name, "before.yaml") to migration.vorher,
+                    Path.of(args[0], name, "after.yaml") to migration.nachher,
+                )
+            }
+        for ((ziel, ableitung) in dateien) {
             Files.createDirectories(ziel.parent)
             Files.write(ziel, ableitung())
         }

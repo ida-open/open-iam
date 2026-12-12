@@ -1,115 +1,148 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
-import io.github.pt9912.openiam.blf.api.RoleGrant
-import io.github.pt9912.openiam.blf.api.Tenant
-import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.UPGRADE_VORHER
+import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Die neutral erzeugte Access-Migration erhält eine bestehende unbefristete Zuweisung. */
-class AccessReadUpgradeDurchstichTest {
-    private val tenant = TenantId("access-read-upgrade")
+/**
+ * Neutrale Upgrades (SPEC-542 Anm. 10 Nr. 8): Auf einer Kopie des DDL-Fixtures `upgrade-vorher` mit Bestand im
+ * früheren Modulschema installiert jeder Fall den Hinweg `up.sql` eines Migrationspaars. Danach liest der
+ * Satzspeicher mit dem Schema des Moduls den Bestand unverändert, und die neuen Tabellen nehmen Sätze an.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class NeutralesUpgradeIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
+    private val tenant = ContractTenants.A
     private val scope = TransactionScope.Tenant(tenant)
-    private val from = Instant.parse("2099-12-11T00:00:00.123456789Z")
-    private val identity = UUID.randomUUID()
-    private val role = UUID.randomUUID()
-    private val assignment = UUID.randomUUID()
-    private val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes))
-    private val loader = javaClass.classLoader
+    private val vorher = DdlFixtureQuellen.modulKopien("upgrade-vorher")
+    private val nachher = DdlFixtureQuellen.modulKopien("referenzschema")
+
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
 
     @Test
-    fun `neutrales Upgrade erhält unbefristete Zuweisung mit bisheriger Version`(@TempDir work: Path) {
-        val before = PostgresSchema.derive(registry.snapshots, loader, listOf("access-read-upgrade-before"))
-        val source = PostgresSchema.deriveExtension(loader, listOf("access-read-upgrade-before"), emptySet())
-        val target = PostgresSchema.deriveExtension(loader, listOf("open-iam-access"), emptySet())
-        val url = installDerivedSchema("access_policy_upgrade", before, work)
-        val workUnit = PostgresUnitOfWork { DriverManager.getConnection(url) }
-        val former = seed(workUnit)
-        val (up, _) = generatePostgresMigration(work, source.toByteArray(), target.toByteArray())
+    fun `Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        val assignment = UUID.randomUUID()
+        val row = Record(mapOf(
+            "assignment_id" to text(assignment), "identity_id" to text(UUID.randomUUID()),
+            "role_id" to text(UUID.randomUUID()), "valid_from" to text(Instant.parse("2099-12-11T00:00:00.123456789Z")),
+            "state" to text("ACTIVE"), "origin_kind" to text("DIRECT"), "origin_causes" to text("{}"),
+            "live_key" to text("legacy"), "version" to TypedValue.Integer(7),
+        ))
+        val alt = PostgresRecordStore(vorher, listOf("access-read-upgrade-before"))
+        val former = unit.execute(scope) { tx ->
+            alt.insert(tx, tenant, ASSIGNMENT, row)
+            checkNotNull(alt.get(tx, tenant, ASSIGNMENT, listOf(text(assignment)), LockMode.NONE))
+        }
+        upgrade(url, "access-read-upgrade")
+        val current = PostgresRecordStore(nachher, listOf("open-iam-access"))
+        val upgraded = unit.execute(scope) { tx ->
+            checkNotNull(current.get(tx, tenant, ASSIGNMENT, listOf(text(assignment)), LockMode.NONE))
+        }
+        assertNull(upgraded.fields["valid_to"])
+        assertEquals(former.fields, upgraded.fields - "valid_to")
+        assertEquals(0L, count(url, "iam_access_grant"))
+    }
+
+    @Test
+    fun `Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        val id = UUID.randomUUID()
+        val objects = PostgresRegisteredObjectStore(DdlFixtureQuellen.registryStoreTypes)
+        val existing = ObjectInstance(tenant, id, "contract_object", "", 1, mapOf("name" to text("Altbestand")))
+        val key = listOf(text(id))
+        val lifecycle = Record(mapOf(
+            "identity_id" to key.single(), "kind" to text("PERSON"), "state" to text("ACTIVE"),
+            "ever_active" to TypedValue.Bool(true), "since" to text(Instant.EPOCH), "version" to TypedValue.Integer(1),
+        ))
+        val alt = PostgresRecordStore(vorher, listOf("identity-revision-upgrade-before"))
+        val former = unit.execute(scope) { tx ->
+            objects.insert(tx, tenant, existing)
+            alt.insert(tx, tenant, LIFECYCLE, lifecycle)
+            checkNotNull(alt.get(tx, tenant, LIFECYCLE, key, LockMode.NONE))
+        }
+        upgrade(url, "identity-revision-upgrade")
+        val current = PostgresRecordStore(nachher, listOf("open-iam-identity"))
+        val revision = Record(mapOf("identity_id" to RecordValue.Uuid(id), "revision" to TypedValue.Integer(1)))
+        unit.execute(scope) { tx ->
+            assertEquals(existing, objects.find(tx, tenant, "contract_object", id, false))
+            assertEquals(former, current.get(tx, tenant, LIFECYCLE, key, LockMode.NONE))
+            current.insert(tx, tenant, REVISION, revision)
+        }
+        unit.execute(scope) { tx ->
+            val read = current.get(tx, tenant, REVISION, listOf(RecordValue.Uuid(id)), LockMode.NONE)
+            assertEquals(TypedValue.Integer(1), read?.fields?.get("revision"))
+        }
+    }
+
+    @Test
+    fun `Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        val key = text("stored")
+        val claim = Record(mapOf("claim_key" to key, "holder" to text(tenant.value)))
+        val alt = PostgresRecordStore(vorher, listOf("pseudonym-state-upgrade-before"))
+        unit.execute(TransactionScope.Installation) { tx -> alt.insert(tx, null, CLAIM, claim) }
+        upgrade(url, "pseudonym-state-upgrade")
+        val current = PostgresRecordStore(nachher, listOf("blf-security"))
+        unit.execute(TransactionScope.Installation) { tx ->
+            assertEquals(claim, current.get(tx, null, CLAIM, listOf(key), LockMode.NONE))
+        }
+        assertEquals(0L, count(url, "blf_pseudonym_key"))
+        assertEquals(0L, count(url, SEAL))
+        val seal = Record(
+            mapOf("state_key" to text("seal"), "key_id" to text("k1"), "valid_from" to text(Instant.EPOCH)),
+        )
+        unit.execute(scope) { tx -> current.insert(tx, tenant, SEAL, seal) }
+        unit.execute(scope) { tx ->
+            assertEquals(seal, current.get(tx, tenant, SEAL, listOf(text("seal")), LockMode.NONE))
+        }
+    }
+
+    /** Installiert den Hinweg `ddl/<name>/up.sql` in einer Transaktion. */
+    private fun upgrade(url: String, name: String) {
         DriverManager.getConnection(url).use { connection ->
             connection.autoCommit = false
-            connection.createStatement().use { it.execute(up) }
+            connection.createStatement().use { it.execute(PersistenzTestumgebung.hinweg(name)) }
             connection.commit()
         }
-        checkAssignment(workUnit, former)
-        ArchivePostgresFixture(work.resolve("access-upgrade-archive")).use { archive ->
-            val checked = archive.archive()
-            Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checked, identityMarkArchive = checked).use { app ->
-                val reads = app.accessReads()
-                workUnit.execute(scope) { tx ->
-                    val expected = listOf(RoleGrant(role.toString(), assignment.toString(), setOf("p.legacy")))
-                    assertEquals(expected, reads.roles.effective(tx, tenant, identity, from))
-                    assertEquals(expected, reads.roles.effective(tx, tenant, identity, from.plusSeconds(86_400)))
-                    assertEquals(listOf(
-                        RoleAssignmentCandidate.Assignment(assignment.toString(), role.toString(), setOf("p.legacy"), from, null),
-                    ), reads.roles.unended(tx, tenant, identity))
-                    assertEquals(emptyList<Any>(), reads.planned.planned(tx, tenant, identity, null))
-                }
-            }
+    }
+
+    private fun count(url: String, table: String): Long = DriverManager.getConnection(url).use { connection ->
+        connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT count(*) FROM $table").use { rows -> rows.next(); rows.getLong(1) }
         }
     }
 
-    private fun seed(uow: PostgresUnitOfWork): Record {
-        val old = PostgresRecordStore(loader, listOf("access-read-upgrade-before"))
-        val objects = PostgresRegisteredObjectStore(registry.snapshots)
-        uow.execute(TransactionScope.Installation) { tx ->
-            PostgresTenantRegistry().insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, from))
-        }
-        return uow.execute(scope) { tx ->
-            objects.insert(tx, tenant, persisted("identity", identity, emptyMap()))
-            objects.insert(tx, tenant, persisted("role", role, mapOf(
-                "name" to text("Altbestand"), "description" to text("Rolle"),
-                "permissions" to ObjectValue.TextList(listOf("p.legacy")),
-                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"weiterhin\"]")),
-                "approvalRequired" to TypedValue.Bool(true),
-                "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
-                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
-            )))
-            val row = Record(mapOf(
-                "assignment_id" to text(assignment), "identity_id" to text(identity), "role_id" to text(role),
-                "valid_from" to text(from), "state" to text("ACTIVE"), "origin_kind" to text("DIRECT"),
-                "origin_causes" to text("{}"), "live_key" to text("legacy"), "version" to TypedValue.Integer(7),
-            ))
-            old.insert(tx, tenant, TABLE, row)
-            checkNotNull(old.get(tx, tenant, TABLE, listOf(text(assignment)), LockMode.NONE))
-        }
-    }
-
-    private fun checkAssignment(uow: PostgresUnitOfWork, before: Record) {
-        val current = PostgresRecordStore(loader, listOf("open-iam-access"))
-        val row = uow.execute(scope) { tx ->
-            checkNotNull(current.get(tx, tenant, TABLE, listOf(text(assignment)), LockMode.NONE))
-        }
-        assertNull(row.fields["valid_to"])
-        assertEquals(before.fields, row.fields - "valid_to")
-    }
-
-    private fun persisted(type: String, id: UUID, values: Map<String, ObjectValue>) =
-        ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, values)
+    private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
     private fun text(value: Any) = TypedValue.Text(value.toString())
 
     private companion object {
-        const val TABLE = "iam_role_assignment"
+        const val ASSIGNMENT = "iam_role_assignment"
+        const val LIFECYCLE = "iam_identity_lifecycle"
+        const val REVISION = "iam_assignment_revision"
+        const val CLAIM = "blf_installation_binding_claim"
+        const val SEAL = "blf_pseudonym_seal_state"
     }
 }

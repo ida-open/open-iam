@@ -3,7 +3,8 @@
 # Aufruf: integration-test.sh integration <projekt> <kennung> <projektverzeichnis>
 #         integration-test.sh ddl <projektverzeichnis> <image>
 #         integration-test.sh ddl-schreiben <projektverzeichnis> <quelle> <image>
-#           <quelle>: neutrales Schema (Datei), Verzeichnis mit <name>/schema.yaml oder ableitung:<projekt>
+#           <quelle>: neutrales Schema (Datei), Verzeichnis mit <name>/schema.yaml oder <name>/before.yaml und
+#           <name>/after.yaml, oder ableitung:<projekt>
 #         integration-test.sh vergleich <bericht-integration> <bericht-contract-test> <ports>   (Probe)
 # Aufrufer von integration und ddl ist tools/repo/stempel.sh integration, nach Formpruefung und Hash; von ddl-schreiben
 # das Schreibtarget in repo.mk.
@@ -14,10 +15,14 @@
 # verlangt Gradle-Exit 0, einen Bericht mit Status PASS, genau die Ports aus src/integration/ports des Projekts und je
 # Port dieselbe Menge der ruleId wie im Bericht von make contract-test (build/reports/contract-test/contract-test.json).
 # ddl: je Paar unter src/integration/fixtures/ddl/ (jede schema.yaml, daneben schema.sql) erzeugt es mit dem Image ohne
-# Netz aus schema.yaml das DDL und vergleicht es Byte fuer Byte mit schema.sql. Vorher vergleicht es dasselbe Erzeugnis
-# mit einer Kopie von schema.sql mit einem geaenderten Byte und verlangt Ungleichheit. Ohne Paar ist es Exit 2.
+# Netz aus schema.yaml das DDL und vergleicht es Byte fuer Byte mit schema.sql; je Migrationspaar (jede before.yaml,
+# daneben after.yaml, up.sql und down.sql) erzeugt es mit `schema migrate` von before.yaml nach after.yaml Hin- und
+# Rueckweg und vergleicht beide Byte fuer Byte mit up.sql und down.sql. Vorher vergleicht es jedes Erzeugnis mit einer
+# Kopie seines DDL mit einem geaenderten Byte und verlangt Ungleichheit. Ohne Paar ist es Exit 2, ebenso fuer ein
+# Verzeichnis, das Paar und Migrationspaar zugleich ist.
 # ddl-schreiben: Ist die Quelle eine Datei, schreibt es sie als ddl/schema.yaml und das daraus erzeugte DDL als
-# ddl/schema.sql; ist sie ein Verzeichnis, je <name>/schema.yaml darin ddl/<name>/schema.yaml und ddl/<name>/schema.sql.
+# ddl/schema.sql; ist sie ein Verzeichnis, je <name>/schema.yaml darin ddl/<name>/schema.yaml und ddl/<name>/schema.sql
+# und je <name>/before.yaml mit after.yaml darin beide Schemas und ddl/<name>/up.sql und ddl/<name>/down.sql.
 # `ableitung:<projekt>` ist das Verzeichnis, das `gradle.sh ddl-ableitung <projekt>` schreibt. Die Dateien entstehen
 # erst, wenn jedes DDL erzeugt ist.
 # Exit 0 PASS, 1 FAIL (Vertragsfaelle weichen ab, Faelle rot, DDL weicht ab), 2 ERROR (Aufruf, Docker, Image, Werkzeug,
@@ -74,6 +79,33 @@ erzeugen() {
 		>"$1/generator.log" 2>&1 || { cat "$1/generator.log" >&2 && die "der Generator scheitert"; }
 }
 
+# migrieren <arbeit> <image>: <arbeit>/up.sql und <arbeit>/down.sql aus <arbeit>/before.yaml und <arbeit>/after.yaml
+# mit `schema migrate` samt Rueckweg, ohne Netz.
+migrieren() {
+	docker image inspect "$2" >/dev/null 2>&1 || die "Image $2 fehlt lokal — docker pull $2"
+	docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
+		--mount "type=bind,source=$1,target=/schema" -w /schema "$2" schema migrate \
+		--source=/schema/after.yaml --target=file:/schema/before.yaml --dialect=postgresql --target-version=19 \
+		--strict --output=/schema/up.sql --generate-rollback --rollback-output=/schema/down.sql \
+		>"$1/generator.log" 2>&1 || { cat "$1/generator.log" >&2 && die "der Generator scheitert"; }
+}
+
+# vergleichen <arbeit> <verz> <datei> <quelle>: Gegenprobe und Vergleich des Erzeugnisses <arbeit>/<datei> mit
+# <verz>/<datei>; Rueckgabe 1 bei Abweichung, Exit 2, wenn die Gegenprobe nicht greift.
+vergleichen() {
+	local erstes ersatz=x
+	erstes="$(head -c 1 "$2/$3")"
+	[ "$erstes" != x ] || ersatz=y
+	{ printf '%s' "$ersatz" && tail -c +2 "$2/$3"; } >"$1/gegenprobe"
+	if cmp -s "$1/$3" "$1/gegenprobe"; then
+		die "Gegenprobe: eine Kopie des DDL $2/$3 mit geaendertem Byte gleicht dem Erzeugnis"
+	fi
+	cmp -s "$1/$3" "$2/$3" || {
+		echo "integration-test: DDL aus $2/$4 weicht von $3 ab — make integration-ddl-schreiben-<projekt>" >&2
+		return 1
+	}
+}
+
 tmp="$(mktemp -d)" || die "mktemp scheitert"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -100,7 +132,8 @@ integration)
 ddl)
 	[ $# -eq 3 ] || die "Aufruf: integration-test.sh ddl <projektverzeichnis> <image>"
 	fixtures="$root/$2/src/integration/fixtures/ddl"
-	mapfile -t paare < <(cd "$fixtures" 2>/dev/null && find . -name schema.yaml -type f | LC_ALL=C sort)
+	mapfile -t paare < <(cd "$fixtures" 2>/dev/null &&
+		find . \( -name schema.yaml -o -name before.yaml \) -type f | LC_ALL=C sort)
 	[ "${#paare[@]}" -gt 0 ] || die "kein Paar schema.yaml und schema.sql unter $fixtures"
 	abweichung=0 i=0
 	for paar in "${paare[@]}"; do
@@ -108,21 +141,21 @@ ddl)
 		i=$((i + 1))
 		arbeit="$tmp/paar-$i"
 		mkdir -p "$arbeit"
-		[ -f "$verz/schema.sql" ] || die "$verz/schema.sql fehlt neben schema.yaml"
-		cp "$verz/schema.yaml" "$arbeit/schema.yaml"
-		erzeugen "$arbeit" "$3"
-		erstes="$(head -c 1 "$verz/schema.sql")"
-		ersatz=x
-		[ "$erstes" != x ] || ersatz=y
-		{ printf '%s' "$ersatz" && tail -c +2 "$verz/schema.sql"; } >"$arbeit/gegenprobe.sql"
-		if cmp -s "$arbeit/schema.sql" "$arbeit/gegenprobe.sql"; then
-			die "Gegenprobe: eine Kopie des DDL $verz/schema.sql mit geaendertem Byte gleicht dem Erzeugnis"
+		if [ "${paar##*/}" = schema.yaml ]; then
+			[ ! -e "$verz/before.yaml" ] || die "$verz ist Paar und Migrationspaar zugleich"
+			[ -f "$verz/schema.sql" ] || die "$verz/schema.sql fehlt neben schema.yaml"
+			cp "$verz/schema.yaml" "$arbeit/schema.yaml"
+			erzeugen "$arbeit" "$3"
+			vergleichen "$arbeit" "$verz" schema.sql schema.yaml || abweichung=1
+		else
+			for datei in after.yaml up.sql down.sql; do
+				[ -f "$verz/$datei" ] || die "$verz/$datei fehlt neben before.yaml"
+			done
+			cp "$verz/before.yaml" "$verz/after.yaml" "$arbeit/"
+			migrieren "$arbeit" "$3"
+			vergleichen "$arbeit" "$verz" up.sql before.yaml || abweichung=1
+			vergleichen "$arbeit" "$verz" down.sql before.yaml || abweichung=1
 		fi
-		cmp -s "$arbeit/schema.sql" "$verz/schema.sql" || {
-			echo "integration-test: DDL aus $verz/schema.yaml weicht von schema.sql ab" \
-				"— make integration-ddl-schreiben-<projekt>" >&2
-			abweichung=1
-		}
 	done
 	[ "$abweichung" -eq 0 ] || exit 1
 	;;
@@ -144,28 +177,40 @@ ddl-schreiben)
 		cp "$quelle" "$tmp/neu/schema.yaml"
 		namen=(.)
 	elif [ -d "$quelle" ]; then
-		mapfile -t namen < <(cd "$quelle" && find . -mindepth 2 -maxdepth 2 -name schema.yaml -type f | LC_ALL=C sort |
-			sed 's|^\./||; s|/schema\.yaml$||')
+		mapfile -t namen < <(cd "$quelle" &&
+			find . -mindepth 2 -maxdepth 2 \( -name schema.yaml -o -name before.yaml \) -type f | LC_ALL=C sort |
+			sed 's|^\./||; s|/[a-z]*\.yaml$||')
 		[ "${#namen[@]}" -gt 0 ] || die "neutrales Schema fehlt: kein <name>/schema.yaml unter $3"
 		for name in "${namen[@]}"; do
 			mkdir -p "$tmp/neu/$name"
-			cp "$quelle/$name/schema.yaml" "$tmp/neu/$name/schema.yaml"
+			if [ -f "$quelle/$name/schema.yaml" ]; then
+				[ ! -e "$quelle/$name/before.yaml" ] || die "$name ist Paar und Migrationspaar zugleich"
+				cp "$quelle/$name/schema.yaml" "$tmp/neu/$name/schema.yaml"
+			else
+				[ -f "$quelle/$name/after.yaml" ] || die "$name/after.yaml fehlt neben before.yaml"
+				cp "$quelle/$name/before.yaml" "$quelle/$name/after.yaml" "$tmp/neu/$name/"
+			fi
 		done
 	else
 		die "neutrales Schema $3 fehlt"
 	fi
+	declare -A dateien=()
 	for name in "${namen[@]}"; do
-		erzeugen "$tmp/neu/$name" "$4"
+		if [ -f "$tmp/neu/$name/schema.yaml" ]; then
+			erzeugen "$tmp/neu/$name" "$4"
+			dateien[$name]="schema.yaml schema.sql"
+		else
+			migrieren "$tmp/neu/$name" "$4"
+			dateien[$name]="before.yaml after.yaml up.sql down.sql"
+		fi
 	done
 	for name in "${namen[@]}"; do
 		mkdir -p "$fixtures/$name"
-		cp "$tmp/neu/$name/schema.yaml" "$fixtures/$name/schema.yaml.neu"
-		cp "$tmp/neu/$name/schema.sql" "$fixtures/$name/schema.sql.neu"
+		for datei in ${dateien[$name]}; do cp "$tmp/neu/$name/$datei" "$fixtures/$name/$datei.neu"; done
 	done
 	for name in "${namen[@]}"; do
-		mv "$fixtures/$name/schema.yaml.neu" "$fixtures/$name/schema.yaml"
-		mv "$fixtures/$name/schema.sql.neu" "$fixtures/$name/schema.sql"
-		echo "integration-test: $fixtures/$name/schema.yaml und schema.sql geschrieben"
+		for datei in ${dateien[$name]}; do mv "$fixtures/$name/$datei.neu" "$fixtures/$name/$datei"; done
+		echo "integration-test: $fixtures/$name: ${dateien[$name]} geschrieben"
 	done
 	;;
 vergleich)

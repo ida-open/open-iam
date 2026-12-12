@@ -5,25 +5,28 @@
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) fährt den Quellsatz `integration` eines Adapters gegen die
 Testumgebung aus seiner Datei `src/integration/compose.yaml`, ohne Komposition und ohne Core; eine Generator-Einheit
 (`ddl-<Projekt>`) erzeugt je Paar unter `src/integration/fixtures/ddl/` (`schema.yaml` und `schema.sql` daneben) das
-DDL aus dem eingecheckten neutralen Schema und vergleicht es mit dem eingecheckten. Die Generator-Einheit hat jedes
-Projekt mit Paar, auch eines ohne Quellsatz `integration`; ohne den Quellsatz hat es keine Integrationseinheit.
+DDL aus dem eingecheckten neutralen Schema und vergleicht es mit dem eingecheckten; je Migrationspaar (`before.yaml`,
+`after.yaml`, `up.sql`, `down.sql`) erzeugt sie mit `schema migrate` Hin- und Rückweg und vergleicht jeden für sich.
+Die Generator-Einheit hat jedes Projekt mit Paar oder Migrationspaar, auch eines ohne Quellsatz `integration`; ohne den
+Quellsatz hat es keine Integrationseinheit.
 Vertrag nach [`SPEC-542`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 10 Nr. 2 bis 5 und
 Nr. 8; Entscheidung [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
 
-Rot (Exit 1) heißt: Ein Fall einer Einheit ist rot, ihr Bericht trägt nicht `PASS`, er nennt andere Ports als die
-Datei `src/integration/ports` des Projekts (je Zeile eine `portId`), die Menge ihrer Vertragsfälle je Port weicht von
-der des Fake-Laufs im Bericht von `make contract-test` ab, oder das erzeugte DDL eines Paars weicht vom
+Rot (Exit 1) heißt: Ein Fall einer Einheit ist rot, ihr Bericht trägt nicht `PASS`, er nennt andere Ports als die Datei
+`src/integration/ports` des Projekts (je Zeile eine `portId`), die Menge ihrer Vertragsfälle je Port weicht von der des
+Fake-Laufs im Bericht von `make contract-test` ab, oder ein erzeugtes DDL eines Paars oder Migrationspaars weicht vom
 eingecheckten ab. Exit 2 heißt Werkzeugfehler oder fehlende Vorbedingung, nie grün: Hülle aus `make test` oder Bericht
 von `make contract-test` fehlt, `STICHPROBE_INTEGRATION` nennt keine Einheit, eine Compose-Datei verletzt die Form,
-Docker oder ein Image fehlt, der Bericht der Fälle fehlt, ein Paar hat kein `schema.sql`, die Gegenprobe des
-DDL-Vergleichs greift nicht. Exit-Codes
-nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
+Docker oder ein Image fehlt, der Bericht der Fälle fehlt, ein Paar hat kein `schema.sql`, einem Migrationspaar fehlt
+eine seiner Dateien, ein Verzeichnis ist Paar und Migrationspaar zugleich, die Gegenprobe eines DDL-Vergleichs greift
+nicht. Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
 
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
-integration-ddl-schreiben-<Projekt>` schreibt neutrales Schema und DDL jedes Paars neu: beim Archiv aus der
-ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas aus
-dem Snapshot im Testquelltext ableitet (`grundschema`, `policydaten`, `referenzschema`, `satztabellen`,
-`schemaableitung`). Keines der
+integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim
+Archiv aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die
+neutralen Schemas aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `grundschema`, `policydaten`,
+`referenzschema`, `satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`,
+`identity-revision-upgrade`, `pseudonym-state-upgrade`). Keines der
 drei steht in `make gates`.
 
 ## Ablauf
@@ -44,7 +47,8 @@ Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in gena
 verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang der Generator-Einheit, Vorbedingungen
 ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die Generator-Einheit eines Projekts ohne Hülle mit
 zwei Paaren, `STICHPROBE` in `make test`, `make stempel-check`, `integration-test.sh ddl` und `ddl-schreiben` gegen
-einen Stellvertreter von `docker` (Paare, Abweichung, Gegenprobe, Schreiben), der Vergleich der Vertragsfälle, die
+einen Stellvertreter von `docker` (Paare und Migrationspaare: Aufruf von `schema migrate`, Abweichung und Gegenprobe
+je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
 Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von `gradlew` findet kein `docker`
 und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem gestellten Gradle-Build.
 
@@ -73,18 +77,19 @@ Speicher über dessen Modulressource. Dazu fährt sie auf `grundschema` die Syst
 Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln, Index und
 erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
 Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
-Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen
-der Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
-Tresorschemas nach `PostgresVaultSetup` an eigenen Logins. Der Speicher der Neuberechnung liest skalare und
-portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser
-weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten,
-Mandantentabelle, Objekt- und Relationstabellen) liegen unter `altformen/` bei den Fixtures; sie sind keine Paare nach
-Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter `src/test/` der
-Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
-`ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen der Einheit
-teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im
-Durchstich; die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure
-die Durchstiche.
+Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen der
+Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
+Tresorschemas nach `PostgresVaultSetup` an eigenen Logins. Auf `upgrade-vorher` installiert sie den Hinweg je
+Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas liegen allein unter
+`ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`. Der Speicher der
+Neuberechnung liest skalare und portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und
+Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altformen
+(Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und Relationstabellen) liegen unter `altformen/` bei den
+Fixtures; sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp
+`Provisionierungsauftrag` unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung
+hält ihn in `make test` gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen der Einheit teilen
+eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im Durchstich; die
+Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
