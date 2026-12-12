@@ -42,6 +42,12 @@ A-2). Die Mutationen P12, P21, P50, P64, P65, P115, R02 und R17 in slice-343 §3
 trägt. `onDenied` hat zwei Lesarten: Die Struktur in Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
 `HIDE`“; die Fälle von slice-343 folgen der Struktur (Code-Review F-6).
 
+**Übernommen aus [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md)** §3 („Benannt statt
+gebaut“): Legt der Satz einen dieser Verstöße fest, nennt sein Fall den Feldpfad nach `SPEC-387` Nr. 9 b) (1), und der
+Leser folgt: beim doppelten geschützten Attribut den späteren Eintrag `protectedAttributes[<Index>]` (heute
+`$.policyModel`), bei der doppelten Aktion den späteren Eintrag `actions[<Index>]` (heute `actions`), beim Zieltyp, der
+nicht zur Relation passt, `target.typeId` (heute `target`).
+
 **Bündelung:** Alle Punkte liegen in der Struktur einer Regel (Nr. 1 bis 3) und in den Lesern `ModelPackageReader` und
 `ModelRelations`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Prüffälle (Nr. 4) trägt
 [slice-362](slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen Leser
@@ -53,7 +59,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 - Keine Prüffälle — [slice-362](slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Bericht eines Verstoßes (Form des Feldpfads, `ruleId`) —
-  [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md).
+  [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
   [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
   [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die bestehenden Sätze an;

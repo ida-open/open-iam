@@ -27,8 +27,9 @@ internal class ModelPackageReader(
         val model = root.required("policyModel")
         model.only("rules", "protectedAttributes", "testCases")
         val rules = model.required("rules").list()
-        val ruleIds = rules.map { it.required("ruleId").text() }
-        if (ruleIds.size != ruleIds.toSet().size) malformed(model.path, "doppelte Regelkennung")
+        val ruleIds = rules.map { rule -> rule.required("ruleId").let { it.text() to it.path } }
+        val seen = mutableSetOf<String>()
+        for ((id, path) in ruleIds) if (!seen.add(id)) malformed(path, "doppelte Regelkennung")
         val protected = model.required("protectedAttributes").list().map(::protected)
         if (protected.map { it.first }.toSet().size != protected.size) {
             malformed(model.path, "doppeltes geschütztes Attribut")
@@ -42,9 +43,10 @@ internal class ModelPackageReader(
 
     private fun protected(field: ModelField): Pair<Pair<String, String>, Outcome> {
         field.only("typeId", "attributeId", "onDenied")
-        val typeId = field.required("typeId").text()
+        val typeField = field.required("typeId")
+        val typeId = typeField.text()
         val id = field.required("attributeId")
-        property(type(typeId, field.path), id.text(), id.path)
+        property(type(typeId, typeField.path), id.text(), id.path)
         val outcome = when (field.required("onDenied").text()) {
             "HIDE" -> Outcome.HIDE
             "DENY" -> Outcome.DENY
@@ -68,7 +70,9 @@ internal class ModelPackageReader(
             "ALLOWANCE" -> false
             else -> malformed(effect.path, "unbekannte Wirkung")
         }
-        val path = relations.path(field.optional("path"), setOfNotNull(resourceType?.typeId))
+        val pathField = field.optional("path")
+        if (resourceType == null && pathField != null) malformed(pathField.path, "Pfad bei TENANT")
+        val path = relations.path(pathField, setOfNotNull(resourceType?.typeId))
         val permission = field.optional("permission")?.let(::permissionName)
         val relationTypes = field.optional("relationTypes")?.let { selection ->
             if (!RELATION_ACTIONS.containsAll(actions)) malformed(selection.path, "Relationsfrage erwartet")

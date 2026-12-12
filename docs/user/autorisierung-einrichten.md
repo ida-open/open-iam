@@ -527,6 +527,13 @@ erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Sta
 | `POLICY_RELATION_TARGET_MISSING` | Erlaubnis für `relation.*` ohne Ziel | Ziel nennen, notfalls `ANY` |
 | `POLICY_MODEL_TESTS_FAILED` | Prüffall fehlt oder scheitert | Modell bzw. Prüffälle korrigieren |
 
+Ein Verstoß im Bericht von `checkModel` nennt den Feldpfad ab der Wurzel der Datei, etwa
+`$.policyModel.rules[1].resource.typeId` (Index ab 0). Er nennt das verletzte Feld: ein fehlendes Feld sich selbst,
+eine doppelte Kennung ihr späteres Vorkommen. Eine Bedingung über mehrere Felder, etwa genau eines von `principal` und
+`process`, nennt das Objekt, ein Typfehler im Ausdruck den Knoten, an dem die Prüfung scheitert, bei einer
+Rechenfunktion das Argument. Liegt der Verstoß in einer Regel, deren `ruleId` eine Zeichenkette ist, nennt er diese
+`ruleId`, sonst keine.
+
 ## Nachschlagen: Operationen der Berechtigungsabfragen
 
 | Sie wollen | Operation |

@@ -2,10 +2,17 @@ package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
+import io.github.pt9912.openiam.blf.api.ModelContentError
+import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.RightsRelevant
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.policy.ModelFixture.RULE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.bool
 import io.github.pt9912.openiam.blf.policy.ModelFixture.check
+import io.github.pt9912.openiam.blf.policy.ModelFixture.checkContent
 import io.github.pt9912.openiam.blf.policy.ModelFixture.checkPackage
 import io.github.pt9912.openiam.blf.policy.ModelFixture.decimal
 import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
@@ -24,11 +31,7 @@ import org.junit.jupiter.api.Test
 /**
  * Lesen des Modellpakets über `PolicyModelCompiler.checkCandidate` (SPEC-388 Nr. 1 c)): Struktur nach SPEC-384 Nr. 1
  * und Nr. 2, Inhaltsprüfung nach SPEC-384 Nr. 3, Datei nach SPEC-463 und Ausdrücke nach SPEC-460. Beobachtet wird
- * allein der Bericht nach SPEC-387 Nr. 9 b).
- *
- * Grenze: Die Form des Feldpfads legt die Spezifikation nicht fest; die Fälle prüfen, dass er den Schlüssel des
- * verletzten Felds nennt und dessen Wert nicht. Bei einem Verstoß außerhalb einer einzelnen Regel ist die `ruleId`
- * nicht geprüft, weil die Spezifikation sie dort nicht festlegt (Spec-Lücke im Plan, §6).
+ * allein der Bericht nach SPEC-387 Nr. 9 b): je Verstoß Code, Feldpfad nach (1) und `ruleId` nach (2).
  */
 class ModelPackageReadTest {
     private fun withRule(bad: Map<String, Any>): ModelCheckReport = check(model(rules = listOf(readRule(), bad)))
@@ -94,7 +97,7 @@ class ModelPackageReadTest {
         fun path(repeat: String) = rule("zero_path", "object.read") +
             ("path" to listOf(step("document_unit", repeat = repeat), step("document_owner")))
         check(model(rules = listOf(readRule(), path("ZERO_OR_MORE")))).accepted()
-        withRule(path("ONCE")).rejected("relation", "zero_path")
+        withRule(path("ONCE")).rejected("$RULE.path[1].relation", "zero_path")
     }
 
     /**
@@ -130,38 +133,47 @@ class ModelPackageReadTest {
     /**
      * Abweisung eines Ausdrucks ohne boolsches Ergebnis, mit unzulässiger Quelle oder mit Argumenten außerhalb der
      * Signaturen nach SPEC-460 Nr. 5 und Nr. 6 (SPEC-384 Nr. 2 d), Nr. 3); `target.*` steht allein in `target`
-     * (Nr. 2 f)), ein pseudonymisiertes Attribut nicht im Vergleich mit einem Literal (SPEC-186 Nr. 5).
+     * (Nr. 2 f)), ein pseudonymisiertes Attribut nicht im Vergleich mit einem Literal (SPEC-186 Nr. 5). Der Feldpfad
+     * nennt bei `add` das Argument, dessen Typ nicht passt, bei jeder anderen Funktion ihren Knoten und bei `attr`
+     * dessen Knoten (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen`() {
+        val node = "$RULE.condition"
+        val first = "$node.args[0]"
         val cases = mapOf(
-            "kein BOOLEAN" to text("x"),
-            "eq ungleicher Typen" to op("eq", attr("resource", "name"), integer("1")),
-            "eq zweier Sammlungen" to op("eq", attr("call", "permissions"), attr("call", "permissions")),
-            "lt über BOOLEAN" to op("lt", attr("resource", "open"), bool(true)),
-            "lt ungleicher Typen" to op("lt", attr("resource", "name"), attr("resource", "due")),
-            "and mit TEXT" to op("and", bool(true), text("x")),
-            "not mit TEXT" to op("not", text("x")),
-            "containsItem mit INTEGER" to op("containsItem", attr("call", "permissions"), integer("1")),
-            "exists ohne attr" to op("exists", text("x")),
-            "coalesce ungleicher Typen" to op("eq", op("coalesce", attr("resource", "name"), integer("1")), text("x")),
-            "add über TEXT" to op("eq", op("add", attr("resource", "name"), integer("1")), integer("1")),
-            "principal.name ist keine Quelle, obwohl document name führt" to op("eq", attr("principal", "name"), text("x")),
-            "unbekanntes Attribut der Identität" to op("eq", attr("subject", "nope"), text("x")),
-            "unbekanntes Attribut der Ressource" to op("eq", attr("resource", "nope"), text("x")),
-            "target außerhalb von target" to op("eq", attr("target", "name"), text("x")),
-            "pseudonymisiert gegen Literal" to op("eq", attr("resource", "secret"), text("x")),
+            "kein BOOLEAN" to (text("x") to node),
+            "eq ungleicher Typen" to (op("eq", attr("resource", "name"), integer("1")) to node),
+            "eq zweier Sammlungen" to (op("eq", attr("call", "permissions"), attr("call", "permissions")) to node),
+            "lt über BOOLEAN" to (op("lt", attr("resource", "open"), bool(true)) to node),
+            "lt ungleicher Typen" to (op("lt", attr("resource", "name"), attr("resource", "due")) to node),
+            "and mit TEXT" to (op("and", bool(true), text("x")) to node),
+            "not mit TEXT" to (op("not", text("x")) to node),
+            "containsItem mit INTEGER" to (op("containsItem", attr("call", "permissions"), integer("1")) to node),
+            "exists ohne attr" to (op("exists", text("x")) to node),
+            "coalesce ungleicher Typen" to
+                (op("eq", op("coalesce", attr("resource", "name"), integer("1")), text("x")) to first),
+            "add über TEXT" to
+                (op("eq", op("add", attr("resource", "name"), integer("1")), integer("1")) to "$first.args[0]"),
+            "principal.name ist keine Quelle, obwohl document name führt" to
+                (op("eq", attr("principal", "name"), text("x")) to first),
+            "unbekanntes Attribut der Identität" to (op("eq", attr("subject", "nope"), text("x")) to first),
+            "unbekanntes Attribut der Ressource" to (op("eq", attr("resource", "nope"), text("x")) to first),
+            "target außerhalb von target" to (op("eq", attr("target", "name"), text("x")) to first),
+            "pseudonymisiert gegen Literal" to (op("eq", attr("resource", "secret"), text("x")) to first),
         )
-        for ((name, condition) in cases) {
+        for ((name, case) in cases) {
+            val (condition, path) = case
             withRule(readCondition("bad", condition)).also { report ->
-                runCatching { report.rejected("condition", "bad") }.onFailure { throw AssertionError(name, it) }
+                runCatching { report.rejected(path, "bad") }.onFailure { throw AssertionError(name, it) }
             }
         }
     }
 
     /**
      * Ein Ausdruck mit einer Funktion außerhalb der geschlossenen Mengen von SPEC-186 Nr. 2 und Nr. 3 ist ein Verstoß
-     * (SPEC-384 Nr. 3, Nr. 2 d)), auch als Argument eines zulässigen Operators.
+     * (SPEC-384 Nr. 3, Nr. 2 d)), auch als Argument eines zulässigen Operators; der Feldpfad nennt `op` ihres Knotens
+     * (SPEC-387 Nr. 9 b) (1)).
      *
      * Grenze: Eine Funktion aus SPEC-186 Nr. 2 außerhalb der Teilmenge, die der Code im Modell liest, ist nicht
      * geprüft (Abweichung im Plan, §6).
@@ -169,19 +181,22 @@ class ModelPackageReadTest {
     @Test
     fun `Ausdruck mit unzulaessiger Funktion wird mit Regel abgewiesen`() {
         val cases = mapOf(
-            "oben" to op("matches", attr("resource", "name"), text("a")),
-            "als Argument" to op("and", bool(true), op("matches", attr("resource", "name"), text("a"))),
+            "oben" to (op("matches", attr("resource", "name"), text("a")) to "$RULE.condition.op"),
+            "als Argument" to (op("and", bool(true), op("matches", attr("resource", "name"), text("a"))) to
+                "$RULE.condition.args[1].op"),
         )
-        for ((name, condition) in cases) {
+        for ((name, case) in cases) {
+            val (condition, path) = case
             withRule(readCondition("bad", condition)).also { report ->
-                runCatching { report.rejected("condition", "bad") }.onFailure { throw AssertionError(name, it) }
+                runCatching { report.rejected(path, "bad") }.onFailure { throw AssertionError(name, it) }
             }
         }
     }
 
     /**
      * Die Tiefe eines Knotens ist 1 plus die seines tiefsten Arguments (SPEC-460 Nr. 11); ein Ausdruck tiefer als
-     * `MAX_EXPRESSION_DEPTH` = 32 (SPEC-006) ist ein Verstoß (SPEC-384 Nr. 3), einer mit genau dieser Tiefe nicht.
+     * `MAX_EXPRESSION_DEPTH` = 32 (SPEC-006) ist ein Verstoß (SPEC-384 Nr. 3), einer mit genau dieser Tiefe nicht. Der
+     * Feldpfad nennt den ersten Knoten jenseits dieser Tiefe (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen`() {
@@ -189,23 +204,24 @@ class ModelPackageReadTest {
         fun nested(depth: Int): Map<String, Any> =
             (2..depth).fold<Int, Map<String, Any>>(bool(true)) { inner, _ -> op("not", inner) }
         check(model(rules = listOf(readRule(), readCondition("deep", nested(maxExpressionDepth))))).accepted()
-        withRule(readCondition("bad", nested(maxExpressionDepth + 1))).rejected("condition", "bad")
+        withRule(readCondition("bad", nested(maxExpressionDepth + 1)))
+            .rejected("$RULE.condition" + ".args[0]".repeat(maxExpressionDepth), "bad")
     }
 
-    /** `resource.*` ist bei der Ressource `TENANT` ein Verstoß (SPEC-384 Nr. 3). */
+    /** `resource.*` ist bei der Ressource `TENANT` ein Verstoß am Knoten der Quelle (SPEC-384 Nr. 3, SPEC-387 Nr. 9 b) (1)). */
     @Test
     fun `resource-Attribut bei TENANT wird abgewiesen`() {
         withRule(
             rule("bad", "schema.read", resource = "TENANT") +
                 ("condition" to op("eq", attr("resource", "name"), text("x"))),
-        ).rejected("condition", "bad")
+        ).rejected("$RULE.condition.args[0]", "bad")
     }
 
     /** Ein Paket mit `policyModel` führt weder `rules` noch `processes` noch `segregationRules` (SPEC-027, SPEC-384 Nr. 1). */
     @Test
     fun `Modellpaket mit Regeln Prozessen oder Funktionstrennung wird abgewiesen`() {
         for (key in listOf("rules", "processes", "segregationRules")) {
-            check(model(), mapOf(key to emptyList<Any>())).rejected(key, value = null)
+            check(model(), mapOf(key to emptyList<Any>())).rejected("$.$key")
         }
     }
 
@@ -213,88 +229,106 @@ class ModelPackageReadTest {
     @Test
     fun `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen`() {
         val extra = "extra" to "x"
-        check(model(), mapOf(extra)).rejected("extra")
-        check(model() + extra).rejected("extra")
-        withRule(readRule() + ("ruleId" to "bad") + extra).rejected("extra", "bad")
-        withRule(rule("bad", "object.read", resource = typed("document") + extra)).rejected("extra", "bad")
-        withRule(rule("bad", "relation.create") + ("target" to target + extra)).rejected("extra", "bad")
+        check(model(), mapOf(extra)).rejected("$.extra")
+        check(model() + extra).rejected("$.policyModel.extra")
+        withRule(readRule() + ("ruleId" to "bad") + extra).rejected("$RULE.extra", "bad")
+        withRule(rule("bad", "object.read", resource = typed("document") + extra)).rejected("$RULE.resource.extra", "bad")
+        withRule(rule("bad", "relation.create") + ("target" to target + extra)).rejected("$RULE.target.extra", "bad")
         withRule(rule("bad", "object.read") + ("path" to listOf(step("document_owner") + extra)))
-            .rejected("extra", "bad")
+            .rejected("$RULE.path[0].extra", "bad")
         withRule(rule("bad", "attribute.write") + ("process" to mapOf("packageId" to "p", "definitionId" to "d", extra)))
-            .rejected("extra", "bad")
+            .rejected("$RULE.process.extra", "bad")
         check(model(protected = listOf(mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "DENY", extra))))
-            .rejected("extra")
+            .rejected("$.policyModel.protectedAttributes[0].extra")
     }
 
     /** `metadata` ist ein Objekt aus Zeichenketten (SPEC-463 Nr. 1 d)); `schemaRefs` nennt bekannte Typen (SPEC-384 Nr. 3). */
     @Test
     fun `metadata und schemaRefs folgen ihrer Form`() {
-        check(model(), mapOf("metadata" to mapOf("author" to true))).rejected("author")
-        check(model(), mapOf("metadata" to "team")).rejected("metadata", value = "team")
-        check(model(), mapOf("schemaRefs" to listOf("nope"))).rejected("schemaRefs", value = "nope")
-        check(model(), mapOf("schemaRefs" to "document")).rejected("schemaRefs")
+        check(model(), mapOf("metadata" to mapOf("author" to true))).rejected("$.metadata.author")
+        check(model(), mapOf("metadata" to "team")).rejected("$.metadata")
+        check(model(), mapOf("schemaRefs" to listOf("document", "nope"))).rejected("$.schemaRefs[1]")
+        check(model(), mapOf("schemaRefs" to "document")).rejected("$.schemaRefs")
     }
 
     /**
      * Jedes Feld, das die Struktur in SPEC-463 Nr. 1 bzw. SPEC-384 Nr. 1 ohne `?` führt, fehlt einzeln und ist ein
-     * Verstoß mit seinem Schlüssel im Feldpfad: der Kopf der Datei (SPEC-463 Nr. 1), `policyModel` mit `rules` und
-     * `protectedAttributes`, ein geschütztes Attribut, eine Regel mit `resource.typeId`, ein Pfadschritt und `process`
-     * (SPEC-384 Nr. 1). In einer Regel nennt
-     * der Verstoß ihre `ruleId` (Nr. 3), außer wenn `ruleId` selbst fehlt.
+     * Verstoß, dessen Feldpfad das fehlende Feld nennt, auch einen Behälter (SPEC-387 Nr. 9 b) (1)): der Kopf der Datei
+     * (SPEC-463 Nr. 1), `policyModel` mit `rules` und `protectedAttributes`, ein geschütztes Attribut, eine Regel mit
+     * `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt der Verstoß ihre `ruleId`,
+     * außer wenn `ruleId` selbst fehlt, außerhalb einer Regel keine (SPEC-387 Nr. 9 b) (2)).
      * Grenze: `testCases` fehlt in keinem Fall, weil der Code es gegen die Struktur optional liest (Abweichung im Plan,
      * §6).
      */
     @Test
     fun `jedes Pflichtfeld des Modells fehlt und wird abgewiesen`() {
-        fun missing(key: String, report: ModelCheckReport, ruleId: String? = null) =
-            runCatching { report.rejected(key, ruleId) }.onFailure { throw AssertionError(key, it) }
+        fun missing(path: String, report: ModelCheckReport, ruleId: String? = null) =
+            runCatching { report.rejected(path, ruleId) }.onFailure { throw AssertionError(path, it) }
         val pkg = mapOf("formatVersion" to "1", "packageId" to "model", "version" to "1", "policyModel" to model())
-        for (key in pkg.keys) missing(key, checkPackage(pkg - key))
-        for (key in listOf("rules", "protectedAttributes")) missing(key, check(model() - key))
+        for (key in pkg.keys) missing("$.$key", checkPackage(pkg - key))
+        for (key in listOf("rules", "protectedAttributes")) missing("$.policyModel.$key", check(model() - key))
         val entry = mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "HIDE")
-        for (key in entry.keys) missing(key, check(model(protected = listOf(entry - key))))
+        for (key in entry.keys) {
+            missing("$.policyModel.protectedAttributes[0].$key", check(model(protected = listOf(entry - key))))
+        }
         val full = rule("bad", "object.read")
-        missing("ruleId", withRule(full - "ruleId"))
-        for (key in listOf("effect", "actions", "resource")) missing(key, withRule(full - key), "bad")
-        missing("typeId", withRule(rule("bad", "object.read", resource = emptyMap<String, Any>())), "bad")
+        missing("$RULE.ruleId", withRule(full - "ruleId"))
+        for (key in listOf("effect", "actions", "resource")) missing("$RULE.$key", withRule(full - key), "bad")
+        missing("$RULE.resource.typeId", withRule(rule("bad", "object.read", resource = emptyMap<String, Any>())), "bad")
         val step = step("document_owner")
-        for (key in step.keys) missing(key, withRule(full + ("path" to listOf(step - key))), "bad")
+        for (key in step.keys) missing("$RULE.path[0].$key", withRule(full + ("path" to listOf(step - key))), "bad")
         val process = mapOf("packageId" to "flow.v1", "definitionId" to "approve")
         for (key in process.keys) {
-            missing(key, withRule(rule("bad", "attribute.write") + ("process" to process - key)), "bad")
+            missing("$RULE.process.$key", withRule(rule("bad", "attribute.write") + ("process" to process - key)), "bad")
         }
     }
 
-    /** Eine doppelte `ruleId` ist ein Verstoß (SPEC-384 Nr. 3). Welche `ruleId` er nennt, legt die Spezifikation nicht fest. */
+    /**
+     * Eine doppelte `ruleId` ist ein Verstoß (SPEC-384 Nr. 3); er nennt die doppelte Kennung und den Feldpfad ihres
+     * späteren Vorkommens (SPEC-387 Nr. 9 b) (1) und (2)).
+     */
     @Test
-    fun `doppelte ruleId wird abgewiesen`() {
-        val report = check(model(rules = listOf(readRule(), readRule())))
-        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, report.contentErrors.single().code)
+    fun `doppelte ruleId nennt die Kennung an ihrem spaeteren Vorkommen`() {
+        val other = rule("other", "object.read")
+        check(model(rules = listOf(readRule(), other, readRule())))
+            .rejected("$.policyModel.rules[2].ruleId", "read_doc")
+    }
+
+    /**
+     * Ohne `ruleId` als Zeichenkette nennt ein Verstoß keine Regel: an `$.policyModel.rules` selbst, an einem Eintrag
+     * von `rules`, der kein Objekt ist, und an einer `ruleId`, die keine Zeichenkette ist (SPEC-387 Nr. 9 b) (2)).
+     */
+    @Test
+    fun `ein Verstoss ohne ruleId als Zeichenkette nennt keine Regel`() {
+        check(model() + ("rules" to readRule())).rejected("$.policyModel.rules")
+        check(model() + ("rules" to listOf(readRule(), "x"))).rejected(RULE)
+        withRule(rule("bad", "object.read") + ("ruleId" to listOf("bad"))).rejected("$RULE.ruleId")
     }
 
     /** `effect` ist `ALLOWANCE` oder `PROHIBITION`, `resource` `TENANT` oder `{ typeId }` mit bekanntem Typ (SPEC-384 Nr. 1, Nr. 3). */
     @Test
     fun `Wirkung und Ressource ausserhalb der Struktur werden abgewiesen`() {
-        withRule(rule("bad", "object.read", effect = "MAYBE")).rejected("effect", "bad", "MAYBE")
-        withRule(rule("bad", "object.read", resource = "ALL")).rejected("resource", "bad", "ALL")
-        withRule(rule("bad", "object.read", resource = typed("nope"))).rejected("typeId", "bad", "nope")
+        withRule(rule("bad", "object.read", effect = "MAYBE")).rejected("$RULE.effect", "bad")
+        withRule(rule("bad", "object.read", resource = "ALL")).rejected("$RULE.resource", "bad")
+        withRule(rule("bad", "object.read", resource = typed("nope"))).rejected("$RULE.resource.typeId", "bad")
     }
 
     /** Eine Aktion außerhalb von SPEC-383 und eine, die nicht zur Ressource passt, ist ein Verstoß (SPEC-384 Nr. 3). */
     @Test
     fun `Aktion ausserhalb von SPEC-383 oder unpassend zur Ressource wird abgewiesen`() {
-        withRule(rule("bad", "object.frobnicate")).rejected("actions", "bad", "frobnicate")
-        withRule(rule("bad", "schema.read")).rejected("actions", "bad", "schema")
-        withRule(rule("bad", "object.read", resource = "TENANT")).rejected("actions", "bad", "object.read")
+        withRule(rule("bad", "object.read", "object.frobnicate")).rejected("$RULE.actions[1]", "bad")
+        withRule(rule("bad", "schema.read")).rejected("$RULE.actions[0]", "bad")
+        withRule(rule("bad", "object.read", resource = "TENANT")).rejected("$RULE.actions[0]", "bad")
     }
 
     /** `attributes` allein bei Regeln für `attribute.*`, mit bekannten Attributen (SPEC-384 Nr. 2 e), Nr. 3). */
     @Test
     fun `attributes ausserhalb von attribute-Regeln oder unbekannt wird abgewiesen`() {
         val names = "attributes" to listOf("name")
-        withRule(rule("bad", "object.read") + names).rejected("attributes", "bad")
-        withRule(rule("bad", "attribute.read", "object.read") + names).rejected("attributes", "bad")
-        withRule(rule("bad", "attribute.read") + ("attributes" to listOf("nope"))).rejected("attributes", "bad", "nope")
+        withRule(rule("bad", "object.read") + names).rejected("$RULE.attributes", "bad")
+        withRule(rule("bad", "attribute.read", "object.read") + names).rejected("$RULE.attributes", "bad")
+        withRule(rule("bad", "attribute.read") + ("attributes" to listOf("name", "nope")))
+            .rejected("$RULE.attributes[1]", "bad")
     }
 
     /** `permission` ist ein Name nach SPEC-308 Nr. 1 a): `[A-Za-z0-9_.:-]` mit 1 bis 128 Zeichen (SPEC-384 Nr. 2 a)). */
@@ -303,9 +337,9 @@ class ModelPackageReadTest {
         fun withPermission(name: String) = withRule(rule("named", "object.read") + ("permission" to name))
         assertEquals(emptyList<Any>(), withPermission("A".repeat(128)).contentErrors)
         assertEquals(emptyList<Any>(), withPermission("aZ09_.:-").contentErrors)
-        withPermission("A".repeat(129)).rejected("permission", "named")
-        withPermission("").rejected("permission", "named")
-        withPermission("a b").rejected("permission", "named", "a b")
+        withPermission("A".repeat(129)).rejected("$RULE.permission", "named")
+        withPermission("").rejected("$RULE.permission", "named")
+        withPermission("a b").rejected("$RULE.permission", "named")
     }
 
     /**
@@ -314,13 +348,14 @@ class ModelPackageReadTest {
     @Test
     fun `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen`() {
         val any = "target" to "ANY"
-        withRule(rule("bad", "object.read") + ("relationTypes" to listOf("document_unit"))).rejected("relationTypes", "bad")
+        withRule(rule("bad", "object.read") + ("relationTypes" to listOf("document_unit")))
+            .rejected("$RULE.relationTypes", "bad")
         withRule(rule("bad", "relation.create", "object.read") + ("relationTypes" to listOf("document_unit")))
-            .rejected("relationTypes", "bad")
-        withRule(rule("bad", "relation.create") + any + ("relationTypes" to listOf("org_unit_parent")))
-            .rejected("relationTypes", "bad", "org_unit_parent")
+            .rejected("$RULE.relationTypes", "bad")
+        withRule(rule("bad", "relation.create") + any + ("relationTypes" to listOf("document_unit", "org_unit_parent")))
+            .rejected("$RULE.relationTypes[1]", "bad")
         withRule(rule("bad", "relation.create") + any + ("relationTypes" to listOf("nope")))
-            .rejected("relationTypes", "bad", "nope")
+            .rejected("$RULE.relationTypes[0]", "bad")
     }
 
     /**
@@ -333,40 +368,42 @@ class ModelPackageReadTest {
     @Test
     fun `Ziel einer Relationsregel fehlt leer oder unpassend`() {
         val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
-        withRule(rule("bad", "relation.create")).rejected("target", "bad", code = missing)
-        withRule(rule("bad", "relation.create", "object.read")).rejected("target", "bad", code = missing)
+        val target = "$RULE.target"
+        withRule(rule("bad", "relation.create")).rejected(target, "bad", code = missing)
+        withRule(rule("bad", "relation.create", "object.read")).rejected(target, "bad", code = missing)
         withRule(rule("bad", "relation.create") + ("target" to emptyMap<String, Any>()))
-            .rejected("target", "bad", code = missing)
+            .rejected(target, "bad", code = missing)
         withRule(rule("bad", "relation.create") + ("target" to mapOf("path" to emptyList<Any>())))
-            .rejected("target", "bad", code = missing)
+            .rejected(target, "bad", code = missing)
         withRule(rule("bad", "relation.create", effect = "PROHIBITION") + ("target" to emptyMap<String, Any>()))
-            .rejected("target", "bad")
+            .rejected(target, "bad")
         assertEquals(emptyList<Any>(), withRule(rule("deny", "relation.create", effect = "PROHIBITION")).contentErrors)
-        withRule(rule("bad", "object.read") + ("target" to "ANY")).rejected("target", "bad")
-        withRule(rule("bad", "relation.create", "object.read") + ("target" to "ANY")).rejected("target", "bad")
-        withRule(rule("bad", "relation.create") + ("target" to mapOf("typeId" to "nope"))).rejected("typeId", "bad", "nope")
+        withRule(rule("bad", "object.read") + ("target" to "ANY")).rejected(target, "bad")
+        withRule(rule("bad", "relation.create", "object.read") + ("target" to "ANY")).rejected(target, "bad")
+        withRule(rule("bad", "relation.create") + ("target" to mapOf("typeId" to "nope"))).rejected("$target.typeId", "bad")
         withRule(rule("bad", "relation.create") + ("target" to mapOf("condition" to text("x"))))
-            .rejected("condition", "bad")
+            .rejected("$target.condition", "bad")
     }
 
     /**
      * Ein Pfad, dessen Schritte nicht zu den Typen passen, der nicht bei `identity` endet, eine unbekannte
      * Relation, `role_assignment`, `account_of`, `path` bei `TENANT` und eine Richtung oder Wiederholung außerhalb der
-     * Struktur sind Verstöße (SPEC-384 Nr. 1, Nr. 2 c), Nr. 3).
+     * Struktur sind Verstöße (SPEC-384 Nr. 1, Nr. 2 c), Nr. 3). Der Feldpfad nennt den Schritt mit dem verletzten Feld,
+     * bei einem Weg, der nicht bei `identity` endet, und bei `TENANT` `path` (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Pfad ausserhalb der Typen und Relationen wird abgewiesen`() {
         fun path(vararg steps: Map<String, Any>, resource: Any = typed("document")) =
             withRule(rule("bad", if (resource == "TENANT") "schema.read" else "object.read", resource = resource) +
                 ("path" to steps.toList()))
-        path(step("document_unit")).rejected("path", "bad")
-        path(step("org_unit_parent"), step("identity_unit", "REVERSE")).rejected("relation", "bad", "org_unit_parent")
-        path(step("nope")).rejected("relation", "bad", "nope")
-        path(step("role_assignment", "REVERSE"), resource = typed("role")).rejected("relation", "bad", "role_assignment")
-        path(step("account_of"), resource = typed("account")).rejected("relation", "bad", "account_of")
-        path(step("identity_unit", "REVERSE"), resource = "TENANT").rejected("relation", "bad")
-        path(step("document_owner", "SIDEWAYS")).rejected("direction", "bad", "SIDEWAYS")
-        path(step("document_owner", repeat = "TWICE")).rejected("repeat", "bad", "TWICE")
+        path(step("document_unit")).rejected("$RULE.path", "bad")
+        path(step("org_unit_parent"), step("identity_unit", "REVERSE")).rejected("$RULE.path[0].relation", "bad")
+        path(step("document_unit"), step("nope")).rejected("$RULE.path[1].relation", "bad")
+        path(step("role_assignment", "REVERSE"), resource = typed("role")).rejected("$RULE.path[0].relation", "bad")
+        path(step("account_of"), resource = typed("account")).rejected("$RULE.path[0].relation", "bad")
+        path(step("identity_unit", "REVERSE"), resource = "TENANT").rejected("$RULE.path", "bad")
+        path(step("document_owner", "SIDEWAYS")).rejected("$RULE.path[0].direction", "bad")
+        path(step("document_owner", repeat = "TWICE")).rejected("$RULE.path[0].repeat", "bad")
     }
 
     /**
@@ -394,7 +431,7 @@ class ModelPackageReadTest {
                 ("target" to mapOf("typeId" to "org_unit", "condition" to resource)),
         )
         for ((name, bad) in cases) {
-            runCatching { withRule(bad).rejected("process", "bad") }.onFailure { throw AssertionError(name, it) }
+            runCatching { withRule(bad).rejected("$RULE.process", "bad") }.onFailure { throw AssertionError(name, it) }
         }
     }
 
@@ -405,25 +442,91 @@ class ModelPackageReadTest {
             withRule(rule("proc", "attribute.write") + ("process" to mapOf("packageId" to id, "definitionId" to "approve")))
         assertEquals(emptyList<Any>(), withPackage("a".repeat(64)).contentErrors)
         assertEquals(emptyList<Any>(), withPackage("Az09._-").contentErrors)
-        withPackage("a".repeat(65)).rejected("packageId", "proc")
-        withPackage("a b").rejected("packageId", "proc", "a b")
-        withPackage("").rejected("packageId", "proc")
+        withPackage("a".repeat(65)).rejected("$RULE.process.packageId", "proc")
+        withPackage("a b").rejected("$RULE.process.packageId", "proc")
+        withPackage("").rejected("$RULE.process.packageId", "proc")
     }
 
     /**
      * `protectedAttributes` nennt bekannte Typ- und Attributkennungen und `onDenied` `HIDE` oder `DENY` (SPEC-384 Nr. 1,
-     * Nr. 3); `onDenied` ist Pflicht.
-     * Grenze: Beim unbekannten Typ nennt der Feldpfad den Eintrag, nicht `typeId`; die Form legt die Spezifikation
-     * nicht fest (Spec-Lücke im Plan, §6).
+     * Nr. 3); `onDenied` ist Pflicht. Der Feldpfad nennt das Feld des Eintrags, keine `ruleId` (SPEC-387 Nr. 9 b) (1)
+     * und (2)).
      */
     @Test
     fun `geschuetztes Attribut ausserhalb der Struktur wird abgewiesen`() {
         fun withProtected(entry: Map<String, Any>) = check(model(protected = listOf(entry)))
         val valid = mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "HIDE")
         assertEquals(emptyList<Any>(), withProtected(valid).contentErrors)
-        withProtected(valid + ("typeId" to "nope")).rejected("protectedAttributes", value = "nope")
-        withProtected(valid + ("attributeId" to "nope")).rejected("attributeId", value = "nope")
-        withProtected(valid + ("onDenied" to "ALLOW")).rejected("onDenied", value = "ALLOW")
-        withProtected(valid - "onDenied").rejected("onDenied")
+        val entry = "$.policyModel.protectedAttributes[0]"
+        withProtected(valid + ("typeId" to "nope")).rejected("$entry.typeId")
+        withProtected(valid + ("attributeId" to "nope")).rejected("$entry.attributeId")
+        withProtected(valid + ("onDenied" to "ALLOW")).rejected("$entry.onDenied")
+        withProtected(valid - "onDenied").rejected("$entry.onDenied")
+    }
+
+    /**
+     * Passt der Inhalt nicht zu `packageRef` (anderes `packageId`, andere `version`, anderer `digest`, ein Text, der
+     * nicht die kanonische Form ist), nennt der Bericht allein `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` ohne
+     * `ruleId`, ohne Ergebnis eines Prüffalls und mit leeren Listen in `rightsRelevant`, auch wenn eine Regel des
+     * Inhalts verletzt ist (SPEC-387 Nr. 9 b) (3)). Derselbe Inhalt mit passendem Stand hat keinen Verstoß.
+     */
+    @Test
+    fun `Inhalt der nicht zum Stand passt nennt allein die Wurzel`() {
+        fun content(model: Map<String, Any>) = CanonicalJson.write(
+            mapOf("formatVersion" to "1", "packageId" to "model", "version" to "1", "policyModel" to model),
+        )
+        val valid = content(model())
+        val digest = "sha256:" + Sha256.hex(valid)
+        checkContent(valid, PackageRef("model", "1", digest)).accepted()
+        val broken = content(model(rules = listOf(readRule(), rule("bad", "object.read", effect = "MAYBE"))))
+        val cases = mapOf(
+            "packageId" to (valid to PackageRef("other", "1", digest)),
+            "version" to (valid to PackageRef("model", "2", digest)),
+            "digest" to (valid to PackageRef("model", "1", "sha256:" + Sha256.hex(broken))),
+            "nicht kanonisch" to ("{ " + valid.substring(1) to PackageRef("model", "1", digest)),
+            "verletzte Regel und anderer digest" to (broken to PackageRef("model", "1", digest)),
+        )
+        val root = ModelCheckReport(
+            listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, null, "$")), emptyList(),
+            RightsRelevant(emptyList(), emptyList(), emptyList()),
+        )
+        for ((name, case) in cases) {
+            val (text, ref) = case
+            assertEquals(root, checkContent(text, ref), name)
+        }
+    }
+
+    /**
+     * Vor dem Abgleich mit `packageRef` liest die Prüfung den Kopf der Datei: Fehlt `formatVersion`, nennt der Verstoß
+     * dieses Feld, auch wenn der Stand nicht passt (SPEC-387 Nr. 9 b) (3)).
+     */
+    @Test
+    fun `Kopf der Datei wird vor dem Abgleich mit dem Stand geprueft`() {
+        val text = CanonicalJson.write(mapOf("packageId" to "model", "version" to "1", "policyModel" to model()))
+        checkContent(text, PackageRef("other", "1", "sha256:" + Sha256.hex(text))).rejected("$.formatVersion")
+    }
+
+    /**
+     * Vor dem Abgleich mit `packageRef` liest die Prüfung die Form der Datei ohne das unbekannte Feld: Eine JSON-Zahl
+     * nennt ihren Feldpfad auch bei fremdem Stand, ein unbekanntes Feld nur bei passendem; bei fremdem Stand steht
+     * allein der Verstoß an `$` im Bericht (SPEC-387 Nr. 9 b) (3)).
+     */
+    @Test
+    fun `unbekanntes Feld wird erst nach dem Abgleich mit dem Stand geprueft`() {
+        val text = CanonicalJson.write(
+            mapOf("extra" to "x", "formatVersion" to "1", "packageId" to "model", "version" to "1",
+                "policyModel" to model()),
+        )
+        val digest = "sha256:" + Sha256.hex(text)
+        checkContent(text, PackageRef("model", "1", digest)).rejected("$.extra")
+        assertEquals(
+            ModelCheckReport(
+                listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, null, "$")), emptyList(),
+                RightsRelevant(emptyList(), emptyList(), emptyList()),
+            ),
+            checkContent(text, PackageRef("other", "1", digest)),
+        )
+        val number = text.replace("\"extra\":\"x\"", "\"extra\":1")
+        checkContent(number, PackageRef("other", "1", digest)).rejected("$.extra")
     }
 }

@@ -232,6 +232,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   erst „Lücke“, wenn der Wortlaut ihn nicht trägt; steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine
   Abweichung, und ihr Träger gleicht den Code an (Reviews und Verifikation von
   [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md), F-1, F-4, V-1, H-3).
+- Führt ein Plan eine Übergabeliste „Benannt statt gebaut“, ist sie abschließend: Sie entsteht aus jeder Meldestelle
+  des Codes im Gegenstand, gehalten gegen die Spezifikation, nicht aus den Fällen, die dem Lauf begegnen (Review und
+  Verifikation von [slice-360](done/slice-360-bericht-der-modellpruefung-festlegen.md), F-2, V-1).
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

@@ -4,12 +4,15 @@ import io.github.pt9912.openiam.blf.api.ModelCheckReport
 import io.github.pt9912.openiam.blf.api.ModelTestResult
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
+import io.github.pt9912.openiam.blf.policy.ModelFixture.CASE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.REQUEST
+import io.github.pt9912.openiam.blf.policy.ModelFixture.STATE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
@@ -38,7 +41,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Lesen der Prüffälle eines Modells über `PolicyModelCompiler.checkCandidate` (SPEC-388 Nr. 1 c)): Form nach
- * SPEC-384 Nr. 4, Verstöße nach Nr. 4 d) mit dem Bericht nach SPEC-387 Nr. 9 b) und das Ergebnis je Fall.
+ * SPEC-384 Nr. 4, Verstöße nach Nr. 4 d) mit dem Bericht nach SPEC-387 Nr. 9 b) (Feldpfad nach (1), ohne `ruleId`
+ * nach (2)) und das Ergebnis je Fall.
  *
  * Grenze: Dass die Ausgangslage gelesen wird, zeigt ein Fall über das Ergebnis einer Auswertung; deren Regeln
  * (SPEC-385) setzen die Fälle voraus und belegen sie nicht. Die Kennung der Korrelation im Aufruf und die Kennungen
@@ -108,18 +112,21 @@ class ModelCaseReadTest {
     /** `expected` ist `ALLOW`, `DENY` oder `HIDE`; `FAILED` ist nicht erwartbar und besteht so nie (SPEC-384 Nr. 4). */
     @Test
     fun `FAILED und unbekannte Erwartung werden abgewiesen`() {
-        withCases(case(expected = "FAILED")).rejected("expected", value = "FAILED")
-        withCases(case(expected = "allow")).rejected("expected", value = "allow")
-        withCases(case() - "expected").rejected("expected")
-        withCases(case() - "caseId").rejected("caseId")
+        withCases(case(expected = "FAILED")).rejected("$CASE.expected")
+        withCases(case(expected = "allow")).rejected("$CASE.expected")
+        withCases(case() - "expected").rejected("$CASE.expected")
+        withCases(case() - "caseId").rejected("$CASE.caseId")
     }
 
-    /** `request` nennt genau eines von `principal` und `process` (SPEC-384 Nr. 4 c)). */
+    /**
+     * `request` nennt genau eines von `principal` und `process` (SPEC-384 Nr. 4 c)); der Feldpfad nennt `request`
+     * (SPEC-387 Nr. 9 b) (1)).
+     */
     @Test
     fun `genau eines von principal und process`() {
         val process = mapOf("process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"))
-        withRequest(request() + process).rejected("request")
-        withRequest(request() - "principal").rejected("request")
+        withRequest(request() + process).rejected(REQUEST)
+        withRequest(request() - "principal").rejected(REQUEST)
     }
 
     /**
@@ -142,7 +149,7 @@ class ModelCaseReadTest {
             rules = listOf(processRule),
         ).accepted()
         withCases(case(request = asked("approve", "a b")), rules = listOf(processRule))
-            .rejected("packageId", value = "a b")
+            .rejected("$REQUEST.process.packageId")
     }
 
     /**
@@ -180,9 +187,10 @@ class ModelCaseReadTest {
             case("department", state = inReview.minus("roles") + ("roles" to emptyList<Any>())),
             rules = listOf(readRule(), department),
         ).accepted()
-        withState(state(identities = listOf(identity() + ("kind" to "ROBOT")))).rejected("kind", value = "ROBOT")
-        withState(state(identities = listOf(identity() + ("active" to "true")))).rejected("active")
-        withState(state(identities = listOf(identity(attributes = mapOf("nope" to "x"))))).rejected("nope")
+        val entry = "$STATE.identities[0]"
+        withState(state(identities = listOf(identity() + ("kind" to "ROBOT")))).rejected("$entry.kind")
+        withState(state(identities = listOf(identity() + ("active" to "true")))).rejected("$entry.active")
+        withState(state(identities = listOf(identity(attributes = mapOf("nope" to "x"))))).rejected("$entry.attributes.nope")
     }
 
     /**
@@ -196,11 +204,11 @@ class ModelCaseReadTest {
         withCases(case(state = state(objects = listOf(document)), request = request(resource = objectResource() +
             ("objectId" to lower)))).accepted()
         for (id in listOf(lower.uppercase(), "abcdef0-0-4000-8000-11", "nope")) {
-            runCatching { withState(state(objects = listOf(document + ("objectId" to id)))).rejected("objectId") }
+            runCatching { withState(state(objects = listOf(document + ("objectId" to id)))).rejected("$STATE.objects[0].objectId") }
                 .onFailure { throw AssertionError(id, it) }
         }
         withState(state(identities = listOf(identity() + ("identityId" to lower.uppercase()))))
-            .rejected("identityId")
+            .rejected("$STATE.identities[0].identityId")
     }
 
     /** Werte stehen in der Textform ihres Typs nach SPEC-460 Nr. 4 (SPEC-384 Nr. 4 a)); ein Wert falschen Typs ist ein Verstoß (d)). */
@@ -213,17 +221,21 @@ class ModelCaseReadTest {
                 "codes" to listOf("1", "2"), "rates" to listOf("1.5"),
             ),
         ).accepted()
+        val values = "$STATE.objects[0].attributes"
         val invalid = mapOf(
-            "rank" to "01", "amount" to "1.", "due" to "2026-01-01T00:00:00.1234567Z",
-            "codes" to listOf("x"), "rates" to listOf("a"), "nope" to "x",
+            "rank" to ("01" to "rank"), "amount" to ("1." to "amount"),
+            "due" to ("2026-01-01T00:00:00.1234567Z" to "due"), "codes" to (listOf("1", "x") to "codes[1]"),
+            "rates" to (listOf("a") to "rates[0]"), "nope" to ("x" to "nope"),
         )
-        for ((key, value) in invalid) {
-            runCatching { document(mapOf(key to value)).rejected(key) }.onFailure { throw AssertionError(key, it) }
+        for ((key, case) in invalid) {
+            val (value, field) = case
+            runCatching { document(mapOf(key to value)).rejected("$values.$field") }
+                .onFailure { throw AssertionError(key, it) }
         }
-        document(mapOf("rank" to "1.5")).rejected("rank", value = "1.5")
-        document(mapOf("due" to "2026-01-01")).rejected("due", value = "2026-01-01")
-        document(mapOf("codes" to "1")).rejected("codes")
-        document(mapOf("codes" to listOf("1.5"))).rejected("codes", value = "1.5")
+        document(mapOf("rank" to "1.5")).rejected("$values.rank")
+        document(mapOf("due" to "2026-01-01")).rejected("$values.due")
+        document(mapOf("codes" to "1")).rejected("$values.codes")
+        document(mapOf("codes" to listOf("1.5"))).rejected("$values.codes[0]")
     }
 
     /**
@@ -258,7 +270,8 @@ class ModelCaseReadTest {
         )
         withCases(named("missing", "ALLOW", emptyList()), named("undetermined", "DENY", listOf("name")), rules = listOf(absent))
             .accepted()
-        withState(state(objects = listOf(obj("document", DOCUMENT, undetermined = listOf("nope"))))).rejected("undetermined")
+        withState(state(objects = listOf(obj("document", DOCUMENT, undetermined = listOf("nope")))))
+            .rejected("$STATE.objects[0].undetermined[0]")
     }
 
     /** Eine ruhende Beziehung der Ausgangslage wird als ruhend gelesen (SPEC-384 Nr. 4, SPEC-385 Nr. 9). */
@@ -290,49 +303,60 @@ class ModelCaseReadTest {
             case("early", "DENY", noRole) + ("call" to call + ("time" to "2025-06-01T00:00:00Z")),
             rules = listOf(permitted),
         ).accepted()
-        withCases(case() + ("call" to call + ("time" to "gestern"))).rejected("time", value = "gestern")
+        withCases(case() + ("call" to call + ("time" to "gestern"))).rejected("$CASE.call.time")
     }
 
     /**
      * Jedes Feld eines Prüffalls, das die Struktur in SPEC-384 Nr. 4 ohne `?` führt und der Leser als Pflicht liest,
-     * fehlt einzeln und ist ein Verstoß mit seinem Schlüssel im Feldpfad: Fall, Identität, Principal, Objekt,
-     * Beziehung, Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder `process`, Ressource und vorgeschlagene
-     * Beziehung.
+     * fehlt einzeln und ist ein Verstoß, dessen Feldpfad das fehlende Feld nennt, auch einen Behälter (SPEC-387 Nr. 9 b)
+     * (1)): Fall, Identität, Principal, Objekt, Beziehung, Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder
+     * `process`, Ressource und vorgeschlagene Beziehung.
      * Grenze: Die Listen der Ausgangslage, `undetermined` eines Objekts, `systemRoles` eines Principals und `owners`
      * einer Rolle fehlen in keinem Fall, weil der Code sie gegen die Struktur optional liest (Abweichung im Plan, §6).
      */
     @Test
     fun `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen`() {
-        fun missing(key: String, report: ModelCheckReport) =
-            runCatching { report.rejected(key) }.onFailure { throw AssertionError(key, it) }
-        for (key in case().keys) missing(key, withCases(case() - key))
-        for (key in identity().keys) missing(key, withState(state(identities = listOf(identity() - key))))
+        fun missing(path: String, report: ModelCheckReport) =
+            runCatching { report.rejected(path) }.onFailure { throw AssertionError(path, it) }
+        for (key in case().keys) missing("$CASE.$key", withCases(case() - key))
+        for (key in identity().keys) {
+            missing("$STATE.identities[0].$key", withState(state(identities = listOf(identity() - key))))
+        }
         for (key in listOf("issuer", "principalId")) {
-            missing(key, withState(state(principals = listOf(principal() - key))))
+            missing("$STATE.principals[0].$key", withState(state(principals = listOf(principal() - key))))
         }
         val document = obj("document", DOCUMENT)
         for (key in listOf("typeId", "objectId", "attributes")) {
-            missing(key, withState(state(objects = listOf(document - key, obj("org_unit", UNIT)))))
+            missing("$STATE.objects[1].$key", withState(state(objects = listOf(obj("org_unit", UNIT), document - key))))
         }
         val link = edge("document_unit", DOCUMENT, UNIT)
-        for (key in link.keys) missing(key, withState(state(relations = listOf(link - key))))
+        for (key in link.keys) missing("$STATE.relations[0].$key", withState(state(relations = listOf(link - key))))
         for (key in listOf("roleId", "permissions", "assignedTo")) {
-            missing(key, withState(state(roles = listOf(role() - key))))
+            missing("$STATE.roles[0].$key", withState(state(roles = listOf(role() - key))))
         }
         val owner = mapOf("issuer" to ISSUER, "principalId" to "p")
-        for (key in owner.keys) missing(key, withState(state(roles = listOf(role() + ("owners" to listOf(owner - key))))))
+        for (key in owner.keys) {
+            missing("$STATE.roles[0].owners[0].$key", withState(state(roles = listOf(role() + ("owners" to listOf(owner - key))))))
+        }
         val call = mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to emptyList<Any>())
-        for (key in call.keys) missing(key, withCases(case() + ("call" to call - key)))
-        for (key in listOf("action", "resource")) missing(key, withRequest(request() - key))
+        for (key in call.keys) missing("$CASE.call.$key", withCases(case() + ("call" to call - key)))
+        for (key in listOf("action", "resource")) missing("$REQUEST.$key", withRequest(request() - key))
         val asker = mapOf("issuer" to ISSUER, "principalId" to PRINCIPAL)
-        for (key in asker.keys) missing(key, withRequest(request(subject = mapOf("principal" to asker - key))))
+        for (key in asker.keys) {
+            missing("$REQUEST.principal.$key", withRequest(request(subject = mapOf("principal" to asker - key))))
+        }
         val process = mapOf("packageId" to "flow.v1", "definitionId" to "approve")
-        for (key in process.keys) missing(key, withRequest(request(subject = mapOf("process" to process - key))))
-        missing("kind", withRequest(request(resource = objectResource() - "kind")))
+        for (key in process.keys) {
+            missing("$REQUEST.process.$key", withRequest(request(subject = mapOf("process" to process - key))))
+        }
+        missing("$REQUEST.resource.kind", withRequest(request(resource = objectResource() - "kind")))
         val proposed = mapOf("relationTypeId" to "document_unit", "targetId" to UNIT.toString())
         val created = mapOf("kind" to "NEW", "typeId" to "document")
         for (key in proposed.keys) {
-            missing(key, withRequest(request("object.create", created + ("proposedRelations" to listOf(proposed - key)))))
+            missing(
+                "$REQUEST.resource.proposedRelations[0].$key",
+                withRequest(request("object.create", created + ("proposedRelations" to listOf(proposed - key)))),
+            )
         }
     }
 
@@ -346,82 +370,97 @@ class ModelCaseReadTest {
     @Test
     fun `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen`() {
         val extra = "extra" to "x"
-        withCases(case() + extra).rejected("extra")
-        withState(state() + extra).rejected("extra")
-        withRequest(request() + extra).rejected("extra")
-        withRequest(request(resource = objectResource() + extra)).rejected("extra")
-        withState(state(identities = listOf(identity() + extra))).rejected("extra")
-        withState(state(principals = listOf(principal() + extra))).rejected("extra")
-        withState(state(objects = listOf(obj("document", DOCUMENT) + extra))).rejected("extra")
-        withState(state(relations = listOf(edge("document_unit", DOCUMENT, UNIT) + extra))).rejected("extra")
-        withState(state(roles = listOf(role() + extra))).rejected("extra")
+        withCases(case() + extra).rejected("$CASE.extra")
+        withState(state() + extra).rejected("$STATE.extra")
+        withRequest(request() + extra).rejected("$REQUEST.extra")
+        withRequest(request(resource = objectResource() + extra)).rejected("$REQUEST.resource.extra")
+        withState(state(identities = listOf(identity() + extra))).rejected("$STATE.identities[0].extra")
+        withState(state(principals = listOf(principal() + extra))).rejected("$STATE.principals[0].extra")
+        withState(state(objects = listOf(obj("document", DOCUMENT) + extra))).rejected("$STATE.objects[0].extra")
+        withState(state(relations = listOf(edge("document_unit", DOCUMENT, UNIT) + extra)))
+            .rejected("$STATE.relations[0].extra")
+        withState(state(roles = listOf(role() + extra))).rejected("$STATE.roles[0].extra")
         withState(state(roles = listOf(role() + ("owners" to listOf(mapOf("issuer" to "i", "principalId" to "p", extra))))))
-            .rejected("extra")
+            .rejected("$STATE.roles[0].owners[0].extra")
         withCases(case() + ("call" to mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to emptyList<Any>(), extra)))
-            .rejected("extra")
-        withRequest(request() + ("principal" to mapOf("issuer" to ISSUER, "principalId" to "p", extra))).rejected("extra")
+            .rejected("$CASE.call.extra")
+        withRequest(request() + ("principal" to mapOf("issuer" to ISSUER, "principalId" to "p", extra)))
+            .rejected("$REQUEST.principal.extra")
     }
 
     /**
      * Rollen: Berechtigungen als Namen ohne Doppelte (SPEC-308 Nr. 1 a), SPEC-384 Nr. 2 a)), `owners` mit `issuer`
      * und `principalId` und wahlweise `dormant` als Wahrheitswert, `assignedTo` allein geführte Identitäten (Nr. 4,
-     * Nr. 4 a) und d)).
+     * Nr. 4 a) und d)). Eine doppelte Berechtigung nennt ihr späteres Vorkommen (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen`() {
         val owner = mapOf("issuer" to "i", "principalId" to "p", "dormant" to true)
         withState(state(roles = listOf(role() + ("owners" to listOf(owner))))).accepted()
-        withState(state(roles = listOf(role(permissions = listOf("a b"))))).rejected("permissions", value = "a b")
-        withState(state(roles = listOf(role(permissions = listOf("a", "b", "a"))))).rejected("roles")
-        withState(state(roles = listOf(role() + ("owners" to listOf(owner - "principalId"))))).rejected("principalId")
-        withState(state(roles = listOf(role() + ("owners" to listOf(owner + ("dormant" to "ja")))))).rejected("dormant")
-        withState(state(roles = listOf(role(assignedTo = listOf(OTHER_IDENTITY))))).rejected("assignedTo")
+        val entry = "$STATE.roles[0]"
+        withState(state(roles = listOf(role(permissions = listOf("a", "a b"))))).rejected("$entry.permissions[1]")
+        withState(state(roles = listOf(role(permissions = listOf("a", "b", "a"))))).rejected("$entry.permissions[2]")
+        withState(state(roles = listOf(role() + ("owners" to listOf(owner - "principalId")))))
+            .rejected("$entry.owners[0].principalId")
+        withState(state(roles = listOf(role() + ("owners" to listOf(owner + ("dormant" to "ja"))))))
+            .rejected("$entry.owners[0].dormant")
+        withState(state(roles = listOf(role(assignedTo = listOf(IDENTITY, OTHER_IDENTITY)))))
+            .rejected("$entry.assignedTo[1]")
     }
 
     /**
      * Ausgangslage: Eine unbekannte Relationskennung, ein Relationsende, das nicht als Objekt des Typs geführt ist, eine
-     * unbekannte Identität eines Principals und eine unbekannte Systemrolle sind Verstöße (SPEC-384 Nr. 4 d)).
+     * unbekannte Identität eines Principals und eine unbekannte Systemrolle sind Verstöße (SPEC-384 Nr. 4 d)). Der
+     * Feldpfad nennt das Feld mit der Kennung (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen`() {
         fun relation(vararg edges: Map<String, Any>) = withState(state(relations = edges.toList()))
-        relation(edge("nope", DOCUMENT, UNIT)).rejected("relationTypeId", value = "nope")
-        relation(edge("document_unit", PARENT, UNIT)).rejected("relations")
-        relation(edge("document_unit", DOCUMENT, PARENT)).rejected("relations")
-        relation(edge("document_unit", UNIT, UNIT)).rejected("relations")
-        withState(state(principals = listOf(principal(OTHER_IDENTITY)))).rejected("principals")
-        withState(state(principals = listOf(principal(systemRoles = listOf("admin"))))).rejected("systemRoles", value = "admin")
-        withState(state(objects = listOf(obj("nope", DOCUMENT)))).rejected("typeId", value = "nope")
+        val link = "$STATE.relations[0]"
+        relation(edge("nope", DOCUMENT, UNIT)).rejected("$link.relationTypeId")
+        relation(edge("document_unit", PARENT, UNIT)).rejected("$link.sourceId")
+        relation(edge("document_unit", DOCUMENT, PARENT)).rejected("$link.targetId")
+        relation(edge("document_unit", UNIT, UNIT)).rejected("$link.sourceId")
+        relation(edge("document_unit", PARENT, PARENT)).rejected("$link.sourceId")
+        withState(state(principals = listOf(principal(OTHER_IDENTITY)))).rejected("$STATE.principals[0].identityId")
+        withState(state(principals = listOf(principal(systemRoles = listOf("admin")))))
+            .rejected("$STATE.principals[0].systemRoles[0]")
+        withState(state(objects = listOf(obj("nope", DOCUMENT)))).rejected("$STATE.objects[0].typeId")
     }
 
     /**
      * Anfrage: `kind` aus SPEC-382 Nr. 1 h); ein `OBJECT` nennt ein geführtes Objekt mit seiner Kennung; Attribut,
      * Relation und Ziel sind bekannt bzw. geführt, Relation und Ziel stehen zusammen (SPEC-382 Nr. 1 h), SPEC-384
-     * Nr. 4 c) und d)).
+     * Nr. 4 c) und d)). Der Feldpfad nennt das Feld mit der Kennung, ein fehlendes `objectId` dieses Feld, Relation
+     * ohne Ziel und Ziel ohne Relation `request` (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`() {
         val unit = UNIT.toString()
-        withRequest(request(resource = objectResource() + ("kind" to "THING"))).rejected("kind", value = "THING")
-        withRequest(request(resource = objectResource(id = UNIT))).rejected("resource")
-        withRequest(request(resource = objectResource() - "objectId")).rejected("resource")
-        withRequest(request(resource = objectResource("nope"))).rejected("typeId", value = "nope")
-        withRequest(request("attribute.read", objectResource()) + ("attributeId" to "nope")).rejected("attributeId")
+        val resource = "$REQUEST.resource"
+        withRequest(request(resource = objectResource() + ("kind" to "THING"))).rejected("$resource.kind")
+        withRequest(request(resource = objectResource(id = UNIT))).rejected("$resource.objectId")
+        withRequest(request(resource = objectResource() - "objectId")).rejected("$resource.objectId")
+        withRequest(request(resource = objectResource("nope"))).rejected("$resource.typeId")
+        withRequest(request("attribute.read", objectResource()) + ("attributeId" to "nope")).rejected("$REQUEST.attributeId")
         val relate = request("relation.create")
-        withRequest(relate + mapOf("relationTypeId" to "org_unit_parent", "targetRef" to unit)).rejected("relationTypeId")
+        withRequest(relate + mapOf("relationTypeId" to "org_unit_parent", "targetRef" to unit))
+            .rejected("$REQUEST.relationTypeId")
         withRequest(relate + mapOf("relationTypeId" to "document_unit", "targetRef" to PARENT.toString()))
-            .rejected("request")
-        withRequest(relate + mapOf("relationTypeId" to "document_unit", "targetRef" to DOCUMENT.toString())).rejected("request")
-        withRequest(relate + ("relationTypeId" to "document_unit")).rejected("request")
-        withRequest(relate + ("targetRef" to unit)).rejected("request")
+            .rejected("$REQUEST.targetRef")
+        withRequest(relate + mapOf("relationTypeId" to "document_unit", "targetRef" to DOCUMENT.toString()))
+            .rejected("$REQUEST.targetRef")
+        withRequest(relate + ("relationTypeId" to "document_unit")).rejected(REQUEST)
+        withRequest(relate + ("targetRef" to unit)).rejected(REQUEST)
         val tenant = request("schema.read", mapOf("kind" to "TENANT"))
-        withRequest(tenant + mapOf("relationTypeId" to "nope", "targetRef" to unit)).rejected("relationTypeId")
-        withRequest(tenant + ("attributeId" to "name")).rejected("attributeId")
+        withRequest(tenant + mapOf("relationTypeId" to "nope", "targetRef" to unit)).rejected("$REQUEST.relationTypeId")
+        withRequest(tenant + ("attributeId" to "name")).rejected("$REQUEST.attributeId")
     }
 
     /**
      * Ein neues Objekt nennt vorgeschlagene Werte in der Textform ihres Typs und vorgeschlagene Beziehungen mit
-     * bekannter Relation und geführtem Ziel (SPEC-382 Nr. 1 h), SPEC-384 Nr. 4 a) und d)).
+     * bekannter Relation und geführtem Ziel (SPEC-382 Nr. 1 h), SPEC-384 Nr. 4 a) und d)). Ein nicht geführtes Ziel
+     * nennt `targetId` der vorgeschlagenen Beziehung (SPEC-387 Nr. 9 b) (1)).
      */
     @Test
     fun `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen`() {
@@ -432,11 +471,12 @@ class ModelCaseReadTest {
         )
         fun relation(id: String, target: UUID) = listOf(mapOf("relationTypeId" to id, "targetId" to target.toString()))
         proposing("proposed" to mapOf("rank" to "2"), "proposedRelations" to relation("document_unit", UNIT)).accepted()
-        proposing("proposed" to mapOf("rank" to "x")).rejected("rank", value = "x")
-        proposing("proposedRelations" to relation("nope", UNIT)).rejected("relationTypeId", value = "nope")
-        proposing("proposedRelations" to relation("document_unit", PARENT)).rejected("proposedRelations")
-        proposing("proposedRelations" to relation("document_unit", DOCUMENT)).rejected("proposedRelations")
+        val proposed = "$REQUEST.resource.proposedRelations[0]"
+        proposing("proposed" to mapOf("rank" to "x")).rejected("$REQUEST.resource.proposed.rank")
+        proposing("proposedRelations" to relation("nope", UNIT)).rejected("$proposed.relationTypeId")
+        proposing("proposedRelations" to relation("document_unit", PARENT)).rejected("$proposed.targetId")
+        proposing("proposedRelations" to relation("document_unit", DOCUMENT)).rejected("$proposed.targetId")
         val extra = relation("document_unit", UNIT).map { it + ("x" to "1") }
-        proposing("proposedRelations" to extra).rejected("x")
+        proposing("proposedRelations" to extra).rejected("$proposed.x")
     }
 }
