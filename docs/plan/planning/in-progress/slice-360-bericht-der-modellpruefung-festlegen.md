@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) (Bericht) · `SPEC-384` Nr. 3 · `SPEC-388` Nr. 1 c).
+**Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) (Bericht, (1) bis (3)) · `SPEC-384` Nr. 3 · `SPEC-388` Nr. 1 c).
 
 **Verantwortlich:** Claude (Zweig `slice-360`).
 
@@ -92,12 +92,88 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-387` Nr. 9 b), Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`TenantModelPolicy`, `ModelPackageReader`, `ModelCaseReader`) | update, falls der Bericht abweicht | Bericht folgt dem Satz |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (1) bis (3), Historie) | update | Entscheidung des Architects |
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`) | update | Bericht folgt dem Satz (Liste unten) |
 | `blf/core/blf-policy/src/test/` (`ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest`) | update | Fälle zum Satz |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Ausgang: Mutationstabelle in slice-343 §3 (T05, Gegenproben X01 bis X25 der Nachschau). Die Fälle prüfen heute
+`TenantModelPolicy` ändert sich nicht: Der Abgleich mit `packageRef` und die `ruleId` aus dem Pfad folgen dem Satz
+schon; die Fälle belegen es.
+
+**Entscheidung des Architects** (Wortlaut in `SPEC-387` Nr. 9 b) (1) bis (3), keine ADR: Der Satz legt die Form eines
+Berichts einer Operation fest und berührt weder Modulgrenze noch Abhängigkeit noch eine Eigenschaft des Builds).
+
+- (1) Feldpfad: `$` und je Schritt `.<Schlüssel>` bzw. `[<Index>]`; er nennt das verletzte Feld, nicht das umgebende
+  Objekt. Ein fehlender Behälter nennt sich selbst, ein Verweis auf ein nicht geführtes Objekt das Feld mit der
+  Kennung, ein Doppel sein späteres Vorkommen, eine Bedingung über mehrere Felder ohne einzeln verletztes Feld das
+  Objekt. Im Ausdruck nennen die Rechenfunktionen das Argument mit falschem Typ, jede andere Funktion ihren Knoten.
+- (2) `ruleId`: der Wert von `ruleId` der Regel, in der der Pfad liegt, wenn er eine Zeichenkette ist; bei doppelter
+  `ruleId` die doppelte Kennung am späteren Vorkommen; sonst keine.
+- (3) Inhalt, der nicht zu `packageRef` passt: nach dem Kopf der Datei allein `RULE_PACKAGE_REJECTED` an `$` ohne
+  `ruleId`, ohne Prüffall und ohne `rightsRelevant`.
+
+Gelesen wurden: `SPEC-384` Nr. 1 bis 4, `SPEC-388` Nr. 1 c), `SPEC-460` Nr. 2, 5 und 6, `SPEC-463` Nr. 1 bis 4,
+`SPEC-186` Nr. 5, `SPEC-382` Nr. 1 h) und [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a)
+bis k). Keines dieser Kriterien nennt die Form des Berichts; ihre Boundary- und Negative-Kriterien halten
+die Fälle aus slice-343 und slice-330, dieser Slice ändert keines.
+
+**Matrix der Stände** (Erwartung je Zelle aus dem Satz, nicht aus dem Ist; `R` = `$.policyModel.rules[1]`, `F` =
+`$.policyModel.testCases[0]`):
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| F1 | Pflichtfeld fehlt, auch Behälter (`policyModel`, `resource` einer Regel, `request`, `resource` der Anfrage) | Pfad des fehlenden Felds (`$.policyModel`, `R.resource`, `F.request`, `F.request.resource`) | (1) |
+| F2 | unbekanntes Feld, Feld an unzulässiger Stelle (`attributes`, `relationTypes`, `target`, `path` bei `TENANT`, `process` gegen Nr. 2 g)) | Pfad dieses Felds | (1) |
+| F3 | Wert falscher Art oder Form, unbekannte Kennung, Listeneintrag | Feld bzw. Eintrag mit Index > 0 (`R.actions[1]`, `$.policyModel.protectedAttributes[0].typeId`) | (1) |
+| F4 | Verweis auf nicht geführtes Objekt: `sourceId`, `targetId`, `identityId`, `assignedTo[1]`, `objectId`, `targetRef`, `targetId` des Vorschlags; `objectId` fehlt bei `OBJECT` | Feld mit der Kennung | (1) |
+| F5 | Doppel: `ruleId` an Regel 0 und 2, Berechtigung `a, b, a` | `$.policyModel.rules[2].ruleId`, `….permissions[2]` | (1) |
+| F6 | `request` mit beiden oder keinem von `principal`/`process`; `relationTypeId` ohne `targetRef` und umgekehrt | `F.request` | (1) |
+| F7 | Ausdruck: unzulässige Funktion oben und als Argument; Typprüfung bei `eq`, `lt`, `and`, `not`, `containsItem`, `exists`, `coalesce`; `add` über `TEXT`; `attr` mit unzulässiger Quelle, unbekanntem oder pseudonymisiertem Attribut; Tiefe 33 | `….op`, `….args[1].op`; Knoten der Funktion; `….args[0].args[0]`; Knoten `attr`; Knoten der Tiefe 33 | (1) |
+| F8 | Kopf und Datei: `formatVersion`, `packageId`, `version` fehlen, `metadata`, `schemaRefs` | `$.<Feld>`, `$.schemaRefs[1]` | (1) |
+| R1 | Verstoß in einer Regel mit `ruleId` | deren `ruleId` | (2) |
+| R2 | Regel ohne `ruleId`, `ruleId` keine Zeichenkette, Eintrag von `rules` kein Objekt, `rules` keine Liste | keine `ruleId` | (2) |
+| R3 | Verstoß im Kopf, an `$.policyModel`, in `protectedAttributes`, in `testCases` | keine `ruleId` | (2) |
+| R4 | doppelte `ruleId` | doppelte Kennung | (2) |
+| P0 | Inhalt passt zu `packageRef` | kein Verstoß | (3) |
+| P1 bis P4 | anderes `packageId`, andere `version`, anderer `digest`, Text nicht kanonisch | allein `RULE_PACKAGE_REJECTED` an `$`, ohne `ruleId`, `testResults` und Listen von `rightsRelevant` leer | (3) |
+| P5 | verletzte Regel und anderer `digest` | wie P1, die Regel ist nicht gelesen | (3) |
+| P6 | `formatVersion` fehlt, Stand passt nicht | `$.formatVersion` | (3) |
+
+Der Helfer `rejected` vergleicht den ganzen Verstoß (`code`, `ruleId`, Feldpfad) mit der Erwartung; ohne `ruleId`
+erwartet er keine. Damit sind „Pfad ohne Wert“ und „Schlüssel im Pfad“ in der Gleichheit enthalten.
+
+**Code, der dem Satz folgt** (ein Grund für alle: der Bericht nannte das umgebende Objekt statt des verletzten Felds):
+`typeId` eines geschützten Attributs, doppelte `ruleId`, `path` bei `TENANT` (`ModelPackageReader`); doppelte
+Berechtigung, `identityId` eines Principals, `sourceId` und `targetId` einer Beziehung, `objectId` der Ressource,
+`targetRef`, `targetId` eines Vorschlags (`ModelCaseReader`). Die Reihenfolge der Prüfungen bleibt.
+
+**Benannt statt gebaut** — Stellen, an denen der Code einen Verstoß meldet, den die Spezifikation nicht nennt (Lücke
+mit Träger); ihr Feldpfad folgt (1), sobald der Träger den Verstoß festlegt, und erst dann bekommt er einen Fall:
+
+- doppeltes geschütztes Attribut (heute `$.policyModel`), doppelte Aktion (heute `actions`), Zieltyp, der nicht zur
+  Relation passt (heute `target`) → [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md);
+- doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), Identität und Objekt
+  mit gleicher Kennung und doppelte Beziehung (heute `state`), `typeId` passend zur Art der Ressource (heute
+  `resource`) → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+
+Keine Abweichung: Die Verstöße aus den Seeds der Port-Fälle in `blf-testing` (`PolicyQueryModelCases`) führen Pfade
+ohne `$` und eine `ruleId` außerhalb einer Regel. Sie sind Testdaten der Ordnung nach Nr. 10 c); der Port reicht den
+Bericht des Compilers weiter und prüft seine Form nicht.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ModelPackageReadTest` „doppelte ruleId wird abgewiesen“ | `ModelPackageReadTest` „doppelte ruleId nennt die Kennung an ihrem spaeteren Vorkommen“ | Ziel hält alles |
+
+**Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum open-iam-s360-mut neben dem Repo, je Probe
+`:blf-policy:test` mit `ModelPackageReadTest` und `ModelCaseReadTest`: X01, X03, X10, X25 und T05 aus slice-343,
+jede Code-Änderung einzeln zurückgenommen, jede der vier Bedingungen des Abgleichs einzeln, der Abgleich nach dem
+Lesen, die `ruleId` außerhalb einer Regel, bei doppelter Kennung und aus einer `ruleId`, die keine Zeichenkette ist,
+die Form der Schritte (`.<Schlüssel>`, `[<Index>]`) und das erste statt des späteren Vorkommens. Ergebnis in der
+Tabelle unten.
+
+- Ausgang: Mutationstabelle in slice-343 §3 (T05, Gegenproben X01 bis X25 der Nachschau). Die Fälle prüften
   `key in path` als Teilzeichenkette.
 
 ## 4. Trigger
