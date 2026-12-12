@@ -97,7 +97,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
+| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`) | update | Paar `schemaableitung` |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
+| `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen den Durchstich |
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
@@ -138,11 +140,32 @@ Datenbank an. Die Kopie ist handgeschrieben und kein Erzeugnis des Generators, a
 schließt sie. `PersistenzTestumgebung` ist öffentlich und hat `leereDatenbank` und `altform`. Im Durchstich bleiben von
 `PostgresRecalculationDurchstichTest` die zwei Fälle auf Migrations-DDL.
 
-**Offen** (94 Fälle in 26 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+**Zweiter Teil: Gruppen 1 und 2** (40 Fälle in 5 Klassen; Stufe je Fall Integration, keiner braucht Worker oder
+Prozess des Core). Zusicherungen je Fall unverändert; ausgetauscht ist allein der Aufbau, ohne `Basiskomposition`:
 
-- `RecordstoreUndMandantensatzTest` 14, `PostgresRecordValuesDurchstichTest` 6, `PostgresSchemaDurchstichTest` 1:
-  Modulressource `durchstich-record.yaml` (Kante 6), Kante 4.
-- `ObjektUndRelationsspeicherTest` 11, `OutboxUndNeuberechnungsspeicherTest` 8: Tabellen des Durchstich-DDL, Kante 4.
+- `RecordstoreUndMandantensatz` 14: leere Datenbank, Altform `durchstich-mandant.sql` (Mandantentabelle des
+  Durchstich-DDL mit Textfeldern und SQL-Array) und die eigenen Satztabellen des Falls; Modulressource aus der Kopie
+  `ddl/schemaableitung/module/durchstich-record.yaml` statt aus dem Klassenpfad des Durchstichs.
+- `PostgresRecordValues` 6: leere Datenbank statt `createProbeDatabase`, Modulressource ebenso.
+- `PostgresSchema` 1 von 2 (der Fall „abgeleitetes Schema trennt Mandanten …“): neues Paar `schemaableitung` aus dem
+  Snapshot `schemaAbleitungTypes` und der Modulkopie statt `TypeRegistry` und `installDerivedSchema`; der Fall hält
+  zusätzlich `schema.yaml` des Paars gegen seine Ableitung. Der Fall zur Produktdatenbank (`E`) bleibt im Durchstich.
+- `ObjektUndRelationsspeicher` 11: `grundschema` ohne Mandanten und Altform `durchstich-objekte.sql` (Tabellen
+  `identity`, `role`, `account` mit Historie und die drei Relationen des Durchstich-DDL; nach der Zeile `-- Ergaenzung`
+  die Herkunftsspalte der Historie, die der Durchstich aus `legacy-history-provenance.yaml` migriert).
+- `OutboxUndNeuberechnungsspeicher` 8: `grundschema` ohne Mandanten.
+
+Die Altformen bestehen aus Abschnitten, die Byte für Byte in `schema/durchstich.sql` der Referenzanwendung stehen.
+`DurchstichAltformTest` hält in `make test` jeden Abschnitt jeder Altform, auch `outbox-bytea.sql`, dagegen und die
+Modulkopie gegen die Ressource des Durchstichs; `DdlFixtureCoreTest` hält den Snapshot `schemaAbleitungTypes` gegen
+die Typregistratur der Testtypen `SchemaAbleitungTestTypes` und `schema.yaml` des Paars gegen die Ableitung.
+
+**Grenze des ersten Move-Commits:** Er enthält sechs Klassen, nicht sieben: `PostgresRecalculation` ist geteilt (neue
+Klasse in der Integration, die Durchstich-Klasse behält zwei Fälle), kein Move. Git erkennt die sechs als Umbenennung
+(100 %); ebenso die vier ganzen Klassen des zweiten Teils. `PostgresSchema` ist wie `PostgresRecalculation` geteilt.
+
+**Offen** (54 Fälle in 21 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+
 - `PersistenzSignaturenTest` 8, `ProvisionierungsspeicherTest` 7: Kanten 2 und 4.
 - `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2, Altform
   `record-types-legacy.sql`, `RecalculationPriorityFixture`.
@@ -158,7 +181,8 @@ schließt sie. `PersistenzTestumgebung` ist öffentlich und hat `leereDatenbank`
 - `DurchstichTest`, `MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `PrincipalIdentityDurchstichTest` je 1:
   Kante 4, bei `PrincipalIdentity…` dazu 2 und 5.
 
-**Ergebnis des Laufs** (Mutationen in einem Wegwerf-Arbeitsbaum auf `a0db04ca7`, danach entfernt):
+**Ergebnis des ersten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand des ersten Teils, danach
+entfernt):
 
 - `make gates` Exit 0; `make integration-test` Exit 0, `integration-blf-persistence-postgresql-jdk21` gelaufen `PASS`,
   die sieben Klassen mit 29 Fällen grün, `PersistenzVertragsfaelleTest` unverändert 12 Fälle.
@@ -169,6 +193,19 @@ schließt sie. `PersistenzTestumgebung` ist öffentlich und hat `leereDatenbank`
   Ausgangswert erlaubt (Unicode), Textheader der Altform als JSON gelesen (`bytea`-Zeile), Seitenanker ohne
   Mandantenprüfung (Seitenanker). Dazu rot in `PersistenzVertragsfaelleTest` `PERS-CT-11`, `PERS-CT-17`, `ISO-06`,
   `ISO-07`.
+
+**Ergebnis des zweiten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make gates` Exit 0; `make integration-test-blf-persistence-postgresql` Exit 0, beide Einheiten der Persistenz
+  gelaufen `PASS`, die fünf Klassen mit 40 Fällen grün, `PersistenzVertragsfaelleTest` 12 Fälle;
+  `make integration-ddl-schreiben-blf-persistence-postgresql` Exit 0, die vier bestehenden Paare unverändert.
+- Im Durchstich, ein Lauf allein der Klasse: `PostgresSchemaDurchstichTest` 1 Fall grün; der Quellsatz übersetzt.
+- Mutation je Klasse im Hauptcode, ein Lauf der Einheit, je Klasse genau der Fall rot, der die Zusage hält:
+  `deletionDueAt` nicht gebunden (Mandantensatz), Zeitpunkt auf Millisekunden (acht Spaltenarten), `unique` erzeugt
+  keinen Index (Schemaableitung), Löschmenge je Tabelle ohne Abzug (`eraseTenant` der Relationen), `countQuarantined`
+  zählt `PENDING` (Zähler der Aufträge). Dazu rot in `PersistenzVertragsfaelleTest` vier Vertragsläufe.
+- Kopien: ein geänderter Abschnitt von `durchstich-objekte.sql` und eine geänderte Modulkopie machen je den Fall von
+  `DurchstichAltformTest` rot.
 
 ## 4. Trigger
 
