@@ -62,6 +62,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /**
  * Vertragsfälle des Testkits gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b)) je Port aus
@@ -69,23 +70,20 @@ import org.junit.jupiter.api.TestInstance
  * legt die Klasse nach SPEC-081 ab; `tools/repo/integration-test.sh` vergleicht ihn je Port mit dem Fake-Lauf (Nr. 2).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
 class PersistenzVertragsfaelleTest {
     private lateinit var umgebung: PersistenzTestumgebung
     private val berichte = mutableListOf<ContractReport>()
 
     @BeforeAll
-    fun prepare() { umgebung = PersistenzTestumgebung() }
+    fun prepare(umgebung: PersistenzTestumgebung) { this.umgebung = umgebung }
 
     @AfterAll
     fun shutdown() {
-        try {
-            System.getProperty("openiam.integration.bericht")?.let { verzeichnis ->
-                val bericht = berichte.reduce(ContractReport::plus)
-                Files.writeString(Path.of(verzeichnis, "contract-test.json"), bericht.toJson())
-                Files.writeString(Path.of(verzeichnis, "contract-test.xml"), bericht.toJUnitXml())
-            }
-        } finally {
-            if (::umgebung.isInitialized) umgebung.close()
+        System.getProperty("openiam.integration.bericht")?.let { verzeichnis ->
+            val bericht = berichte.reduce(ContractReport::plus)
+            Files.writeString(Path.of(verzeichnis, "contract-test.json"), bericht.toJson())
+            Files.writeString(Path.of(verzeichnis, "contract-test.xml"), bericht.toJUnitXml())
         }
     }
 

@@ -50,12 +50,13 @@
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 bis 5 und Nr. 8 b)): Die Huelle je Einheit schreibt
 # build-logic (openiam.integration) nach <lauf>/integration/; abschluss legt sie unter build/stempel/integration/ ab
 # und nimmt die Kennungen in build/stempel/einheiten auf. Ein Projekt mit Huelle hat die Einheit
-# integration-<projekt>-jdk<z>. Die Einheit ddl-<projekt> hat jedes Projekt mit einer versionierten schema.yaml unter
-# src/integration/fixtures/ddl/, mit oder ohne Huelle; ohne Huelle ist <projekt> der Name seines Verzeichnisses. Eingang
-# der Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
-# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema (schema.yaml) und DDL
-# (schema.sql daneben), GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die
-# Make-Dateien. Vor dem Hash prueft compose_form die Form
+# integration-<projekt>-jdk<z>. Die Einheit ddl-<projekt> hat jedes Projekt mit einer versionierten schema.yaml oder
+# before.yaml unter src/integration/fixtures/ddl/, mit oder ohne Huelle; ohne Huelle ist <projekt> der Name seines
+# Verzeichnisses. Eingang der Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die
+# src/integration/compose.yaml einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema
+# (schema.yaml) und DDL (schema.sql daneben), je Migrationspaar before.yaml, after.yaml, up.sql und down.sql,
+# GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft
+# compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
 # PASS den Stempel und loescht ihn sonst.
@@ -492,18 +493,24 @@ COMPOSE_FORM_AWK='
 declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=()
 I_KENNUNGEN=()
 integration_einheiten() {
-	local datei kennung art a b name verz
+	local datei kennung art a b name verz q
 	local -a ddl=() integ=()
 	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=() I_KENNUNGEN=()
-	# Paare: jede versionierte oder nicht ignorierte schema.yaml unter src/integration/fixtures/ddl/, schema.sql daneben.
+	# Paare: jede versionierte oder nicht ignorierte schema.yaml unter src/integration/fixtures/ddl/, schema.sql daneben;
+	# Migrationspaare: jede before.yaml dort, after.yaml, up.sql und down.sql daneben.
 	liste "$TMP/paare" -C "$root" ls-files -co --exclude-standard -z -- \
-		':(glob)**/src/integration/fixtures/ddl/**/schema.yaml'
+		':(glob)**/src/integration/fixtures/ddl/**/schema.yaml' ':(glob)**/src/integration/fixtures/ddl/**/before.yaml'
 	while IFS= read -r -d '' datei; do
 		verz="${datei%%/src/integration/fixtures/ddl/*}"
 		name="${verz##*/}"
 		[ -n "${I_VERZ[ddl-$name]+x}" ] || ddl+=("ddl-$name")
 		I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
-		I_PAARE[ddl-$name]+="$datei"$'\n'"${datei%schema.yaml}schema.sql"$'\n'
+		if [ "${datei##*/}" = schema.yaml ]; then
+			I_PAARE[ddl-$name]+="$datei"$'\n'"${datei%schema.yaml}schema.sql"$'\n'
+		else
+			q="${datei%before.yaml}"
+			I_PAARE[ddl-$name]+="$datei"$'\n'"${q}after.yaml"$'\n'"${q}up.sql"$'\n'"${q}down.sql"$'\n'
+		fi
 	done < <(LC_ALL=C sort -z "$TMP/paare")
 	if [ ! -d "$INTEGRATION" ]; then
 		I_KENNUNGEN=("${ddl[@]}")

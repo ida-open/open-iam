@@ -90,7 +90,7 @@ vergessen wird.
 | [slice-388](done/slice-388-keycloak-connector-auf-die-integrationsstufe-umstellen.md) | Keycloak-Connector auf die Integrationsstufe umstellen | M | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-397](done/slice-397-systemfaelle-der-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md) | Systemfälle der PostgreSQL-Persistenz auf die Integrationsstufe umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-398](done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) | eraseTenant des Satzspeichers umsetzen | S | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-399](in-progress/slice-399-systemfaelle-der-persistenz-umstellen.md) | Systemfälle der Persistenz umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-399](done/slice-399-systemfaelle-der-persistenz-umstellen.md) | Systemfälle der Persistenz umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-401](in-progress/slice-401-steuerbare-uhr-im-testkit.md) | Steuerbare Uhr im Testkit | L | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0106](../adr/0106-steuerbare-uhr-im-testkit.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
@@ -98,7 +98,7 @@ vergessen wird.
 | [slice-393](open/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Security und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-394](open/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md) | Logik von Identity und Access aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-395](open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) | Logik der Referenzanwendung aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-396](in-progress/slice-396-gradle-daemon-je-klon-in-den-gates.md) | Gradle-Daemon je Klon in den Gates | M | [ADR-0104](../adr/0104-ausfuehrung-von-gradle-in-den-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-396](done/slice-396-gradle-daemon-je-klon-in-den-gates.md) | Gradle-Daemon je Klon in den Gates | M | [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); die beiden ADRs zum Gradle-Daemon sind `Deprecated` (Links in §Geschichte des Slice) |
 
 Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
 DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
@@ -110,16 +110,16 @@ vollständigen Umstellung (`slice-389`) und Bericht und Matrix (`slice-390`), we
 Fälle aus `slice-342` hängt und die vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt
 ein eigener Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383`
 nach der Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen
-Module. `slice-396` startet vor allen übrigen offenen Slices der Welle: Er verkürzt jeden `make gates`, den sie fahren.
-`slice-401` startet ebenso vorn, vor `slice-389`; `slice-396` darf neben ihm laufen. Er nimmt der Unit-Stufe die
-Wartezeit, die jeder folgende Slice sonst bezahlt.
+Module. `slice-396` steht außerhalb der Folge der ADR; er betraf allein die Laufzeit von `make gates`.
+`slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst
+bezahlt.
 
 ## 5. Abhängigkeiten
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- Vorn: `slice-401` vor `slice-389` und den übrigen offenen Slices, `slice-396` neben ihm; an
+- Vorn: `slice-401` vor `slice-389` und den übrigen offenen Slices; an
   `open-iam-connector-keycloak` nicht neben `slice-388`.
 - Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
   `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,

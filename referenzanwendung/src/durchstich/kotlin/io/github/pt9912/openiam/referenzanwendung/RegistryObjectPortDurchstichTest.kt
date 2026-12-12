@@ -13,9 +13,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -23,32 +21,26 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
 import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.engine.EngineObjectWriter
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.types.identity.OrgUnit
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
-import java.math.BigDecimal
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -78,40 +70,6 @@ class RegistryObjectPortDurchstichTest {
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
         assertEquals("DerivedEffectGuard", error.port)
-    }
-
-    @Test
-    fun `portabler Zustand und Zeitgrenze laufen vom Objektport durch Live und Historie und zur Gleichheitsseite`() {
-        val url = database("registry_port_roundtrip")
-        val initial = values()
-        val micro = Instant.parse("2026-03-05T07:00:00.123456Z")
-        val canonical = initial + ("scheduledAt" to ObjectValue.DateTime(micro))
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
-            tenants(app)
-            val result = app.commands.create(context, ObjectCreation("create-native", OBJECT, initial))
-            val v1 = app.queries.get(context, OBJECT, result.objectId)
-            assertEquals(canonical, v1.properties)
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertEquals(OBJECT, objects.typeOf(tx, tenant, v1.id))
-                for (attribute in listOf("amount", "dueDate", "scheduledAt")) {
-                    val matches = objects.pageByValue(tx, tenant, OBJECT, attribute, ValueMatch.COLUMN,
-                        listOf(initial.getValue(attribute)), null, 2)
-                    assertEquals(listOf(v1.id), matches.map { it.id })
-                    assertTrue(objects.pageByValue(tx, tenant, OBJECT, attribute, ValueMatch.COLUMN,
-                        listOf(initial.getValue(attribute)), v1.id, 2).isEmpty())
-                }
-                assertEquals(listOf(v1), objects.versions(tx, tenant, OBJECT, v1.id))
-                val v2 = v1.copy(version = 2, properties = v1.properties + ("summary" to UndeterminedValue) +
-                    ("email" to PseudonymizedValue("T1.bound-form")))
-                assertTrue(objects.update(tx, tenant, v2, 1))
-                val v3 = v2.copy(version = 3, properties = v2.properties + ("summary" to TypedValue.Text("bestimmt")))
-                assertTrue(objects.update(tx, tenant, v3, 2))
-                assertEquals(listOf(v1, v2, v3), objects.versions(tx, tenant, OBJECT, v1.id))
-                assertEquals(v3, objects.find(tx, tenant, OBJECT, v1.id, false))
-            }
-            app.unitOfWork.execute(TransactionScope.Tenant(other)) { tx -> assertNull(objects.typeOf(tx, other, v1.id)) }
-            assertHistoryShape(url, v1.id)
-        }
     }
 
     @Test
@@ -200,33 +158,6 @@ class RegistryObjectPortDurchstichTest {
     }
 
     @Test
-    fun `LIST vergleicht Elemente in Reihenfolge und bewahrt Nullzeichen und gewoehnliche Markertexte`() {
-        val url = database("registry_list_comparison")
-        val nullText = ObjectValue.TextList(listOf("a\u0000b", "\u0000\u0000"))
-        val markerText = ObjectValue.TextList(listOf("""{"textParts":["a","b"]}""", "\u0000\u0000"))
-        val numbers = ObjectValue.IntegerList(listOf(8L, 3L))
-        val empty = ObjectValue.TextList(emptyList())
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
-            tenants(app)
-            val first = app.commands.create(context, listObject("list-one", nullText, numbers)).objectId
-            val second = app.commands.create(context, listObject("list-two", markerText)).objectId
-            val third = app.commands.create(context, listObject("list-three", empty)).objectId
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertEquals(listOf(first), columnIds(tx, "labels", nullText))
-                assertEquals(listOf(second), columnIds(tx, "labels", markerText))
-                assertEquals(listOf(third), columnIds(tx, "labels", empty))
-                assertEquals(listOf(first), columnIds(tx, "numbers", numbers))
-                assertTrue(columnIds(tx, "labels", ObjectValue.TextList(nullText.values.reversed())).isEmpty())
-                assertTrue(columnIds(tx, "numbers", ObjectValue.IntegerList(numbers.values.reversed())).isEmpty())
-                assertEquals(nullText, objects.versions(tx, tenant, OBJECT, first).single().properties["labels"])
-                assertEquals(markerText, objects.versions(tx, tenant, OBJECT, second).single().properties["labels"])
-                assertEquals(nullText, objects.find(tx, tenant, OBJECT, first, false)?.properties?.get("labels"))
-                assertEquals(markerText, objects.find(tx, tenant, OBJECT, second, false)?.properties?.get("labels"))
-            }
-        }
-    }
-
-    @Test
     fun `Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab`() {
         val url = database("registry_driving_unique")
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
@@ -253,48 +184,6 @@ class RegistryObjectPortDurchstichTest {
         }
     }
 
-    private fun listObject(id: String, text: ObjectValue.TextList, numbers: ObjectValue.IntegerList? = null) =
-        ObjectCreation(id, OBJECT, buildMap {
-            put("name", TypedValue.Text(id))
-            put("labels", text)
-            numbers?.let { put("numbers", it) }
-        })
-
-    private fun columnIds(tx: Transaction, attribute: String, value: ObjectValue): List<UUID> =
-        objects.pageByValue(tx, tenant, OBJECT, attribute, ValueMatch.COLUMN, listOf(value), null, 10).map { it.id }
-
-    @Test
-    fun `eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler`() {
-        val url = database("registry_type_of_corrupt")
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
-            tenants(app)
-            val id = UUID.randomUUID()
-            val left = ObjectInstance(tenant, id, OBJECT, "v", 1, mapOf("name" to TypedValue.Text("eins")))
-            val right = ObjectInstance(tenant, id, "contract_other_object", "v", 1, emptyMap())
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                objects.insert(tx, tenant, left)
-                objects.insert(tx, tenant, right)
-            }
-            val failure = assertThrows<IllegalStateException> {
-                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> objects.typeOf(tx, tenant, id) }
-            }
-            assertEquals("Objektkennung ist im Mandanten mehrdeutig", failure.message)
-        }
-    }
-
-    private fun values(): Map<String, ObjectValue> = mapOf(
-        "name" to TypedValue.Text("Gerät"),
-        "active" to TypedValue.Bool(true),
-        "count" to TypedValue.Integer(42),
-        "amount" to ObjectValue.Decimal(BigDecimal("7.40")),
-        "dueDate" to ObjectValue.Date(LocalDate.of(2026, 3, 4)),
-        "scheduledAt" to ObjectValue.DateTime(Instant.parse("2026-03-05T07:00:00.123456789Z")),
-        "category" to TypedValue.Text("FIXED"),
-        "tag" to TypedValue.Text("00000000-0000-0000-0000-000000000022"),
-        "labels" to ObjectValue.TextList(listOf("eins", "zwei")),
-        "numbers" to ObjectValue.IntegerList(emptyList()),
-    )
-
     private fun managed() = ObjectInstance(tenant, UUID.randomUUID(), MANAGED,
         checkNotNull(registry.snapshot(MANAGED)).version, 1, mapOf("name" to TypedValue.Text("Betrieb")))
 
@@ -302,24 +191,6 @@ class RegistryObjectPortDurchstichTest {
 
     private fun tenants(app: Basiskomposition) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
         for (id in listOf(tenant, other)) app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
-    }
-
-    private fun assertHistoryShape(url: String, id: UUID) = DriverManager.getConnection(url).use { connection ->
-        connection.prepareStatement("SELECT state FROM obj_contract_object_history WHERE tenant_id = ? AND id = ? ORDER BY version")
-            .use {
-                it.setString(1, tenant.value)
-                it.setObject(2, id)
-                it.executeQuery().use { rows ->
-                    val states = buildList { while (rows.next()) add(JsonReader.read(rows.getString(1)) as Map<*, *>) }
-                    assertEquals(3, states.size)
-                    assertTrue("summary" !in states[0])
-                    assertEquals(mapOf("undetermined" to true), states[1]["summary"])
-                    assertEquals("bestimmt", states[2]["summary"])
-                    assertEquals("T1.bound-form", states[1]["email"])
-                    assertTrue("dueDate" in states[0] && "a_duedate" !in states[0])
-                    assertEquals(emptyList<Long>(), states[0]["numbers"])
-                }
-            }
     }
 
     private fun assertManagedAudit(url: String) = DriverManager.getConnection(url).use { connection ->
