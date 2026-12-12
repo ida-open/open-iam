@@ -211,6 +211,25 @@ auf musl, Bytefolge), wie die Fälle des Bestands.
 - Die Sollmengen in `ContractViolationTest` sind genau nachgezogen.
 - Das Beispiel `B30` trägt die zwei Plugins der neuen Zeile von `blf-testing`. Sein Befund rückt deshalb auf Zeile 6.
 
+**Plan korrigiert nach dem Review (Befunde F-1 bis F-5, F-7).**
+
+- **F-1:** Die Begründung oben für den Wegfall von `RECORD_JSON_NOT_CANONICAL` trug kein Fall. `PERS-CT-09` schreibt
+  `json` jetzt in anderer Schlüsselfolge und mit Leerraum. Gelesen wird der kanonische Text. Ein Wert in anderer
+  Schreibweise verletzt den Gleichheitsindex, und `expected` in anderer Schreibweise trifft. Die Verletzung
+  `RECORD_JSON_NOT_CANONICAL` (Speicherform ohne Normalisierung) färbt `PERS-CT-09`.
+- **F-2:** `json` steht nicht mehr in `ORDERED`. Ein Schlüssel oder ein anderer Index über `json` wird beim Laden
+  abgewiesen, mit drei Fällen in `RecordProbeTest`; nur der eindeutige Index `type: equality` bleibt. Damit entfallen
+  die Ordnung von `json` im Double, `RECORD_JSON_ORDER_AS_TEXT`, der Index `blf_probe_json_by_doc` und der Abschnitt
+  `jsons` von `PERS-CT-10`.
+- **F-3:** In der Zeile von `blf-testing` stehen die Konfigurationen einzeln aufgezählt statt `\w+`. `testFixtures*`
+  ist nur auf `blf-api`, `blf-testing` und `snakeyaml-engine` zugelassen. Neuer Fall `ARCH-NEG-34` mit Beispiel `B38`.
+- **F-4:** Die Zeile von `blf-testing` führt `unused: fail`, also muss die Herausnahme der Varianten in der
+  Build-Datei stehen. Neuer Fall `ARCH-NEG-35` mit Beispiel `B39`: Der Befund `shape-unused` steht an der Zeile in
+  `.a-check.yml`. Rückt diese Zeile, ist `erwartet.txt` nachzuziehen.
+- **F-5:** Die langen Zeilen in `RecordStoreProbes` sind umgebrochen.
+- **F-7:** Der Abschnitt `datetimes` misst Kürzen gegen Runden mit 1500 ns und 999 ns. Die Integration gegen
+  PostgreSQL ist grün, der Adapter kürzt also. Die Verletzung `RECORD_DATETIME_ROUNDED` färbt `PERS-CT-10`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
