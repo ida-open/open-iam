@@ -259,6 +259,16 @@ Je Fall eine Mutation am Hauptcode, beobachtet rot im Unit-Fall, im Wegwerfbaum 
 | `TenantAllowlistCatalogTest` „Digest und falsche Mandantenbindung …“ | `PackageApprovals.checkLoad` ohne `checkBinding` vor der Historie | der Fall |
 | `RuleActivationRejectionTest` „Aktivierung weist gespeicherten Entwurf ab …“ | `RuleChecker.checkCreationPaths` prüft nicht; zwei Mutationen an den Code-Zuordnungen in `PackageContentReader` und `RulePackageCatalog` blieben grün, dieser Weg führt nicht dorthin | der Fall |
 
+Die Verdrahtung in `Basiskomposition` halten die vier im Durchstich verbliebenen Fälle. Belegt im Wegwerfbaum des
+committeten Stands `1cb08335a`, je Lauf allein `TenantAllowlistPostgresTest` gegen PostgreSQL aus Docker Compose; ohne
+Mutation sechs Fälle grün:
+
+| Mutation an `Basiskomposition` | rot |
+|---|---|
+| `TenantAllowlist(…, clock) { true }` statt `initialized::get` | `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ (`PERSISTENCE_UNAVAILABLE` statt `NOT_INITIALIZED`) |
+| `legacyKeys = { emptyList() }` statt `allowlist` | `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ |
+
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
