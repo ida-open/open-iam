@@ -96,6 +96,64 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/` | update | Speicher ohne Modulressourcen, Fall des Austritts |
 | `stempel/` | update | Stempel der Läufe |
 
+**Plan des Laufs** (Implementer, gegen den Stand `4c43853fa` gemessen). Die Tabelle oben folgt dem gebauten Stand:
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `…/blf-persistence-postgresql/src/main/…/PostgresStores.kt` (`PostgresRecordStore`) | update | Nr. 2 im Mandantenpfad |
+| `…/blf-persistence-postgresql/src/integration/…/SatzspeicherTabellen.kt` | neu | Gegenfall je Operation |
+| `…/blf-persistence-postgresql/src/integration/…/PersistenzVertragsfaelleTest.kt` | update | ein Fall, ruft den Gegenfall |
+| `referenzanwendung/src/main/…/komposition/Basiskomposition.kt` | update | ein Speicher je Modul |
+| `referenzanwendung/src/durchstich/…/AustrittUeberAlleModuleTest.kt` | neu | Fall des Austritts |
+| `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
+| `stempel/` | update | Stempel der Läufe |
+
+**Bau.** Der Speicher mit Modulressourcen kennt die deklarierten Mandantentabellen (Präfix nicht `blf_installation_`).
+Jede Operation des Mandantenpfads (`get`, `insert`, `insertIfAbsent`, `update`, `delete`, `find`, `count`) prüft nach
+dem Abgleich von Präfix und Geltungsraum, ob die Tabelle darunter ist, und wirft sonst eine `IllegalArgumentException`
+ohne Fehlercode, die keine `ScopeViolation` ist (`SPEC-446` Nr. 3 h)), vor jedem Zugriff auf die Datenbank. Der
+Installationspfad bleibt, wie er ist. Der Speicher ohne Modulressourcen bleibt beim Datenbankkatalog; ihn nutzt kein
+Hauptcode.
+
+`Basiskomposition` bindet je Modul einen Speicher an genau dessen Artefakt: `blf-catalog` (`TenantAllowlist`,
+`RulePackageCatalog`), `blf-process` (`ProcessKernel`, `ProcessInstanceQueries`), `blf-security`
+(`AdoptOperatorBindings`, `RecordPseudonymKeyStore`), `open-iam-access` (`AssignmentGate`, Lesesicht der Rollen und
+Zugriffe), `open-iam-identity` (Verzeichnis, Zähler, Lebenszyklus, Identity-Profil) und `open-iam-provisioning`
+(`DesiredStateRecorder`, `OrderProcessor`). Gegen den Stand gelesen: Jedes dieser Module nennt im Hauptcode allein
+Tabellen seiner eigenen Ressource; die Rückführung „blockiert“ aus §4 tritt nicht ein. Die Komposition legt die sechs
+Speicher als `recordStores` offen, damit der Löschlauf (`SPEC-301` Nr. 5 b)) `eraseTenant` auf jedem ruft.
+`BlfModelComposition` bleibt: ihr Speicher ist an `blf-catalog` gebunden und bedient allein dessen Tabellen.
+
+**Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): Der Gegenfall bindet allein den
+Adapter gegen PostgreSQL und ist Integration der Persistenz, auf dem DDL `referenzschema` mit den Kopien der
+Modulressourcen. Der Fall des Austritts bindet die Komposition und ist E2E; er kommt als eigene Klasse in den Quellsatz
+`durchstich`.
+
+**Matrix der Stände** (`SPEC-446` Nr. 2 und Nr. 3 h), i)):
+
+| Satz | Stand | Erwartung | Fall |
+|---|---|---|---|
+| bedient allein deklarierte Tabellen | Tabelle eines anderen Moduls, in der Datenbank vorhanden, je Operation | `IllegalArgumentException`, keine `ScopeViolation`; derselbe Aufruf über den Speicher des Moduls wirkt; Zeile unverändert | `SatzspeicherTabellen` |
+| die Tabellen der übrigen Ports erreicht er nicht | `blf_outbox` (Grundschema), je Operation | wie oben; der Speicher ohne Modulressourcen erreicht sie | `SatzspeicherTabellen` |
+| deklarierte Tabelle | Tabelle des eigenen Moduls | wirkt | `SatzspeicherTabellen`, `PERS-CT-*` von `record-store` |
+| Austritt über alle Module | je Mandantentabelle der sechs Modulressourcen der Installation eine Zeile von A und B | nach `eraseTenant` auf jedem Speicher von `recordStores` bis 0: keine Zeile von A, B unverändert | `AustrittUeberAlleModuleTest` |
+
+Die Liste der Mandantentabellen im Fall des Austritts kommt aus der Datenbank (Tabellen mit `tenant_id`), gekürzt um die
+Tabellen ohne Modulressource (Grundschema und Typtabellen aus einer Ableitung ohne Module), nicht aus den Speichern.
+
+**Mutationen** (Wegwerf-Arbeitsbaum): Prüfung der deklarierten Tabelle entfernt (Gegenfall rot); ein Speicher aus
+`recordStores` ausgelassen (Austritt rot).
+
+**Benannt statt gebaut:**
+
+- Der Speicher ohne Modulressourcen (Konstruktor ohne Argumente) bedient weiter jede Tabelle des Datenbankkatalogs und
+  hat kein `eraseTenant`; ihn rufen allein Fälle im Quellsatz `durchstich`. Ihn abzuschaffen ist der Schnitt aus §4
+  „zu groß“ und braucht einen Träger an der Closure (Risiko in §6).
+- Die Durchstiche fährt der Implementer nicht; einzelne Klassen, die die Komposition oder einen gebundenen Speicher
+  nutzen, fährt er mit `--tests`.
+
+**Gelesen wurden:** `SPEC-446` Nr. 1 (Port je Datensatz) und Nr. 5, `SPEC-301` Nr. 5 b).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
