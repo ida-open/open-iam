@@ -281,7 +281,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Durchstich (Review F-1, F-2). Ihr Träger ist
   [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) statt slice-395: Nach dem Ergebnis
   des Architects zu R-6 a) in §4 von
-  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), das beim Zusammenführen
+  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md),
+  das beim Zusammenführen
   mit `main` hinzukam, ist ein Fall über die Verdrahtung in `Basiskomposition` E2E. Die drei Fälle stehen mit
   wortgleichen Namen in §3 von slice-389; §3 von slice-395 nennt die zwei umgestuften Fälle und verweist für die drei
   auf slice-389 (V-4).
