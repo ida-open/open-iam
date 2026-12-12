@@ -31,11 +31,12 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-384` Nr. 4 legt fest, was die Struktur eines Prüffalls heute offenlässt, und `ModelCaseReader`
-folgt dem Satz: ob `action` zur Ressource passen muss; `objectId` nur bei `OBJECT`; `typeId` genau bei `OBJECT` und
-`NEW`; `proposed` und `proposedRelations` nur bei `NEW`; die Grenzen eines Attributs (Skala, Präzision) für Werte eines
-Prüffalls; leere und doppelte `caseId`; doppelte Kennungen in `identities`, `roles`, `principals` und `relations`;
-Identität und Objekt mit gleicher Kennung; ein Wert zugleich konkret und unbestimmt.
+**Ziel:** `SPEC-384` Nr. 4 legt fest, was die Struktur eines Prüffalls heute offenlässt, und `ModelCaseReader` folgt dem
+Satz: ob `action` zur Ressource passen muss; `objectId` nur bei `OBJECT`; `typeId` genau bei `OBJECT` und `NEW`;
+`proposed` und `proposedRelations` nur bei `NEW`; die Grenzen eines Attributs (Skala, Präzision) für Werte eines
+Prüffalls; leere und doppelte `caseId`; doppelte Kennungen in `identities`, `roles`, `principals` und `relations`; ein
+doppeltes Objekt in `objects` (gleiche `typeId` und `objectId`); Identität und Objekt mit gleicher Kennung; ein Wert
+zugleich konkret und unbestimmt.
 
 Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 nach
 `580d6447f` (Verifikation A-2, A-6). Die Mutationen P14, C02, C42, C47, C47b, C49, C54b, C62, C67 bis C71, C79, C85 und
@@ -45,12 +46,13 @@ dazu: Sie trägt `SPEC-308` Nr. 1 a), slice-343 hat den Fall (Nachverifikation, 
 **Übernommen aus [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md)** §3 („Benannt statt
 gebaut“): Legt der Satz einen dieser Verstöße fest, nennt sein Fall den Feldpfad nach `SPEC-387` Nr. 9 b) (1), und der
 Leser folgt: bei der doppelten `caseId` `testCases[<Index>].caseId` des späteren Falls (heute `$.policyModel`), bei der
-doppelten Identität bzw. Rolle `identityId` bzw. `roleId` des späteren Eintrags (heute der Eintrag), bei der doppelten
-Beziehung den späteren Eintrag `relations[<Index>]` und bei Identität und Objekt mit gleicher Kennung das Feld der
-Kennung (heute beide `state`), bei `typeId`, das nicht zur Art der Ressource passt, `resource.typeId` (heute
-`resource`), bei der Grenze eines Attributs (Präzision, Skala) in einem Listenwert den Eintrag `….amounts[<Index>]`
-(heute das Feld `….attributes.amounts`). `ModellKatalogTest` aus slice-395 legt heute `….attributes.amounts` fest;
-dieser Slice stimmt den Fall mit dem Leser ab.
+doppelten Identität bzw. Rolle `identityId` bzw. `roleId` des späteren Eintrags (heute der Eintrag), beim doppelten
+Objekt `objectId` des späteren Eintrags oder, als Bedingung über `typeId` und `objectId`, den Eintrag, je nach
+Festlegung (heute der Eintrag `….state.objects[<Index>]`), bei der doppelten Beziehung den späteren Eintrag
+`relations[<Index>]` und bei Identität und Objekt mit gleicher Kennung das Feld der Kennung (heute beide `state`), bei
+`typeId`, das nicht zur Art der Ressource passt, `resource.typeId` (heute `resource`), bei der Grenze eines Attributs
+(Präzision, Skala) in einem Listenwert den Eintrag `….amounts[<Index>]` (heute das Feld `….attributes.amounts`).
+`ModellKatalogTest` aus slice-395 legt heute `….attributes.amounts` fest; dieser Slice stimmt den Fall mit dem Leser ab.
 
 **Bündelung:** Alle Punkte liegen in der Struktur `TestState` und `TestRequest` von Nr. 4 und im Leser
 `ModelCaseReader`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Struktur der Regeln trägt

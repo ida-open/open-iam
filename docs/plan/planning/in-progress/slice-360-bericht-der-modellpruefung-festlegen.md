@@ -65,22 +65,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-387` Nr. 9 b) die Form des Feldpfads (verletztes Feld oder
+- [x] Eine Entscheidung des Architects legt in `SPEC-387` Nr. 9 b) die Form des Feldpfads (verletztes Feld oder
       umgebendes Objekt), die `ruleId` eines Verstoßes außerhalb einer Regel und bei doppelter `ruleId` und den Bericht
       bei nicht passendem `PackageRef` oder Inhalt fest, mit Zeile in der Historie; eine ADR nur, wenn der Weg
       Architektur-Wirkung hat, dann mit `SPEC-387` in `Schärft:`.
-- [ ] Code und Fälle in `blf-policy` folgen dem Satz: Der Helfer `rejected` prüft die festgelegte Form statt `key in
+- [x] Code und Fälle in `blf-policy` folgen dem Satz: Der Helfer `rejected` prüft die festgelegte Form statt `key in
       path`; je Punkt ein Fall zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell). Die Proben
       X01, X03, X10, X25 und T05 aus slice-343 §3 werden rot oder sind mit dem Satz äquivalent; jedes Glied einzeln
       mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Vermerk der Closure:
+      Der Code-Diff liegt allein im Core (`blf/core/blf-policy/`); nach `SPEC-542` Anm. 10 Nr. 9 fährt ein Diff
+      allein im Core keine Durchstich-Targets, die Spezifikation steht über dieser Zeile. Keine Durchstiche (§7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -158,11 +160,12 @@ mit Träger); ihr Feldpfad folgt (1), sobald der Träger den Verstoß festlegt, 
 
 - doppeltes geschütztes Attribut (heute `$.policyModel`), doppelte Aktion (heute `actions`), Zieltyp, der nicht zur
   Relation passt (heute `target`) → [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md);
-- doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), Identität und Objekt
-  mit gleicher Kennung und doppelte Beziehung (heute `state`), `typeId` passend zur Art der Ressource (heute
-  `resource`), Grenze eines Attributs (Präzision, Skala) in einem Listenwert eines Prüffalls (heute das Feld
-  `….attributes.amounts`, nach (1) der Eintrag `….amounts[<Index>]`) →
-  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+- doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), doppeltes Objekt mit
+  gleicher `typeId` und `objectId` (heute der Eintrag `….state.objects[<Index>]`; nach (1) `objectId` des späteren
+  Eintrags oder, als Bedingung über zwei Felder, der Eintrag — Verifikation V-1), Identität und Objekt mit gleicher
+  Kennung und doppelte Beziehung (heute `state`), `typeId` passend zur Art der Ressource (heute `resource`), Grenze
+  eines Attributs (Präzision, Skala) in einem Listenwert eines Prüffalls (heute das Feld `….attributes.amounts`, nach
+  (1) der Eintrag `….amounts[<Index>]`) → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 
 Keine Abweichung: Die Verstöße aus den Seeds der Port-Fälle in `blf-testing` (`PolicyQueryModelCases`) führen Pfade
 ohne `$` und eine `ruleId` außerhalb einer Regel. Sie sind Testdaten der Ordnung nach Nr. 10 c); der Port reicht den
@@ -267,7 +270,62 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Matrix der Stände in §3 vor dem ersten Fall und der Helfer `rejected`, der den ganzen
+  Verstoß vergleicht, machten jede Probe aus §3 rot außer X03 (gleichwertig). Die Entscheidung des Architects kam ohne
+  ADR aus; (1) bis (3) präzisieren, was `SPEC-384` Nr. 3 und `SPEC-463` Nr. 2 schon verlangen.
+- **Was ging anders als geplant:** Das Review fand, dass der Code das unbekannte Feld der Wurzel erst nach dem Abgleich
+  mit dem Stand prüft (F-1); die Spezifikation folgt dem Code, (3) begrenzt das Lesen vor dem Abgleich auf Form und
+  Kopf, und P08 belegt die Reihenfolge. Die Übergabeliste „Benannt statt gebaut“ war zweimal unvollständig (F-2, V-1).
+- **Doku-Update:** `SPEC-387` Nr. 9 b) (1) bis (3) mit zwei Zeilen in der Historie;
+  `docs/user/autorisierung-einrichten.md` beschreibt Feldpfad und `ruleId` des Berichts von `checkModel`.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-360-review.md), F-1 bis F-6; F-1 bis F-3 behoben, F-4 und F-6
+  als Risiko in §6, F-5 ohne Auflage.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-360-verifikation.md), DoD bis zur Closure erfüllt.
+  V-1: das doppelte Objekt steht jetzt in §3 „Benannt statt gebaut“ und im Ziel und Übernahme-Absatz von
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md); heute meldet der Code den Eintrag
+  `….state.objects[<Index>]`. V-2: siehe Durchstiche unten. V-3: siehe Mutationen unten.
+- **Mutationen:** Beleg der Mutationstabelle in §3 sind die Proben V-M1 bis V-M10 der Verifikation auf `64f5d7ee3`, je
+  Exit 1 mit genau einem roten Fall: Gegenprobe zu F-1 an anderer Stelle und ihre Umkehrung (P7), der Abgleich ohne
+  kanonische Form (P4), `objectId` an der Ressource (F4), doppelte Berechtigung und doppelte `ruleId` am ersten
+  Vorkommen (F5, R4), `ruleId`, die keine Zeichenkette ist (R2), `typeId` eines geschützten Attributs (F3), `path` bei
+  `TENANT` (F2), `targetId` einer Beziehung (F4). Dazu P08 aus dem Lauf des Implementers. Die Rohdaten der Läufe X01 bis
+  P07 auf `b63fbf949` liegen nicht mehr vor; der Lauf zu P08 überschrieb ihr Protokoll.
+- **Belege mit Commit:** `main` steht bei `bfa8af1f8` und ist im Zweig enthalten, der Merge von `main` war leer. Auf
+  `dbeb1e216` liefen `make gates` (Exit 0, 135 s, 12G), `make contract-test` (Exit 0, 33 s, 8G; 556 Fälle PASS) und
+  `make stempel-check` (Exit 0, 40 s, 8G; „Selbstprobe und Stempel gueltig“). `make stempel-check` nennt keine
+  Integrations- oder Generator-Einheit ohne gültigen Stempel, `make integration-test` war nicht nötig.
+- **Durchstiche:** nicht gefahren. Der Code-Diff liegt allein unter `blf/core/blf-policy/`, die übrigen Dateien unter
+  `docs/`, `spec/` und `stempel/`. Nach `SPEC-542` Anm. 10 Nr. 9 ist mindestens ein Adapter umgestellt, und ein Diff
+  allein im Core fährt keine Durchstich-Targets; die DoD-Zeile ist mit diesem Vermerk abgehakt (V-2).
+- **Risiken aus §6:**
+  - Andere Form des Feldpfads senkt die Abdeckung von `blf-policy`: **entfallen** — `make coverage-check` meldet
+    96,0 % Zeilen bei Untergrenze 95 %.
+  - Nr. 10 c) und das optionale `ModelContentError.fieldPath` gegen (1): **weiter offen** beim Architect bei der
+    nächsten Berührung von `SPEC-387` Nr. 9 b), spätestens
+    [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); die Seeds in
+    `PolicyQueryModelCases` bleiben bis dahin unverändert (Review F-4).
+  - Erwartung `sourceId` bei zwei nicht geführten Enden hängt an der Reihenfolge der Prüfungen: **weiter offen** bei
+    [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
+    meldet (Review F-6).
+- **Lerneintrag (geschärfte Regel und benannte Spec-Lücke):** Drei Finding-Klassen aus der Verifikation.
+  (1) *Übergabeliste „Benannt statt gebaut“ unvollständig* — zweimal (F-2, V-1); erst der Abgleich jeder Meldung der
+  Leser gegen die Liste schloss die Klasse. Eine Übergabeliste ist eine abschließende Liste: Wer sie schreibt, leitet
+  sie aus jeder Meldestelle des Codes gegen die Spezifikation ab, nicht aus den Fällen, die ihm begegnen.
+  (2) *DoD-Zeile verlangt mehr als die Spezifikation* — die Zeile „Hauptcode → drei Durchstiche“ ist älter als die
+  Ausnahme für den Core in `SPEC-542` Anm. 10 Nr. 9; dieselbe Zeile tragen slice-359 und slice-361 bis slice-366. Der
+  Planner gleicht sie beim Übergang nach `next/` an die Regel in `.claude/agents/planner.md` an.
+  (3) *Beleg einer Tabelle nicht mehr im Belegverzeichnis* — eine Mutationstabelle bekommt je Lauf ein eigenes
+  Protokoll, ein späterer Lauf überschreibt es nicht. Benannte Spec-Lücke: das doppelte Objekt, Träger slice-362.
+- **Beobachtungs-Register:** neu
+  [`BEO-ALL/dod-verlangt-mehr-als-die-spezifikation`](../observations/BEO-ALL/dod-verlangt-mehr-als-die-spezifikation/observation.md)
+  (1×, V-2). Evidence zu
+  [`BEO-ALL/abschliessende-liste-unvollstaendig`](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/observation.md)
+  (F-2, V-1),
+  [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/observation.md)
+  (F-2 und V-1, nun 5×) und
+  [`BEO-ALL/beleg-und-gelaufener-stand-getrennt`](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/observation.md)
+  (V-3).
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
