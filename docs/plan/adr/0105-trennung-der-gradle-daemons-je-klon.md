@@ -123,7 +123,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-11 | Proposed, löst ADR-0104 ab | [ADR-0104](0104-ausfuehrung-von-gradle-in-den-gates.md) |
 | 2026-12-12 | Accepted durch den Menschen | — |
-| 2026-12-12 | Deprecated: erster Re-Evaluierungs-Trigger eingetreten, Code nicht übernommen | [Closure-Notiz von slice-396](../planning/in-progress/slice-396-gradle-daemon-je-klon-in-den-gates.md#7-closure-notiz) |
+| 2026-12-12 | Deprecated: erster Re-Evaluierungs-Trigger eingetreten, Code nicht übernommen | [Closure-Notiz von slice-396](../planning/done/slice-396-gradle-daemon-je-klon-in-den-gates.md#7-closure-notiz) |
 
 **Vermerk (2026-12-12).** Der erste Re-Evaluierungs-Trigger ist eingetreten: `make gates` auf einem Stand ohne
 Codeänderung brauchte vor der Umsetzung 118,5 s und 119,3 s, danach 113,3 s und 119,9 s; der Daemon sparte allein im
