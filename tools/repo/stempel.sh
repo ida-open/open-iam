@@ -78,7 +78,8 @@ BERICHT_KOPF='{"gate":"contract-test","status":"PASS"'
 # Fixture-Saetze (ADR-0070 Nr. 2 b) und c)): je Kennung das Skript des Laufs (Exit 0 PASS, 1 FAIL, sonst ERROR), die
 # Eingaenge (Pathspecs relativ zur Wurzel, durch Leerraum getrennt) und die Namen der Werte aus der Umgebung.
 declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh
-	[fixtures-solid-check]=tools/repo/solid-fixtures.sh [fixtures-coverage-check]=tools/repo/coverage-fixtures.sh)
+	[fixtures-solid-check]=tools/repo/solid-fixtures.sh [fixtures-coverage-check]=tools/repo/coverage-fixtures.sh
+	[fixtures-umzugsbilanz]=tools/repo/umzugsbilanz-fixtures.sh)
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
@@ -89,7 +90,9 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh"
 	[fixtures-coverage-check]="build-logic tools/repo/coverage/fixtures tools/repo/coverage-check.sh
 	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml
-	gradle/jvm-targets.properties tools/repo/tool-pins.txt tools/repo/stempel.sh")
+	gradle/jvm-targets.properties tools/repo/tool-pins.txt tools/repo/stempel.sh"
+	[fixtures-umzugsbilanz]="tools/repo/umzugsbilanz.sh tools/repo/umzugsbilanz-fixtures.sh
+	tools/repo/umzugsbilanz/fixtures tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"

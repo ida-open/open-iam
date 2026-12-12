@@ -123,6 +123,17 @@ emittierten Durchsetzungsschicht):
     wird dafür nicht vorab umgeschrieben; die Stufe trägt der Lauf hier nach. · seit slice-383 — Durchsetzung: Review;
     Auflösungs-Trigger: vollständige Umstellung nach §Übergang von
     [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
+    Entfernt der Slice einen Fall (`@Test`, `@TestFactory`, `@ParameterizedTest`) oder verlegt er ihn in einen anderen
+    Quellsatz oder ein anderes Projekt, steht er vor dem ersten Code in §3 des Plans unter der Überschrift
+    `### Fall → Ziel` in einer Tabelle mit der Kopfzeile `| Fall | Ziel | Rest gehalten von |`. Zelle `Fall`:
+    `` `Klasse` „Methode“ ``. Zelle `Ziel`: genau eine Angabe, eine Testmethode derselben Form, ein Link auf den Plan
+    des Trägers in `open/`, `next/` oder `in-progress/`, dessen §3 die Zelle `Fall` wortgleich nennt, oder für einen Fall,
+    dessen Gegenstand entfällt, ein Link auf die Entscheidung. Zelle `Rest gehalten von`: was der alte Fall außer dem
+    Ziel prüfte, als Testmethoden oder Träger durch `·` getrennt, `Ziel hält alles` oder nach einer Entscheidung `—`;
+    leer, „hält keiner“ und „kein Fall“ sind Befunde. Eine Zuordnung in anderer Form ist Prosa. Form und Gründe:
+    [`harness/sensors/umzugsbilanz.md`](../../harness/sensors/umzugsbilanz.md). · seit slice-405 — Durchsetzung:
+    `make umzugsbilanz` in `make gates`; Auflösungs-Trigger: [ADR-0109](../../docs/plan/adr/0109-umzugsbilanz-als-gate.md)
+    wird abgelöst oder `Deprecated`.
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
     **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
     gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes

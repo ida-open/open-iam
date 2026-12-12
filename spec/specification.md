@@ -8003,7 +8003,9 @@ Anm. 6: Stempel je Prüfeinheit.
    `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`, das Skript des Laufs
    `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
    `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
-   `tools/repo/stempel.sh`.
+   `tools/repo/stempel.sh`. Bei `fixtures-umzugsbilanz`: das Skript des Gates `tools/repo/umzugsbilanz.sh`, das Skript
+   des Laufs `tools/repo/umzugsbilanz-fixtures.sh`, die Beispiele mit ihren Sollbefunden unter
+   `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -23398,3 +23400,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Uhr der Fälle im Aufbau (`ContractTiming.clock`, Wanduhr oder `ManualContractClock`), Warten des Testkits auf ihr, Regel `SOLID-ZEIT-01` mit Beispiel `ARCH-NEG-32` (SPEC-087, SPEC-082, SPEC-111, SPEC-299 Nr. 2 d) (1)) |
 | 2026-12-12 | Umzugsbilanz der Testfälle als Gate: Basis gegen den Hauptzweig, Fall und Ort, Tabelle „Fall → Ziel“ mit drei Formen des Ziels und dem Rest, Hinweise, keine Ausnahme, Exit und Bericht, Erkennung mit Selbstprobe, Beispiele als Fixture-Satz `fixtures-umzugsbilanz` (SPEC-544 Anm. 11, SPEC-513 Anm. 6 Nr. 1) |
 | 2026-12-12 | Gebundene Doubles als nicht veröffentlichte Test-Fixtures von `blf-testing`, Testkante der IAM-Module der Anwendungsschicht dorthin und Ort ihrer Unit-Fälle; Double des `RecordStore` über deklarierte Tabellen mit Ordnung je Typ, Probetabellen der Fälle des `RecordStore`; Zone von `SOLID-ZEIT-01` mit `/src/testFixtures/` (SPEC-061, SPEC-107, SPEC-110, SPEC-299 Nr. 2 f), SPEC-441 Nr. 9, SPEC-446 Nr. 2 und Nr. 3 f), SPEC-111, SPEC-542 Anm. 10 Nr. 1 a)) |
+| 2026-12-12 | Eingänge des Fixture-Satzes `fixtures-umzugsbilanz`: Skript des Gates, Skript des Laufs, Beispiele mit Sollbefunden und Hash-Funktion, mit Dateinamen (SPEC-513 Anm. 6 Nr. 3) |
