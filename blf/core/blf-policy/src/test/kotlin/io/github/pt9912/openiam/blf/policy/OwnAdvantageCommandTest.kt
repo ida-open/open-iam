@@ -39,7 +39,7 @@ class OwnAdvantageCommandTest {
      * `rights_probe_identity`. Die Vorschau meldet vorher keinen Wert und nachher `nachher`.
      */
     @Test
-    fun `fachlich abgewiesener Befehl hinterlässt genau sein Abweisungsaudit`() {
+    fun `Objektbefehl, dessen Leserecht erst der Wert nachher gibt, wird abgewiesen`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(readAllowedAfter = true), OwnAdvantageModel.state())
         val summary = CalculatedObjectAttributeRef(TYPE, PROBE, "summary")
         val values = PreviewValues(null, TypedValue.Text("nachher"))
@@ -67,21 +67,21 @@ class OwnAdvantageCommandTest {
 
     /** Eine Relation an eine andere Identität gibt dem Handelnden über die Leseregel nichts (SPEC-386 Nr. 4 d)). */
     @Test
-    fun `Anlegen einer Relation an eine andere Identität gelingt mit Auftrag, Outbox und Audit`() {
+    fun `Anlegen einer Relation an eine andere Identität gelingt`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
         assertEquals(allow, check(world, change(relations = listOf(added(LINK, PROBE, OTHER)))))
     }
 
     /** Die Leseregel über `rights_probe_identity` gibt dem Handelnden mit der Relation an sich ein Recht (Nr. 4, 5). */
     @Test
-    fun `Anlegen einer Relation an die eigene Identität wird ohne Zustandsänderung abgewiesen`() {
+    fun `Anlegen einer Relation an die eigene Identität wird abgewiesen`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
         assertEquals(reject, check(world, change(relations = listOf(added(LINK, PROBE, ACTOR)))))
     }
 
     /** Das Verbot über `rights_probe_identity` trifft eine andere Identität; ihr Entfallen ist kein Vorteil. */
     @Test
-    fun `Entfernen einer Relation an eine andere Identität gelingt mit Auftrag, Outbox und Audit`() {
+    fun `Entfernen einer Relation an eine andere Identität gelingt`() {
         val state = OwnAdvantageModel.state().link(LINK, PROBE, OTHER)
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(prohibitions = true), state)
         assertEquals(allow, check(world, change(relations = listOf(removed(LINK, PROBE, OTHER)))))
@@ -97,7 +97,7 @@ class OwnAdvantageCommandTest {
 
     /** Das gelöschte Objekt zeigt über `rights_probe_identity` auf die andere Person; das Verbot trifft sie. */
     @Test
-    fun `Löschen eines Objekts ohne Weg zum Handelnden gelingt mit Relation, Outbox und Audit`() {
+    fun `Löschen eines Objekts ohne Weg zum Handelnden gelingt`() {
         val state = OwnAdvantageModel.state().put(TYPE, CREATED, "name" to TypedValue.Text("weg"))
             .link(LINK, CREATED, OTHER)
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(prohibitions = true), state)

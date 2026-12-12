@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -21,8 +20,6 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationAddition
-import io.github.pt9912.openiam.blf.api.RelationCreation
-import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -176,15 +173,9 @@ internal class MutationRightsFixture(
         activate(stand)
     }
 
-    /**
-     * Die Identität des Handelnden, die zweite Identität, die unterstellte Identität, die vom Handelnden verantwortete
-     * Dienstidentität und das Objekt des Prüftyps aus dem Aufbau.
-     */
+    /** Die Identität des Handelnden und die zweite Identität aus dem Aufbau. */
     val actorIdentity: UUID get() = ids.identity
     val otherIdentity: UUID get() = ids.other
-    val employeeIdentity: UUID get() = ids.employee
-    val serviceIdentity: UUID get() = ids.service
-    val probe: UUID get() = ids.resource
 
     /** Legt ein Objekt des Prüftyps ohne Befehl, Auftrag und Audit an. */
     fun seedProbe(name: String): UUID = seedObject(TYPE, name)
@@ -202,21 +193,6 @@ internal class MutationRightsFixture(
         RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1)
             .also { app.relations.insert(tx, tenant, it) }
     }
-
-    fun createRelation(type: String, source: UUID, target: UUID, actor: SecurityContext = context) =
-        app.commands.createRelation(actor, RelationCreation(RELATION_COMMAND, type, source, target))
-
-    fun deleteRelation(relation: RelationInstance, actor: SecurityContext = context) = app.commands.deleteRelation(
-        actor, RelationDeletion(RELATION_COMMAND, relation.relationTypeId, relation.relationId, relation.version))
-
-    fun deleteProbe(id: UUID) = deleteObject(TYPE, id)
-
-    fun deleteObject(type: String, id: UUID, actor: SecurityContext = context) =
-        app.commands.delete(actor, ObjectDeletion(RELATION_COMMAND, type, id, 1))
-
-    /** Bestand wie bei [holdingsOf] mit Objekten des Prüftyps. */
-    fun holdings(probes: List<UUID>, relations: List<Triple<String, UUID, UUID>>): Holdings =
-        holdingsOf(probes.map { TYPE to it }, relations)
 
     /**
      * Bestand zu [objectRefs] (Typ, Kennung) und den Relationen [relations] (Art, Quelle, Ziel), dazu Rechtezähler,

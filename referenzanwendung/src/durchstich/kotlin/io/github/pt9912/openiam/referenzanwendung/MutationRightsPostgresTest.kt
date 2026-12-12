@@ -165,19 +165,5 @@ class MutationRightsPostgresTest {
         }
     }
 
-    /**
-     * Erhöhter Rechtezähler (`ADVANCE`), neue Outbox-Einträge, mit [jobs] neue Aufträge, und die Aufzeichnung des
-     * Befehls.
-     */
-    private fun assertChanged(
-        before: MutationRightsFixture.Holdings, after: MutationRightsFixture.Holdings, jobs: Boolean = true,
-    ) {
-        assertEquals(before.revision + 1, after.revision)
-        if (jobs) assertTrue((after.jobs - before.jobs).isNotEmpty())
-        assertTrue((after.outbox - before.outbox).isNotEmpty())
-        assertNull(before.command)
-        assertNotNull(after.command)
-    }
-
     private fun fixture(name: String) = MutationRightsFixture(url, name, archive.archive())
 }
