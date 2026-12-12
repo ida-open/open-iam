@@ -111,7 +111,8 @@ class AuditPruefoperationTest {
         val db = AuditPruefBestand()
         val removed = TenantId("head-removed")
         val replaced = TenantId("head-replaced")
-        for (id in listOf(removed, replaced)) {
+        val renamed = TenantId("head-renamed")
+        for (id in listOf(removed, replaced, renamed)) {
             db.tenant(id, TenantState.ACTIVE)
             val tested = TransactionScope.Tenant(id)
             db.append(db.draft(tested, 1), pruefZeit)
@@ -125,6 +126,11 @@ class AuditPruefoperationTest {
         db.setHead(replacedScope, AuditHead(last.draft.auditId, "0".repeat(64)))
         assertNotEquals("0".repeat(64), last.eventHash)
         assertEquals(listOf(FindingCode.CHAIN_BROKEN), db.verifier().verifyChain(replaced, null).codes())
+        val renamedScope = TransactionScope.Tenant(renamed)
+        val renamedLast = db.chain(renamedScope).last().event
+        db.setHead(renamedScope, AuditHead(UUID(7, 7), renamedLast.eventHash))
+        assertNotEquals(UUID(7, 7), renamedLast.draft.auditId)
+        assertEquals(listOf(FindingCode.CHAIN_BROKEN), db.verifier().verifyChain(renamed, null).codes())
     }
 
     /**
