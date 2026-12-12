@@ -134,9 +134,8 @@ dasteht.
 - Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
   alle E2E-Targets“.
 - Eine Kante aus §3 von `slice-383` lässt sich ohne Komposition nicht ersetzen.
-- Der Löschlauf nach `SPEC-301` Nr. 5 hat noch keinen Aufrufer von `RecordStore.eraseTenant`. Die Komposition bindet je
-  Modul einen eigenen `PostgresRecordStore`, und jeder erreicht allein die Tabellen seiner Module: Der Löschlauf
-  durchläuft alle `PostgresRecordStore` je Modul (Befund F-5 des Reviews von `slice-398`).
+- Ein `PostgresRecordStore` erreicht mit `eraseTenant` allein die Tabellen seiner Module; die Bindung je Modul und
+  den Austritt über alle Speicher trägt [slice-400](slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
 
 ## 7. Closure-Notiz
 

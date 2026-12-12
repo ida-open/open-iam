@@ -1,6 +1,26 @@
 name: open-iam
 schema_format: '1.0'
 tables:
+  blf_durchstich_record_child:
+    columns:
+      id: { required: true, type: text }
+      parent: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - name: durchstich_record_child_parent
+        type: foreign_key
+        columns: [tenant_id, parent]
+        references: { table: blf_durchstich_record_parent, columns: [tenant_id, id], on_delete: restrict }
+    primary_key: [tenant_id, id]
+  blf_durchstich_record_parent:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, id]
   blf_installation_durchstich_record:
     columns:
       id: { required: true, type: text }

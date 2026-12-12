@@ -50,7 +50,9 @@ Sicherheitsbezug.
 
 **Zum Schnitt gehört** die Anpassung des Durchstich-Falls „jede Operation mit dem Mandanten B ist in TENANT von A
 eine ScopeViolation ohne Kennung“ (`RecordstoreUndMandantensatzTest`): `eraseTenant` mit dem eigenen Mandanten
-gelingt und leert A, B bleibt unverändert; die `ScopeViolation` für den fremden Mandanten bleibt.
+gelingt; der Fall löscht A, bis 0 zurückkommt, und B bleibt unverändert; die `ScopeViolation` für den fremden
+Mandanten bleibt. Dafür deklariert die Modulressource `durchstich-record` die Tabellen des Falls
+(`blf_durchstich_record_parent`, `blf_durchstich_record_child` mit Verweis).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -182,6 +184,9 @@ dasteht.
 - Zyklische Verweise zwischen deklarierten Tabellen lassen keine Reihenfolge zu.
 - Ein Löschen über `limit` in Schritten lässt verweisende Datensätze ohne Ziel zurück, wenn die Grenze zwischen zwei
   Tabellen fällt.
+- Der Mandantenpfad des Speichers bedient auch nicht deklarierte Tabellen, `eraseTenant` leert allein die deklarierten:
+  Mandantendaten anderer Module überdauern den Austritt (Durchstich an der Closure). Träger:
+  [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
 
 ## 7. Closure-Notiz
 
