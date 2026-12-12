@@ -70,22 +70,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Systemfälle: Jeder Fall der Liste aus §1 liegt im Integrations-Quellsatz und nicht mehr im Quellsatz
+- [x] Systemfälle: Jeder Fall der Liste aus §1 liegt im Integrations-Quellsatz und nicht mehr im Quellsatz
       `durchstich`, oder geht mit Träger an die E2E (`slice-389`). Zustandsraum ist die Liste; §3 nennt je Fall
       Quelle, Ziel, Paar und die Satztabelle seiner Zusicherungen (je Zusicherung Fall im Integrationssatz oder
       Ausnahme mit Grund). Je Klasse macht eine Mutation, die den Durchstich-Fall rot machte, den Integrationsfall rot.
-- [ ] Paare: Jedes Migrations-DDL der umgezogenen Fälle ist ein Paar mit Ableitung in `make test` und in der
+- [x] Paare: Jedes Migrations-DDL der umgezogenen Fälle ist ein Paar mit Ableitung in `make test` und in der
       Generator-Einheit.
-- [ ] Persistenz unter „Umgestellte Adapter“ und nicht mehr unter „Teilweise umgestellte Adapter“, mit Zeile in der
+- [x] Persistenz unter „Umgestellte Adapter“ und nicht mehr unter „Teilweise umgestellte Adapter“, mit Zeile in der
       Historie der Spezifikation (Architect).
-- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün; die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und belegt
       `make stempel-check`.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -611,6 +611,66 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Die Fälle der Stufe `I P` liegen in der Integrationseinheit der Persistenz (135 Fälle),
+  ohne Komposition: Jede Kante aus §3 von `slice-383` ersetzt ein Testtyp oder eine Kopie mit Kopplungsfall in
+  `make test` (`Provisionierungsauftrag`, `Principalpaar`, `Kettenglieder`, Modul- und Altform-Kopien). Je Klasse
+  machte eine Mutation im Hauptcode den Integrationsfall rot, die Mutation der Verifikation an
+  `PostgresRecalculationStandUpgrade` ebenso. Die Persistenz steht unter „Umgestellte Adapter“.
+- **Was ging anders als geplant:** Der Slice lief in neun Teilen. Frühere Schemastände (`auftrag-historisch`,
+  `auftrag-praezision`, `berechnungsstand-vorher`) leitet der Adapter nicht mehr ab; ihre Form ging als
+  [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md) an den Menschen und ist
+  angenommen.
+- **Abweichung von DoD-Zeile 1:** Die Zeile kennt als Ausgang neben der Integration allein E2E mit Träger `slice-389`.
+  Die drei Fälle von `AuditVerifierDurchstichTest` gehen an die Unit-Stufe des Core mit Träger
+  [slice-393](../open/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1 namentlich):
+  Ihre Zusicherungen sind Befunde von `StoredAuditVerifier`; den Anteil des Adapters hält
+  `AuditPruefLesebildIntegrationTest`. „d migrate erhaelt alte Auftraege …“ geht wie in der Zeile vorgesehen an die
+  E2E mit Träger [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
+- **Doku-Update:** `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`,
+  `docs/referenzanwendung/registry-text-upgrade.md`; `SPEC-542` Anm. 10 Nr. 8, Nr. 8 a) und Nr. 9 mit Historie.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-399-review.md). F-1 (MEDIUM, `I P`-Fälle allein im
+  Durchstich trotz „Umgestellte Adapter“) behoben mit `BerechnungsstandUpgradeIntegrationTest` und
+  `AuftragsspeicherUpgradeIntegrationTest`; F-2 (MEDIUM, Träger genannt, beim Träger nicht eingetragen) behoben in
+  `slice-393` und, nach V-1, in `slice-389`; F-3 und F-4 (LOW) behoben; F-5 (INFO) ohne Aktion.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-399-verifikation.md), bestanden mit Auflagen.
+  V-1 behoben (Träger `slice-389` eingetragen); V-2 durch
+  [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md) gedeckt (angenommen,
+  `SPEC-542` Anm. 10 Nr. 8 a) nachgezogen); V-3 und V-4 behoben (Sensor-Satz und Planabsatz; engere Katalogmenge in
+  der Satztabelle); V-5 als Risiko in §6 von `slice-389` eingetragen.
+- **Belege mit Commit:** `main` (`7d0aae010`) ist Merge-Basis, `git merge --no-ff main` meldete „Bereits aktuell“.
+  Auf `f1da704ef`: `make gates` Exit 0 (`contract-test` 556 Fälle PASS, `stempel-check` gültig) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 304 Fälle, 0 rot, darin `RecalculationStandUpgradePostgresTest` 1 und
+  `AuditVerifierDurchstichTest` 12 Fälle, 9 min 42 s) und `make durchstich-keycloak` (Exit 0, 12 Fälle). Auf
+  `9a1d288be`, der gegenüber `f1da704ef` allein `docs/` und `spec/` ändert: `make durchstich-ganzer-weg` (Exit 0,
+  1 Fall), `make contract-test` (Exit 0, 556 Fälle PASS), `make integration-test` (Exit 0, 5 Einheiten PASS, vier
+  übernommen, `ddl-blf-archive-postgresql` als Stichprobe) und `make stempel-check` (Exit 0, keine Einheit ohne
+  gültigen Stempel); kein Stempel änderte sich. Danach ändern die Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:**
+  - Worker oder Prozess des Core: **eingetreten** — „d migrate …“ läuft Aufträge mit dem Worker der Neuberechnung und
+    geht an die E2E (`slice-389`); den Anteil des Adapters halten die Fälle von `BerechnungsstandUpgrade…`.
+  - Einheit wird lang: **entfallen** — die Integrationseinheit der Persistenz braucht für 135 Fälle 83 s Testzeit
+    (Summe der Berichte), die drei Durchstiche zusammen über zehn Minuten; der Trigger von
+    [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) trifft nicht.
+  - Kante ohne Komposition nicht ersetzbar: **entfallen** — jede Kante ersetzt ein Testtyp oder eine Kopie mit
+    Kopplungsfall; was im Durchstich bleibt, bleibt wegen Logik des Core (Worker, `StoredAuditVerifier`).
+  - `eraseTenant` allein über die Tabellen seiner Module: **entfallen** — getragen von
+    [slice-400](../done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md), in `done/`.
+  - `PostgresRecordStore` ohne Modulressourcen: **entfallen** — jeder umgezogene Fall bindet die Modulressourcen
+    seiner Tabellen; die übrigen Nutzer sind Fälle der Stufen E2E und Unit im Quellsatz `durchstich`, die mit ihren
+    Klassen nach den Zielen von `slice-389` und `slice-393` umziehen.
+  - Ressource `recalculation-job-legacy.sql` ohne Nutzer: **weiter offen** — Träger
+    [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), dort in §6 eingetragen.
+- **Lerneintrag (geschärfte Regel, Review):** Die Klasse „ein Pflichtlauf entfällt, bevor seine Fälle umgezogen
+  sind“ trat zum zweiten Mal auf (nach `slice-387`), diesmal über Fälle, deren Träger der Plan nannte, die Träger
+  aber nicht eintrugen (F-1, F-2, V-1). Gefunden hat sie das Review, weil es jede Klasse der Inventur gegen den
+  Quellsatz `durchstich` zählte, statt die Zahlen des Plans zu übernehmen. Daraus: Weist ein Slice einen Fall einem
+  anderen Slice zu, trägt er ihn im selben Commit in dessen Plan ein, mit Fall, Stufe und Grund; eine Nennung allein
+  im eigenen Plan ist keine Übergabe. Durchsetzung: Review.
+- **Beobachtungs-Register:** Evidenz `slice-399` zu `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle`
+  ([Eintrag](../observations/BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle/observation.md)), zweites
+  Auftreten, Stand offen; kein Eintrag erreicht mit diesem Slice die Schwelle 3.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

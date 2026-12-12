@@ -144,6 +144,10 @@ dasteht.
 - Ein Bruch der Verdrahtung aus einem Core-Slice fällt nach der Umstellung erst an der Welle-Closure oder an einem Slice
   mit Diff an der Komposition auf (ADR §Konsequenzen).
 - Die Dauer der E2E-Targets wächst über die der drei Durchstiche, weil Fälle nicht mehr eine Komposition teilen.
+- Die Ressourcen `schema/recalculation-job-legacy.sql` und `schema/registry-text-v2.yaml` des Quellsatzes `durchstich`
+  sind Quellen ganzer Kopien, die `DurchstichAltformTest` hält; die erste hat außer dieser Kopplung keinen Nutzer
+  mehr (aus §6 von `slice-399`). Entfällt der Quellsatz, entfällt sie mit, und für die zweite trifft der
+  Re-Evaluierungs-Trigger von [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md).
 
 ## 7. Closure-Notiz
 
