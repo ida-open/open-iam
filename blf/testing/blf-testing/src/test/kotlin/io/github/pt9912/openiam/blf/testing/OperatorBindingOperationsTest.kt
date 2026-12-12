@@ -61,14 +61,14 @@ class OperatorBindingOperationsTest {
 
     /**
      * SPEC-357 Nr. 6 mit Nr. 2: Den Zugang erhält allein die Zielbindung des Mandanten, die das Ziel und den Adapter
-     * nennt; eine unbekannte, eine Quell-, eine fremde oder einem anderen Ziel oder Adapter geltende Bindung ist
-     * `CONNECTOR_CONFIGURATION_INVALID`.
+     * nennt; eine unbekannte, eine fremde, eine einem anderen Ziel oder Adapter geltende Bindung und eine Quellbindung,
+     * auch wenn sie dieselbe `targetId` trägt, ist `CONNECTOR_CONFIGURATION_INVALID`.
      */
     @Test
     fun `Zugang allein zur Zielbindung des Ziels und Adapters im eigenen Mandanten`() {
         val port = port()
         val ziel = target(A)
-        port.apply(A, listOf(ziel, source(A)), emptyList(), null)
+        port.apply(A, listOf(ziel, source(A).copy(targetId = TARGET_ID)), emptyList(), null)
         port.apply(B, listOf(target(B).copy(bindingId = "nur-b", secretRefs = listOf(SecretRef("b", "b")))),
             emptyList(), null)
         assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
