@@ -355,7 +355,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     Abweisung behoben; für `uuid` und `datetime` über Probetabellen und Integration gemindert.
   - Weg über `referenzanwendung` stuft die Fälle von `slice-394` um: **entfallen** — die ADR wählt A2.
   - Kante auf die Test-Fixtures löst Gradle erst in `slice-394` auf: **weiter offen** bis
-    [slice-394](../in-progress/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md);
+    [slice-394](../done/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md);
     scheitert sie dort, geht sie an den Architect.
 - **Lerneintrag (neuer Sensor):** Ein Double eines Ports mit Vertragsfällen bedient eine Form nur, wenn eine
   Probetabelle sie an dieselben Fälle gegen Double und Adapter bindet; eine Deklaration mit einer anderen Form scheitert
