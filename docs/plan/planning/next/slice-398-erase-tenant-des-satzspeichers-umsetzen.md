@@ -50,7 +50,7 @@ Sicherheitsbezug.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Systemfälle der Persistenz — [slice-399](slice-399-systemfaelle-der-persistenz-umstellen.md).
+- Keine Systemfälle der Persistenz — [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Kein Umbau des Testkits — ein Fall kommt allein für einen Satz der Satztabelle ohne Fall hinzu.
 - Keine Prüfung, dass allein der Löschlauf `eraseTenant` ruft — Zusage an den Aufrufer im Core, nicht an den Adapter.
 
