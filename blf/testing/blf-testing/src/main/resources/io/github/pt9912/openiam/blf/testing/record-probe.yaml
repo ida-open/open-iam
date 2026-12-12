@@ -53,7 +53,6 @@ tables:
       id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     indices:
-      - { columns: [tenant_id, doc], name: blf_probe_json_by_doc }
       - { columns: [tenant_id, doc], name: blf_probe_json_doc, type: equality, unique: true }
     primary_key: [tenant_id, id]
   blf_probe_length:

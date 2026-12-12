@@ -31,14 +31,13 @@ object RecordStoreProbes {
     /** Index [AT_INDEX] über `at datetime`. */
     const val DATETIMES = "blf_probe_datetime"
 
-    /** Index [DOC_INDEX] über `doc json` und eindeutiger Index `type: equality` [DOC_EQUALITY] darüber. */
+    /** `doc json` mit eindeutigem Index `type: equality` [DOC_EQUALITY]. */
     const val JSONS = "blf_probe_json"
 
     /** `label text` mit `max_length` 4, `amount decimal(10, 2)`, `day date`, `flag boolean`. */
     const val LENGTHS = "blf_probe_length"
 
     const val AT_INDEX = "blf_probe_datetime_by_at"
-    const val DOC_INDEX = "blf_probe_json_by_doc"
     const val DOC_EQUALITY = "blf_probe_json_doc"
 
     /** Die Probetabellen neben den Tabellen der Fälle; jede schreiben und lesen die Fälle. */
@@ -60,8 +59,8 @@ object RecordStoreProbes {
     // --- PERS-CT-09 ---------------------------------------------------------------------------------------------
 
     /**
-     * `PERS-CT-09`, Probetabellen: eindeutiger Index `type: equality` über `json` (SPEC-470 Nr. 6 a)) und
-     * `max_length` mit Speicherform von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
+     * `PERS-CT-09`, Probetabellen: `json` als Wert im eindeutigen Index `type: equality` (SPEC-446 Nr. 3 c),
+     * SPEC-470 Nr. 6 a)) und `max_length` mit Speicherform von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
      */
     fun constraints(subject: RecordStoreSubject) {
         equality(subject)
@@ -71,25 +70,39 @@ object RecordStoreProbes {
     private fun doc(id: String, value: String?) = record("id" to text(id), "doc" to value?.let { RecordValue.Json(it) })
 
     /**
-     * Derselbe `json`-Wert zweimal ist eine [RecordViolation] mit dem Namen des Index, bei `insert` wie bei `update`;
-     * Datensätze ohne Wert kollidieren nicht, ein anderer Mandant nicht.
+     * Derselbe `json`-Wert zweimal ist eine [RecordViolation] mit dem Namen des Index, bei `insert` wie bei `update`,
+     * auch in anderer Schlüsselfolge und mit Leerraum; gelesen wird der kanonische Text, und `expected` trifft den Wert
+     * in jeder Schreibweise. Datensätze ohne Wert kollidieren nicht, ein anderer Mandant nicht.
      */
     private fun equality(subject: RecordStoreSubject) = with(subject) {
         val value = """{"a":1,"b":[1,2]}"""
-        put(A, JSONS, doc("q1", value), doc("q3", null), doc("q4", null))
+        val written = """{ "b": [1, 2], "a": 1 }"""
+        val spaced = """{"a" : 1 , "b" : [ 1 , 2 ]}"""
+        put(A, JSONS, doc("q1", written), doc("q3", null), doc("q4", null))
+        oracle(read(JSONS, text("q1"))?.get("doc") == RecordValue.Json(value)) {
+            "json liest nicht den kanonischen Text: ${read(JSONS, text("q1"))?.get("doc")}"
+        }
         expectViolation("insert mit gleichem Wert des Index type: equality", JSONS, DOC_EQUALITY) { tx ->
             store.insert(tx, A, JSONS, doc("q2", value))
+        }
+        expectViolation("insert mit gleichem Wert in anderer Schreibweise", JSONS, DOC_EQUALITY) { tx ->
+            store.insert(tx, A, JSONS, doc("q5", spaced))
         }
         oracle(read(JSONS, text("q2")) == null) { "der abgewiesene insert legte den Datensatz an" }
         put(B, JSONS, doc("q1", value))
         expectViolation("update auf den Wert eines anderen Datensatzes", JSONS, DOC_EQUALITY) { tx ->
-            store.update(tx, A, JSONS, listOf(text("q3")), doc("q3", null).without("id"), doc("q3", value).without("id"))
+            val taken = doc("q3", value).without("id")
+            store.update(tx, A, JSONS, listOf(text("q3")), doc("q3", null).without("id"), taken)
         }
         oracle(read(JSONS, text("q3"))?.get("doc") == null) { "der abgewiesene update änderte den Datensatz" }
         unitOfWork.inTenant(A) { tx ->
             val other = doc("q3", """{"a":2}""").without("id")
             oracle(store.update(tx, A, JSONS, listOf(text("q3")), doc("q3", null).without("id"), other)) {
                 "update auf einen freien Wert des Index type: equality ist false"
+            }
+            val expected = doc("q1", spaced).without("id")
+            oracle(store.update(tx, A, JSONS, listOf(text("q1")), expected, doc("q1", """{"a":3}""").without("id"))) {
+                "expected in anderer Schreibweise trifft den gespeicherten json-Wert nicht"
             }
         }
     }
@@ -109,7 +122,9 @@ object RecordStoreProbes {
         val exact = record("id" to text("l2"), "label" to text("abcd"))
         put(A, LENGTHS, values, exact, record("id" to text("l3"), "label" to text("")))
         val stored = read(LENGTHS, text("l1"))
-        oracle(stored?.get("label") == text(four)) { "vier Zeichen mit einem außerhalb der BMP: ${stored?.get("label")}" }
+        oracle(stored?.get("label") == text(four)) {
+            "vier Zeichen mit einem außerhalb der BMP: ${stored?.get("label")}"
+        }
         oracle(stored?.get("amount") == RecordValue.Decimal(BigDecimal("12.50"))) {
             "decimal liest nicht auf der Skala der Spalte: ${stored?.get("amount")}"
         }
@@ -126,7 +141,9 @@ object RecordStoreProbes {
             val longer = record("label" to text("abcde"))
             store.update(tx, A, LENGTHS, listOf(text("l2")), record("label" to text("abcd")), longer)
         }
-        oracle(read(LENGTHS, text("l2"))?.get("label") == text("abcd")) { "der abgewiesene update änderte den Datensatz" }
+        oracle(read(LENGTHS, text("l2"))?.get("label") == text("abcd")) {
+            "der abgewiesene update änderte den Datensatz"
+        }
     }
 
     /** Der Schreibaufruf endet mit einer Ausnahme, die keine [RecordViolation] ist (SPEC-446 Nr. 3 h)). */
@@ -138,12 +155,11 @@ object RecordStoreProbes {
 
     // --- PERS-CT-10 ---------------------------------------------------------------------------------------------
 
-    /** `PERS-CT-10`, Probetabellen: Schlüssel aus zwei Spalten, Ordnung und Grenzen von `uuid`, `datetime` und `json`. */
+    /** `PERS-CT-10`, Probetabellen: Schlüssel aus zwei Spalten, Ordnung und Grenzen von `uuid` und `datetime`. */
     fun orders(subject: RecordStoreSubject) {
         composite(subject)
         uuids(subject)
         datetimes(subject)
-        jsons(subject)
     }
 
     private fun part(part: String, seq: Long, note: String? = null) =
@@ -173,7 +189,9 @@ object RecordStoreProbes {
             "$COMPOSITE: get auf (a, 2) trifft nicht"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.insertIfAbsent(tx, A, COMPOSITE, part("a", 2, "neu"))) { "insertIfAbsent auf (a, 2) ist true" }
+            oracle(!store.insertIfAbsent(tx, A, COMPOSITE, part("a", 2, "neu"))) {
+                "insertIfAbsent auf (a, 2) ist true"
+            }
             oracle(store.insertIfAbsent(tx, A, COMPOSITE, part("a", 3))) { "insertIfAbsent auf (a, 3) ist false" }
         }
         oracle(count(A, RecordQuery(equals = listOf(text("a")), limit = 10), COMPOSITE) == 4L) {
@@ -216,7 +234,8 @@ object RecordStoreProbes {
             record("id" to text("e3"), "at" to at(2_000)), record("id" to text("e4")),
             record("id" to text("e5"), "at" to at(999)),
         )
-        oracle(read(DATETIMES, text("e1"))?.get("at") == at(1_000)) { "datetime hält mehr als Mikrosekunden" }
+        oracle(read(DATETIMES, text("e1"))?.get("at") == at(1_000)) { "datetime kürzt 1500 ns nicht auf 1 µs" }
+        oracle(read(DATETIMES, text("e5"))?.get("at") == at(0)) { "datetime kürzt 999 ns nicht auf 0 µs, es rundet" }
         fun expect(query: RecordQuery, expected: List<String>, what: String) {
             val found = page(A, query, DATETIMES).records.map { (it.fields["id"] as TypedValue.Text).value }
             oracle(found == expected) { "$DATETIMES $what: $found, erwartet $expected" }
@@ -227,29 +246,6 @@ object RecordStoreProbes {
         expect(index(at(1_700)), listOf("e1", "e2"), "equals auf dieselbe Mikrosekunde")
         expect(index(from = Bound(at(1_900), true)), listOf("e1", "e2", "e3"), "from in derselben Mikrosekunde")
         expect(index(to = Bound(at(1_000), false)), listOf("e5"), "to 1 µs ausschließlich")
-    }
-
-    /** `json` aufsteigend als Wert: `null`, Zeichenketten, Zahlen, Wahrheitswerte, Listen, Objekte; ohne Wert zuletzt. */
-    private val JSON_ORDER = listOf(
-        "null", "\"a\"", "\"b\"", "2.5", "10", "false", "true", "[1]", "[1,2]", "{\"a\":1}", "{\"a\":1,\"b\":2}",
-    )
-
-    private fun jsons(subject: RecordStoreSubject) = with(subject) {
-        val ids = JSON_ORDER.indices.map { "j${it + 10}" } + "j99"
-        val shuffled = listOf(4, 9, 0, 2, 10, 7, 1, 5, 3, 8, 6)
-        put(A, JSONS, *(shuffled.map { doc(ids[it], JSON_ORDER[it]) } + doc("j99", null)).toTypedArray())
-        oracle(read(JSONS, text(ids[10]))?.get("doc") == RecordValue.Json(JSON_ORDER[10])) {
-            "json liest nicht den geschriebenen Wert"
-        }
-        fun expect(query: RecordQuery, expected: List<String>, what: String) {
-            val found = page(A, query, JSONS).records.map { (it.fields["id"] as TypedValue.Text).value }
-            oracle(found == expected) { "$JSONS $what: $found, erwartet $expected" }
-        }
-        expect(RecordQuery(DOC_INDEX, limit = 20), ids, "nach dem Wert")
-        expect(RecordQuery(DOC_INDEX, descending = true, limit = 20), ids.reversed(), "absteigend")
-        val from = Bound(RecordValue.Json("\"b\""), true)
-        expect(RecordQuery(DOC_INDEX, from = from, limit = 20), ids.subList(2, 11), "from \"b\"")
-        expect(RecordQuery(DOC_INDEX, listOf(RecordValue.Json("2.5")), limit = 20), listOf(ids[3]), "equals 2.5")
     }
 
     // --- PERS-CT-14 ---------------------------------------------------------------------------------------------

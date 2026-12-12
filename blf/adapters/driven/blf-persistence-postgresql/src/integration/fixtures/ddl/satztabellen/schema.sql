@@ -344,8 +344,6 @@ CREATE INDEX "ix_blf_outbox_pending" ON "blf_outbox" ("tenant_id", "sent_at", "o
 
 CREATE INDEX "blf_probe_datetime_by_at" ON "blf_probe_datetime" ("tenant_id", "at");
 
-CREATE INDEX "blf_probe_json_by_doc" ON "blf_probe_json" ("tenant_id", "doc");
-
 ALTER TABLE "blf_probe_json" ADD CONSTRAINT "blf_probe_json_doc" EXCLUDE USING hash ((JSON_ARRAY("tenant_id", "doc" NULL ON NULL RETURNING jsonb)) WITH pg_catalog.=) WHERE ("tenant_id" IS NOT NULL AND "doc" IS NOT NULL);
 
 CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id", "status", "next_run_at");

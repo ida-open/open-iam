@@ -93,6 +93,15 @@ class RecordProbeTest {
             "blf_x", "      id: { required: true, type: text }\n      amount: { precision: 5, scale: 0, type: decimal }",
             "    indices:\n      - { columns: [tenant_id, amount], name: blf_x_by_amount }",
         ),
+        "Index über json ohne Eindeutigkeit" to table(
+            "blf_x", "      id: { required: true, type: text }\n      doc: { type: json }",
+            "    indices:\n      - { columns: [tenant_id, doc], name: blf_x_by_doc }",
+        ),
+        "eindeutiger Index über json ohne type: equality" to table(
+            "blf_x", "      id: { required: true, type: text }\n      doc: { type: json }",
+            "    indices:\n      - { columns: [tenant_id, doc], name: blf_x_doc, unique: true }",
+        ),
+        "Schlüssel json" to table("blf_x", "      id: { required: true, type: json }"),
         "equality ohne Eindeutigkeit" to table(
             "blf_x", "      id: { required: true, type: text }\n      doc: { type: json }",
             "    indices:\n      - { columns: [tenant_id, doc], name: blf_x_doc, type: equality }",

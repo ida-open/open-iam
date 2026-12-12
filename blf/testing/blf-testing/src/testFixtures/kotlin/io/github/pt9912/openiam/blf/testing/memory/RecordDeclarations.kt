@@ -38,8 +38,8 @@ data class RecordTable(
  * SPEC-470 Nr. 9. Eine Tabelle deklariert genau eine Quelle.
  *
  * Bedient wird allein der geschlossene Satz von Formen, den die Probetabellen der Fälle (SPEC-441 Nr. 9) belegen:
- * Primärschlüssel aus einer oder mehreren Spalten; Ordnung von `text`, `biginteger`, `uuid`, `datetime` und `json` in
- * Schlüssel und Index; Index ohne und mit Eindeutigkeit; eindeutiger Index `type: equality` über
+ * Primärschlüssel aus einer oder mehreren Spalten; Ordnung von `text`, `biginteger`, `uuid` und `datetime` in
+ * Schlüssel und Index; Index ohne und mit Eindeutigkeit; `json` allein im eindeutigen Index `type: equality` über
  * `(tenant_id, <json>)`; Fremdschlüssel mit `restrict` aus `(tenant_id, <Spalte>)` auf einen Primärschlüssel
  * `(tenant_id, <Spalte>)`; `required`; `max_length` an `text`. Jede andere Form weist das Laden mit einer
  * `IllegalArgumentException` ab, die Quelle und Tabelle nennt.
@@ -115,7 +115,6 @@ private object DeclarationReader {
     private const val INSTALLATION_PREFIX = "blf_installation_"
     private val ORDERED = setOf(
         RecordColumnType.TEXT, RecordColumnType.BIGINTEGER, RecordColumnType.UUID, RecordColumnType.DATETIME,
-        RecordColumnType.JSON,
     )
 
     fun read(text: String, source: String): List<RecordTable> {

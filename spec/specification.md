@@ -1535,8 +1535,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
    `META-INF/open-iam/schema/` führt. Sie deklariert die Tabellen der Fälle und je Form, die das Double nach SPEC-446
    Nr. 2 hält, eine Tabelle: Schlüssel aus einer und aus mehreren Spalten, Ordnung und Grenzen je Typ eines Schlüssels
-   oder Index, darunter `uuid`, `datetime` und `json`, Index `type: equality`, Fremdschlüssel, `required` und
-   `max_length`. Die Fälle laufen über dieselben Tabellen gegen das Double in `make test` und gegen den
+   oder Index, darunter `uuid` und `datetime`, `json` als Wert im Index `type: equality`, Fremdschlüssel, `required`
+   und `max_length`. Die Fälle laufen über dieselben Tabellen gegen das Double in `make test` und gegen den
    Persistenzadapter in seiner Integrationseinheit (SPEC-542 Anm. 10 Nr. 2). Diese prüft vor dem ersten Fall, dass
    ihre Deklaration der Probetabellen der des Testkits gleicht; weicht sie ab, fährt sie keinen Fall und ist nicht
    `PASS`.
@@ -1751,7 +1751,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      `changes` ändert allein die genannten Spalten, nie eine des Primärschlüssels; ein genannter fehlender Wert
      entfernt ihn.
    - c) **Werte:** die Typen nach SPEC-470 Nr. 4. `JSON` ist kanonischer JSON-Text und wird als Wert verglichen, nicht
-     als Bytefolge; `DATETIME` hat Mikrosekunden. Bytefolgen hält ein Modul als `TEXT` in Base64url.
+     als Bytefolge; `DATETIME` hat Mikrosekunden, feinere Anteile kürzt der Speicher beim Schreiben und in Grenzen ab,
+     er rundet nicht. Bytefolgen hält ein Modul als `TEXT` in Base64url.
    - d) **Sperren:** `get` mit `lock` sperrt den Schlüssel bis zum Ende der Transaktion, auch ohne Datensatz; `find`
      mit `lock` die gelieferten Datensätze. Ein Zähler ist ein Datensatz, den sein Modul so sperrt und fortschreibt.
      Eine wartende ausschließliche Sperre auf einen Schlüssel hat Vorrang vor später angeforderten geteilten, bei `get`
@@ -1768,7 +1769,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      `descending` kehrt die Ordnung um. `next` steht genau dann, wenn weitere folgen; `after` ist das `next` derselben
      Abfrage. `count` zählt ohne `after`, `limit`, `descending` und `lock`. Weitere Bedingungen prüft der Aufrufer.
      Das Double (Nr. 2) ordnet jeden Typ, der in einem Schlüssel oder Index steht, wie der Adapter: `uuid` als
-     vorzeichenlose Folge der 16 Bytes, `datetime` in Mikrosekunden, `json` als Wert (c)).
+     vorzeichenlose Folge der 16 Bytes, `datetime` in Mikrosekunden. `json` ordnet es nicht; es hält `json` allein im
+     eindeutigen Index `type: equality` und weist einen Schlüssel oder anderen Index über `json` beim Laden ab.
    - g) **Verletzungen:** Verletzt ein Schreiben Primärschlüssel, eindeutigen Index, Fremdschlüssel, `check` oder
      `required`, wirft der Speicher `RecordViolation` mit dem Namen des Index bzw. Constraints (`primary_key` für den
      Primärschlüssel, der Spaltenname für `required`); die Transaktion lässt sich danach allein zurückrollen.
@@ -9367,6 +9369,12 @@ außerhalb der Zone ohne Befund.
 `ARCH-NEG-33` Eine Build-Datei führt eine Kante auf die Test-Fixtures eines Projekts außerhalb der zulässigen
 Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul; Regel nach SPEC-061.
 
+`ARCH-NEG-34` Die Test-Fixtures von `blf-testing` hängen von einem Kern-Modul außer `blf-api` ab, etwa
+`testFixturesImplementation(project(":blf-engine"))`; Regel nach SPEC-061 und SPEC-299 Nr. 2 f).
+
+`ARCH-NEG-35` Die Build-Datei von `blf-testing` nimmt die Varianten der Test-Fixtures nicht aus der veröffentlichten
+Komponente heraus; Regel nach SPEC-299 Nr. 2 f).
+
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
 Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
@@ -9400,6 +9408,8 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
 | `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
+| `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
+| `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -9440,6 +9450,16 @@ erlaubten Kanten in den Zeilen 6 bis 10 (Gegenprobe, ohne Befund) und in Zeile 1
 `implementation(project(":open-iam-identity"))`. Der einzige Befund je Beispiel ist die Zeile mit `dependencies {`
 (Regel `shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Lässt die Allowlist des Moduls die Kante zu,
 entfällt der Befund; das belegt, dass das Beispiel genau diese Zeile trifft.
+
+**Aufbau und Gegenprobe zu `ARCH-NEG-34` und `ARCH-NEG-35`:** Beide Beispiele liegen in der Build-Datei von
+`blf-testing`, die auch das Beispiel zu `ARCH-NEG-27` trägt; jede Anweisung meldet a-check an ihrer eigenen Zeile.
+Das Beispiel zu `ARCH-NEG-34` ist ein zweiter Block `dependencies {` in Zeile 12 mit
+`testFixturesImplementation(project(":blf-engine"))`, Befund an Zeile 12 (`shape-unlisted`). Ein dritter Block trägt
+allein `testFixturesImplementation(libs.snakeyaml.engine)` und bleibt ohne Befund (Gegenprobe). Die Zeile von
+`blf-testing` unter `shapes` führt `unused: fail`; jede ihrer Anweisungen muss in der Build-Datei stehen. Das Beispiel
+zu `ARCH-NEG-35` ist das Fehlen der Herausnahme in derselben Datei. Den Befund meldet a-check an der Zeile von
+`blf-testing` in `.a-check.yml` (`shape-unused`); rückt die Zeile, zieht die erwartete Menge nach. Lässt die Zeile die
+Konfigurationen `testFixtures*` auf jedes Kern-Modul zu oder fehlt `unused: fail`, entfällt der Befund.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-33`:** Die Kante auf die Test-Fixtures von `blf-testing` lassen allein die Zeilen
 der vier IAM-Module der Anwendungsschicht unter `shapes` zu, und allein in `testImplementation`. Das Beispiel ist die
@@ -23415,3 +23435,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Umzugsbilanz der Testfälle als Gate: Basis gegen den Hauptzweig, Fall und Ort, Tabelle „Fall → Ziel“ mit drei Formen des Ziels und dem Rest, Hinweise, keine Ausnahme, Exit und Bericht, Erkennung mit Selbstprobe, Beispiele als Fixture-Satz `fixtures-umzugsbilanz` (SPEC-544 Anm. 11, SPEC-513 Anm. 6 Nr. 1) |
 | 2026-12-12 | Gebundene Doubles als nicht veröffentlichte Test-Fixtures von `blf-testing`, Testkante der IAM-Module der Anwendungsschicht dorthin und Ort ihrer Unit-Fälle; Double des `RecordStore` über deklarierte Tabellen mit Ordnung je Typ, Probetabellen der Fälle des `RecordStore`; Zone von `SOLID-ZEIT-01` mit `/src/testFixtures/` (SPEC-061, SPEC-107, SPEC-110, SPEC-299 Nr. 2 f), SPEC-441 Nr. 9, SPEC-446 Nr. 2 und Nr. 3 f), SPEC-111, SPEC-542 Anm. 10 Nr. 1 a)) |
 | 2026-12-12 | Beispiel der Kante auf die Test-Fixtures außerhalb der Testkante (`ARCH-NEG-33`), Beispiel von `ARCH-NEG-27` mit den Plugins der Zeile von `blf-testing`, Beispiel von `ARCH-NEG-32` in `src/testFixtures/` (SPEC-082) |
+| 2026-12-12 | `DATETIME` kürzt feinere Anteile als Mikrosekunden, rundet nicht; das Double des `RecordStore` ordnet `json` nicht und hält es allein im eindeutigen Index `type: equality`; Probetabellen ohne geordneten `json`-Index (SPEC-446 Nr. 3 c) und f), SPEC-441 Nr. 9) |
+| 2026-12-12 | Beispiele der Kante der Test-Fixtures von `blf-testing` auf ein Kern-Modul (`ARCH-NEG-34`) und der fehlenden Herausnahme ihrer Varianten (`ARCH-NEG-35`) (SPEC-082) |

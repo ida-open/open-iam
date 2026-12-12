@@ -842,8 +842,11 @@ enum class Defect {
     /** `datetime` hält Nanosekunden, statt auf Mikrosekunden zu kürzen. */
     RECORD_DATETIME_NANOS,
 
-    /** `json` ordnet nach dem kanonischen Text statt nach dem Wert. */
-    RECORD_JSON_ORDER_AS_TEXT,
+    /** `datetime` rundet Nanosekunden auf die nächste Mikrosekunde, statt zu kürzen. */
+    RECORD_DATETIME_ROUNDED,
+
+    /** `json` speichert den geschriebenen Text, statt ihn kanonisch zu schreiben. */
+    RECORD_JSON_NOT_CANONICAL,
 
     /** Ein eindeutiger Index `type: equality` lässt denselben Wert zweimal zu. */
     RECORD_EQUALITY_NOT_ENFORCED,

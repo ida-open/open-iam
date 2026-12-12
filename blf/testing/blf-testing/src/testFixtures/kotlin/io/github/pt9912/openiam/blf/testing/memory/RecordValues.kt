@@ -11,10 +11,9 @@ import java.util.UUID
 
 /**
  * Werte des Doubles von `RecordStore` je Spaltentyp (SPEC-446 Nr. 3 c), f), j)): Typprüfung, Speicherform und Ordnung.
- * Gespeichert wird `datetime` in Mikrosekunden, `decimal` auf der Skala der Spalte und `json` als kanonischer Text mit
- * Zahlen ohne nachlaufende Nullen. Geordnet wird `text` nach Codepunkten, `uuid` als vorzeichenlose Folge der 16 Bytes
- * und `json` als Wert: `null`, Zeichenkette, Zahl, Wahrheitswert, Liste, Objekt; Listen nach Länge, dann je Element,
- * Objekte nach Zahl der Paare, dann je Paar mit dem kürzeren Schlüssel zuerst.
+ * Gespeichert wird `datetime` auf Mikrosekunden gekürzt, `decimal` auf der Skala der Spalte und `json` als
+ * kanonischer Text mit Zahlen ohne nachlaufende Nullen. Geordnet wird `text` nach Codepunkten, `biginteger` als Zahl,
+ * `uuid` als vorzeichenlose Folge der 16 Bytes und `datetime` nach dem Zeitpunkt; `json` hat keine Ordnung.
  */
 internal class RecordValues(private val defect: Defect?) {
     /** Die Speicherform von [value] in [column]; ein Wert falschen Typs ist ein Programmfehler (SPEC-446 Nr. 3 h)). */
@@ -22,9 +21,9 @@ internal class RecordValues(private val defect: Defect?) {
         if (value == null) return null
         require(kind(value) == column.type) { "Werttyp ${kind(value)} passt nicht zur Spalte ${column.type}" }
         return when (value) {
-            is RecordValue.DateTime -> if (defect == Defect.RECORD_DATETIME_NANOS) value else micros(value)
+            is RecordValue.DateTime -> micros(value)
             is RecordValue.Decimal -> decimal(column, value)
-            is RecordValue.Json -> RecordValue.Json(canonical(JsonReader.read(value.value)))
+            is RecordValue.Json -> json(value)
             else -> value
         }
     }
@@ -44,7 +43,19 @@ internal class RecordValues(private val defect: Defect?) {
         return stored
     }
 
-    private fun micros(value: RecordValue.DateTime) = RecordValue.DateTime(value.value.truncatedTo(ChronoUnit.MICROS))
+    private fun json(value: RecordValue.Json): RecordValue.Json =
+        if (defect == Defect.RECORD_JSON_NOT_CANONICAL) {
+            value
+        } else {
+            RecordValue.Json(canonical(JsonReader.read(value.value)))
+        }
+
+    private fun micros(value: RecordValue.DateTime): RecordValue.DateTime = when (defect) {
+        Defect.RECORD_DATETIME_NANOS -> value
+        Defect.RECORD_DATETIME_ROUNDED ->
+            RecordValue.DateTime(value.value.plusNanos(HALF_MICRO).truncatedTo(ChronoUnit.MICROS))
+        else -> RecordValue.DateTime(value.value.truncatedTo(ChronoUnit.MICROS))
+    }
 
     private fun decimal(column: RecordColumn, value: RecordValue.Decimal): RecordValue.Decimal {
         val scaled = runCatching { value.value.setScale(column.scale!!, RoundingMode.UNNECESSARY) }.getOrNull()
@@ -58,7 +69,6 @@ internal class RecordValues(private val defect: Defect?) {
         left is TypedValue.Integer && right is TypedValue.Integer -> integer(left.value, right.value)
         left is RecordValue.Uuid && right is RecordValue.Uuid -> uuid(left.value, right.value)
         left is RecordValue.DateTime && right is RecordValue.DateTime -> left.value.compareTo(right.value)
-        left is RecordValue.Json && right is RecordValue.Json -> json(left.value, right.value)
         else -> throw IllegalArgumentException("Werte ohne gemeinsame Ordnung: $left, $right")
     }
 
@@ -72,15 +82,9 @@ internal class RecordValues(private val defect: Defect?) {
     private fun uuid(left: UUID, right: UUID): Int {
         if (defect == Defect.RECORD_UUID_SIGNED) return left.compareTo(right)
         val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
-        return if (high != 0) high else java.lang.Long.compareUnsigned(left.leastSignificantBits, right.leastSignificantBits)
+        if (high != 0) return high
+        return java.lang.Long.compareUnsigned(left.leastSignificantBits, right.leastSignificantBits)
     }
-
-    private fun json(left: String, right: String): Int =
-        if (defect == Defect.RECORD_JSON_ORDER_AS_TEXT) {
-            left.compareTo(right)
-        } else {
-            json(JsonReader.read(left), JsonReader.read(right))
-        }
 
     private fun text(left: String, right: String): Int {
         if (defect == Defect.RECORD_TEXT_ORDER_CASELESS) {
@@ -90,52 +94,9 @@ internal class RecordValues(private val defect: Defect?) {
         return codePoints(left, right)
     }
 
-    private fun json(left: Any?, right: Any?): Int {
-        val rank = rank(left).compareTo(rank(right))
-        if (rank != 0) return rank
-        return when (left) {
-            null -> 0
-            is String -> codePoints(left, right as String)
-            is Boolean -> left.compareTo(right as Boolean)
-            is List<*> -> list(left, right as List<*>)
-            is Map<*, *> -> objects(left, right as Map<*, *>)
-            else -> number(left).compareTo(number(right))
-        }
-    }
-
-    private fun list(left: List<*>, right: List<*>): Int {
-        if (left.size != right.size) return left.size.compareTo(right.size)
-        return left.indices.firstNotNullOfOrNull { json(left[it], right[it]).takeIf { order -> order != 0 } } ?: 0
-    }
-
-    private fun objects(left: Map<*, *>, right: Map<*, *>): Int {
-        if (left.size != right.size) return left.size.compareTo(right.size)
-        val keyOrder = compareBy<String>({ it.toByteArray(Charsets.UTF_8).size }, { it })
-        val leftKeys = left.keys.map { it as String }.sortedWith(keyOrder)
-        val rightKeys = right.keys.map { it as String }.sortedWith(keyOrder)
-        for (index in leftKeys.indices) {
-            val key = keyOrder.compare(leftKeys[index], rightKeys[index])
-            if (key != 0) return key
-        }
-        return leftKeys.firstNotNullOfOrNull { json(left[it], right[it]).takeIf { order -> order != 0 } } ?: 0
-    }
-
-    private fun rank(value: Any?): Int = when (value) {
-        null -> 0
-        is String -> 1
-        is Boolean -> 3
-        is List<*> -> 4
-        is Map<*, *> -> 5
-        else -> 2
-    }
-
-    private fun number(value: Any?): BigDecimal = when (value) {
-        is BigDecimal -> value
-        is Long -> BigDecimal.valueOf(value)
-        else -> throw IllegalArgumentException("kein Wert des JSON: $value")
-    }
-
     companion object {
+        private const val HALF_MICRO = 500L
+
         fun kind(value: RecordValue): RecordColumnType = when (value) {
             is TypedValue.Text -> RecordColumnType.TEXT
             is TypedValue.Integer -> RecordColumnType.BIGINTEGER
