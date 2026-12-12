@@ -64,7 +64,9 @@ Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
-Speicher über dessen Modulressource. Die Systemfälle der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
+Speicher über dessen Modulressource. Auf `referenzschema` fährt sie dazu den Fall, dass ein Speicher mit
+Modulressourcen im Mandantenpfad jede Operation auf einer nicht deklarierten Tabelle abweist. Die übrigen Systemfälle
+der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
 Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
