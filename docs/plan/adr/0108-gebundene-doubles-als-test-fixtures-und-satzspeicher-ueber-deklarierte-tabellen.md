@@ -181,7 +181,7 @@ Leser, öffnet aber genau die Lücke, die Nr. 1 a) schließen soll.
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-12 | Proposed | [slice-404](../planning/open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) |
+| 2026-12-12 | Proposed | [slice-404](../planning/in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) |
 | 2026-12-12 | Accepted durch den Menschen, Testkante für alle vier IAM-Anwendungsmodule | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.

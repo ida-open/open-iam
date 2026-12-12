@@ -120,8 +120,8 @@ Kein Fall kommt ohne eine der beiden Lücken aus; der Lauf ändert deshalb keine
   weist jede andere ab. Alle 17 Fälle lesen oder schreiben IAM-Tabellen über `RecordStore` (Spalte „IAM-Tabellen“
   unten). Ein eigener Fake im Modul wäre ein Fake eines Ports mit Vertragsfällen ohne Vertragslauf.
 - **Träger** beider Lücken:
-  [slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md). Der Start dieses Slice wartet auf
-  dessen Closure (§4).
+  [slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
+  Der Start dieses Slice wartet auf dessen Closure (§4).
 
 ### Zuordnung Fall → Ziel
 
@@ -161,8 +161,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-383` liegt in `done/`; kein Slice aus `wave-011-testabdeckung` oder
 `wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Läuft neben `slice-384`, `slice-385`, `slice-386`,
 `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind. Dazu liegt
-[slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) in `done/` (§3, Befund vor dem ersten
-Code).
+[slice-404](../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md)
+in `done/` (§3, Befund vor dem ersten Code).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
