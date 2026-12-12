@@ -117,13 +117,15 @@ Aussagen-Berührung steht hier gar nicht.
   `state == SCHEDULED` der Vormerkungen), die die Kataloge nicht anlegen; die Filter halten in `make test` zusätzlich
   zwei Fälle von `AccessSourcesContractTest`. Die Fälle lesen die Tabellen von `open-iam-identity`; deren
   Schemaressource lädt das Double erst mit
-  [slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
+  [slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 - Zu klären, aus der Verifikation von slice-404: `blf_record_values` in
   `referenzanwendung/src/durchstich/resources/META-INF/open-iam/schema/durchstich-record-values.yaml` deklariert einen
   Index über `json` ohne `type: equality`. Das gebundene Double des `RecordStore` weist diese Form beim Laden ab
   (`SPEC-446` Nr. 3 f)), und die Spec nennt für den Adapter keine Ordnung von `json` in einem solchen Index. Zieht ein
   Fall mit dieser Deklaration in eine Unit-Stufe, entscheidet dieser Slice über die Deklaration oder geht an den
-  Architect.
+  Architect. Dieselbe Datei führt `tenant_id` in allen sechs Tabellen ohne `max_length: 64` und verletzt damit
+  `SPEC-256` Nr. 11; das Double weist sie schon daran ab (Prüfung des Architects in §4 von
+  [slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md)).
 - Übernommen aus `slice-402`, nach
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
   Nr. 2 c) keine Unit eines Kern-Moduls (Katalog mit Compiler, Policy, Objektport oder Engine), oder sie prüfen die
@@ -154,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 zweier Adapter ohne Core und für ein Werkzeug der Referenzanwendung gegen PostgreSQL ohne Core sagt. Läuft neben
 `slice-384`, `slice-385`, `slice-386`, `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module
 verschieden sind. Für die aus `slice-394` übernommenen Fälle, die Tabellen von `open-iam-identity` lesen, liegt
-[slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) in `done/`.
+[slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
