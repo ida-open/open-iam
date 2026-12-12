@@ -425,6 +425,20 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   Prüfpunkte mit großen Sequenzen und Signaturzeit exakt und signaturgültig, leere Ketten ohne Kopf-Anlage und die
   Abweisung von `lockHead` im schreibfreien Adapter.
 
+**Ergebnis des siebten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make integration-test-blf-persistence-postgresql` Exit 0; `make gates` Exit 0 mit `AuditKopplungCoreTest` 3 und
+  `DurchstichAltformTest` 3 Fällen grün.
+- Mutation je Klasse im Hauptcode, ein Lauf der Einheit, je der Fall rot, der die Zusage hält: Kopf ohne
+  `FOR UPDATE` („der konkurrierende Installationsappend wartet …“, dazu PERS-CT-16 der Vertragsfälle); Archivpräfix
+  mit `<>` statt `<` („das Archivpräfix ändert sich dauerhaft, monoton …“); `drift` als null geschrieben
+  (`KetteMitDrift…` und „beide Audit-Ketten binden ihre Wurzel …“); Ergänzung als `{}` geschrieben
+  (`AuditSupplement…` und „Altzeile und exakte Fachwerte …“); Signaturzeit beim Lesen um 1 ns verschoben
+  (`AuditCheckpointSignaturen…`, zwei Fälle von `AuditPruefLesebild…` und zwei von `AuditLesepfad…`); beschädigte Zeile
+  wirft statt `Damaged` („Seiten Prüfpunkte und Kopf bleiben … in demselben Lesebild“). Kopplung in `make test`:
+  `Kettenglieder` ohne Vorgänger aus dem Kopf macht in `AuditKopplungCoreTest` „beide Schreiber legen … dieselben
+  Glieder …“ rot. Wie im fünften Teil fehlt der Bericht der Vertragsfälle im Wegwerf-Lauf (`executionError`).
+
 **Achter Teil: Kanten 2 und 4 an Dezimallisten und Principal-Paaren** (2 Fälle in 2 Klassen; Stufe je Fall
 Integration, keiner braucht Worker oder Prozess des Core). Beide Herkunftsklassen sind geteilt, ihre übrigen Fälle
 sind Unit oder E2E nach `slice-383`:
@@ -448,6 +462,21 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   Modul über den Index `iam_principal_link_lookup` und vergleicht `principal_pair`; statt `app.commands.create`
   stehen zufällige Kennungen als `identity_id`, statt `keys.digest` ein SHA-256 aus Schlüsselkennung und Paar als
   `principal_key`. Die Auflösung über diesen Lesepfad ist Logik des Moduls.
+
+**Ergebnis des achten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make gates` Exit 0 mit `DdlFixtureCoreTest` 9 und `PrincipalpaarKopplungTest` 1 Fall grün;
+  `make integration-test` Exit 0, vier Einheiten `PASS` (Archiv als Stichprobe, Persistenz übernommen);
+  `make integration-test-blf-persistence-postgresql` Exit 0, `DezimallistenIntegrationTest` 1 und
+  `PrincipalLinkIntegrationTest` 1 Fall grün.
+- Im Durchstich, je Klasse ein Lauf allein mit `--tests`, alle grün: `AuditLesepfadDurchstichTest` 2,
+  `MultiRelationPathDurchstichTest` 2, `PrincipalIdentityDurchstichTest` 15 Fälle.
+- Mutation je Klasse im Hauptcode, ein Lauf der Einheit, je genau der Fall rot, der die Zusage hält: Dezimalliste
+  ohne Prüfung der kanonischen Zahl („Objektspalte und Historie lesen nur kanonische Dezimalstrings …“); SQLSTATE
+  23P01 nicht als `RecordViolation` („exakte Eindeutigkeit speichert lange Principalpaare …“). JSON beim Lesen ohne
+  Kanonisierung macht allein `PostgresRecordValuesIntegrationTest` rot, nicht den Fall der Principal-Paare.
+  Kopplung in `make test`: `Principalpaar` mit Suchschlüssel aus der Kennung allein macht `PrincipalpaarKopplungTest`
+  rot, `listen_ziel` mit `max` 2 im Snapshot „der Snapshot des Listenobjekts gleicht …“ in `DdlFixtureCoreTest`.
 
 ## 4. Trigger
 
