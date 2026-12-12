@@ -19,8 +19,9 @@ import java.util.concurrent.atomic.AtomicReference
  * Fehlerinjektion für `PostgresUnitOfWork` (SPEC-087): [verbindung] ist die Quelle der Verbindungen zur Datenbank
  * [url]. Nach `failNextCommit` gilt für die nächste Verbindung: `UNAVAILABLE` — die Quelle scheitert mit SQLState
  * `08001`, die Transaktion beginnt nicht; `OUTCOME_UNKNOWN` — `commit` schreibt fest und scheitert danach mit SQLState
- * `08006`. Der Adapter ordnet jeden Fehler von `commit` `OUTCOME_UNKNOWN` zu und einen Fehler der Quelle `UNAVAILABLE`
- * (SPEC-441 Nr. 2). Jede weitere Verbindung ist regulär.
+ * `08006`. Der Adapter ordnet einen Fehler von `commit` mit SQLState außerhalb der Konfliktzustände `OUTCOME_UNKNOWN`
+ * zu und einen Fehler der Quelle `UNAVAILABLE` (SPEC-441 Nr. 2). Jede weitere Verbindung ist regulär. Anders als
+ * `ContractFaults` es beschreibt, scheitert bei `UNAVAILABLE` nicht der Commit, sondern die Quelle vor `work`.
  */
 internal class CommitFehler(private val url: String) : ContractFaults {
     private val naechster = AtomicReference<TransactionFailed.Kind?>()

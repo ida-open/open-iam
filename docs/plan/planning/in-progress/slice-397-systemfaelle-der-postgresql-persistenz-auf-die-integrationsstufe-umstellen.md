@@ -37,21 +37,20 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der erste tragfähige Teil der Systemfälle der Persistenz läuft in ihrem Integrations-Quellsatz gegen
-PostgreSQL ohne Komposition: die Paare `policydaten` und `satztabellen` mit Ableitung in `make test` und in der
-Generator-Einheit; die Vertragsfälle von `unit-of-work` mit Fehlerinjektion und von `policy-data-source` (umgezogen aus
-dem Durchstich) in `ports`; `PERS-CT-04` mit einer veralteten Version im Testkit; `DdlFixtureCoreTest` bindet Snapshot
-und Modulkopien an die Ableitung des Core. Der Lauf nutzte die Rückführung „zu groß“ (§3, „Plan des Laufs“).
+**Ziel:** Die Vertragsfälle von `unit-of-work` (mit Fehlerinjektion) und `policy-data-source` (umgezogen aus dem
+Durchstich) laufen im Integrations-Quellsatz der Persistenz gegen PostgreSQL ohne Komposition und stehen in `ports`;
+die Paare `policydaten` und `satztabellen` liegen mit Ableitung in `make test` und in der Generator-Einheit;
+`PERS-CT-04` prüft eine Version unter der gespeicherten; `DdlFixtureCoreTest` hält Snapshot und Modulkopien der
+Persistenz gegen den Core.
 
 **Übernimmt** aus [slice-387](../done/slice-387-postgresql-persistenz-auf-die-integrationsstufe-umstellen.md)
 (Rückführung „zu groß“, §6 dort):
 
-- die Systemfälle samt Migrations-DDL;
-- die Vertragsfälle von `policy-data-source` (eigene Testtypen, eigenes Paar), `record-store` (Satztabellen des
-  Vertrags) und `unit-of-work` (Fehler beim Commit);
+- die Vertragsfälle von `policy-data-source` (eigene Testtypen, eigenes Paar) und `unit-of-work` (Fehler beim
+  Commit);
+- das Paar `satztabellen` für die Vertragsfälle von `record-store`;
 - die Zeile „Snapshot gegen den Core“ aus §6 dort: Kein Lauf hält den Snapshot (`DdlFixtureQuellen`, Modulkopien)
-  gegen den Core; weicht er ab, prüft die Integration gegen einen alten Stand. Dieser Slice entscheidet, ob ein Fall
-  den Snapshot gegen die Ableitung des Core hält, oder nennt den Träger.
+  gegen den Core; weicht er ab, prüft die Integration gegen einen alten Stand.
 
 Die Persistenz bleibt in der Zeile „Teilweise umgestellte Adapter“: Ihre Einheit ist Pflicht, ein Diff in ihr fährt
 die Durchstiche. Ab der Closure trägt die Integrationseinheit die JDBC-Klassen von `unit-of-work` und
@@ -63,9 +62,9 @@ die Durchstiche. Ab der Closure trägt die Integrationseinheit die JDBC-Klassen 
 - Keine Änderung am Hauptcode des Adapters — ein Befund gegen den Vertrag bekommt einen Träger in `open/`.
 - Kein `eraseTenant` des Satzspeichers und keine Vertragsfälle von `record-store` in `ports` — Hauptcode; der Befund
   (§3) geht an [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
-- Keine übrigen Systemfälle (rund 120 in 32 Klassen, §3) und kein Eintrag unter „Umgestellte Adapter“ — zu groß für
-  einen Lauf; Träger ist [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md),
-  nach Paaren geschnitten.
+- Keine Systemfälle der Persistenz (rund 120 in 32 Klassen, §3) und kein Eintrag unter „Umgestellte Adapter“ — zu groß
+  für einen Lauf; Träger ist [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), nach Paaren
+  geschnitten.
 - Kein Vertragsfall für die Sequenz von `audit-log` — kein Port macht sie sichtbar (§3, §6); ohne Träger.
 - Keine Unit-Fälle der Persistenz gegen Fakes — `wave-011-testabdeckung`.
 
@@ -80,7 +79,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Vertragsfälle: `unit-of-work` (mit Fehlerinjektion) und `policy-data-source` stehen in
       `src/integration/ports` mit der Menge des Fake-Laufs, je Port eine Mutationsprobe rot;
       `PostgresPolicyDataSourceDurchstichTest` ist entfernt; `PERS-CT-04` prüft eine veraltete Version.
-- [ ] Snapshot: `DdlFixtureCoreTest` in `make test` hält Snapshot und Modulkopien gegen die Ableitung des Core.
+- [ ] Snapshot: `DdlFixtureCoreTest` in `make test` hält den Snapshot in jedem Feld außer `version` gegen die
+      Typregistratur, `schema.yaml` und die Modulkopien gegen die Ableitung des Core.
 - [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für ihre Diff-Art.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
@@ -103,8 +103,8 @@ nicht die Antwort.
 | `harness/sensors/integration-test.md` | update | Inhalt der Einheit, Grenze des Snapshots |
 | `stempel/` | update | Stempel der Läufe |
 
-- Die Fälle nennt die Zuordnungstabelle von `slice-383` (Stufe `I P`), abzüglich der Liste in §3 von `slice-387`.
-- Mutationsproben je Systemfall: eine Mutation, die den Durchstich-Fall rot machte, wird im Integrationsfall rot.
+- Mutationsproben je Port: eine Mutation am Adapter macht einen Vertragsfall des Ports rot; je Snapshot macht eine
+  Mutation an einem Testtyp den Snapshot-Fall rot.
 
 ### Plan des Laufs (Implementer, 2026-12-11)
 
@@ -114,12 +114,12 @@ nicht die Antwort.
 `durchstich` noch rund 120 Systemfälle der Persistenz in 32 Klassen mit zusammen rund 8000 Zeilen. Fast jede braucht
 einen Ersatz für eine Kante nach §3 von `slice-383` (Kanten Nr. 1 bis 7: `ChainedAuditWriter`, Typen aus
 `iam.provisioning` und `iam.identity`, Komposition und Schemaableitung, `ArchivePostgresFixture`) und mehrere
-Migrations-DDL als eigene Paare. Das passt nicht in einen Lauf. Dieser Lauf liefert den ersten tragfähigen Teil und
-hält danach an; die Systemfälle bleiben **alle** im Quellsatz `durchstich`, bis der Planner sie nach Paaren schneidet
-(§4). Kein Fall geht verloren: Die Liste der offenen Fälle ist die Tabelle von `slice-383` mit Stufe `I P` ohne die
-Läufe der Tabelle in §3 von `slice-387` und ohne `PostgresPolicyDataSourceDurchstichTest` (unten).
+Migrations-DDL als eigene Paare. Der Planner hat sie nach
+[slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md) geschnitten; bis dahin bleiben sie im Quellsatz
+`durchstich`. Die Liste der offenen Fälle ist die Tabelle von `slice-383` mit Stufe `I P` ohne die Läufe der Tabelle in
+§3 von `slice-387` und ohne `PostgresPolicyDataSourceDurchstichTest` (unten).
 
-**Erster Teil, dieser Lauf:**
+**Umfang dieses Slice:**
 
 | Port / Gegenstand | Quelle | Paar | Ziel |
 |---|---|---|---|
@@ -129,8 +129,12 @@ Läufe der Tabelle in §3 von `slice-387` und ohne `PostgresPolicyDataSourceDurc
 | Testkit `object-store` | `PERS-CT-04`: `update` und `delete` mit einer Version unter der gespeicherten | — | Fall ergänzt |
 | Snapshot gegen den Core | Test in `make test` (Referenzanwendung) | — | neu |
 
-Der Snapshot-Fall: Typregistratur und Modulressourcen des Core ergeben `schema.yaml` von `referenzschema` und
-`policydaten` byte-gleich, und jede Modulkopie gleicht der Ressource ihres Moduls.
+Der Snapshot-Fall: `registryStoreTypes` und `policyDataTypes` gleichen in jedem Feld außer `version` den Snapshots der
+Typregistratur für dieselben Testtypen; Typregistratur und Modulressourcen des Core ergeben `schema.yaml` von
+`referenzschema` und `policydaten` byte-gleich, und jede Modulkopie gleicht der Ressource ihres Moduls. `version` ist
+vom Vergleich ausgenommen, weil der Core sie als Hash über genau die übrigen Felder bildet (`SPEC-255` Nr. 2) und
+die Gleichheit der übrigen Felder sie damit festlegt; der Snapshot der Persistenz führt sie leer. Die Referenzanwendung
+sieht dafür die Testausgabe der Persistenz.
 
 **Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): Die Vertragsfälle der drei
 Ports sind Integration der Persistenz; der Snapshot-Fall ist Unit der Referenzanwendung (Core und Adapter ohne
@@ -142,16 +146,17 @@ Testumgebung). Kein Fall kommt in den Quellsatz `durchstich`.
   `satztabellen`; `make integration-ddl-schreiben-blf-persistence-postgresql` schreibt beide.
 - Integrationsfälle: `unit-of-work` mit Fehlerinjektion des Aufrufers (SPEC-087): `UNAVAILABLE` lässt die nächste
   Verbindung mit `08001` scheitern, `OUTCOME_UNKNOWN` lässt `commit` der nächsten Verbindung nach dem Commit mit
-  `08006` scheitern. Der Adapter ordnet jeden Fehler von `commit` `OUTCOME_UNKNOWN` zu (SPEC-441 Nr. 2); ein
-  `UNAVAILABLE` beim Commit selbst gibt es bei ihm nicht, die Injektion setzt deshalb vor der Transaktion an.
+  `08006` scheitern. Der Adapter ordnet einen Fehler von `commit` außerhalb der Konfliktzustände `OUTCOME_UNKNOWN` zu
+  (SPEC-441 Nr. 2); ein `UNAVAILABLE` beim Commit selbst gibt es bei ihm nicht, die Injektion setzt deshalb vor der
+  Transaktion an.
   `policy-data-source` mit der Übersetzung der Kennungen aus dem Durchstich-Fall; `unit-of-work` übersetzt den Typ
   `contract-object` des Vertrags in `contract_object`. `ports` nennt beide.
 - **Befund `record-store` (Lauf):** Gegen `satztabellen` scheitern `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18` und `ISO-03`
   mit `UnsupportedOperationException: RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt`.
   `PostgresRecordStore.eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um (Hauptcode, §1 „Ausdrücklich NICHT“). Die
   übrigen fünf Fälle sind grün. `record-store` steht deshalb nicht in `ports`; das Paar `satztabellen` und die
-  Vorlage der Testumgebung bleiben für den Lauf nach der Korrektur. Der Befund braucht einen Träger in `open/`
-  (Planner).
+  Vorlage der Testumgebung bleiben für den Lauf nach der Korrektur. Träger ist
+  [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Referenzanwendung: `RegistryStoreTestTypes` und die Testtypen des PDS-Falls liegen unter `src/test/`; der
   Quellsatz `durchstich` sieht die Ausgabe von `test`.
 - Durchstich: `PostgresPolicyDataSourceDurchstichTest` fällt weg.
@@ -162,13 +167,13 @@ Testumgebung). Kein Fall kommt in den Quellsatz `durchstich`.
 |---|---|---|---|
 | Vertragsfälle je Port | Bericht nennt die Ports aus `ports`, je Port die Menge des Fake-Laufs | `SPEC-542` Anm. 10 Nr. 2 | Lauf der Einheit |
 | Fall greift am Adapter | je neuer Port wird ein Vertragsfall rot, wenn der Adapter die Zusage bricht | Nr. 1 b) | Mutation je Port |
-| Veraltete Version | `update`/`delete` mit Version unter der gespeicherten ist `false` ohne Wirkung | `PERS-CT-04` | Mutation `>=` |
+| Veraltete Version | `update`/`delete` mit Version unter der gespeicherten ist `false`, `find` liefert den Stand unverändert | `PERS-CT-04` | Mutation `>=` |
 | DDL als Fixture | jedes Paar mit Ableitung in `make test` und Generator-Einheit | Nr. 8 | `DdlFixtureTest`, Generator |
-| Snapshot gegen den Core | Ableitung aus dem Core gleich `schema.yaml` | Nr. 8 a) | Mutation an Testtyp und Kopie |
+| Snapshot gegen den Core | Snapshot außer `version` gleich Typregistratur; Ableitung gleich `schema.yaml` | Nr. 8 a) | Mutation an Testtyp und Kopie |
 
-**Benannt statt gebaut:** die Vertragsfälle von `record-store` (Befund oben), die Systemfälle (DoD Punkt 1) und der
-Eintrag unter „Umgestellte Adapter“ (DoD Punkt 2, letzter Satz) — alle drei mit der Rückführung „zu groß“ zum
-Planner; die Persistenz bleibt unter „Teilweise umgestellte Adapter“. Lücke `audit-log` (§6): Die Sequenznummer des
+**Benannt statt gebaut:** die Vertragsfälle von `record-store` (Befund oben, `slice-398`), die Systemfälle und der
+Eintrag unter „Umgestellte Adapter“ (`slice-399`); die Persistenz bleibt unter „Teilweise umgestellte Adapter“. Lücke
+`audit-log` (§6): Die Sequenznummer des
 Logs ist über keinen Port sichtbar — `AuditLog` und `AuditChainStore` geben sie nicht heraus, `records` ordnet nach
 ihr; eine Sequenz `+ 2` ändert kein Ergebnis eines Ports. Ein Vertragsfall kann sie nicht prüfen; die Mutation ist für
 den Port gleichwertig.
@@ -185,6 +190,11 @@ den Port gleichwertig.
 - Snapshot, ein Lauf von `make test`, je Fall rot auf JDK 21 und 25: `@Indexed` an `amount` von
   `RegistryStoreTestTypes` entfernt → Referenzschema-Fall; `@Calculated` an `calculated` von `PolicyDatenTestTypes`
   entfernt → Policydaten-Fall; eine Kommentarzeile in der Kopie `blf-catalog.yaml` → Fall der Modulkopien.
+- Snapshot nach dem Review (F-1), Mutationen ohne Spur in `schema.yaml`, ein Lauf von `make test` je Probe in einem
+  Wegwerf-Arbeitsbaum auf f6bf036e3, rot auf JDK 21 und 25 allein im Snapshot-Fall, die Fälle über `schema.yaml` blieben
+  grün: `@Size(max = 1)` → `max = 2` an `glyph` von `RegistryStoreTestTypes` → Referenzschema-Snapshot;
+  `List<String>` → `List<Long>` an `labels` (`elementType`) und `@Size(max = 50)` an `name` von
+  `PolicyDatenTestTypes` in einem Lauf → beide Snapshot-Fälle.
 - Der erste Lauf des Testkits zeigte, dass `HISTORY_NOT_WRITTEN_ON_UPDATE` und `HISTORY_KEEPS_LATEST_ONLY` den
   ergänzten Schritt rot färbten; der Schritt prüft deshalb allein den Stand, nicht die Zahl der Versionen, und die
   Sollmenge von `ContractViolationTest` bleibt.
@@ -195,10 +205,9 @@ den Port gleichwertig.
 
 **Rückführungen:**
 
-- `in-progress` → `next` (zu groß): Systemfälle und Paare passen nicht in einen Lauf; dann teilt der Planner nach
-  Paaren.
-- `in-progress` → `open` (blockiert): Ein Systemfall braucht Worker oder Prozess des Core; er gehört dann in die E2E,
-  und seine Zusicherung über den Adapter bekommt einen Träger.
+- `in-progress` → `next` (zu groß): Vertragsfälle, Paare und Snapshot-Fall passen nicht in einen Lauf.
+- `in-progress` → `open` (blockiert): Ein Vertragsfall scheitert am Hauptcode des Adapters; der Befund bekommt einen
+  Träger in `open/`, der Fall bleibt bis dahin außerhalb von `ports`.
 
 ## 5. Closure-Trigger
 
@@ -207,25 +216,20 @@ verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
-- Rückführung „zu groß“ eingetreten (Lauf, 2026-12-11, vor dem Code der Systemfälle; §3 „Plan des Laufs“): Dieser
-  Lauf liefert die Vertragsfälle von `policy-data-source` und `unit-of-work` (`record-store`: Befund, §3), die Paare
-  `policydaten` und `satztabellen`, die Lücke `object-store` und den Snapshot-Fall. Die Systemfälle bleiben im
-  Quellsatz `durchstich`; Träger ist
+- Rückführung „zu groß“ eingetreten (Lauf, 2026-12-11, vor dem Code der Systemfälle; §3 „Plan des Laufs“): Die
+  Systemfälle sind aus diesem Slice genommen. Ausgang: eingetreten, Träger ist
   [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
-- Befund `record-store` (§3): `eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um. Träger ist
+- Befund `record-store` (§3): `eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um. Ausgang: eingetreten, Träger ist
   [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
-- Ein Systemfall braucht Worker oder Prozess des Core (Neuberechnung unter Sperre); Nr. 1 b) schließt den Core aus.
-  Geht an [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
-- Die Einheit wird lang, weil sie je Fall eine Datenbank anlegt; dann trifft der Trigger der ADR „Aggregat länger als
-  alle E2E-Targets“. Geht an
-  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
+- Ein Systemfall braucht Worker oder Prozess des Core; die Einheit wird lang, weil sie je Fall eine Datenbank anlegt.
+  Ausgang: entfallen für diesen Slice, beide Risiken stehen in §6 von `slice-399`.
 - Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
 - Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
   blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports. Im Lauf geschlossen: `PERS-CT-04`
-  prüft `update` und `delete` mit einer Version unter der gespeicherten (§3).
+  prüft `update` und `delete` mit einer Version unter der gespeicherten (§3). Ausgang: entfallen.
 - Lücke im Testkit, `audit-log`: Kein Vertragsfall prüft die Sequenznummer des Logs; im Lauf von `slice-387` blieb die
   Sequenz `+ 2` grün. Gilt für jeden Adapter des Ports. Im Lauf geprüft: Die Sequenznummer ist über keinen Port
-  sichtbar, die Mutation ist für den Port gleichwertig (§3, „Benannt statt gebaut“).
+  sichtbar, die Mutation ist für den Port gleichwertig (§3, „Benannt statt gebaut“). Ausgang: entfallen.
 
 ## 7. Closure-Notiz
 

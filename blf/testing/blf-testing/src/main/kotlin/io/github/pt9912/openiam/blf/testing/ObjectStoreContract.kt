@@ -149,10 +149,12 @@ object ObjectStoreContract {
     }
 
     /**
-     * `PERS-CT-04`: Eine `expectedVersion` über und eine unter der gespeicherten Version ist bei `update` und `delete`
-     * `false` ohne Wirkung; ein doppelter `@Unique`-Wert ist bei `insert`, `update` und in den Gleichheitsformen
-     * `UNIQUENESS_VIOLATED`; das Löschen eines Objekts mit ein- oder ausgehender Relation ist `OBJECT_REFERENCED`. Nach
-     * dem Entfernen der Relation entfernt `delete` Objekt, Historie und Gleichheitsformen.
+     * `PERS-CT-04`: Eine `expectedVersion` über der gespeicherten Version ist bei `update` und `delete` `false` und
+     * lässt Stand, Historie und Gleichheitsformen unverändert; eine darunter ist `false` und lässt den Stand von `find`
+     * unverändert, Historie und Gleichheitsformen prüft der Fall dabei nicht. Ein doppelter `@Unique`-Wert ist bei
+     * `insert`, `update` und in den Gleichheitsformen `UNIQUENESS_VIOLATED`; das Löschen eines Objekts mit ein- oder
+     * ausgehender Relation ist `OBJECT_REFERENCED`. Nach dem Entfernen der Relation entfernt `delete` Objekt, Historie
+     * und Gleichheitsformen.
      */
     private fun violationsAreReported(subject: ObjectStoreSubject) = with(subject) {
         val first = contractId(10)

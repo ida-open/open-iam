@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash bff26af535724572aaaea37e2abf09a1ffaead7a050edf51a92dce72136a36bd
+hash e5c8bc08b9cceed46b8b3aaa81f70d594aa4d77291cdbb3cc2fec6282eed660c
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100111
 klasse 2ad9daf7b7307e34 io/github/pt9912/openiam/blf/api/BindingKind 100011
