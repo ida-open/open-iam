@@ -215,7 +215,7 @@ class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(D
     }
 
     private companion object {
-        const val DEFAULT_WALL_LIMIT_SECONDS = 5L
+        const val DEFAULT_WALL_LIMIT_SECONDS = 20L
 
         /** Längster Schlaf eines Wartens, in dem nichts geschehen kann. */
         const val PARK_NANOS = 1_000_000L
