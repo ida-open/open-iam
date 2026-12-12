@@ -229,27 +229,6 @@ class AccessReadDurchstichTest {
         assertEquals(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE, failure.code)
     }
 
-    @Test
-    fun `Owner-Paare verlangen die kanonische Schreibweise`() {
-        val tenant = tenant()
-        val role = UUID.randomUUID()
-        val identity = UUID.randomUUID()
-        identity(tenant, identity)
-        role(tenant, role, "p-read")
-        link(tenant, owner, identity)
-        write(tenant) { tx ->
-            val old = checkNotNull(objects.find(tx, tenant, "role", role, forUpdate = true))
-            val nonCanonical = CanonicalJson.write(listOf(owner.issuer, owner.principalId)).replaceFirst(",", ", ")
-            val change = old.copy(version = old.version + 1,
-                properties = old.properties + ("owners" to ObjectValue.TextList(listOf(nonCanonical))))
-            assertTrue(objects.update(tx, tenant, change, old.version))
-        }
-        val exception = assertThrows(BlfException::class.java) {
-            read(tenant) { tx -> reads.responsibilities.ownersOf(tx, tenant, role.toString()) }
-        }
-        assertEquals(ErrorCode.POLICY_UNAVAILABLE, exception.code)
-    }
-
     private fun withoutGrantsTable(use: () -> Unit) {
         tableName("iam_access_grant", "hidden_access_grant")
         try {

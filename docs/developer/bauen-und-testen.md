@@ -198,6 +198,12 @@ die Freigeberliste und die Abweisungen von Empfang und Aktivierung eines Regelpa
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
 verdrahtet, prüft `make durchstich`.
 
+`AccessSourcesContractTest` und `RoleResponsibilitiesTest` in `open-iam-access` fahren die ISO-01-Kataloge der
+Rollen- und der Vormerkungsquelle und die Abweisung nicht kanonischer Owner-Paare über den Test-Fixtures von
+`blf-testing`: `MemoryRecordStore` über der Schemaressource des Moduls, `MemoryObjectStore` und `MemoryUnitOfWork`.
+`AccessMemory` zählt jeden Aufruf der Quelle an `RecordStore` und `ObjectStoreReads` für die Abweisung vor dem
+Datenzugriff. Den Weg über die Komposition und PostgreSQL prüft der Durchstich.
+
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf

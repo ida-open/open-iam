@@ -100,6 +100,24 @@ Aussagen-Berührung steht hier gar nicht.
 - Übernommen aus `slice-392` (umgestuft von Unit `blf-process`, die Zusicherung bindet `open-iam-access`,
   `blf-engine` und den Prozesskern), aus `ProzessTest`: „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent
   in Huellform, Zuweisung und Entzug“.
+- Übernommen aus `slice-394` (umgestuft von Unit `open-iam-access` bzw. `open-iam-identity`: der Fall bindet neben
+  der Logik seines Moduls die Komposition, die Engine oder das andere Modul, nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) keine Unit des Moduls): `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene
+  Intervall vor dem Arbeiter“, „Vormerkungen stammen aus den Access-Sätzen des Mandanten“, „Owner-Paare bleiben bei
+  mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“; `AccessSourcesContractDurchstichTest`
+  „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“; `PrincipalIdentityDurchstichTest` „fachliche
+  Personenanlage schreibt Objekt und Lifecycle einmalig“, „direkte Organisationsanlage wird ohne Fachänderung erfasst“,
+  „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“, „geführtes Attribut bleibt
+  unverändert und die freie Änderung hält die Person des Principals fest“, „Objektlesepfad verwendet die Zuordnung und
+  erfasst Abweisungen am Mandanten“, „Lesesicht bindet Typregistratur und listet die registrierte Relation“,
+  „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“. Die beiden ersten halten
+  zugleich den Weg der Rollen- und der Vormerkungsquelle über die Komposition und PostgreSQL, die die Kataloge in
+  `open-iam-access` nicht prüfen, und die Zustandsfilter beider Quellen (`ENDED` der Rollen; `valid_to` und
+  `state == SCHEDULED` der Vormerkungen), die die Kataloge nicht anlegen; die Filter halten in `make test` zusätzlich
+  zwei Fälle von `AccessSourcesContractTest`. Die Fälle lesen die Tabellen von `open-iam-identity`; deren
+  Schemaressource lädt das Double erst mit
+  [slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 - Zu klären, aus der Verifikation von slice-404: `blf_record_values` in
   `referenzanwendung/src/durchstich/resources/META-INF/open-iam/schema/durchstich-record-values.yaml` deklariert einen
   Index über `json` ohne `type: equality`. Das gebundene Double des `RecordStore` weist diese Form beim Laden ab
@@ -135,7 +153,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `slice-383` beantwortet: was `SPEC-542` Anm. 10 Nr. 1 für einen Test mehrerer Module ohne Testumgebung, für einen Test
 zweier Adapter ohne Core und für ein Werkzeug der Referenzanwendung gegen PostgreSQL ohne Core sagt. Läuft neben
 `slice-384`, `slice-385`, `slice-386`, `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module
-verschieden sind.
+verschieden sind. Für die aus `slice-394` übernommenen Fälle, die Tabellen von `open-iam-identity` lesen, liegt
+[slice-406](slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
