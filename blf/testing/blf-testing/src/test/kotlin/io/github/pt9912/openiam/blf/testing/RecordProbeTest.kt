@@ -132,6 +132,23 @@ class RecordProbeTest {
             "blf_x", "      id: { required: true, type: text }",
             "    constraints:\n      - { name: blf_x_check, type: check }",
         ),
+        "Installationstabelle mit leerem Primärschlüssel" to """
+            |  blf_installation_x:
+            |    columns:
+            |      id: { required: true, type: text }
+            |    primary_key: []
+        """.trimMargin().trimEnd(),
+        "Fremdschlüssel auf eine Einzelsatz-Tabelle" to
+            table("blf_x_single", "      revision: { required: true, type: text }", key = "[tenant_id]") + "\n" +
+            table(
+                "blf_x", "      id: { required: true, type: text }\n      a: { type: text }",
+                """    constraints:
+                |      - name: blf_x_fk
+                |        type: foreign_key
+                |        columns: [tenant_id, a]
+                |        references: { table: blf_x_single, columns: [tenant_id, revision], on_delete: restrict }
+                """.trimMargin(),
+            ),
     )
 
     @TestFactory
@@ -150,7 +167,10 @@ class RecordProbeTest {
             "    indices:\n      - { columns: [tenant_id, doc], name: blf_x_doc, type: equality, unique: true }\n" +
                 "      - { columns: [tenant_id, at], name: blf_x_by_at }",
         )
-        assertEquals(setOf("blf_x"), RecordDeclarations.of(mapOf("belegt" to document(probed))).tables.keys)
+        val single = table("blf_x_single", "      revision: { required: true, type: biginteger }", key = "[tenant_id]")
+        val tables = RecordDeclarations.of(mapOf("belegt" to document(probed + "\n" + single))).tables
+        assertEquals(setOf("blf_x", "blf_x_single"), tables.keys)
+        assertEquals(emptyList<String>(), tables.getValue("blf_x_single").key)
     }
 
     @Test

@@ -37,11 +37,14 @@ object RecordStoreProbes {
     /** `label text` mit `max_length` 4, `amount decimal(10, 2)`, `day date`, `flag boolean`. */
     const val LENGTHS = "blf_probe_length"
 
+    /** Schlüssel allein aus `tenant_id`: ein Satz je Mandant mit `revision biginteger` (`required`) und `note text`. */
+    const val SINGLE = "blf_probe_single"
+
     const val AT_INDEX = "blf_probe_datetime_by_at"
     const val DOC_EQUALITY = "blf_probe_json_doc"
 
     /** Die Probetabellen neben den Tabellen der Fälle; jede schreiben und lesen die Fälle. */
-    val TABLES = listOf(COMPOSITE, UUIDS, DATETIMES, JSONS, LENGTHS)
+    val TABLES = listOf(COMPOSITE, UUIDS, DATETIMES, JSONS, LENGTHS, SINGLE)
 
     private fun RecordStoreSubject.put(tenantId: TenantId, table: String, vararg records: Record) =
         unitOfWork.inTenant(tenantId) { tx -> records.forEach { store.insert(tx, tenantId, table, it) } }
@@ -155,11 +158,15 @@ object RecordStoreProbes {
 
     // --- PERS-CT-10 ---------------------------------------------------------------------------------------------
 
-    /** `PERS-CT-10`, Probetabellen: Schlüssel aus zwei Spalten, Ordnung und Grenzen von `uuid` und `datetime`. */
+    /**
+     * `PERS-CT-10`, Probetabellen: Schlüssel aus zwei Spalten, Ordnung und Grenzen von `uuid` und `datetime`, Schlüssel
+     * allein aus `tenant_id`.
+     */
     fun orders(subject: RecordStoreSubject) {
         composite(subject)
         uuids(subject)
         datetimes(subject)
+        tenantKey(subject)
     }
 
     private fun part(part: String, seq: Long, note: String? = null) =
@@ -247,6 +254,67 @@ object RecordStoreProbes {
         expect(index(from = Bound(at(1_900), true)), listOf("e1", "e2", "e3"), "from in derselben Mikrosekunde")
         expect(index(to = Bound(at(1_000), false)), listOf("e5"), "to 1 µs ausschließlich")
     }
+
+    private fun revision(value: Long, note: String? = null) =
+        record("revision" to TypedValue.Integer(value), "note" to note?.let(::text))
+
+    private fun revisionOnly(value: Long) = record("revision" to TypedValue.Integer(value))
+
+    private fun RecordStoreSubject.single(tenantId: TenantId) =
+        unitOfWork.read(tenantId) { tx -> store.get(tx, tenantId, SINGLE, emptyList(), LockMode.NONE) }.set()
+
+    private fun RecordStoreSubject.singles(tenantId: TenantId) =
+        page(tenantId, RecordQuery(limit = 10), SINGLE).let { found -> found.records.map { it.set() } to found.next }
+
+    /**
+     * Schlüssel allein aus `tenant_id` (SPEC-446 Nr. 3 b)): `get`, `update` und `delete` mit leerem Schlüssel treffen
+     * den Satz des eigenen Mandanten; ein zweiter Satz desselben Mandanten ist eine [RecordViolation] des
+     * Primärschlüssels ohne Wirkung, `insertIfAbsent` ist `false`; `find` ohne Index und `count` liefern genau diesen
+     * Satz; ohne eigenen Satz liest A nichts, obwohl B einen hat; `eraseTenant` von A lässt den Satz von B stehen.
+     */
+    private fun tenantKey(subject: RecordStoreSubject) = with(subject) {
+        put(A, SINGLE, revision(1, "a"))
+        put(B, SINGLE, revision(7, "b"))
+        val first = revision(1, "a").set()
+        oracle(single(A) == first) { "$SINGLE: get mit leerem Schlüssel liest ${single(A)}, erwartet $first" }
+        oracle(singles(A) == (listOf(first) to null)) { "$SINGLE: find ohne Index liefert ${singles(A)}" }
+        oracle(count(A, RecordQuery(limit = 10), SINGLE) == 1L) { "$SINGLE: count zählt nicht 1" }
+        expectViolation("zweiter Satz desselben Mandanten", SINGLE, PRIMARY_KEY_CONSTRAINT) { tx ->
+            store.insert(tx, A, SINGLE, revision(2, "zwei"))
+        }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(!store.insertIfAbsent(tx, A, SINGLE, revision(3))) { "$SINGLE: insertIfAbsent auf belegt ist true" }
+        }
+        oracle(single(A) == first) { "$SINGLE: der abgewiesene zweite Satz änderte den ersten: ${single(A)}" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(!store.update(tx, A, SINGLE, emptyList(), revisionOnly(9), revisionOnly(2))) {
+                "$SINGLE: update mit veraltetem expected ist true"
+            }
+            oracle(store.update(tx, A, SINGLE, emptyList(), revisionOnly(1), revisionOnly(2))) {
+                "$SINGLE: update mit passendem expected ist false"
+            }
+        }
+        oracle(single(A) == revision(2, "a").set()) { "$SINGLE: update ergibt ${single(A)}" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.delete(tx, A, SINGLE, emptyList(), revisionOnly(2))) { "$SINGLE: delete ist false" }
+        }
+        oracle(single(A) == null) { "$SINGLE: get ohne Satz von A liest ${single(A)}" }
+        oracle(singles(A) == (emptyList<Map<String, RecordValue?>>() to null)) {
+            "$SINGLE: find ohne Satz von A liefert ${singles(A)}"
+        }
+        oracle(count(A, RecordQuery(limit = 10), SINGLE) == 0L) { "$SINGLE: count ohne Satz von A ist nicht 0" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.insertIfAbsent(tx, A, SINGLE, revision(4))) { "$SINGLE: insertIfAbsent ohne Satz ist false" }
+        }
+        oracle(single(A) == revision(4).set()) { "$SINGLE: insertIfAbsent legte ${single(A)} an" }
+        do {
+            val removed = unitOfWork.read(A) { tx -> store.eraseTenant(tx, A, ERASE_LIMIT) }
+        } while (removed > 0)
+        oracle(single(A) == null) { "$SINGLE: eraseTenant von A ließ ${single(A)} stehen" }
+        oracle(single(B) == revision(7, "b").set()) { "$SINGLE: der Satz von B ist ${single(B)}" }
+    }
+
+    private const val ERASE_LIMIT = 100
 
     // --- PERS-CT-14 ---------------------------------------------------------------------------------------------
 

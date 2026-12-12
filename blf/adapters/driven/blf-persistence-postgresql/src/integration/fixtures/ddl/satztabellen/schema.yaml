@@ -242,6 +242,12 @@ tables:
       label: { max_length: 4, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, id]
+  blf_probe_single:
+    columns:
+      note: { type: text }
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
   blf_probe_uuid:
     columns:
       id: { required: true, type: uuid }

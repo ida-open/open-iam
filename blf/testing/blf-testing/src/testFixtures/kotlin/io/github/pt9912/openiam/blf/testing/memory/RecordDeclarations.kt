@@ -22,7 +22,7 @@ data class RecordIndex(val name: String, val columns: List<String>, val unique: 
 /** Ein Fremdschlüssel mit `restrict` aus der Spalte [column] auf den Primärschlüssel von [target]. */
 data class RecordReference(val name: String, val column: String, val target: String)
 
-/** Eine deklarierte Tabelle; [key] und die Spalten der Indizes ohne `tenant_id`. */
+/** Eine deklarierte Tabelle; [key] und die Spalten der Indizes ohne `tenant_id`; [key] ist leer bei `[tenant_id]`. */
 data class RecordTable(
     val name: String,
     val installation: Boolean,
@@ -38,7 +38,8 @@ data class RecordTable(
  * SPEC-470 Nr. 9. Eine Tabelle deklariert genau eine Quelle.
  *
  * Bedient wird allein der geschlossene Satz von Formen, den die Probetabellen der Fälle (SPEC-441 Nr. 9) belegen:
- * Primärschlüssel aus einer oder mehreren Spalten; Ordnung von `text`, `biginteger`, `uuid` und `datetime` in
+ * Primärschlüssel aus einer oder mehreren Spalten, in einer Mandantentabelle auch allein aus `tenant_id` (ein Satz je
+ * Mandant, [RecordTable.key] leer); Ordnung von `text`, `biginteger`, `uuid` und `datetime` in
  * Schlüssel und Index; Index ohne und mit Eindeutigkeit; `json` allein im eindeutigen Index `type: equality` über
  * `(tenant_id, <json>)`; Fremdschlüssel mit `restrict` aus `(tenant_id, <Spalte>)` auf einen Primärschlüssel
  * `(tenant_id, <Spalte>)`; `required`; `max_length` an `text`. Jede andere Form weist das Laden mit einer
@@ -144,8 +145,8 @@ private object DeclarationReader {
             }
         }
         val key = fields["primary_key"].names(where, "primary_key")
-        require(key.take(tenant.size) == tenant && key.size > tenant.size && key.distinct() == key) {
-            "$where: Primärschlüssel ohne tenant_id an erster Stelle oder ohne fachliche Spalte"
+        require(key.take(tenant.size) == tenant && key.distinct() == key) {
+            "$where: Primärschlüssel ohne tenant_id an erster Stelle oder mit doppelter Spalte"
         }
         val business = key.drop(tenant.size)
         business.forEach { column ->

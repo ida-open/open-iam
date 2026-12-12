@@ -237,6 +237,13 @@ CREATE TABLE "blf_probe_length" (
     PRIMARY KEY ("tenant_id", "id")
 );
 
+CREATE TABLE "blf_probe_single" (
+    "note" TEXT,
+    "revision" BIGINT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id")
+);
+
 CREATE TABLE "blf_probe_uuid" (
     "id" UUID NOT NULL,
     "note" TEXT,

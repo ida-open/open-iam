@@ -67,7 +67,7 @@ Quellsatz `durchstich`; jeder übrige Fall bleibt dort und hat in §3 seinen Tr�
 - Keine Fälle von `open-iam-identity` und keine Kante in dessen Build-Datei — das Double des `RecordStore` weist die
   Schemaressource des Moduls beim Laden ab (Schlüssel allein aus `tenant_id`), und eine neue Form des Doubles ist
   nach §1 kein Umzug; sie trägt
-  [slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
+  [slice-406](../done/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 
 ## 2. Definition of Done
 
@@ -131,7 +131,7 @@ Zwei Befunde des Laufs bestimmen den Schnitt:
   „`iam_org_revision`: Primärschlüssel ohne tenant_id an erster Stelle oder ohne fachliche Spalte“; dieselbe Form
   (`primary_key: [tenant_id]`) tragen `iam_principal_state`, `iam_tenant_time_zone` und `iam_source_revision`. Damit
   lädt kein Test-Task, der `open-iam-identity` auf dem Klassenpfad hat, das Double. Träger:
-  [slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
+  [slice-406](../done/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 
 Stufe nach Nr. 1 von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und Nr. 2 von
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md);
@@ -342,7 +342,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - Abweisung der Schemaressource von `open-iam-identity` und Re-Evaluierungs-Trigger von
     [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md):
     **weiter offen** bis
-    [slice-406](../in-progress/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md); der Architect
+    [slice-406](../done/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md); der Architect
     prüft den Trigger vor dessen Start.
   - Zustandsfilter ohne Fall im Katalog: **eingetreten** (Review F-2) und für die Quellen von `open-iam-access`
     behoben durch die beiden Filterfälle; die Lücke im Katalog des Testkits steht unten als Lerneintrag.

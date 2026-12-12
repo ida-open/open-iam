@@ -127,9 +127,10 @@ umgehen.
    - Die API verwendet `RecordValue` für Felder, Schlüssel, Gleichheitsfilter, Grenzen und Cursor. Binden Sie die
      acht in SPEC-446 deklarierten Wertarten an die entsprechenden Typen Ihres Datenbankprodukts. Die Fälle von
      `record-store` laufen auf den Probetabellen der Ressource
-     `io/github/pt9912/openiam/blf/testing/record-probe.yaml` aus `blf-testing`: zusammengesetzte Schlüssel, `uuid`,
-     `datetime`, `json` mit Gleichheitsindex, Längengrenze, `decimal`, `date` und `boolean`. Legen Sie diese Tabellen
-     in Ihrer Testumgebung an. Eigene
+     `io/github/pt9912/openiam/blf/testing/record-probe.yaml` aus `blf-testing`: zusammengesetzte Schlüssel, Schlüssel
+     allein aus `tenant_id`, `uuid`, `datetime`, `json` mit Gleichheitsindex, Längengrenze, `decimal`, `date` und
+     `boolean`. Bei einem Schlüssel allein aus `tenant_id` ist `key` die leere Liste, und der Mandant hat höchstens
+     einen Datensatz, auch in `find` ohne Index. Legen Sie diese Tabellen in Ihrer Testumgebung an. Eigene
      Implementierungen und Aufrufer mit expliziten lesenden `TypedValue`-Typen stellen auf `RecordValue` um.
      Bauen Sie alle Aufrufer neu, die gegen die frühere JVM-Signatur von `Bound` kompiliert wurden.
      Schlüssel vom Typ `List<TypedValue>` können Sie in Kotlin weiter übergeben.
