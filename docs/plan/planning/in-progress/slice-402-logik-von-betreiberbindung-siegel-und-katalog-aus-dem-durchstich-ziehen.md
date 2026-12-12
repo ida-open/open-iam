@@ -87,6 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-catalog"))`; die Allowlist von `make architecture-check` führt die Kante schon |
 | `referenzanwendung/src/durchstich/` | update | verlagerte Fälle und ihre Helfer ohne Aufrufer verlassen den Quellsatz |
 | [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3 | update | übernimmt die Fälle, die nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c) keine Unit eines Kern-Moduls sind, und den Rest der Paketabweisungen |
+| `harness/sensors/durchstich.md` | update | die Beschreibung nennt die verlagerte Zulassungsprobe und die verlagerten Teile der Schlüsselbestandsprobe nicht mehr (`AGENTS.md` §4) |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 Übernommene Fälle (Quelle: Klasse „Fall“ im Quellsatz `durchstich`):
@@ -208,8 +209,29 @@ alles) und ein `AuditWriter`, der vor `ChainedAuditWriter` einen Fehler einspiel
 
 ### Mutationen
 
-Je Fall eine Mutation am Hauptcode, beobachtet rot im Unit-Fall, im Wegwerfbaum des committeten Stands
-(`../open-iam-s402-mut`); die Tabelle trägt der Lauf nach.
+Je Fall eine Mutation am Hauptcode, beobachtet rot im Unit-Fall, im Wegwerfbaum des committeten Stands `4ce555601`
+(`../open-iam-s402-mut`, danach entfernt), je Mutation ein Lauf der Testklasse.
+
+| Fall (Unit) | Mutation | rot |
+|---|---|---|
+| `OperatorBindingAdoptionTest` „die Betreiberbindungs-Vertragsfaelle …“ | `AdoptOperatorBindings`: kein `audit.append` bei der Übernahme | der Fall und „Erklaerungen …“ |
+| `OperatorBindingAdoptionTest` „unbekannte Quellprofile …“ | `OperatorBindingValidation.validSource`: Typ ohne Profil gilt als gültig | der Fall |
+| `OperatorBindingAdoptionTest` „Erklaerungen aendern …“ | `OperatorBindingChanges.advancesRights` ohne Vergleich der Erklärungen | der Fall |
+| `PseudonymKeyStoreTest` „MAC Leser …“ | `PseudonymKeyRecord`: `compromisedFrom` zählt nicht als Gebrauch | der Fall |
+| `PseudonymKeyStoreTest` „Erstbindung …“ | `PseudonymSealBinding`: Vergleich mit dem Provider-Siegel entfällt | der Fall |
+| `RulePackageRejectionTest` „ein fehlerhaftes Paket …“ | `RulePackageCatalog`: Formfehler ist `RULE_PACKAGE_INTEGRITY_FAILED` statt `RULE_PACKAGE_REJECTED` | der Fall |
+| `RulePackageRejectionTest` „ohne Freigabe …“ | `PackageApprovals.checkActivation`: fehlende Unterschrift ist `RULE_PACKAGE_REJECTED` | der Fall |
+| `TenantAllowlistCatalogTest` „Version null …“ | `TenantAllowlist`: Einträge ungeordnet verglichen | der Fall |
+| `TenantAllowlistCatalogTest` „Abweisung nennt changedBy …“ | `TenantAllowlist.apply`: Abweisung immer mit `system` | der Fall und „nicht erfassbare …“ |
+| `TenantAllowlistCatalogTest` „nicht erfassbare Abweisung …“ | `TenantAllowlist.adopt`: Sperre auch nach gescheiterter Abweisung | der Fall |
+| `TenantAllowlistCatalogTest` „Kanonische Schluesselhuellen …“ | `Ed25519PublicPoint.isValid` ohne Prüfung der Gruppenordnung; die erste Mutation (ohne `y >= p`) blieb grün | Fall „Ed25519 gemischte Ordnung“ |
+| `TenantAllowlistCatalogTest` „Mandanten gesperrt …“ | `TenantAllowlist.requireActive`: `DELETION_PENDING` gilt als aktiv | der Fall |
+| `TenantAllowlistCatalogTest` „Ablehnung, Ersetzung …“ | `PackageApprovals.admitted`: Widerruf wird ignoriert | der Fall |
+| `TenantAllowlistCatalogTest` „Gemischter Altbeleg …“ | `PackageApprovals.checkLoad`: Beleg ohne Listenversion ohne Altschlüssel | der Fall |
+| `TenantAllowlistCatalogTest` „warmer Paketladeaufruf …“ | `PackageApprovals.checkLoad`: Historie je Unterschrift neu gelesen | der Fall |
+| `TenantAllowlistCatalogTest` „verschiedene historische Versionen …“ | `PackageApprovals.checkLoad`: Signaturfehler erst nach allen Unterschriften | der Fall |
+| `TenantAllowlistCatalogTest` „Digest und falsche Mandantenbindung …“ | `PackageApprovals.checkLoad` ohne `checkBinding` vor der Historie | der Fall |
+| `RuleActivationRejectionTest` „Aktivierung weist gespeicherten Entwurf ab …“ | `RuleChecker.checkCreationPaths` prüft nicht; zwei Mutationen an den Code-Zuordnungen in `PackageContentReader` und `RulePackageCatalog` blieben grün, dieser Weg führt nicht dorthin | der Fall |
 
 ## 4. Trigger
 
