@@ -57,21 +57,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Satzspeicher: Eine Probetabelle mit `primary_key: [tenant_id]` läuft in den Fällen des `RecordStore` gegen das
+- [x] Satzspeicher: Eine Probetabelle mit `primary_key: [tenant_id]` läuft in den Fällen des `RecordStore` gegen das
       Double (`make test`) und gegen den Persistenzadapter (`make integration-test-blf-persistence-postgresql`); eine
       eingespielte Verletzung (`Defect`) färbt einen Fall rot; `RecordDeclarations.load()` lädt die Schemaressource von
-      `open-iam-identity`.
-- [ ] `open-iam-identity` führt die Kante `testImplementation(testFixtures(project(":blf-testing")))`; die Fälle aus
+      `open-iam-identity`. Beleg: `blf_probe_single` in `PERS-CT-10`, zwei neue Defekte und fünf vorhandene mit
+      `PERS-CT-10` in der Sollmenge, `ContractViolationTest` grün (Verifikation V-M0, V-M4); Integration gelaufen PASS
+      an der Closure; Ladefall in `PrincipalReadsTest`, Mutation `M1` rot.
+- [x] `open-iam-identity` führt die Kante `testImplementation(testFixtures(project(":blf-testing")))`; die Fälle aus
       §3 laufen in seinem Test-Task gegen die gebundenen Doubles und sind aus dem Quellsatz `durchstich` entfernt, mit
-      Tabelle `### Fall → Ziel` und je Fall einer Mutation, die im Unit-Fall rot beobachtet ist.
-- [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
-      §Übergang.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Tabelle `### Fall → Ziel` und je Fall einer Mutation, die im Unit-Fall rot beobachtet ist. Beleg: Umzugsbilanz
+      PASS mit zwei bilanzpflichtigen Fällen; Ruhensfall rot unter V-M1 und V-M2, Zonenfall unter V-M3 (Verifikation).
+- [x] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      §Übergang. Beleg: §7, Belege mit Commit.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -128,7 +131,8 @@ Durchstich prüfte beides nicht):
 in `make test`, Integration gegen PostgreSQL in `make integration-test-blf-persistence-postgresql`.
 
 **Matrix der Probe** (Tabelle `blf_probe_single`, Spalten `revision biginteger required` und `note text`, Schlüssel
-`[tenant_id]`; `SPEC-446` Nr. 3 a), b), d), e), g), i), `SPEC-441` Nr. 9 `PERS-CT-10`):
+`[tenant_id]`; `SPEC-446` Nr. 3 a), b), e), g), i), `SPEC-441` Nr. 9 `PERS-CT-10`; Sperren nach Nr. 3 d) nicht
+geprobt, siehe §6):
 
 | Stand | Aufruf in A | Erwartung |
 |---|---|---|
@@ -214,8 +218,13 @@ dasteht.
 
 - Die Schemaressource von `open-iam-identity` trägt neben dieser Form eine weitere, die das Double abweist; dann gilt
   die Rückführung aus §4. Die Prüfung in §4 fand keine: Ohne die vier Einzelsatz-Tabellen lädt die Datei.
+  **Ausgang: entfallen** — `RecordDeclarations.load()` lädt die Schemaressource im Test-Task von `open-iam-identity`
+  (Ladefall in `PrincipalReadsTest`).
 - Auf der Einzelsatz-Tabelle sind die Sperre über `get` mit `lock` und eine Seite mit `after` nicht geprobt; Double
   und Adapter verhalten sich dort gelesen gleich, und `open-iam-identity` sperrt `iam_principal_state` mit `SHARED`.
+  **Ausgang: weiter offen** — ohne Träger; Review F-5 las Double und Adapter gleich. Ein Fall entsteht, wenn
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 4
+  die Liste der Probeformen neu schneidet oder ein Modul die Sperre auf einer Einzelsatz-Tabelle anders nutzt.
 
 ## 7. Closure-Notiz
 
@@ -226,8 +235,54 @@ formulieren — sonst zählt das Register zwei Namen getrennt) ·
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
-Lerneintrag (Review F-3): Zwei Nachzüge, die Sensor-Beschreibung des Durchstichs und eine Zeile der Spezifikation über
-120 Zeichen, standen erst im Folge-Commit statt im Commit ihrer Änderung.
+- **Was hat funktioniert:** Das gebundene Double bedient den Primärschlüssel allein aus `tenant_id` mit leerem `key`;
+  die Probetabelle `blf_probe_single` läuft in `PERS-CT-10` gegen das Double und gegen PostgreSQL, zwei neue Defekte
+  (`RECORD_SINGLE_SECOND_ACCEPTED`, `RECORD_SINGLE_READS_OTHER_TENANT`) färben sie rot, fünf vorhandene führen
+  `PERS-CT-10` zusätzlich in der Sollmenge. `RecordDeclarations.load()` lädt die Schemaressource von
+  `open-iam-identity`; die beiden Fälle aus `### Fall → Ziel` laufen in `PrincipalReadsTest` und haben den Quellsatz
+  `durchstich` verlassen. `RecordIdentityDirectoryTest` läuft gegen die gebundenen Doubles statt gegen eigene Fakes.
+- **Was ging anders als geplant:** Das Lesen von `PostgresRecordStore.find` gegen die Probe fand vor dem Code einen
+  Fehler im Adapter: `find` ohne Index schrieb auf einer Einzelsatz-Tabelle `ORDER BY` ohne Ausdruck. §3 nahm die
+  Korrektur vor dem Code auf; der Integrationslauf war vor ihr rot, danach grün. Nach Review F-1 kam der Ruhensfall
+  um den Vergleich des Principal-Schlüssels und die Lesbarkeit aller Schlüssel einer Stellung hinzu.
+- **Doku-Update:** `SPEC-441` Nr. 9 (Formliste der Probetabellen, Zeile `PERS-CT-10`),
+  `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/durchstich.md`.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-406-review.md), ein MEDIUM, zwei LOW, zwei INFO. F-1 (MEDIUM,
+  Lesbarkeitsprüfung in `RecordDormancy.isDormant` ohne Fall, der unter ihrem Bruch rot wird) behoben in `18cc01d65`;
+  F-2 (Rest-Zelle nannte mehr, als ihr Halter prüft) behoben; F-3 (Nachzüge im Folge-Commit) als Lerneintrag unten;
+  F-4 ohne Forderung; F-5 als Risiko in §6.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-406-verifikation.md), DoD bis zur Closure
+  erfüllt, F-1 durch eigene Mutation V-M1 bestätigt behoben. V-1 (zwei Integrationsstempel ungültig) erledigt durch
+  `make integration-test` an der Closure, Stempel in `77204676f`; V-2 (Kopf der Matrix nannte `SPEC-446` Nr. 3 d)
+  ohne sperrende Zeile) behoben, der Kopf verweist für die Sperren auf §6; V-3 erledigt durch die Durchstiche unten.
+- **Belege mit Commit:** `main` (`3380d28c3`, slice-402 und Anspruch von slice-403) in `1b3b0c7ad` gemergt, ohne
+  Konflikt außerhalb von `stempel/`. Auf `1b3b0c7ad`: `make gates` Exit 0, 3 min 11 s; Stempel in `50dd35915`. Auf
+  `50dd35915` nacheinander nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+  Nr. 3 a), kein anderer Durchstich lief: `make durchstich` Exit 0, 193 Fälle, 0 rot, 4 min 14 s;
+  `make durchstich-keycloak` Exit 0, 12 Fälle, 1 min 21 s; `make durchstich-ganzer-weg` Exit 0, 1 Fall, 1 min 7 s;
+  `make contract-test` Exit 0 (556 Fälle PASS, 30 s); `make integration-test` Exit 0 (5 Einheiten PASS, Archiv,
+  Persistenz und Keycloak-Connector gelaufen, 3 min 33 s). Auf `77204676f`: `make stempel-check` Exit 0 (37 s), es
+  nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. `make gates` auf dem Endstand im Commit
+  danach.
+- **Risiken aus §6:** Ausgänge stehen dort — weitere abgewiesene Form **entfallen**, Sperre und Seite auf der
+  Einzelsatz-Tabelle **weiter offen**.
+- **Lerneintrag (benannte Regel-Lücke, Review statt Lauf):** Zwei Nachzüge, die Sensor-Beschreibung des Durchstichs und
+  eine Zeile der Spezifikation über 120 Zeichen, standen erst im Folge-Commit statt im Commit ihrer Änderung (Review
+  F-3); `AGENTS.md` §4 verlangt den Nachzug im selben Commit, und kein Lauf prüft das je Commit. Dazu die Grenze der
+  Matrix: Ein Kopf, der eine Spec-Stelle nennt, sagt deren Prüfung zu; eine Stelle ohne Zeile gehört nach §6, nicht in
+  den Kopf (V-2, dieselbe Klasse wie F-2).
+- **Beobachtungs-Register:**
+  - Evidenz `slice-406` zu `BEO-ALL/tragende-stelle-ohne-fall`
+    ([Eintrag](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)) für F-1.
+  - Evidenz `slice-406` zu `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
+    ([Eintrag](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/observation.md)) für `ORDER BY`
+    ohne Ausdruck im Adapter.
+  - `BEO-ALL/double-weist-deklarierte-form-ab`
+    ([Eintrag](../observations/BEO-ALL/double-weist-deklarierte-form-ab/observation.md)) **gestrichen**: Die Form hat
+    eine Probe, jede weitere zählt der Re-Evaluierungs-Trigger der ADR.
+  - `BEO-ALL/fake-eines-ports-ohne-vertragslauf`
+    ([Eintrag](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/observation.md)) bleibt offen; der Beleg
+    aus slice-394 ist behoben, die Fakes in `open-iam-identity` sind ersetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
