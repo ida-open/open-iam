@@ -47,10 +47,24 @@ tasks.register<Sync>("auditVerifikationKlassenpfad") {
     from(configurations.runtimeClasspath)
 }
 
-// DdlFixtureCoreTest liest die DDL-Fixtures der Persistenz als Testressourcen unter persistenz/ddl/.
+// DdlFixtureCoreTest, DurchstichAltformTest und AuditKopplungCoreTest lesen die Fixtures der Persistenz als
+// Testressourcen unter persistenz/, DurchstichAltformTest die Modulressourcen durchstich-record.yaml und
+// durchstich-record-values.yaml des Quellsatzes durchstich unter durchstich/ und zwei Schemaressourcen unter
+// durchstich/schema/, AuditKopplungCoreTest die Signaturvektoren des Core unter kern/.
 tasks.named<Copy>("processTestResources") {
     val fixtures = "blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures"
     from(rootProject.layout.projectDirectory.dir(fixtures)) { into("persistenz") }
+    val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
+    from(rootProject.layout.projectDirectory.file(signatures)) { into("kern") }
+    val modulSchemas = "src/durchstich/resources/META-INF/open-iam/schema"
+    from(layout.projectDirectory.dir(modulSchemas)) {
+        include("durchstich-record.yaml", "durchstich-record-values.yaml")
+        into("durchstich")
+    }
+    from(layout.projectDirectory.dir("src/durchstich/resources/schema")) {
+        include("recalculation-job-legacy.sql", "registry-text-v2.yaml")
+        into("durchstich/schema")
+    }
 }
 
 // Der Quellsatz durchstich sieht die Ausgabe von test: Testtypen wie RegistryStoreTestTypes liegen allein unter
@@ -58,11 +72,6 @@ tasks.named<Copy>("processTestResources") {
 val durchstich: SourceSet = sourceSets.create("durchstich") {
     compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
     runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
-}
-
-tasks.named<Copy>(durchstich.processResourcesTaskName) {
-    val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
-    from(rootProject.layout.projectDirectory.file(signatures))
 }
 
 dependencies.add(durchstich.implementationConfigurationName, project(":blf-testing"))

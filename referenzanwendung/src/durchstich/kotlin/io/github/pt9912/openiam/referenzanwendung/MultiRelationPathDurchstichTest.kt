@@ -2,20 +2,16 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
-import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
-import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -26,13 +22,11 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
@@ -52,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
 class MultiRelationPathDurchstichTest {
-    private val registry = TypeRegistry.register(listOf(Types))
+    private val registry = TypeRegistry.register(listOf(ListenobjektTestTypes))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
@@ -128,42 +122,6 @@ class MultiRelationPathDurchstichTest {
     }
 
     @Test
-    fun `Objektspalte und Historie lesen nur kanonische Dezimalstrings und bewahren bestehende Listen`(@TempDir work: Path) {
-        val url = installDerivedSchema("dezimallisten_codec", Referenzschema.registry(registry), work)
-        val id = id(1)
-        val stored = outputs(
-            listOf("9", "10"), listOf(9L, 10L), listOf("0.00", "1000", "9007199254740992.01", "9007199254740992.02"),
-        )
-        Basiskomposition({ DriverManager.getConnection(url) }, registry = registry).use { app ->
-            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-                app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
-            }
-            app.unitOfWork.execute(scope) { tx -> objects.insert(tx, tenant, instance(id, stored)) }
-            assertVersions(app, id, listOf(stored))
-            assertStoredJson(url, id)
-
-            val malformed = listOf("\"-0\"", "\"1000\"", "\"-2.50\"", "1.25", "null")
-            for (token in malformed) {
-                val json = """["0",$token,"1E+3"]"""
-                writeJson(url, id, """
-                    UPDATE obj_listenobjekt SET a_amounts = ?::jsonb WHERE tenant_id = ? AND id = ?
-                """.trimIndent(), json)
-                val live = assertThrows<IllegalStateException> {
-                    app.unitOfWork.execute(scope) { tx -> objects.find(tx, tenant, TYPE, id, forUpdate = false) }
-                }
-                assertEquals("gespeicherter Objektstand passt nicht zum registrierten Typ", live.message)
-                writeJson(url, id, """
-                    UPDATE obj_listenobjekt_history SET state = ?::jsonb WHERE tenant_id = ? AND id = ?
-                """.trimIndent(), """{"amounts":$json}""")
-                val historical = assertThrows<IllegalStateException> {
-                    app.unitOfWork.execute(scope) { tx -> objects.versions(tx, tenant, TYPE, id) }
-                }
-                assertEquals(live.message, historical.message)
-            }
-        }
-    }
-
-    @Test
     fun `ein unbestimmtes Attribut stoppt DECIDE vor dem Prozesszweig mit Folgebefehl`(@TempDir work: Path) {
         val url = installDerivedSchema("unbestimmtes_decide", Referenzschema.registry(registry), work)
         val grants = Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE)
@@ -211,39 +169,6 @@ class MultiRelationPathDurchstichTest {
               }}
             ]}]}
     """.trimIndent().toByteArray()
-
-    private fun assertStoredJson(url: String, id: UUID) = DriverManager.getConnection(url).use { connection ->
-        connection.prepareStatement("""
-            SELECT o.a_texts, o.a_numbers, o.a_amounts, h.state
-            FROM obj_listenobjekt o JOIN obj_listenobjekt_history h USING (tenant_id, id, version)
-            WHERE o.tenant_id = ? AND o.id = ?
-        """.trimIndent()).use { statement ->
-            statement.setString(1, tenant.value)
-            statement.setObject(2, id)
-            statement.executeQuery().use { rows ->
-                assertTrue(rows.next())
-                val expected = mapOf(
-                    "texts" to listOf("9", "10"),
-                    "numbers" to listOf(9L, 10L),
-                    "amounts" to listOf("0", "1E+3", "9007199254740992.01", "9007199254740992.02"),
-                )
-                assertEquals(expected["texts"], JsonReader.read(rows.getString(1)))
-                assertEquals(expected["numbers"], JsonReader.read(rows.getString(2)))
-                assertEquals(expected["amounts"], JsonReader.read(rows.getString(3)))
-                assertEquals(expected, JsonReader.read(rows.getString(4)))
-            }
-        }
-    }
-
-    private fun writeJson(url: String, id: UUID, update: String, json: String) =
-        DriverManager.getConnection(url).use { connection ->
-            connection.prepareStatement(update).use {
-                it.setString(1, json)
-                it.setString(2, tenant.value)
-                it.setObject(3, id)
-                assertEquals(1, it.executeUpdate())
-            }
-        }
 
     private fun activate(app: Basiskomposition): RuleVersion {
         val rules = listOf("text" to "texts", "number" to "numbers", "amount" to "amounts").joinToString(",") {
@@ -348,26 +273,6 @@ class MultiRelationPathDurchstichTest {
         val empty = id(base + 2)
         val ends = endNumbers.map { id(base + it) }
     }
-
-    private object Types : TypeModuleProvider {
-        override val types: List<Class<*>> = listOf(PathNode::class.java)
-    }
-
-    @ObjectType(TYPE)
-    @Relation(id = MANY, target = TYPE)
-    @Relation(id = ONE, target = TYPE, max = 1)
-    private data class PathNode(
-        val refresh: Boolean?,
-        val integer_input: Long?,
-        @Calculated @Decimal(16, 2) val promoted: BigDecimal?,
-        @Calculated val eligible: Boolean?,
-        val text: String?,
-        val number: Long?,
-        @Decimal(precision = 45, scale = 4) val amount: BigDecimal?,
-        @Calculated val texts: List<String>?,
-        @Calculated val numbers: List<Long>?,
-        @Calculated @Decimal(precision = 45, scale = 4) val amounts: List<BigDecimal>?,
-    )
 
     private companion object {
         const val TYPE = "listenobjekt"

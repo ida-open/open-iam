@@ -63,6 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Klasse der Inventur mit anderer Stufe hat ihren Quellsatz verlassen (Abgleich in §7); die Durchstich-Targets und
       ihre Skripte sind entfernt oder gehen in den E2E-Targets auf, und kein Dokument außerhalb von `docs/plan/` und der
       Historie nennt sie noch als Pflicht.
+      „d migrate erhaelt alte Auftraege …“ ist E2E trotz `I P` in `slice-383`, bleibt deshalb im Quellsatz `durchstich`.
 - [ ] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
       `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` nach Nr. 4 a) und b) ohne Übergangsregel,
       `harness/README.md` §Sensors und die Sensor-Beschreibungen auf die E2E-Targets, `make durchstich-abdeckung` mit
@@ -143,6 +144,10 @@ dasteht.
 - Ein Bruch der Verdrahtung aus einem Core-Slice fällt nach der Umstellung erst an der Welle-Closure oder an einem Slice
   mit Diff an der Komposition auf (ADR §Konsequenzen).
 - Die Dauer der E2E-Targets wächst über die der drei Durchstiche, weil Fälle nicht mehr eine Komposition teilen.
+- Die Ressourcen `schema/recalculation-job-legacy.sql` und `schema/registry-text-v2.yaml` des Quellsatzes `durchstich`
+  sind Quellen ganzer Kopien, die `DurchstichAltformTest` hält; die erste hat außer dieser Kopplung keinen Nutzer
+  mehr (aus §6 von `slice-399`). Entfällt der Quellsatz, entfällt sie mit, und für die zweite trifft der
+  Re-Evaluierungs-Trigger von [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md).
 
 ## 7. Closure-Notiz
 

@@ -1,0 +1,42 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_installation_binding_claim:
+    columns:
+      claim_key: { max_length: 64, required: true, type: text }
+      holder: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [holder], name: blf_installation_binding_claim_holder }
+    primary_key: [claim_key]
+  blf_operator_binding:
+    columns:
+      binding_id: { max_length: 64, required: true, type: text }
+      payload: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, binding_id]
+  blf_operator_binding_state:
+    columns:
+      state_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, state_key]
+  blf_pseudonym_key:
+    columns:
+      activated_at: { type: text }
+      compromised_from: { type: text }
+      destroyed_at: { type: text }
+      key_id: { max_length: 64, required: true, type: text }
+      purpose: { required: true, type: text }
+      retired_at: { type: text }
+      revoked_at: { type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, key_id]
+  blf_pseudonym_seal_state:
+    columns:
+      key_id: { max_length: 64, required: true, type: text }
+      state_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      valid_from: { required: true, type: text }
+    primary_key: [tenant_id, state_key]
+version: "1.0.0"

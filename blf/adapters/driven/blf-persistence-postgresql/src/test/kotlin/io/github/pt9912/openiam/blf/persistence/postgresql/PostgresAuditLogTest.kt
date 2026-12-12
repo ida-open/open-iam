@@ -26,8 +26,8 @@ import java.util.UUID
 
 /**
  * `PostgresAuditLog.append` gegen aufgezeichnete Statements, nicht gegen eine Datenbank (ein Lesen aus der Spalte liegt
- * in `KetteMitDriftTest` unter `make durchstich`): die Spalten `governance` und `drift` von `blf_audit`
- * (SPEC-123 g), SPEC-441 Nr. 7), Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
+ * in `KetteMitDriftIntegrationTest` unter `make integration-test`): die Spalten `governance` und `drift` von
+ * `blf_audit` (SPEC-123 g), SPEC-441 Nr. 7), Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
  */
 class PostgresAuditLogTest {
     private class Statement(val sql: String) {

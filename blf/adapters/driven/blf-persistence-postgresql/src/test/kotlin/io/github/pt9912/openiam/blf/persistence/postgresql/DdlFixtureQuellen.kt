@@ -16,14 +16,20 @@ import java.util.Enumeration
 /**
  * Quellen der DDL-Fixtures unter `src/integration/fixtures/ddl/` (SPEC-542 Anm. 10 Nr. 8 a)): je Verzeichnisname die
  * Ableitung seines neutralen Schemas mit dem Adapter, allein aus `blf-api` und `blf-model`. Ein weiteres DDL ist ein
- * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`. Schemaressourcen von
- * Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
+ * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`; ein Migrationspaar ist
+ * ein Eintrag in [migrationen] und ein Verzeichnis mit `before.yaml`, `after.yaml`, `up.sql` und `down.sql`.
+ * Schemaressourcen von Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
- * Kopplung: [registryStoreTypes] und [policyDataTypes] gleichen außer in `version` den Snapshots der Typregistratur
- * für `RegistryStoreTestTypes` und `PolicyDatenTestTypes` unter `src/test/` der Referenzanwendung. Deren
- * `DdlFixtureCoreTest` hält beide Snapshots, die zwei `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
- * gegen den Core.
+ * Kopplung: [registryStoreTypes], [policyDataTypes], [schemaAbleitungTypes] und [listenobjektTypes] gleichen außer in
+ * `version` den Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes`,
+ * `SchemaAbleitungTestTypes` und `ListenobjektTestTypes` unter `src/test/` der Referenzanwendung. Deren
+ * `DdlFixtureCoreTest` hält die vier Snapshots, die vier `schema.yaml` und die Kopien unter
+ * `ddl/referenzschema/module/` gegen den Core, dazu `berechnungsstand/schema.yaml` gegen die Ableitung des
+ * Berechnungsstands der Referenzanwendung; `DurchstichAltformTest` hält die Kopien unter
+ * `ddl/schemaableitung/module/` und `ddl/auftrag-historisch/quelle/` gegen die Ressourcen des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
+ * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
+ * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -34,19 +40,107 @@ object DdlFixtureQuellen {
     /** Artefakt der Modulressource mit den Tabellen des Vertrags `record-store` unter `ddl/satztabellen/module/`. */
     const val RECORD_MODUL = "record-contract"
 
+    /** Artefakt der Modulressource mit den Satztabellen der Systemfälle unter `ddl/schemaableitung/module/`. */
+    const val SYSTEM_RECORD_MODUL = "durchstich-record"
+
+    /** Artefakt der Modulressource mit den Mandantentabellen der Satzwerte unter `ddl/schemaableitung/module/`. */
+    const val WERTE_RECORD_MODUL = "durchstich-record-values"
+
+    /** Je früherem Modul unter `ddl/upgrade-vorher/module/` das Modul, in das sein Migrationspaar überführt. */
+    val UPGRADE_MODULE = mapOf(
+        "access-read-upgrade-before" to "open-iam-access",
+        "identity-revision-upgrade-before" to "open-iam-identity",
+        "pseudonym-state-upgrade-before" to "blf-security",
+        "process-waiting-upgrade-before" to "blf-process",
+    )
+
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
+        "auftrag-aktuell" to { auftragAktuell() },
+        "auftrag-historisch" to { auftragHistorisch() },
+        "berechnungsstand" to {
+            PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
+        },
+        "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
         "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
+        "listenobjekt" to {
+            PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
+        },
         "policydaten" to {
             PostgresSchema.derive(policyDataTypes, modulKopien("policydaten"), emptyList()).toByteArray()
         },
-        "referenzschema" to {
-            PostgresSchema.derive(registryStoreTypes, modulKopien("referenzschema"), REFERENZ_MODULE).toByteArray()
-        },
+        "referenzschema" to { referenzschema() },
         "satztabellen" to {
             PostgresSchema.derive(emptyList(), modulKopien("satztabellen"), listOf(RECORD_MODUL)).toByteArray()
         },
+        "schemaableitung" to {
+            PostgresSchema.derive(schemaAbleitungTypes, modulKopien("schemaableitung"), listOf(SYSTEM_RECORD_MODUL))
+                .toByteArray()
+        },
+        "upgrade-vorher" to {
+            PostgresSchema.derive(registryStoreTypes, modulKopien("upgrade-vorher"), UPGRADE_MODULE.keys).toByteArray()
+        },
     )
+
+    /** Ausgangs- und Zielschema eines Migrationspaars (`before.yaml`, `after.yaml`). */
+    class Migration(val vorher: () -> ByteArray, val nachher: () -> ByteArray)
+
+    /**
+     * Je Migrationspaar die Ableitung beider Schemas: Ausgang sind die Tabellen des früheren Moduls, Ziel die des
+     * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`. `auftrag-upgrade` führt die Tabelle [AUFTRAG]
+     * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
+     * ohne die Restspalten in die Kopie.
+     */
+    val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
+        vorher.removeSuffix("-before") to Migration(
+            { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
+            { PostgresSchema.deriveExtension(modulKopien("referenzschema"), listOf(modul), emptySet()).toByteArray() },
+        )
+    } + mapOf(
+        "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
+        "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
+    )
+
+    /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */
+    const val BERECHNUNGSSTAND = "blf_recalculation_stand"
+
+    /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
+    const val AUFTRAG = "blf_recalculation_job"
+
+    private val ADAPTER: ClassLoader = DdlFixtureQuellen::class.java.classLoader
+
+    private fun referenzschema(): ByteArray =
+        PostgresSchema.derive(registryStoreTypes, modulKopien("referenzschema"), REFERENZ_MODULE).toByteArray()
+
+    private fun auftragAktuell(): ByteArray =
+        PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(AUFTRAG)).toByteArray()
+
+    /** Die Tabelle [AUFTRAG] aus der Kopie `ddl/auftrag-historisch/quelle/registry-text-v2.yaml`. */
+    private fun auftragHistorisch(): ByteArray {
+        val quelle = checkNotNull(ADAPTER.getResourceAsStream("ddl/auftrag-historisch/quelle/registry-text-v2.yaml")) {
+            "Kopie von registry-text-v2.yaml fehlt"
+        }.use { it.readBytes() }.decodeToString()
+        val block = TABELLE.findAll(quelle).single { it.groupValues[1] == AUFTRAG }.value
+        val version = quelle.lineSequence().single { it.startsWith("version:") }
+        return (quelle.substringBefore("tables:\n") + "tables:\n" + block + "$version\n").encodeToByteArray()
+    }
+
+    /** [schema] ohne die Spalten der Reste unter einer Mikrosekunde von `next_run_at` und `lease_until`. */
+    private fun ohneRestspalten(schema: ByteArray): ByteArray = schema.decodeToString().lineSequence()
+        .filterNot { zeile -> RESTSPALTEN.any { zeile.trimStart().startsWith("$it:") } }
+        .joinToString("\n").encodeToByteArray()
+
+    /** [schema] ohne den Block der Tabelle [name]. */
+    private fun ohneTabelle(schema: ByteArray, name: String): ByteArray {
+        val text = schema.decodeToString()
+        val ohne = text.replace(Regex("(?m)^  ${Regex.escape(name)}:\n(?:    [^\n]*\n)+"), "")
+        check(ohne != text) { "Tabelle $name fehlt im neutralen Schema" }
+        return ohne.encodeToByteArray()
+    }
+
+    private val RESTSPALTEN = listOf("next_run_at_submicro", "lease_until_submicro")
+
+    private val TABELLE = Regex("(?m)^  ([a-z0-9_]+):\n(?:    [^\n]*\n)+")
 
     /** Snapshot der Typen `contract_object` und `contract_node` des Vertrags `policy-data-source`. */
     val policyDataTypes: List<SchemaSnapshot> = listOf(
@@ -66,6 +160,45 @@ object DdlFixtureQuellen {
             ),
             emptyList(),
         ),
+    )
+
+    /** Snapshot des Typs `listenobjekt` des Systemfalls der Dezimallisten, ohne Version. */
+    val listenobjektTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "listenobjekt", "",
+            listOf(
+                PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(45, 4)),
+                PropertyDefinition(
+                    "amounts", DataType.LIST, elementType = DataType.DECIMAL, decimal = DecimalDefinition(45, 4),
+                    calculated = true,
+                ),
+                PropertyDefinition("eligible", DataType.BOOLEAN, calculated = true),
+                PropertyDefinition("integer_input", DataType.INTEGER),
+                PropertyDefinition("number", DataType.INTEGER),
+                PropertyDefinition("numbers", DataType.LIST, elementType = DataType.INTEGER, calculated = true),
+                PropertyDefinition("promoted", DataType.DECIMAL, decimal = DecimalDefinition(16, 2), calculated = true),
+                PropertyDefinition("refresh", DataType.BOOLEAN),
+                PropertyDefinition("text", DataType.TEXT),
+                PropertyDefinition("texts", DataType.LIST, elementType = DataType.TEXT, calculated = true),
+            ),
+            listOf(
+                RelationDefinition("listen_auswahl", "listenobjekt", 0, null),
+                RelationDefinition("listen_ziel", "listenobjekt", 0, 1),
+            ),
+        ),
+    )
+
+    /** Snapshot der Typen `schema_device` und `schema_target` des Systemfalls der Schemaableitung, ohne Version. */
+    val schemaAbleitungTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "schema_device", "",
+            listOf(
+                PropertyDefinition("code", DataType.TEXT, required = true, unique = true),
+                PropertyDefinition("state", DataType.ENUM, required = true, enumValues = listOf("LOCKED", "ACTIVE")),
+            ),
+            listOf(RelationDefinition("schema_device_target", "schema_target", 0, null)),
+        ),
+        SchemaSnapshot("schema_target", "", emptyList(), emptyList()),
     )
 
     /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */
@@ -106,12 +239,21 @@ object DdlFixtureQuellen {
     fun modulKopien(verzeichnis: String): ClassLoader =
         ModulKopien(DdlFixtureQuellen::class.java.classLoader, "ddl/$verzeichnis/module/")
 
-    /** Schreibt je DDL `<ausgabe>/<Verzeichnis>/schema.yaml`; Aufrufer ist der Task `ddlAbleitung`. */
+    /**
+     * Schreibt je DDL `<ausgabe>/<Verzeichnis>/schema.yaml` und je Migrationspaar `<ausgabe>/<Verzeichnis>/before.yaml`
+     * und `after.yaml`; Aufrufer ist der Task `ddlAbleitung`.
+     */
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == 1) { "Aufruf: DdlFixtureQuellen <ausgabe>" }
-        for ((name, ableitung) in ableitungen) {
-            val ziel = Path.of(args[0], name, "schema.yaml")
+        val dateien = ableitungen.map { (name, ableitung) -> Path.of(args[0], name, "schema.yaml") to ableitung } +
+            migrationen.flatMap { (name, migration) ->
+                listOf(
+                    Path.of(args[0], name, "before.yaml") to migration.vorher,
+                    Path.of(args[0], name, "after.yaml") to migration.nachher,
+                )
+            }
+        for ((ziel, ableitung) in dateien) {
             Files.createDirectories(ziel.parent)
             Files.write(ziel, ableitung())
         }

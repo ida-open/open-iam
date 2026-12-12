@@ -4,17 +4,13 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyDestruction
 import io.github.pt9912.openiam.blf.api.KeyPurpose
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.ScopeViolation
-import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealBinding
@@ -164,38 +160,6 @@ class PseudonymKeyStoreDurchstichTest {
             }
         } finally {
             executor.shutdownNow()
-        }
-    }
-
-    @Test
-    fun `neutrales Upgrade erhält Betreiberbestandsdaten und ergänzt den leeren Schlüsselstand`(@TempDir work: Path) {
-        val loader = javaClass.classLoader
-        val beforeModule = "pseudonym-state-upgrade-before"
-        val former = PostgresSchema.derive(emptyList(), loader, listOf(beforeModule))
-        val before = PostgresSchema.deriveExtension(loader, listOf(beforeModule), emptySet())
-        val after = PostgresSchema.deriveExtension(loader, listOf("blf-security"), emptySet())
-        val url = installDerivedSchema("pseudonym_state_upgrade", former, work)
-        val old = PostgresRecordStore(loader, listOf(beforeModule))
-        val key = TypedValue.Text("stored")
-        val claim = Record(mapOf("claim_key" to key, "holder" to TypedValue.Text(tenant.value)))
-        unit(url).execute(TransactionScope.Installation) { tx ->
-            old.insert(tx, null, "blf_installation_binding_claim", claim)
-        }
-        val (up, _) = generatePostgresMigration(work, before.toByteArray(), after.toByteArray())
-        DriverManager.getConnection(url).use { connection ->
-            connection.autoCommit = false
-            connection.createStatement().use { it.execute(up) }
-            connection.commit()
-        }
-        val current = PostgresRecordStore(loader, listOf("blf-security"))
-        unit(url).execute(TransactionScope.Installation) { tx ->
-            assertEquals(claim, current.get(tx, null, "blf_installation_binding_claim", listOf(key), LockMode.NONE))
-        }
-        val store = RecordPseudonymKeyStore(current)
-        unit(url).execute(scope) { tx ->
-            assertEquals(emptySet<String>(), store.read(tx, tenant))
-            assertNull(store.readSeal(tx, tenant))
-            assertEquals(firstSeal, PseudonymSealBinding(store, provider(firstSeal)).acquire(tx, tenant))
         }
     }
 

@@ -6,7 +6,6 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -14,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
-import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -29,7 +27,6 @@ import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
@@ -412,36 +409,6 @@ class NeuberechnungTest {
         second.close()
         assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
         assertEquals(1, chain(tenant).count { it.rulePackageId != null })
-    }
-
-    @Test
-    fun `RecordStore schreibt allein bei passendem Datensatz und im eigenen Mandanten`() {
-        val owner = tenant()
-        val other = tenant()
-        install(app, owner)
-        val records = PostgresRecordStore()
-        val table = "blf_rule_package_sequence"
-        val key = listOf(TypedValue.Text("rule_package"))
-        val one = Record(mapOf("last_sequence" to TypedValue.Integer(1)))
-        val two = Record(mapOf("last_sequence" to TypedValue.Integer(2)))
-        val results = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(owner))) { tx ->
-            listOf(
-                records.update(tx, TenantId(owner), table, key, expected = two, changes = two),
-                records.get(tx, TenantId(owner), table, key, LockMode.NONE)?.fields?.get("last_sequence"),
-            )
-        }
-        assertEquals(listOf(false, TypedValue.Integer(1)), results)
-        val foreign = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
-            listOf(
-                records.update(tx, TenantId(other), table, key, expected = one, changes = two),
-                records.get(tx, TenantId(other), table, key, LockMode.NONE),
-            )
-        }
-        assertEquals(listOf(false, null), foreign)
-        assertEquals(
-            listOf(1L),
-            query("SELECT last_sequence FROM $table WHERE tenant_id = ?", owner) { it.getLong(1) },
-        )
     }
 
     @Test

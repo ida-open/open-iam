@@ -1,9 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -14,12 +11,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -70,50 +64,6 @@ class RegistryLegacyDurchstichTest {
                     assertEquals(TypedValue.Text("dritte Fassung"), versions.last().properties["x_given_name"])
                 }
             }
-        }
-    }
-
-    @Test
-    fun `neutrales Upgrade ergänzt Revisionsdatensätze und bewahrt die vorhandene Identität`() {
-        val loader = javaClass.classLoader
-        val beforeModule = "identity-revision-upgrade-before"
-        val former = PostgresSchema.derive(registry.snapshots, loader, listOf(beforeModule))
-        val before = PostgresSchema.deriveExtension(loader, listOf(beforeModule), emptySet())
-        val after = PostgresSchema.deriveExtension(loader, listOf("open-iam-identity"), emptySet())
-        val url = installDerivedSchema("identity_revision_upgrade", former, work)
-        val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
-        val scope = TransactionScope.Tenant(tenant)
-        val objects = PostgresRegisteredObjectStore(registry.snapshots)
-        val existing = identity(source, "Altbestand", 1)
-        val lifecycleKey = listOf(TypedValue.Text(source.toString()))
-        val lifecycle = Record(mapOf(
-            "identity_id" to lifecycleKey.single(), "kind" to TypedValue.Text("PERSON"), "state" to TypedValue.Text("ACTIVE"),
-            "ever_active" to TypedValue.Bool(true), "since" to TypedValue.Text(Instant.EPOCH.toString()),
-            "version" to TypedValue.Integer(1),
-        ))
-        val formerRecords = PostgresRecordStore(loader, listOf(beforeModule))
-        unit.execute(TransactionScope.Installation) { tx -> PostgresTenantRegistry().insert(tx, tenantRow()) }
-        unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, existing)
-            formerRecords.insert(tx, tenant, "iam_identity_lifecycle", lifecycle)
-        }
-        val (up, _) = generatePostgresMigration(work, before.toByteArray(), after.toByteArray())
-        DriverManager.getConnection(url).use { connection ->
-            connection.autoCommit = false
-            connection.createStatement().use { it.execute(up) }
-            connection.commit()
-        }
-        val records = PostgresRecordStore(loader, listOf("open-iam-identity"))
-        val revision = RecordAssignmentRevision(records)
-        unit.execute(scope) { tx ->
-            assertEquals(existing, objects.find(tx, tenant, "identity", source, false))
-            assertEquals(TypedValue.Text("ACTIVE"),
-                records.get(tx, tenant, "iam_identity_lifecycle", lifecycleKey, LockMode.NONE)?.fields?.get("state"))
-            revision.advance(tx, tenant, listOf(source))
-        }
-        unit.execute(scope) { tx ->
-            val counter = records.get(tx, tenant, "iam_assignment_revision", listOf(RecordValue.Uuid(source)), LockMode.NONE)
-            assertEquals(TypedValue.Integer(1), counter?.fields?.get("revision"))
         }
     }
 
