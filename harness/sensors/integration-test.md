@@ -73,11 +73,15 @@ Speicher über dessen Modulressource. Dazu fährt sie auf `grundschema` die Syst
 Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln, Index und
 erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
 Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
-Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Der Speicher der Neuberechnung liest skalare und
+Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen
+der Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
+Tresorschemas nach `PostgresVaultSetup` an eigenen Logins. Der Speicher der Neuberechnung liest skalare und
 portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser
 weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten,
 Mandantentabelle, Objekt- und Relationstabellen) liegen unter `altformen/` bei den Fixtures; sie sind keine Paare nach
-Nr. 8. Alle Klassen der Einheit
+Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter `src/test/` der
+Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
+`ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen der Einheit
 teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im
 Durchstich; die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure
 die Durchstiche.

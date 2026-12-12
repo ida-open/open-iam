@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Instant
@@ -30,8 +31,8 @@ import org.junit.jupiter.api.extension.ExtendWith
  * Operationen von `ObjectStore` und `RelationStore`, die der Adapter auf den Objekt- und Relationstabellen der Altform
  * `durchstich-objekte.sql` über dem DDL-Fixture `grundschema` umsetzt, gegen PostgreSQL (LH-FA-02, LH-FA-36,
  * SPEC-441 Nr. 4): `find`, `between`, `bySource` und `byTarget` mit `after`, `RELATION_INVALID` (Fremdschlüssel,
- * `max` 1), `eraseTenant` der Relationen, `delete` mit `OBJECT_REFERENCED`, `versions` und `page`. Beide
- * Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
+ * `max` 1), `eraseTenant` der Relationen, `delete` mit `OBJECT_REFERENCED`, `versions`, `page` und `update` auf die
+ * Zeile eines anderen Mandanten. Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
@@ -312,6 +313,38 @@ class ObjektUndRelationsspeicherIntegrationTest {
         for ((name, call) in calls) {
             val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it) } }, name)
             assertFalse(failure.message.orEmpty().contains(b.value), name)
+        }
+    }
+
+    @Test
+    fun `der Persistenzadapter aendert die Zeile eines anderen Mandanten nicht, auch ohne vorheriges Lesen`() {
+        val owner = newTenant()
+        val other = newTenant()
+        val id = UUID.randomUUID()
+        tx(owner) { objects.insert(it, owner, ObjectInstance(owner, id, "identity", "", 1, names("Ada", "Lovelace"))) }
+        val foreign = ObjectInstance(other, id, "identity", "", 2, names("Eve", "Mallory"))
+
+        assertFalse(tx(other) { objects.update(it, other, foreign, expectedVersion = 1) })
+        assertEquals(listOf("Ada" to 1L), identityRows(id))
+        assertEquals(0, historyRows(other))
+    }
+
+    private fun names(given: String, family: String) =
+        mapOf("x_given_name" to TypedValue.Text(given), "x_family_name" to TypedValue.Text(family))
+
+    private fun identityRows(id: UUID): List<Pair<String, Long>> = connections().use { connection ->
+        connection.prepareStatement("SELECT x_given_name, version FROM obj_identity WHERE id = ?").use {
+            it.setObject(1, id)
+            it.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getString(1) to rows.getLong(2)) }
+            }
+        }
+    }
+
+    private fun historyRows(tenant: TenantId): Int = connections().use { connection ->
+        connection.prepareStatement("SELECT count(*) FROM obj_identity_history WHERE tenant_id = ?").use {
+            it.setString(1, tenant.value)
+            it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
         }
     }
 }

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -19,56 +20,45 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.iam.api.TargetObject
-import io.github.pt9912.openiam.iam.api.TargetObjectState
-import io.github.pt9912.openiam.iam.provisioning.OrderState
-import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
-import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /**
- * Signaturen der Persistenz-Ports gegen PostgreSQL (LH-FA-02, LH-FA-36): `RecordStore.find` ohne `index` über den
- * Primärschlüssel (SPEC-446 Nr. 3 f)), `TenantRegistry.list` mit und ohne `state` (SPEC-441 Nr. 3 e)) und die Textform
- * des `CauseSet` in `blf_outbox`, `blf_recalculation_job` und den Provisionierungsaufträgen (SPEC-402 Nr. 5);
- * `origin_causes` schreibt allein `AssignmentGate`, einen Leser gibt es nicht.
+ * Signaturen der Persistenz-Ports auf dem DDL-Fixture `referenzschema` gegen PostgreSQL (LH-FA-02, LH-FA-36):
+ * `RecordStore.find` ohne `index` über den Primärschlüssel (SPEC-446 Nr. 3 f)), `RecordStore.update` allein bei
+ * passendem Datensatz und im eigenen Mandanten, `TenantRegistry.list` mit und ohne `state` (SPEC-441 Nr. 3 e)) und die
+ * Textform des `CauseSet` in `blf_outbox`, `blf_recalculation_job` und den Provisionierungsaufträgen (SPEC-402 Nr. 5).
+ * Die Aufträge schreibt der Testtyp [Provisionierungsauftrag].
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PersistenzSignaturenTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
+@ExtendWith(MitPersistenzUmgebung::class)
+class PersistenzSignaturenIntegrationTest {
+    private lateinit var jdbcUrl: String
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
+    private val unitOfWork = PostgresUnitOfWork(connections)
+    private val tenants = PostgresTenantRegistry()
     private val records = PostgresRecordStore()
     private val subject = UUID.randomUUID()
 
-    @AfterAll
-    fun closeApp() {
-        app.close()
-    }
-
     @BeforeAll
-    fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    fun schema(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
     }
 
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+        unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
     }
 
@@ -77,17 +67,59 @@ class PersistenzSignaturenTest {
         val a = newTenant()
         val b = newTenant()
         val now = Instant.now()
-        val own = (1L..3L).map { order(a, now, it) }
-        tx(a) { tx -> own.reversed().forEach { records.insert(tx, a, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(it)) } }
-        tx(b) { tx -> records.insert(tx, b, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order(b, now, 1))) }
+        val own = (1L..3L).map { order(now, it) }
+        tx(a) { tx -> own.reversed().forEach { records.insert(tx, a, Provisionierungsauftrag.TABELLE, it.satz()) } }
+        tx(b) { tx -> records.insert(tx, b, Provisionierungsauftrag.TABELLE, order(now, 1).satz()) }
         val ids = own.map { it.orderId.toString() }.sorted()
-        fun find(query: RecordQuery) = tx(a) { records.find(it, a, ProvisioningRecords.ORDER_TABLE, query) }.records
+        fun find(query: RecordQuery) = tx(a) { records.find(it, a, Provisionierungsauftrag.TABELLE, query) }.records
             .map { (it.fields.getValue("order_id") as TypedValue.Text).value }
 
         assertEquals(ids, find(RecordQuery(limit = 10)))
         assertEquals(ids.take(2), find(RecordQuery(limit = 2)))
         assertEquals(listOf(ids[1]), find(RecordQuery(equals = listOf(TypedValue.Text(ids[1])), limit = 10)))
-        assertEquals(emptyList<String>(), find(RecordQuery(equals = listOf(TypedValue.Text(UUID.randomUUID().toString())), limit = 10)))
+        assertEquals(
+            emptyList<String>(),
+            find(RecordQuery(equals = listOf(TypedValue.Text(UUID.randomUUID().toString())), limit = 10)),
+        )
+    }
+
+    @Test
+    fun `RecordStore schreibt allein bei passendem Datensatz und im eigenen Mandanten`() {
+        val owner = newTenant()
+        val other = newTenant()
+        val table = "blf_rule_package_sequence"
+        connections().use { connection ->
+            connection.prepareStatement(
+                "INSERT INTO $table (tenant_id, counter_id, last_sequence) VALUES (?, 'rule_package', 1)",
+            ).use {
+                it.setString(1, owner.value)
+                it.executeUpdate()
+            }
+        }
+        val key = listOf(TypedValue.Text("rule_package"))
+        val one = Record(mapOf("last_sequence" to TypedValue.Integer(1)))
+        val two = Record(mapOf("last_sequence" to TypedValue.Integer(2)))
+        val results = tx(owner) { tx ->
+            listOf(
+                records.update(tx, owner, table, key, expected = two, changes = two),
+                records.get(tx, owner, table, key, LockMode.NONE)?.fields?.get("last_sequence"),
+            )
+        }
+        assertEquals(listOf(false, TypedValue.Integer(1)), results)
+        val foreign = tx(other) { tx ->
+            listOf(
+                records.update(tx, other, table, key, expected = one, changes = two),
+                records.get(tx, other, table, key, LockMode.NONE),
+            )
+        }
+        assertEquals(listOf(false, null), foreign)
+        val stored = connections().use { connection ->
+            connection.prepareStatement("SELECT last_sequence FROM $table WHERE tenant_id = ?").use {
+                it.setString(1, owner.value)
+                it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
+            }
+        }
+        assertEquals(listOf(1L), stored)
     }
 
     @Test
@@ -99,8 +131,8 @@ class PersistenzSignaturenTest {
                 TenantLock(Instant.parse("2030-02-01T00:00:00Z"))),
         )
         fun update(tenant: Tenant, expected: Long) =
-            app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.update(it, tenant, expected) }
-        fun find() = tx(a) { app.tenants.find(it, a, LockMode.NONE) }
+            unitOfWork.execute(TransactionScope.Installation) { tenants.update(it, tenant, expected) }
+        fun find() = tx(a) { tenants.find(it, a, LockMode.NONE) }
 
         assertEquals(false, update(locked, 5))
         assertEquals(Tenant(a, TenantState.ACTIVE, 1, Instant.EPOCH), find())
@@ -114,10 +146,14 @@ class PersistenzSignaturenTest {
         val a = newTenant()
         val b = newTenant()
         val failure = assertThrows(ScopeViolation::class.java) {
-            tx(a) { app.tenants.find(it, b, LockMode.NONE) }
+            tx(a) { tenants.find(it, b, LockMode.NONE) }
         }
         assertEquals(false, failure.message.orEmpty().contains(b.value))
-        assertThrows(ScopeViolation::class.java) { tx(a) { records.get(it, b, ProvisioningRecords.ORDER_TABLE, listOf(TypedValue.Text("x")), LockMode.NONE) } }
+        assertThrows(ScopeViolation::class.java) {
+            tx(a) {
+                records.get(it, b, Provisionierungsauftrag.TABELLE, listOf(TypedValue.Text("x")), LockMode.NONE)
+            }
+        }
     }
 
     @Test
@@ -129,27 +165,30 @@ class PersistenzSignaturenTest {
             b, UUID.randomUUID(), UUID.randomUUID(), "identity", RuleVersion("p", "1"), UUID.randomUUID(), 1, causesOf,
             RecalculationStatus.PENDING, 0, now, 0, null,
         )
-        val relation = RelationInstance(b, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), UUID.randomUUID(), 1)
+        val relation =
+            RelationInstance(b, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), UUID.randomUUID(), 1)
         val calls = mapOf<String, (Transaction) -> Unit>(
-            "TenantRegistry.list" to { tx -> app.tenants.list(tx, null) },
+            "TenantRegistry.list" to { tx -> tenants.list(tx, null) },
             "RecalculationStore.insert" to { tx -> PostgresRecalculationStore().insert(tx, a, foreign) },
-            "RelationStore.insert" to { tx -> app.relations.insert(tx, a, relation) },
+            "RelationStore.insert" to { tx -> PostgresRelationStore().insert(tx, a, relation) },
         )
         for ((name, call) in calls) {
             val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it) } }, name)
             assertEquals(false, failure.message.orEmpty().contains(b.value), name)
         }
-        assertEquals(true, app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.list(it, null) }.isNotEmpty())
+        assertEquals(true, unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }.isNotEmpty())
     }
 
     @Test
     fun `list liefert ohne state alle Mandanten, auch DELETED, nach der Bytefolge der Kennung`() {
         val suffix = UUID.randomUUID().toString().take(8)
-        val states = mapOf("B$suffix" to TenantState.ACTIVE, "a$suffix" to TenantState.DELETED, "_$suffix" to TenantState.SUSPENDED)
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            states.forEach { (id, state) -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH)) }
+        val states = mapOf(
+            "B$suffix" to TenantState.ACTIVE, "a$suffix" to TenantState.DELETED, "_$suffix" to TenantState.SUSPENDED,
+        )
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            states.forEach { (id, state) -> tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH)) }
         }
-        fun list(state: TenantState?) = app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.list(it, state) }
+        fun list(state: TenantState?) = unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, state) }
             .filter { it.tenantId.value.endsWith(suffix) }
 
         assertEquals(listOf("B$suffix", "_$suffix", "a$suffix"), list(null).map { it.tenantId.value })
@@ -164,16 +203,18 @@ class PersistenzSignaturenTest {
         val a = newTenant()
         val causes = CauseSet.of(
             setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL),
-            setOf(ActorRecord("https://idp", "p-1", UUID.randomUUID(), UUID.randomUUID()), ActorRecord("system", "x\"y\\z")),
+            setOf(
+                ActorRecord("https://idp", "p-1", UUID.randomUUID(), UUID.randomUUID()),
+                ActorRecord("system", "x\"y\\z"),
+            ),
         )
-        val stored = order(a, Instant.now(), 1).copy(causes = causes)
-        tx(a) { records.insert(it, a, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(stored)) }
+        val stored = order(Instant.now(), 1).copy(causes = causes)
+        tx(a) { records.insert(it, a, Provisionierungsauftrag.TABELLE, stored.satz()) }
 
-        val read = tx(a) {
-            records.get(it, a, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(stored.orderId), LockMode.NONE)
-        }
-        assertEquals(causes, ProvisioningRecords.order(a, checkNotNull(read)).causes)
-        assertEquals(causes, CauseSetCodec.read(CauseSetCodec.write(causes)))
+        val read = tx(a) { records.get(it, a, Provisionierungsauftrag.TABELLE, stored.schluessel, LockMode.NONE) }
+        val text = (checkNotNull(read).fields.getValue("causes") as TypedValue.Text).value
+        assertEquals(CauseSetCodec.write(causes), text)
+        assertEquals(causes, CauseSetCodec.read(text))
     }
 
     private val causesOf = CauseSet.of(
@@ -223,36 +264,11 @@ class PersistenzSignaturenTest {
         assertEquals(listOf(causesOf), tx(a) { store.due(it, a, now, 10) }.map { it.causes })
     }
 
-    private fun order(tenant: TenantId, now: Instant, desiredVersion: Long): ProvisioningOrder {
-        val commandId = ProvisioningOrder.commandId("ziel", subject, desiredVersion)
-        return ProvisioningOrder(
-            tenantId = tenant,
-            orderId = ProvisioningOrder.orderId(commandId),
-            commandId = commandId,
-            targetId = "ziel",
-            bindingId = "ziel",
-            subjectTypeId = "identity",
-            subjectId = subject,
-            subjectPersonIds = emptyList(),
-            desiredVersion = desiredVersion,
-            mappingVersion = 1,
-            desired = TargetObject(subject, "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
-            causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "signaturen"))),
-            state = OrderState.PENDING,
-            attempts = 0,
-            readRetries = 0,
-            nextRunAt = now,
-            leaseVersion = 0,
-            leaseUntil = null,
-            outcomeUnknown = false,
-            visibleUntil = null,
-            externalId = null,
-            lastErrorCode = null,
-            lastReasonCode = null,
-            verification = null,
-            correlationId = "c-$desiredVersion",
-            createdAt = now,
-            version = 1,
-        )
-    }
+    private fun order(now: Instant, desiredVersion: Long) = Provisionierungsauftrag(
+        subjectId = subject,
+        desiredVersion = desiredVersion,
+        correlationId = "c-$desiredVersion",
+        zeitpunkt = now,
+        causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "signaturen"))),
+    )
 }
