@@ -1,7 +1,8 @@
 # Verifikation: slice-400 — 2026-12-12
 
-**Gegenstand:** slice-400, Zweig `slice-400`, Stand `099f5ed71` (Basis `4c43853fa` auf `main`; `main` trägt seither
-allein Plandokumente von slice-401 und ADR-0106, keine Datei dieses Diffs).
+**Gegenstand:** slice-400, Zweig `slice-400`, Stand `099f5ed71` (Basis `4c43853fa` auf `main`; `main` trägt
+seither allein Plandokumente von slice-401 und [ADR-0106](../plan/adr/0106-steuerbare-uhr-im-testkit.md), keine Datei
+dieses Diffs).
 
 **Prüfgrundlage:** DoD und §3 des Plans, `SPEC-446` Nr. 2 und Nr. 3 h), i), Review von slice-400 (F-1 bis F-3),
 [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung).
