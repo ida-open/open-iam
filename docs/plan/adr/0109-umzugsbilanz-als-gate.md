@@ -1,6 +1,6 @@
 # ADR-0109: Umzugsbilanz der Testfälle als Gate auf der Differenz gegen eine git-Basis
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-12
 
@@ -213,6 +213,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-12 | Proposed | slice-405, §3 Schritt 0 |
+| 2026-12-12 | Accepted durch den Menschen, mit Nr. 1 a) und d), Nr. 2 e), Nr. 3 c); roter Bestand nach Option a) | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
