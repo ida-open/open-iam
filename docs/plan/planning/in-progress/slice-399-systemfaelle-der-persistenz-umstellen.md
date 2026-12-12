@@ -395,7 +395,7 @@ leeren Datenbank mit Altform; die Glieder schreibt statt `ChainedAuditWriter` de
 - `AuditCheckpointPostgresSignaturesTest` 1 → `AuditCheckpointSignaturenIntegrationTest` (Move), Vektoren als Kopie
   `audit/checkpoint-signatures.tsv` bei den Fixtures (Kante 1).
 - `AuditVerifierDurchstichTest` 3 → neue Klasse `AuditPruefLesebildIntegrationTest` mit den Zusagen des Adapters;
-  die drei Fälle bleiben unverändert im Durchstich (Liste oben; der neunte Teil nimmt sie heraus).
+  die drei Fälle bleiben unverändert im Durchstich (Liste oben; neunter Teil: Träger `slice-393`).
 
 Kopplung in `make test`: `AuditKopplungCoreTest` der Referenzanwendung hält die Glieder von `Kettenglieder` gegen
 `ChainedAuditWriter` (beide Ketten, leerer und belegter Kopf, Abbruch an denselben Entwürfen ohne Glied) und die Kopie
@@ -418,9 +418,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   des Core.
 - Die drei Fälle von `AuditVerifier…`: Ihre Zusicherungen sind Befunde von `StoredAuditVerifier` (`HASH_MISMATCH`,
   `CHAIN_BROKEN`, `RESTORE_GAP`, `TENANT_UNKNOWN`, `NOT_INITIALIZED`), kein anderer Fall hält `CHAIN_BROKEN` und
-  `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle blieben deshalb (neunter Teil: sie verlassen
-  den Durchstich, die Befunde gehen an die Unit-Stufe des Core), bis `slice-393` die Prüflogik
-  in die Unit-Stufe zieht. Der Integrationsfall hält, was der Adapter dazu beiträgt: ein Lesebild für Seiten,
+  `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle bleiben deshalb, bis `slice-393` die Prüflogik
+  in die Unit-Stufe zieht (neunter Teil: Stufe Unit des Core, Träger `slice-393`). Der Integrationsfall hält, was der Adapter dazu beiträgt: ein Lesebild für Seiten,
   Prüfpunkte und Kopf trotz gleichzeitigem Append und Archivwechsel, die geänderte Zeile lesbar mit falschem Hash, die
   beschädigte als `Damaged` an ihrer Stelle bei fehlschlagendem gewöhnlichem Lesen, die Lücke nach dem Löschen,
   Prüfpunkte mit großen Sequenzen und Signaturzeit exakt und signaturgültig, leere Ketten ohne Kopf-Anlage und die
@@ -495,9 +494,10 @@ ersetzt die Einstufung als E2E im fünften Teil):
   Sätze und Auftragsspeicher an statt über Regelfreigabe der Komposition.
 - „d migrate erhaelt alte Auftraege …“ bleibt im Durchstich, Stufe E2E: Er läuft Aufträge mit dem Worker der
   Neuberechnung (`claim`, `process`). `PostgresRecalculationStandUpgrade` hat die vier Fälle oben in der Integration.
-- `AuditVerifierDurchstichTest` 3: Die Zusagen des Adapters hält `AuditPruefLesebildIntegrationTest` (siebter Teil);
-  die drei Fälle verlassen den Durchstich. Was sie an Befunden von `StoredAuditVerifier` (Core) belegen, gehört in
-  die Unit-Stufe des Core (`slice-393`).
+- `AuditVerifierDurchstichTest` 3: Stufe Unit des Core, Träger `slice-393`; die Fälle bleiben unverändert im
+  Durchstich, bis `slice-393` sie übernimmt (dort in §1 namentlich genannt). Ihre Zusagen sind Befunde von
+  `StoredAuditVerifier`, kein anderer Fall hält `CHAIN_BROKEN` und `NOT_INITIALIZED`; den Beitrag des Adapters hält
+  `AuditPruefLesebildIntegrationTest` (siebter Teil).
 
 Kopplung in `make test`: `DurchstichAltformTest` hält die Abschnitte von `durchstich-neuberechnung.sql` gegen
 `schema/durchstich.sql` und die ganzen Kopien `recalculation-job-legacy.sql` und `registry-text-v2.yaml` Byte für
@@ -518,8 +518,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
 - `make integration-test-blf-persistence-postgresql` Exit 0 mit `AuftragsspeicherUpgrade…` 2 und
   `BerechnungsstandUpgrade…` 4 Fällen grün; `make integration-test` Exit 0, fünf Einheiten `PASS`; `make gates` Exit 0
   mit `DdlFixtureCoreTest` 10 und `DurchstichAltformTest` 4 Fällen grün.
-- Im Durchstich, ein Lauf je Klasse: `RecalculationStandUpgradePostgresTest` 1 und `AuditVerifierDurchstichTest` 9
-  Fälle grün.
+- Im Durchstich, ein Lauf je Klasse: `RecalculationStandUpgradePostgresTest` 1 und `AuditVerifierDurchstichTest` 12
+  Fälle grün (nach Rückkehr der drei Fälle).
 - Mutationen, je der Fall rot, der die Zusage hält: Folgenummer `newer.sequence < older.sequence` im Auftragskonflikt
   („hoehere erledigte Berechnung …“, „vorinstallierte leere Zieltabelle …“); ohne die Fälle fehlender Quittung
   („fehlende historische Quittung …“); Restspalte ohne Ersatz 0 bei SQL-NULL (beide Fälle von
