@@ -4945,19 +4945,23 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          unbekannten Attribut oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt seinen Knoten
          (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den ersten Knoten
          jenseits dieser Tiefe.
-       - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form.
+       - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form; ein doppelter Schlüssel nennt sein
+         späteres Vorkommen. Ausgenommen ist ein Schlüssel außerhalb von `[A-Za-z0-9_]`: Er nennt das Objekt, das ihn
+         führt.
      - (2) **`ruleId`:** Liegt der Feldpfad in einer Regel (`$.policyModel.rules[<Index>]` oder darunter) und führt sie
        ein Feld `ruleId` mit einer Zeichenkette, nennt der Verstoß deren Wert, auch wenn er dieses Feld selbst
        betrifft. Eine doppelte `ruleId` nennt daher die doppelte Kennung mit dem Feldpfad ihres späteren Vorkommens
        nach (1). Sonst fehlt `ruleId`: im Kopf der Datei, an `$.policyModel` und `$.policyModel.rules` selbst, in
        `protectedAttributes` und `testCases` und in einer Regel ohne `ruleId` als Zeichenkette.
-     - (3) **Stand und Inhalt:** `checkCandidate` (SPEC-388 Nr. 1 c)) liest zuerst die Datei nach SPEC-463 Nr. 2 und
-       ihren Kopf (`formatVersion`, `packageId` und `version` nach Nr. 1 a)); ein Verstoß dort nennt seinen Feldpfad
-       nach (1). Danach gleicht es den Inhalt mit `packageRef` ab: Weicht `packageId` oder `version` der Datei ab, ist
-       der `digest` ihrer kanonischen Form (SPEC-463 Nr. 4) ein anderer oder ist `canonicalContent` nicht diese
-       kanonische Form (Nr. 3), nennt `contentErrors` allein den Verstoß `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$`
-       und ohne `ruleId`. Regeln und Prüffälle werden dann nicht gelesen; `testResults` und die drei Listen von
-       `rightsRelevant` sind leer.
+     - (3) **Stand und Inhalt:** `checkCandidate` (SPEC-388 Nr. 1 c)) liest vor dem Abgleich mit `packageRef` allein,
+       was der Abgleich braucht: die Form der Datei (JSON nach SPEC-463 Nr. 1 und die Einschränkungen nach Nr. 2 außer
+       dem unbekannten Feld) und ihren Kopf (`formatVersion`, `packageId` und `version` nach Nr. 1 a)); ein Verstoß
+       dort nennt seinen Feldpfad nach (1). Danach gleicht es den Inhalt mit `packageRef` ab: Weicht `packageId` oder
+       `version` der Datei ab, ist der `digest` ihrer kanonischen Form (SPEC-463 Nr. 4) ein anderer oder ist
+       `canonicalContent` nicht diese kanonische Form (Nr. 3), nennt `contentErrors` allein den Verstoß
+       `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` und ohne `ruleId`. Jede weitere Prüfung folgt erst nach einem
+       Abgleich ohne Abweichung, auch die auf ein unbekanntes Feld nach Nr. 2; Regeln und Prüffälle werden bei einer
+       Abweichung nicht gelesen, `testResults` und die drei Listen von `rightsRelevant` sind leer.
    - c) `simulate` liefert eine Liste gleicher Länge und Reihenfolge wie `requests`. `draft` und `active` sind
      `QueryDecision`. `active` fehlt, wenn der aktive Stand die Anfrage nicht auswerten kann, etwa wegen einer
      Kennung, die allein der Entwurf kennt; `differs` ist dann wahr, sonst genau dann, wenn `draft.outcome` und
@@ -23486,3 +23490,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Beispiele der Kante der Test-Fixtures von `blf-testing` auf ein Kern-Modul (`ARCH-NEG-34`) und der fehlenden Herausnahme ihrer Varianten (`ARCH-NEG-35`) (SPEC-082) |
 | 2026-12-12 | Probetabelle mit Schlüssel allein aus `tenant_id` und deren Aufbau und Orakel in `PERS-CT-10` (SPEC-441 Nr. 9) |
 | 2026-12-12 | Bericht der Modellprüfung: Form des Feldpfads (verletztes Feld, Doppel, Ausdruck), `ruleId` innerhalb und außerhalb einer Regel und bei doppelter Kennung, Bericht bei Inhalt, der nicht zu `packageRef` passt (SPEC-387 Nr. 9 b) (1) bis (3)) |
+| 2026-12-12 | Bericht der Modellprüfung: Lesen vor dem Abgleich mit `packageRef` auf Form und Kopf der Datei begrenzt, unbekanntes Feld danach; Feldpfad eines Schlüssels außerhalb von `[A-Za-z0-9_]` (SPEC-387 Nr. 9 b) (1) und (3)) |
