@@ -120,6 +120,43 @@ Aussagen-Berührung steht hier gar nicht.
   | `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | Gruppengröße aus `eventCausesCleanupBatchSize` an `RecalculationCatchup` |
   | `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `processQueries` mit dem Autorisierungsschritt der Komposition schreibt beim Lesen und bei Abweisungen kein Audit (`SPEC-491` Nr. 3); Rechte aus den Grants der Komposition |
 
+- Übernommen aus `slice-395` (Stufe E2E nach dem Ergebnis zu R-6 in §4 dort: Verdrahtung einer Komposition, die kein
+  anderer Fall hält, oder Logik eines IAM-Moduls neben einem weiteren Modul mit Ports, für die das Testkit
+  Vertragsfälle führt). Die zwei Fälle aus `TenantModelPostgresTest` haben zugleich einen Unit-Fall gleichen Namens
+  in `ModellKatalogTest` (`blf-testing`):
+
+  | Fall | gebunden |
+  |---|---|
+  | `ProzessRechtePostgresTest` „die Verarbeitung weist einer fremden Identitaet die Rolle zu, der eigenen nicht“ | Zuweisungsschranke aus `open-iam-access` mit Prozesskern, Wächter und Meldung an den Sollzustand über `Basiskomposition` |
+  | `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ | wie davor; Wächter der Komposition mit Rollen- und Personenquelle |
+  | `ProzessRechtePostgresTest` „eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet“ | wie davor |
+  | `ProzessTest` „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“ | `open-iam-access`, Engine und Prozesskern über `Basiskomposition` |
+  | `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ | Rollenquelle über die Komposition und PostgreSQL |
+  | `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ | Vormerkungsquelle über die Komposition und PostgreSQL |
+  | `AccessReadDurchstichTest` „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ | `open-iam-identity` und `open-iam-access` über die Komposition |
+  | `AccessSourcesContractDurchstichTest` „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ | Quellen der Komposition gegen PostgreSQL |
+  | `PrincipalIdentityDurchstichTest` „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ | `open-iam-identity` mit Engine über `Basiskomposition` |
+  | `PrincipalIdentityDurchstichTest` „direkte Organisationsanlage wird ohne Fachänderung erfasst“ | wie davor |
+  | `PrincipalIdentityDurchstichTest` „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ | wie davor |
+  | `PrincipalIdentityDurchstichTest` „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ | wie davor |
+  | `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ | wie davor |
+  | `PrincipalIdentityDurchstichTest` „Lesesicht bindet Typregistratur und listet die registrierte Relation“ | wie davor |
+  | `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ | wie davor |
+  | `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | Katalog und Engine in `Basiskomposition`: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an |
+  | `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | wie davor, dazu der Rechtezähler der Komposition |
+  | `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | `TenantAllowlist` mit `initialized::get`: nach `close()` ist `allowlistPort` `NOT_INITIALIZED` |
+  | `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | Parameter `allowlist` als Altschlüssel des Katalogs |
+  | `TenantModelPostgresTest` „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ | Ladeabweisung über den Objektport der `BlfModelComposition` mit ihrem Audit |
+  | `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | wie davor, dazu der Schemaport der Komposition |
+  | `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | Sperrfolge der SQL-Anweisungen der Abweisung (Rechtezähler `SHARED` vor dem Kettenkopf) über `BlfModelComposition` |
+  | `ModelRecalculationPostgresTest` „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | Rechtequelle der `BlfModelComposition` (`POLICY_UNAVAILABLE` ohne Modell) und ihr Audit |
+
+- Ebenfalls aus `slice-395`, aus der Verifikation von `slice-404`: `blf_record_values` in
+  `referenzanwendung/src/durchstich/resources/META-INF/open-iam/schema/durchstich-record-values.yaml` deklariert einen
+  Index über `json` ohne `type: equality`, und `tenant_id` steht in allen sechs Tabellen ohne `max_length: 64`
+  (`SPEC-256` Nr. 11). Kein Fall mit dieser Deklaration zog in eine Unit-Stufe; über die Deklaration entscheidet der
+  Slice, der den Quellsatz überführt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

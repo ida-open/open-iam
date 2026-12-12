@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jeder Fall, den `slice-383` als Unit von `referenzanwendung` führt (9 `@Test` in 5 Klassen), läuft gegen Fakes
 in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice von `slice-385` aus
-dem Schnitt je Modul in §3 von `slice-383`.
+dem Schnitt je Modul in §3 von `slice-383`. Welche Stufe ein Fall hat, auch ein übernommener, folgt dem Ergebnis zu R-6
+in §4 und steht je Fall in §3 („Stufe je Fall“); ein Fall der Stufe E2E bleibt im Durchstich bei `slice-389`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,12 +62,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `referenzanwendung`: Jeder Fall, den `slice-383` als Unit von `referenzanwendung` führt, läuft in `make test`
-      seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit Vertragsfällen
-      im Testkit besteht sie (Nr. 1 a)).
+- [ ] Jeder Fall aus §3 hat seine Stufe nach dem Ergebnis zu R-6 in §4 (Tabelle „Stufe je Fall“): ein Unit-Fall läuft
+      in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt, außer die Tabelle nennt ihn zugleich
+      E2E; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder E2E-Fall steht wortgleich
+      in §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
-      in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
+      in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); jede Zelle „gehalten von“ über Verdrahtung
+      belegt eine Mutation der Komposition, die den Fall gegen PostgreSQL rot macht.
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
@@ -88,8 +91,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `referenzanwendung/src/test/` | update | `BasiskompositionTest`: vier Konfigurationsfälle |
+| `blf/core/blf-policy/src/test/` | update | `RightsChangeGuardTest`: zwei Fälle zum Kontext `PROCESSING` |
+| `blf/testing/blf-testing/src/test/` | neu | `ModellKatalogTest` und `ModellWelt`: sechs Modellfälle |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-policy"))` |
+| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
+| `docs/plan/planning/open/slice-389-…` | update | Träger der E2E-Fälle nennt sie in §3 |
+| `harness/sensors/durchstich.md`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Sätze zu den umgezogenen Fällen (`AGENTS.md` §4) |
+| `docs/reviews/` | neu | Review und Verifikation |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
@@ -161,6 +170,123 @@ Aussagen-Berührung steht hier gar nicht.
 - Ebenfalls aus `slice-403`: Drei Fälle laufen dort als Unit-Fall in `blf-testing` und prüfen im Durchstich die
   Verdrahtung in `Basiskomposition`, die kein anderer Fall hält. Nach dem Ergebnis zu R-6 a) in §4 sind sie E2E; sie
   stehen in §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
+
+### Stufe je Fall
+
+Startstand der Quelle ist `main` `3ced2ce65`; jede Zusicherung wird gegen `git show` dieses Stands gelesen. Gelesen
+wurden `SPEC-542` Anm. 10 Nr. 1, `SPEC-061`, `SPEC-386` Nr. 7 b), `SPEC-388` Nr. 1 a), `SPEC-041`, `SPEC-336` und
+`SPEC-494`. Der Schnitt folgt dem Ergebnis zu R-6 in §4: Die Stufe folgt aus dem, was die Zusicherung bindet.
+
+- **Unit `referenzanwendung`** (`referenzanwendung/src/test/`, Klasse `BasiskompositionTest`): Prüfungen von
+  Konfiguration und Installationswerten, die `Basiskomposition` vor der ersten Verbindung abweist. Die Verbindung ist
+  ein Lambda, das scheitert; kein Port mit Vertragsfällen wird gebaut.
+- **Unit `blf-policy`** (Test-Task von `blf-policy`, Klasse `RightsChangeGuardTest`): Die zwei Fälle zum Kontext
+  `PROCESSING` rufen allein `ModelRightsChangeGuard.check`; ihre Zusicherung ist Logik eines Moduls (`SPEC-386`
+  Nr. 7 b), `SPEC-388` Nr. 1 a)). Ihr Ort ist der eigene Test-Task des Moduls, nicht `blf-testing`: Sie binden kein
+  zweites Modul. Die Doubles sind die von `GuardWorld`, Ports ohne Vertragsfälle des Testkits.
+- **Unit `blf-testing`** (Test-Task von `blf-testing`, neue Klasse `ModellKatalogTest` über einer Welt
+  `ModellWelt`): Die sechs Modellfälle binden allein Module des Kerns: `RulePackageCatalog` (`blf-catalog`) mit
+  `TenantModelPolicy` (`blf-policy`) als Compiler, für zwei Fälle dazu `ObjectComponent` (`blf-engine`), `SchemaQuery`
+  (`blf-catalog`), `DefaultAuthorizationStep` und `ChainedAuditWriter` (`blf-security`). Ports mit Vertragsfällen
+  kommen aus den Test-Fixtures (`MemoryUnitOfWork`, `MemoryRecordStore` über den Schemaressourcen des Klassenpfads,
+  `MemoryTenantRegistry`, `MemoryCounterStore`, `MemoryAuditLog` und `MemoryAuditChainStore` über `SatzWelt`,
+  `MemoryObjectStore`, `MemoryOutboxStore`, `MemoryCommandStore`, `MemoryRecalculationStore`); lokal sind allein Ports
+  ohne Vertragsfälle: `AuthorizationStep` (ein Schritt, der einen Kontext mit Identität abweist, wie die Komposition),
+  `AuditWriter` mit eingespieltem Fehler, `PolicyDataSource`. `blf-testing` bekommt
+  `testImplementation(project(":blf-policy"))`; die Allowlist von `make architecture-check` führt die Kante schon.
+- **E2E, bleibt im Durchstich, Träger
+  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md)** (wortgleich in §3 dort): jeder Fall,
+  der die Verdrahtung einer Komposition prüft und dessen Verdrahtung kein verbliebener Fall hält, und jeder Fall, der
+  Logik eines IAM-Moduls neben einem weiteren Modul prüft und dafür Ports mit Vertragsfällen braucht (Akzeptierte
+  Negative in §4).
+
+| Fall | Stufe | Grund |
+|---|---|---|
+| `BetreibergebundenesKeycloakZielTest` „doppelte Ziel-IDs werden vor der Betreiberübergabe abgewiesen“ | Unit `referenzanwendung` | Abweisung im Bau der Komposition vor Datenhaltung und Provider |
+| `ProzessBrokerDurchstichTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | Unit `referenzanwendung` | Bindungsprüfung vor der ersten Verbindung |
+| `ProzessKorrelationDurchstichTest` „ungueltige Installationswerte erreichen die Datenhaltung nicht“ | Unit `referenzanwendung` | Installationswert `CORRELATION_ID_TOKEN_MAX_LENGTH` (`SPEC-494`) vor der ersten Verbindung |
+| `RegistryObjectPortDurchstichTest` „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ | Unit `referenzanwendung` | Startprüfung der Registrierung vor der ersten Verbindung |
+| `ProzessRechtePostgresTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | Unit `blf-policy` | Logik des Wächters |
+| `ProzessRechtePostgresTest` „im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu“ | Unit `blf-policy` | Logik des Wächters |
+| `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | Unit `blf-testing` | Katalog und Compiler |
+| `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | Unit `blf-testing` | Reihenfolge im Katalog; die Abweisung der Identität durch die Komposition hält ein verbliebener Fall |
+| `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | Unit `blf-testing` | Katalog und Compiler; die Quelle baut keine Komposition |
+| `TenantPolicyRuleDurchstichTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | Unit `blf-testing` | wie davor |
+| `TenantModelPostgresTest` „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ | Unit `blf-testing`, dazu E2E | Logik in Katalog, Policy, Objektport und Kette; im Durchstich bleibt die Ladeabweisung über den Objektport der `BlfModelComposition` |
+| `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | Unit `blf-testing`, dazu E2E | wie davor, dazu der Schemaport der Komposition |
+| `ProzessRechtePostgresTest` „die Verarbeitung weist einer fremden Identitaet die Rolle zu, der eigenen nicht“ | E2E | Zuweisungsschranke aus `open-iam-access` mit Prozesskern, Wächter und Meldung an den Sollzustand über `Basiskomposition`; braucht Ports mit Vertragsfällen |
+| `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ | E2E | wie davor; hält den Wächter der Komposition mit Rollen- und Personenquelle |
+| `ProzessRechtePostgresTest` „eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet“ | E2E | wie davor |
+| `ProzessTest` „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“ | E2E | `open-iam-access`, Engine und Prozesskern über `Basiskomposition`; braucht Ports mit Vertragsfällen |
+| `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ | E2E | Rollenquelle aus `open-iam-access` über die Komposition und PostgreSQL |
+| `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ | E2E | Vormerkungsquelle über die Komposition und PostgreSQL |
+| `AccessReadDurchstichTest` „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ | E2E | `open-iam-identity` und `open-iam-access` über die Komposition |
+| `AccessSourcesContractDurchstichTest` „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ | E2E | Quellen der Komposition gegen PostgreSQL |
+| `PrincipalIdentityDurchstichTest` „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ | E2E | `open-iam-identity` mit Engine über `Basiskomposition` |
+| `PrincipalIdentityDurchstichTest` „direkte Organisationsanlage wird ohne Fachänderung erfasst“ | E2E | wie davor |
+| `PrincipalIdentityDurchstichTest` „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ | E2E | wie davor |
+| `PrincipalIdentityDurchstichTest` „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ | E2E | wie davor |
+| `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ | E2E | wie davor |
+| `PrincipalIdentityDurchstichTest` „Lesesicht bindet Typregistratur und listet die registrierte Relation“ | E2E | wie davor |
+| `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ | E2E | wie davor |
+| `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | E2E | Verdrahtung von Katalog und Engine in `Basiskomposition`; Logik in `RulePackageRejectionTest` |
+| `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | E2E | wie davor, dazu der Rechtezähler der Komposition |
+| `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | E2E | `TenantAllowlist` mit `initialized::get` in `Basiskomposition`; Logik in `TenantAllowlistCatalogTest` |
+| `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | E2E | Parameter `allowlist` als Altschlüssel des Katalogs; Logik in `TenantAllowlistCatalogTest` |
+| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | E2E | Sperrfolge der SQL-Anweisungen der Abweisung (Rechtezähler `SHARED` vor dem Kettenkopf) über `BlfModelComposition` |
+| `ModelRecalculationPostgresTest` „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | E2E | Rechtequelle der `BlfModelComposition` (`POLICY_UNAVAILABLE` ohne Modell) und ihr Audit |
+
+Zur Frage aus der Verifikation von slice-404 (`durchstich-record-values.yaml`): Kein Fall mit dieser Deklaration zieht
+in eine Unit-Stufe; die Deklaration bleibt im Quellsatz, den
+[slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) überführt, und die Frage geht mit ihm
+dorthin (§3 dort).
+
+Zusicherungen, die die Unit-Fälle halten, und ihre Entsprechung:
+
+| Fall | Zusicherung des Durchstich-Falls | Entsprechung |
+|---|---|---|
+| Doppelte Ziel-IDs | zwei Ziele `keycloak` gleicher Kennung: `CONNECTOR_CONFIGURATION_INVALID`, ohne Verbindung und ohne Provider | Ziel, gleicher Aufruf |
+| Broker-Prozessbetrieb | `processEventsFromBroker` ohne Intake: `InitializationFailed` mit `PORT_NOT_CONFIGURED` und Port `MessageIntakePort`, ohne Verbindung | Ziel, gleicher Aufruf |
+| Installationswerte | `35`, `129` und `keine-zahl`: `INSTALLATION_CONFIGURATION_INVALID` mit Parameter `CORRELATION_ID_TOKEN_MAX_LENGTH`, ohne Verbindung | Ziel, gleicher Aufruf |
+| Provisionierungstyp | Registrierung mit dem Provisionierungstyp ohne Wächter: `PORT_NOT_CONFIGURED` mit Port `DerivedEffectGuard`, ohne Verbindung | Ziel, gleicher Aufruf |
+| Verlängern | aktives Modell, Verbot nennt `reports.export`, die Rolle trägt `reports.read`: Verlängern im Kontext `PROCESSING` ist `Reject(POLICY_UNAVAILABLE)`, Beenden derselben Zuweisung durch den Handelnden der eigenen Identität `Allow({0})` | Ziel über `GuardWorld`; Modell und Rollen der Komposition im Rest |
+| Allein das Beenden | ohne Handelnde ist das Beenden `Allow({})`; Relation, Objekt, Rolle, Vermerk, neue Zuweisung, Zuordnung, Principal-Zuordnung, schon beendete Zuweisung, Anfrage und Ausnahme daneben sind je `Reject(POLICY_UNAVAILABLE)` | Ziel, alle zehn Abwandlungen |
+| Historische Signaturen | ein Autorenentwurf ohne Freigabe besteht `check` mit allen Prüffällen; nach Austausch der Signatur des Erstellers in der Quittung ist `check` `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest des Stands; kein aktives Modell | Ziel; die Quittung ändert `KatalogWelt.changeReceipt` im Satzspeicher |
+| Aktivierungsform | ohne Recht `ACCESS_DENIED`, mit Identität `IDENTITY_CONTEXT_MISMATCH`, mit Recht und ungültigen Feldern `SCHEMA_VALIDATION_FAILED`, unbekannte Version `RULE_PACKAGE_INTEGRITY_FAILED`; Nachweis mit ungültiger Fassung der Freigaberegel `SCHEMA_VALIDATION_FAILED` mit Audit `RECEIVED` und Digest; aktives Modell unverändert | Ziel; die Abweisung der Identität liefert der lokale Schritt wie die Komposition |
+| Dezimalgrenze | vier Prüffälle mit `10000.00` und `0.001` in `amount` und `amounts` bei `@Decimal(precision = 6, scale = 2)`: `checkCandidate` nennt genau einen Inhaltsfehler mit Feldpfad, `submit` ist `RULE_PACKAGE_REJECTED` | Ziel, Typ über `TypeRegistry.register` |
+| Relationsziel | ohne und mit leerem `target`: genau der Inhaltsfehler `POLICY_RELATION_TARGET_MISSING` mit Regel und Feldpfad, `submit` mit demselben Code und Regel und Pfad in der Meldung | Ziel |
+| Defekter Inhalt | Inhalt der Quittung des aktiven Stands ersetzt: Objektlesen `POLICY_UNAVAILABLE`, genau ein Audit `LOADED` mit Korrelation des Aufrufs, Akteur `system`/`catalog`, Grund `RULE_PACKAGE_INTEGRITY_FAILED`, Digest, ohne Autor; aktiver Digest unverändert; scheitert das Audit, `PERSISTENCE_UNAVAILABLE` und kein zweites `LOADED` | Ziel über `ObjectComponent`, `DefaultAuthorizationStep` und `decideForAuthorization` |
+| Fremder Nachweis | Geltungsraum der gespeicherten Signaturen ersetzt: `decide` ist `FAILED` mit `POLICY_UNAVAILABLE` und abgewiesenem Stand; Objektlesen und Schemaliste je `POLICY_UNAVAILABLE` mit je einem `LOADED` mit Grund `RULE_PACKAGE_SCOPE_MISMATCH` und ihrer Korrelation; aktiver Digest unverändert | Ziel über `ObjectComponent` und `SchemaQuery` |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `BetreibergebundenesKeycloakZielTest` „doppelte Ziel-IDs werden vor der Betreiberübergabe abgewiesen“ | `BasiskompositionTest` „doppelte Ziel-IDs werden vor der Betreiberübergabe abgewiesen“ | Ziel hält alles |
+| `ProzessBrokerDurchstichTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | `BasiskompositionTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | Ziel hält alles |
+| `ProzessKorrelationDurchstichTest` „ungueltige Installationswerte erreichen die Datenhaltung nicht“ | `BasiskompositionTest` „ungueltige Installationswerte erreichen die Datenhaltung nicht“ | Ziel hält alles |
+| `RegistryObjectPortDurchstichTest` „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ | `BasiskompositionTest` „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ | Ziel hält alles |
+| `ProzessRechtePostgresTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `RightsChangeGuardTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `ProzessRechtePostgresTest` „eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet“ · `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ |
+| `ProzessRechtePostgresTest` „im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu“ | `RightsChangeGuardTest` „im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu“ | `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ |
+| `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | `ModellKatalogTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert“ |
+| `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | `ModellKatalogTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | `TenantModelPostgresTest` „Fehler bei Prueffaellen Identitaet und Audit aendern den Modellstand nicht“ · `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert“ |
+| `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | `ModellKatalogTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | Ziel hält alles |
+| `TenantPolicyRuleDurchstichTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | `ModellKatalogTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | Ziel hält alles |
+
+### Durchsicht der Verdrahtung
+
+Je entferntem Quellfall: über welchen Weg er die Logik erreichte und welche Zusicherung über eine Komposition er
+hielt. Jede Zelle „gehalten von“ über Verdrahtung belegt eine Mutation der Komposition, die den genannten Fall gegen
+PostgreSQL rot macht (Tabelle Mutationen).
+
+| Quellfall | Weg im Durchstich | Zusicherung über die Komposition | gehalten von |
+|---|---|---|---|
+| vier Konfigurationsfälle | Konstruktor von `Basiskomposition`, Verbindung scheitert | Prüfung im Konstruktor; das Ziel ruft denselben Konstruktor | Ziel |
+| Verlängern | `rightsChangeGuard` der `Basiskomposition` | Wächter mit Modell aus dem Katalog, Rollenquelle aus `open-iam-access`, Personenquelle aus `open-iam-identity` | `ProzessRechtePostgresTest` „eine Erlaubnis …“ und „die Verarbeitung beendet …“ |
+| Allein das Beenden | `rightsChangeGuard` der `Basiskomposition` | wie davor | `ProzessRechtePostgresTest` „die Verarbeitung beendet …“ |
+| Historische Signaturen | `app.policy.check` der `BlfModelComposition` | `TenantModelPolicy` liest Kandidaten über `catalog.modelCandidate` | `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler …“ |
+| Aktivierungsform | `app.catalog` der `BlfModelComposition` | Katalog mit `IdentityFreeAuthorization` und dem Audit der Komposition | `TenantModelPostgresTest` „Fehler bei Prueffaellen …“ (Identität), „ausgeliefertes Modell …“ (Audit `RECEIVED`) |
+| Dezimalgrenze, Relationsziel | `TenantPolicyGraphFixture` baut Katalog und Policy direkt | keine | — |
 
 ## 4. Trigger
 
