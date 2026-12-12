@@ -111,13 +111,13 @@ Nachgezogen vom Implementer vor dem Code (Lesen von `PostgresRecordStore.find` g
 | `RecordProbeTest` | update | Abgewiesen bleiben die Installationstabelle mit leerem Primärschlüssel und der Fremdschlüssel auf eine Einzelsatz-Tabelle; die Gegenprobe lädt eine Einzelsatz-Tabelle |
 | `PrincipalReadsTest` (neu, `open-iam-identity`) | neu | Die zwei Fälle aus `### Fall → Ziel`; dazu ein Fall, dass `RecordDeclarations.load()` im Test-Task die vier Einzelsatz-Tabellen der Schemaressource lädt |
 
-Nachgezogen vom Implementer im Lauf (Mutation der Schlüsselprüfung in `RecordDormancy.isDormant` blieb gegen den
-verlagerten Fall grün, ebenso die des nicht lesbaren Schlüssels neben einem lesbaren; der Durchstich prüfte beides
-nicht):
+Nachgezogen vom Implementer im Lauf und nach dem Review (in `RecordDormancy.isDormant` blieben gegen den verlagerten
+Fall grün: der Vergleich des Principal-Schlüssels und die Prüfung, dass jeder Schlüssel der Einträge lesbar ist; der
+Durchstich prüfte beides nicht):
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PrincipalReadsTest` | neu | Der Ruhensfall prüft zusätzlich: `role-a` ist für einen anderen Principal nicht ruhend; ein Eintrag `role-c` mit nicht lesbarem Schlüssel neben einem lesbaren ergibt `PRINCIPAL_KEY_UNAVAILABLE` |
+| `PrincipalReadsTest` | neu | Der Ruhensfall prüft zusätzlich: `role-a` ist für einen anderen Principal nicht ruhend; die Stellung `role-c` mit einem passenden Eintrag unter `active` (vordere `entry_id`) und einem unter dem nicht lesbaren Schlüssel `retired` ergibt `PRINCIPAL_KEY_UNAVAILABLE`, nicht `true` |
 | `RecordStoreQueries.kt` | update | KDoc der Abfragefälle nennt den Schlüssel allein aus `tenant_id` |
 | `harness/sensors/durchstich.md` | update | Ruhenssicht und Mandantenzeitzone verlassen die Beschreibung der Principal-Probe und stehen bei `PrincipalReadsTest` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Formliste der Probetabellen und leerer `key` bei Schlüssel allein aus `tenant_id` |
@@ -156,7 +156,7 @@ Schemaressource. Die Rest-Zellen nennen in Klammern, was der genannte Fall vom a
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `PrincipalIdentityDurchstichTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalReadsTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalIdentityDurchstichTest` „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ (Ruhenssicht über die Komposition auf PostgreSQL) · `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ (Principal-Auflösung über die Komposition) · `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (Komposition ohne Schlüssel des Mandanten, PRINCIPAL_KEY_UNAVAILABLE) · `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ (PostgreSQL mit leerem Schlüssel) |
+| `PrincipalIdentityDurchstichTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalReadsTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `PrincipalIdentityDurchstichTest` „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ (`restricted` über die Komposition auf PostgreSQL) · `AccessReadDurchstichTest` „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ (`isDormant` über die Komposition auf PostgreSQL) · `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ (Principal-Auflösung über die Komposition) · `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (Objektlesepfad der Komposition ohne Schlüssel des Mandanten, PRINCIPAL_KEY_UNAVAILABLE) · `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ (PostgreSQL mit leerem Schlüssel) |
 | `PrincipalIdentityDurchstichTest` „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | `PrincipalReadsTest` „Principal-Auflösung verlangt die erfasste Mandantenzeitzone“ | `PrincipalIdentityDurchstichTest` „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (der Objektlesepfad gibt eine Abweisung außer IDENTITY_CONTEXT_MISMATCH und ACCESS_DENIED unverändert und ohne Audit weiter) · `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ (PostgreSQL liefert ohne Satz null) |
 
 ## 4. Trigger
@@ -214,6 +214,8 @@ dasteht.
 
 - Die Schemaressource von `open-iam-identity` trägt neben dieser Form eine weitere, die das Double abweist; dann gilt
   die Rückführung aus §4. Die Prüfung in §4 fand keine: Ohne die vier Einzelsatz-Tabellen lädt die Datei.
+- Auf der Einzelsatz-Tabelle sind die Sperre über `get` mit `lock` und eine Seite mit `after` nicht geprobt; Double
+  und Adapter verhalten sich dort gelesen gleich, und `open-iam-identity` sperrt `iam_principal_state` mit `SHARED`.
 
 ## 7. Closure-Notiz
 
@@ -223,6 +225,9 @@ formulieren — sonst zählt das Register zwei Namen getrennt) ·
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+Lerneintrag (Review F-3): Zwei Nachzüge, die Sensor-Beschreibung des Durchstichs und eine Zeile der Spezifikation über
+120 Zeichen, standen erst im Folge-Commit statt im Commit ihrer Änderung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

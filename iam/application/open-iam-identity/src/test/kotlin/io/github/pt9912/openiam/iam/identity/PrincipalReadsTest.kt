@@ -44,12 +44,13 @@ class PrincipalReadsTest {
     private val principalKeys = PrincipalKeys(keys)
 
     /**
-     * Vorbedingung: der Principal hängt an `first`, ein Ruheeintrag der Stellung `role-a` mit seinem Schlüssel, einer
-     * der Stellung `role-c` mit einem nicht lesbaren Schlüssel und einer der Relation `first → second`. Ausgeführt:
-     * Umhängen der Zuordnung auf `second`, dann `actorRecord`, `restricted` und `isDormant`. Folge: die Zuordnung
-     * zeigt auf `second`, `restricted` antwortet je Eingabe in deren Reihenfolge, `role-a` ist für den Principal
-     * ruhend, eine andere Stellung nicht und für einen anderen Principal nicht; `PRINCIPAL_KEY_UNAVAILABLE` für
-     * `role-c` neben einem lesbaren Schlüssel und ohne lesbaren Schlüssel des Mandanten.
+     * Vorbedingung: der Principal hängt an `first`; Ruheeinträge der Stellung `role-a` mit seinem Schlüssel, der
+     * Stellung `role-c` mit seinem Schlüssel unter `active` (vordere `entry_id`) und einem unter dem nicht lesbaren
+     * Schlüssel `retired` und einer der Relation `first → second`. Ausgeführt: Umhängen der Zuordnung auf `second`,
+     * dann `actorRecord`, `restricted` und `isDormant`. Folge: die Zuordnung zeigt auf `second`, `restricted`
+     * antwortet je Eingabe in deren Reihenfolge, `role-a` ist für den Principal ruhend, eine andere Stellung nicht und
+     * für einen anderen Principal nicht; `role-c` ergibt `PRINCIPAL_KEY_UNAVAILABLE`, obwohl der Eintrag unter
+     * `active` passt, und ohne lesbaren Schlüssel des Mandanten ebenso.
      */
     @Test
     fun `Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge`() {
@@ -148,7 +149,13 @@ class PrincipalReadsTest {
             "principal_key" to TypedValue.Text(principalKeys.key(tenant, principal, "active")),
         )))
         records.insert(tx, tenant, RecordDormancy.TABLE, Record(common + mapOf(
-            "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "kind" to TypedValue.Text("ROLE_OWNER"),
+            "entry_id" to RecordValue.Uuid(UUID(0, 1)), "kind" to TypedValue.Text("ROLE_OWNER"),
+            "ref" to TypedValue.Text("role-c"), "link_key" to TypedValue.Text("readable-entry"),
+            "key_id" to TypedValue.Text("active"),
+            "principal_key" to TypedValue.Text(principalKeys.key(tenant, principal, "active")),
+        )))
+        records.insert(tx, tenant, RecordDormancy.TABLE, Record(common + mapOf(
+            "entry_id" to RecordValue.Uuid(UUID(0, 2)), "kind" to TypedValue.Text("ROLE_OWNER"),
             "ref" to TypedValue.Text("role-c"), "link_key" to TypedValue.Text("retired-entry"),
             "key_id" to TypedValue.Text("retired"), "principal_key" to TypedValue.Text("unreadable"),
         )))
