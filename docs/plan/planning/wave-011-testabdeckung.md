@@ -170,7 +170,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) sind geschlossen, ebenso Nr. 4
   [slice-331](done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) und Nr. 5
   [slice-332](done/slice-332-betreiberbindung-belegen.md) (`blf-security` 94,9 %, Untergrenze
-  90); als Nächstes startet Nr. 6 [slice-344](open/slice-344-auditpruefung-und-schluesselbestand-belegen.md).
+  90); als Nächstes startet Nr. 6 [slice-344](open/slice-344-auditpruefung-und-schluesselbestand-belegen.md),
+  neu geschnitten am 2026-12-12: `blf-security` liegt bei 95,5 % (`e05e25732`), der Slice belegt die Festlegungen ohne
+  Fall aus `make test` und hat kein Prozentziel; seine Start-Bedingung ist erfüllt.
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
@@ -197,7 +199,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 3 | slice-330 | `blf-policy` beim Start messen | `blf-policy` Untergrenze anheben |
 | 4 | slice-331 | `blf-policy` beim Start messen | `blf-policy` ≥ 80 % |
 | 5 | slice-332 | `blf-security` 29,1 % | `blf-security` Untergrenze anheben |
-| 6 | slice-344 | `blf-security` beim Start messen | `blf-security` ≥ 80 % |
+| 6 | slice-344 | `blf-security` 95,5 % (Neuschnitt 2026-12-12, 80 % erreicht) | Festlegungen von Prüfoperation, Siegelschlüssel und Schlüsselstand ohne Fall belegen; `blf-security` Untergrenze anheben |
 | 7 | slice-345 | `open-iam-identity` 9,6 % | `open-iam-identity` Untergrenze anheben |
 | 8 | slice-333 | `open-iam-identity` beim Start messen; `open-iam-access` 59,3 % | `open-iam-identity` ≥ 80 %; `open-iam-access` ≥ 80 % |
 | 9 | slice-334 | `blf-engine` 64,2 % | `blf-engine` Untergrenze anheben |
