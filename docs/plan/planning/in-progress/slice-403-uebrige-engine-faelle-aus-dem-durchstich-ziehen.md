@@ -39,7 +39,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die 13 Unit-Fälle von `blf-engine` und die 4 von `blf-process`, die `slice-392` nicht umgezogen hat (§3),
 laufen in `make test` gegen die vertragsgebundenen Doubles im Test-Task von `blf-testing` und nicht mehr im Quellsatz
 `durchstich`. Der Slice ist ein Folge-Slice von
-`slice-392` (Rückführung „zu groß“ nach dessen §4); seine Zuordnung Fall → Ziel übernimmt er von dort.
+`slice-392` (Rückführung „zu groß“ nach dessen §4); seine Zuordnung Fall → Ziel übernimmt er von dort. Zwei der 13
+Engine-Fälle binden den Modellkatalog und `blf-policy` und gehen an `slice-395` (§3, Umgestuft); die übrigen 15 ziehen
+um.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,8 +65,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-engine`, `blf-process`: Jeder Fall aus §3 läuft im Test-Task von `blf-testing` gegen Doubles, die die
-      Vertragsfälle des Testkits bestehen (Nr. 1 a)), und ist aus dem Quellsatz `durchstich` entfernt.
+- [ ] `blf-engine`, `blf-process`: Jeder Fall der Tabelle `### Fall → Ziel` in §3 läuft im Test-Task von `blf-testing`
+      gegen Doubles, die die Vertragsfälle des Testkits bestehen (Nr. 1 a)), und ist aus dem Quellsatz `durchstich`
+      entfernt; die zwei umgestuften Fälle nennt `slice-395` in seinem §3.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -89,37 +92,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` | neu, update | verlagerte Unit-Fälle gegen die Doubles unter `memory/` wie `ObjectPortKernelFixture`; `MemoryRecordStore` führt neben den Vertragstabellen deklarierte Tabellen mit Schlüsselspalte, Indizes und Ordnung für `DateTime` und `Uuid` (ohne Vorzeichen) und besteht weiter `RecordStoreContract` |
-| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-process"))`, nach der Allowlist von `blf-testing` zulässig |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `blf/testing/blf-testing/src/test/` | neu | verlagerte Unit-Fälle gegen die Doubles unter `memory/` (Test-Fixtures) wie `EngineWorld` und `ObjectPortKernelFixture` |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-process"))`, nach der Allowlist von `blf-testing` zulässig; die Schemaressource `blf-process.yaml` liegt damit im Klassenpfad, und `MemoryRecordStore` bedient `blf_process_instance` und `blf_expected_event` |
+| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
+| `docs/plan/planning/open/slice-395-…` | update | Träger der zwei umgestuften Modellfälle nennt sie in §3 |
+| `harness/sensors/durchstich.md` | update | Sätze zu den umgezogenen Fällen |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
+- Startstand der Quelle ist `main` `3380d28c3`; jede Zusicherung wird gegen `git show` dieses Stands gelesen.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
-- Ort jeder Ziel-Klasse ist der Test-Task von `blf-testing`; Haken als Delegation `object : X by memory`, lokale Stubs
-  nur für Ports ohne Vertragsfälle (`MemoryContracts.portEntries`).
-- Übernommen aus `slice-392` (dort nicht im Lauf; die Fälle aus `MutationRightsPostgresTest` hatte `slice-385` an
-  `slice-392` übergeben):
+- **Stufe:** Unit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a)) für jeden Fall der Tabelle
+  `### Fall → Ziel`; Modul `blf-engine` für `RecalculationCatchupTest`, `BrokerMessageIntakeTest`,
+  `ModelRecalculationTest`, `EmbeddedRelationCommandTest` und `RecalculationAuthorsTest`, Modul `blf-process` für
+  `ProcessWorkTest` und `ProcessInstanceQueriesTest`. Ort ist der Test-Task von `blf-testing`
+  ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 b)).
+- **Doubles:** Ports mit Vertragsfällen (`MemoryContracts.portEntries`, `ObservabilityContract`, `MessagingContract`,
+  `RightsChangeGuardContract`) kommen aus den Test-Fixtures: `MemoryUnitOfWork`, `MemoryObjectStore`,
+  `MemoryRelationStore`, `MemoryOutboxStore`, `MemoryRecalculationStore`, `MemoryCounterStore`, `MemoryCommandStore` mit
+  `DefaultCommandLedger`, `MemoryTenantRegistry`, `MemoryRecordStore` über den Schemaressourcen des Klassenpfads,
+  `MemoryObservability`, `MemoryBroker` als `MessagePublisher` und der Guard der Rechteprüfung aus den Test-Fixtures.
+  Haken (Zählen, Anhalten, Ausfall, eine abweichende Spur) setzt eine Delegation `object : X by memory`. Lokal sind
+  allein Ports ohne Vertragsfälle: `AuthorizationStep`, `CatalogView`, `AuditWriter`, `StepEvaluation` und die
+  Rechtequellen der Engine (`RecalculationRightsSource`, `ObjectMutationModelSource`). Die Uhr der Fälle ist ein festes
+  oder vom Fall verstelltes Lambda wie in `ObjectPortKernelFixture`.
+- **Nebenläufigkeit ohne Wartefrist** ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)): Der zweite Aufruf von
+  `verifyBroker` wartet am Monitor; der Fall wartet über `ContractClock.wall().awaitUntil`, bis der Faden `BLOCKED`
+  ist, statt einer festen Frist mit `TimeoutException`.
 
-| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest`, gleicher Name | — |
-| … „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest`, gleicher Name | — |
-| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest`, gleicher Name | — |
-| … „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest`, gleicher Name, ohne Wartefrist ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)) | — |
-| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | `ModelRecalculationTest`, gleicher Name | Sperrfolge der SQL-Anweisungen: im Lauf zu benennen |
-| … „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | `ModelRecalculationTest`, gleicher Name | — |
-| … „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest`, gleicher Name | — |
-| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest`, gleicher Name | Urteil des Wächters: `OwnAdvantageCommandTest` (`blf-policy`, `slice-385`) |
-| … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest`, gleicher Name | — |
-| … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest`, gleicher Name | — |
-| … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest`, gleicher Name | — |
-| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
-| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
-| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | Zuweisung der Rolle durch den Handler: `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
-| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
+| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupDurchstichTest` „PostgreSQL sperrt Quellen nach Typ auch bei umgekehrter Kennungsreihenfolge“ · `CalculationMessagingDurchstichTest` „lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte“ · `PersistenzVertragsfaelleTest` „OutboxStore erfüllt den Persistenzvertrag“ |
+| `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupDurchstichTest` „zwei Nachholläufe zählen einen offenen Anlass ohne Quellenzeile einmal“ |
+| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `PostgresOutboxStoreIntegrationTest` „Keyset ordnet in einer Mikrosekunde nach Nanosekunden und UUID-Bytes“ · `BrokerIntakePostgresTest` „vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen“ |
+| `BrokerIntakePostgresTest` „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest` „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `PersistenzVertragsfaelleTest` „OutboxStore erfüllt den Persistenzvertrag“ |
+| `BrokerIntakePostgresTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | Ziel hält alles |
+| `BrokerIntakePostgresTest` „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest` „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | Ziel hält alles |
+| `ModelRecalculationPostgresTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationPostgresTest` „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ |
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `MutationRightsPostgresTest` „Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl“ · `OwnAdvantageCommandTest` „Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt“ |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `MutationRightsPostgresTest` „Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl“ |
+| `MutationRightsPostgresTest` „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest` „Rückschreiben der Erstbestimmung aus der Anlage prüft das Objekt als neu angelegt“ | `ChangeKindGuardTest` „ein angelegtes Objekt zaehlt nicht als x“ |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `MutationRightsPostgresTest` „Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl“ |
+| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
+| `ProzessArbeitsTest` „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest` „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
+| `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProzessBrokerDurchstichTest` „derselbe Brokereingang bindet Prozess und Calculation je Rolle“ |
+
+### Umgestuft
+
+Zwei Fälle bleiben mit voller Prüfung im Durchstich;
+[slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md)
+nennt sie in seinem §3. Sie binden neben der Engine den Modellkatalog und `blf-policy`, nach
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c)
+keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`:
+
+| Fall | gebunden |
+|---|---|
+| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | Modellkatalog, Schreibrecht des Modells aus `blf-policy`, Sperrfolge der SQL-Anweisungen der Abweisung (Rechtezähler `SHARED` vor dem Kettenkopf) |
+| `ModelRecalculationPostgresTest` „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | Integritätsprüfung der Quittung im Modellkatalog, Rechtequelle der Komposition (`POLICY_UNAVAILABLE` ohne Modell), Audit der Komposition |
+
+### Zusicherungen und Entsprechung
+
+| Fall | Zusicherung des Durchstich-Falls | Entsprechung |
+|---|---|---|
+| Nachholen in Gruppen | Aufbewahrung löscht genau die vor der Frist versandte Zeile; Gruppe eins übernimmt allein die entfernte Kante, die zweite nach der Frist die abgelaufene Änderung; Urheber je Auftrag; offene Ursachen beider tragen den Auftrag, die unversandte nicht; dritter Lauf leer; späte Zustellung beider quittiert mit `CAUSES_MISSING` ohne neuen Auftrag; nach der Abarbeitung `summary` neu, `alternate` entfällt, fremder Mandant ohne Auftrag | Ziel, gleiche Folge über `RecalculationCatchup`, `CalculationBrokerRole` hinter `BrokerMessageIntake` und `RecalculationRunner`; Signale aus `MemoryObservability`; Verdrahtung in `Basiskomposition` im Rest |
+| Gesperrter Mandant | fremder Mandant leer; Gruppengröße eins meldet `more`; gesperrter Mandant ruht im eigenen und im Lauf über alle; ein Auftrag bleibt | Ziel |
+| Transportfelder | Reihenfolge der Abweisungen: Nutzinhalt, Typ, Schreibweise der Kennung, fremder Mandant ohne Spur, fremde Spur mit gleicher Kennung, fehlender Mandant, unlesbare Kennung, unregistrierter Typ, gespeicherter falscher Digest, Spur ohne Digest, unlesbare Urheber; je Abweisung Zähler und Log `WARN` mit Code und Typ; kein Rollenhandler hat festgeschrieben; fremder Typ der Rolle quittiert ohne Signal, fremdes Abonnement `RETRY` | Ziel; den falschen Digest legt eine eigene Zeile über `append` an, die unlesbaren Urheber und die fehlende Spur liefert eine Delegation von `trace`; dass PostgreSQL eine unlesbare Urheberspalte als `null` liefert, hält der Rest |
+| Historischer Digest | Spur mit dem Digest des Nutzinhalts bleibt unverändert, versandt oder nicht, und wird abgewiesen; die aktuelle Nachricht wird angenommen | Ziel; Zeilen mit dem alten Digest über `append` |
+| Typmenge vor Freigabe | `UNREACHABLE` hält die Annahme ohne Datenbankzugriff an; nach `VERIFIED` keine zweite Prüfung über den Adapter; Anfrage mit `REQUIRED` und den Typmengen je Abonnement; Annahme danach je Rolle; nach `stopWorkers` `RETRY` | Ziel; Zugriffe zählt eine Delegation der `UnitOfWork`, die Anfragen eine Delegation von `MemoryBroker` |
+| Gleichzeitige Prüfungen | der zweite Aufruf wartet, solange der erste im Adapter steht, ruft den Adapter nicht und teilt danach dessen Erfolg | Ziel, ohne Wartefrist (oben) |
+| Anlagenachweis | ein Auftrag aus der Anlage, dessen einziger Urheber eine Identität oder Person bindet, endet `RETRY`; Version eins, offene Ursachen unverändert, Rechtezähler unverändert | Ziel über `RecalculationRunner` mit `InitialCalculationProof`; Rechtequelle als Lambda; Bindung des Modells in der Komposition im Rest |
+| Eingebettete Relation | ein Versuch: Version zwei, Rechtezähler + 1, Relation in Version eins, Befehl aufgezeichnet, neue Aufträge und Ereignisse, `summary` noch leer; Wiederholung liefert dasselbe Ergebnis ohne Änderung; Audit `EXECUTED` | Ziel über `ObjectComponent` mit `ObjectMutationRights`; Urteil des Wächters und Komposition im Rest |
+| Urheber der Kante | Rückschreiben `COMPLETED`, Wert `nachher`; das Ereignis trägt den Urheber der gelesenen Kante, nicht den der zweiten Kante | Ziel über `RecalculationRunner` mit Rechteprüfung |
+| Erstbestimmung | Anlage mit eingebetteter Relation, Rückschreiben `COMPLETED`, Wert `nachher`, kein Vermerk | Ziel prüft dazu, dass der Wächter das Objekt ohne Vorzustand sieht; das Urteil des Modells über ein angelegtes Objekt hält der Rest |
+| Urheber des Endobjekts | wie Urheber der Kante, für das gelesene Attribut am Endobjekt | Ziel |
+| Cleanup | Lauf über alle Mandanten meldet `PERSISTENCE_UNAVAILABLE`, erreicht beide in Reihenfolge, der gesunde ist bereinigt | Ziel über `ProcessKernel` |
+| Dispatch-Wartezeit | eine zwischen Auswahl und Übernahme verschobene Fälligkeit verhindert den Aufruf; nach ihr genau ein Aufruf | Ziel; `ProcessExecution` aus den Test-Fixtures mit Zähler über Delegation |
+| Mandant des Aufrufs | Lauf für den zweiten Mandanten führt nichts aus; erste Instanz bleibt am Schritt, der zweite hat keine; danach läuft allein der erste | Ziel; Zuweisung durch den Handler im Rest |
+| Prozessport | Seiten mit Cursor, Kennungen sortiert, Objektkennung nur mit Leserecht, fremde und unbekannte Instanz `ACCESS_DENIED`, ohne Prozessrecht `ACCESS_DENIED`, Cursor an Filter gebunden, Filter nach Definition und Korrelation, kein Audit, Instanzen unverändert | Ziel über `ProcessInstanceQueries` mit lokaler Autorisierung; Rechtevergabe der Komposition im Rest |
 
 ## 4. Trigger
 
@@ -154,9 +207,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Erweiterung von `MemoryRecordStore` um deklarierte Tabellen ändert ein vertragsgebundenes Double; die
-  Vertragsfälle fahren die Vertragstabellen, nicht die deklarierten, und die eingespielten Verletzungen (`Defect`)
-  gelten nur für die Vertragstabellen.
+- `MemoryRecordStore` bedient die Tabellen des Prozesskerns über die Schemaressource; die Vertragsfälle fahren die
+  Probetabellen, nicht diese. Weist das Double eine Form aus `blf-process.yaml` ab, bleiben die Prozessfälle im
+  Durchstich (Rückführung nach §4).
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
 - Die Brokerfälle prüfen Nebenläufigkeit; ohne Wartefrist braucht der Fall eine Naht zur Reihenfolge, die über
   Sichtbarkeit oder Konstruktor hinausgehen kann (dann Rückführung nach §4).

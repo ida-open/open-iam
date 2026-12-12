@@ -144,6 +144,15 @@ Aussagen-Berührung steht hier gar nicht.
   | `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | `Basiskomposition`: Katalog und Engine; nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an |
   | `TenantAllowlistPostgresTest` „Mandanten gesperrt, geloescht und getrennt“ | `Basiskomposition`: `TenantAllowlist` mit `initialized::get`; nach `close()` ist `allowlistPort` `NOT_INITIALIZED` |
   | `TenantAllowlistPostgresTest` „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ | `Basiskomposition`: Parameter `allowlist` als Altschlüssel des Katalogs |
+- Übernommen aus `slice-403`, nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) keine Unit der Engine (Modellkatalog und `blf-policy`), dazu die Verdrahtung in `BlfModelComposition`. Die
+  Fälle stehen mit voller Prüfung im Durchstich, bis dieser Slice sie umzieht:
+
+  | Fall | gebunden |
+  |---|---|
+  | `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | Modellkatalog, Schreibrecht des Modells aus `blf-policy`, Sperrfolge der SQL-Anweisungen der Abweisung (Rechtezähler `SHARED` vor dem Kettenkopf) |
+  | `ModelRecalculationPostgresTest` „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | Integritätsprüfung der Quittung im Modellkatalog, Rechtequelle der Komposition (`POLICY_UNAVAILABLE` ohne Modell), Audit der Komposition |
 
 ## 4. Trigger
 
