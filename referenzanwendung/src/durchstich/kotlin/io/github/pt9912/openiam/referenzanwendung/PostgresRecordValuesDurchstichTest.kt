@@ -29,11 +29,16 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
-/** Der RecordStore hält alle nativen Spaltenwerte und die Sperren seiner Primärschlüssel in PostgreSQL. */
+/**
+ * Der RecordStore hält alle nativen Spaltenwerte und die Sperren seiner Primärschlüssel in PostgreSQL. Die
+ * Mandantentabellen des Falls deklariert die Modulressource `durchstich-record-values`, die Installationstabelle
+ * `durchstich-record`; angelegt werden sie vom Test selbst.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresRecordValuesDurchstichTest {
     private lateinit var url: String
-    private val store = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
+    private val store =
+        PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record", "durchstich-record-values"))
     private val uow = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
     @BeforeAll
