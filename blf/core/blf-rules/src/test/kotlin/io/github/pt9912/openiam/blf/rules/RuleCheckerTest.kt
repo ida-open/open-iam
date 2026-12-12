@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -17,6 +18,7 @@ import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -134,6 +136,41 @@ class RuleCheckerTest {
             val mismatch = definitions + (invalid.typeId to invalid)
             assertEquals(ErrorCode.RULE_PACKAGE_REJECTED,
                 code { RuleChecker.check(matched, mismatch::get, declarations) })
+        }
+    }
+
+    /**
+     * Ein numerisch unzulässiges Argument weist das Paket ab und nennt den Pfad des Arguments unter `effect.value`: das
+     * Lesen bei einem Dezimaltext mit führender Null, die Prüfung bei Rundungsstellen über 18 oder aus einem Attribut,
+     * bei Text statt Zahl und bei `min` mit einem skalaren Argument. Beide Fehlerarten führt die Einreichung als
+     * `RULE_PACKAGE_REJECTED`; eine `PackageFormatException` hier betrifft keine Prozessdefinition.
+     */
+    @Test
+    fun `numerisch unzulässige Argumente nennen ihren Ausdruckspfad`() {
+        val numbers = SchemaSnapshot("rechnung", "", listOf(
+            PropertyDefinition("quantity", DataType.INTEGER, required = true),
+            PropertyDefinition("total", DataType.DECIMAL, decimal = DecimalDefinition(6, 2), calculated = true),
+        ), emptyList())
+        val definitions = mapOf(numbers.typeId to numbers)
+        val quantity = """{"op": "attr", "source": "resource", "name": "quantity"}"""
+        val bad = listOf(
+            call("add", literal("DECIMAL", "01.0"), literal("INTEGER", "1")) to ".args[0].value",
+            call("round", literal("DECIMAL", "2.50"), literal("INTEGER", "19")) to ".args[1]",
+            call("round", literal("DECIMAL", "2.50"), quantity) to ".args[1]",
+            call("sub", literal("TEXT", "2"), literal("INTEGER", "1")) to ".args[0]",
+            call("min", literal("INTEGER", "1")) to ".args[0]",
+        )
+        for ((value, path) in bad) {
+            val failure = assertThrows<RuntimeException> {
+                val read = pkg(rule("r", "total", value, typeId = "rechnung"), schemaRefs = "[\"rechnung\"]")
+                RuleChecker.check(read, definitions::get, declarations)
+            }
+            when (failure) {
+                is BlfException -> assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code, path)
+                is PackageFormatException -> assertFalse(failure.processDefinition, path)
+                else -> throw failure
+            }
+            assertTrue(failure.message.orEmpty().contains(".effect.value$path"), failure.message)
         }
     }
 
