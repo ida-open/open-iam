@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InboundMessage
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -39,19 +38,6 @@ import org.junit.jupiter.api.io.TempDir
 
 /** E2E-046 am Objektport, im PostgreSQL-Altbestand, am Brokereingang und am Prozessport. */
 class ProzessKorrelationDurchstichTest {
-    @Test
-    fun `ungueltige Installationswerte erreichen die Datenhaltung nicht`() {
-        for (invalid in listOf("35", "129", "keine-zahl")) {
-            val failure = assertThrows<InitializationFailed> {
-                Basiskomposition(
-                    connections = { error("Initialisierung öffnet eine Verbindung") },
-                    correlationIdTokenMaxLength = invalid,
-                ).close()
-            }
-            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
-            assertEquals("CORRELATION_ID_TOKEN_MAX_LENGTH", failure.parameter)
-        }
-    }
 
     @Test
     fun `neue Aufrufe halten die konfigurierte Form und bewahren die Schreibweise`(@TempDir work: Path) {

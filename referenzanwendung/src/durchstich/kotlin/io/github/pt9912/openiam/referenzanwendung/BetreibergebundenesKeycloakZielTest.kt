@@ -107,16 +107,6 @@ class BetreibergebundenesKeycloakZielTest {
         }
     }
 
-    @Test
-    fun `doppelte Ziel-IDs werden vor der Betreiberübergabe abgewiesen`() {
-        val first = Basiskomposition.keycloak(TenantId("first"), endpoint)
-        val second = Basiskomposition.keycloak(TenantId("second"), endpoint)
-        assertEquals(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, assertThrows<BlfException> {
-            Basiskomposition({ error("keine Datenbank erforderlich") },
-                secrets = SecretProvider { error("kein Secret erforderlich") }, targets = listOf(first, second)).close()
-        }.code)
-    }
-
     private fun checkCall(binding: ProvisioningTargetBinding) {
         val result = call(binding)
         assertEquals(ConnectorFailure.ErrorClass.RETRYABLE, result.failure?.errorClass)

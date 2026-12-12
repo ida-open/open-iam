@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
+import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -174,5 +175,42 @@ class BasiskompositionTest {
 
         assertEquals(emptyList<SecretRef>(), configuration.bind(provider).access.secretRefs)
         assertEquals(listOf(own), binding.secretRefs)
+    }
+
+    @Test
+    fun `doppelte Ziel-IDs werden vor der Betreiberübergabe abgewiesen`() {
+        val first = Basiskomposition.keycloak(TenantId("first"), endpoint)
+        val second = Basiskomposition.keycloak(TenantId("second"), endpoint)
+        assertEquals(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, assertThrows<BlfException> {
+            Basiskomposition(untouched, secrets = provider, targets = listOf(first, second)).close()
+        }.code)
+    }
+
+    @Test
+    fun `Broker-Prozessbetrieb verlangt einen Intake vor dem Start`() {
+        val missing = assertThrows<InitializationFailed> {
+            Basiskomposition(connections = untouched, processEventsFromBroker = true)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("MessageIntakePort", missing.port)
+    }
+
+    @Test
+    fun `ungueltige Installationswerte erreichen die Datenhaltung nicht`() {
+        for (invalid in listOf("35", "129", "keine-zahl")) {
+            val failure = assertThrows<InitializationFailed> {
+                Basiskomposition(connections = untouched, correlationIdTokenMaxLength = invalid).close()
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code, invalid)
+            assertEquals("CORRELATION_ID_TOKEN_MAX_LENGTH", failure.parameter, invalid)
+        }
+    }
+
+    @Test
+    fun `Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung`() {
+        val accountRegistry = Basiskomposition.registry(listOf(ProvisioningTypeModule()))
+        val error = assertThrows<InitializationFailed> { Basiskomposition(untouched, registry = accountRegistry) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
+        assertEquals("DerivedEffectGuard", error.port)
     }
 }

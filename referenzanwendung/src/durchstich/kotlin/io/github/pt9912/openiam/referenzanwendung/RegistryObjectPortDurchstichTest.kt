@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -29,7 +28,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -57,16 +55,6 @@ class RegistryObjectPortDurchstichTest {
     )
     private val grants = listOf("object.create", "object.update", "object.read").map {
         Grant("registry-write", it, OBJECT)
-    }
-
-    @Test
-    fun `Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung`() {
-        val accountRegistry = Basiskomposition.registry(listOf(ProvisioningTypeModule()))
-        val error = assertThrows<InitializationFailed> {
-            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = accountRegistry)
-        }
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
-        assertEquals("DerivedEffectGuard", error.port)
     }
 
     @Test
