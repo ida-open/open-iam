@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jeder Fall der Liste in §3 läuft als Unit gegen Fakes in `make test` und nicht mehr im Quellsatz
 `durchstich`. Der Slice trägt den Teil von
-[slice-393](../in-progress/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md), den dessen Lauf
+[slice-393](../done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md), den dessen Lauf
 nach §4 dort abgab: Betreiberbindung und Siegel aus `blf-security`, alle Fälle von `blf-catalog` und die sechs Katalog-
 und Belegfälle, die `slice-385` an `slice-393` übergab.
 
