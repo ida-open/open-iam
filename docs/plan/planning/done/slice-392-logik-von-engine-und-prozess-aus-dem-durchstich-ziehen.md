@@ -154,7 +154,8 @@ gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der
 **Folge-Slice** — Rückführung „zu groß“ nach §4: Die Engine-Fälle brauchen Doubles für offene Anlässe, eine Outbox
 mit Spur, den Brokereingang und die Rechteprüfung des Rückschreibens, die nicht in den Lauf passten; die Prozessfälle
 einen `MemoryRecordStore` mit den Tabellen des Prozesskerns (§3, Prozessfälle). Sie bleiben bis dahin im
-Durchstich; [slice-403](../in-progress/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
+Durchstich;
+[slice-403](../in-progress/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
 mit Ziel-Klasse, Fall und Rest:
 
 | Durchstich-Fall | Träger |
