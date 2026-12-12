@@ -113,7 +113,7 @@ GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
 # SOLID-Gate (SPEC-077, SPEC-080, SPEC-111; ADR-0014). Detekt und Konsist laufen im Build tools/repo/solid/pruefer.
 .PHONY: solid-check solid-fixtures
 
-solid-check: ## Inline-Suppression, Komplexitaet, Laengen und Interface-Breite mit Detekt und Konsist, Ausnahmen nach SPEC-080; Bericht in build/reports — in gates
+solid-check: ## Inline-Suppression, Wartezeiten der Wanduhr (SOLID-ZEIT-01), Komplexitaet, Laengen und Interface-Breite mit Detekt und Konsist, Ausnahmen nach SPEC-080; Bericht in build/reports — in gates
 	@bash tools/repo/solid-check.sh
 
 solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 2 je fuer sich; passender Stempel wird uebernommen — in gates

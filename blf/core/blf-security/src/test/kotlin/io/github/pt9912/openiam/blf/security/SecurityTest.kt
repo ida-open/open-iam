@@ -82,7 +82,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.logging.Handler
 import java.util.logging.LogRecord
@@ -477,7 +476,7 @@ class SecurityTest {
                 assertEquals(0, policyCalls)
                 assertEquals(0, reading)
             }
-            assertEquals(true, stopped.await(5, TimeUnit.SECONDS))
+            stopped.await()
         }
         result = { setOf(SystemRole.SECURITY_OFFICER) }
         assertEquals(List(2) { PolicyDecision.Outcome.ALLOW }, auth.authorize(tx, caller,

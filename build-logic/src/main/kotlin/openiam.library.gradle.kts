@@ -39,8 +39,13 @@ tasks.withType<Test>().configureEach {
     outputs.upToDateWhen { false }
 }
 
+// Vorgabe gegen Haenger der Unit-Stufe (ADR-0106 Nr. 2): Ein Warten ohne Frist in den Testquellen endet spaetestens
+// hier. Kopplung: gilt fuer test und jeden testJdk<N>.
+val unitTimeout = "junit.jupiter.execution.timeout.default" to "2m"
+
 tasks.test {
     systemProperty("openiam.jvm.test", compileJdk)
+    systemProperty(unitTimeout.first, unitTimeout.second)
 }
 
 val furtherJdks = supported.filter { it > compileJdk }.map { version ->
@@ -50,6 +55,7 @@ val furtherJdks = supported.filter { it > compileJdk }.map { version ->
         classpath = sourceSets.test.get().runtimeClasspath
         javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(version)) })
         systemProperty("openiam.jvm.test", version)
+        systemProperty(unitTimeout.first, unitTimeout.second)
     }
 }
 

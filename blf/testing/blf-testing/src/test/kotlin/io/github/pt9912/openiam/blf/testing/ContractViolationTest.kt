@@ -454,10 +454,14 @@ class ContractViolationTest {
         }
     }
 
-    /** `UnitOfWork`, die den Beginn jeder Transaktion um [delay] verzögert (kalter Verbindungsvorrat). */
-    private class SlowStart(private val delegate: UnitOfWork, private val delay: Duration) : UnitOfWork {
+    /** `UnitOfWork`, die den Beginn jeder Transaktion um [delay] auf [clock] verzögert (kalter Verbindungsvorrat). */
+    private class SlowStart(
+        private val delegate: UnitOfWork,
+        private val clock: ContractClock,
+        private val delay: Duration,
+    ) : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-            Thread.sleep(delay.toMillis())
+            clock.sleep(delay)
             return delegate.execute(scope, work)
         }
     }
@@ -465,8 +469,9 @@ class ContractViolationTest {
     @Test
     fun `eine langsame Verbindung laesst eine nicht gehaltene Sperre nicht als wartend gelten`() {
         val timing = ContractTiming(waitWindow = Duration.ofMillis(100), deadline = Duration.ofSeconds(5))
+            .onManualClock()
         val subject = MemoryPersistence(Defect.LOCK_NOT_HELD, timing).tenantRegistry()
-        val slow = SlowStart(subject.unitOfWork, Duration.ofMillis(300))
+        val slow = SlowStart(subject.unitOfWork, timing.clock, Duration.ofMillis(300))
         val locks = LockSubject(
             slow, ContractTenants.A, timing, conflictAllowed = false, reentry = false,
             acquire = { tx, mode -> subject.store.find(tx, ContractTenants.A, mode) },

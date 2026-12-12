@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
@@ -24,36 +25,46 @@ internal object MemoryEngineContracts {
     private fun entries(duplicates: Boolean): List<Pair<String, Entry>> = listOf(
         ProcessExecutionContract.PORT_ID to { defect, timing ->
             ProcessExecutionContract.run(ADAPTER) { steps ->
-                val engine = MemoryProcessEngine(steps, defect, duplicates)
-                ProcessExecutionSubject(engine, engine, timing, engine::close)
+                val case = timing.onManualClock()
+                val engine = MemoryProcessEngine(steps, defect, duplicates, case.clock)
+                ProcessExecutionSubject(engine, engine, case, engine::close)
             }
         },
         MessagingContract.PORT_ID to { defect, timing ->
-            MessagingContract.run(ADAPTER) { intake ->
-                val broker = MemoryBroker(intake, defect, duplicates)
-                MessagingSubject(
-                    publisher = broker,
-                    broker = broker,
-                    timing = timing,
-                    onClose = broker::close,
-                )
-            }
+            MessagingContract.run(ADAPTER) { intake -> broker(intake, defect, timing, duplicates = duplicates) }
         },
         ObservabilityContract.PORT_ID to { defect, timing ->
-            ObservabilityContract.run(ADAPTER) {
-                val adapter = MemoryObservability(defect)
-                ObservabilitySubject(
-                    port = adapter,
-                    receiver = adapter,
-                    bufferCapacity = MemoryObservability.CAPACITY,
-                    export = adapter::export,
-                    withCurrentContext = adapter::withCurrentContext,
-                    timing = timing,
-                    onClose = adapter::close,
-                )
-            }
+            ObservabilityContract.run(ADAPTER) { observability(defect, timing) }
         },
     )
+
+    /** Broker im Speicher auf einer eigenen Uhr je Fall. */
+    fun broker(
+        intake: MessageIntakePort,
+        defect: EngineDefect?,
+        timing: ContractTiming,
+        duplicates: Boolean = false,
+        perTarget: Boolean = false,
+    ): MessagingSubject {
+        val case = timing.onManualClock()
+        val broker = MemoryBroker(intake, defect, duplicates, perTarget, case.clock)
+        return MessagingSubject(publisher = broker, broker = broker, timing = case, onClose = broker::close)
+    }
+
+    /** Observability im Speicher auf einer eigenen Uhr je Fall. */
+    fun observability(defect: EngineDefect?, timing: ContractTiming): ObservabilitySubject {
+        val case = timing.onManualClock()
+        val adapter = MemoryObservability(defect, case.clock)
+        return ObservabilitySubject(
+            port = adapter,
+            receiver = adapter,
+            bufferCapacity = MemoryObservability.CAPACITY,
+            export = adapter::export,
+            withCurrentContext = adapter::withCurrentContext,
+            timing = case,
+            onClose = adapter::close,
+        )
+    }
 
     /** Die Fixture-Kennungen je Port nach SPEC-454 Nr. 12, SPEC-429 Nr. 11 und SPEC-455 Nr. 7. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(

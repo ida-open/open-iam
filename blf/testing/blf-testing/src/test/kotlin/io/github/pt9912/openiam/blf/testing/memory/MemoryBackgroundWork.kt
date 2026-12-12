@@ -10,15 +10,15 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.IssuerRejectionSummaryFixture
 import io.github.pt9912.openiam.blf.testing.ProcessedUnit
 import io.github.pt9912.openiam.blf.testing.ProcessingHold
 import io.github.pt9912.openiam.blf.testing.PseudonymKeyReconciliationFixture
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.time.Duration
 
 private const val GROUP_SIZE = 3
-private const val HOLD_MILLIS = 20_000L
+private val HOLD: Duration = Duration.ofSeconds(20)
 
 /**
  * `BackgroundWorkPort` im Speicher mit der Fixture dahinter (SPEC-486). Das Double führt [ownedWork]; eine Einheit ist
@@ -28,15 +28,20 @@ private const val HOLD_MILLIS = 20_000L
 class MemoryBackgroundWork(
     private val defect: EntryDefect?,
     override val ownedWork: Set<BackgroundWork> = KERNEL_WORK,
+    private val clock: ContractClock = ContractClock.wall(),
 ) : BackgroundWorkPort, IssuerRejectionSummaryFixture, PseudonymKeyReconciliationFixture {
     private val issuerSummaries = MemoryIssuerSummaries(GROUP_SIZE, defect)
-    private class Hold(val work: BackgroundWork) : ProcessingHold {
+    private class Hold(val work: BackgroundWork, private val clock: ContractClock) : ProcessingHold {
         @Volatile
         override var reached = false
 
-        val released = CountDownLatch(1)
+        @Volatile
+        var released = false
 
-        override fun release() = released.countDown()
+        override fun release() {
+            released = true
+            clock.changed()
+        }
     }
 
     private var hold: Hold? = null
@@ -90,7 +95,7 @@ class MemoryBackgroundWork(
     override fun processed(work: BackgroundWork): List<ProcessedUnit> = done[work].orEmpty().toList()
 
     @Synchronized
-    override fun holdNextProcessing(work: BackgroundWork): ProcessingHold = Hold(work).also { hold = it }
+    override fun holdNextProcessing(work: BackgroundWork): ProcessingHold = Hold(work, clock).also { hold = it }
 
     @Synchronized
     override fun setReady(ready: Boolean) {
@@ -191,7 +196,8 @@ class MemoryBackgroundWork(
     private fun pause(work: BackgroundWork) {
         val held = synchronized(this) { hold?.takeIf { it.work == work }?.also { hold = null } } ?: return
         held.reached = true
-        held.released.await(HOLD_MILLIS, TimeUnit.MILLISECONDS)
+        clock.changed()
+        clock.awaitUntil(HOLD) { held.released }
     }
 
     /** Übernimmt höchstens eine Gruppe einschließlich eines fälligen Schlüsselabgleichs. */

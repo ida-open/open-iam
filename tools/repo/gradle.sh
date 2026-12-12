@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
-#         gradle.sh solid <liste> <konfig> <bericht>
+#         gradle.sh solid <liste> <konfig> <bericht> <zeitliste>
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
 #         gradle.sh ddl-ableitung <projekt> <ausgabe>
 #         gradle.sh gestellt <verzeichnis>
@@ -28,8 +28,8 @@
 # <ausgabe>/<verzeichnis>/schema.yaml (SPEC-542 Anm. 10 Nr. 8); Aufrufer ist das Schreibtarget in repo.mk.
 # `audit-chain-verify` bezieht den Klassenpfad und reicht den Status der Operator-JVM unveraendert weiter.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
-# Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
-# tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
+# Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig>, prueft die Pfade in <zeitliste> auf Wartezeiten der
+# Wanduhr und legt die Berichte in <bericht> ab; Aufrufer ist tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
 # `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung` und `solid` holen nichts aus dem
 # Netz: HTTP und HTTPS des Wrappers zeigen auf einen geschlossenen Port.
 # `test` startet Gradle ohne Docker (SPEC-542 Anm. 10 Nr. 1 a)): PATH ist <lauf>/pfad, darin je Name die erste
@@ -89,7 +89,7 @@ ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <a
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
 schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
-solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
+solid) [ $# -eq 5 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht> <zeitliste>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac
 
@@ -197,7 +197,7 @@ schema) args+=(--offline --dependency-verification strict :referenzanwendung:ref
     "-Popeniam.schema.ausgabe=$2" "-Popeniam.schema.profil=${3:-legacy}") ;;
 solid)
 	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
-		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")
+		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4" "-Psolid.zeitliste=$5")
 	;;
 fetch)
 	args+=(--dependency-verification strict test --test-dry-run)

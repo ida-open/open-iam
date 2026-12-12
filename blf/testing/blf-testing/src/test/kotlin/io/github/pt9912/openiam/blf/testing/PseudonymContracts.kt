@@ -18,7 +18,7 @@ internal object PseudonymContracts {
     private const val ADAPTER = MemoryContracts.ADAPTER
 
     private fun vault(defect: PseudonymDefect?, timing: ContractTiming): PseudonymVaultSubject {
-        val database = MemoryDatabase(null, lockTimeoutMillis = timing.deadline.toMillis())
+        val database = MemoryDatabase(null, timing.onManualClock().clock, timing.deadline)
         return PseudonymVaultSubject(MemoryUnitOfWork(database), MemoryPseudonymVault(defect))
     }
 

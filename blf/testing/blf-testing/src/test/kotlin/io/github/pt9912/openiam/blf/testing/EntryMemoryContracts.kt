@@ -16,7 +16,8 @@ internal object EntryMemoryContracts {
                 MemoryBackgroundWork.KERNEL_WORK - MemoryBackgroundWork.SECURITY_WORK
             } else MemoryBackgroundWork.KERNEL_WORK
             BackgroundWorkScenarios.run(ADAPTER) {
-                MemoryBackgroundWork(defect, owned).let { BackgroundWorkSubject(it, it) }
+                val timing = ContractTiming().onManualClock()
+                MemoryBackgroundWork(defect, owned, timing.clock).let { BackgroundWorkSubject(it, it, timing) }
             }
         },
         RecalculationJobScenarios.PORT_ID to { defect ->
@@ -26,7 +27,10 @@ internal object EntryMemoryContracts {
         },
         LifecycleScenarios.PORT_ID to { defect ->
             LifecycleScenarios.runWithParticipants(ADAPTER) {
-                MemoryLifecycle(defect).let { LifecycleParticipationSubject(it, it, it.participation) }
+                val timing = ContractTiming().onManualClock()
+                MemoryLifecycle(defect, timing.clock).let {
+                    LifecycleParticipationSubject(it, it, it.participation, timing)
+                }
             }
         },
     )

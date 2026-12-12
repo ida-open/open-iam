@@ -8,11 +8,9 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 
 class ProcessWorkerTest {
     @Test
@@ -36,7 +34,7 @@ class ProcessWorkerTest {
             WorkResult(1, false)
         }
         ProcessWorker(port, Duration.ofMillis(10), withAdapter).start().use { worker ->
-            assertTrue(processed.await(5, TimeUnit.SECONDS))
+            processed.await()
             assertSame(failure, worker.lastFailure.get())
         }
     }

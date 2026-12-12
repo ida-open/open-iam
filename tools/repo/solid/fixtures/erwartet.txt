@@ -39,3 +39,28 @@ S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:
 S07 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S07_Backticks.kt:7: SOLID-SUP-01 FAIL
 S07 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S07_Backticks.kt:10: SOLID-SUP-01 FAIL
 S07 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S07_Backticks.kt:13: SOLID-SUP-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:9: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:10: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:11: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:12: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:16: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:17: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:18: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:19: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:23: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:24: SOLID-ZEIT-01 FAIL
+Z01 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z01_Wanduhr.kt:25: SOLID-ZEIT-01 FAIL
+Z02 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z02_Wanduhr.java:12: SOLID-ZEIT-01 FAIL
+Z02 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z02_Wanduhr.java:13: SOLID-ZEIT-01 FAIL
+Z02 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z02_Wanduhr.java:15: SOLID-ZEIT-01 FAIL
+Z02 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z02_Wanduhr.java:16: SOLID-ZEIT-01 FAIL
+Z03 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z03_Gedeckt.kt:4: SOLID-ZEIT-01 PASS Z-GUELTIG
+Z04 -
+Z05 -
+Z06 -
+Z07 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z07_StatischerImport.kt:8: SOLID-ZEIT-01 FAIL
+Z07 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z07_StatischerImport.kt:9: SOLID-ZEIT-01 FAIL
+Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImport.java:8: SOLID-ZEIT-01 FAIL
+Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImport.java:9: SOLID-ZEIT-01 FAIL
+Z09 -
+Z10 -

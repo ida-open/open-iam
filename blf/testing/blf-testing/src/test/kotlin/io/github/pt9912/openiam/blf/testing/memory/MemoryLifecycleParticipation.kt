@@ -11,32 +11,45 @@ import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.PermittedTenants
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TokenKeyDeviation
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.InitializationHold
 import io.github.pt9912.openiam.blf.testing.LifecycleParticipationFixture
 import io.github.pt9912.openiam.blf.testing.LifecycleParticipationObservation
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.time.Duration
 
-/** Haltepunkt vor einem Schritt. Das eigentliche Teilnehmersignal läuft außerhalb des Haltepunkts. */
-internal class LifecycleHold : InitializationHold {
+/**
+ * Haltepunkt vor einem Schritt, gehalten auf [clock] bis zur Freigabe oder bis [HOLD]. Das eigentliche Teilnehmersignal
+ * läuft außerhalb des Haltepunkts.
+ */
+internal class LifecycleHold(private val clock: ContractClock) : InitializationHold {
     @Volatile
     override var reached = false
         private set
 
-    private val released = CountDownLatch(1)
+    @Volatile
+    private var released = false
 
     fun awaitRelease() {
         reached = true
-        released.await(20, TimeUnit.SECONDS)
+        clock.changed()
+        clock.awaitUntil(HOLD) { released }
     }
 
-    override fun release() = released.countDown()
+    override fun release() {
+        released = true
+        clock.changed()
+    }
+
+    private companion object {
+        val HOLD: Duration = Duration.ofSeconds(20)
+    }
 }
 
 /** Teilnehmer und beobachtbare Anschlussstellen im Speicher, serialisiert über die Sperre von [lifecycle]. */
 internal class MemoryLifecycleParticipation(
     private val lifecycle: MemoryLifecycle,
     private val defect: EntryDefect?,
+    private val clock: ContractClock,
 ) : LifecycleParticipationFixture {
     private var participants = emptyList<InitializationParticipant>()
     private var available = emptySet<String>()
@@ -69,9 +82,9 @@ internal class MemoryLifecycleParticipation(
         effects.nextIssuerAuditFails = true
     }
 
-    override fun holdBeforeStartSignal(): InitializationHold = LifecycleHold().also { beforeStart = it }
+    override fun holdBeforeStartSignal(): InitializationHold = LifecycleHold(clock).also { beforeStart = it }
 
-    override fun holdBeforeStopSignal(): InitializationHold = LifecycleHold().also { beforeStop = it }
+    override fun holdBeforeStopSignal(): InitializationHold = LifecycleHold(clock).also { beforeStop = it }
 
     override fun tryTakeWork(): Boolean = synchronized(lifecycle) {
         val state = lifecycle.state()
