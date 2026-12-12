@@ -44,11 +44,12 @@ class PrincipalReadsTest {
     private val principalKeys = PrincipalKeys(keys)
 
     /**
-     * Vorbedingung: der Principal hängt an `first`, ein Ruheeintrag der Stellung `role-a` mit seinem Schlüssel und
-     * einer der Relation `first → second`. Ausgeführt: Umhängen der Zuordnung auf `second`, dann `actorRecord`, `restricted`
-     * und `isDormant`. Folge: die Zuordnung zeigt auf `second`, `restricted` antwortet je Eingabe in deren Reihenfolge,
-     * die Stellung bleibt ruhend, eine andere nicht, und ohne lesbaren Schlüssel des Mandanten
-     * `PRINCIPAL_KEY_UNAVAILABLE`.
+     * Vorbedingung: der Principal hängt an `first`, ein Ruheeintrag der Stellung `role-a` mit seinem Schlüssel, einer
+     * der Stellung `role-c` mit einem nicht lesbaren Schlüssel und einer der Relation `first → second`. Ausgeführt:
+     * Umhängen der Zuordnung auf `second`, dann `actorRecord`, `restricted` und `isDormant`. Folge: die Zuordnung
+     * zeigt auf `second`, `restricted` antwortet je Eingabe in deren Reihenfolge, `role-a` ist für den Principal
+     * ruhend, eine andere Stellung nicht und für einen anderen Principal nicht; `PRINCIPAL_KEY_UNAVAILABLE` für
+     * `role-c` neben einem lesbaren Schlüssel und ohne lesbaren Schlüssel des Mandanten.
      */
     @Test
     fun `Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge`() {
@@ -67,6 +68,12 @@ class PrincipalReadsTest {
             ))
             assertTrue(dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal))
             assertFalse(dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-b", principal))
+            assertFalse(dormancy.isDormant(
+                it, tenant, DormantPosition.ROLE_OWNER, "role-a", Actor("https://idp.example", "another-person"),
+            ))
+            rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
+                dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-c", principal)
+            }
             rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
                 withoutKeys.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal)
             }
@@ -139,6 +146,11 @@ class PrincipalReadsTest {
             "ref" to TypedValue.Text("role-a"), "link_key" to TypedValue.Text("role-entry"),
             "key_id" to TypedValue.Text("active"),
             "principal_key" to TypedValue.Text(principalKeys.key(tenant, principal, "active")),
+        )))
+        records.insert(tx, tenant, RecordDormancy.TABLE, Record(common + mapOf(
+            "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "kind" to TypedValue.Text("ROLE_OWNER"),
+            "ref" to TypedValue.Text("role-c"), "link_key" to TypedValue.Text("retired-entry"),
+            "key_id" to TypedValue.Text("retired"), "principal_key" to TypedValue.Text("unreadable"),
         )))
         records.insert(tx, tenant, RecordDormancy.TABLE, Record(common + mapOf(
             "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "kind" to TypedValue.Text("RELATION"),

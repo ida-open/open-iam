@@ -1536,10 +1536,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `META-INF/open-iam/schema/` führt. Sie deklariert die Tabellen der Fälle und je Form, die das Double nach SPEC-446
    Nr. 2 hält, eine Tabelle: Schlüssel aus einer und aus mehreren Spalten und allein aus `tenant_id`, Ordnung und
    Grenzen je Typ eines Schlüssels oder Index, darunter `uuid` und `datetime`, `json` als Wert im Index
-   `type: equality`, Fremdschlüssel, `required` und `max_length`. Die Fälle laufen über dieselben Tabellen gegen das Double in `make test` und gegen den
-   Persistenzadapter in seiner Integrationseinheit (SPEC-542 Anm. 10 Nr. 2). Diese prüft vor dem ersten Fall, dass
-   ihre Deklaration der Probetabellen der des Testkits gleicht; weicht sie ab, fährt sie keinen Fall und ist nicht
-   `PASS`.
+   `type: equality`, Fremdschlüssel, `required` und `max_length`. Die Fälle laufen über dieselben Tabellen gegen das
+   Double in `make test` und gegen den Persistenzadapter in seiner Integrationseinheit (SPEC-542 Anm. 10 Nr. 2). Diese
+   prüft vor dem ersten Fall, dass ihre Deklaration der Probetabellen der des Testkits gleicht; weicht sie ab, fährt
+   sie keinen Fall und ist nicht `PASS`.
 
 10. **Teile eines Ports:** Hat ein Port nach Nr. 3 bis Nr. 8 mehr Operationen, als `MAX_FUNCTIONS_PER_INTERFACE`
     (SPEC-181) je Interface zulässt, besteht er in `blf-api` aus Teil-Interfaces, deren Vereinigung der Port ist. Das

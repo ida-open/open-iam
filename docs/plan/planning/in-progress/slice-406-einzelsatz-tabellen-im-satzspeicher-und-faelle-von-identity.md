@@ -111,6 +111,18 @@ Nachgezogen vom Implementer vor dem Code (Lesen von `PostgresRecordStore.find` g
 | `RecordProbeTest` | update | Abgewiesen bleiben die Installationstabelle mit leerem Primärschlüssel und der Fremdschlüssel auf eine Einzelsatz-Tabelle; die Gegenprobe lädt eine Einzelsatz-Tabelle |
 | `PrincipalReadsTest` (neu, `open-iam-identity`) | neu | Die zwei Fälle aus `### Fall → Ziel`; dazu ein Fall, dass `RecordDeclarations.load()` im Test-Task die vier Einzelsatz-Tabellen der Schemaressource lädt |
 
+Nachgezogen vom Implementer im Lauf (Mutation der Schlüsselprüfung in `RecordDormancy.isDormant` blieb gegen den
+verlagerten Fall grün, ebenso die des nicht lesbaren Schlüssels neben einem lesbaren; der Durchstich prüfte beides
+nicht):
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `PrincipalReadsTest` | neu | Der Ruhensfall prüft zusätzlich: `role-a` ist für einen anderen Principal nicht ruhend; ein Eintrag `role-c` mit nicht lesbarem Schlüssel neben einem lesbaren ergibt `PRINCIPAL_KEY_UNAVAILABLE` |
+| `RecordStoreQueries.kt` | update | KDoc der Abfragefälle nennt den Schlüssel allein aus `tenant_id` |
+| `harness/sensors/durchstich.md` | update | Ruhenssicht und Mandantenzeitzone verlassen die Beschreibung der Principal-Probe und stehen bei `PrincipalReadsTest` |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Formliste der Probetabellen und leerer `key` bei Schlüssel allein aus `tenant_id` |
+| `ContractViolationTest` | update | Fünf vorhandene Defekte erreichen die Probe und führen `PERS-CT-10` in der Sollmenge: `STALE_VERSION_ACCEPTED`, `IGNORES_TENANT_READ`, `DELETE_NOTHING`, `RECORD_PK_NOT_ENFORCED`, `RECORD_INSERT_IF_ABSENT_OVERWRITES` |
+
 **Stufen** nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1: Die beiden Fälle aus
 `### Fall → Ziel` sind Unit `open-iam-identity`. Die Probe ist ein Vertragsfall von `RecordStore`: Unit gegen das Double
 in `make test`, Integration gegen PostgreSQL in `make integration-test-blf-persistence-postgresql`.
