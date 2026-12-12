@@ -13,7 +13,8 @@ internal object RecordStoreRules {
     /**
      * `PERS-CT-09`: `update` und `delete` mit abweichendem `expected`, eindeutiger Index und Primärschlüssel,
      * `required` und Fremdschlüssel als [io.github.pt9912.openiam.blf.api.RecordViolation], `insertIfAbsent` zweimal,
-     * Sperren ohne Datensatz, Warten, Vorrang und Wiedereintritt.
+     * Index `type: equality` und `max_length` über die Probetabellen ([RecordStoreProbes.constraints]), Sperren ohne
+     * Datensatz, Warten, Vorrang und Wiedereintritt.
      */
     fun compareAndSetViolationsAndLocks(subject: RecordStoreSubject) {
         compareAndSet(subject)
@@ -21,6 +22,7 @@ internal object RecordStoreRules {
         uniqueAndPrimaryKey(subject)
         requiredAndReferences(subject)
         insertIfAbsent(subject)
+        RecordStoreProbes.constraints(subject)
         locks(subject)
     }
 
@@ -246,7 +248,8 @@ internal object RecordStoreRules {
 
     /**
      * `PERS-CT-14`: Zwei Schreibweisen derselben Zeichen sind zwei Datensätze, auch für Schlüssel, eindeutigen Index,
-     * `equals`, `insertIfAbsent` und Sperre (ohne den Typ `uuid`, den `TypedValue` nicht führt).
+     * `equals`, `insertIfAbsent` und Sperre; in einer Spalte `uuid` ist dieselbe UUID in beiden Schreibweisen ein
+     * Schlüssel ([RecordStoreProbes.uuidIsOneKey]).
      */
     fun textIsCaseSensitive(subject: RecordStoreSubject) = with(subject) {
         val upper = recRecord("Abc-1", "G", 1, "gross", UPPER)
@@ -264,6 +267,7 @@ internal object RecordStoreRules {
         oracle(byLower == listOf("abc-1")) { "equals auf den Wert des Index in Kleinschreibung trifft $byLower" }
         caseOfInsertIfAbsent(subject)
         caseOfLock(subject)
+        RecordStoreProbes.uuidIsOneKey(subject, UPPER)
     }
 
     private fun caseOfInsertIfAbsent(subject: RecordStoreSubject) = with(subject) {

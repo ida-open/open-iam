@@ -125,7 +125,11 @@ umgehen.
      dafür `false`. Für konkurrierende Neuanlagen desselben Schlüssels kann der zweite Versuch `CONFLICT` liefern.
      `eraseTenant` löscht in Abhängigkeitsreihenfolge höchstens `limit` Datensätze des Mandanten.
    - Die API verwendet `RecordValue` für Felder, Schlüssel, Gleichheitsfilter, Grenzen und Cursor. Binden Sie die
-     acht in SPEC-446 deklarierten Wertarten an die entsprechenden Typen Ihres Datenbankprodukts. Eigene
+     acht in SPEC-446 deklarierten Wertarten an die entsprechenden Typen Ihres Datenbankprodukts. Die Fälle von
+     `record-store` laufen auf den Probetabellen der Ressource
+     `io/github/pt9912/openiam/blf/testing/record-probe.yaml` aus `blf-testing`: zusammengesetzte Schlüssel, `uuid`,
+     `datetime`, `json` mit Gleichheitsindex, Längengrenze, `decimal`, `date` und `boolean`. Legen Sie diese Tabellen
+     in Ihrer Testumgebung an. Eigene
      Implementierungen und Aufrufer mit expliziten lesenden `TypedValue`-Typen stellen auf `RecordValue` um.
      Bauen Sie alle Aufrufer neu, die gegen die frühere JVM-Signatur von `Bound` kompiliert wurden.
      Schlüssel vom Typ `List<TypedValue>` können Sie in Kotlin weiter übergeben.

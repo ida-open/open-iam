@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
 import io.github.pt9912.openiam.blf.testing.RecordContractTable
+import io.github.pt9912.openiam.blf.testing.RecordStoreContract
 import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
@@ -28,11 +29,8 @@ class MemoryPersistence(
     private val relations = MemoryRelationStore(defect)
     private val outbox = MemoryOutboxStore(database)
     private val jobs = MemoryRecalculationStore(defect)
-    private val table = RecordContractTable(
-        "contract_record", "contract_record_by_grp_rank", "contract_record_by_code", "contract_record_child",
-        "contract_record_child_parent_fk",
-    )
-    private val records = MemoryRecordStore(defect, table)
+    private val table = RecordContractTable.PROBE
+    private val records = MemoryRecordStore(defect, declarations)
     private val tenants = MemoryTenantRegistry(defect)
     private val audit = MemoryAuditLog(database)
     private val chain = MemoryAuditChainStore(database)
@@ -66,4 +64,12 @@ class MemoryPersistence(
     fun secretProvider() = SecretProviderSubject(secrets.provider, secrets)
 
     fun clock() = ClockSubject(clock.clock, clock::setSource)
+
+    private companion object {
+        /** Die Schemaressourcen des Classpath und die Probetabellen der Fälle (SPEC-441 Nr. 9), einmal gelesen. */
+        val declarations: RecordDeclarations by lazy {
+            val probe = RecordStoreContract.PROBE_RESOURCE to RecordStoreContract.probeDeclaration()
+            RecordDeclarations.load(declarations = mapOf(probe))
+        }
+    }
 }

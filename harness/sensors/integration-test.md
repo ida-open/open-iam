@@ -93,7 +93,9 @@ von `satztabellen` und `schemaableitung` gehören keinem Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
-Speicher über dessen Modulressource. Auf `referenzschema` weist ein Speicher mit Modulressourcen im Mandantenpfad jede
+Speicher über dessen Modulressource. Diese Modulressource ist eine Kopie der Probedeklaration aus `blf-testing`
+(`record-probe.yaml`, Probetabellen je Form des Doubles); weicht die Kopie ab, endet die Einheit, bevor ein Fall des
+`record-store` läuft. Auf `referenzschema` weist ein Speicher mit Modulressourcen im Mandantenpfad jede
 Operation auf einer nicht deklarierten Tabelle ab. Dazu fährt sie auf `grundschema` die Systemfälle der Speicher für
 Mandanten, Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln,
 Index und erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,

@@ -238,9 +238,13 @@ class PersistenzVertragsfaelleTest {
     @Test
     fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {
         val module = DdlFixtureQuellen.modulKopien(SATZTABELLEN)
+        val kopie = requireNotNull(module.getResource("META-INF/open-iam/schema/${DdlFixtureQuellen.RECORD_MODUL}.yaml"))
+        assertEquals(RecordStoreContract.probeDeclaration(), kopie.readText(Charsets.UTF_8)) {
+            "die Modulkopie gleicht der Probe-Deklaration des Testkits nicht; es läuft kein Fall"
+        }
         val store = PostgresRecordStore(module, listOf(DdlFixtureQuellen.RECORD_MODUL))
         bericht(RecordStoreContract.run("postgresql") {
-            RecordStoreSubject(unit(umgebung.datenbank(SATZTABELLEN)), store, RECORD_TABLES)
+            RecordStoreSubject(unit(umgebung.datenbank(SATZTABELLEN)), store, RecordContractTable.PROBE)
         }).assertPassed()
     }
 
@@ -327,10 +331,6 @@ class PersistenzVertragsfaelleTest {
         const val INSTALLATION = "contract-installation"
         const val AUDIT_CLEAR = "TRUNCATE blf_audit, blf_audit_head, blf_audit_checkpoint, " +
             "blf_installation_audit_event, blf_installation_audit_head, blf_installation_audit_checkpoint"
-        val RECORD_TABLES = RecordContractTable(
-            "blf_contract_record", "blf_contract_record_by_grp_rank", "blf_contract_record_by_code",
-            "blf_contract_record_child", "blf_contract_record_child_parent_fk",
-        )
         val VAULT_CASES = (1..6).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
     }
 }

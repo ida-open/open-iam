@@ -154,22 +154,20 @@ class ContractGateTest {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         val observed = report.cases.map { it.portId to it.fixtureId }.toSet()
         val requiredPartial = setOf(
-            "record-store" to "PERS-CT-14", "object-store" to "PERS-CT-04", "relation-store" to "PERS-CT-04",
-            "object-store" to "ISO-06", "relation-store" to "ISO-05",
+            "object-store" to "PERS-CT-04", "relation-store" to "PERS-CT-04", "object-store" to "ISO-06",
+            "relation-store" to "ISO-05",
         )
         assertTrue(partial.containsAll(requiredPartial.intersect(observed)), "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
-        assertTrue(
-            report.cases.none { it.portId == "record-store" && it.fixtureId != "PERS-CT-14" && it.partial != null },
-        )
+        assertTrue(report.cases.none { it.portId == "record-store" && it.partial != null }, "$partial")
         val outboxAndJobs = listOf("outbox-store", "recalculation-store")
         assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         val persistence = listOf("object-store", "relation-store")
         assertTrue(persistence.none { it to "PERS-CT-18" in partial }, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
-        if ("record-store" to "PERS-CT-14" in observed) {
-            assertTrue(report.toJson().contains("\"teil\":\"ohne den Typ uuid"), report.toJson())
+        if ("object-store" to "PERS-CT-04" in observed) {
+            assertTrue(report.toJson().contains("\"teil\":\"ohne RELATION_INVALID"), report.toJson())
         }
     }
 

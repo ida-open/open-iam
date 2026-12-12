@@ -20,7 +20,8 @@ internal object RecordStoreQueries {
     /**
      * `PERS-CT-10`: `find` über Primärschlüssel und Index mit `equals`, Grenzen, fehlenden Werten, `descending` und
      * Seiten zu einem Datensatz; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen, B bleibt unverändert,
-     * danach `eraseTenant` von B.
+     * danach `eraseTenant` von B; danach Schlüssel aus zwei Spalten und Ordnung je Typ über die Probetabellen
+     * ([RecordStoreProbes.orders]).
      */
     fun orderBoundsPagesCountAndErase(subject: RecordStoreSubject) {
         insertData(subject)
@@ -31,6 +32,7 @@ internal object RecordStoreQueries {
         counts(subject)
         countsTakeNoLock(subject)
         erase(subject)
+        RecordStoreProbes.orders(subject)
     }
 
     /**
