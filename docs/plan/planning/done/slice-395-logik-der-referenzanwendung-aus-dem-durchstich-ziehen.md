@@ -65,7 +65,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Jeder Fall aus §3 hat seine Stufe nach dem Ergebnis zu R-6 in §4 (Tabelle „Stufe je Fall“): ein Unit-Fall läuft
       in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt, außer die Tabelle nennt ihn zugleich
       E2E; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder E2E-Fall steht wortgleich
-      in §3 von [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md). Beleg: Verifikation DoD
+      in §3 von [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md). Beleg: Verifikation DoD
       Nr. 1, Umzugsbilanz `PASS` (§7).
 - [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
@@ -172,7 +172,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Ebenfalls aus `slice-403`: Drei Fälle laufen dort als Unit-Fall in `blf-testing` und prüfen im Durchstich die
   Verdrahtung in `Basiskomposition`, die kein anderer Fall hält. Nach dem Ergebnis zu R-6 a) in §4 sind sie E2E; sie
-  stehen in §3 von [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
+  stehen in §3 von [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
 
 ### Stufe je Fall
 
@@ -199,7 +199,7 @@ wurden `SPEC-542` Anm. 10 Nr. 1, `SPEC-061`, `SPEC-386` Nr. 7 b), `SPEC-388` Nr.
   `blf-testing` bekommt `testImplementation(project(":blf-policy"))`; die Allowlist von `make architecture-check`
   führt die Kante schon.
 - **E2E, bleibt im Durchstich, Träger
-  [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md)** (wortgleich in §3 dort): jeder Fall,
+  [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md)** (wortgleich in §3 dort): jeder Fall,
   der die Verdrahtung einer Komposition prüft und dessen Verdrahtung kein verbliebener Fall hält, und jeder Fall, der
   Logik eines IAM-Moduls neben einem weiteren Modul prüft und dafür Ports mit Vertragsfällen braucht (Akzeptierte
   Negative in §4).
@@ -242,7 +242,7 @@ wurden `SPEC-542` Anm. 10 Nr. 1, `SPEC-061`, `SPEC-386` Nr. 7 b), `SPEC-388` Nr.
 
 Zur Frage aus der Verifikation von slice-404 (`durchstich-record-values.yaml`): Kein Fall mit dieser Deklaration zieht
 in eine Unit-Stufe; die Deklaration bleibt im Quellsatz, den
-[slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) überführt, und die Frage geht mit ihm
+[slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) überführt, und die Frage geht mit ihm
 dorthin (§3 dort).
 
 Zusicherungen, die die Unit-Fälle halten, und ihre Entsprechung:
@@ -441,7 +441,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `ModellWelt` über die gebundenen Doubles). Zwei weitere Fälle stehen als „Unit, dazu E2E“ in beiden Stufen. Im
   Quellsatz 218 → 208 `@Test`, Umzugsbilanz bilanzpflichtig 10, Befunde 0. Kein `src/main` im Diff; neu ist allein die
   Kante `testImplementation(project(":blf-policy"))` in `blf-testing`. Die 23 Fälle der Stufe E2E stehen wortgleich in
-  §3 von [slice-389](../next/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
+  §3 von [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
 - **Was ging anders als geplant:** Nichts an Schnitt oder Stufen. Die Zelle „eine Erlaubnis …“ von
   `ProzessRechtePostgresTest` strich der Implementer vor dem Review, weil ihr Halter unter der Mutation der
   Rollenquelle grün blieb (§3 „Mutationen“).
