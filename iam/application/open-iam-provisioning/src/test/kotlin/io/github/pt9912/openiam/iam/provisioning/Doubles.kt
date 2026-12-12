@@ -541,7 +541,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         if (visibilityDelay.isZero) action() else pending += now().plus(visibilityDelay) to action
     }
 
-    private fun settle() {
+    private fun applyDue() {
         val due = pending.filter { !it.first.isAfter(now()) }
         pending.removeAll(due)
         due.forEach { it.second() }
@@ -553,7 +553,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         read += obj
         if (violates(obj)) return TargetState(emptyList(), violation())
         onRead()
-        settle()
+        applyDue()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = unavailableRetryAfter))
         if (hideNextRead) {
             hideNextRead = false
@@ -617,7 +617,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     }
 
     private fun applyCalls(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
-        settle()
+        applyDue()
         onApply()
         refs += command.target
         applied += command.obj
