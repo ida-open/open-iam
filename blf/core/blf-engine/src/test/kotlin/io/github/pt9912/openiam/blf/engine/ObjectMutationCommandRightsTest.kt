@@ -25,15 +25,18 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationDeletion
@@ -41,6 +44,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -210,10 +214,16 @@ internal class ObjectMutationCommandRightsTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
     private val participated = mutableListOf<MutationChange>()
+
+    /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
+    private var objectCommands = false
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = phase("Teilnehmersperre")
 
-        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            check(objectCommands) { "nicht erwartet" }
+            phase("Mitschreiben")
+        }
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
             phase("Mitschreiben")
@@ -524,6 +534,34 @@ internal class ObjectMutationCommandRightsTest {
         )
         assertNull(relationRows[linked.relationId])
         assertWrittenChecked(1)
+    }
+
+    /**
+     * Rot, wenn `update` oder `create` eine eingebettete Relation nicht an den Guard gibt: `update` gibt die entfernte
+     * Relation mit Ruhenszustand und die neue ohne Vorherbild, `create` die neue Relation des angelegten Objekts.
+     */
+    @Test
+    fun `Objektbefehl gibt eingebettete Relationen an den Guard`() {
+        prepared()
+        objectCommands = true
+        val writer = caller.copy(permissions = caller.permissions + setOf("object.create", "object.update"))
+        port.update(writer, ObjectUpdate("update", "note", n.id, 1, mapOf("title" to TypedValue.Text("N2")),
+            addRelations = listOf(RelationAddition(LINK, q.id)),
+            removeRelations = listOf(RelationToRemove(LINK, linked.relationId, 1))))
+        val updated = checkNotNull(checkedChange).planned
+        assertEquals(n, updated.objects.single().before)
+        assertEquals(listOf(
+            PlannedRelationChange(RelationRef(LINK, n.id, p.id), RelationState(false), null),
+            PlannedRelationChange(RelationRef(LINK, n.id, q.id), null, RelationState(false)),
+        ), updated.relations)
+        checkedChange = null
+        val created = port.create(writer, ObjectCreation("create-note", "note", mapOf("title" to TypedValue.Text("C")),
+            relations = listOf(RelationAddition(LINK, p.id))))
+        val planned = checkNotNull(checkedChange).planned
+        assertNull(planned.objects.single().before)
+        assertEquals(created.objectId, planned.objects.single().after?.id)
+        val relation = PlannedRelationChange(RelationRef(LINK, created.objectId, p.id), null, RelationState(false))
+        assertEquals(listOf(relation), planned.relations)
     }
 
     /** Rot, wenn `createRelation` auch ohne Änderung prüft (SPEC-440 Nr. 2 e)). */

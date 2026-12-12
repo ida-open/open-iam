@@ -24,7 +24,6 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -46,16 +45,9 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_MEMBER
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_OWNS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_EMPLOYEE
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_MANAGER
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.Source
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_ROLE
@@ -171,16 +163,6 @@ internal class MutationRightsFixture(
         prohibitions: Boolean = false,
     ): RuleStand = submitBytes(MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions))
 
-    /**
-     * Aktiviert ein Modell, in dem die Regel der Quelle [source] die einzige mit Berechtigung ist, mit [prohibition] als
-     * Verbot, sonst als Erlaubnis, und das Regelpaket der Quellen.
-     */
-    fun activateSource(source: Source, prohibition: Boolean) {
-        activate(submitBytes(MutationRightsModel.bytes("1", null, source = source, prohibition = prohibition)))
-        val bytes = MutationRightsModel.sourceCalculation()
-        activate(app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand)
-    }
-
     private fun submitBytes(bytes: ByteArray): RuleStand =
         app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
 
@@ -232,13 +214,6 @@ internal class MutationRightsFixture(
     fun deleteObject(type: String, id: UUID, actor: SecurityContext = context) =
         app.commands.delete(actor, ObjectDeletion(RELATION_COMMAND, type, id, 1))
 
-    /** Objektbefehl auf Version 1 des Objekts [id] mit [properties], [add] und dem Entfernen von [remove]. */
-    fun updateObject(
-        type: String, id: UUID, properties: Map<String, ObjectValue?>, add: List<RelationAddition> = emptyList(),
-        remove: List<RelationInstance> = emptyList(), actor: SecurityContext = context,
-    ) = app.commands.update(actor, ObjectUpdate(RELATION_COMMAND, type, id, 1, properties, addRelations = add,
-        removeRelations = remove.map { RelationToRemove(it.relationTypeId, it.relationId, it.version) }))
-
     /** Bestand wie bei [holdingsOf] mit Objekten des Prüftyps. */
     fun holdings(probes: List<UUID>, relations: List<Triple<String, UUID, UUID>>): Holdings =
         holdingsOf(probes.map { TYPE to it }, relations)
@@ -277,25 +252,11 @@ internal class MutationRightsFixture(
     fun createLinked() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("neu")),
         relations = listOf(RelationAddition(LINK, ids.identity)))
 
-    /** Neues Objekt, das über [LINK] auf die zweite Identität und über [OTHER_LINK] auf den Handelnden zeigt. */
-    fun createGroup() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("gruppe")),
-        relations = listOf(RelationAddition(LINK, ids.other), RelationAddition(OTHER_LINK, ids.identity)))
-
-    /** Grund des einzigen abgewiesenen Anlegens der Korrelation; das Seeding legt nur zulässig an. */
-    fun createRejection() = single("SELECT reason_code FROM blf_audit WHERE tenant_id = ? AND correlation_id = ? " +
-        "AND action = 'OBJECT_CREATE' AND outcome = 'REJECTED'", context.correlationId)
-
     /** Wert und Vermerk von `summary` am Objekt [objectId] nach der Neuberechnung. */
     fun summary(objectId: UUID): Pair<ObjectValue?, Boolean> = app.unitOfWork.execute(scope) { tx ->
         objects.find(tx, tenant, TYPE, objectId, forUpdate = false)?.properties?.get("summary") to
             (jobs.findBlock(tx, tenant, objectId, "summary") != null)
     }
-
-    /** Anzahl der Objekte des Prüftyps im Mandanten, gelesen ohne Autorisierung. */
-    fun probeObjects(): Int = app.unitOfWork.execute(scope) { tx -> objects.page(tx, tenant, TYPE, null, 100).size }
-
-    fun createCommand() =
-        single("SELECT digest FROM blf_command WHERE tenant_id = ? AND command_id = ?", CREATE_COMMAND)
 
     fun state(): State = app.unitOfWork.execute(scope) { tx ->
         State(
@@ -418,9 +379,6 @@ internal class MutationRightsFixture(
     fun outcome() = single("SELECT outcome FROM blf_audit WHERE tenant_id = ? AND correlation_id = ? " +
         "AND action = 'OBJECT_UPDATE'", context.correlationId)
 
-    fun createOutcome(objectId: UUID) = single("SELECT outcome FROM blf_audit WHERE tenant_id = ? " +
-        "AND object_id::text = ? AND action = 'OBJECT_CREATE'", objectId.toString())
-
     private fun <T> rows(sql: String, argument: String, read: (java.sql.ResultSet) -> T): List<T> =
         connect().use { connection ->
             connection.prepareStatement(sql).use { statement ->
@@ -503,8 +461,7 @@ internal class MutationRightsLockProbe(private val beforeLock: (Int) -> Unit) {
 
 private object MutationRightsTypes : TypeModuleProvider {
     override val types = listOf(
-        Role::class.java, MutationRightsProbe::class.java, MutationRightsGroup::class.java,
-        MutationRightsReport::class.java,
+        Role::class.java, MutationRightsProbe::class.java,
     )
 }
 
@@ -512,15 +469,3 @@ private object MutationRightsTypes : TypeModuleProvider {
 @Relation(id = LINK, target = "identity", min = 0, max = 1)
 @Relation(id = OTHER_LINK, target = "identity", min = 0, max = 1)
 private data class MutationRightsProbe(val name: String, @Calculated val summary: String?)
-
-/** Gruppe: hält über [GROUP_OWNS] ein Objekt des Prüftyps; das Ziel von [GROUP_MEMBER] ist ihr Mitglied. */
-@ObjectType(GROUP)
-@Relation(id = GROUP_OWNS, target = TYPE, min = 0, max = 1)
-@Relation(id = GROUP_MEMBER, target = "identity", min = 0, max = 1)
-private data class MutationRightsGroup(val name: String, @Calculated val summary: String?)
-
-/** Unterstellung: Das Ziel von [REPORT_MANAGER] ist Vorgesetzte des Ziels von [REPORT_EMPLOYEE]. */
-@ObjectType(REPORT)
-@Relation(id = REPORT_EMPLOYEE, target = "identity", min = 0, max = 1)
-@Relation(id = REPORT_MANAGER, target = "identity", min = 0, max = 1)
-private data class MutationRightsReport(val name: String, @Calculated val summary: String?)

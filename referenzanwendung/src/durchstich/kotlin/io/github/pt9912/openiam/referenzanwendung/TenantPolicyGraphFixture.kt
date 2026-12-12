@@ -185,14 +185,6 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         check(relations.delete(tx, tenant, PARENT_EDGE.type, PARENT_EDGE.id, 1))
     }
 
-    fun markDormant() = transactions.execute(scope) { tx ->
-        relations.insert(tx, tenant, RelationInstance(tenant, MARKER, DORMANT, DOCUMENT_ID, UNIT, 1))
-    }
-
-    fun clearDormant() = transactions.execute(scope) { tx ->
-        check(relations.delete(tx, tenant, DORMANT, MARKER, 1))
-    }
-
     fun withUnreadablePath(work: () -> Unit) {
         fun rename(source: String, target: String) = connect().use { c ->
             c.createStatement().use { it.execute("ALTER TABLE $source RENAME TO $target") }
@@ -248,7 +240,6 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         private const val INSTALLATION = "policy-probe"
         private const val ASSIGNMENTS = "iam_role_assignment"
         private const val ASSIGNMENT_ID = "00000000-0000-0000-0000-000000000022"
-        private val MARKER = UUID(0, 20)
         val DOCUMENT_ID = UUID(0, 30)
         val UNIT = UUID(0, 31)
         val PARENT = UUID(0, 32)

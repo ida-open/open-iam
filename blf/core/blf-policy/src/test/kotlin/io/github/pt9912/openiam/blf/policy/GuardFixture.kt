@@ -61,6 +61,8 @@ import java.util.UUID
  * `relations` der Sicht, mit [roleFailure] `unended`. Ein Mandant aus [others] liest seinen eigenen Stand.
  * [reads] zählt jeden Zugriff auf Identitäten, Rollen, Vorschau, vorgemerkte Beziehungen und die Datenhaltung.
  *
+ * Ohne [snapshots] gelten die Typen aus [GuardFixture.snapshots]; ein Fall mit eigenen Typen gibt sie mit.
+ *
  * Die Sicht führt die Identitäten [IDENTITY] und [OTHER_IDENTITY], das Dokument [DOCUMENT] und die Einheit [UNIT],
  * soweit [state] sie nicht schon mit Werten führt: Jede bestehende Referenz der Fälle liegt in der Mandantensicht
  * (SPEC-388 Nr. 1 a)).
@@ -68,6 +70,7 @@ import java.util.UUID
 internal class GuardWorld(
     private val rules: List<Map<String, Any>>?,
     val state: DecisionFixture.State = DecisionFixture.state(),
+    private val snapshots: List<SchemaSnapshot> = GuardFixture.snapshots,
 ) {
     init {
         listOf("identity" to IDENTITY, "identity" to OTHER_IDENTITY, "document" to DOCUMENT, "org_unit" to UNIT)
@@ -96,14 +99,14 @@ internal class GuardWorld(
         private set
 
     private val catalog = object : CatalogView {
-        override fun snapshot(typeId: String) = GuardFixture.snapshot(typeId)
+        override fun snapshot(typeId: String) = snapshots.firstOrNull { it.typeId == typeId }
 
         override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? =
             rules?.takeIf { scope == TransactionScope.Tenant(TENANT) }
                 ?.let { DecisionFixture.stand(DecisionFixture.model(*it.toTypedArray())) }
     }
 
-    val policy = TenantModelPolicy({ catalog }, GuardFixture::snapshot, { _, _, _ -> null }, GuardFixture.snapshots)
+    val policy = TenantModelPolicy({ catalog }, catalog::snapshot, { _, _, _ -> null }, snapshots)
 
     private val data = PolicyDataSource { tx, scope, _ ->
         reads++
