@@ -236,9 +236,9 @@ einen eigenen Compose-Projektnamen. Beim Ende räumt das Skript dessen Container
 
 ## Bindung
 
-E2E-Target außerhalb von `make gates` nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), Pflichtläufe nach Nr. 4 b)
-und c) von [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), nie gestempelt.
+E2E-Target nach Nr. 1 c) von [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), Pflichtläufe
+nach Nr. 4 b) und c) dort, nie gestempelt; außerhalb von `make gates` nach
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 Die Spezifikation führt die Verträge zu
 [Persistenzports](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
 [RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore),

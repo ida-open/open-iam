@@ -6,8 +6,8 @@ Ein Werkzeug, kein Gate: Es berichtet und hat keine Schwelle, es ist nie gestemp
 [`SPEC-540`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9); Entscheidung
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Der Lauf
 ist ein Diagnosewerkzeug: Er zeigt je Modul, wie viele Zeilen die Integrationseinheiten und die E2E-Targets über
-`make test` hinaus erreichen, und läuft bei Bedarf, ohne Pflichtlauf an der Closure nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3
+`make test` hinaus erreichen, und läuft bei Bedarf, ohne Pflichtlauf an der Closure: Die Pflichtläufe nach
+[ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 nennen ihn nicht
 ([ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 4). Das Abdeckungsziel misst er
 nicht, es gilt allein an `make test` (Nr. 1 derselben ADR). Er ersetzt die Pflichtläufe von `make integration-test`,
 [`make e2e-embedded`](durchstich.md) und `make keycloak-e2e-embedded` nicht: Er fährt sie mit Agent, ohne Stempel.

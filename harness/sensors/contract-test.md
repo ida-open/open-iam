@@ -10,8 +10,8 @@ Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) b
 ## Grenze — was das Grün nicht abdeckt
 
 Die Vertragsberichte gelten für die ausgeführten Fälle gegen die Testdoubles der Testkits.
-Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die jeweiligen
-Durchstiche. Ein übernommener Bericht gilt für den vom Stempel erfassten Eingang.
+Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die Integrationseinheiten der umgestellten
+Adapter (`make integration-test`) und die bestehenden E2E-Targets (`SPEC-542` Anm. 10 Nr. 1). Ein übernommener Bericht gilt für den vom Stempel erfassten Eingang.
 Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus.
 
 ## Ausgabe und Ausgänge

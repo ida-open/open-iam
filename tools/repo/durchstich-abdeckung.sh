@@ -11,7 +11,7 @@
 # e2e-embedded, keycloak-e2e-embedded-keycloak oder keycloak-e2e-embedded-ganzer-weg. Danach wertet es mit
 # openiam.abdeckung.Abdeckung gegen die Module aus make test dreimal aus: die Laeufe mit Testumgebung allein, die
 # Messdateien der Herkunft allein, beide vereinigt.
-# Zusage: Exit 0 mit Bericht unter build/reports/durchstich-abdeckung/ (bericht.tsv, roh-durchstiche.txt, roh-test.txt,
+# Zusage: Exit 0 mit Bericht unter build/reports/durchstich-abdeckung/ (bericht.tsv, roh-testumgebung.txt, roh-test.txt,
 # roh-vereinigt.txt) und je Modul mit Hauptcode einer Zeile auf stdout. Exit 2 ohne bericht.tsv: falscher Aufruf;
 # Herkunft, Module oder Werkzeug fehlen; eine Einheit der Herkunft ist nicht PASS, ihre Messdatei fehlt oder traegt
 # einen anderen Kopf; die Herkunft nennt keine Einheit; eine Huelle einer Integrationseinheit nennt kein Projekt; ein
@@ -113,7 +113,7 @@ auswerten() {
 		die "die Auswertung $name meldet Befunde"
 	fi
 }
-auswerten durchstiche "${durchstich_dateien[@]}"
+auswerten testumgebung "${durchstich_dateien[@]}"
 auswerten test "${test_dateien[@]}"
 auswerten vereinigt "${durchstich_dateien[@]}" "${test_dateien[@]}"
 
@@ -136,22 +136,22 @@ awk -F '\t' '
 			if (lt[1, m] == 0) continue
 			print m "\t" lt[1, m] "\t" lc[1, m] "\t" lc[2, m] "\t" lc[3, m] "\t" bt[1, m] "\t" bc[1, m] "\t" bc[2, m] "\t" bc[3, m]
 		}
-	}' "$bericht/roh-durchstiche.txt" "$bericht/roh-test.txt" "$bericht/roh-vereinigt.txt" >"$tabelle"
+	}' "$bericht/roh-testumgebung.txt" "$bericht/roh-test.txt" "$bericht/roh-vereinigt.txt" >"$tabelle"
 ! grep -q '^UNGLEICH' "$tabelle" || die "die drei Auswertungen zaehlen verschieden: $(grep '^UNGLEICH' "$tabelle" | cut -f2)"
 gedeckt="$(awk -F '\t' '{ s += $3 } END { print s + 0 }' "$tabelle")"
 [ "$gedeckt" -gt 0 ] || die "die Laeufe mit Testumgebung decken zusammen keine Zeile — der Agent erfasste nichts"
 
 {
 	printf '# stand\t%s\t%s\n' "$stand" "$sauber"
-	printf '# messdateien\t%s durchstiche\t%s make-test\n' "${#durchstich_dateien[@]}" "${#test_dateien[@]}"
-	printf 'modul\tzeilen_gesamt\tzeilen_durchstiche\tzeilen_test\tzeilen_vereinigt'
-	printf '\tzweige_gesamt\tzweige_durchstiche\tzweige_test\tzweige_vereinigt\n'
+	printf '# messdateien\t%s testumgebung\t%s make-test\n' "${#durchstich_dateien[@]}" "${#test_dateien[@]}"
+	printf 'modul\tzeilen_gesamt\tzeilen_testumgebung\tzeilen_test\tzeilen_vereinigt'
+	printf '\tzweige_gesamt\tzweige_testumgebung\tzweige_test\tzweige_vereinigt\n'
 	cat "$tabelle"
 } >"$bericht/bericht.tsv.neu"
 mv "$bericht/bericht.tsv.neu" "$bericht/bericht.tsv" || die "bericht.tsv nicht geschrieben"
 
 while IFS=$'\t' read -r m lt ld lte lv bt bd bte bv; do
-	printf '%s: Zeilen durchstiche %s, make test %s, vereinigt %s (von %s); Zweige durchstiche %s, make test %s,' \
+	printf '%s: Zeilen Testumgebung %s, make test %s, vereinigt %s (von %s); Zweige Testumgebung %s, make test %s,' \
 		"$m" "$(prozent "$ld" "$lt")" "$(prozent "$lte" "$lt")" "$(prozent "$lv" "$lt")" "$lt" \
 		"$(prozent "$bd" "$bt")" "$(prozent "$bte" "$bt")"
 	printf ' vereinigt %s (von %s)\n' "$(prozent "$bv" "$bt")" "$bt"

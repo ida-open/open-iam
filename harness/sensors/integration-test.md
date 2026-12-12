@@ -83,10 +83,10 @@ Den Snapshot der Persistenz (`registryStoreTypes`, `policyDataTypes`, `schemaAbl
 und den Modulressourcen leitet der Adapter `schema.yaml` von `referenzschema`, `policydaten`, `schemaableitung` und
 `listenobjekt` byte-gleich ab, `schema.yaml` von `berechnungsstand` gleicht der Ableitung des Berechnungsstands der
 Referenzanwendung, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
-`DurchstichAltformTest` die Kopien aus dem Durchstich-Bestand: jeden Abschnitt einer Datei unter `altformen/` gegen
+`DurchstichAltformTest` die Kopien aus dem Bestand des Quellsatzes `durchstich`: jeden Abschnitt einer Datei unter `altformen/` gegen
 `schema/durchstich.sql`, die Modulkopien `durchstich-record.yaml` und `durchstich-record-values.yaml` unter
 `ddl/schemaableitung/module/` und die ganzen Kopien `altformen/recalculation-job-legacy.sql` und
-`ddl/auftrag-historisch/quelle/registry-text-v2.yaml` gegen die Ressourcen des Durchstichs; was eine Altform nach der
+`ddl/auftrag-historisch/quelle/registry-text-v2.yaml` gegen die Ressourcen dieses Quellsatzes; was eine Altform nach der
 Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall nicht: Im Core ist sie der Hash über die
 übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressourcen
 von `satztabellen` und `schemaableitung` gehören keinem Modul des Core.
