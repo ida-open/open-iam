@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Test
 
 /**
  * Snapshot der DDL-Fixtures der Persistenz gegen den Core (SPEC-542 Anm. 10 Nr. 8 a)). Die Snapshots
- * `registryStoreTypes`, `policyDataTypes` und `schemaAbleitungTypes` von `DdlFixtureQuellen` gleichen in jedem Feld
- * außer `version` denen, die die Typregistratur aus den Testtypen bildet; `version` ist im Core der Hash über die
- * übrigen Felder und im Fixture leer. Aus den Testtypen und den Schemaressourcen der Module leitet der Adapter ein
- * neutrales Schema ab, das `schema.yaml` der Paare `referenzschema`, `policydaten` und `schemaableitung` Byte für
- * Byte gleicht; für `schemaableitung` liest die Ableitung die Modulkopie, die `DurchstichAltformTest` hält. Jede Kopie
- * unter `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte für Byte. Die Fixtures liegen als
+ * `registryStoreTypes`, `policyDataTypes`, `schemaAbleitungTypes` und `listenobjektTypes` von `DdlFixtureQuellen`
+ * gleichen in jedem Feld außer `version` denen, die die Typregistratur aus den Testtypen bildet; `version` ist im Core
+ * der Hash über die übrigen Felder und im Fixture leer. Aus den Testtypen und den Schemaressourcen der Module leitet
+ * der Adapter ein neutrales Schema ab, das `schema.yaml` der Paare `referenzschema`, `policydaten`, `schemaableitung`
+ * und `listenobjekt` Byte für Byte gleicht; für `schemaableitung` liest die Ableitung die Modulkopie, die
+ * `DurchstichAltformTest` hält. Jede Kopie unter `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte
+ * für Byte. Die Fixtures liegen als
  * Testressourcen unter `persistenz/ddl/` (`build.gradle.kts`, `processTestResources`), `DdlFixtureQuellen` liegt in
  * der Testausgabe der Persistenz. Kopplung: `DdlFixtureTest` der Persistenz hält dieselben Dateien gegen ihren
  * Snapshot.
@@ -40,6 +41,19 @@ class DdlFixtureCoreTest {
     fun `der Snapshot der Schemaableitung gleicht dem der Typregistratur`() {
         val core = TypeRegistry.register(listOf(SchemaAbleitungTestTypes)).snapshots
         assertEquals(ohneVersion(core), ohneVersion(DdlFixtureQuellen.schemaAbleitungTypes))
+    }
+
+    @Test
+    fun `der Snapshot des Listenobjekts gleicht dem der Typregistratur`() {
+        val core = TypeRegistry.register(listOf(ListenobjektTestTypes)).snapshots
+        assertEquals(ohneVersion(core), ohneVersion(DdlFixtureQuellen.listenobjektTypes))
+    }
+
+    @Test
+    fun `das Listenobjekt der Persistenz gleicht der Ableitung aus dem Core`() {
+        val snapshots = TypeRegistry.register(listOf(ListenobjektTestTypes)).snapshots
+        val core = PostgresSchema.derive(snapshots, object : ClassLoader(null) {}, emptyList()).toByteArray()
+        assertArrayEquals(Files.readAllBytes(DDL.resolve("listenobjekt/schema.yaml")), core)
     }
 
     @Test

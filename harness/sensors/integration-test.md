@@ -58,18 +58,17 @@ Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
 Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Ersetzungsregel), sieht sie nicht.
 
-Den Snapshot der Persistenz (`registryStoreTypes`, `policyDataTypes` und `schemaAbleitungTypes` in
+Den Snapshot der Persistenz (`registryStoreTypes`, `policyDataTypes`, `schemaAbleitungTypes` und `listenobjektTypes` in
 `DdlFixtureQuellen`, Schemaressourcen der Core-Module als Kopie unter `ddl/referenzschema/module/`) hält
 `DdlFixtureCoreTest` der Referenzanwendung in `make test` gegen den Core: Die Snapshots gleichen in jedem Feld außer
-`version` denen, die die Typregistratur aus den Testtypen unter `referenzanwendung/src/test/` bildet; aus den
-Testtypen und den Modulressourcen leitet der Adapter `schema.yaml` von `referenzschema`, `policydaten` und
-`schemaableitung` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
+`version` denen, die die Typregistratur aus den Testtypen unter `referenzanwendung/src/test/` bildet; aus den Testtypen
+und den Modulressourcen leitet der Adapter `schema.yaml` von `referenzschema`, `policydaten`, `schemaableitung` und
+`listenobjekt` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
 `DurchstichAltformTest` die Kopien aus dem Durchstich-Bestand: jeden Abschnitt einer Datei unter `altformen/` gegen
-`schema/durchstich.sql` und die Modulkopie `ddl/schemaableitung/module/durchstich-record.yaml` gegen die Ressource
-des Durchstichs; was eine Altform nach der Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall
-nicht: Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen
-einen Fall der E2E gehalten; die Modulressourcen von `satztabellen` und `schemaableitung` gehören keinem Modul des
-Core.
+`schema/durchstich.sql` und die Modulkopie `ddl/schemaableitung/module/durchstich-record.yaml` gegen die Ressource des
+Durchstichs; was eine Altform nach der Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall nicht:
+Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen einen Fall der
+E2E gehalten; die Modulressourcen von `satztabellen` und `schemaableitung` gehören keinem Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
@@ -81,7 +80,10 @@ Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `refere
 Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
 Tresorschemas nach `PostgresVaultSetup` an eigenen Logins, dazu am registrierten Objektspeicher portable Werte in
 Live-Spalte und Historie, Listengleichheit in Reihenfolge, eine im Mandanten mehrdeutige Kennung und den Beleg der
-Versionsherkunft (Transaktionsbindung, Lesebereich, Schutz in der Historie, Löschung je Mandant). Auf `upgrade-vorher`
+Versionsherkunft (Transaktionsbindung, Lesebereich, Schutz in der Historie, Löschung je Mandant) und lange
+Principal-Paare in `iam_principal_link`: exakt gespeichert, über den Suchschlüssel gefunden, eine zweite äußere
+JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie Text-, Ganzzahl- und Dezimallisten in
+Objektspalte und Historie als exakte JSON-Strings und die Abweisung nichtkanonischer Werte. Auf `upgrade-vorher`
 installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
 liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`.
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
@@ -93,7 +95,8 @@ desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdate
 Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen) liegen unter `altformen/` bei den Fixtures;
 sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag`
 unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test`
-gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`.
+gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars schreibt der Testtyp
+`Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls `open-iam-identity` hält.
 
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,
@@ -107,8 +110,8 @@ erweitert, schreibt sie Altketten ohne Neusiegelung fort. Die Glieder schreibt d
 Glieder gegen `ChainedAuditWriter` des Core und die Vektordatei gegen die Testdatei von `blf-security`.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf
-(`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im Durchstich; die Persistenz steht deshalb
-unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
+(`MitPersistenzUmgebung`). Im Durchstich liegt kein Fall der Stufe Integration der Persistenz mehr; die Persistenz
+steht unter „Umgestellte Adapter“, ein Diff allein in ihr fährt an der Closure keine Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

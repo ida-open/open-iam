@@ -97,11 +97,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
-| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`, `Kettenglieder`) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, Migrationspaare, Testtypen für Kanten 2 und 3 |
+| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, Testtypen) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, `listenobjekt`, Migrationspaare; `Provisionierungsauftrag`, `Principalpaar` (Kante 2), `Kettenglieder` (Kante 3) |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Verweis auf das verschobene frühere Prozessschema |
 | `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen Durchstich und Core, Kopplung der Testtypen |
-| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
+| `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Persistenz unter „Umgestellte Adapter“ |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
 | `tools/repo/integration-test.sh` (`ddl`, `ddl-schreiben`), Task `ddlAbleitung`, `DdlFixtureQuellen` | update | Migrationspaar nach `SPEC-542` Anm. 10 Nr. 8: Ableitung beider Schemas, `schema migrate` mit Rückweg, Vergleich von `up.sql` und `down.sql` |
@@ -200,11 +200,7 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   gelesenen Satz gegen `satz()` des geprüften Auftrags, Spalte für Spalte; die Gleichheit von `satz()` und
   `ProvisioningRecords.record` hält die Kopplung.
 
-**Offen** (2 Fälle in 2 Klassen nach dem siebten Teil; Fälle je Klasse, dazu Paar oder Kante nach §3 von
-`slice-383`):
-
-- `MultiRelationPathDurchstichTest`, `PrincipalIdentityDurchstichTest` je 1: Kante 4 und ein neues Paar aus den
-  Testtypen des Falls, bei `PrincipalIdentity…` dazu Kanten 2 und 5.
+**Offen:** keine Fälle nach dem achten Teil.
 
 **An die Unit-Stufe des Core mit Träger `slice-393`** (Grund im siebten Teil): die Prüflogik der drei Fälle
 „Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten bleiben …“ von
@@ -428,6 +424,30 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   beschädigte als `Damaged` an ihrer Stelle bei fehlschlagendem gewöhnlichem Lesen, die Lücke nach dem Löschen,
   Prüfpunkte mit großen Sequenzen und Signaturzeit exakt und signaturgültig, leere Ketten ohne Kopf-Anlage und die
   Abweisung von `lockHead` im schreibfreien Adapter.
+
+**Achter Teil: Kanten 2 und 4 an Dezimallisten und Principal-Paaren** (2 Fälle in 2 Klassen; Stufe je Fall
+Integration, keiner braucht Worker oder Prozess des Core). Beide Herkunftsklassen sind geteilt, ihre übrigen Fälle
+sind Unit oder E2E nach `slice-383`:
+
+- `MultiRelationPathDurchstichTest` 1 („Objektspalte und Historie …“) → `DezimallistenIntegrationTest` auf dem neuen
+  Paar `listenobjekt` aus dem Snapshot `listenobjektTypes` statt `Referenzschema.registry` und `Basiskomposition`. Der
+  Typ liegt als Testtyp `ListenobjektTestTypes` unter `src/test/` der Referenzanwendung; die zwei E2E-Fälle im
+  Durchstich nutzen ihn statt ihres privaten Typs, und `DdlFixtureCoreTest` hält Snapshot und `schema.yaml` dagegen.
+- `PrincipalIdentityDurchstichTest` 1 („exakte Eindeutigkeit …“) → `PrincipalLinkIntegrationTest` auf `referenzschema`
+  ohne Mandantenzeilen. Kein neues Paar: `iam_principal_link` liegt mit der Modulkopie von `open-iam-identity` schon
+  in `referenzschema`, und der Fall braucht keine Identitäten als Objekte (kein Fremdschlüssel). Die Spalten des
+  Paars schreibt der Testtyp `Principalpaar` unter `src/test/` der Persistenz (Kante 2); `PrincipalpaarKopplungTest`
+  der Referenzanwendung hält ihn gegen `PrincipalPair` des Moduls. Kante 5 (`ArchivePostgresFixture`) braucht der
+  Fall nicht.
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- Dezimallisten: Statt `Basiskomposition` und Mandantenzeile schreibt und liest der Fall über den registrierten
+  Objektspeicher in einer eigenen Transaktion; die Schema-Version ist leer wie im Snapshot.
+- Principal-Paare: Statt `identityReads().principals.resolve` (Modul `open-iam-identity`) sucht der Fall wie das
+  Modul über den Index `iam_principal_link_lookup` und vergleicht `principal_pair`; statt `app.commands.create`
+  stehen zufällige Kennungen als `identity_id`, statt `keys.digest` ein SHA-256 aus Schlüsselkennung und Paar als
+  `principal_key`. Die Auflösung über diesen Lesepfad ist Logik des Moduls.
 
 ## 4. Trigger
 

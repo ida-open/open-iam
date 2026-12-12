@@ -25,7 +25,9 @@ class PersistenzTestumgebung : AutoCloseable {
         try {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            val paare = listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER)
+            val paare = listOf(
+                GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
+            )
             for (name in paare) {
                 vorlage(name, ddl(name))
             }
@@ -100,6 +102,7 @@ class PersistenzTestumgebung : AutoCloseable {
     companion object {
         /** Die DDL-Fixtures unter `ddl/`, je eine Vorlagen-Datenbank gleichen Namens. */
         const val GRUNDSCHEMA = "grundschema"
+        const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"

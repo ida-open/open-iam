@@ -8534,9 +8534,9 @@ Anm. 10: Teststufen.
    `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein Fall der Stufe
    Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** `blf-archive-postgresql`.
+   **Umgestellte Adapter:** `blf-archive-postgresql`, `blf-persistence-postgresql`.
 
-   **Teilweise umgestellte Adapter:** `blf-persistence-postgresql`.
+   **Teilweise umgestellte Adapter:** keine.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -23271,3 +23271,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
 | 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |
 | 2026-12-12 | DDL der Integration: Migrationspaar aus Ausgangs- und Zielschema mit `up.sql` und `down.sql` aus `schema migrate`, gehalten wie ein Paar durch Ableitung und Generator-Einheit (SPEC-542 Anm. 10 Nr. 8) |
+| 2026-12-12 | Zeile „Umgestellte Adapter“: `blf-persistence-postgresql` trägt alle Fälle der Stufe Integration in seiner Integrationseinheit, die Zeile „Teilweise umgestellte Adapter“ ist leer (SPEC-542 Anm. 10 Nr. 9) |

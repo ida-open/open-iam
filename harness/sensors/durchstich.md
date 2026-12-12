@@ -27,10 +27,9 @@ Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
-Die Dezimallistenprobe belegt exakte JSON-Strings je Element, die Abweisung nichtkanonischer
-Werte und den unveränderten Speichervertrag für Text- und Ganzzahllisten. REG-E2E-016 liest
-sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
-mehrfach erreichter Ziele. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
+REG-E2E-016 liest sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
+mehrfach erreichter Ziele; exakte JSON-Strings je Element und die Abweisung nichtkanonischer Werte im Speicher prüft
+die Integrationseinheit der Persistenz. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
 Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT` und das Ende vor dem Folgekommando.
 
 Die Zulassungsprobe weist die Aktivierung eines vorbestehenden Entwurfs mit unzulässigem Rückkehrbereich ab.
@@ -84,9 +83,8 @@ Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibun
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
 die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
-Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
-die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
-auch mit einer zweiten äußeren JSON-Kodierung ab.
+Mandantenzeitzone und die Typregistratur an der Relationsliste. Die exakte Gleichheitsregel für lange
+Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
 Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
 einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem

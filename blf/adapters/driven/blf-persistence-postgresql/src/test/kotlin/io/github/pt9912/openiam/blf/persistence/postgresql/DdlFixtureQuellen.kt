@@ -20,11 +20,12 @@ import java.util.Enumeration
  * ein Eintrag in [migrationen] und ein Verzeichnis mit `before.yaml`, `after.yaml`, `up.sql` und `down.sql`.
  * Schemaressourcen von Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
- * Kopplung: [registryStoreTypes], [policyDataTypes] und [schemaAbleitungTypes] gleichen außer in `version` den
- * Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes` und `SchemaAbleitungTestTypes`
- * unter `src/test/` der Referenzanwendung. Deren `DdlFixtureCoreTest` hält die drei Snapshots, die drei `schema.yaml`
- * und die Kopien unter `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopie unter
- * `ddl/schemaableitung/module/` gegen die Ressource des Durchstichs.
+ * Kopplung: [registryStoreTypes], [policyDataTypes], [schemaAbleitungTypes] und [listenobjektTypes] gleichen außer in
+ * `version` den Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes`,
+ * `SchemaAbleitungTestTypes` und `ListenobjektTestTypes` unter `src/test/` der Referenzanwendung. Deren
+ * `DdlFixtureCoreTest` hält die vier Snapshots, die vier `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
+ * gegen den Core; `DurchstichAltformTest` hält die Kopie unter `ddl/schemaableitung/module/` gegen die Ressource des
+ * Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
  * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
@@ -52,6 +53,9 @@ object DdlFixtureQuellen {
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
         "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
+        "listenobjekt" to {
+            PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
+        },
         "policydaten" to {
             PostgresSchema.derive(policyDataTypes, modulKopien("policydaten"), emptyList()).toByteArray()
         },
@@ -101,6 +105,32 @@ object DdlFixtureQuellen {
                 PropertyDefinition("pseudonym", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
             ),
             emptyList(),
+        ),
+    )
+
+    /** Snapshot des Typs `listenobjekt` des Systemfalls der Dezimallisten, ohne Version. */
+    val listenobjektTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "listenobjekt", "",
+            listOf(
+                PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(45, 4)),
+                PropertyDefinition(
+                    "amounts", DataType.LIST, elementType = DataType.DECIMAL, decimal = DecimalDefinition(45, 4),
+                    calculated = true,
+                ),
+                PropertyDefinition("eligible", DataType.BOOLEAN, calculated = true),
+                PropertyDefinition("integer_input", DataType.INTEGER),
+                PropertyDefinition("number", DataType.INTEGER),
+                PropertyDefinition("numbers", DataType.LIST, elementType = DataType.INTEGER, calculated = true),
+                PropertyDefinition("promoted", DataType.DECIMAL, decimal = DecimalDefinition(16, 2), calculated = true),
+                PropertyDefinition("refresh", DataType.BOOLEAN),
+                PropertyDefinition("text", DataType.TEXT),
+                PropertyDefinition("texts", DataType.LIST, elementType = DataType.TEXT, calculated = true),
+            ),
+            listOf(
+                RelationDefinition("listen_auswahl", "listenobjekt", 0, null),
+                RelationDefinition("listen_ziel", "listenobjekt", 0, 1),
+            ),
         ),
     )
 
