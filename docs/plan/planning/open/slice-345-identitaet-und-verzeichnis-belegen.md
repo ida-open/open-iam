@@ -42,7 +42,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ist und Ziel:** `open-iam-identity` 9,7 % (37 von 382 Zeilen, Untergrenze 5) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 219 Zeilen. Ziel: `open-iam-identity` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit [slice-333](slice-333-identitaeten-und-zugriffssicht-belegen.md). Gemessen wird allein
-`make test`; die Durchstiche zählen nicht (Folge-ADR aus
+`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -120,8 +120,9 @@ Aussagen-Berührung steht hier gar nicht.
   `RecordIdentityDirectory` (25), `RecordSourceAttributes` (19), `PrincipalKeys` (15), `OrganisationRootCreation` (15),
   `PersonCreation` (11), `ActorMembershipView` (8). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung,
   die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
-  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
+  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
+  der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als

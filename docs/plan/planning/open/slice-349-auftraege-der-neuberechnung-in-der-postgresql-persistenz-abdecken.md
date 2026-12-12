@@ -44,7 +44,7 @@ Unit-Tests gegen Fakes schmaler Interfaces zu `SPEC-489` und
 Lauf neu, weil ein Slice derselben Module davor liegt. Ziel: `blf-persistence-postgresql` hebt seine Untergrenze nach
 der Sperrklinke; 80 % erreicht es mit
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
-`make test`; die Durchstiche zählen nicht (Folge-ADR aus
+`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -59,8 +59,9 @@ der Sperrklinke; 80 % erreicht es mit
   zurück zur Zerlegung.
 - Kein Fall zu Ständen der Neuberechnung und Zählern — die trägt
   [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
-- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegen die Durchstiche;
-  der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie Ergebnis und Fehler abbildet.
+- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegt die
+  Integrationseinheit der Persistenz; der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie
+  Ergebnis und Fehler abbildet.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -123,8 +124,9 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `PostgresRecalculationStore` (137), `PostgresRecalculationInputs` (134), `PostgresRecalculationBlocks` (93),
   `PostgresRecalculationData` (21). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen
   misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
-  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
+  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
+  der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als

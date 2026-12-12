@@ -46,7 +46,7 @@ Slice der Reihenfolge, der eine ausnimmt ([Welle §5](../wave-011-testabdeckung.
 `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 335 Zeilen. Ziel:
 `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
-`make test`; die Durchstiche zählen nicht (Folge-ADR aus
+`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -66,8 +66,9 @@ Slice der Reihenfolge, der eine ausnimmt ([Welle §5](../wave-011-testabdeckung.
   [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
   [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
   [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
-- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegen die Durchstiche;
-  der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie Ergebnis und Fehler abbildet.
+- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegt die
+  Integrationseinheit der Persistenz; der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie
+  Ergebnis und Fehler abbildet.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -134,8 +135,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste
   ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
-  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
+  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
+  der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -146,11 +148,12 @@ Aussagen-Berührung steht hier gar nicht.
   umsetzt, und ein Fake im Testquellsatz; die Fälle laufen gegen den Fake. Keine neue Abhängigkeit und keine
   eingebettete Datenbank — beides bräuchte Pin und Herkunft nach `AGENTS.md` §3.1 und eine Entscheidung.
 - Ausnahme je JDBC-Klasse nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8: Nimmt dieser
-  Slice die erste Klasse aus, baut er die Ausnahme je Klasse: Eintrag mit Pfad und „trägt der Durchstich“ in der
-  Konfiguration des Gates, Auswertung ohne die Klasse, Exit 2 bei einem Zweig der Klasse, bei einem Eintrag ohne
-  übersetzte Klasse und außerhalb der drei Module, Fälle in `make coverage-fixtures`, Festlegung in `SPEC-537` und
-  `SPEC-539`. Die bestehenden Fälle gegen Doubles von JDBC aus `java.lang.reflect.Proxy` (`PostgresAuditLogTest`,
-  `PostgresUnitOfWorkTest` und weitere) bleiben erlaubt; ob er sie auf Fakes umzieht, entscheidet dieser Slice.
+  Slice die erste Klasse aus, baut er die Ausnahme je Klasse: Eintrag mit Pfad und „trägt die Integrationseinheit“
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6) in der Konfiguration des Gates, Auswertung ohne
+  die Klasse, Exit 2 bei einem Zweig der Klasse, bei einem Eintrag ohne übersetzte Klasse und außerhalb der drei Module,
+  Fälle in `make coverage-fixtures`, Festlegung in `SPEC-537` und `SPEC-539`. Die bestehenden Fälle gegen Doubles von
+  JDBC aus `java.lang.reflect.Proxy` (`PostgresAuditLogTest`, `PostgresUnitOfWorkTest` und weitere) bleiben erlaubt; ob
+  er sie auf Fakes umzieht, entscheidet dieser Slice.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Sperre ohne `FOR UPDATE`; Mandant der Verbindung
   nicht gesetzt; Versionskonflikt als Erfolg gemeldet; in jeder Bedingung der Abbildung jedes Glied einzeln.
 

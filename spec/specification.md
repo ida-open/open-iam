@@ -8126,7 +8126,7 @@ Anm. 6: Stempel je Prüfeinheit.
    der nicht Kennung und Hash des Stempels nennt, oder mit einer Zeile, die nicht der Form nach SPEC-537 Anm. 8 Nr. 2
    folgt. Stempel der Integrations- und Generator-Einheiten nimmt es nach SPEC-542 Anm. 10 Nr. 5 an: Es nennt jede
    dieser Einheiten mit fehlendem oder unpassendem Stempel, ohne deshalb rot zu sein, und ist rot für einen Stempel
-   eines E2E- oder Durchstich-Laufs und für eine Abweichung der Liste der umgestellten Adapter (Anm. 10 Nr. 9).
+   eines E2E-Laufs und für eine Abweichung der Liste der umgestellten Adapter (Anm. 10 Nr. 9).
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
@@ -8333,7 +8333,7 @@ Anm. 8: Abdeckung der Hauptquellen.
    Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Kennung der Herkunft ist
    keine gemessene Einheit nach Nr. 1 (Form `test-<Projekt>-jdk<z>`, `<z>` das Übersetzungsziel des Projekts nach
    `gradle/jvm-targets.properties`) oder keine Einheit des letzten `make test` nach `build/stempel/einheiten`, etwa die
-   Messdatei eines Durchstichs; die Liste der Einheiten fehlt, die Datei der Übersetzungsziele fehlt oder nennt für ein
+   Messdatei eines E2E-Laufs; die Liste der Einheiten fehlt, die Datei der Übersetzungsziele fehlt oder nennt für ein
    Projekt kein Ziel; eine Einheit der Herkunft ist nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre
    Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
    Klasse gleichen Namens; Messdaten derselben Klasse sind
@@ -23489,3 +23489,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Bestehendes E2E-Target: `make help` nennt es ab seinem ersten Fall; die Pflichtläufe der Closure fahren die bestehenden, das Release jedes Target der Tabelle (SPEC-054 Slice- und Welle-Closure: `make security-negative-test`, sobald es besteht); vollständige Umstellung mit jedem Fall des Quellsatzes `durchstich` hinter einem bestehenden E2E-Target und mit `make e2e-embedded` (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
 | 2026-12-12 | Vollständige Umstellung erfolgt: `make e2e-embedded` und `make keycloak-e2e-embedded` sind die E2E-Targets, die Targets des Übergangs und seine Pflichtläufe entfallen (SPEC-542 Anm. 10 Nr. 1, 5, 6, 7, 9, 11, SPEC-054, SPEC-088, SPEC-513 Anm. 6 Satz 1); Messlauf der Abdeckung über Integrationseinheiten und E2E-Targets, je Lauf eine Messdatei (SPEC-540 Anm. 9, SPEC-537 Anm. 8 Nr. 1) |
 | 2026-12-12 | Ein Fall, dessen Szenario zu einem noch nicht bestehenden Target der Tabelle gehört, läuft hinter dem bestehenden E2E-Target seiner Komposition, bis jenes Target besteht; Übergangssätze der vollständigen Umstellung entfallen (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
+| 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |

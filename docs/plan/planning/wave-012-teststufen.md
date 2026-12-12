@@ -58,6 +58,11 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   erste Closure nach der neuen Regel: alle E2E-Targets auf einem frischen Klon des Closure-Stands, dazu das Aggregat der
   Integration mit Stempeln und Stichprobe; `make e2e-report` erzeugt dort die Matrix.
 - `make gates` ist auf `main` grün.
+- Architect-Durchgang: `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 11 sagen, die Verifikation halte die Pflichtläufe auf ihrem
+  Stand; gelebt wird, dass die Closure sie auf dem Stand fährt, der nach `main` geht, und der Verifier sie nicht fährt
+  (`.claude/agents/verifier.md`). Der Durchgang präzisiert Nr. 6 b) und Nr. 11 auf die Closure, im Rahmen von Nr. 4 b)
+  der [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) oder mit Folge-ADR (V-2 der Verifikation von
+  `slice-389`).
 - Trigger-Audit mit gemessenen Werten: [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) (Brüche durch Slices
   ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
   Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),
@@ -160,10 +165,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   und `policy-data-source` trägt bis zur Closure von `slice-397`, die von `record-store` bis zur Closure von `slice-398`
   weiter der Durchstich.
 - Ab der Closure von `slice-384` gilt für Slices aller Wellen die Regel je Adapter nach §Übergang von
-  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md); deren Pläne nennen in der DoD noch die drei Durchstiche
-  nach [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Maßgeblich ist die ADR in
-  der Fassung der Träger (`.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`); ein Plan muss dafür
-  nicht umgeschrieben werden.
+  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), ab der Closure von `slice-389` Nr. 4 ohne Übergang mit den
+  bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1. Maßgeblich ist die ADR in der Fassung der Träger
+  (`.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`, `.claude/agents/planner.md`); die Pläne in
+  `open/` nennen die E2E-Targets.
 - Blockiert: `wave-007-kompositionen` — sie baut E2E beider Kompositionen auf den E2E-Targets aus `slice-389` auf. Wird
   blockiert von: keiner Welle; der Trigger in §2 ist eine ADR.
 - Register-Sichtung (2026-12-11): `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (offen, 2×) und

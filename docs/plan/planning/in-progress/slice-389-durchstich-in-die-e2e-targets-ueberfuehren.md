@@ -63,33 +63,37 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] E2E-Targets: Jeder Fall, den `slice-383` als E2E führt, läuft hinter einem E2E-Target der Spezifikation; jede
+- [x] E2E-Targets: Jeder Fall, den `slice-383` als E2E führt, läuft hinter einem E2E-Target der Spezifikation; jede
       Klasse der Inventur mit anderer Stufe hat ihren Quellsatz verlassen (Abgleich in §7); die Durchstich-Targets und
       ihre Skripte sind entfernt oder gehen in den E2E-Targets auf, und kein Dokument außerhalb von `docs/plan/` und der
       Historie nennt sie noch als Pflicht.
       „d migrate erhaelt alte Auftraege …“ ist E2E trotz `I P` in `slice-383`, bleibt deshalb im Quellsatz `durchstich`.
-- [ ] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
+      Beleg: §7 „Abgleich mit der Inventur“ und „V-1“.
+- [x] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
       `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` nach Nr. 4 a) und b) ohne Übergangsregel,
       je mit den bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 statt einer festen Liste,
       `harness/README.md` §Sensors und die Sensor-Beschreibungen auf die E2E-Targets, `make durchstich-abdeckung` mit
-      dem Gegenstand nach Nr. 6 (Integrationseinheiten und E2E-Targets).
-- [ ] Beleg: Alle E2E-Targets enden auf dem Closure-Stand mit Exit 0, das Aggregat mit gültigen Stempeln; §7 nennt die
-      Dauer der E2E-Targets zusammen und die des Aggregats mit lauter ungültigen Stempeln (Trigger der ADR).
-- [ ] Befund R-8 aus `docs/reviews/2026-12-11-slice-382-review-r3.md` nach dem Ergebnis in §4: Auf dem Closure-Stand
+      dem Gegenstand nach Nr. 6 (Integrationseinheiten und E2E-Targets). Beleg: Verifikation DoD Nr. 2, V-AB.
+- [x] Beleg: Alle E2E-Targets enden auf dem Closure-Stand mit Exit 0, das Aggregat mit gültigen Stempeln; §7 nennt die
+      Dauer der E2E-Targets zusammen und die des Aggregats mit lauter ungültigen Stempeln (Trigger der ADR). Beleg: §7
+      „Belege mit Commit“.
+- [x] Befund R-8 aus `docs/reviews/2026-12-11-slice-382-review-r3.md` nach dem Ergebnis in §4: Auf dem Closure-Stand
       nennt `make help` `make e2e-embedded` und `make keycloak-e2e-embedded`, jeder Fall des Quellsatzes `durchstich`
       läuft hinter einem davon, kein anderes E2E-Target der Tabelle in `SPEC-542` Anm. 10 Nr. 1 steht ohne Fall in
-      `make help`, und der Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt` (Nr. 9).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      `make help`, und der Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt` (Nr. 9). Beleg:
+      Verifikation §Vollständige Umstellung.
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7. Statt
-      der Durchstich-Targets, die dieser Slice ablöst, fahren die E2E-Targets auf dem Closure-Stand.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+      der Durchstich-Targets, die dieser Slice ablöst, fahren die E2E-Targets auf dem Closure-Stand. Beleg: §7 „Belege
+      mit Commit“.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Beleg: §7 „Review“.
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags. Beleg: §7 „Doku-Update“.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag. Beleg: §7 „Lerneintrag“.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen). Beleg: §7 „Risiken aus §6“.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -326,6 +330,114 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Der Quellsatz `durchstich` trägt allein E2E-Fälle, 44 Klassen mit 184 Fällen, und jeder
+  läuft hinter einem bestehenden E2E-Target nach `SPEC-542` Anm. 10 Nr. 1: `make e2e-embedded` (171 Fälle gegen
+  PostgreSQL), `make keycloak-e2e-embedded` (12 Fälle mit Tag `keycloak`, 1 Fall mit Tag `ganzer-weg`, je mit eigener
+  Testumgebung). `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` sind entfallen, die
+  Skripte behalten ihre Namen. Die Träger nach Nr. 4 der
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) gelten ohne Übergangsregel; `make durchstich-abdeckung`
+  misst Integrationseinheiten und E2E-Targets nach Nr. 6. Die Zeile „Vollständige Umstellung“ steht auf `erfolgt`.
+- **Abgleich mit der Inventur (DoD Nr. 1):** Die Tabelle „Plan des Laufs“ in §3 nennt je Klasse die Fälle, die Zahl
+  „E“ aus `slice-383` und den Zuwachs mit Herkunft; Summe 184 = 153 (E der Inventur) + 23 (`slice-395`) + 3
+  (`slice-403`) + 2 (`slice-385`) + 1 (`slice-394`) + 1 (`slice-399`) + 1 (`slice-400`). Die Verifikation hat die
+  Zählung nachgezogen: Die 31 Klassen ohne Zuwachs tragen genau ihre Zahl „E“, jede Klasse mit anderer Stufe hat den
+  Quellsatz verlassen. Der Merge von `main` (`c56121c15`) bringt allein Planungsdokumente von `slice-344` und
+  `wave-011-testabdeckung` und keinen Fall in den Quellsatz; die JUnit-Berichte des Closure-Laufs zählen 171 + 12 + 1 =
+  184 Fälle, 0 rot, 0 übersprungen.
+- **Was ging anders als geplant:** `harness/sensors/contract-test.md` stand nicht in §3 und kam mit F-2 dazu. Die Pläne
+  in `open/` bekamen nach F-3 und V-1 außer den Target-Namen auch die umschriebene Pflicht nachgezogen; §3 sagte „reiner
+  Text“. Die Präzisierung zu R-8 und F-1 ging an den Architect, nicht an eine Folge-ADR.
+- **Doku-Update:** `README.md`, `README.de.md`, `docs/developer/bauen-und-testen.md`,
+  `docs/user/eigenen-adapter-schreiben.md`, `docs/referenzanwendung/`, die KDoc in `KeycloakTarget.kt`,
+  `harness/README.md` §Sensors und alle Dateien unter `harness/sensors/`, die die Targets nennen; öffentlicher Vertrag
+  sind die Namen der E2E-Targets in `make help`.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-389-review.md), nicht merge-blockierend. F-1 (MEDIUM,
+  Zuordnungsregel in `SPEC-542` Anm. 10 Nr. 1 mit zwei Lesarten) vom Architect präzisiert, akzeptiertes Negativ in §4;
+  F-2 (MEDIUM, zwei Sensor-Sätze nach dem alten Stand) behoben über alle Dateien unter `harness/sensors/` und §Sensors;
+  F-3 (LOW, umschriebene Pflicht in Plänen und Anleitungen) behoben, Rest V-1; F-4 (LOW, Übergangssätze nach erfolgter
+  Umstellung) und F-5 (LOW, Bindung der Zeile `make e2e-embedded`) behoben; I-1 bis I-4 angenommen, I-4 umgesetzt.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-389-verifikation.md), nichts blockiert; die
+  Bedingung der vollständigen Umstellung ist erfüllt, V-AB fuhr `make durchstich-abdeckung` mit Exit 0.
+  - V-1 (LOW, dieselbe Klasse wie F-3, zweites Auftreten): erledigt in dieser Closure über die ganze Klasse. `git grep`
+    über `open/`, `next/`, die flachen `wave-*.md`, Roadmap, Carveouts, `docs/user`, `docs/developer`,
+    `docs/referenzanwendung`, README, `harness/`, `.claude/` und `AGENTS.md` nach „Durchstiche“, „Durchstich-Targets“
+    und den Nennungen von „Durchstich“ als Träger eines Nachweises. Nachgezogen, wo sie Pflichtlauf, Closure-Kriterium,
+    Messgröße oder Träger eines Nachweises nennen: slice-279, slice-280 (DoD: Läufe nach Nr. 4 nennt die Closure);
+    slice-333 bis slice-341, slice-345 bis slice-353 („die Läufe mit Testumgebung zählen nicht“, Diagnose von
+    `make durchstich-abdeckung`; in slice-338 bis slice-341 und slice-347 bis slice-350 die Integrationseinheit als
+    Träger der Semantik von PostgreSQL bzw. des Archivs, in slice-347 der Grund der Ausnahme nach Nr. 6, in slice-351
+    und slice-352 die E2E-Targets); slice-342 (Testarten, Mutationsfrage, Out-of-Scope); `wave-011-testabdeckung.md`
+    (Ziel, Closure-Kriterium, Trigger-Audit zu [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md));
+    `wave-012-teststufen.md` §5. Stehen geblieben: Nennungen des Quellsatzes und seiner Fälle („PostgreSQL-Durchstich“
+    als Ort eines Falls, „Durchstich-Tests“), Protokollzeilen in Roadmap und Carveouts, Namen im Register, der Bericht
+    von `slice-327` als historischer Messwert, der Auslöser in §1 und die Übergangsnotiz zu `slice-397` und `slice-398`
+    in §5 von `wave-012-teststufen.md`, die Abgrenzung auf `slice-328` in slice-342; slice-344 in `in-progress/` (N-5).
+  - V-2 (LOW, `.claude/agents/verifier.md` gegen `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 11): **weiter offen.** Gelebt
+    wird: Die Pflichtläufe hält die Closure auf dem Stand, der nach `main` geht, nicht der Verifier. Träger ist der
+    Architect-Durchgang in der Closure von `wave-012-teststufen` (Präzisierung von Nr. 6 b) und Nr. 11 auf die
+    Closure), eingetragen in §3 der [Welle](../wave-012-teststufen.md#3-closure-trigger-welle-schließt).
+  - V-3 (INFO): erledigt; `SPEC-513` Anm. 6 Nr. 8 und `SPEC-537` Anm. 8 Nr. 6 nennen den E2E-Lauf, reine
+    Präzisierung ohne neue Zusage, Historie-Zeile ohne ADR und Slice.
+  - N-1 bis N-4 und N-6: unten. N-5 (die DoD von slice-344 auf die E2E-Targets) bleibt bei der Closure von
+    slice-344, dessen Zweig den Plan parallel ändert.
+- **Belege mit Commit:** `main` (`c56121c15`) in `0036ce42f` gemergt, ohne Konflikt. Auf `0036ce42f`, nacheinander, vor
+  jedem Lauf kein anderes `make e2e*`, `make integration-test*` oder `make durchstich-abdeckung`, mit Speicherdeckel:
+  `make gates` Exit 0, 2 min 33 s (12G); `make e2e-embedded` Exit 0, 171 Fälle, 0 rot, 4 min 29 s;
+  `make keycloak-e2e-embedded` Exit 0, 12 + 1 Fälle, 0 rot, 2 min 20 s; `make contract-test` Exit 0, 556 Fälle PASS,
+  19 s; `make stempel-check` Exit 0, 26 s, es nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel,
+  `make integration-test` war deshalb nicht verlangt (je 8G). Die E2E-Targets zusammen: 409 s (6 min 49 s). Das Aggregat
+  mit lauter ungültigen Stempeln (Stempel der zwei Generator- und drei Integrationseinheiten entfernt, nach dem Lauf
+  zurückgesetzt): `make integration-test` Exit 0, 5 Einheiten gelaufen PASS, 3 min 47 s (8G). Trigger von
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) „Aggregat mit lauter ungültigen Stempeln länger als alle
+  E2E-Targets zusammen“: nicht eingetreten, 227 s gegen 409 s. Der Arbeitsbaum trug bei den Läufen allein die Dokumente
+  dieses Commits, keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die Stichprobe von `make gates` kippte ein Bit in
+  `stempel/test-blf-testing-jdk21.abdeckung` (Klasse `MemoryProcessEngine`); behalten ist die committete Fassung.
+  `make gates` auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Die E2E-Targets versprechen mehr, als die Basiskomposition liefert: **weiter offen** — der Bericht nach `SPEC-089`
+    trägt [slice-390](../open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md), weitere Kompositionen
+    `wave-007-kompositionen`; nach dem Ergebnis zu R-8 besteht ein Target erst mit seinem ersten Fall, das Release
+    fährt jedes Target der Tabelle.
+  - Ein Bruch der Verdrahtung aus einem Core-Slice fällt erst an der Welle-Closure auf: **weiter offen** — akzeptiert
+    nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Konsequenzen; der Re-Evaluierungs-Trigger
+    (zwei Brüche je Welle) wird im Trigger-Audit der Welle-Closure gemessen
+    (`BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot`).
+  - Die Dauer der E2E-Targets wächst über die der drei Durchstiche: **entfallen** — 409 s gegen 405 s der drei
+    Durchstiche an der Closure von
+    [slice-395](../done/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md); die Fälle teilen sich
+    weiter einen Lauf je Testumgebung.
+  - Die Deklaration in `durchstich-record-values.yaml` folgt `SPEC-256` Nr. 11 nicht: **weiter offen** beim
+    Re-Evaluierungs-Trigger von
+    [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md); keine E2E liest die
+    Tabellen.
+  - Die Ressourcen `schema/recalculation-job-legacy.sql` und `schema/registry-text-v2.yaml`: **weiter offen** beim
+    Trigger von [ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md); der Quellsatz
+    bleibt, also bleiben sie.
+- **Lerneintrag (zwei benannte Lücken, ein Register-Eintrag über der Schwelle):**
+  - Finding-Klassen aus Review und Verifikation: Zuordnungsregel mit zwei Lesarten (F-1) · Sensor-Satz beschreibt
+    einen abgelösten Stand (F-2) · Abgelöste Pflicht in umschriebener Nennung (F-3, V-1) · Übergangsformulierung nach
+    erfolgtem Übergang (F-4) · Bindung der Target-Zeile unvollständig (F-5) · Träger und Spezifikation nennen
+    verschiedene Rollen für denselben Pflichtlauf (V-2) · Name des abgelösten Laufs in der Spezifikation (V-3).
+  - „Abgelöste Pflicht in umschriebener Nennung“ trat in diesem Slice zweimal auf: Die Nacharbeit zu F-3 suchte nach
+    dem, was das Review zitierte, nicht nach der Klasse, und ließ zwei Pläne und zwei Wellen stehen. Benannte Lücke:
+    Wer ein Target oder einen Pflichtlauf ablöst, findet mit dem Target-Namen nur die wörtlichen Stellen; die
+    umschriebenen (Pflichtlauf, Messgröße, Closure-Kriterium, Träger eines Nachweises) findet allein eine Suche nach
+    dem Begriff über alle lebenden Pläne und Wellen. Kein Lauf prüft das; neuer Eintrag
+    `BEO-ALL/abgeloeste-pflicht-in-umschriebener-nennung` (1×). Nicht verkörpert.
+  - „Sensor-Satz nach dem alten Stand“ trat zum vierten Mal in dieser Welle auf (slice-402 F-2, slice-403 F-5,
+    slice-395 F-1, hier F-2), obwohl `AGENTS.md` §4 die Regel seit slice-321 auf die Sensor-Beschreibung schärft. Die
+    Regel griff in der Nacharbeit (ganze Klasse gelesen, kein weiterer Satz), nicht im Implementer-Lauf. Benannte
+    Lücke wie in slice-395: Kein Lauf hält die Sätze einer Sensor-Beschreibung gegen die Targets und Fälle, die ein
+    Slice ändert; die Entscheidung über einen Sensor gehört in den Lese-Schritt der Closure der Welle.
+  - `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing` erreicht mit diesem Slice 3× und gehört in den Lese-Schritt der
+    Closure von `wave-012-teststufen`.
+- **Beobachtungs-Register:** Evidenz `slice-389` zu `BEO-ALL/target-zeile-hinter-dem-inhalt`
+  ([Eintrag](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/observation.md)) für F-2; neuer Eintrag
+  `BEO-ALL/abgeloeste-pflicht-in-umschriebener-nennung`
+  ([Eintrag](../observations/BEO-ALL/abgeloeste-pflicht-in-umschriebener-nennung/observation.md)) für F-3 und V-1;
+  Evidenz `slice-389` zu `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing`
+  ([Eintrag](../observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/observation.md)).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

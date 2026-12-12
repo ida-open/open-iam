@@ -42,8 +42,8 @@ Unit-Tests gegen Fakes schmaler Interfaces zu `SPEC-026`, `SPEC-094`, `SPEC-301`
 **Ist und Ziel:** `blf-persistence-postgresql` 23,3 % (740 von 3179 Zeilen, Untergrenze 20) im Bericht von
 `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 290 Zeilen. Das Ist beim Start misst der
 Lauf neu, weil ein Slice derselben Module davor liegt. Ziel: `blf-persistence-postgresql` erreicht mit diesem Slice
-mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR
-aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht
+(Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,8 +57,9 @@ aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md
   zurück zur Zerlegung.
 - Keine Fälle zu `PostgresJfr` und `PostgresMessmarken` — sie tragen die Messung von `make skalierungsmessung` (Welle
   §6).
-- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegen die Durchstiche;
-  der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie Ergebnis und Fehler abbildet.
+- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegt die
+  Integrationseinheit der Persistenz; der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie
+  Ergebnis und Fehler abbildet.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -124,8 +125,9 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `PostgresOutboxStore` (130), `PostgresTenantRegistry` (76), `PostgresPolicyBudget` (33),
   `PostgresPolicyDataSource` (30), `PostgresUnitOfWork` (12), `PostgresStores` (9). Die Liste ist der Ausgang, nicht die
   Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Durchstiche über `make test`
-  hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
+  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
+  der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
