@@ -69,13 +69,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       §7 nennt die Dauern. Nachher ist in beiden Fällen kürzer; spart der Stand ohne Codeänderung weniger als ein
       Viertel, greift der erste Trigger der Daemon-ADR.
 - [x] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Doku-Update bei Änderung eines öffentlichen Vertrags (`harness/README.md` §Sensors, Sensor-Beschreibung).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -135,7 +135,7 @@ Mutationen in Wegwerf-Arbeitsbäumen.
 **Messung nach dem Code (2026-12-12).** Vorher auf `e1e36e875` (gemergter `main` ohne Code des Slice,
 Wegwerf-Arbeitsbaum), nachher auf `108c3439d`, je `make gates` ohne Codeänderung mit fester Stichprobe, Zeitstempel
 je Ausgabezeile; Phase = Zeilen eines Gates, Dauer ab dem Ende der vorigen Phase, in Sekunden. Am Ende von vorher 1,
-am Start von vorher 2 und am Ende von nachher 2 lief ein `make gates` eines anderen Slices.
+am Start und am Ende von vorher 2 und am Ende von nachher 2 lief ein `make gates` eines anderen Slices.
 
 | Phase | vorher 1 | vorher 2 | nachher 1 | nachher 2 |
 |---|---|---|---|---|
@@ -154,6 +154,8 @@ Der Daemon spart allein im zweiten Gradle-Aufruf (`solid-check`) rund 2–3 s; `
 Gesamtzeit ändert sich innerhalb der Streuung von `integration-probe` (37–43 s, einzeln auf beiden Ständen 45–58 s)
 nicht; der erste Trigger der Daemon-ADR greift. Die erste Fassung
 von `make gradle-daemon-check` las `/proc` je Prozess und brauchte 3,7 s und 7,4 s; `108c3439d` liest mit einem `grep`.
+Zwei Läufe nachher mit dieser ersten Fassung (`nachher-ohne-1t`, `nachher-ohne-2t`) brauchten 144,1 s und 140,1 s;
+sie stehen nicht in der Tabelle und stützen den Befund ohne Gewinn.
 Mit geänderter Testquelle liegen allein Läufe auf verschiedenen Ständen von `main` vor (vorher `c8f4158e0` 647 s und
 646 s, nachher `d742bb521` 702 s und 706 s, der erste neben einem fremden `make gates`); ein Vergleich auf
 `e1e36e875` steht aus.
@@ -216,8 +218,9 @@ Die Closure-Notiz entsteht aus den Lauf-, Mess-, Review- und Verifikationsbelege
   unveränderlich (`Pattern`, `Comparator`).
 
 **Gegenstand:** entfallen: Die Messung zeigt keinen Gewinn, der erste Re-Evaluierungs-Trigger der Daemon-ADR ist
-eingetreten, und der Mensch hat entschieden, den Code nicht nach `main` zu übernehmen. Der Zweig `slice-396` bleibt als
-Beleg bestehen (Kopf `2745a5bdb`); die offenen Kästchen der DoD sind auf `main` nicht erfüllt.
+eingetreten, und der Mensch hat entschieden, den Code nicht nach `main` zu übernehmen. Der Zweig `slice-396` liegt
+lokal; maßgeblicher Beleg ist die Messtabelle in §3 mit den Logs. Die offenen Kästchen der DoD sind auf `main` nicht
+erfüllt.
 
 - **Ergebnis:** kein Gewinn. `make gates` auf einem Stand ohne Codeänderung brauchte vorher 118,5 s und 119,3 s,
   nachher 113,3 s und 119,9 s (Tabelle in §3). Der Daemon spart allein im zweiten Gradle-Aufruf (`solid-check`)
@@ -234,15 +237,16 @@ Beleg bestehen (Kopf `2745a5bdb`); die offenen Kästchen der DoD sind auf `main`
   sich allein `solid-check` bewegt. Den größeren Gewinn an der Laufzeit der Gates brachte
   [slice-401](slice-401-steuerbare-uhr-im-testkit.md) mit der steuerbaren Uhr.
 - **DoD:** Liefer-Punkt 1 und 2 sind auf dem Zweig erfüllt (`fea3c7c62`, `d742bb521`, `108c3439d`), nicht auf `main`;
-  Liefer-Punkt 3 („messbar schneller“) ist nicht erfüllt (Messung in §3). Ein Review fand nicht statt: Es gibt keinen
-  Diff für `main`, den es prüfen könnte. Das Doku-Update entfällt, weil sich kein öffentlicher Vertrag auf `main`
-  ändert; der ADR-Index führt beide Daemon-ADRs als `Deprecated`.
+  Liefer-Punkt 3 („messbar schneller“) ist nicht erfüllt (Messung in §3). Das Review des Abschlusses liegt vor:
+  [Review](../../../reviews/2026-12-12-slice-396-review.md). Das Doku-Update entfällt, weil sich kein öffentlicher
+  Vertrag auf `main` ändert; der ADR-Index führt beide Daemon-ADRs als `Deprecated`.
 - **ADRs:** Beide Daemon-ADRs sind `Deprecated` mit Vermerk (§Geschichte). Die erste ging vollständig in der zweiten
   auf, kein Teil von ihr gilt unabhängig. `tools/repo/gradle.sh` ruft Gradle weiter mit `--no-daemon`. Spezifikation
   und Sicht sind unberührt. Die Verweise auf beide ADRs stehen in §Geschichte, weil das Doku-Gate eine Referenz auf
   eine ADR mit Status `Deprecated` im Körper eines Plans abweist.
 - **Belege mit Commit:** Die Messung lief auf dem Zweig `slice-396`: vorher `e1e36e875`, nachher `108c3439d`; beide
-  liegen nicht auf `main`, der Zweig bleibt als Beleg. Der Abschluss ändert allein Dateien unter `docs/`; die Closure
+  liegen nicht auf `main`. Der Zweig `slice-396` liegt lokal; maßgeblicher Beleg ist die Messtabelle in §3 mit den
+  Logs. Der Abschluss ändert allein Dateien unter `docs/`; die Closure
   fährt deshalb keinen Durchstich.
 - **Lauf des Abschlusses:** auf dem Arbeitsbaum dieses Inhalts über `main` `7d0aae010` (Zweig
   `slice-396-abschluss`): `make docs-check-host` Exit 0, `make gates` Exit 0. `make stempel-check` nannte

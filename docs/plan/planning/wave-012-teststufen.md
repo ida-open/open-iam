@@ -110,17 +110,16 @@ vollständigen Umstellung (`slice-389`) und Bericht und Matrix (`slice-390`), we
 Fälle aus `slice-342` hängt und die vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt
 ein eigener Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383`
 nach der Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen
-Module. `slice-396` schloss ohne Übernahme seines Codes nach `main`: Die Messung zeigte keinen Gewinn, der erste
-Re-Evaluierungs-Trigger der ADR zum Gradle-Daemon trat ein, beide ADRs dazu sind `Deprecated`; der Zweig `slice-396`
-bleibt als Beleg. `slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe
-die Wartezeit, die jeder folgende Slice sonst bezahlt.
+Module. `slice-396` steht außerhalb der Folge der ADR; er betraf allein die Laufzeit von `make gates`.
+`slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst
+bezahlt.
 
 ## 5. Abhängigkeiten
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- Vorn: `slice-401` vor `slice-389` und den übrigen offenen Slices, `slice-396` neben ihm; an
+- Vorn: `slice-401` vor `slice-389` und den übrigen offenen Slices; an
   `open-iam-connector-keycloak` nicht neben `slice-388`.
 - Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
   `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,
