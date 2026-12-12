@@ -75,19 +75,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Paare: `policydaten` und `satztabellen` liegen mit Ableitung in `make test` und in der Generator-Einheit.
-- [ ] Vertragsfälle: `unit-of-work` (mit Fehlerinjektion) und `policy-data-source` stehen in
+- [x] Paare: `policydaten` und `satztabellen` liegen mit Ableitung in `make test` und in der Generator-Einheit.
+- [x] Vertragsfälle: `unit-of-work` (mit Fehlerinjektion) und `policy-data-source` stehen in
       `src/integration/ports` mit der Menge des Fake-Laufs, je Port eine Mutationsprobe rot;
       `PostgresPolicyDataSourceDurchstichTest` ist entfernt; `PERS-CT-04` prüft eine veraltete Version.
-- [ ] Snapshot: `DdlFixtureCoreTest` in `make test` hält den Snapshot in jedem Feld außer `version` gegen die
+- [x] Snapshot: `DdlFixtureCoreTest` in `make test` hält den Snapshot in jedem Feld außer `version` gegen die
       Typregistratur, `schema.yaml` und die Modulkopien gegen die Ableitung des Core.
-- [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für ihre Diff-Art.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -223,7 +223,7 @@ verankert Review und Verifikation.
   [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Ein Systemfall braucht Worker oder Prozess des Core; die Einheit wird lang, weil sie je Fall eine Datenbank anlegt.
   Ausgang: entfallen für diesen Slice, beide Risiken stehen in §6 von `slice-399`.
-- Ein Fall flackert unter der Last mehrerer paralleler Einheiten.
+- Ein Fall flackert unter der Last mehrerer paralleler Einheiten. Ausgang: entfallen, alle Läufe der Closure grün (§7).
 - Lücke im Testkit, `object-store`: Kein Vertragsfall ändert ein Objekt mit veralteter Version; im Lauf von `slice-387`
   blieb die Versionsprüfung `>=` beim Ändern grün. Gilt für jeden Adapter des Ports. Im Lauf geschlossen: `PERS-CT-04`
   prüft `update` und `delete` mit einer Version unter der gespeicherten (§3). Ausgang: entfallen.
@@ -233,7 +233,36 @@ verankert Review und Verifikation.
 
 ## 7. Closure-Notiz
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** `unit-of-work` und `policy-data-source` liefen im Rahmen der Integrationsstufe ohne Umbau;
+  je Port und für den Snapshot machte eine Mutation einen Fall rot (§3).
+- **Was ging anders als geplant:** Rückführung „zu groß“ vor dem Code; die Systemfälle trägt
+  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von `record-store`
+  [slice-398](../open/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
+- **Doku-Update:** [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
+- **Review:** [Review](../../../reviews/2026-12-12-slice-397-review.md), Merge-blockierend wegen F-1 (MEDIUM),
+  behoben; F-2 bis F-4 (LOW) behoben; F-5 und F-6 (INFO). Finding-Klassen: Snapshot-Feld ohne Bindung an
+  `schema.yaml` · Kommentar sagt mehr als der Code · Plan-Rest nach Teilung (zweites Auftreten) · Injektion an anderer
+  Stelle als der Vertrag des Testkits.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-397-verifikation.md), bestätigt; V-1 und V-2
+  (LOW, ohne Auflage).
+- **Belege mit Commit:** Auf `4a9e76d7e`, der `main` enthält (Merge „Bereits aktuell“), lief `make gates` (Exit 0,
+  ohne neue Stempel); danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) §Übergang `make durchstich` (Exit 0, 422 Fälle, 637 s),
+  `make durchstich-keycloak` (Exit 0, 13 Fälle, 65 s), `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 56 s) und
+  `make integration-test` (Exit 0, 4 Einheiten `PASS`, `integration-blf-archive-postgresql-jdk21` per Stichprobe,
+  40 s), je ohne Fehlschlag. `make stempel-check` danach grün, ohne Integrations- oder Generator-Einheit ohne gültigen
+  Stempel; kein Stempel geändert. Danach ändern die Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:** „zu groß“ **eingetreten**, Träger slice-399; Befund `record-store` **eingetreten**, Träger
+  slice-398; „Worker und Laufzeit“ **entfallen** (in slice-399); „Flackern unter Last“ **entfallen**, alle Läufe grün;
+  „Lücke `object-store`“ und „Lücke `audit-log`“ **entfallen**.
+- **Lerneintrag (geschärfte Regel, benannt):** Eine Teilung ändert mehr als DoD und §1: Jede Zeile von §1 bis §6
+  wird gegen den verbleibenden Umfang gelesen, sonst nennt der Plan Fälle und Proben, die ein anderer Slice trägt
+  (F-4, zweites Auftreten nach slice-387). Ein Snapshot-Vergleich bindet nur die Felder, die er gegen eine Quelle hält;
+  der Fall hält jetzt jedes Feld außer `version` gegen die Typregistratur (F-1).
+- **Beobachtungs-Register:** F-4 als Vorgang zu `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge`
+  (5×, [Beobachtung](../observations/BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge/observation.md));
+  keine neue Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
