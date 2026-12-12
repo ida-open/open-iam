@@ -1,4 +1,4 @@
-# Slice slice-392: Logik von Engine und Prozess aus dem Durchstich ziehen
+# Slice slice-403: Übrige Engine- und Prozessfälle aus dem Durchstich ziehen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -21,9 +21,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` · `SPEC-024`. Die Spec-Stellen der Fälle selbst nennt
 die Inventur je Fall.
 
-**Verantwortlich:** Claude (Zweig `slice-392`).
+**Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-11.
+**Autor:** Claude (Implementer von `slice-392`, Rückführung „zu groß“). **Datum:** 2026-12-12.
 
 ---
 
@@ -36,9 +36,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jeder Fall, den `slice-383` als Unit von `blf-engine` und `blf-process` führt (24 `@Test` in 10 Klassen),
-läuft gegen Fakes in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice
-von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
+**Ziel:** Die 13 Unit-Fälle von `blf-engine` und die 4 von `blf-process`, die `slice-392` nicht umgezogen hat (§3),
+laufen in `make test` gegen die vertragsgebundenen Doubles im Test-Task von `blf-testing` und nicht mehr im Quellsatz
+`durchstich`. Der Slice ist ein Folge-Slice von
+`slice-392` (Rückführung „zu groß“ nach dessen §4); seine Zuordnung Fall → Ziel übernimmt er von dort.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -52,7 +53,8 @@ von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
 - Kein Umbau des Hauptcodes über eine Testnaht (Sichtbarkeit, Konstruktor) hinaus — ein Umbau ist ein eigener Slice; ein
   Fall, der ihn bräuchte, bleibt bis dahin im Durchstich und steht in §6.
 - Keine E2E-Fälle — `slice-389`.
-- Keine Unit-Fälle anderer Module — `slice-385` und die übrigen Folge-Slices nach dem Schnitt von `slice-383`.
+- Keine Unit-Fälle anderer Module und keine Engine-Fälle, die `slice-392` umgezogen hat — `slice-385`, `slice-392` und
+  die übrigen Folge-Slices nach dem Schnitt von `slice-383`.
 
 ## 2. Definition of Done
 
@@ -61,9 +63,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt, läuft in `make
-      test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit
-      Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+- [ ] `blf-engine`, `blf-process`: Jeder Fall aus §3 läuft im Test-Task von `blf-testing` gegen Doubles, die die
+      Vertragsfälle des Testkits bestehen (Nr. 1 a)), und ist aus dem Quellsatz `durchstich` entfernt.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -88,28 +89,46 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
+| `blf/testing/blf-testing/src/test/` | neu, update | verlagerte Unit-Fälle gegen die Doubles unter `memory/` wie `ObjectPortKernelFixture`; `MemoryRecordStore` führt neben den Vertragstabellen deklarierte Tabellen mit Schlüsselspalte, Indizes und Ordnung für `DateTime` und `Uuid` (ohne Vorzeichen) und besteht weiter `RecordStoreContract` |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-process"))`, nach der Allowlist von `blf-testing` zulässig |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
-- Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
-  vor Referenzanwendung, im Core das Modul mit den meisten Unit-Fällen zuerst.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
-- Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
-- Übernommen aus `slice-385` (umgestuft von Unit `blf-policy`, die Zusicherung ist Logik der Engine), aus
-  `MutationRightsPostgresTest`: „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“,
-  „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“, „Rückschreiben der Erstbestimmung aus der
-  Anlage gibt das Recht am neuen Objekt“, „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“.
+- Ort jeder Ziel-Klasse ist der Test-Task von `blf-testing`; Haken als Delegation `object : X by memory`, lokale Stubs
+  nur für Ports ohne Vertragsfälle (`MemoryContracts.portEntries`).
+- Übernommen aus `slice-392` (dort nicht im Lauf; die Fälle aus `MutationRightsPostgresTest` hatte `slice-385` an
+  `slice-392` übergeben):
+
+| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+|---|---|---|
+| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest`, gleicher Name | — |
+| … „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest`, gleicher Name | — |
+| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest`, gleicher Name, ohne Wartefrist ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)) | — |
+| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | `ModelRecalculationTest`, gleicher Name | Sperrfolge der SQL-Anweisungen: im Lauf zu benennen |
+| … „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | `ModelRecalculationTest`, gleicher Name | — |
+| … „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest`, gleicher Name | — |
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest`, gleicher Name | Urteil des Wächters: `OwnAdvantageCommandTest` (`blf-policy`, `slice-385`) |
+| … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
+| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | Zuweisung der Rolle durch den Handler: `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
+| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-383` liegt in `done/`; kein Slice aus `wave-011-testabdeckung` oder
-`wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Läuft neben `slice-384`, `slice-385`, `slice-386`,
-`slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind.
+**Start** (`next` → `in-progress`): `slice-392` liegt in `done/`; `slice-385` liegt in `done/` (die Fixture von
+`MutationRightsPostgresTest` ändern beide); kein Slice aus `wave-011-testabdeckung` oder `wave-004-kern`, der
+`blf-engine` ändert, liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -135,11 +154,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Fake weicht vom Adapter ab, und der verlagerte Fall prüft das Verhalten des Fakes statt der Zusage; bis die
-  Integration seines Adapters dieselben Vertragsfälle fährt, sieht das kein Lauf.
+- Die Erweiterung von `MemoryRecordStore` um deklarierte Tabellen ändert ein vertragsgebundenes Double; die
+  Vertragsfälle fahren die Vertragstabellen, nicht die deklarierten, und die eingespielten Verletzungen (`Defect`)
+  gelten nur für die Vertragstabellen.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
-- Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls, dessen Slice in `wave-011-testabdeckung` noch aussteht;
-  dessen Ist beim Start ist höher als im Plan genannt.
+- Die Brokerfälle prüfen Nebenläufigkeit; ohne Wartefrist braucht der Fall eine Naht zur Reihenfolge, die über
+  Sichtbarkeit oder Konstruktor hinausgehen kann (dann Rückführung nach §4).
 
 ## 7. Closure-Notiz
 
@@ -174,8 +194,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt Testquellen,
 Build-Konvention, Skripte und Dokumente dieser einen Sub-Area.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
-`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — der dritte Liefer-Punkt;
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-12 durchgegangen. Treffer:
+`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 3×) — der dritte Liefer-Punkt;
 `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) — ein Fall mit Wechselwirkung der Worker bleibt E2E;
 `BEO-ALL/testdouble-beendet-seine-faeden-nicht` (offen, 1×) — Fakes mit Fäden; verkörpert und zu beachten:
 `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`.

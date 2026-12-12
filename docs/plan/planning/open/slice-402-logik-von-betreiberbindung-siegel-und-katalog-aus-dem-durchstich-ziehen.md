@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `durchstich`. Der Slice trägt den Teil von
 [slice-393](../done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md), den dessen Lauf
 nach §4 dort abgab: Betreiberbindung und Siegel aus `blf-security`, alle Fälle von `blf-catalog` und die sechs Katalog-
-und Belegfälle, die `slice-385` an `slice-393` übergab.
+und Belegfälle, die `slice-385` an `slice-393` übergab, dazu der Katalogfall, den `slice-392` an `slice-393` übergab.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -112,8 +112,11 @@ Aussagen-Berührung steht hier gar nicht.
   erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“; `TenantPolicyRuleDurchstichTest` „signierte
   Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“, „fehlendes und leeres Relationsziel nennen
   Fachcode Regel und Feldpfad“ (Katalog).
+- Aus `slice-392` (dort Träger `slice-393`, umgestuft von Unit `blf-engine`, Abweisung und Altstand liegen in
+  `RulePackageCatalog`): `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den
+  lesbaren Altstand“ (Katalog).
 
-Summe: 22 `@Test` und eine `@TestFactory`.
+Summe: 23 `@Test` und eine `@TestFactory`.
 
 - Vor dem ersten Code nennt §3 je Fall Stufe, Ziel (Klasse und Testname) und jede Zusicherung mit ihrer Entsprechung;
   einen Rest, den der neue Fall nicht prüft, mit dem Fall, der ihn hält, oder ausdrücklich ohne.

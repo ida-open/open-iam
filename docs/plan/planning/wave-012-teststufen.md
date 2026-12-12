@@ -95,13 +95,14 @@ vergessen wird.
 | [slice-405](open/slice-405-umzugsbilanz-als-gate.md) | Umzugsbilanz als Gate | M | [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-392](in-progress/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-392](done/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-393](done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Security und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-394](open/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md) | Logik von Identity und Access aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-395](open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) | Logik der Referenzanwendung aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-402](open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Betreiberbindung, Siegel und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-404](open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) | Gebundene Doubles für die IAM-Anwendungsmodule | M | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-396](done/slice-396-gradle-daemon-je-klon-in-den-gates.md) | Gradle-Daemon je Klon in den Gates | M | [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); die beiden ADRs zum Gradle-Daemon sind `Deprecated` (Links in §Geschichte des Slice) |
+| [slice-403](open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) | Übrige Engine- und Prozessfälle aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 
 Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
 DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
@@ -113,7 +114,8 @@ vollständigen Umstellung (`slice-389`) und Bericht und Matrix (`slice-390`), we
 Fälle aus `slice-342` hängt und die vollständige Umstellung nicht aufhalten soll. Die Spezifikation (`slice-382`) bleibt
 ein eigener Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört dem Architect. `slice-385` hat `slice-383`
 nach der Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen
-Module; `slice-393` hat im Lauf Betreiberbindung, Siegel und Katalog an `slice-402` abgegeben; `slice-394` wartet auf
+Module; `slice-403` trägt die Engine- und Prozessfälle, die nicht in den Lauf von `slice-392` passten. `slice-393` hat
+im Lauf Betreiberbindung, Siegel und Katalog an `slice-402` abgegeben; `slice-394` wartet auf
 `slice-404`, der Ort und Satzspeicher-Double der IAM-Anwendungsmodule liefert. `slice-396` steht außerhalb der Folge
 der ADR; er betraf allein die Laufzeit von `make gates`.
 `slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst
@@ -137,8 +139,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
   `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,
   soweit die Module verschieden sind. `slice-397` nach `slice-387`, `slice-398` nach `slice-397`, `slice-399` nach
-  `slice-398`. `slice-389` nach `slice-385` samt Folge-Slices, `slice-387`, `slice-388`, `slice-399` und jedem
-  Folge-Slice weiterer Adapter; `slice-390` nach `slice-389` und `slice-342`.
+  `slice-398`. `slice-403` nach `slice-392` und `slice-385`. `slice-389` nach `slice-385` samt Folge-Slices,
+  `slice-387`, `slice-388`, `slice-399` und jedem Folge-Slice weiterer Adapter; `slice-390` nach `slice-389` und
+  `slice-342`.
 - Je Zeitpunkt hält höchstens ein Slice dieser Welle eine Komponente in `in-progress/`. Alle Integrations-Slices
   schreiben das Aggregat, die Liste der umgestellten Adapter und `harness/README.md` §Sensors; zwei parallele Läufe
   führen `main` vor der Closure zusammen und fahren das Aggregat auf dem zusammengeführten Stand.

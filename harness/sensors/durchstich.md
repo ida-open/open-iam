@@ -117,10 +117,7 @@ Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
 Sie beobachtet, dass die Löschung an dieser Zeile wartet und der Workerabschluss am anderen Objekt an der früheren
 Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktionen ab.
 
-Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
-Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft
-Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
-Der Calculation-Fall verwendet dieselbe PostgreSQL-Komposition ohne Messaging und mit verifiziertem
+Der Calculation-Fall verwendet die PostgreSQL-Komposition ohne Messaging und mit verifiziertem
 Broker-Eingang. Er vergleicht Aufträge, offene Urheber, Ergebnisse und den wertfreien Rückschreib-Audit.
 Die gemeinsame Löschung mehrerer Schritte prüft die unterschiedlichen Auftragsmengen aus lokalem Vorherbild
 und Broker-Lesestand sowie das gleiche Endergebnis. Weitere Fälle prüfen Mehrfachzustellung und eine vor der
@@ -193,11 +190,8 @@ Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neubere
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
-Der numerische Durchstich aktiviert signierte Regelpakete und liest die berechneten Objektversionen.
-Er prüft die exakte Auswertung gemischter Ganzzahl- und Dezimalwerte, Rundung, Extremwerte und leere
-numerische Sammlungen. Rechenfehler lassen Objektversionen und Outbox unverändert. Der produktive
-Schritt-Evaluator meldet den Fehlercode am gespeicherten Stand. Ein signierter Policy-Stand prüft
-dieselbe Gleichheit mit Dezimalwerten aus PostgreSQL und die Snapshot-Grenzen seiner Prüffälle.
+Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL und die
+Snapshot-Grenzen seiner Prüffälle.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten und einen zweiten Commit zwischen Modell- und

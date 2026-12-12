@@ -8,10 +8,8 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
-import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -31,7 +29,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.iam.types.identity.OrgUnit
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -52,14 +49,14 @@ class RegistryObjectPortDurchstichTest {
     lateinit var work: Path
     private val tenant = TenantId("registry-a")
     private val other = TenantId("registry-b")
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes, ManagedProbeTypes))
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val context = SecurityContext(
         "registry-principal", "USER", "https://idp.example", tenant.value, null, setOf("registry-write"),
         Instant.EPOCH, UUID.randomUUID().toString(),
     )
-    private val grants = listOf(OBJECT, MANAGED).flatMap { type ->
-        listOf("object.create", "object.update", "object.read").map { Grant("registry-write", it, type) }
+    private val grants = listOf("object.create", "object.update", "object.read").map {
+        Grant("registry-write", it, OBJECT)
     }
 
     @Test
@@ -108,56 +105,6 @@ class RegistryObjectPortDurchstichTest {
     }
 
     @Test
-    fun `der Objektport zählt Codepunkte vor der verlustfreien Textablage`() {
-        val url = database("registry_text_size")
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
-            tenants(app)
-            for ((name, value) in listOf("nullzeichen" to "\u0000", "zeichen" to "😀")) {
-                val properties = mapOf("name" to TypedValue.Text(name), "glyph" to TypedValue.Text(value))
-                val result = app.commands.create(context, ObjectCreation(name, OBJECT, properties))
-                assertEquals(TypedValue.Text(value), app.queries.get(context, OBJECT, result.objectId).properties["glyph"])
-            }
-            val tooLong = mapOf("name" to TypedValue.Text("zu-lang"), "glyph" to TypedValue.Text("😀\u0000"))
-            val denied = assertThrows<BlfException> { app.commands.create(context, ObjectCreation("zu-lang", OBJECT, tooLong)) }
-            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, denied.code)
-            val replacement = ObjectCreation("surrogat-replay", OBJECT,
-                mapOf("name" to TypedValue.Text("surrogat-replay"), "glyph" to TypedValue.Text("?")))
-            app.commands.create(context, replacement)
-            val malformed = replacement.copy(properties = replacement.properties + ("glyph" to TypedValue.Text("\uD800")))
-            val fresh = assertThrows<BlfException> { app.commands.create(context, malformed.copy(commandId = "surrogat")) }
-            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, fresh.code)
-            val replay = assertThrows<BlfException> { app.commands.create(context, malformed) }
-            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, replay.code)
-        }
-    }
-
-    @Test
-    fun `verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab`() {
-        val url = database("registry_managed_boundary")
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
-            tenants(app)
-            val managed = managed()
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, managed) }
-            val inaccessible = context.copy(permissions = emptySet())
-            val create = ObjectCreation("managed-create", MANAGED, managed.properties)
-            val stale = ObjectUpdate("managed-update", MANAGED, managed.id, 0,
-                mapOf("name" to TypedValue.Text("changed")))
-            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.create(inaccessible, create) }.code)
-            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.update(inaccessible, stale) }.code)
-            assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED,
-                assertThrows<BlfException> { app.commands.create(context, create.copy(properties = emptyMap())) }.code)
-            assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED,
-                assertThrows<BlfException> { app.commands.update(context, stale) }.code)
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertEquals(managed, objects.find(tx, tenant, MANAGED, managed.id, false))
-                assertEquals(listOf(managed), objects.versions(tx, tenant, MANAGED, managed.id))
-                assertEquals(1, objects.page(tx, tenant, MANAGED, null, 20).size)
-            }
-            assertManagedAudit(url)
-        }
-    }
-
-    @Test
     fun `Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab`() {
         val url = database("registry_driving_unique")
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
@@ -184,45 +131,13 @@ class RegistryObjectPortDurchstichTest {
         }
     }
 
-    private fun managed() = ObjectInstance(tenant, UUID.randomUUID(), MANAGED,
-        checkNotNull(registry.snapshot(MANAGED)).version, 1, mapOf("name" to TypedValue.Text("Betrieb")))
-
     private fun database(name: String): String = installDerivedSchema(name, Referenzschema.registry(registry), work)
 
     private fun tenants(app: Basiskomposition) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
         for (id in listOf(tenant, other)) app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
     }
 
-    private fun assertManagedAudit(url: String) = DriverManager.getConnection(url).use { connection ->
-        connection.createStatement().use { statement ->
-            statement.executeQuery(
-                "SELECT action, outcome, reason_code FROM blf_audit WHERE reason_code = 'MANAGED_TYPE_WRITE_REJECTED' " +
-                    "ORDER BY sequence",
-            ).use { rows ->
-                assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE"), buildList {
-                    while (rows.next()) {
-                        assertEquals("REJECTED", rows.getString(2))
-                        assertEquals("MANAGED_TYPE_WRITE_REJECTED", rows.getString(3))
-                        add(rows.getString(1))
-                    }
-                })
-            }
-            for (table in listOf("blf_outbox", "iam_provisioning_order", "rel_org_unit_parent")) {
-                statement.executeQuery("SELECT count(*) FROM $table").use { rows ->
-                    assertTrue(rows.next())
-                    assertEquals(0, rows.getInt(1))
-                }
-            }
-        }
-    }
-
     private companion object {
         const val OBJECT = "contract_object"
     }
-}
-
-private const val MANAGED = "org_unit"
-
-private object ManagedProbeTypes : TypeModuleProvider {
-    override val types: List<Class<*>> = listOf(OrgUnit::class.java)
 }
