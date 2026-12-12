@@ -40,8 +40,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 laufen in `make test` gegen die vertragsgebundenen Doubles im Test-Task von `blf-testing` und nicht mehr im Quellsatz
 `durchstich`. Der Slice ist ein Folge-Slice von
 `slice-392` (Rückführung „zu groß“ nach dessen §4); seine Zuordnung Fall → Ziel übernimmt er von dort. Zwei der 13
-Engine-Fälle binden den Modellkatalog und `blf-policy` und gehen an `slice-395` (§3, Umgestuft); die übrigen 15 ziehen
-um.
+Engine-Fälle binden den Modellkatalog und `blf-policy` und gehen an `slice-395` (§3, Umgestuft); die übrigen 15 laufen
+als Unit-Fälle. Drei davon prüfen zusätzlich die Verdrahtung in `Basiskomposition`, die kein anderer Fall hält; sie
+bleiben mit voller Prüfung auch im Durchstich, Träger `slice-395` (§3, Durchsicht der Verdrahtung).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -65,12 +66,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-engine`, `blf-process`: Jeder Fall der Tabelle `### Fall → Ziel` in §3 läuft im Test-Task von `blf-testing`
-      gegen Doubles, die die Vertragsfälle des Testkits bestehen (Nr. 1 a)), und ist aus dem Quellsatz `durchstich`
-      entfernt; die zwei umgestuften Fälle nennt `slice-395` in seinem §3.
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
-      ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
-      in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
+- [ ] `blf-engine`, `blf-process`: Jeder der 15 Fälle läuft im Test-Task von `blf-testing` gegen Doubles, die die
+      Vertragsfälle des Testkits bestehen (Nr. 1 a)). Die Fälle der Tabelle `### Fall → Ziel` in §3 sind aus dem
+      Quellsatz `durchstich` entfernt; die drei Fälle der Tabelle `### Im Durchstich verblieben` und die zwei
+      umgestuften Fälle stehen dort mit voller Prüfung, und `slice-395` nennt sie in seinem §3.
+- [ ] Kein Verlust beim Umzug: §3 nennt je Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit ihrer
+      Entsprechung, dazu je Fall die Zusicherungen über die Verdrahtung in `Basiskomposition` und
+      `BlfModelComposition` mit einem Halter, der sie prüft; je Unit-Fall wird eine Mutation rot beobachtet, je
+      verbliebener Verdrahtung eine Mutation der Komposition im Durchstich-Fall, in einem eigenen Arbeitsbaum des
+      committeten Stands (`AGENTS.md` §6).
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
@@ -125,21 +129,50 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupDurchstichTest` „PostgreSQL sperrt Quellen nach Typ auch bei umgekehrter Kennungsreihenfolge“ · `CalculationMessagingDurchstichTest` „lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte“ · `PersistenzVertragsfaelleTest` „OutboxStore erfüllt den Persistenzvertrag“ |
-| `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupDurchstichTest` „zwei Nachholläufe zählen einen offenen Anlass ohne Quellenzeile einmal“ |
 | `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `PostgresOutboxStoreIntegrationTest` „Keyset ordnet in einer Mikrosekunde nach Nanosekunden und UUID-Bytes“ · `BrokerIntakePostgresTest` „vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen“ |
 | `BrokerIntakePostgresTest` „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest` „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `PersistenzVertragsfaelleTest` „OutboxStore erfüllt den Persistenzvertrag“ |
 | `BrokerIntakePostgresTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | Ziel hält alles |
 | `BrokerIntakePostgresTest` „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest` „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | Ziel hält alles |
-| `ModelRecalculationPostgresTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationPostgresTest` „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ |
-| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `MutationRightsPostgresTest` „Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl“ · `OwnAdvantageCommandTest` „Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt“ |
-| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `MutationRightsPostgresTest` „Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl“ |
+| `ModelRecalculationPostgresTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest` „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationPostgresTest` „fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung“ |
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `MutationRightsPostgresTest` „Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl“ · `ModelRecalculationPostgresTest` „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ · `OwnAdvantageCommandTest` „Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt“ |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `MutationRightsBackgroundPostgresTest` „Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person“ |
 | `MutationRightsPostgresTest` „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest` „Rückschreiben der Erstbestimmung aus der Anlage prüft das Objekt als neu angelegt“ | `ChangeKindGuardTest` „ein angelegtes Objekt zaehlt nicht als x“ |
-| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `MutationRightsPostgresTest` „Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl“ |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `MutationRightsBackgroundPostgresTest` „Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person“ |
 | `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
 | `ProzessArbeitsTest` „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest` „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
 | `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
-| `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProzessBrokerDurchstichTest` „derselbe Brokereingang bindet Prozess und Calculation je Rolle“ |
+
+### Im Durchstich verblieben
+
+Drei Fälle laufen als Unit-Fall in `blf-testing` (Ziel wie genannt) und bleiben zugleich mit voller Prüfung im
+Durchstich, weil sie die Verdrahtung in `Basiskomposition` prüfen und kein anderer Fall sie hält (Durchsicht unten).
+Träger ist [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), wortgleich in §3
+dort.
+
+| Fall im Durchstich | Unit-Fall | Verdrahtung, die allein dieser Fall prüft |
+|---|---|---|
+| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | Frist aus `eventRetentionDays` an `RecalculationCatchup` (`recalculationCatchup` der Komposition) |
+| `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | Gruppengröße aus `eventCausesCleanupBatchSize` an `RecalculationCatchup` |
+| `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `processQueries` mit dem Autorisierungsschritt der Komposition schreibt beim Lesen und bei Abweisungen kein Audit (`SPEC-491` Nr. 3); Rechte aus den Grants der Komposition |
+
+### Durchsicht der Verdrahtung
+
+Je Quellfall: über welchen Weg er die Logik erreichte und welche Zusicherung über `Basiskomposition` oder
+`BlfModelComposition` er hielt (Parameter, Fristen, Gruppengrößen, geteilte Schritte, Audit). Eine Zusicherung über die
+Komposition hält ein verbliebener Fall, der sie prüft, oder der Quellfall bleibt im Durchstich.
+
+| Quellfall | Weg im Durchstich | Zusicherung über die Komposition | gehalten von |
+|---|---|---|---|
+| Nachholen in Gruppen | `app.recalculationCatchup`, Calculation-Eingang und Runner der Komposition | Frist aus `eventRetentionDays`; Gruppengröße `eventCausesCleanupBatchSize = 1`; Brokerrolle und Runner | Fall bleibt im Durchstich; Brokerrolle und Runner auch `CalculationMessagingDurchstichTest` „lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte“ |
+| Gesperrter Mandant | `app.recalculationCatchup` | Gruppengröße eins ergibt `WorkResult(1, true)`; Mandantenregister der Komposition | Fall bleibt im Durchstich |
+| Transportfelder, Historischer Digest, Typmenge, Gleichzeitige Prüfungen | `BrokerIntakePostgresFixture` baut `BrokerMessageIntake` und `BrokerIntakeBinding` direkt, mit PostgreSQL-Outbox | keine | — |
+| Anlagenachweis | `app.recalculation` aus `BlfModelComposition` | `InitialCalculationProof` liest die Outbox der Komposition (`provenanceOutbox`) | `ModelRecalculationPostgresTest` „fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung“ |
+| Eingebettete Relation | `app.commands` der Komposition | Modellquelle der Rechteprüfung (Zählermodus `ADVANCE`), Befehlsledger, Audit `EXECUTED` | `MutationRightsPostgresTest` „Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl“ (`ADVANCE`, Relation, Aufträge, Outbox, Audit); `ModelRecalculationPostgresTest` „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ (Replay über das Ledger der Komposition) |
+| Urheber der Kante, Urheber des Endobjekts, Erstbestimmung | Runner der Komposition mit dem Wächter aus `blf-policy` | Rechteprüfung beim Rückschreiben mit dem Wächter der Komposition; Urheber der Ereignisse | `MutationRightsBackgroundPostgresTest` „Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person“ |
+| Cleanup | `ProcessKernel` im Fall gebaut, PostgreSQL-Satzspeicher und Mandantenregister | keine | — |
+| Dispatch-Wartezeit | Instanz über eine Komposition mit Adapter gestartet, Worker im Fall gebaut | keine; die Komposition legt nur die Instanz an | — |
+| Mandant des Aufrufs | `app.processes` | Zuweisung durch den Handler der Komposition | `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
+| Prozessport | `app.processQueries` mit Grants der Komposition | kein Audit beim Lesen (`SPEC-491` Nr. 3), Autorisierungsschritt und Grants der Komposition | Fall bleibt im Durchstich |
 
 ### Umgestuft
 
@@ -158,8 +191,8 @@ keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`
 
 | Fall | Zusicherung des Durchstich-Falls | Entsprechung |
 |---|---|---|
-| Nachholen in Gruppen | Aufbewahrung löscht genau die vor der Frist versandte Zeile; Gruppe eins übernimmt allein die entfernte Kante, die zweite nach der Frist die abgelaufene Änderung; Urheber je Auftrag; offene Ursachen beider tragen den Auftrag, die unversandte nicht; dritter Lauf leer; späte Zustellung beider quittiert mit `CAUSES_MISSING` ohne neuen Auftrag; nach der Abarbeitung `summary` neu, `alternate` entfällt, fremder Mandant ohne Auftrag | Ziel, gleiche Folge über `RecalculationCatchup`, `CalculationBrokerRole` hinter `BrokerMessageIntake` und `RecalculationRunner`; Signale aus `MemoryObservability`; Verdrahtung in `Basiskomposition` im Rest |
-| Gesperrter Mandant | fremder Mandant leer; Gruppengröße eins meldet `more`; gesperrter Mandant ruht im eigenen und im Lauf über alle; ein Auftrag bleibt | Ziel |
+| Nachholen in Gruppen | Aufbewahrung löscht genau die vor der Frist versandte Zeile; Gruppe eins übernimmt allein die entfernte Kante, die zweite nach der Frist die abgelaufene Änderung; Urheber je Auftrag; offene Ursachen beider tragen den Auftrag, die unversandte nicht; dritter Lauf leer; späte Zustellung beider quittiert mit `CAUSES_MISSING` ohne neuen Auftrag; nach der Abarbeitung `summary` neu, `alternate` entfällt, fremder Mandant ohne Auftrag | Ziel, gleiche Folge über `RecalculationCatchup`, `CalculationBrokerRole` hinter `BrokerMessageIntake` und `RecalculationRunner`; Signale aus `MemoryObservability`; Frist und Gruppengröße der Komposition hält der Fall im Durchstich |
+| Gesperrter Mandant | fremder Mandant leer; Gruppengröße eins meldet `more`; gesperrter Mandant ruht im eigenen und im Lauf über alle; ein Auftrag bleibt | Ziel; die Gruppengröße der Komposition hält der Fall im Durchstich |
 | Transportfelder | Reihenfolge der Abweisungen: Nutzinhalt, Typ, Schreibweise der Kennung, fremder Mandant ohne Spur, fremde Spur mit gleicher Kennung, fehlender Mandant, unlesbare Kennung, unregistrierter Typ, gespeicherter falscher Digest, Spur ohne Digest, unlesbare Urheber; je Abweisung Zähler und Log `WARN` mit Code und Typ; kein Rollenhandler hat festgeschrieben; fremder Typ der Rolle quittiert ohne Signal, fremdes Abonnement `RETRY` | Ziel; den falschen Digest legt eine eigene Zeile über `append` an, die unlesbaren Urheber und die fehlende Spur liefert eine Delegation von `trace`; dass PostgreSQL eine unlesbare Urheberspalte als `null` liefert, hält der Rest |
 | Historischer Digest | Spur mit dem Digest des Nutzinhalts bleibt unverändert, versandt oder nicht, und wird abgewiesen; die aktuelle Nachricht wird angenommen | Ziel; Zeilen mit dem alten Digest über `append` |
 | Typmenge vor Freigabe | `UNREACHABLE` hält die Annahme ohne Datenbankzugriff an; nach `VERIFIED` keine zweite Prüfung über den Adapter; Anfrage mit `REQUIRED` und den Typmengen je Abonnement; Annahme danach je Rolle; nach `stopWorkers` `RETRY` | Ziel; Zugriffe zählt eine Delegation der `UnitOfWork`, die Anfragen eine Delegation von `MemoryBroker` |
@@ -172,7 +205,7 @@ keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`
 | Cleanup | Lauf über alle Mandanten meldet `PERSISTENCE_UNAVAILABLE`, erreicht beide in Reihenfolge, der gesunde ist bereinigt | Ziel über `ProcessKernel` |
 | Dispatch-Wartezeit | eine zwischen Auswahl und Übernahme verschobene Fälligkeit verhindert den Aufruf; nach ihr genau ein Aufruf | Ziel; `ProcessExecution` aus den Test-Fixtures mit Zähler über Delegation |
 | Mandant des Aufrufs | Lauf für den zweiten Mandanten führt nichts aus; erste Instanz bleibt am Schritt, der zweite hat keine; danach läuft allein der erste | Ziel; Zuweisung durch den Handler im Rest |
-| Prozessport | Seiten mit Cursor, Kennungen sortiert, Objektkennung nur mit Leserecht, fremde und unbekannte Instanz `ACCESS_DENIED`, ohne Prozessrecht `ACCESS_DENIED`, Cursor an Filter gebunden, Filter nach Definition und Korrelation, kein Audit, Instanzen unverändert | Ziel über `ProcessInstanceQueries` mit lokaler Autorisierung, ohne `kein Audit`: Der Port führt keinen Audit-Port im Konstruktor, und das `DefaultAuthorizationStep` der Komposition schreibt selbst kein Audit; die gezählten Auditzeilen der Komposition hält kein Fall mehr (§6); Rechtevergabe der Komposition im Rest |
+| Prozessport | Seiten mit Cursor, Kennungen sortiert, Objektkennung nur mit Leserecht, fremde und unbekannte Instanz `ACCESS_DENIED`, ohne Prozessrecht `ACCESS_DENIED`, Cursor an Filter gebunden, Filter nach Definition und Korrelation, kein Audit, Instanzen unverändert | Ziel über `ProcessInstanceQueries` mit lokaler Autorisierung, ohne `kein Audit`: Der Port führt keinen Audit-Port; das Audit der Komposition und ihre Rechtevergabe hält der Fall im Durchstich |
 
 ## 4. Trigger
 
@@ -211,8 +244,6 @@ dasteht.
   Probetabellen, nicht diese. Weist das Double eine Form aus `blf-process.yaml` ab, bleiben die Prozessfälle im
   Durchstich (Rückführung nach §4).
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
-- Das Lesen der Prozessinstanzen über die Komposition ohne neue Auditzeile hält nach dem Umzug kein Fall. Der Port
-  hat keinen Audit-Port; eine Auditzeile entstünde erst, wenn die Komposition einen Schritt mit Audit davorsetzt.
 - Die Brokerfälle prüfen Nebenläufigkeit; ohne Wartefrist braucht der Fall eine Naht zur Reihenfolge, die über
   Sichtbarkeit oder Konstruktor hinausgehen kann (dann Rückführung nach §4).
 
