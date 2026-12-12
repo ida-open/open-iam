@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (`AUDIT_CHAIN_SIGNING_INTERVAL`) · `SPEC-482` · `SPEC-480` Nr. 6 f) (Abweichung des Ausstellers) · `SPEC-236` Nr. 4, 5
 und 7 (Schlüsselbestand und Siegelschlüssel) · `SPEC-244` (Mindestlänge) · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-344`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10, neu geschnitten 2026-12-12.
 
