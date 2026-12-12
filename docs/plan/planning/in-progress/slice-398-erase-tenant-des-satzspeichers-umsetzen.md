@@ -192,6 +192,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+**Belege des Implementers** (Commit `951a08627`, Mutationen in einem Wegwerf-Arbeitsbaum dieses Commits, je eine
+Mutation in `RecordErasure.kt`, gefahren mit `make integration-test-blf-persistence-postgresql`):
+
+| Zeile der Satztabelle | Mutation | rote Fälle von `record-store` |
+|---|---|---|
+| höchstens `limit` | `LIMIT` gebunden an `Int.MAX_VALUE` | `PERS-CT-10` |
+| des Mandanten | `WHERE tenant_id = ? OR TRUE` | `PERS-CT-10`, `PERS-CT-18`, `ISO-03` |
+| aus allen deklarierten Tabellen | allein die erste Tabelle | `PERS-CT-01`, `PERS-CT-10`, `PERS-CT-18`, `ISO-03` |
+| verweisende vor verwiesenen | Reihenfolge umgekehrt | `PERS-CT-10` |
+| verweisende vor verwiesenen | Reihenfolge nach Namen statt Verweisen | `PERS-CT-10` |
+| nennt ihre Zahl | Zahl `+ 1` | `PERS-CT-01`, `PERS-CT-10`, `ISO-03` |
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
