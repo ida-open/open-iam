@@ -153,7 +153,7 @@ Drei Fälle laufen als Unit-Fall in `blf-testing` (Ziel wie genannt) und bleiben
 Durchstich, weil sie die Verdrahtung in `Basiskomposition` prüfen und kein anderer Fall sie hält (Durchsicht unten).
 Träger ist [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), mit wortgleichen Fallnamen
 in §3 dort: Nach dem Ergebnis zu R-6 a) in §4 von
-[slice-395](../next/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) ist ein Fall über die
+[slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) ist ein Fall über die
 Verdrahtung in `Basiskomposition` E2E; §3 von slice-395 verweist auf slice-389.
 
 | Fall im Durchstich | Unit-Fall | Verdrahtung, die allein dieser Fall prüft |
@@ -184,7 +184,7 @@ Komposition hält ein verbliebener Fall, der sie prüft, oder der Quellfall blei
 ### Umgestuft
 
 Zwei Fälle bleiben mit voller Prüfung im Durchstich;
-[slice-395](../next/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md)
+[slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md)
 nennt sie in seinem §3. Sie binden neben der Engine den Modellkatalog und `blf-policy`, nach
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c)
 keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`:
@@ -281,7 +281,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Durchstich (Review F-1, F-2). Ihr Träger ist
   [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) statt slice-395: Nach dem Ergebnis
   des Architects zu R-6 a) in §4 von
-  [slice-395](../next/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), das beim Zusammenführen
+  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), das beim Zusammenführen
   mit `main` hinzukam, ist ein Fall über die Verdrahtung in `Basiskomposition` E2E. Die drei Fälle stehen mit
   wortgleichen Namen in §3 von slice-389; §3 von slice-395 nennt die zwei umgestuften Fälle und verweist für die drei
   auf slice-389 (V-4).

@@ -337,7 +337,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     `json`; der aufgehobene Punkt unter „Plan verfeinert“ ist markiert.
   - Der Hinweis der Verifikation zu `blf_record_values` (Index über `json` ohne `type: equality` in
     `referenzanwendung/src/durchstich/`) steht als zu klärender Punkt in §3 von
-    [slice-395](../next/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md): Der Slice, der den
+    [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md): Der Slice, der den
     Durchstich-Fall umzieht, klärt ihn.
 - **Belege mit Commit:** `git merge main` (`a6c2c5268`) als `e14714a3a`, Konflikt allein in der Historie von
   `spec/specification.md`, beide Blöcke behalten. Darauf `make gates` mit 12G Exit 0 in 210 s (contract-test 556 Fälle
@@ -363,7 +363,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Gleichheitsprüfung der Probe-Deklaration in `make integration-test-blf-persistence-postgresql` · seit slice-404.
 - **Lerneintrag (benannte Spec-Lücke):** Für den Adapter nennt `SPEC-446` keine Ordnung von `json` in einem Index ohne
   `type: equality`; den einzigen solchen Index deklariert `blf_record_values` im Durchstich. Träger der Klärung:
-  [slice-395](../next/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3.
+  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3.
 - **Beobachtungs-Register:**
   - `BEO-ALL/fake-eines-ports-ohne-vertragslauf`
     ([Eintrag](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/observation.md)): geprüft, nicht verkörpert.
