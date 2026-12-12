@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -6,12 +6,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.security.MessageDigest
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -21,13 +16,19 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Feldgruppen über Append, Archivpräfix und Cursor mit festen JSON-Orakeln (SPEC-123, SPEC-441 Nr. 7). */
-class AuditSupplementDurchstichTest {
-    @TempDir
-    lateinit var work: Path
+/**
+ * Feldgruppen über Append, Archivpräfix und Cursor mit festen JSON-Orakeln (SPEC-123, SPEC-441 Nr. 7) auf je einer
+ * Kopie des DDL-Fixtures `grundschema`; die Glieder schreibt [Kettenglieder] über den Port.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class AuditSupplementIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
     private val appended = Instant.parse("2026-07-08T09:10:13.123456789Z")
     private val expected = checkNotNull(javaClass.getResource("/audit/supplement-vectors.tsv")).readText()
         .lineSequence().filter { it.isNotEmpty() }.associate { line ->
@@ -35,9 +36,14 @@ class AuditSupplementDurchstichTest {
             name to Fields(rawFields(canonical), rawFields(stored))
         }
 
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
+
     @Test
     fun `alle Ergänzungen behalten Bytes und exakte Fachwerte in beiden PostgreSQL-Ketten`() {
-        val db = derived("audit_supplement_vectors")
+        val db = derived()
         val tenantVectors = AuditSupplementVectors.tenant()
         val installationVectors = AuditSupplementVectors.installation()
         assertEquals(expected.keys, (tenantVectors + installationVectors).map { it.name }.toSet())
@@ -74,7 +80,7 @@ class AuditSupplementDurchstichTest {
 
     @Test
     fun `fremde Kernschlüssel und fehlerhafte Ergänzungen machen die Audit-Zeile unlesbar`() {
-        val db = derived("audit_supplement_invalid")
+        val db = derived()
         val tenant = TransactionScope.Tenant(SUPPLEMENT_TENANT)
         val installation = TransactionScope.Installation
         val evaluated = AuditSupplementVectors.tenant().first()
@@ -125,10 +131,7 @@ class AuditSupplementDurchstichTest {
     private fun withField(payload: String, key: String, value: String): String =
         "{${quote(key)}:$value," + payload.drop(1)
 
-    private fun derived(database: String): Probe {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        return Probe(installDerivedSchema(database, schema, work), appended)
-    }
+    private fun derived(): Probe = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false), appended)
 
     private fun payload(vector: AuditSupplementVector): String {
         val known = expected.getValue(vector.name).stored
@@ -179,7 +182,7 @@ class AuditSupplementDurchstichTest {
     private class Probe(private val url: String, appended: Instant) {
         val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
         val chain = PostgresAuditChainStore(SUPPLEMENT_INSTALLATION)
-        private val writer = ChainedAuditWriter(PostgresAuditLog(SUPPLEMENT_INSTALLATION), SUPPLEMENT_INSTALLATION) {
+        private val writer = Kettenglieder(PostgresAuditLog(SUPPLEMENT_INSTALLATION), SUPPLEMENT_INSTALLATION) {
             appended
         }
 

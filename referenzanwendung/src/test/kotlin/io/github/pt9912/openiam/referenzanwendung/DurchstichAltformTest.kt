@@ -67,7 +67,7 @@ class DurchstichAltformTest {
     private companion object {
         const val ABSCHNITT = "-- Abschnitt aus durchstich.sql"
         const val ERGAENZUNG = "-- Ergaenzung"
-        val OHNE_KOPIE = setOf("record-types-legacy.sql")
+        val OHNE_KOPIE = setOf("audit-writer-legacy.sql", "record-types-legacy.sql")
 
         val FIXTURES: Path = Path.of(checkNotNull(DurchstichAltformTest::class.java.getResource("/persistenz")).toURI())
     }

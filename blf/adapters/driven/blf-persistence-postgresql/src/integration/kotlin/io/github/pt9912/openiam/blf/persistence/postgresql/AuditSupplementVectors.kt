@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistChange

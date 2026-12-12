@@ -158,9 +158,11 @@ im Schema ab. Eine vorinstallierte leere Zieltabelle verdeckt den Konflikt im Al
 fängt den Konflikt unter der Objektsperre ab und liest die Marker vor und nach Commit.
 
 Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
-Die Fälle prüfen Altwerte, feste Signaturvektoren nach PostgreSQL-Rücklesen, signierte Anker nach Kürzung,
-das ungeschützte Fenster bei verändertem Kopf und einen Archivwechsel. Die Betreiber-JVM belegt ihre
-Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur und SQL-Ausfall.
+Die Fälle prüfen Altwerte, signierte Anker nach Kürzung, das ungeschützte Fenster bei verändertem Kopf und einen
+Archivwechsel. Die Betreiber-JVM belegt ihre Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur
+und SQL-Ausfall. Der Ausstellerleser findet Treffer online und im Archiv und wiederholt nach Konflikt. Schreib- und
+Lesepfad der Ketten, ihre Ergänzungen und das Rücklesen fester Prüfpunktsignaturen prüft die Integrationseinheit der
+Persistenz.
 
 Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
 das Fortsetzen im neuen JVM-Prozess nach erzwungenem Prozessabbruch und den Rollback von Paketaktivierung oder Gruppe.

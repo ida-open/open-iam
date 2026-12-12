@@ -97,10 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
-| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, Migrationspaare, Testtyp für Kante 2 |
+| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`, `Kettenglieder`) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, Migrationspaare, Testtypen für Kanten 2 und 3 |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Verweis auf das verschobene frühere Prozessschema |
-| `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen den Durchstich |
+| `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen Durchstich und Core, Kopplung der Testtypen |
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
@@ -200,14 +200,15 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   gelesenen Satz gegen `satz()` des geprüften Auftrags, Spalte für Spalte; die Gleichheit von `satz()` und
   `ProvisioningRecords.record` hält die Kopplung.
 
-**Offen** (17 Fälle in 8 Klassen nach dem sechsten Teil; Fälle je Klasse, dazu Paar oder Kante nach §3 von
+**Offen** (2 Fälle in 2 Klassen nach dem siebten Teil; Fälle je Klasse, dazu Paar oder Kante nach §3 von
 `slice-383`):
 
-- `AuditLesepfadDurchstichTest` 5, `AuditSchreibpfadDurchstichTest` 3, `AuditSupplementDurchstichTest` 2: Kante 3
-  (`ChainedAuditWriter`), Altform `audit-writer-legacy.sql`.
-- `AuditVerifierDurchstichTest` 3, `AuditCheckpointPostgresSignaturesTest` 1, `KetteMitDriftTest` 1: Kanten 1, 3, 4.
 - `MultiRelationPathDurchstichTest`, `PrincipalIdentityDurchstichTest` je 1: Kante 4 und ein neues Paar aus den
   Testtypen des Falls, bei `PrincipalIdentity…` dazu Kanten 2 und 5.
+
+**An die Unit-Stufe des Core mit Träger `slice-393`** (Grund im siebten Teil): die Prüflogik der drei Fälle
+„Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten bleiben …“ von
+`AuditVerifierDurchstichTest`; die Fälle bleiben bis dahin unverändert im Durchstich.
 
 **An die E2E mit Träger `slice-389`** (Gründe im fünften Teil): `RecalculationStandUpgradePostgresTest` 5,
 `PostgresRecalculationDurchstichTest` 2.
@@ -381,9 +382,52 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   Bedingung der in dieser Transaktion geschriebenen Version („Beleg bleibt transaktionsgebunden …“). Wie im fünften
   Teil fehlt der Bericht der Vertragsfälle im Wegwerf-Lauf (`executionError`).
 
-**Halt nach dem sechsten Teil.** Offen sind die 17 Fälle der Liste „Offen“; die Fälle mit Kante 3 (Audit) brauchen
-feste Kettenglieder mit Kopplungsfall gegen den Core und tragen einen eigenen Teil. Die Persistenz bleibt unter
-„Teilweise umgestellte Adapter“; `SPEC-542` ist unverändert.
+**Halt nach dem sechsten Teil.** Offen waren die 17 Fälle der Liste „Offen“; die Fälle mit Kante 3 (Audit) brauchten
+feste Kettenglieder mit Kopplungsfall gegen den Core und tragen den siebten Teil.
+
+**Siebter Teil: Kanten 1 und 3 an den Audit-Ketten** (15 Fälle in 6 Klassen; Stufe je Fall Integration, keiner
+braucht Worker oder Prozess des Core). Aufbau auf je einer Kopie von `grundschema` ohne Mandantenzeilen oder auf einer
+leeren Datenbank mit Altform; die Glieder schreibt statt `ChainedAuditWriter` der Testtyp `Kettenglieder` unter
+`src/test/` der Persistenz über den Port `AuditLog` (Vorgänger aus Kopf oder Wurzel, Hash aus `blf-model`):
+
+- `AuditSchreibpfadDurchstichTest` 3 → `AuditSchreibpfadIntegrationTest` (Move).
+- `AuditSupplementDurchstichTest` 2 → `AuditSupplementIntegrationTest` (Move, mit `AuditSupplementVectors` und
+  `audit/supplement-vectors.tsv`).
+- `KetteMitDriftTest` 1 → `KetteMitDriftIntegrationTest` (Move).
+- `AuditLesepfadDurchstichTest` 5 von 7 → `AuditLesepfadIntegrationTest`; die zwei Fälle des Ausstellerlesers (U
+  security, `slice-393`) bleiben im Durchstich.
+- `AuditCheckpointPostgresSignaturesTest` 1 → `AuditCheckpointSignaturenIntegrationTest` (Move), Vektoren als Kopie
+  `audit/checkpoint-signatures.tsv` bei den Fixtures (Kante 1).
+- `AuditVerifierDurchstichTest` 3 → neue Klasse `AuditPruefLesebildIntegrationTest` mit den Zusagen des Adapters;
+  die drei Fälle bleiben unverändert im Durchstich (Liste oben).
+
+Kopplung in `make test`: `AuditKopplungCoreTest` der Referenzanwendung hält die Glieder von `Kettenglieder` gegen
+`ChainedAuditWriter` (beide Ketten, leerer und belegter Kopf, Abbruch an denselben Entwürfen ohne Glied) und die Kopie
+der Vektoren Byte für Byte gegen `audit-checkpoint-signatures.tsv` von `blf-security`. `DurchstichAltformTest` hält die
+neue Altform `durchstich-audit.sql` (Audit-Abschnitte des Durchstich-DDL) gegen `schema/durchstich.sql`;
+`audit-writer-legacy.sql` ist handgeschrieben und steht in `OHNE_KOPIE`.
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- Altfälle in Schreib- und Lesepfad: Statt `Basiskomposition.schema()` erweitert die Altform `durchstich-audit.sql`
+  die Altform `audit-writer-legacy.sql`; beide Stände sind dieselben Abschnitte des Durchstich-DDL.
+- „Altzeile und exakte Fachwerte …“: Statt `StoredAuditVerifier` (Core) liest der Fall die Kette über
+  `verificationRecords` in einer schreibfreien Transaktion und hält Alt- und Folgeglied als lesbar in Kettenfolge; die
+  Prüfung über diesem Lesebild ist Logik des Core.
+- `KetteMitDrift…`: Ohne Mandantenzeile (die Audit-Tabellen haben keinen Fremdschlüssel); `occurred_at` liest der
+  Fall als Zeitstempel der Spalte des Grundschemas statt als Text des Durchstich-DDL.
+- Feste Signaturen: Statt `AuditVerificationComposition` prüft der Fall jede Signatur nach dem Rücklesen mit JCA über
+  unabhängig gebildete Bytes (`PruefpunktBytes`) und hält die um eine Nanosekunde geänderte Signaturzeit als
+  ungültig; die Befunde `CHECKPOINT_SEQUENCE_GAP` und `CHECKPOINT_HEAD_MISMATCH` des synthetischen Kopfs sind Logik
+  des Core.
+- Die drei Fälle von `AuditVerifier…`: Ihre Zusicherungen sind Befunde von `StoredAuditVerifier` (`HASH_MISMATCH`,
+  `CHAIN_BROKEN`, `RESTORE_GAP`, `TENANT_UNKNOWN`, `NOT_INITIALIZED`), kein anderer Fall hält `CHAIN_BROKEN` und
+  `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle bleiben deshalb, bis `slice-393` die Prüflogik
+  in die Unit-Stufe zieht. Der Integrationsfall hält, was der Adapter dazu beiträgt: ein Lesebild für Seiten,
+  Prüfpunkte und Kopf trotz gleichzeitigem Append und Archivwechsel, die geänderte Zeile lesbar mit falschem Hash, die
+  beschädigte als `Damaged` an ihrer Stelle bei fehlschlagendem gewöhnlichem Lesen, die Lücke nach dem Löschen,
+  Prüfpunkte mit großen Sequenzen und Signaturzeit exakt und signaturgültig, leere Ketten ohne Kopf-Anlage und die
+  Abweisung von `lockHead` im schreibfreien Adapter.
 
 ## 4. Trigger
 

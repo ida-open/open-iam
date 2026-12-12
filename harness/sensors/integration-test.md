@@ -90,10 +90,23 @@ Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie 
 Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
-Relationstabellen, Datensatztypen vor dem Vorschritt) liegen unter `altformen/` bei den Fixtures; sie sind keine Paare
-nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter `src/test/` der
-Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
-`ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen der Einheit teilen eine Testumgebung je Lauf
+Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen) liegen unter `altformen/` bei den Fixtures;
+sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag`
+unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test`
+gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`.
+
+Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
+die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,
+Drift- und Governance-Spalten im Hash, tief verschachtelte Governance, die Bindung des ersten Installationsprüfpunkts
+und das Lesebild der Prüfung (Seiten, Prüfpunkte und Kopf aus einem Stand, beschädigte Zeile an ihrer Stelle, leere
+Ketten ohne Kopf-Anlage). Prüfpunkte behalten Signaturzeit und große Sequenzen; die festen Vektoren
+`audit/checkpoint-signatures.tsv` bestehen nach dem Rücklesen eine Signaturprüfung mit JCA. Auf der Altform
+`audit-writer-legacy.sql`, die die Altform `durchstich-audit.sql` (Audit-Abschnitte des Durchstich-DDL) additiv
+erweitert, schreibt sie Altketten ohne Neusiegelung fort. Die Glieder schreibt der Testtyp `Kettenglieder` unter
+`src/test/` der Persistenz über den Port; `AuditKopplungCoreTest` der Referenzanwendung hält in `make test` seine
+Glieder gegen `ChainedAuditWriter` des Core und die Vektordatei gegen die Testdatei von `blf-security`.
+
+Alle Klassen der Einheit teilen eine Testumgebung je Lauf
 (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im Durchstich; die Persistenz steht deshalb
 unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEvent
@@ -19,12 +19,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.security.MessageDigest
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -43,13 +38,24 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Audit-Schreibpfad auf dem abgeleiteten und auf dem additiv erweiterten Referenzschema. */
-class AuditSchreibpfadDurchstichTest {
-    @TempDir
-    lateinit var work: Path
+/**
+ * Audit-Schreibpfad auf einer Kopie des DDL-Fixtures `grundschema` und auf der Altform `audit-writer-legacy.sql`, die
+ * die Altform `durchstich-audit.sql` additiv erweitert. Die Glieder schreibt [Kettenglieder] über den Port.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class AuditSchreibpfadIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
+
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
 
     private val installation = "probe-installation"
     private val installationScope = TransactionScope.Installation
@@ -61,10 +67,9 @@ class AuditSchreibpfadDurchstichTest {
 
     @Test
     fun `beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück`() {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        val db = Database(installDerivedSchema("audit_writer_probe", schema, work))
+        val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
         val log = PostgresAuditLog(installation)
-        val writer = ChainedAuditWriter(log, installation) { appended }
+        val writer = Kettenglieder(log, installation) { appended }
 
         assertInvalidAuditRollsBack(db, writer)
         assertThrows(Abort::class.java) {
@@ -114,10 +119,9 @@ class AuditSchreibpfadDurchstichTest {
 
     @Test
     fun `der konkurrierende Installationsappend wartet am SELECT des vorhandenen Kopfs`() {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        val db = Database(installDerivedSchema("audit_writer_lock", schema, work))
+        val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
         val log = PostgresAuditLog(installation)
-        val writer = ChainedAuditWriter(log, installation) { appended }
+        val writer = Kettenglieder(log, installation) { appended }
 
         db.unit.execute(installationScope) { writer.append(it, installationScope, listOf(policy(11, install = true))) }
         val holder = db.connectionAs("audit-holder")
@@ -129,10 +133,13 @@ class AuditSchreibpfadDurchstichTest {
                 holder.execute(installationScope) { tx ->
                     log.append(tx, installationScope) { head ->
                         lockedHead.complete(head.auditId)
-                        check(release.await(10, TimeUnit.SECONDS)) { "Der Beobachter gab den ersten Schreiber nicht frei" }
+                        check(release.await(10, TimeUnit.SECONDS)) {
+                            "Der Beobachter gab den ersten Schreiber nicht frei"
+                        }
                         val previousHash = requireNotNull(head.eventHash)
                         val draft = policy(12, install = true)
-                        AuditRecord(AuditEvent(draft, previousHash, ChainedAuditWriter.eventHash(draft, previousHash)), appended)
+                        val hash = Kettenglieder.hash(draft, previousHash)
+                        AuditRecord(AuditEvent(draft, previousHash, hash), appended)
                     }
                 }
             }
@@ -157,7 +164,7 @@ class AuditSchreibpfadDurchstichTest {
 
     @Test
     fun `ein Altstand in der Referenztabelle wird ohne Neusiegelung fortgeschrieben`() {
-        val db = Database(createProbeDatabase("audit_writer_legacy"))
+        val db = Database(umgebung.leereDatenbank())
         val legacy = TenantId("audit-writer-old")
         val scope = TransactionScope.Tenant(legacy)
         val root = "635b4cc696dc1aa2c1dfe018429d8893e7845f0f87866cb72ba5a1d765cfb3fd"
@@ -165,14 +172,15 @@ class AuditSchreibpfadDurchstichTest {
         // Fester JCS-Vektor für die Altzeile, unabhängig aus den unten eingesetzten ASCII-Feldern kanonisiert.
         val legacyHash = "eaa27b33084e91929b46bc1c9e98b389262543c867312268a28f7888687be481"
         val added = setOf("policy_change", "payload", "ids_are_json", "occurred_at_submillis", "appended_at_submicro")
-        val legacyDdl = checkNotNull(javaClass.getResource("/schema/audit-writer-legacy.sql")).readText()
+        val legacyDdl = PersistenzTestumgebung.altform("audit-writer-legacy.sql")
         db.execute(legacyDdl)
         val oldColumns = db.auditColumns()
         assertTrue(oldColumns.containsAll(listOf("governance", "drift", "rule_package_id", "rule_package_version")))
         assertTrue(oldColumns.intersect(added).isEmpty())
         db.execute(
             "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, " +
-                "object_kind, object_id, occurred_at, correlation_id, outcome, previous_hash, event_hash, appended_at) " +
+                "object_kind, object_id, occurred_at, correlation_id, outcome, previous_hash, event_hash, " +
+                "appended_at) " +
                 "VALUES ('${legacy.value}', 1, '$legacyId', 'old', 'p', 'OBJECT_CREATE', 'OBJECT', 'o', " +
                 "'2026-12-03T10:00:00.123Z', 'old', 'EXECUTED', '$root', '$legacyHash', '$appended')",
         )
@@ -180,12 +188,12 @@ class AuditSchreibpfadDurchstichTest {
             "INSERT INTO blf_audit_head (tenant_id, sequence, audit_id, event_hash) " +
                 "VALUES ('${legacy.value}', 1, '$legacyId', '$legacyHash')",
         )
-        db.execute(Basiskomposition.schema())
+        db.execute(PersistenzTestumgebung.altform("durchstich-audit.sql"))
         assertEquals(oldColumns + added, db.auditColumns())
         val oldQuery = "SELECT * FROM blf_audit WHERE tenant_id = '${legacy.value}' ORDER BY sequence"
         val original = db.rows(oldQuery).single()
         assertEquals(legacyHash, rawHash(original, installed = false))
-        val writer = ChainedAuditWriter(PostgresAuditLog()) { appended }
+        val writer = Kettenglieder(PostgresAuditLog()) { appended }
         db.unit.execute(scope) {
             writer.append(it, scope, listOf(policy(8).copy(tenantId = legacy)))
         }
@@ -195,7 +203,7 @@ class AuditSchreibpfadDurchstichTest {
         assertEquals("2026-12-03T10:00:00.123Z", rows.last()["occurred_at"])
         assertEquals(legacyHash, rows.last()["previous_hash"])
 
-        val both = ChainedAuditWriter(PostgresAuditLog(installation), installation) { appended }
+        val both = Kettenglieder(PostgresAuditLog(installation), installation) { appended }
         db.unit.execute(installationScope) { tx ->
             both.append(tx, scope, listOf(governance().copy(tenantId = legacy)))
             both.append(tx, installationScope, listOf(policy(3, install = true)))
@@ -210,7 +218,7 @@ class AuditSchreibpfadDurchstichTest {
         assertEquals(mapOf("stage" to 7L, "transition" to "CHANGE"), json(former["governance"]))
     }
 
-    private fun assertInvalidAuditRollsBack(db: Database, writer: ChainedAuditWriter) {
+    private fun assertInvalidAuditRollsBack(db: Database, writer: Kettenglieder) {
         val valid = policy(2)
         val invalid = policy(14).copy(objectRef = valid.objectRef.copy(version = 9_007_199_254_740_992L))
         val table = "blf_audit_probe_effect"
@@ -229,7 +237,9 @@ class AuditSchreibpfadDurchstichTest {
     private fun assertMismatchedInstallation(db: Database, log: PostgresAuditLog) {
         val invalid = PostgresAuditLog("other-installation")
         val mismatch = assertThrows(BlfException::class.java) {
-            db.unit.execute(installationScope) { invalid.append(it, installationScope) { error("seal wurde aufgerufen") } }
+            db.unit.execute(installationScope) {
+                invalid.append(it, installationScope) { error("seal wurde aufgerufen") }
+            }
         }
         assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, mismatch.code)
         val wrongScope = object : Transaction {
@@ -262,8 +272,9 @@ class AuditSchreibpfadDurchstichTest {
         assertEquals(sha("installation:$installation"), installationHead["root_hash"])
         assertEquals("2", installationHead["sequence"])
         assertEquals(policy(4, install = true).auditId.toString(), installationHead["audit_id"])
-        assertEquals(db.rows("SELECT event_hash FROM blf_installation_audit_event WHERE sequence = 2").single()["event_hash"],
-            installationHead["event_hash"])
+        val installationHash = db.rows("SELECT event_hash FROM blf_installation_audit_event WHERE sequence = 2")
+            .single()["event_hash"]
+        assertEquals(installationHash, installationHead["event_hash"])
         return listOf(tenantHead, installationHead)
     }
 
@@ -294,7 +305,8 @@ class AuditSchreibpfadDurchstichTest {
             val types = db.rows(
                 "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = '${fields.first}'",
             ).filter { it["column_name"] in fields.second }
-            assertEquals(fields.second.associateWith { "text" }, types.associate { it["column_name"] to it["data_type"] })
+            val actual = types.associate { it["column_name"] to it["data_type"] }
+            assertEquals(fields.second.associateWith { "text" }, actual)
         }
     }
 
@@ -349,7 +361,8 @@ class AuditSchreibpfadDurchstichTest {
             ).filterValues { it != null }
             for ((key, column) in listOf("reasonCode" to "reason_code", "rulePackageId" to "rule_package_id",
                 "rulePackageVersion" to "rule_package_version")) row[column]?.let { content[key] = it }
-            for ((key, column) in listOf("governance" to "governance", "drift" to "drift", "policyChange" to "policy_change")) {
+            val groups = listOf("governance" to "governance", "drift" to "drift", "policyChange" to "policy_change")
+            for ((key, column) in groups) {
                 json(row[column])?.let { content[key] = it }
             }
         }
@@ -369,7 +382,8 @@ class AuditSchreibpfadDurchstichTest {
 
     private fun fixtureString(value: String): String {
         check(value.all { it in ' '..'~' || it == '\n' || it == '\u0000' }) { "Text außerhalb der ASCII-Prüfdaten" }
-        val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\u0000", "\\u0000")
+        val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+            .replace("\u0000", "\\u0000")
         return "\"" + escaped + "\""
     }
 
@@ -417,14 +431,16 @@ class AuditSchreibpfadDurchstichTest {
         }
 
         fun auditColumns(): Set<String> = rows(
-            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'blf_audit'",
+            "SELECT column_name FROM information_schema.columns " +
+                "WHERE table_schema = 'public' AND table_name = 'blf_audit'",
         ).mapTo(mutableSetOf()) { requireNotNull(it["column_name"]) }
 
         fun awaitAuditHeadSelect(waiting: Future<*>) {
             val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
             val waitingQuery =
                 "SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_stat_activity waiter JOIN pg_stat_activity holder " +
-                    "ON holder.pid = ANY(pg_blocking_pids(waiter.pid)) WHERE waiter.application_name = 'audit-waiter' " +
+                    "ON holder.pid = ANY(pg_blocking_pids(waiter.pid)) " +
+                    "WHERE waiter.application_name = 'audit-waiter' " +
                     "AND holder.application_name = 'audit-holder' AND waiter.wait_event_type = 'Lock' " +
                     "AND waiter.query LIKE 'SELECT sequence,%blf_installation_audit_head%FOR UPDATE') " +
                     "THEN 'waiting' ELSE 'running' END AS state"

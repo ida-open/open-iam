@@ -1,51 +1,44 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import org.junit.jupiter.api.AfterAll
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 import java.sql.DriverManager
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
  * Eine Kette mit `drift` und `governance` gegen PostgreSQL (SPEC-123 g), Manipulationserkennung a), SPEC-441 Nr. 7): Die
  * Spalten gehen in den Hash ein, jedes Feld kommt unverändert zurück, auch ein geschachtelter Wert mit Zeilenumbruch und
  * `=`, und wer die Kette aus den Spalten nachrechnet, meldet die unveränderte Kette nicht als manipuliert; eine
- * geänderte Spalte bricht den Hash des Ereignisses.
+ * geänderte Spalte bricht den Hash des Ereignisses. Aufbau auf einer Kopie des DDL-Fixtures `grundschema`; die Glieder
+ * schreibt [Kettenglieder] über den Port.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class KetteMitDriftTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
+@ExtendWith(MitPersistenzUmgebung::class)
+class KetteMitDriftIntegrationTest {
+    private lateinit var jdbcUrl: String
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
-    private val writer = ChainedAuditWriter(PostgresAuditLog()) { Instant.now() }
-
-    @AfterAll
-    fun closeApp() {
-        app.close()
-    }
+    private val unit = PostgresUnitOfWork { connections() }
+    private val writer = Kettenglieder(PostgresAuditLog()) { Instant.now() }
 
     @BeforeAll
-    fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
     }
 
     private fun draft(tenant: TenantId, action: String, drift: Drift? = null, governance: Governance? = null) =
@@ -69,9 +62,10 @@ class KetteMitDriftTest {
                 buildList {
                     while (it.next()) {
                         val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
+                        val occurred = it.getObject(9, OffsetDateTime::class.java).toInstant()
                         val draft = AuditEventDraft(
-                            tenant, it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
-                            ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
+                            tenant, it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)),
+                            it.getString(4), ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), occurred,
                             it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14),
                             drift = AuditJson.readDrift(it.getString(17)),
                             governance = AuditJson.readGovernance(it.getString(18)),
@@ -86,15 +80,12 @@ class KetteMitDriftTest {
     private fun broken(rows: List<Row>) = rows.indices.filter {
         val previous = if (it == 0) Sha256.hex(requireNotNull(rows[0].draft.tenantId).value) else rows[it - 1].hash
         rows[it].previous != previous ||
-            ChainedAuditWriter.eventHash(rows[it].draft, rows[it].previous) != rows[it].hash
+            Kettenglieder.hash(rows[it].draft, rows[it].previous) != rows[it].hash
     }
 
     @Test
     fun `eine Kette mit ACCOUNT_REPLACED rechnet sich aus den Spalten nach, eine geänderte Spalte drift bricht den Hash`() {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
-        }
         val drift = Drift("kc", "ACCOUNT_REPLACED", count = 3, identityId = UUID.randomUUID().toString(), found = false)
         val governance = Governance(
             transition = "CREATE",
@@ -102,7 +93,7 @@ class KetteMitDriftTest {
             before = mapOf("approvalRequired" to false, "owners" to listOf("a\nb=c")),
             after = mapOf("approvalStages" to listOf(mapOf("principals" to listOf("x=y\nz")), "q"), "maxAssignmentDays" to 30L),
         )
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             writer.append(
                 tx,
                 tx.scope,
