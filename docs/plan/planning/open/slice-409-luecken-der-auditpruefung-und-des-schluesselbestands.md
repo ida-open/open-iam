@@ -24,7 +24,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Spezifikation legt fest, was die Prüfoperation und der Schlüsselbestand in `blf-security` heute ohne
-Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E17); kein Fall dort hält ein Ist zu
+Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E18); kein Fall dort hält ein Ist zu
 ihnen fest.
 
 - E1: Ein Signaturintervall von null oder darunter weist `StoredAuditVerifier` mit `AUDIT_CONFIGURATION_INVALID` ab;
@@ -65,6 +65,10 @@ ihnen fest.
   `SPEC-222` Nr. 4 e) sagt nicht, ob er „vorhanden“ ist.
 - E17: Der Abgleich ersetzt die Siegelzeile nicht durch dieselbe `keyId` mit späterem `validFrom`; `SPEC-236` Nr. 7 d)
   verlangt allein das spätere `validFrom` und nennt nicht, ob ein Schlüssel zwei Gültigkeitsbeginne haben kann.
+- E18: Die unterlegene Erstbindung des Siegels wird einmal wiederholt und endet bei erneutem Scheitern mit
+  `PSEUDONYMIZATION_UNAVAILABLE`; `SPEC-236` Nr. 7 b) verweist dafür auf `SPEC-237` Nr. 4, `SPEC-441` Nr. 2 e) lässt
+  den Anwendungsfall bis `TRANSACTION_MAX_ATTEMPTS` wiederholen. Die Bindung endet mit `CONFLICT` (Lesart L8); kein
+  Anwendungsfall in `blf-security` ruft sie, und keiner legt fest, wer die Grenze auf eine Wiederholung hält.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,9 +78,9 @@ ihnen fest.
 
 ## 2. Definition of Done
 
-- [ ] E1 bis E17: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
+- [ ] E1 bis E18: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
       mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation, oder die Umsetzung folgt dem Satz.
-- [ ] Die Lesarten L1 bis L7 aus §3 von slice-344 sind bestätigt oder durch einen Satz der Spezifikation ersetzt; die
+- [ ] Die Lesarten L1 bis L8 aus §3 von slice-344 sind bestätigt oder durch einen Satz der Spezifikation ersetzt; die
       Fälle dort folgen.
 - [ ] `make gates` grün; die Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
@@ -86,7 +90,7 @@ ihnen fest.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`) | update | Festlegungen zu E1 bis E17 |
+| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`) | update | Festlegungen zu E1 bis E18 |
 | `blf/core/blf-security/src/main/` | update | was die Festlegungen verlangen |
 | Testquellen von `blf-testing` | update | Fälle zu den neuen Sätzen |
 

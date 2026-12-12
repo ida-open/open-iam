@@ -166,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test/` | neu, update | Fälle über `AuditPruefBestand`, `SatzWelt` und den gebundenen Doubles, neben `StoredAuditVerifierTest`, `AuditIssuerKeyRecordTest` und `PseudonymKeyStoreTest` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
 | `blf/core/blf-security/src/test/` | keine Änderung | Stand nach dem Lauf: Jede Zelle der Matrix erreicht ihre Klasse über die gebundenen Doubles in `blf-testing`; kein Fall braucht eine interne Klasse ohne Port |
-| [`docs/plan/planning/open/slice-409-…`](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | neu | Träger der Kandidaten ohne Zusage aus der Satztabelle (E1 bis E17) |
+| [`docs/plan/planning/open/slice-409-…`](../open/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | neu | Träger der Kandidaten ohne Zusage aus der Satztabelle (E1 bis E18) |
 | `docs/developer/bauen-und-testen.md` | update | nennt neue Testklassen von `make test` (`AGENTS.md` §4) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -236,17 +236,23 @@ und 7, `SPEC-237` Nr. 4, `SPEC-244`, `SPEC-207`, `SPEC-441` Nr. 2 g), `SPEC-445`
 
 **Wahl für die Befunde der Prüfoperation:** `AuditPruefBestand` setzt `FixtureAuditVerifier` um, und
 `StoredAuditVerifierTest` fährt `AuditVerifierContract` gegen `StoredAuditVerifier`. Die Fixture braucht nichts, was
-der Bestand nicht herstellen kann: `setVerificationKeysLoaded` setzt `PruefSchluessel.missing`,
+der Bestand nicht herstellen kann: `setVerificationKeysLoaded` setzt `PruefSchluesselSicht.missing`,
 `loseLatestCheckpointAndTail` kürzt Prüfpunkte und Kette und setzt den Kopf zurück. Die Grenzen der Vertragsfälle
 (24 h und 1 s) sind nicht die der Matrix; die Grenzzellen bekommen eigene Fälle.
 
 **Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`,
-`MemoryAuditChainStore`, `MemoryTenantRegistry`, `MemoryPseudonymKeys`). Einen Provider, der einen Schlüssel mit Marke
+`MemoryAuditChainStore`, `MemoryTenantRegistry`, `MemoryPseudonymKeys`, `MemoryAuditKeys`). Einen Provider, der einen Schlüssel mit Marke
 oder zu kurzer Länge als aktiv nennt, stellt `MemoryPseudonymKeys` mit dem `PseudonymDefect`, der genau diese Zusage
 bricht (`ACTIVE_KEY_IGNORES_RETIREMENT`, `…_REVOCATION`, `…_DESTRUCTION`, `…_SIZE`); `SPEC-236` Nr. 5 nennt diesen
 Provider als Fall. Lese- und Sperrbeobachtung geschieht über Delegation an das gebundene Double, wie die Sichten von
 `AuditPruefBestand.store`: Die Sicht reicht jeden Aufruf weiter und hält die Sperrart fest oder wirft an einer
 Seitengrenze. Kein eigener Fake eines Ports ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)).
+**Nachgezogen nach dem Review (F-2):** Der Prüfport las die Schlüssel über `PruefSchluessel`, einen eigenen
+`AuditKeyProvider` aus slice-393. Er ist entfernt, auch aus `KatalogWelt`. Die Schlüssel verwahrt `MemoryAuditKeys`;
+`PruefSigner` signiert über dessen `sign`. Der Prüfport liest über `PruefSchluesselSicht`, die an das Double weiterreicht
+und allein Fehler einspielt: einen nicht geladenen Bestand (`missing`) und fehlende Schlüssel (`hidden`). Ein Schlüssel
+eines anderen Mandanten in der Antwort ist der Defekt `KEYS_IGNORE_SCOPE`, ein `ECDSA_P256`-Schlüssel auf P-384 der
+Defekt `KEY_INSTALLATION_WRONG_CURVE` des Doubles; P9 läuft deshalb in der Installationskette.
 
 **Stufe:** alle neuen Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a), im
 Quellsatz `test` von `blf-testing`. **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
@@ -302,8 +308,8 @@ Grund, **L** Fall auf einer Lesart (unten).
 | `SPEC-236` Nr. 5 | gebrauchte Schlüssel des Bestands | V (Leser), F K6 (über eine Seite hinaus) |
 | `SPEC-236` Nr. 5 | `retiredAt` aus derselben Provider-Sicht wie `activeKeyId` | K E10 |
 | `SPEC-236` Nr. 7 a) | Zeile geteilt sperren, unter der Sperre lesen; fortfahren allein mit dem Schlüssel der Zeile ohne erfasste Marke | V (anderer Schlüssel, `retiredAt`), F S2, S6; erfasster anderer Zweck: K E7 |
-| `SPEC-236` Nr. 7 b) | Zeile fehlt: anlegen; von zwei gleichzeitigen gelingt eine | V, F S9 |
-| `SPEC-236` Nr. 7 d) | die Zeile ändert allein der Abgleich, ausschließlich gesperrt, auf späteres `validFrom`, ohne erfasste Marke | F S10; Ziel ohne erfassten Stand: K E8; Form der Abweisung: K E9; dieselbe Kennung mit anderem `validFrom`: A, Nr. 3 legt `validFrom` je Schlüssel fest |
+| `SPEC-236` Nr. 7 b) | Zeile fehlt: anlegen; von zwei gleichzeitigen gelingt eine, die andere wird einmal wiederholt wie bei einem doppelten Suchschlüssel (`SPEC-237` Nr. 4) | V, F S9, L8; Grenze auf eine Wiederholung und `PSEUDONYMIZATION_UNAVAILABLE` danach: K E18 |
+| `SPEC-236` Nr. 7 d) | die Zeile ändert allein der Abgleich, ausschließlich gesperrt, auf späteres `validFrom`, ohne erfasste Marke | F S10; Ziel ohne erfassten Stand: K E8; Form der Abweisung: K E9; dieselbe Kennung mit anderem `validFrom`: K E17 |
 | `SPEC-236` Nr. 7 d) | Fortschreiben eines `VAULT`-Schlüssels unter ausschließlicher Sperre der Zeile | K E13 |
 | `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | Mandant, der nicht zum Geltungsraum passt, ist ein Fehler (`ScopeViolation`) | V (`read`), F S11, K9; Geltungsraum `INSTALLATION`: K E15 |
 
@@ -321,6 +327,9 @@ Grund, **L** Fall auf einer Lesart (unten).
   ist abgewiesen.
 - L6: Die „Stelle“ eines Befunds an einem Prüfpunkt ist seine `sequence` (Nr. 4 e)).
 - L7: Die Konfigurationsprüfung nach `SPEC-193` ist für die Prüfoperation die Konstruktion von `StoredAuditVerifier`.
+- L8: Die Bindung beendet den Versuch der unterlegenen Erstbindung (Nr. 7 b)) mit `TransactionFailed` der Art
+  `CONFLICT`; die Wiederholung führt der Anwendungsfall aus (`SPEC-441` Nr. 2 d) und e)). Die Wiederholung prüft die
+  gefundene Zeile nach Nr. 7 a).
 
 #### Matrix der Stände
 
@@ -335,7 +344,7 @@ bleibt.
 | P6 | Kopf passend, mit abweichender `auditId`, mit abweichendem Hash | `OK`; genau `CHAIN_BROKEN`; genau `CHAIN_BROKEN` | Nr. 4 b), e), L1 | passend: V; neu |
 | P7 | Prüfpunkt an, vor seiner Position | `OK`; genau `CHECKPOINT_HEAD_MISMATCH` an seiner `sequence` | Nr. 4 b), L2, L6 | an: V; neu |
 | P8 | `keyId` mit einzelnem Surrogat; `headHash`, `anchorHash` in Großbuchstaben | `CHECKPOINT_SIGNATURE_INVALID` an seiner `sequence` | Nr. 2 c), L3, L6 | neu |
-| P9 | Schlüssel `ECDSA_P256` mit öffentlichem Schlüssel auf P-384, mit ihm signiert | `CHECKPOINT_SIGNATURE_INVALID` | Nr. 6 a), `SPEC-207` | neu |
+| P9 | Installationsschlüssel `ECDSA_P256` mit Schlüsselpaar auf P-384 (Defekt `KEY_INSTALLATION_WRONG_CURVE`), mit ihm signiert; derselbe auf P-256 | `CHECKPOINT_SIGNATURE_INVALID`; `OK` | Nr. 6 a), `SPEC-207` | neu |
 | P10 | Prüfpunkt mit `tenantId` B in der Kette von A, mit dem Schlüssel von A signiert; Ereignis von B mit nachgezogenem Hash in der Kette von A | genau ein Befund `MANIPULATION` an der `sequence` bzw. `auditId` | Nr. 2 c), Nr. 4 e), h), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), L4, L6 | neu |
 | P11 | Kette über zwei Seiten, auf der ersten ein geändertes Glied; Cursor zwischen den Seiten entfernt bzw. Lesen scheitert dort | `ChainVerification(tenantId, NOT_EXECUTED)` | Nr. 4 g) | neu |
 | P12 | `HASH_MISMATCH` und `CHECKPOINT_OVERDUE` zugleich | `FINDINGS` mit beiden, `MANIPULATION` und `NOTICE` | Nr. 4 g) | neu |
@@ -349,14 +358,14 @@ bleibt.
 | S5 | Provider nennt Schlüssel mit `retiredAt`, `revokedAt`, `compromisedFrom` bzw. `destroyedAt` als aktiv | `PSEUDONYMIZATION_UNAVAILABLE`, keine Zeile | Nr. 5 | neu |
 | S6 | erfasster Stand des Schlüssels der Zeile mit `revokedAt`, `compromisedFrom` bzw. `destroyedAt` | `PSEUDONYMIZATION_UNAVAILABLE` | Nr. 7 a) | `retiredAt`: V; neu |
 | S7 | Länge 127 (als aktiv genannt) und 128 | `PSEUDONYMIZATION_UNAVAILABLE`; gebunden | Nr. 3, Nr. 5, `SPEC-244` | neu |
-| S9 | Erstbindung, während eine andere Transaktion die Zeile angelegt hat | scheitert, die Zeile der anderen bleibt | Nr. 7 b) | neu |
+| S9 | Erstbindung, während eine andere Transaktion die Zeile angelegt hat, ohne Sperre bzw. bis zum Anlegen fehlend gelesen; Wiederholung mit demselben bzw. einem anderen aktiven Schlüssel | `TransactionFailed` `CONFLICT`, die Zeile der anderen bleibt; Wiederholung bindet sie bzw. `PSEUDONYMIZATION_UNAVAILABLE` | Nr. 7 a), b), L8 | neu |
 | S10 | Abgleich auf späteres, gleiches, früheres `validFrom`; auf Schlüssel mit erfasster Marke (je eine der vier); gegen eine Zeile, die nicht der erwarteten entspricht; Bindung danach | ersetzt unter ausschließlicher Sperre; abgewiesen (sieben Zeilen); `false`; die Bindung liest den neuen | Nr. 7 a), d) | neu |
 | S11 | Zeile von A aus dem Geltungsraum von B lesen und setzen; B bindet daneben seinen Schlüssel | `ScopeViolation`; jede Zeile bleibt bei ihrem Mandanten | `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | neu |
 | K1 | je Feld `activatedAt`, `retiredAt`, `revokedAt`, `destroyedAt`: erfassen, beibehalten, überschreiben, entfernen | `true`, `true`, abgewiesen, abgewiesen | Nr. 4 b) | neu |
 | K2 | `compromisedFrom` erfassen, früher, gleich, später, entfernen | `true`, `true`, `true`, abgewiesen, abgewiesen | Nr. 4 b) | früher: V; neu |
 | K3 | `version` um eins, um null | `true`; abgewiesen | Nr. 4 c), L5 | neu |
 | K4 | Aktivierung bei erfasster Marke (je eine der vier); Marke an aktiviertem und an nie aktiviertem Schlüssel | abgewiesen; `true`, `true` | Nr. 4 b) | neu |
-| K6 | mehr Schlüssel als eine Seite, gebrauchte auf beiden Seiten | `readKeys` und `read` vollständig | Nr. 4, Nr. 5 | neu |
+| K6 | mehr Schlüssel als eine Seite; je `MAC` mit `activatedAt`, `retiredAt`, `revokedAt`, `compromisedFrom`, ohne Zeit, vernichtet, dazu `VAULT` | `readKeys` vollständig; `read` genau die gebrauchten `MAC` (ohne `destroyedAt`, mit `activatedAt`, `retiredAt`, `revokedAt` oder `compromisedFrom`) | Nr. 4, Nr. 5, 5 a) | neu |
 | K9 | `readKey`, `readKeys`, `compareAndSetKey` für A im Geltungsraum von B | `ScopeViolation` | `SPEC-441` Nr. 2 g), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | `read`: V; neu |
 
 **Gegen die Liste „benannt statt gebaut“:** Die drei Liefer-Punkte sagen allein Fälle und Satzzeilen zu; Produktivcode,
@@ -404,7 +413,8 @@ Wegwerf-Arbeitsbaum des committeten Stands `7d81f0697`; M18b lief dort mit dem F
 | M23 | `AuditCheckpointSignatures.bytes` | Form von `anchorHash` nicht geprüft | P8 |
 | M24 | `AuditCheckpointSignatures.ijson` | I-JSON nicht geprüft | P8 |
 | M25 | `AuditCheckpointSignatures.matchesAlgorithm` | Kurvenprüfung `true` | P9 |
-| M26 | `AuditCheckpointSignatures.matchesAlgorithm` | Glied `curve` weg | grün: äquivalent, P-384 weicht auch in Erzeuger und Ordnung ab |
+| M26 | `AuditCheckpointSignatures.matchesAlgorithm` | Glied `curve` weg | grün: äquivalent, siehe unten |
+| M26a bis M26c | `AuditCheckpointSignatures.matchesAlgorithm` | Glied `generator`, `order` bzw. `cofactor` einzeln weg | grün: äquivalent, siehe unten |
 | M27 | `AuditIssuerKeyRecord` Konstruktion | `maxAttempts < 1` → `< 0` | I3 |
 | M28b | `AuditIssuerKeyRecord.isRecorded` | Fang von `AuditCursorNotFound` weg | I2 |
 | M29 | `AuditIssuerKeyRecord.matches` | Glied `scope` weg | I1, alt |
@@ -437,6 +447,35 @@ Wegwerf-Arbeitsbaum des committeten Stands `7d81f0697`; M18b lief dort mit dem F
 | M63 | `compareAndSetKey` | Sperre der Siegelzeile bei `VAULT` weg | grün: E13 in slice-409 |
 | M64 | `compareAndSetKey` | `version == 1` beim Anlegen weg | grün: E12 in slice-409 |
 | M65 | `PseudonymKeyRecord.canBeActive` | Marke `retiredAt` weg | K4, S10 |
+
+**Mutationsproben nach dem Review** (Wegwerf-Arbeitsbaum von `0c2df71c3`, dieselben Klassen und dazu
+`ModellKatalogTest`, die Fälle von `AuditKeyContract` und `AuditViolationTest`):
+
+| Nr. | Stelle | Mutation | rot |
+|---|---|---|---|
+| R1 | `PseudonymSealBinding.initialize` | Vorprüfung unter `EXCLUSIVE`: `throw conflict()` → `unavailable()` | S9 |
+| R2 | `PseudonymSealBinding.initialize` | gescheitertes Anlegen: `throw conflict()` → `unavailable()` | S9 (Zeile bis zum Anlegen fehlend gelesen) |
+| R3 | `PseudonymSealBinding.conflict` | beide Stellen `unavailable()` (Mutation des Reviews) | S9 |
+| R4 | `PseudonymSealBinding.initialize` | Vorprüfung unter `EXCLUSIVE` weg | S9, allein über die Vorbedingung des Falls (Zahl der fehlend gelesenen Zeilen); im Verhalten äquivalent, `compareAndSetSeal` liest unter `EXCLUSIVE` und weist ab |
+| R5 | `PseudonymSealBinding.acquire` | Zeile ohne Abgleich mit `activeKeyId` fortgeführt | S9, S10, alt |
+| K6a bis K6d | `PseudonymKeyRecord.requiredMac` | allein `activatedAt`; je `retiredAt`, `revokedAt`, `compromisedFrom` einzeln weg | K6 (K6a, K6d auch alt) |
+| K6e, K6f | `PseudonymKeyRecord.requiredMac` | Glied `destroyedAt == null` bzw. `purpose == MAC` weg | K6 (K6e auch alt) |
+| M25 | `AuditCheckpointSignatures.matchesAlgorithm` | Kurvenprüfung `true` | P9 über `KEY_INSTALLATION_WRONG_CURVE` |
+| M26 bis M26c | `AuditCheckpointSignatures.matchesAlgorithm` | je Glied `curve`, `generator`, `order`, `cofactor` einzeln weg | grün: äquivalent, siehe unten |
+| F2a | `StoredAuditVerifier.verifyInSnapshot` | Ausnahme von `keys` nicht als `NOT_EXECUTED` gelesen | AVR-SC, alt (Bestand nicht geladen über `PruefSchluesselSicht.missing`) |
+| F2b | `MemoryAuditKeys.keys` (gebundenes Double) | `compromisedFrom` nie genannt | Fenster der Kompromittierung in `StoredAuditVerifierTest`, Vertragsfälle in `AuditViolationTest` |
+| F2c | `MemoryAuditKeys.sign` (gebundenes Double) | signiert mit einem fremden Schlüssel | P3, P5, P7, P9, P12 bis P14 und weitere, Vertragsfälle in `AuditViolationTest` |
+
+F2b und F2c belegen, dass die Fälle der Prüfoperation über das gebundene Double laufen: Eine Abweichung des Doubles
+färbt sie und die Vertragsfälle des Ports zugleich.
+
+**Äquivalenz von M26 bis M26c:** `verifies` prüft eine Signatur mit dem Anbieter der JDK (`SunEC`), und der
+verifiziert ECDSA allein auf den benannten Kurven P-256, P-384 und P-521. Ein öffentlicher Schlüssel mit expliziten
+Parametern, die keiner davon gleichen, endet dort mit einer `GeneralSecurityException`, die `verifies` als `false`
+liest. P-384 und P-521 weichen von P-256 in Kurve, Erzeuger und Ordnung zugleich ab, der Kofaktor ist bei allen drei 1.
+Fällt ein einzelnes Glied weg, weist daher jedes übrige einen Schlüssel auf P-384 oder P-521 ab; erst `matchesAlgorithm`
+ganz auf `true` (M25) lässt ihn durch. **Grenze:** Die Äquivalenz hängt am Anbieter der JDK; ein Anbieter, der explizite
+Parameter annimmt, machte jedes Glied tragend.
 
 **Stand nach dem Lauf** (`make test` und `make coverage-check` auf dem Stand des Commits `7d81f0697`, `make gates` auf
 dem Stand mit dem Fall zu M18b): `blf-security` 989 von 1017 Zeilen (97,2 %), 833 von 976 Zweigen; Untergrenze in
