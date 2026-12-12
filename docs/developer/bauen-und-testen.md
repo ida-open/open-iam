@@ -183,6 +183,13 @@ werden ebenfalls geprüft.
 Der Konstruktor von `DefaultAuthorizationStep` nimmt optional einen `SystemRoleProvider` als fünftes Argument an.
 Der Vier-Argument-Aufruf bindet keinen Provider.
 
+`StoredAuditVerifierTest` und `AuditIssuerKeyRecordTest` in `blf-testing` prüfen die Befunde der Kettenprüfung und den
+Ausstellerleser aus `blf-security` über der Kette im Speicher. Ihr Aufbau `AuditPruefBestand` liegt über den Fakes, die
+die Vertragsfälle von `UnitOfWork`, `AuditLog`, `AuditChainStore` und `TenantRegistry` bestehen. Er ändert und entfernt
+Glieder und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Glieder und Prüfpunkte markiert er allein in
+einer Lesesicht. `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine
+nicht lesbare Kette und die Rohformen der Governance liefert.
+
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
