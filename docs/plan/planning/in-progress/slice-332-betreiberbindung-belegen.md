@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-security/src/test/` | neu | Fälle zu Prüfung und Kodierung (interne Klassen, ohne Port) |
 | `blf/testing/blf-testing/src/test/` | neu | Fälle zu Übernahme, Zugang, Belegungen und Restore über den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
-| `docs/plan/planning/open/` | neu | [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E7 (unten) |
+| `docs/plan/planning/open/` | neu | [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E8 (unten) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -186,13 +186,14 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 | B1 | T | Löschlauf von A mit drei Belegungen: Grenze 2, 2, 2 in Transaktionen von A und der Installation | 2, 1, 0 freigegeben; danach bindet B jeden Wert | `SPEC-357` Nr. 2 a) |
 | B2 | T | `releaseClaims` für A in einer Transaktion von B | `ScopeViolation`, keine Belegung frei | `SPEC-441` Nr. 2 g) |
 | B3 | T | Restore nach Übernahmen in A und B | kein Stand, keine Belegung, kein Zugang; B bindet einen Wert von A; die erneute Übergabe von A schreibt ein Ereignis mit allen Kennungen als hinzugefügt und macht den Zugang wirksam | `SPEC-357` Nr. 2 a), Nr. 3, `SPEC-366` Nr. 8 |
+| P2 | T | Stand aus 201 Quellbindungen (mehr als zwei Seiten des Satzspeichers): Übernahme, dieselbe Liste umgekehrt, Restore | ganz gelesen, kein zweites Ereignis; danach weder Stand noch Belegung | `SPEC-357` Nr. 3, Nr. 2 a) |
 | P1 | T | Instanz ohne Teilnehmer und ohne Zielpfad, Kennung ohne Stand in `removedBindingIds` | keine Wirkung, kein Ereignis | `SPEC-357` Nr. 2 („trifft das auf kein Ziel zu“) |
 | V1 | S | `SecretRef` ohne `scope`, ohne `name`, in `secretRefs` und `referenceSecretRefs` | ungültig | `SPEC-357` Nr. 2, `SPEC-095` f) |
 | V2 | S | Quellbindung mit `singleHolder` | ungültig | `SPEC-357` Nr. 7 a) |
 | V3 | S | `kubernetes`/`User` und `vault`/`entity` mit Begründung aus 1 und 128 Zeichen aller Zeichenarten; `kubernetes`/`entity`, `vault`/`User`, anderer Typ mit `User`, Begründung leer, 129 Zeichen, Leerzeichen, Umlaut | gültig; ungültig | `SPEC-357` Nr. 7 a) |
 | V4 | S | SuccessFactors mit Abfrage, Fragment, Benutzerangabe, Port, ohne Host, nicht lesbarer Adresse | ungültig | `SPEC-357` Nr. 2, `SPEC-506` Nr. 1 |
 | V5 | S | CSV mit U+0000 im Pfad | ungültig | `SPEC-357` Nr. 2 |
-| V6 | S | Zielbindung mit leerem `adapterType` | ungültig | `SPEC-357` Nr. 2 |
+| V6 | S | Zielbindung mit leerem `adapterType`, mit leerer `targetId` | ungültig | `SPEC-357` Nr. 2 |
 | V7 | S | Kennung mit unzulässigem Zeichen in `removedBindingIds` | ungültig | `SPEC-357` Nr. 2 |
 | V8 | S | eigenes Quellprofil unter `csv`, `successfactors`, leer | die Komposition wird verweigert | `SPEC-357` Nr. 2 (Kennungen vorbehalten) |
 | V9 | S | einzelnes Surrogat in `location`, `technicalAccounts`, `settings`; dieselben Felder mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 a) (kanonisches JSON, Lesart unten), `AGENTS.md` §3.9 |
@@ -215,6 +216,10 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
   - E6 Lücke: Abweisung einer Bindung mit einzelnem Surrogat außerhalb der belegten Werte (Lesart zu V9).
   - E7 Lücke: Übernahme ohne `TargetRemovalParticipant` mit Zielpfad (Kennung ohne Stand, Entfernen einer
     Zielbindung) und eine Quellbindung mit leerer Liste `referenceSecretRefs`: Code bzw. Gültigkeit nicht festgelegt.
+  - E8 Lücke: Der Löschlauf weist eine Grenze unter 1 mit `IllegalArgumentException` ab; `SPEC-357` Nr. 2 a) nennt
+    keine Grenze.
+- V6 (leere `targetId`) und P2 kamen nach dem ersten Messlauf hinzu: Die Auswertung je Zeile zeigte den Zweig der
+  leeren `targetId` und das Lesen über eine Seite hinaus ohne Fall.
 - Ohne Fall, weil unter den Sperren der Übernahme nicht erreichbar: die Konfliktzweige in `OperatorBindingRecords`
   (`delete`, `update`, verschwundene Belegung, Belegung des eigenen Mandanten) und der Vergleich der Version in
   `AdoptOperatorBindings.adopt`; seine Mutation ist äquivalent, weil die Übernahme die Änderungen aus dem exklusiv

@@ -24,7 +24,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Übernahme der Bindungen in `blf-security` folgt `SPEC-445`, und die Spezifikation legt fest, was die
-Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E7); dort hat
+Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E8); dort hat
 keiner einen Fall, der das Ist festschreibt.
 
 - E1 Abweichung: `AdoptOperatorBindings` wiederholt bei `CONFLICT` ohne Angabe höchstens dreimal, `SPEC-445` nennt 5;
@@ -43,6 +43,8 @@ keiner einen Fall, der das Ist festschreibt.
 - E7 Lücke: Eine Übernahme ohne `TargetRemovalParticipant` mit Zielpfad (Kennung ohne Stand in `removedBindingIds`,
   Entfernen einer Zielbindung) endet mit `PERSISTENCE_UNAVAILABLE`; eine Quellbindung mit leerer Liste
   `referenceSecretRefs` ist ungültig. Beides legt `SPEC-357` Nr. 2 nicht fest.
+- E8 Lücke: `AdoptOperatorBindings.releaseClaims` weist eine Grenze unter 1 mit `IllegalArgumentException` ab;
+  `SPEC-357` Nr. 2 a) nennt für den Löschlauf keine Grenze.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -53,7 +55,7 @@ keiner einen Fall, der das Ist festschreibt.
 ## 2. Definition of Done
 
 - [ ] E1 und E2: Budget nach `SPEC-445` in Übernahme und Komposition, mit Fall und Mutation.
-- [ ] E3 bis E7: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
+- [ ] E3 bis E8: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
       mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation.
 - [ ] `make gates` grün; die Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
@@ -63,7 +65,7 @@ keiner einen Fall, der das Ist festschreibt.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E7 |
+| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E8 |
 | `blf/core/blf-security/src/main/` | update | Budget nach `SPEC-445` und, was die Festlegungen verlangen |
 | `referenzanwendung/src/main/` | update | Budget in der Komposition |
 | Testquellen von `blf-security` und `blf-testing` | update | Fälle zu den neuen Sätzen |
