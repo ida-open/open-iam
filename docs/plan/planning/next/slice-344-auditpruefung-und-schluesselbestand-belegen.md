@@ -66,7 +66,7 @@ bisher kein Fall aus `make test`.
   slice-408; die übrigen Klassen liegen außerhalb von Audit und Schlüsselbestand und gehen, wo sie eine Zusage ohne
   Fall tragen, in die Matrix aus slice-342.
 - Keine Auditprüfung der Referenzanwendung (`make audit-chain-verify`, Exit des Gates nach `SPEC-222` Nr. 4 g)) —
-  die trägt [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  die trägt [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Keine produktive Anbindung von Rückführung oder Pseudonymisierung — `slice-279`, `slice-280` und `slice-317` aus
@@ -202,7 +202,7 @@ und 3 über `canBeActive` und `requiredMac` mit.
   `StoredAuditVerifier` läuft er nur im Durchstich. Bindet der Lauf ihn über `AuditPruefBestand` an
   `StoredAuditVerifier`, zählen diese Fälle ohne zweite Formulierung; sonst schreibt er sie in
   `StoredAuditVerifierTest`. Die Wahl steht im Plan des Laufs vor dem ersten Fall.
-- **Matrix der Festlegungen:** [slice-342](slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) liegt in
+- **Matrix der Festlegungen:** [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) liegt in
   `open/`; seine Matrix gibt es noch nicht. Die Zeilen oben stammen aus der Zeilenabdeckung und den Stellen der
   Spezifikation, die die Klassen umsetzen.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
