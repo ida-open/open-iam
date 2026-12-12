@@ -8530,7 +8530,7 @@ Anm. 10: Teststufen.
    `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein Fall der Stufe
    Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
-   **Umgestellte Adapter:** `blf-archive-postgresql`.
+   **Umgestellte Adapter:** `blf-archive-postgresql`, `open-iam-connector-keycloak`.
 
    **Teilweise umgestellte Adapter:** `blf-persistence-postgresql`.
 
@@ -13741,7 +13741,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    Zuordnung (Art, `qualifier`, Name; bei einer Client-Rolle ist der `qualifier` der Client) und in `name` dessen
    Namen; bei `ASSIGN` und `REVOKE` ist `grant` Pflicht, bei den übrigen Arten fehlt es. Bei einem Fehler ist
    `failure` gesetzt und `matches` leer. In Zielen ohne eigene Konten ist ein Subjekt ein Treffer, wenn es im
-   Geltungsbereich eine Zuordnung trägt.
+   Geltungsbereich eine Zuordnung trägt. Ein Ziel, das den Abgleichswert eindeutig führt, liefert über `matchValue`
+   höchstens einen Treffer; der Vertragsfall prüft das statt zweier Treffer (Nr. 10, `uniqueMatchKey`).
 6. **`apply`:** schreibt allein die Differenz zur Zielvorgabe.
    - a) Ist `externalId` gesetzt, wirkt der Aufruf allein auf dieses Objekt, sonst legt er an; das Framework lässt
      `externalId` allein leer, wenn `readState` nichts gefunden hat. `apply` übernimmt nie ein vorhandenes Objekt:
@@ -13830,6 +13831,12 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
 | `TGT-CT-13` | Ziel mit gemeinsamen Zielobjekten: `apply`, das eines als Subjekt bzw. über eine Zuordnung ändert; `lockShared` liefert `STOP` | Auf beiden Wegen derselbe Schlüssel, `lockShared` vor dem ersten Lesen, auf das sich die Änderung stützt; nach `STOP` kein schreibender Aufruf, `STOPPED`; ein Ziel ohne gemeinsame Zielobjekte meldet den Fall als `notApplicable` |
 | `TGT-CT-14` | Entzüge nach einem Fehler (SPEC-137 Nr. 11 c) (2) bis (4)): `apply` mit dem Deaktivieren und zwei weiteren Entzügen und einer neuen Zuordnung; erster Fall: Das Deaktivieren geht vorübergehend aus (ohne Zielwirkung), zweiter: mit unbekanntem Ausgang und Zielwirkung (Antwort verloren), dritter: ein Entzug geht vorübergehend aus, ein anderer wird dauerhaft abgewiesen (in beiden Reihenfolgen), vierter: nach dem Fehler liefert `beforeWrite` `STOP`, fünfter: das Lesen, das die Entzüge bestimmt, scheitert vorübergehend, nachdem das Deaktivieren abgewiesen war; je danach eine Wiederholung; sechster Fall (`rejectedRevocations`): ein Ziel weist einen Entzug ab und nimmt einen anderen an; ein Ziel ohne abgewiesenen Entzug; ein Ziel, das die Angabe nicht liefert; ein Ziel, das bei einem `REVOKE` kein `grant` nennt; dazu je ein Ziel mit zwei gleichnamigen Zuordnungen verschiedener Art oder Clients (Realm-Rolle und Client-Rolle `ops`), von denen es eine abweist und die andere annimmt, und ein Ziel mit freigeschaltetem Feld, aus dem ein Wert entfernt wird (sonst `notApplicable`), und eines mit mehrwertigem freigeschaltetem Feld, aus dem ein Wert wegfällt (ein weiterer kann hinzukommen) | In den ersten drei Fällen sind alle übrigen Entzüge gesendet und wirksam, keine neue Zuordnung; das Ergebnis ist der erste Fehler, der nicht dauerhaft war, sonst die erste Abweisung; im vierten nach `STOP` kein schreibender Aufruf, `STOPPED`; im fünften ist das Ergebnis der vorübergehende Fehler und kein Entzug fehlt nach der Wiederholung; die Wiederholung sendet allein, was noch fehlt, ein wirksamer Entzug geht nicht zweimal; ein Ziel, das einen Entzug nicht einzeln senden kann, führt den Fall als `notApplicable`; im sechsten Fall nennt das Ergebnis den abgewiesenen Entzug mit `kind`, `name` und `reasonCode` in der Reihenfolge der Entzüge, ein Ziel ohne abgewiesenen Entzug liefert die leere Liste, ein Ziel ohne Angabe oder ohne `grant` bei einem `REVOKE` liefert null (keine Liste); bei gleichnamigen Zuordnungen nennt der Eintrag Art und Client im `grant` des abgewiesenen Entzugs, und der angenommene, unwirksame Entzug der anderen gilt als ausstehend; ein nicht gewirkter Entzug eines Werts aus einem freigeschalteten Feld (`ATTRIBUTE`, ein Wert aus `old` fehlt in `new`, auch ohne `new`) gilt ebenso als ausstehend; bei einem mehrwertigen Feld, aus dem ein Wert wegfällt, nennt das Ziel die Differenz als Entzug, und die Wertung hält den Auftrag offen, bis jeder wegfallende Wert im Lesen fehlt, auch wenn zugleich ein Wert hinzukommt |
 | `TGT-CT-15` | (1) `readState` und `apply` desselben Auftrags mit `runDate` am Tag der Übernahme und am Tag darauf, bei sonst gleichem Ziel; (2) dieselben Aufrufe mit gleichem `runDate`, die Systemuhr um einen Tag verschoben; Gegenprobe: ein Prüfstück, das `runDate` auswertet bzw. die Systemuhr liest | (1) Aufrufe im Journal und Ergebnisse gleich; (2) gleich; mit dem Prüfstück schlägt (1) bzw. (2) an; ein Connector, der `runDate` auswertet (`successfactors`, SPEC-507 Nr. 4), meldet (1) als `notApplicable`, sein Pflichtfall ist `SF-E2E-018` |
+
+Fähigkeiten des Ziels im Aufbau der Fälle: Mit `uniqueMatchKey` (das Ziel führt den Abgleichswert eindeutig) legt
+`TGT-CT-01` das zweite Objekt mit anderem Abgleichswert an und verlangt genau einen Treffer ohne `failure`; mit
+`targetDerivedReasonCode` (das Ziel bildet den `reasonCode` einer Abweisung selbst) verlangt der sechste Fall von
+`TGT-CT-14` je Abweisung `kind`, `name` und `grant` wie dort und einen nicht leeren `reasonCode` statt dem der
+Fixture. Ohne Kennzeichen gelten die Fälle wie in der Tabelle; das Kennzeichen lässt keinen Fall entfallen.
 
 ### SPEC-451 — Provisionierungsauftrag: Datensatz und Persistenz
 Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung); Zustände und Übergänge: SPEC-119 Nr. 3.
@@ -23263,6 +23270,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Prüfung auf eigene Vorteile: Ausnahme der Sicht und der übrigen Verträge und Auswertungsfehler ergeben `Reject(POLICY_UNAVAILABLE)`, `TransactionFailed`, `ScopeViolation` und `java.lang.Error` erreichen den Aufrufer; Position eines Eintrags ohne Identität fehlt in `evaluatedActorIndexes` (SPEC-388 Nr. 1 a)) |
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
+| 2026-12-11 | Fähigkeiten des Ziels in den Vertragsfällen von `provisioning-target`: `uniqueMatchKey` in `TGT-CT-01` (höchstens ein Treffer über einen eindeutigen Abgleichswert) und `targetDerivedReasonCode` im sechsten Fall von `TGT-CT-14`; `open-iam-connector-keycloak` ist umgestellt (SPEC-450 Nr. 5 und Nr. 10, SPEC-542 Anm. 10 Nr. 9) |
 | 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
 | 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
 | 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |

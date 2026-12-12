@@ -96,11 +96,12 @@ Diese Datei dupliziert sie nicht.
 | `make object-version-provenance-upgrade` | Prüft die vollständige Historienmenge unter Sperre und installiert die gebundene Ergänzung in einer PostgreSQL-Transaktion. | [Versionsherkunft-Upgrade](../docs/referenzanwendung/registry-text-upgrade.md#upgrade-der-versionsherkunft) |
 | [`make integration-test`](sensors/integration-test.md) | Integrations- und Generator-Einheiten ohne passenden Stempel und eine Stichprobe; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-20](../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | `make integration-test-blf-archive-postgresql` | Generator- und Integrationseinheit des Archivs; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) |
+| `make integration-test-open-iam-connector-keycloak` | Integrationseinheit des Keycloak-Connectors: Vertragsfälle, Rechtegrenze, Fehlerantworten, Realm `master`; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), [LH-FA-25](../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | `make integration-ddl-schreiben-blf-archive-postgresql` | Neutrales Schema und DDL der Integration des Archivs neu schreiben; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) |
 | `make integration-test-blf-persistence-postgresql` | Generator- und Integrationseinheit der Persistenz; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) |
 | `make integration-ddl-schreiben-blf-persistence-postgresql` | Neutrale Schemas aus dem Snapshot und DDL der Persistenz neu schreiben; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-34](../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) |
 | `make stempel-treiber` | Merge-Treiber für `stempel/` einrichten, ein Konflikt behält die eigene Seite; läuft mit `make hooks-install` | [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
-| `make durchstich-keycloak` | Rolle/Gruppe/Entzug/Konto/Kennzeichen/Antwortverlust/Wiederholung/Ausfall/Pflichtrolle/Mandant/Dienstkonto; Dateizugang und Modulschema ([Skript](../tools/repo/durchstich-keycloak.sh)); Docker | [LH-FA-05](../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-24](../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0037](../docs/plan/adr/0037-aufbau-der-referenzanwendung.md), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
+| `make durchstich-keycloak` | Rolle/Gruppe/Entzug/Konto/Kennzeichen/Antwortverlust/Wiederholung/Ausfall/Mandant/Dienstkonto; Dateizugang und Modulschema ([Skript](../tools/repo/durchstich-keycloak.sh)); Docker | [LH-FA-05](../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-24](../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0037](../docs/plan/adr/0037-aufbau-der-referenzanwendung.md), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
 | `make contract-test-probe` | Proben der Exit-Zweige mit Abschlussstatus, offenem Belegentzug, Herkunft, Berichten und Katalogen ([Skript](../tools/repo/contract-test-probe.sh)); ohne Netz und Docker | [LH-FA-21](../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `make pre-push-probe` | Proben des pre-push-Hooks gegen temporäre git-Repos, mit echtem `git push`, ohne Netz und Docker ([Skript](../tools/repo/pre-push-probe.sh)) | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | `make pre-push-traeger` | `.githooks/pre-push` liegt und ist ausführbar; läuft mit `make hooks-install` | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
@@ -128,8 +129,10 @@ Zeile.
 ### Sensor-Belege
 
 - Der
-  [Rollenfall](../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/KeycloakDurchstichTest.kt)
-  in `make durchstich-keycloak` prüft die tatsächlichen Rollen des Service-Accounts · seit slice-058.
+  [Rollenfall](../iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakIntegrationTest.kt)
+  in `make integration-test-open-iam-connector-keycloak` prüft die tatsächlichen Rollen des Service-Accounts; der
+  [Kopplungsfall](../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/RealmRechteKopplungTest.kt)
+  in `make test` hält Rollen und Gruppen des Service-Accounts im Realm der Referenzanwendung gleich · seit slice-058.
 - Die BLF-Testeinheiten führen die
   [Engine-Fälle](../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/EngineContractsTest.kt)
   und die Sollmenge der gezielt
