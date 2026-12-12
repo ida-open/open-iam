@@ -419,7 +419,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
 - Die drei Fälle von `AuditVerifier…`: Ihre Zusicherungen sind Befunde von `StoredAuditVerifier` (`HASH_MISMATCH`,
   `CHAIN_BROKEN`, `RESTORE_GAP`, `TENANT_UNKNOWN`, `NOT_INITIALIZED`), kein anderer Fall hält `CHAIN_BROKEN` und
   `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle bleiben deshalb, bis `slice-393` die Prüflogik
-  in die Unit-Stufe zieht (neunter Teil: Stufe Unit des Core, Träger `slice-393`). Der Integrationsfall hält, was der Adapter dazu beiträgt: ein Lesebild für Seiten,
+  in die Unit-Stufe zieht (neunter Teil: Stufe Unit des Core, Träger `slice-393`). Der Integrationsfall hält, was der
+  Adapter dazu beiträgt: ein Lesebild für Seiten,
   Prüfpunkte und Kopf trotz gleichzeitigem Append und Archivwechsel, die geänderte Zeile lesbar mit falschem Hash, die
   beschädigte als `Damaged` an ihrer Stelle bei fehlschlagendem gewöhnlichem Lesen, die Lücke nach dem Löschen,
   Prüfpunkte mit großen Sequenzen und Signaturzeit exakt und signaturgültig, leere Ketten ohne Kopf-Anlage und die
