@@ -276,7 +276,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   widerspricht Schritt 7 der ADR, und die Durchstich-Targets blieben ohne Grund Pflicht.
 - Akzeptiertes Negativ: Ein Fall mit Sicherheitsbezug ohne Kennung nach `SPEC-050` läuft bis zum ersten Szenario von
   `make security-negative-test` hinter `make e2e-embedded`. Er fährt an denselben Auslösern; die Zuordnung zum
-  Target hält das Review nach Nr. 1, der Rest folgt am Release. Ein eigener Träger lohnt nicht.
+  Target hält das Review nach Nr. 1, der Rest folgt am Release. Ein eigener Träger lohnt nicht. Ebenso läuft ein Fall,
+  dessen Szenario-Kennung zu einem Target der Tabelle gehört, das noch nicht besteht, hinter `make e2e-embedded`
+  (Review F-1, Präzisierung in Nr. 1); Beispiel `TenantPolicyGraphDurchstichTest`, Teilbeleg zu `POL-E2E-*` hinter
+  `make authz-e2e-embedded`. Der Slice, der jenes Target mit seinem ersten Fall in `make help` bringt, zieht ihn um.
 
 ## 5. Closure-Trigger
 

@@ -8448,8 +8448,11 @@ Anm. 10: Teststufen.
    **Targets mit Testumgebung**, geschlossen; ein weiteres wird Target mit Testumgebung mit seiner Zeile hier. Jedes
    fährt allein Fälle seiner Stufe. Die **E2E-Targets** sind die Zeilen mit „bei
    Auslöser“. Eines **besteht**, sobald `make help` es nennt; dorthin kommt es mit dem ersten Fall, der hinter ihm
-   läuft, nie ohne Fall. Ein Fall eines Szenarios, das ein eigenes Target hat, etwa der Integrations-E2E eines Ziels,
-   läuft hinter diesem. Nr. 6 b) und c) fahren jedes bestehende E2E-Target; wo diese Spezifikation die E2E-Targets als
+   läuft, nie ohne Fall. Ein Fall eines Szenarios, das ein bestehendes eigenes Target hat, etwa der Integrations-E2E
+   eines Ziels, läuft hinter diesem. Gehört die Szenario-Kennung eines Falls zu einem Target der Tabelle, das noch
+   nicht besteht, läuft er hinter dem bestehenden E2E-Target seiner Komposition, für die Basiskomposition
+   `make e2e-embedded`; der Slice, der jenes Target mit seinem ersten Fall in `make help` bringt, zieht ihn dorthin um.
+   Nr. 6 b) und c) fahren jedes bestehende E2E-Target; wo diese Spezifikation die E2E-Targets als
    Pflichtlauf einer Closure oder als Gegenstand eines Messlaufs nennt, meint sie die bestehenden. Das Release fährt
    jedes Target der Tabelle nach seiner Spalte „Release“, ob es besteht oder nicht (Nr. 6 d)).
 
@@ -8613,11 +8616,9 @@ Anm. 10: Teststufen.
    gültigen Stempel und gleiche Vertragsfälle stellt Nr. 6 a) an jeder Slice-Closure her. Die **vollständige
    Umstellung** ist die Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält, jeder
    davon hinter einem bestehenden E2E-Target läuft und `make e2e-embedded` besteht (Nr. 1); ihr Diff schreibt die
-   Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation dieser Closure hält die Bedingung. Ab ihr gilt
-   Nr. 6 ohne die Regeln dieser Nummer; ein später in den Quellsatz der E2E gelegter Fall anderer Bindung macht sie
-   nicht rückgängig. Bis dahin kommt in den Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein
-   Adapter keine Integrationseinheit hat, ein Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe
-   nach Nr. 1.
+   Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation dieser Closure hält die Bedingung. Ein später in
+   den Quellsatz der E2E gelegter Fall anderer Bindung macht sie nicht rückgängig; er gehört in seine Stufe nach
+   Nr. 1.
 
    **Umgestellte Adapter:** `blf-archive-postgresql`, `blf-persistence-postgresql`, `open-iam-connector-keycloak`.
 
@@ -23487,3 +23488,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 90 (SPEC-539) |
 | 2026-12-12 | Bestehendes E2E-Target: `make help` nennt es ab seinem ersten Fall; die Pflichtläufe der Closure fahren die bestehenden, das Release jedes Target der Tabelle (SPEC-054 Slice- und Welle-Closure: `make security-negative-test`, sobald es besteht); vollständige Umstellung mit jedem Fall des Quellsatzes `durchstich` hinter einem bestehenden E2E-Target und mit `make e2e-embedded` (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
 | 2026-12-12 | Vollständige Umstellung erfolgt: `make e2e-embedded` und `make keycloak-e2e-embedded` sind die E2E-Targets, die Targets des Übergangs und seine Pflichtläufe entfallen (SPEC-542 Anm. 10 Nr. 1, 5, 6, 7, 9, 11, SPEC-054, SPEC-088, SPEC-513 Anm. 6 Satz 1); Messlauf der Abdeckung über Integrationseinheiten und E2E-Targets, je Lauf eine Messdatei (SPEC-540 Anm. 9, SPEC-537 Anm. 8 Nr. 1) |
+| 2026-12-12 | Ein Fall, dessen Szenario zu einem noch nicht bestehenden Target der Tabelle gehört, läuft hinter dem bestehenden E2E-Target seiner Komposition, bis jenes Target besteht; Übergangssätze der vollständigen Umstellung entfallen (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
