@@ -7,8 +7,10 @@ import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.Span
 import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.TraceContext
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.ReceivedSignal
 import io.github.pt9912.openiam.blf.testing.SignalReceiver
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -17,9 +19,13 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Adapter und Empfänger im Speicher: Signale gehen in einen Puffer der Größe [CAPACITY], der Export liest die
  * Momentwerte und liefert den Puffer an den Empfänger, wenn er erreichbar ist; ein voller Puffer verwirft das neue
- * Signal. [close] gibt jeden Aufrufer frei, den ein voller Puffer mit `BLOCKS_WHEN_FULL` hält; [blocked] zählt sie.
+ * Signal. [close] gibt jeden Aufrufer frei, den ein voller Puffer mit `BLOCKS_WHEN_FULL` auf [clock] hält; [blocked]
+ * zählt sie.
  */
-class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort, SignalReceiver, AutoCloseable {
+class MemoryObservability(
+    private val defect: EngineDefect?,
+    private val clock: ContractClock = ContractClock.wall(),
+) : ObservabilityPort, SignalReceiver, AutoCloseable {
     private class Gauge(val name: String, val read: () -> List<Sample>, val first: List<Sample>?) {
         var unregistered = false
     }
@@ -42,6 +48,7 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
 
     override fun close() {
         closed = true
+        clock.changed()
     }
 
     override fun received(): List<ReceivedSignal> = synchronized(delivered) { delivered.toList() }
@@ -72,8 +79,8 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
         synchronized(buffer) {
             waiting.incrementAndGet()
             try {
-                while (!closed && buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) {
-                    Thread.sleep(WAIT_MILLIS)
+                if (buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) {
+                    clock.awaitUntil(HELD) { closed }
                 }
             } finally {
                 waiting.decrementAndGet()
@@ -159,7 +166,7 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
 
     companion object {
         const val CAPACITY = 20
-        private const val WAIT_MILLIS = 5L
+        private val HELD: Duration = Duration.ofDays(1)
         private const val SPAN_ID = 16
     }
 }

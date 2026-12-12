@@ -73,9 +73,9 @@ object MessagingContract {
 
         /** Beobachtet zweimal [ContractTiming.waitWindow] lang; liefert die Zustellungen nach jedem Fenster. */
         fun stableDeliveries(message: OutboundMessage): Pair<Int, Int> {
-            settle(timing)
+            observeQuiet(timing)
             val first = intake.deliveries(message.messageId).size
-            settle(timing)
+            observeQuiet(timing)
             return first to intake.deliveries(message.messageId).size
         }
 

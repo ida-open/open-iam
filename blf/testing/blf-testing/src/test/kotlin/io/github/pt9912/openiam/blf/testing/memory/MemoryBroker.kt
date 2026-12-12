@@ -11,11 +11,13 @@ import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.testing.BrokerFixture
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.MessagingContract
 import io.github.pt9912.openiam.blf.testing.StoredMessage
 import io.github.pt9912.openiam.blf.testing.TargetViolation
 import java.io.IOException
 import java.io.UncheckedIOException
+import java.time.Duration
 import java.util.UUID
 
 /**
@@ -24,13 +26,14 @@ import java.util.UUID
  * Verarbeitung `ACKNOWLEDGE` liefert (SPEC-429 Nr. 2, Nr. 6 und Nr. 12). Mit [duplicateDeliveries] stellt er jede
  * Nachricht doppelt zu (SPEC-429 Nr. 3: mindestens einmal); mit [subscribesPerTarget] abonniert er je Ziel und stellt
  * jeder Rolle auch Typen zu, die sie nicht verarbeitet (SPEC-429 Nr. 6: sie quittiert sie mit `ACKNOWLEDGE`);
- * [close] beendet den Verbraucherfaden.
+ * [close] beendet den Verbraucherfaden. Verbraucher und verspätetes Ablegen warten auf [clock].
  */
 class MemoryBroker(
     private val intake: MessageIntakePort,
     private val defect: EngineDefect?,
     private val duplicateDeliveries: Boolean = false,
     private val subscribesPerTarget: Boolean = false,
+    private val clock: ContractClock = ContractClock.wall(),
 ) : MessagePublisher,
     BrokerFixture,
     AutoCloseable {
@@ -55,7 +58,11 @@ class MemoryBroker(
     @Volatile
     private var closed = false
 
-    private val consumer = Thread(::consume, CONSUMER_THREAD).apply { isDaemon = true }
+    /** Wahr, sobald der Verbraucher seine Schleife verlassen hat. */
+    @Volatile
+    private var stopped = false
+
+    private val consumer: Thread
 
     override val violations = listOf(
         TargetViolation(TARGET, "replication.factor"),
@@ -66,13 +73,14 @@ class MemoryBroker(
     override val leaderNode = 0
 
     init {
-        consumer.start()
+        consumer = clock.start(CONSUMER_THREAD, ::consume)
     }
 
     override fun close() {
         closed = true
         consumer.interrupt()
-        consumer.join(CLOSE_WAIT_MILLIS)
+        clock.changed()
+        clock.awaitUntil(CLOSE_WAIT) { stopped }
     }
 
     @Synchronized
@@ -130,9 +138,9 @@ class MemoryBroker(
             else -> up.toSet()
         }
         if (defect == EngineDefect.PUBLISH_BEFORE_STORED) {
-            Thread({ Thread.sleep(LATE_STORE_MILLIS); synchronized(this) { store(message, holders) } }, LATE_THREAD)
-                .apply { isDaemon = true }
-                .start()
+            clock.start(LATE_THREAD) {
+                if (!clock.awaitUntil(LATE_STORE) { closed }) synchronized(this) { store(message, holders) }
+            }
         } else {
             store(message, holders)
         }
@@ -213,10 +221,12 @@ class MemoryBroker(
                 val due = synchronized(this) { dueDeliveries() }
                 due.forEach(::deliver)
                 if (duplicateDeliveries) due.forEach(::deliver)
-                Thread.sleep(POLL_MILLIS)
+                clock.awaitUntil(POLL) { closed }
             }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
+        } finally {
+            stopped = true
         }
     }
 
@@ -238,7 +248,7 @@ class MemoryBroker(
         val inbound = InboundMessage(typeOf(message), headersOf(message), bodyOf(message, redelivery))
         val name = due.subscription.name.let { if (defect == EngineDefect.RENAMES_SUBSCRIPTION) it.lowercase() else it }
         val result = runCatching { intake.receive(name, inbound) }
-        synchronized(this) { settle(due, result) }
+        synchronized(this) { conclude(due, result) }
     }
 
     private fun typeOf(message: OutboundMessage) =
@@ -253,7 +263,7 @@ class MemoryBroker(
         else -> message.body
     }
 
-    private fun settle(due: Due, result: Result<IntakeResult>) {
+    private fun conclude(due: Due, result: Result<IntakeResult>) {
         val subscription = due.subscription
         val count = (subscription.deliveries[due.id] ?: 0) + 1
         subscription.deliveries[due.id] = count
@@ -273,12 +283,12 @@ class MemoryBroker(
     private companion object {
         const val CONSUMER_THREAD = "memory-broker-consumer"
         const val LATE_THREAD = "memory-broker-late-store"
-        const val CLOSE_WAIT_MILLIS = 1_000L
+        val CLOSE_WAIT: Duration = Duration.ofSeconds(1)
         const val RELATION_TYPE = MessagingContract.RELATION_TYPE
         const val TARGET = "contract-target"
         const val REQUIRED_COPIES = 2
-        const val POLL_MILLIS = 3L
-        const val LATE_STORE_MILLIS = 200L
+        val POLL: Duration = Duration.ofMillis(3)
+        val LATE_STORE: Duration = Duration.ofMillis(200)
         const val MAX_DELIVERIES = 25
         val KEPT_HEADERS = setOf("tenantId", "messageId")
     }
