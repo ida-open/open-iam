@@ -135,7 +135,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, `make gates` und `make durchstich` sind grün, und die Closure-Notiz verankert Review
+Die Liefer-Punkte sind belegt, `make gates` und `make e2e-embedded` sind grün, und die Closure-Notiz verankert Review
 und Verifikation.
 
 ## 6. Risiken und offene Punkte

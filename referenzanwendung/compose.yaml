@@ -1,5 +1,5 @@
-# Testumgebung des Durchstichs: PostgreSQL per Digest gepinnt (`make durchstich`); Keycloak ergaenzt compose-keycloak.yaml
-# (`make durchstich-keycloak`). Namen von Container, Netz und Volume bildet Compose aus dem Projektnamen je Lauf
+# Testumgebung der E2E: PostgreSQL per Digest gepinnt (`make e2e-embedded`); Keycloak ergaenzt compose-keycloak.yaml
+# (`make keycloak-e2e-embedded`). Namen von Container, Netz und Volume bildet Compose aus dem Projektnamen je Lauf
 # (tools/repo/durchstich.sh, tools/repo/durchstich-keycloak.sh); die Ports vergibt der Host frei, gebunden allein an
 # 127.0.0.1.
 services:

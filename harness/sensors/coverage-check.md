@@ -8,7 +8,8 @@ Prüfaufbau, nie grün: Herkunft, Module, Werkzeug oder Konfiguration fehlen ode
 folgt nicht ihrer Form, ein anderes Modul als `blf-testing` und `open-iam-testing` trägt `testkit`, die Herkunft nennt
 keine Einheit, eine Kennung der Herkunft ist keine gemessene Einheit (`test-<Projekt>-jdk<z>` mit `<z>` dem
 Übersetzungsziel des Projekts, entschieden von `tools/repo/stempel.sh gemessen`) oder keine Einheit des letzten
-`make test` (`build/stempel/einheiten`), etwa die Messdatei eines Durchstichs, Liste der Einheiten oder Zieldatei
+`make test` (`build/stempel/einheiten`), etwa die Messdatei eines Laufs von `make durchstich-abdeckung`, Liste der
+Einheiten oder Zieldatei
 fehlen, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
 eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
 ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode. Exit-Codes nach
@@ -48,7 +49,7 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 
 ## Grenze
 
-- Die Durchstiche zählen im Gate nicht; ihre Abdeckung berichtet
+- Die Tests mit Testumgebung (Integrationseinheiten und E2E-Targets) zählen im Gate nicht; ihre Abdeckung berichtet
   [`make durchstich-abdeckung`](durchstich-abdeckung.md) ohne Schwelle. Für `blf-persistence-postgresql`,
   `blf-archive-postgresql` und `referenzanwendung` hält das Gate die Untergrenze aus den Tests ohne Testumgebung —
   eine Sperrklinke, kein Maß ihrer Prüfung.

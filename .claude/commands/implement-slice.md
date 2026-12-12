@@ -115,16 +115,8 @@ emittierten Durchsetzungsschicht):
 12. **Den Ist-Zustand gegen den Slice-Plan messen, bevor du editierst** (`grep`/`diff`, nicht
     `edit`) — Geschwister-Slices lassen Pläne altern (gelöschte Pfade, verschobene
     Lifecycle-Dateien). Drift zuerst abgleichen; keinen veralteten Plan blind abarbeiten.
-    **In diesem Repo:** Plant der Slice neue Fälle im Quellsatz `referenzanwendung/src/durchstich/`, nennt §3 vor dem
-    ersten Code je Fall seine Stufe nach Nr. 1 von
-    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) (Unit mit Modul, Integration mit Adapter,
-    E2E). In den Quellsatz kommt nur ein Fall der Stufe E2E oder ein Adapterfall, dessen Adapter noch nicht umgestellt
-    ist; dieser steht in §3 als „Integration“. Jeder andere Fall kommt in seine Stufe. Ein Plan, der das nicht sagt,
-    wird dafür nicht vorab umgeschrieben; die Stufe trägt der Lauf hier nach. · seit slice-383 — Durchsetzung: Review;
-    Auflösungs-Trigger: vollständige Umstellung nach §Übergang von
-    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md).
-    Entfernt der Slice einen Fall (`@Test`, `@TestFactory`, `@ParameterizedTest`) oder verlegt er ihn in einen anderen
-    Quellsatz oder ein anderes Projekt, steht er vor dem ersten Code in §3 des Plans unter der Überschrift
+    **In diesem Repo:** Entfernt der Slice einen Fall (`@Test`, `@TestFactory`, `@ParameterizedTest`) oder verlegt er
+    ihn in einen anderen Quellsatz oder ein anderes Projekt, steht er vor dem ersten Code in §3 des Plans unter der Überschrift
     `### Fall → Ziel` in einer Tabelle mit der Kopfzeile `| Fall | Ziel | Rest gehalten von |`. Zelle `Fall`:
     `` `Klasse` „Methode“ ``. Zelle `Ziel`: genau eine Angabe, eine Testmethode derselben Form, ein Link auf den Plan
     des Trägers in `open/`, `next/` oder `in-progress/`, dessen §3 die Zelle `Fall` wortgleich nennt, oder für einen Fall,
@@ -176,20 +168,16 @@ ist eine Lifecycle-Rücksprungkante (11).
     *Eingabe* des Verifiers — **nicht** das finale DoD-Urteil (Modul 11: „Behauptung ohne
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
-    **In diesem Repo:** Die Durchstiche (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`)
-    fährt der Implementer nicht; sie laufen je Slice einmal an der Closure auf dem Stand, der nach `main` geht
-    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Seine
-    Belege sind `make test`, die Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`.
-    Durchsetzung: Review; permanent. · seit slice-330
-    Ausgenommen von den Durchstichen an der Closure ist ein Diff allein in umgestellten Adapter-Projekten (allein Zeile
-    „Umgestellte Adapter“ in `SPEC-542` Anm. 10 Nr. 9; ein Projekt der Zeile „Teilweise umgestellte Adapter“ zählt
-    nicht), im Core (`blf/core/`, `iam/application/`) und in Dateien der Ausnahme (unter `docs/`, `spec/`, `stempel/`,
-    `.claude/`, `.harness/` und jede Markdown-Datei). Jeder Slice belegt an der Closure einen gültigen Stempel jeder
-    Einheit unter `make integration-test`, auch bei einem Diff allein aus Dateien der Ausnahme (`make stempel-check`
-    nennt keine Einheit ohne gültigen Stempel); fehlt einer, fährt der Lauf `make integration-test` und committet die
-    Stempel (§Übergang von
-    [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). Durchsetzung: Review und Verifikation;
-    Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit slice-384
+    **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
+    der Implementer nicht; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je Slice einmal an der Closure auf
+    dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)). Seine Belege sind `make test`, die
+    Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`. Durchsetzung: Review; permanent.
+    · seit slice-330
+    Jeder Slice belegt an der Closure einen gültigen Stempel jeder Einheit unter `make integration-test`, auch bei einem
+    Diff allein aus Dateien der Ausnahme (unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede
+    Markdown-Datei); `make stempel-check` nennt dann keine Einheit ohne gültigen Stempel. Fehlt einer, fährt der Lauf
+    `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Durchsetzung: Review und
+    Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.

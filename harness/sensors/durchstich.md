@@ -1,11 +1,12 @@
-# `make durchstich` — PostgreSQL-Integration der Referenzanwendung prüfen
+# `make e2e-embedded` — E2E der Basiskomposition gegen PostgreSQL
 
 ## Vertrag
 
-`make durchstich` fährt die Persistenz- und Verwendungspfade der Referenzanwendung gegen PostgreSQL
-aus Docker Compose. Der Lauf erzeugt das Schema aus den gepinnten Modulressourcen und wendet es
-auf die Datenbank des Laufs an. Die Durchstichtests verwenden den veröffentlichten JDBC-Port.
-Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung zusammen.
+`make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
+`ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das
+Schema aus den gepinnten Modulressourcen und wendet es auf die Datenbank des Laufs an. Die Fälle verwenden den
+veröffentlichten JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung
+zusammen. Die Fälle mit den Tags `keycloak` und `ganzer-weg` fährt `make keycloak-e2e-embedded`.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
 Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Der Text-Upgrade-Fall liest die
@@ -215,8 +216,10 @@ Die Fälle der Hintergrundverarbeitung ersetzen den Teilnehmer für den Sollzust
 der Referenzkomposition scheitert jede Prozess-Zuweisung der registrierten Rolle mit `ClassCastException`, die Instanz
 bleibt `RUNNING`; Träger ist slice-246. Ein Prozessbefehl auf eine Beziehung des Objektmodells ist nicht belegt, die
 Objektkomponente bindet für Prozesse keinen Relationsbefehl.
-Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make durchstich-keycloak` und
-`make durchstich-ganzer-weg`. Der Release-Nachweis folgt den zugehörigen E2E-Fällen und Gates.
+Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
+Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` und
+Szenario-Kennungen nach `SPEC-083` schreibt der Lauf nicht; der Release-Nachweis folgt den zugehörigen E2E-Fällen und
+Gates.
 
 ## Ausgabe und Ausgänge
 
@@ -233,15 +236,16 @@ einen eigenen Compose-Projektnamen. Beim Ende räumt das Skript dessen Container
 
 ## Bindung
 
-Durchstich außerhalb von `make gates` nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+E2E-Target außerhalb von `make gates` nach
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), Pflichtläufe nach Nr. 4 b)
+und c) von [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), nie gestempelt.
 Die Spezifikation führt die Verträge zu
 [Persistenzports](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
 [RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
 
-Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
+Der Fall für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
 eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
 und berechnete Werte aus der produktiven Calculation-Komposition und hält deren Frist und Gruppengröße. Zwei
 Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne

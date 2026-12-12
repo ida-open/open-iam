@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# durchstich.sh — startet PostgreSQL aus referenzanwendung/compose.yaml und faehrt den Durchstich-Test dagegen.
+# durchstich.sh — Laufskript von make e2e-embedded: startet PostgreSQL aus referenzanwendung/compose.yaml und faehrt die
+# Faelle des Quellsatzes durchstich ohne die Tags keycloak und ganzer-weg dagegen.
 # Zusage: Projektname je Lauf (openiam-durchstich-<pid>-<zufall>), Port vom Host vergeben; zwei Klone stoeren einander
 # nicht. Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Exit-Code ist der von gradle.sh.
 # Kopplung: Das Image ist per Digest gepinnt (make compose-pin-check); fehlt es lokal, holt Compose es beim Start.

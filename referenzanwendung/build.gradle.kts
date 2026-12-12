@@ -1,7 +1,7 @@
 // Referenzanwendung (SPEC-283): kein veroeffentlichtes Artefakt, kein Eintrag im BOM. Sie bildet die Komposition und
-// traegt die Durchstich-Tests gegen die Dienste aus compose.yaml: PostgreSQL (`make durchstich`), dazu Keycloak fuer die
-// Tests mit dem Tag `keycloak` (`make durchstich-keycloak`) und den mit dem Tag `ganzer-weg`
-// (`make durchstich-ganzer-weg`). `make test` uebersetzt sie und fuehrt keinen aus.
+// traegt im Quellsatz durchstich die E2E gegen die Dienste aus compose.yaml: PostgreSQL (`make e2e-embedded`), dazu
+// Keycloak fuer die Tests mit den Tags `keycloak` und `ganzer-weg` (`make keycloak-e2e-embedded`, je Tag ein Lauf).
+// `make test` uebersetzt sie und fuehrt keinen aus.
 plugins {
     id("openiam.library")
 }
@@ -86,7 +86,7 @@ tasks.register<Test>("durchstichTest") {
     val auditClasspath = layout.buildDirectory.dir("audit-chain-verify/lib").get().asFile.path + "/*"
     systemProperty("openiam.audit.verify.classpath", auditClasspath)
     group = "verification"
-    description = "Durchstich gegen PostgreSQL; die Adresse nennt -Popeniam.durchstich.jdbcUrl."
+    description = "E2E gegen PostgreSQL (make e2e-embedded); die Adresse nennt -Popeniam.durchstich.jdbcUrl."
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
     useJUnitPlatform { excludeTags("keycloak", "ganzer-weg") }

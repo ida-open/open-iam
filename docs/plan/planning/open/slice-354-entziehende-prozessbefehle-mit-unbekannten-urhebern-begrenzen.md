@@ -72,7 +72,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Verbot ohne aktives Modell fest, je mit Zeile in ihrer Historie, oder eine ADR schärft sie in `Schärft:`.
 - [ ] `END_ASSIGNMENT` mit `unknown`: Trägt die Rolle einen von einem Verbot genannten Namen, endet die Instanz ohne
       Wirkung in `FAILED` mit `CAUSES_MISSING`; ohne solchen Namen wirkt das Beenden. Fall und Gegenfall in
-      `make test` und in `make durchstich`.
+      `make test` und in `make e2e-embedded`.
 - [ ] `DELETE_RELATION` mit `unknown` folgt derselben Bedingung für eine Relationsart in einem Weg, den ein Verbot
       nennt, mit Fall und Gegenfall.
 - [ ] `make gates` grün.

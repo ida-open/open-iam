@@ -64,13 +64,13 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe) und der Realm
   `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit; dass der Service-Account dort dieselben
   Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
-- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz, teilweise umgestellt
+- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz, umgestellt
   (`SPEC-542` Anm. 10 Nr. 9).
 
 ## Grenze
 
 Keycloak spricht in der Einheit des Connectors HTTP. TLS endet am Proxy; die TLS-Einrichtung von Keycloak selbst prüft
-der Durchstich.
+`make keycloak-e2e-embedded`.
 
 Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den Generator richtig ruft, belegt allein
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
@@ -144,10 +144,10 @@ Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer A
 Vertragsfälle des Auftragsspeichers.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
-Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der im Durchstich bleibt: der
+Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der E2E ist: der
 Fall „d migrate erhaelt alte Auftraege …“ von `RecalculationStandUpgradePostgresTest` läuft den Worker der
-Neuberechnung (Stufe E2E, Träger slice-389). Die Persistenz steht unter „Umgestellte Adapter“, ein Diff allein in ihr
-fährt an der Closure keine Durchstiche.
+Neuberechnung und läuft hinter `make e2e-embedded`. Ein Diff allein in der Persistenz ändert keinen Auslöser der E2E
+(`SPEC-542` Anm. 10 Nr. 7).
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

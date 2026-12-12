@@ -1,4 +1,4 @@
-# Keycloak fuer `make durchstich-keycloak`, zusammen mit compose.yaml geladen (tools/repo/durchstich-keycloak.sh).
+# Keycloak fuer `make keycloak-e2e-embedded`, zusammen mit compose.yaml geladen (tools/repo/durchstich-keycloak.sh).
 # Zusage: Zugang allein ueber HTTPS mit einem je Lauf erzeugten Zertifikat (SPEC-141 Nr. 3); Client-Geheimnis der
 # technischen Identitaet und Kennwort des Keystores kommen je Lauf aus der Umgebung (ADR-0063 Nr. 4), ohne sie startet
 # Compose den Dienst nicht. Die Management-Schnittstelle (Health) spricht HTTP allein im Container, unveroeffentlicht.

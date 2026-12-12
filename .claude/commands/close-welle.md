@@ -44,9 +44,10 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    Das ist die **beobachtbare** Bedingung, nicht der Kalendertag. Fehlt ein Beleg (ein Slice nicht
    `done`, ein Gate rot), **schließt die Welle nicht** — kein halbfertiges `done/`. Erzeuge die Belege
    **real** (Gate-Ausgabe, Smoke-Lauf), behaupte sie nicht.
-   **In diesem Repo:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen je einmal
-   auf einem frischen Klon des Closure-Stands; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
-   ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b)).
+   **In diesem Repo:** Jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1 (`make help` nennt sie) läuft je
+   einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln und Stichprobe, wenn es
+   eine Integrations- oder Generator-Einheit gibt; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
+   ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 c)).
    **Verifikation je Slice:** Jeder Slice der Welle trägt einen Bericht der Rolle Verifier unter `docs/reviews/`
    (Nummer im Dateinamen), den ein anderer Kontext schrieb als der des Implementers. Fehlt er, ist der Slice nicht
    `done` im Sinn dieses Schritts, und die Welle schließt nicht, außer der Operator nimmt ihn ausdrücklich aus; die
