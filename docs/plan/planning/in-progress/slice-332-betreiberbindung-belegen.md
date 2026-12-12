@@ -173,7 +173,7 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 | Zelle | Ort | Stand | Erwartung | Stelle |
 |---|---|---|---|---|
 | Z1 | T | leere Erstübergabe an einen Mandanten ohne Stand, zweimal | keine Versionszeile, kein Ereignis, `adopted` leer, kein Zugang | `SPEC-357` Nr. 3 Satz 2, Nr. 5 letzter Satz |
-| Z2 | T | nach der Übernahme eines Ziels: passende Bindung; andere `targetId`; anderer `adapterType`; unbekannte Kennung; Kennung einer Quellbindung; Kennung allein im Mandanten B | die Bindung; sonst je `CONNECTOR_CONFIGURATION_INVALID` | `SPEC-357` Nr. 6, Nr. 2 (Bindung nennt den Adapter) |
+| Z2 | T | nach der Übernahme eines Ziels: passende Bindung; andere `targetId`; anderer `adapterType`; unbekannte Kennung; Kennung einer Quellbindung mit `targetId` und Adapter des Ziels; Kennung allein im Mandanten B | die Bindung; sonst je `CONNECTOR_CONFIGURATION_INVALID` | `SPEC-357` Nr. 6, Nr. 2 (Bindung nennt den Adapter) |
 | Z3 | T | nach einer Übernahme scheitert die nächste Transaktion (`UNAVAILABLE`); danach dieselbe Liste ohne Fehler | `PERSISTENCE_UNAVAILABLE`, Stand und Kette bleiben, kein Zugang; danach Zugang ohne neues Ereignis | `SPEC-357` Nr. 3 |
 | Z4 | T | ungültige Übergabe, deren `REJECTED` nicht erfasst werden kann; danach gültige Übergabe | `PERSISTENCE_UNAVAILABLE`, kein Ereignis, Stand bleibt, kein Zugang; danach Zugang | `SPEC-357` Nr. 2 und 3, `SPEC-441` Nr. 2 e) |
 | M1 | T | Mandant unbekannt, `DELETED`, `SUSPENDED`, `DELETION_PENDING`, je mit gültiger und mit ungültiger Liste | `TENANT_UNKNOWN` bzw. `TENANT_SUSPENDED`, kein Ereignis, kein Stand, keine Belegung | `SPEC-300` Nr. 3 b) und d) |
@@ -225,6 +225,60 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
   `AdoptOperatorBindings.adopt`; seine Mutation ist äquivalent, weil die Übernahme die Änderungen aus dem exklusiv
   gelesenen Stand neu bildet und ein anderer Modus an der Prüfung des Modus scheitert (W4). Die Mutationstabelle nennt
   sie mit diesem Ausgang.
+
+### Mutationen
+
+Je Mutation ein Lauf von `:blf-security:test` und `:blf-testing:test` mit dem Filter `*OperatorBinding*` (darin auch
+`OperatorBindingAdoptionTest` mit den Szenarien `OBP-SC-*`), in einem Wegwerfbaum neben dem Repo auf dem committeten
+Stand `fe7bce1f5`, M25 bis M27 erneut auf `eec5651f3`; der Baum ist entfernt. Ohne Mutation sind alle 30 Fälle der
+vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`, A `AdoptOperatorBindings`, R
+`OperatorBindingRecords`, C `OperatorBindingChanges`. Genannt ist die Zelle des roten Falls.
+
+| Probe | Stelle | Mutation | Ergebnis |
+|---|---|---|---|
+| M1, M2 | V `valid` | `scope` bzw. `name` der `SecretRef` nicht geprüft | rot: V1 |
+| M3 | V `valid` | `referenceSecretRefs` nicht geprüft | rot: V1 |
+| M4 | V `valid` | `canEncode` durch wahr ersetzt | rot: V9 |
+| M5 | V `validSource` | Quelle mit `singleHolder` zugelassen | rot: V2 |
+| M6, M7 | V `validTarget` | leere `targetId` bzw. leerer `adapterType` zugelassen | rot: V6 |
+| M8 | V `validTarget` | Klasse gegen jede zulässige Klasse statt die des Adaptertyps | rot: V3 und `OperatorBindingAdoptionTest` |
+| M9, M10, M11 | V `JUSTIFICATION` | 1 bis 129 Zeichen; 0 bis 128 Zeichen; Leerzeichen erlaubt | rot: V3 |
+| M12, M13, M14 | V `validSuccessFactors` | Abfrage, Fragment bzw. Gleichheit von Autorität und Host nicht geprüft | rot: V4 (M14 auch `OBP-SC-04`) |
+| M15 | V `validSuccessFactors` | nicht lesbare Adresse wirft statt ungültig | rot: V4 |
+| M16 | V CSV-Profil | `InvalidPathException` gilt als gültig | rot: V5 |
+| M17 | V `check` | Form der Kennungen in `removedBindingIds` nicht geprüft | rot: V7 |
+| M18, M19 | V `init` | vorbehaltene Kennung bzw. Leerzeichen als Kennung angenommen | rot: V8 |
+| M20, M21 | K `write` | `workloadIdentity` bzw. `settings` nicht geschrieben | rot: K1 und weitere |
+| M22 | K `read` | fehlende `referenceSecretRefs` als leere Liste gelesen | rot: K1, P2, B3 |
+| M23 | K `write` | Port des Endpunkts fest 443 | rot: K1 und `OBP-SC-02` |
+| M24 | K `write` | `settings` in Einfügereihenfolge als Liste | rot: K2, K1 |
+| M25, M26, M27 | A `activeTarget` | `targetId`, `adapterType` bzw. Art der Bindung nicht verglichen | rot: Z2 |
+| M28 | A `activeTarget` | Stand der Version 0 gilt | rot: Z1 |
+| M29 | A `activeTarget` | erste Prüfung der lokalen Freigabe entfernt | grün, äquivalent: dieselbe Prüfung steht nach dem Lesen des Stands erneut |
+| M30 | A `unavailable` | Freigabe bei `PERSISTENCE_UNAVAILABLE` nicht entzogen | rot: Z3, Z4 |
+| M31 | A `reject` | Fehler der Erfassung verschluckt | rot: Z4, W3 |
+| M32, M33 | A `requireActiveTenant` | `DELETED` als gesperrt; `DELETION_PENDING` als aktiv | rot: M1 |
+| M34 | A `applyLocked` | Prüfung des Mandanten vor der Prüfung der Liste entfernt | grün, äquivalent: Übernahme und Abweisung prüfen den Mandanten in ihrer Transaktion erneut, Code und Wirkung gleich |
+| M35 | A `retryConflicts` | `>` statt `>=` | rot: W1, W3 |
+| M36 | A `retryConflicts` | `UNAVAILABLE` wiederholt | rot: W1, Z3, Z4 |
+| M37 | A `adopt` | Prüfung des Modus entfernt | rot: W4 |
+| M38 | A `adopt` | Prüfung der Version entfernt | grün, äquivalent (oben) |
+| M39 | A `adopt` | Übergabe ohne Wirkung behält die eben angelegte Versionszeile | rot: Z1 |
+| M40 | A `mode` | Rechtezähler immer geteilt | rot: W4, R1 |
+| M41 | A `releaseClaims` | Prüfung des Geltungsraums entfernt | rot: B2 |
+| M42 | R `releaseClaims` | Grenze plus 1 | rot: B1 |
+| M43, M44 | A `applyRestore` | Belegungen bzw. Stände nicht entfernt | rot: B3, P2 |
+| M45 | A `applyRestore` | lokale Freigaben nicht entzogen | grün, äquivalent: Nach dem Restore hat jeder Stand die Version 0, der Zugang bleibt verweigert |
+| M46 | R `stand` | allein die erste Seite gelesen | rot: P2 |
+| M47 | C `advancesRights` | entfernte Ziele zählen nicht | rot: W4, R1 |
+| M48 | C `declarationChanges` | gleiche Erklärung schreibt `CHANGED` | rot: R2 |
+| M49 | C `removals` | Quellbindung als entferntes Ziel | rot: R1 und `OBP-SC-*` |
+
+Ohne Mutation, weil ohne Fall mit Träger
+[slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und unter 1
+(E1, E2), Form des Endpunkts (E3), Übergang einer Erklärung mit anderem Schlüssel (E4), Zugang im gesperrten Mandanten
+(E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8); ohne Mutation, weil unter den
+Sperren nicht erreichbar: die Konfliktzweige in R.
 
 ## 4. Trigger
 
