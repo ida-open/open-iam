@@ -162,6 +162,23 @@ Quellsatz `durchstich`, die danach keinen Aufrufer haben, entfernt der Lauf.
 von `:blf-testing:test` mit `--tests` der Klasse, Erwartung: der Fall rot). Die Mutation trifft Produktionscode, den
 auch der Durchstich-Fall ausführt. Die Mutation je Fall und ihr beobachtetes Ergebnis ergänzt der Lauf unten.
 
+Beobachtet auf `ca886d7d8` in einem eigenen Arbeitsbaum, je Mutation ein Lauf beider Klassen; rot war jeweils allein der
+genannte Fall, alle übrigen der beiden Klassen blieben grün.
+
+| Fall | Mutation (Produktionscode) | Ergebnis |
+|---|---|---|
+| „Seiten über hundert Glieder …“ | `StoredAuditVerifier`: Schleife über die Seiten endet nach der ersten (`while (false)`) | rot |
+| „leere Ketten sind OK ohne Kopf-Anlage …“ | `StoredAuditVerifier`: Abweisung `NOT_INITIALIZED` entfernt | rot |
+| „geladener leerer Schlüsselbestand …“ | `AuditCheckpointChecks`: Schlüssel nicht mehr nach `tenantId` gefiltert | rot |
+| „ein beschädigtes Gap …“ | `AuditCheckpointChecks`: beschädigter Prüfpunkt ohne `CHECKPOINT_SEQUENCE_GAP` | rot |
+| „ein jüngerer falscher Prüfpunkt …“ | `AuditRecordChecks`: unsignierter Prüfpunkt schützt den Kopf (`entry.signed` entfernt) | rot |
+| „gültig signierter Restore-Gap …“ | `AuditRecordChecks`: Anker stets die Kettenwurzel statt `anchorHash` des Prüfpunkts | rot |
+| „große Sequenzen und Signaturzeit …“ | `AuditCheckpointSignatures`: `sequence` über `Double` in die signierten Bytes | rot |
+| „Kompromittierter Prüfpunkt …“ | `AuditCheckpointChecks`: Fensterbeginn der früheste statt der letzte unbetroffene Prüfpunkt | rot |
+| „beide gespeicherten Governance-Rohformen …“ | `AuditJson` (`blf-model`): leere Werte bleiben in der Projektion | rot |
+| „Ausstellerleser besteht die Vertragsfälle …“ | `AuditIssuerKeyRecord`: Suche endet nach der ersten Seite | rot |
+| „Ausstellerleser wiederholt nach Konflikt …“ | `AuditIssuerKeyRecord`: jede Störung wird wiederholt, nicht allein `CONFLICT` | rot |
+
 **Benannt statt gebaut** (die DoD sagt es nicht zu): der Lauf der Vertragsfälle `IKR-SC-01`/`-02` über der Kette in
 PostgreSQL; die Adapter-Reste mit Träger `slice-340` oben.
 
