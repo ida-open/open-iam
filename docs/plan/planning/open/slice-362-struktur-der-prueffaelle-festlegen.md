@@ -48,7 +48,9 @@ Leser folgt: bei der doppelten `caseId` `testCases[<Index>].caseId` des spätere
 doppelten Identität bzw. Rolle `identityId` bzw. `roleId` des späteren Eintrags (heute der Eintrag), bei der doppelten
 Beziehung den späteren Eintrag `relations[<Index>]` und bei Identität und Objekt mit gleicher Kennung das Feld der
 Kennung (heute beide `state`), bei `typeId`, das nicht zur Art der Ressource passt, `resource.typeId` (heute
-`resource`).
+`resource`), bei der Grenze eines Attributs (Präzision, Skala) in einem Listenwert den Eintrag `….amounts[<Index>]`
+(heute das Feld `….attributes.amounts`). `ModellKatalogTest` aus slice-395 legt heute `….attributes.amounts` fest;
+dieser Slice stimmt den Fall mit dem Leser ab.
 
 **Bündelung:** Alle Punkte liegen in der Struktur `TestState` und `TestRequest` von Nr. 4 und im Leser
 `ModelCaseReader`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Struktur der Regeln trägt

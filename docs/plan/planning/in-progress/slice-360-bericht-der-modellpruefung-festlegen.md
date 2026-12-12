@@ -111,8 +111,11 @@ Berichts einer Operation fest und berührt weder Modulgrenze noch Abhängigkeit 
   Objekt. Im Ausdruck nennen die Rechenfunktionen das Argument mit falschem Typ, jede andere Funktion ihren Knoten.
 - (2) `ruleId`: der Wert von `ruleId` der Regel, in der der Pfad liegt, wenn er eine Zeichenkette ist; bei doppelter
   `ruleId` die doppelte Kennung am späteren Vorkommen; sonst keine.
-- (3) Inhalt, der nicht zu `packageRef` passt: nach dem Kopf der Datei allein `RULE_PACKAGE_REJECTED` an `$` ohne
-  `ruleId`, ohne Prüffall und ohne `rightsRelevant`.
+- (3) Inhalt, der nicht zu `packageRef` passt: nach Form und Kopf der Datei allein `RULE_PACKAGE_REJECTED` an `$`
+  ohne `ruleId`, ohne Prüffall und ohne `rightsRelevant`. Vor dem Abgleich wird allein gelesen, was er braucht; die
+  Prüfung auf ein unbekanntes Feld folgt danach (Review F-1, Entscheidung: die Spezifikation folgt dem Code).
+- Zu (1): Ein Schlüssel außerhalb von `[A-Za-z0-9_]` nennt das Objekt, das ihn führt, wie `RulePackageReaderTest` es
+  festlegt (Review F-3).
 
 Gelesen wurden: `SPEC-384` Nr. 1 bis 4, `SPEC-388` Nr. 1 c), `SPEC-460` Nr. 2, 5 und 6, `SPEC-463` Nr. 1 bis 4,
 `SPEC-186` Nr. 5, `SPEC-382` Nr. 1 h) und [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a)
@@ -140,6 +143,7 @@ die Fälle aus slice-343 und slice-330, dieser Slice ändert keines.
 | P1 bis P4 | anderes `packageId`, andere `version`, anderer `digest`, Text nicht kanonisch | allein `RULE_PACKAGE_REJECTED` an `$`, ohne `ruleId`, `testResults` und Listen von `rightsRelevant` leer | (3) |
 | P5 | verletzte Regel und anderer `digest` | wie P1, die Regel ist nicht gelesen | (3) |
 | P6 | `formatVersion` fehlt, Stand passt nicht | `$.formatVersion` | (3) |
+| P7 | unbekanntes Feld `extra` an der Wurzel: Stand passt; Stand passt nicht; als JSON-Zahl und Stand passt nicht | `$.extra`; allein `$` wie P1; `$.extra` | (3) |
 
 Der Helfer `rejected` vergleicht den ganzen Verstoß (`code`, `ruleId`, Feldpfad) mit der Erwartung; ohne `ruleId`
 erwartet er keine. Damit sind „Pfad ohne Wert“ und „Schlüssel im Pfad“ in der Gleichheit enthalten.
@@ -156,7 +160,9 @@ mit Träger); ihr Feldpfad folgt (1), sobald der Träger den Verstoß festlegt, 
   Relation passt (heute `target`) → [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md);
 - doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), Identität und Objekt
   mit gleicher Kennung und doppelte Beziehung (heute `state`), `typeId` passend zur Art der Ressource (heute
-  `resource`) → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+  `resource`), Grenze eines Attributs (Präzision, Skala) in einem Listenwert eines Prüffalls (heute das Feld
+  `….attributes.amounts`, nach (1) der Eintrag `….amounts[<Index>]`) →
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 
 Keine Abweichung: Die Verstöße aus den Seeds der Port-Fälle in `blf-testing` (`PolicyQueryModelCases`) führen Pfade
 ohne `$` und eine `ruleId` außerhalb einer Regel. Sie sind Testdaten der Ordnung nach Nr. 10 c); der Port reicht den
@@ -201,6 +207,7 @@ Gelaufen auf `b63fbf949` (Zweig `slice-360`, vor dem Merge), je Probe der Fall, 
 | P05 | Abgleich nach dem Lesen der Regeln | P5 | rot: Fälle mit verletzter Regel |
 | P06 | Abgleich vor dem Kopf | P6 | rot: „Kopf der Datei wird vor dem Abgleich mit dem Stand geprueft“ |
 | P07 | Abgleich an `$.packageId` statt `$` | P1 bis P4 | rot: „Inhalt der nicht zum Stand passt nennt allein die Wurzel“ |
+| P08 | unbekannte Felder der Wurzel vor dem Abgleich geprüft (Nachgang zu Review F-1) | P7 | siehe unten |
 
 - Ausgang: Mutationstabelle in slice-343 §3 (T05, Gegenproben X01 bis X25 der Nachschau). Die Fälle prüften
   `key in path` als Teilzeichenkette.
@@ -236,6 +243,15 @@ dasteht.
 
 - Eine andere Form des Feldpfads ändert jeden Fall, der `rejected` nutzt; entfallen Zeilen, sinkt die Abdeckung von
   `blf-policy` gegen ihre Untergrenze.
+- Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional; ein Compiler nach (1)
+  liefert stets einen Feldpfad. Die Seeds in `PolicyQueryModelCases` (Pfade ohne `$`, `ruleId` außerhalb einer Regel,
+  ein Verstoß ohne Feldpfad) bleiben unverändert, weil der Port-Fall die Weitergabe und Ordnung prüft, nicht die Form
+  (Review F-4); ob Nr. 10 c) und der Typ nachgezogen werden, entscheidet der Architect bei der nächsten Berührung von
+  Nr. 9 b).
+- Die Erwartung `sourceId` im Fall einer Beziehung mit zwei nicht geführten Enden (`PARENT`, `PARENT`) hängt an der
+  Reihenfolge der Prüfungen, die (1) nicht festlegt; mit „je Verstoß“ aus
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) ändert sie sich
+  (Review F-6).
 
 ## 7. Closure-Notiz
 
