@@ -35,11 +35,11 @@ Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.
 
-Die Probe für rechtewirksame Objektbefehle prüft Objekt und eingebettete Kundenrelation mit produktiver Principal- und
-Rollensicht. Sie beobachtet die erneute Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über
-eine zweite Verbindung, die Versuchsschranke bei weiteren Standwechseln und die Weitergabe offener Urheber tatsächlich
-gelesener Kanten und Endobjekte beim Rückschreiben. Die erste Bestimmung eines berechneten Attributs aus der Anlage
-schreibt mit allein deren Urhebern ohne Vermerk zurück. Die Entscheidung über den eigenen Vorteil an Objekt- und
+Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
+Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die
+Versuchsschranke bei weiteren Standwechseln. Den Befehl mit eingebetteter Relation, die Weitergabe offener Urheber
+tatsächlich gelesener Kanten und Endobjekte beim Rückschreiben und die erste Bestimmung aus der Anlage prüft
+`make test` in `blf-testing` gegen die Doubles des Testkits. Die Entscheidung über den eigenen Vorteil an Objekt- und
 Relationsbefehlen, je Quelle eines abgeleiteten Rechts und über weitere Principals der Person prüft `make test` im
 Modul `blf-policy`.
 Die Hintergrundverarbeitung läuft unter einem Modell ohne Erlaubnis für Rückschreiben und Zuweisung, mit einem
@@ -147,17 +147,18 @@ Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Ins
 lässt eine andere fällige Instanz unverändert. Im Adapterbetrieb liest ein Wake-Aufruf die festgeschriebene Vormerkung
 aus PostgreSQL. Konkurrierende Worker übernehmen dieselbe Generation einmal. Ein ausgefallener Aufruf bleibt bis zur
 Lease-Wiederaufnahme vorgemerkt. Der Fristfall liest vor und nach Fristende vorgemerkte Ereignisse über eine neue
-Prozesskomposition. Die mandantenübergreifende Bereinigung erreicht nach einem Speicherfehler den nächsten Mandanten und
-meldet anschließend den Fehler. Die Prozessrechteprobe läuft mit aktivem Modell und zugeordnetem Principal. Die
-Verarbeitung weist die Rolle einer Identität zu, die nicht dem Auslöser gehört, der Identität des Auslösers nicht, und
-beendet eine fremde Zuweisung, aber keine, deren Ende ein Verbot gegen die auslösende Person aufhebt. Beide Abweisungen
+Prozesskomposition. Die mandantenübergreifende Bereinigung nach einem Speicherfehler, eine nach der Auswahl neu
+eingetragene Wartezeit des Weckauftrags, den Schrittlauf je Mandant und die Prozesslesesicht mit Objektleserecht und
+Cursor prüft `make test` in `blf-testing` gegen die Doubles des Testkits. Die Prozessrechteprobe läuft mit aktivem
+Modell und zugeordnetem Principal. Die Verarbeitung weist die Rolle einer Identität zu, die nicht dem Auslöser
+gehört, der Identität des Auslösers nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein Verbot gegen
+die auslösende Person aufhebt. Beide Abweisungen
 enden ohne Wiederholung in `FAILED`. Eine Erlaubnis mit einem Berechtigungsnamen der Rolle hindert das Beenden nicht.
 Die Fälle zu Zuweisen und Beenden prüfen Zuweisung, Relation, Ereignis, Audit und `assignmentRevision`, die Fälle zur
 Erlaubnis und im Kontext `PROCESSING` das Ergebnis der Prüfung. Dazu kommen ein erneuter Lauf desselben Schritts mit
 derselben `commandId` ohne zweite Wirkung und der Rollback beim Scheitern des Sollzustands. Im Kontext `PROCESSING`
 lässt der Rechtevergleich allein das Beenden nicht beendeter Zuweisungen zu; jedes weitere Delta, ein Verlängern und
-eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
-den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
+eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht. Die
 Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
@@ -174,9 +175,10 @@ Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über di
 Erneute Zustellung wiederholt keine Wirkung. Der Start mit Prozessrolle erfordert eine Brokerbindung.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
-Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
-Eine Rollenprobe bindet den Adapter über dieselbe Typdeklaration. Sie prüft die gesperrte Aufnahme vor
-erfolgreicher Brokerprüfung und eine einzelne erfolgreiche Adapterprüfung unter Konkurrenz. Der Lauf hält
+Digestfelder, Frist, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit. Die Reihenfolge der
+Abweisungen nach Transportfeldern, Urhebern und Mandant, alte Prüfwerte, die gesperrte Aufnahme vor erfolgreicher
+Brokerprüfung mit der Typmenge je Abonnement und eine einzelne erfolgreiche Adapterprüfung unter Konkurrenz prüft
+`make test` in `blf-testing` gegen die Doubles des Testkits. Der Lauf hält
 nach dem Wechsel nach `SHUTTING_DOWN` vor dem Stoppsignal an und prüft dort den Aufnahmestopp.
 Ein am Commit gehaltener Zustellversuch liefert vor `CLOSED` nach dem Commit `ACKNOWLEDGE`. Ein
 zweiter Fall schließt den Lebenszyklus vor dem Commit, erwartet `RETRY` und stellt die Nachricht an
@@ -237,7 +239,7 @@ Die Spezifikation führt die Verträge zu
 [Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
 
-Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
-eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
-und berechnete Werte aus der produktiven Calculation-Komposition. Zwei Sperrproben beobachten die Quellreihenfolge
-nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne Quellenzeile.
+Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen fährt die produktive Calculation-Komposition. Zwei
+Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne
+Quellenzeile. Fehlende und abgelaufene Outbox-Zeilen, eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten
+und erneute Zustellung prüft `make test` in `blf-testing` gegen die Doubles des Testkits.

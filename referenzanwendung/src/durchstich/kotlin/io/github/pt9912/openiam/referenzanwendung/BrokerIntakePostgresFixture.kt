@@ -101,25 +101,6 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
 
     fun trace(message: InboundMessage) = unit.execute(scope) { outbox.trace(it, tenant, eventId(message)) }
 
-    fun unreadableCauses(message: InboundMessage) {
-        update(message, "causes", "{}")
-    }
-
-    fun storedDigest(message: InboundMessage, value: String) {
-        update(message, "message_digest", value)
-    }
-
-    private fun update(message: InboundMessage, column: String, value: String) {
-        connection().use { database ->
-            database.prepareStatement("UPDATE blf_outbox SET $column = ? WHERE tenant_id = ? AND event_id = ?").use {
-                it.setString(1, value)
-                it.setString(2, tenant.value)
-                it.setObject(3, eventId(message))
-                assertEquals(1, it.executeUpdate())
-            }
-        }
-    }
-
     fun handler(name: String, accept: (VerifiedBrokerEvent) -> IntakeResult = { IntakeResult.ACKNOWLEDGE }) =
         object : BrokerRoleHandler {
             override fun beforeTrace(tx: Transaction, tenantId: TenantId) {

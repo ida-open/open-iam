@@ -6,7 +6,6 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -391,43 +390,6 @@ class ModelRecalculationPostgresTest {
             if (tenantId == tenant && packageId == stand.packageId && version == stand.version) {
                 throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
             } else catalog.standContent(tx, tenantId, packageId, version)
-    }
-
-    @Test
-    fun `identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht`() {
-        setup.initialize()
-        val objects = listOf(create(1), create(2))
-        setup.activateMeasurement()
-        val queued = claimJobs()
-        val mark = revision()
-        for ((index, objectId) in objects.withIndex()) {
-            val job = queued.getValue(objectId)
-            val actor = job.causes.actors.single()
-            val bound = if (index == 0) actor.copy(identityId = UUID.randomUUID()) else actor.copy(personId = UUID.randomUUID())
-            rebind(job, CauseSet.of(job.causes.origins, setOf(bound)))
-            val updated = listed().single { it.jobId == job.jobId }
-            assertEquals(JobOutcome.RETRY, app.recalculation.process(updated))
-            assertEquals(1L, version(objectId))
-            assertEquals(3, causes(objectId).size)
-        }
-        assertEquals(mark, revision())
-    }
-
-    private fun rebind(job: RecalculationJob, proof: CauseSet) {
-        val open = causes(job.objectId)
-        app.unitOfWork.execute(scope) { tx ->
-            assertTrue(jobs.update(tx, tenant, job.copy(causes = proof), job.leaseVersion))
-            jobs.removeOpenCauses(tx, tenant, job.objectId)
-            open.forEach { jobs.addOpenCause(tx, tenant, it.copy(causes = proof)) }
-        }
-        connect().use { c ->
-            c.prepareStatement("UPDATE blf_outbox SET causes = ? WHERE tenant_id = ? AND event_id = ?").use { s ->
-                s.setString(1, CauseSetCodec.write(proof))
-                s.setString(2, tenant.value)
-                s.setObject(3, open.first().eventId)
-                assertEquals(1, s.executeUpdate())
-            }
-        }
     }
 
     private fun assertLockOrder(statements: List<String>) {

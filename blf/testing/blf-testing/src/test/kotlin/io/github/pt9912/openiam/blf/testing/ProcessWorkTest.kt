@@ -1,0 +1,122 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessStepPort
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.testing.memory.MemoryProcessEngine
+import java.time.Duration
+import java.util.UUID
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** Arbeit des Prozesskerns je Mandant: Bereinigung, Weckauftrag an den Adapter und Schritte (SPEC-454, SPEC-457). */
+internal class ProcessWorkTest {
+    private val test = ProcessWorld()
+    private val engines = mutableListOf<MemoryProcessEngine>()
+
+    @AfterEach
+    fun close() = engines.forEach { it.close() }
+
+    @Test
+    fun `Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler`() {
+        val (unavailable, healthy) = listOf(test.tenant("aufraeumen-a", ProcessWorld.WAITING),
+            test.tenant("aufraeumen-b", ProcessWorld.WAITING)).sortedBy { it.value }
+        test.start(test.kernel(), healthy, UUID.randomUUID(), UUID.randomUUID().toString(), "UPDATED")
+        assertEquals(1, test.expected(healthy).size)
+        val seen = mutableListOf<TenantId>()
+        val interrupted = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (scope is TransactionScope.Tenant && scope.tenantId in listOf(unavailable, healthy)) {
+                    seen += scope.tenantId
+                    if (scope.tenantId == unavailable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                }
+                return test.satz.unit.execute(scope, work)
+            }
+        }
+        val cleaner = test.kernel(unitOfWork = interrupted)
+        test.offset = Duration.ofDays(31)
+        val error = assertThrows<BlfException> { cleaner.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.AllTenants) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
+        assertEquals(listOf(unavailable, healthy), seen)
+        assertEquals(0, test.expected(healthy).size)
+    }
+
+    @Test
+    fun `alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht`() {
+        val tenant = test.tenant("dispatch", ProcessWorld.WAITING)
+        var calls = 0
+        lateinit var kernel: ProcessKernel
+        val engine = MemoryProcessEngine(ProcessStepPort { kernel.advance(it) }, null).also { engines += it }
+        val adapter = object : ProcessExecution by engine {
+            override fun wake(execution: ProcessExecutionRef) {
+                calls++
+                engine.wake(execution)
+            }
+        }
+        kernel = test.kernel(execution = adapter)
+        val ref = test.startWaiting(kernel, tenant)
+        var postpone = true
+        val snapshot = object : RecordStore by test.satz.records {
+            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                val page = test.satz.records.find(tx, tenantId, table, query)
+                if (postpone && page.records.isNotEmpty()) {
+                    postpone = false
+                    postponeWake(ref)
+                }
+                return page
+            }
+        }
+        val worker = test.kernel(records = snapshot, execution = adapter)
+        val work = WorkScope.Tenant(tenant)
+        assertEquals(0, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+        assertEquals(0, calls)
+        test.offset = Duration.ofSeconds(61)
+        assertEquals(1, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus`() {
+        val first = test.tenant("erster", ProcessWorld.ASSIGNING)
+        val second = test.tenant("zweiter", ProcessWorld.ASSIGNING)
+        val kernel = test.kernel()
+        val subject = UUID.randomUUID()
+        test.start(kernel, first, subject, UUID.randomUUID().toString(), "CREATED")
+
+        assertEquals(0, kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(second)).processed)
+        assertEquals(listOf("RUNNING" to "check"),
+            test.instances(first).map { test.field(it, "status") to test.field(it, "current_step") })
+        assertEquals(emptyList<Record>(), test.instances(second))
+        var rounds = 0
+        while (kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(first)).processed > 0) check(++rounds < 20)
+        assertEquals(listOf(first to subject), test.assigned)
+    }
+
+    /** Trägt für die Instanz [ref] in eigener Transaktion eine Wartezeit des Weckauftrags von 60 Sekunden ein. */
+    private fun postponeWake(ref: ProcessExecutionRef) {
+        test.satz.unit.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
+            val changed = test.satz.records.update(
+                tx, ref.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(ref.instanceId)), Record(emptyMap()),
+                Record(mapOf("execution_retry_at" to RecordValue.DateTime(test.clock.now().plusSeconds(60)))),
+            )
+            check(changed)
+        }
+    }
+}
