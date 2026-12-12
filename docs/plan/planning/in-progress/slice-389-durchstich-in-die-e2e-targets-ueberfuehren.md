@@ -38,9 +38,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Quellsatz `durchstich` enthält allein Fälle der Stufe E2E, sie laufen hinter den E2E-Targets, die die
-Spezifikation für die Basiskomposition führt (`make e2e-embedded` und die Targets der Keycloak-Integrations-E2E), die
-Durchstich-Targets gehen in ihnen auf, und die Träger folgen der vollständigen Umstellung. Seine Closure ist die
+**Ziel:** Der Quellsatz `durchstich` enthält allein Fälle der Stufe E2E, sie laufen hinter E2E-Targets, die damit
+bestehen (`SPEC-542` Anm. 10 Nr. 1): `make e2e-embedded` und `make keycloak-e2e-embedded` für die Fälle der
+Keycloak-Integrations-E2E. Die Durchstich-Targets gehen in ihnen auf, und die Träger folgen der vollständigen
+Umstellung. Seine Closure ist die
 vollständige Umstellung nach §Übergang von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -49,6 +50,9 @@ vollständige Umstellung nach §Übergang von [ADR-0102](../../adr/0102-teststuf
 - Keine weitere Komposition, kein `make e2e-distributed` und kein `make e2e-conformance` — gebaut ist allein die
   Basiskomposition; beides trägt `wave-007-kompositionen`.
 - Keine neuen Szenarien — der Slice überführt den Bestand; fehlende Szenarien der Matrix nennt `slice-390` mit Träger.
+- Kein E2E-Target ohne Fall dahinter, auch nicht als Platzhalter mit Exit 2 (`make security-negative-test`,
+  `make oidc-security-check`, `make embedded-smoke`, `make conformance-check`, die übrigen `<Bereich>`-Targets) — jedes
+  kommt mit seinem ersten Fall (`SPEC-542` Anm. 10 Nr. 1, Ergebnis zu R-8 in §4).
 - Kein Release-Gate — `wave-008-release`; Nr. 4 d) der ADR steht in der Spezifikation.
 - Kein Smoke-Subset an jeder Closure — Alternative F der ADR ist verworfen, ihr Trigger steht in der ADR.
 
@@ -66,12 +70,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       „d migrate erhaelt alte Auftraege …“ ist E2E trotz `I P` in `slice-383`, bleibt deshalb im Quellsatz `durchstich`.
 - [ ] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
       `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` nach Nr. 4 a) und b) ohne Übergangsregel,
+      je mit den bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 statt einer festen Liste,
       `harness/README.md` §Sensors und die Sensor-Beschreibungen auf die E2E-Targets, `make durchstich-abdeckung` mit
       dem Gegenstand nach Nr. 6 (Integrationseinheiten und E2E-Targets).
 - [ ] Beleg: Alle E2E-Targets enden auf dem Closure-Stand mit Exit 0, das Aggregat mit gültigen Stempeln; §7 nennt die
       Dauer der E2E-Targets zusammen und die des Aggregats mit lauter ungültigen Stempeln (Trigger der ADR).
-- [ ] Befund R-8 aus `docs/reviews/2026-12-11-slice-382-review-r3.md`: Vor der Closure nennt `make help` jedes
-      E2E-Target nach `SPEC-542` Anm. 10 Nr. 1, sonst ist sie nicht die vollständige Umstellung.
+- [ ] Befund R-8 aus `docs/reviews/2026-12-11-slice-382-review-r3.md` nach dem Ergebnis in §4: Auf dem Closure-Stand
+      nennt `make help` `make e2e-embedded` und `make keycloak-e2e-embedded`, jeder Fall des Quellsatzes `durchstich`
+      läuft hinter einem davon, kein anderes E2E-Target der Tabelle in `SPEC-542` Anm. 10 Nr. 1 steht ohne Fall in
+      `make help`, und der Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt` (Nr. 9).
 - [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
@@ -173,6 +180,35 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   Umstellung.
 - `in-progress` → `open` (blockiert): Ein Fall im Quellsatz hat keine Stufe E2E, und sein Umzug ist nicht geschlossen;
   dann wartet der Slice auf dessen Slice.
+
+**Ergebnis zu R-8 (Architect, 2026-12-12):** Option 1, eine Präzisierung der Spezifikation; keine Folge-ADR.
+
+- Befund: Nr. 9 der Spezifikation verlangte für die vollständige Umstellung, dass `make help` jedes E2E-Target der
+  Tabelle in Nr. 1 nennt, darunter `make e2e-distributed` und die Targets nicht gebauter Ziele. Das ist mehr, als
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) sagt. Ihr §Übergang verlangt, dass „die E2E-Targets
+  der Spezifikation bestehen“, und Schritt 7 dort macht die Closure dieses Slice ohne weitere Komposition zur
+  vollständigen Umstellung. Die Liste der Targets je Stufe führt nach §Folgen für die Spezifikation die
+  Spezifikation. Verdikt nach dem Konflikt-Pfad: Die Entscheidung gilt, die Spezifikation hatte zu viel gesagt.
+- Präzisierung in `SPEC-542` Anm. 10 Nr. 1: Ein E2E-Target besteht, sobald `make help` es nennt, und kommt dorthin
+  mit seinem ersten Fall, nie ohne Fall. Ein Fall eines Szenarios mit eigenem Target läuft hinter diesem. Die
+  Pflichtläufe der Closure (Nr. 6 b) und c), `SPEC-054`, `SPEC-088`) und der Messlauf nach `SPEC-540` fahren die
+  bestehenden. Das Release fährt weiter jedes Target der Tabelle (Nr. 6 d)).
+- Nr. 9: Die vollständige Umstellung verlangt, dass jeder Fall des Quellsatzes hinter einem bestehenden E2E-Target
+  läuft und `make e2e-embedded` besteht. Heute ergibt das `make e2e-embedded` und `make keycloak-e2e-embedded`.
+- Lastenheft unberührt:
+  [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) und
+  [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) binden das Release, nicht
+  die Closure; dort blockiert ein fehlendes Target weiter.
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 5 gilt unverändert.
+- Folge für diesen Slice: Die Träger verlieren die Übergangsregel. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` dürfen entfallen. Entfallen sie, nimmt der Diff ihre Zeile aus der Tabelle in Nr. 1
+  und ihre Skripte aus Nr. 7 und nennt dort die Skripte der E2E-Targets; die Zeile in §3 „nur falls ein Target-Name
+  abweicht“ deckt das.
+- Option 2 verworfen: Die Übergangsregel bliebe bis nach der letzten Komposition und dem letzten Ziel. Das
+  widerspricht Schritt 7 der ADR, und die Durchstich-Targets blieben ohne Grund Pflicht.
+- Akzeptiertes Negativ: Ein Fall mit Sicherheitsbezug ohne Kennung nach `SPEC-050` läuft bis zum ersten Szenario von
+  `make security-negative-test` hinter `make e2e-embedded`. Er fährt an denselben Auslösern; die Zuordnung zum
+  Target hält das Review nach Nr. 1, der Rest folgt am Release. Ein eigener Träger lohnt nicht.
 
 ## 5. Closure-Trigger
 
