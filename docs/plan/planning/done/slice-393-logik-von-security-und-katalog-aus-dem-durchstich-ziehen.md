@@ -47,7 +47,7 @@ danach entfallen sie im Durchstich.
 Fälle der Audit-Kette um (`StoredAuditVerifier` und `AuditIssuerKeyRecord`, elf Fälle). Die übrigen Fälle von
 `blf-security` (Betreiberbindung, Siegel), alle von `blf-catalog` und die sechs Katalog- und Belegfälle aus
 `slice-385` trägt
-[slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md); dort stehen
+[slice-402](../next/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md); dort stehen
 sie namentlich (§3 „Fall → Ziel“ unten).
 
 Die drei Fälle, die der Slice in `AuditPruefLesebildIntegrationTest` des PostgreSQL-Adapters ergänzt (Review F-1), sind
@@ -257,7 +257,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   die drei E-Fälle; der Quellsatz `durchstich` hat 226 statt 237 Fälle. Kein Hauptcode, kein neuer Fake eines Ports.
 - **Was ging anders als geplant:** Der Gegenstand beider Module passte nicht in einen Lauf (§4 „zu groß“). Der Schnitt
   im Lauf gibt
-  [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) 22 Fälle
+  [slice-402](../next/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) 22 Fälle
   und die `@TestFactory` aus `blf-security` und `blf-catalog`, dazu die sechs Katalog- und Belegfälle aus `slice-385`;
   alle stehen dort namentlich. Drei Reste der umgezogenen Fälle gingen zuerst an
   [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), der sie nach seinem §1 nicht
