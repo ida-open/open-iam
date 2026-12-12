@@ -65,8 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Quarantäne und Wiederaufnahme sowie den unveränderten Objektzustand; Audit und Sicht enthalten keine Werte.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
-      Stand und die drei nach der ADR erforderlichen Durchstiche.
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+      Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten
+      und bestehende E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1) nennt die Closure mit Exit und Commit.
 - [ ] Doku-Update für die Referenzkomposition, falls sich die Bedienung ändert.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung

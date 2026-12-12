@@ -124,7 +124,7 @@ make docs-check
 make gates          # läuft ohne Netz
 ```
 
-`make durchstich-ganzer-weg` prüft Identitätsanlage, Regelauswertung, Rollenzuweisung, Provisionierung und Entzug gegen
+`make keycloak-e2e-embedded` prüft Identitätsanlage, Regelauswertung, Rollenzuweisung, Provisionierung und Entzug gegen
 PostgreSQL und Keycloak. Beim ersten Lauf können die gepinnten Container-Images geladen werden.
 
 Wie gebaut und getestet wird: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md).

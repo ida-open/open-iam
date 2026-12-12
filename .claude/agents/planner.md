@@ -45,17 +45,14 @@ Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent
 Neben der Matrix verlangt die DoD eines Test-Slice eine Satztabelle: jeder Satz der zitierten Spec-Stellen mit seinem
 Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slice-331 — Durchsetzung: Review; permanent.
 
-Ändert der Slice eine Datei außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/` und `.harness/`, die keine
-Markdown-Datei ist, fährt die Closure `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
-einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig, vor dem
-Merge nach `main`; nie zwei Slices zugleich. Exit und Commit stehen in §7. Ist einer rot, geht der Slice zurück an den
-Implementer ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+Ändert der Diff des Slice einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (jede Datei unter `referenzanwendung/`, auch
+Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets), fährt die Closure jedes bestehende
+E2E-Target nach Nr. 1 dort (`make help` nennt sie) einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem
+letzten Merge von `main` in den Zweig, vor dem Merge nach `main`; nie zwei Slices zugleich. Exit und Commit stehen in
+§7. Ist einer rot, geht der Slice zurück an den Implementer ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)).
 · seit slice-330 — Durchsetzung: Review; permanent.
 
-Liegt der Diff allein in umgestellten Adapter-Projekten (allein Zeile „Umgestellte Adapter“ in `SPEC-542` Anm. 10
-Nr. 9; ein Projekt der Zeile „Teilweise umgestellte Adapter“ zählt nicht), im Core (`blf/core/`, `iam/application/`)
-und in Dateien der Ausnahme oben, fährt die Closure die Durchstiche nicht. Jede
-Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel nennt;
-nennt es eine, fährt sie `make integration-test` und committet die Stempel (§Übergang von
-[ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). · seit slice-384 — Durchsetzung: Review und
-Verifikation; Auflösungs-Trigger: vollständige Umstellung nach §Übergang.
+Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+nennt; nennt es eine, fährt sie `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+· seit slice-384 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder
+`Deprecated`.

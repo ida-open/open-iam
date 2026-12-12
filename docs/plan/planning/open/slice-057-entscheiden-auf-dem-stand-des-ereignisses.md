@@ -77,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Replay, neue relevante Fremdänderung und unveränderte Rückwechselgrundlage. Herkunftslücke mit Endfehler
       und vorübergehender Lesefehler haben getrennte Ausgänge. Restliste R-15 und R-16 der Carveouts bleiben gebunden.
 - [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
-      `make durchstich` sowie `make durchstich-ganzer-weg` nach
+      `make e2e-embedded` sowie `make keycloak-e2e-embedded` nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor

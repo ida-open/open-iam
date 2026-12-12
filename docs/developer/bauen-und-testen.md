@@ -38,10 +38,9 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
 | `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte und fährt eine als Stichprobe; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
-| `make durchstich` | fährt den Durchstich der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose; kein Gate | beim ersten Lauf |
-| `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
-| `make durchstich-ganzer-weg` | fährt den ganzen Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
-| `make durchstich-abdeckung` | fährt nach `make test` die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige der Durchstiche allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
+| `make e2e-embedded` | fährt die E2E der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
+| `make keycloak-e2e-embedded` | fährt die E2E gegen PostgreSQL und Keycloak aus Docker Compose in zwei Läufen: die Provisionierung (Tag `keycloak`), dann den ganzen Weg (Tag `ganzer-weg`); kein Gate | beim ersten Lauf |
+| `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
@@ -170,7 +169,7 @@ für welche Version übersetzt ist.
 `PostgresSchema.derive` nimmt die Snapshots der Typregistratur, den Classloader und die Artefaktnamen der Module
 mit Schemaressourcen entgegen. Die Ressourcen liegen unter `META-INF/open-iam/schema/` und sind nach SPEC-470
 geschrieben. `PostgresSchemaFile.toByteArray()` liefert die kanonische Datei. `persistenceSchemaDigest` ist ihr
-SHA-256-Digest. Der Adapter liest dabei keine Datenbank und führt kein DDL aus. `make durchstich` prüft die Datei
+SHA-256-Digest. Der Adapter liest dabei keine Datenbank und führt kein DDL aus. `make e2e-embedded` prüft die Datei
 mit dem gepinnten Schema-Generator auf einer leeren PostgreSQL-Datenbank und prüft das Lesen, die Eindeutigkeit,
 die Fremdschlüsselabweisung und die Indexwirkung für zwei Mandanten.
 
@@ -200,12 +199,12 @@ und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
 `KatalogWelt` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `RecordStore`, `TenantRegistry`,
 `CounterStore`, `AuditLog`, `AuditChainStore`, `RecalculationStore` und `PseudonymKeyProvider` bestehen; der
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
-verdrahtet, prüft `make durchstich`.
+verdrahtet, prüft `make e2e-embedded`.
 
 `ModellKatalogTest` in `blf-testing` prüft Modellpakete im Katalog mit `TenantModelPolicy` als Compiler: Prüfung beim
 Einreichen, Integrität und Geltungsraum beim Laden samt Audit `LOADED`, die Reihenfolge der Abweisungen bei der
 Aktivierung. Ihr Aufbau `ModellWelt` liegt über `SatzWelt` mit `RulePackageCatalog`, `TenantAllowlist`, `SchemaQuery`
-und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make durchstich`.
+und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`.
 
 `RecalculationCatchupTest`, `BrokerMessageIntakeTest`, `ModelRecalculationTest`, `EmbeddedRelationCommandTest`,
 `RecalculationAuthorsTest`, `ProcessWorkTest` und `ProcessInstanceQueriesTest` in `blf-testing` prüfen Nachholen
@@ -213,13 +212,13 @@ offener Neuberechnungen, Brokereingang, Anlagenachweis, Objektbefehl mit eingebe
 Rückschreiben, Arbeit des Prozesskerns und die Lesesicht der Prozessinstanzen. Ihr Aufbau `EngineWorld`,
 `MutationRightsWorld` und `ProcessWorld` liegt über den Fakes, die die Vertragsfälle bestehen, darunter
 `MemoryRecordStore` über den Tabellen von `blf-process`. Wie `Basiskomposition` und `BlfModelComposition` diese Teile
-verdrahten, mit Frist und Gruppengröße des Nachholens und der Lesesicht ohne Audit, prüft `make durchstich`.
+verdrahten, mit Frist und Gruppengröße des Nachholens und der Lesesicht ohne Audit, prüft `make e2e-embedded`.
 
 `AccessSourcesContractTest` und `RoleResponsibilitiesTest` in `open-iam-access` fahren die ISO-01-Kataloge der
 Rollen- und der Vormerkungsquelle und die Abweisung nicht kanonischer Owner-Paare über den Test-Fixtures von
 `blf-testing`: `MemoryRecordStore` über der Schemaressource des Moduls, `MemoryObjectStore` und `MemoryUnitOfWork`.
 `AccessMemory` zählt jeden Aufruf der Quelle an `RecordStore` und `ObjectStoreReads` für die Abweisung vor dem
-Datenzugriff. Den Weg über die Komposition und PostgreSQL prüft der Durchstich.
+Datenzugriff. Den Weg über die Komposition und PostgreSQL prüft `make e2e-embedded`.
 
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
@@ -377,24 +376,25 @@ gebundenen Verträge, liest die festgeschriebenen Effekte über `readEffects` un
 Start- und Stoppsignal. Der bisherige Einstieg
 `LifecycleScenarios.run` führt die Basisszenarien aus. `make contract-test` erfasst den vollständigen Katalog.
 
-Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
-`make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
-vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim
-ersten Lauf, den JDBC-Treiber `make build-fetch`; danach läuft der Durchstich ohne Netz. `make test` übersetzt ihn,
-führt ihn aber nicht aus. Die Archivfälle starten über `referenzanwendung/compose-archive.yaml` eine zweite Instanz
+Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt die E2E im Quellsatz `src/durchstich/kotlin`.
+`make e2e-embedded` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
+vom Host vergebenen Port an `127.0.0.1`, fährt die Fälle ohne die Tags `keycloak` und `ganzer-weg` und entfernt die
+Umgebung danach. Das Image holt Docker beim ersten Lauf, den JDBC-Treiber `make build-fetch`; danach laufen die E2E
+ohne Netz. `make test` übersetzt sie,
+führt sie aber nicht aus. Die Archivfälle starten über `referenzanwendung/compose-archive.yaml` eine zweite Instanz
 mit eigenem Volume. Der Lauf erzeugt dafür Testzertifikate und getrennte Rollenzugänge und leitet das Archivschema
 aus der Adapterressource ab. Bei der Einrichtung spielt die Eigentümerrolle dieses Schema ein. Der Adapter löst
 Zugangsdaten für die Schreib- und Bereinigungsrolle getrennt auf und prüft das Serverzertifikat.
 
 Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/regelpakete/` als Datei nach SPEC-463.
-Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
+Die E2E übergeben und aktivieren es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
 Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer. Den Freigabenachweis unterschreibt eine
-`Freigabe` mit zwei Ed25519-Schlüsseln, die der Testlauf im Speicher erzeugt. Der Durchstich und die
+`Freigabe` mit zwei Ed25519-Schlüsseln, die der Testlauf im Speicher erzeugt. Die E2E und die
 Messsteuerung übergeben die öffentlichen Schlüssel nach Mandantenanlage über `Basiskomposition.allowlistPort`.
 Replikate lesen den übernommenen Stand und die versionierte Schlüsselhistorie aus derselben Datenbank.
 
-`make durchstich-keycloak` startet dazu Keycloak aus `referenzanwendung/compose-keycloak.yaml` (Realm-Import aus
-`referenzanwendung/keycloak/`) und fährt die Tests mit dem Tag `keycloak`. Ein Test hält Keycloak mit
+`make keycloak-e2e-embedded` startet dazu Keycloak aus `referenzanwendung/compose-keycloak.yaml` (Realm-Import aus
+`referenzanwendung/keycloak/`) und fährt im ersten Lauf die Tests mit dem Tag `keycloak`. Ein Test hält Keycloak mit
 `docker compose pause` an und setzt es fort. Je Lauf erzeugt das Skript das Client-Geheimnis der technischen Identität,
 das Kennwort des Keystores und ein selbstsigniertes Zertifikat für `127.0.0.1`; Keycloak spricht allein HTTPS, und der
 Test vertraut allein diesem Zertifikat. Das Geheimnis setzt Keycloak über einen Platzhalter im Realm-Import ein, der
@@ -404,11 +404,11 @@ Test erhält es aus der Umgebung; im Repo steht es nicht. Die Komposition erhäl
 Arbeitsbaums ab und entfernt sie am Ende; ihren Pfad erhält der Test als Eigenschaft `openiam.keycloak.secretFile`.
 Ohne Provider endet der Bau der Komposition mit `PORT_NOT_CONFIGURED`, sobald ein Ziel eine Referenz nennt.
 
-`make durchstich-ganzer-weg` startet dieselbe Umgebung mit demselben Skript und fährt den Test mit dem Tag
-`ganzer-weg`: Identität anlegen, Anzeigenamen neu rechnen, Rolle über Prozess und Zuweisungsschranke zuweisen, in
-Keycloak provisionieren und zurücklesen, nach einer Änderung der Abteilung wieder entziehen; am Ende rechnet er die
-Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen nebeneinander in der JVM des Tests,
-der auf Zustände in der Datenbank wartet.
+Der zweite Lauf von `make keycloak-e2e-embedded` startet eine neue Umgebung derselben Form mit demselben Skript und
+fährt den Test mit dem Tag `ganzer-weg`: Identität anlegen, Anzeigenamen neu rechnen, Rolle über Prozess und
+Zuweisungsschranke zuweisen, in Keycloak provisionieren und zurücklesen, nach einer Änderung der Abteilung wieder
+entziehen; am Ende rechnet er die Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen
+nebeneinander in der JVM des Tests, der auf Zustände in der Datenbank wartet.
 
 ### Bestandsaufnahme
 

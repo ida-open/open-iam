@@ -126,7 +126,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Activity-Registrierung und tatsächliche Ausführung sind auf `main` integriert. `make gates` und
-`make durchstich` bestehen, unabhängiger Review und Verifikation sind verankert, §7 enthält den Lerneintrag.
+`make e2e-embedded` bestehen, unabhängiger Review und Verifikation sind verankert, §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 

@@ -58,6 +58,11 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   erste Closure nach der neuen Regel: alle E2E-Targets auf einem frischen Klon des Closure-Stands, dazu das Aggregat der
   Integration mit Stempeln und Stichprobe; `make e2e-report` erzeugt dort die Matrix.
 - `make gates` ist auf `main` grün.
+- Architect-Durchgang: `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 11 sagen, die Verifikation halte die Pflichtläufe auf ihrem
+  Stand; gelebt wird, dass die Closure sie auf dem Stand fährt, der nach `main` geht, und der Verifier sie nicht fährt
+  (`.claude/agents/verifier.md`). Der Durchgang präzisiert Nr. 6 b) und Nr. 11 auf die Closure, im Rahmen von Nr. 4 b)
+  der [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) oder mit Folge-ADR (V-2 der Verifikation von
+  `slice-389`).
 - Trigger-Audit mit gemessenen Werten: [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) (Brüche durch Slices
   ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
   Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),
@@ -93,7 +98,7 @@ vergessen wird.
 | [slice-399](done/slice-399-systemfaelle-der-persistenz-umstellen.md) | Systemfälle der Persistenz umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-401](done/slice-401-steuerbare-uhr-im-testkit.md) | Steuerbare Uhr im Testkit | L | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0106](../adr/0106-steuerbare-uhr-im-testkit.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-405](done/slice-405-umzugsbilanz-als-gate.md) | Umzugsbilanz als Gate | M | [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
-| [slice-389](in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-389](done/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-392](done/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-393](done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Security und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
@@ -160,10 +165,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   und `policy-data-source` trägt bis zur Closure von `slice-397`, die von `record-store` bis zur Closure von `slice-398`
   weiter der Durchstich.
 - Ab der Closure von `slice-384` gilt für Slices aller Wellen die Regel je Adapter nach §Übergang von
-  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md); deren Pläne nennen in der DoD noch die drei Durchstiche
-  nach [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Maßgeblich ist die ADR in
-  der Fassung der Träger (`.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`); ein Plan muss dafür
-  nicht umgeschrieben werden.
+  [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), ab der Closure von `slice-389` Nr. 4 ohne Übergang mit den
+  bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1. Maßgeblich ist die ADR in der Fassung der Träger
+  (`.claude/commands/implement-slice.md`, `.claude/agents/verifier.md`, `.claude/agents/planner.md`); die Pläne in
+  `open/` nennen die E2E-Targets.
 - Blockiert: `wave-007-kompositionen` — sie baut E2E beider Kompositionen auf den E2E-Targets aus `slice-389` auf. Wird
   blockiert von: keiner Welle; der Trigger in §2 ist eine ADR.
 - Register-Sichtung (2026-12-11): `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (offen, 2×) und

@@ -118,8 +118,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-KDoc und Auswahl sagen dasselbe, die Fälle sind belegt, `make gates` und die Durchstiche nach
-[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) sind grün, und die Closure-Notiz
+KDoc und Auswahl sagen dasselbe, die Fälle sind belegt, `make gates` und die bestehenden E2E-Targets nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) sind grün, und die Closure-Notiz
 verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte

@@ -2,22 +2,27 @@
 # durchstich-abdeckung.sh — das Werkzeug `make durchstich-abdeckung` (SPEC-540; ADR-0099 Nr. 9). Kein Gate.
 # Aufruf: durchstich-abdeckung.sh (ohne Argument), nach einem gruenen make test auf demselben Stand.
 # Ablauf: Prueft die Herkunft aus make test unter build/stempel/abdeckung/ (je Einheit PASS, Messdatei mit dem Kopf
-# format 1, einheit, hash der Herkunft), faehrt dann nacheinander tools/repo/durchstich.sh,
-# tools/repo/durchstich-keycloak.sh und tools/repo/durchstich-keycloak.sh ganzer-weg, je mit eigener Testumgebung und
-# mit OPENIAM_DURCHSTICH_ABDECKUNG, und legt je Target die Messdatei build/durchstich-abdeckung/<Target>.abdeckung ab
-# (Kopf format 1, einheit <Target>, hash -; Klassenzeilen aus dem Test-Task). Danach wertet es mit
-# openiam.abdeckung.Abdeckung gegen die Module aus make test dreimal aus: die Durchstiche allein, die Messdateien der
-# Herkunft allein, beide vereinigt.
-# Zusage: Exit 0 mit Bericht unter build/reports/durchstich-abdeckung/ (bericht.tsv, roh-durchstiche.txt, roh-test.txt,
+# format 1, einheit, hash der Herkunft), faehrt dann nacheinander mit OPENIAM_DURCHSTICH_ABDECKUNG jede
+# Integrationseinheit, deren Huelle make test unter build/stempel/integration/ ablegt, mit
+# tools/repo/integration-test.sh (ohne Stempel, ohne Uebernahme), dann make e2e-embedded (tools/repo/durchstich.sh) und
+# die zwei Laeufe von make keycloak-e2e-embedded (tools/repo/durchstich-keycloak.sh keycloak und ganzer-weg), je mit
+# eigener Testumgebung. Je Lauf legt es die Messdatei build/durchstich-abdeckung/<Lauf>.abdeckung ab (Kopf format 1,
+# einheit <Lauf>, hash -; Klassenzeilen aus dem Test-Task); <Lauf> ist die Kennung der Integrationseinheit,
+# e2e-embedded, keycloak-e2e-embedded-keycloak oder keycloak-e2e-embedded-ganzer-weg. Danach wertet es mit
+# openiam.abdeckung.Abdeckung gegen die Module aus make test dreimal aus: die Laeufe mit Testumgebung allein, die
+# Messdateien der Herkunft allein, beide vereinigt.
+# Zusage: Exit 0 mit Bericht unter build/reports/durchstich-abdeckung/ (bericht.tsv, roh-testumgebung.txt, roh-test.txt,
 # roh-vereinigt.txt) und je Modul mit Hauptcode einer Zeile auf stdout. Exit 2 ohne bericht.tsv: falscher Aufruf;
 # Herkunft, Module oder Werkzeug fehlen; eine Einheit der Herkunft ist nicht PASS, ihre Messdatei fehlt oder traegt
-# einen anderen Kopf; die Herkunft nennt keine Einheit; ein Durchstich endet nicht mit Exit 0; die Messdatei eines
-# Durchstichs fehlt oder nennt keine Klasse; die Auswertung scheitert oder meldet einen Befund; die drei Auswertungen
-# zaehlen fuer ein Modul verschiedene Gesamtwerte; die Durchstiche decken zusammen keine Zeile.
+# einen anderen Kopf; die Herkunft nennt keine Einheit; eine Huelle einer Integrationseinheit nennt kein Projekt; ein
+# Lauf endet nicht mit Exit 0; die Messdatei eines Laufs fehlt oder nennt keine Klasse; die Auswertung scheitert oder
+# meldet einen Befund; die drei Auswertungen zaehlen fuer ein Modul verschiedene Gesamtwerte; die Laeufe mit
+# Testumgebung decken zusammen keine Zeile.
 # Kopplung: Die Form der Herkunft und der Messdatei steht in SPEC-537 Anm. 8 Nr. 2 und 3; der Agent haengt an der
-# Eigenschaft openiam.durchstich.abdeckung in build-logic (openiam.stempel), die tools/repo/gradle.sh setzt.
+# Eigenschaft openiam.durchstich.abdeckung in build-logic (openiam.stempel), die tools/repo/gradle.sh setzt; die Form
+# der Huelle (Zeile projekt mit Gradle-Pfad und Verzeichnis) schreibt build-logic (openiam.integration).
 set -euo pipefail
-# Kopplung: Die Durchstiche erben die Locale des Aufrufs; ihre JVM braucht UTF-8 fuer Klassendateien mit Umlauten im Namen.
+# Kopplung: Die Laeufe erben die Locale des Aufrufs; ihre JVM braucht UTF-8 fuer Klassendateien mit Umlauten im Namen.
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 quelle="$root/build/stempel/abdeckung"
@@ -54,31 +59,47 @@ while IFS=$'\t' read -r kennung entscheidung hash ergebnis datei rest || [ -n "$
 done <"$quelle/herkunft"
 [ "${#test_dateien[@]}" -gt 0 ] || die "$quelle/herkunft nennt keine gemessene Einheit"
 
-# (2) Die drei Durchstiche mit Agent, je mit eigener Testumgebung
+# (2) Integrationseinheiten und E2E-Targets mit Agent, je mit eigener Testumgebung
 export OPENIAM_DURCHSTICH_ABDECKUNG="$messung"
-declare -a durchstich_dateien=()
-for eintrag in "durchstich:durchstichTest" "durchstich-keycloak:keycloakTest" "durchstich-ganzer-weg:ganzerWegTest"; do
-	target="${eintrag%%:*}" task="${eintrag#*:}"
-	case "$target" in
+declare -a durchstich_dateien=() laeufe=()
+for huelle in "$root"/build/stempel/integration/integration-*; do
+	[ -f "$huelle" ] || continue
+	kennung="${huelle##*/}"
+	zeile="$(awk -F '\t' '$1 == "projekt" { print $2 "\t" $3; exit }' "$huelle")"
+	projekt="${zeile%%$'\t'*}" verz="${zeile#*$'\t'}"
+	[ -n "$zeile" ] && [ -n "$verz" ] || die "$huelle nennt kein Projekt"
+	projekt="${projekt##*:}"
+	laeufe+=("$kennung:$projekt-integrationTest:integration $projekt $kennung $verz")
+done
+laeufe+=("e2e-embedded:referenzanwendung-durchstichTest:durchstich"
+	"keycloak-e2e-embedded-keycloak:referenzanwendung-keycloakTest:keycloak"
+	"keycloak-e2e-embedded-ganzer-weg:referenzanwendung-ganzerWegTest:ganzer-weg")
+for eintrag in "${laeufe[@]}"; do
+	lauf="${eintrag%%:*}" rest="${eintrag#*:}"
+	ausgabe="${rest%%:*}" art="${rest#*:}"
+	case "$art" in
 	durchstich) aufruf=(bash "$root/tools/repo/durchstich.sh") ;;
-	durchstich-keycloak) aufruf=(bash "$root/tools/repo/durchstich-keycloak.sh") ;;
-	*) aufruf=(bash "$root/tools/repo/durchstich-keycloak.sh" ganzer-weg) ;;
+	keycloak | ganzer-weg) aufruf=(bash "$root/tools/repo/durchstich-keycloak.sh" "$art") ;;
+	integration\ *)
+		read -r -a teile <<<"$art"
+		aufruf=(bash "$root/tools/repo/integration-test.sh" "${teile[@]}")
+		;;
 	esac
-	echo "durchstich-abdeckung: $target mit Agent" >&2
+	echo "durchstich-abdeckung: $lauf mit Agent" >&2
 	rc=0
 	"${aufruf[@]}" || rc=$?
-	[ "$rc" -eq 0 ] || die "$target endet mit Exit $rc — kein Bericht ueber einen roten Lauf"
-	text="$messung/referenzanwendung-$task.txt"
-	[ -f "$text" ] || die "$target: keine Ausfuehrungsdaten unter $text — der Agent lief nicht"
-	grep -q '^klasse ' "$text" || die "$target: $text nennt keine Klasse — der Agent erfasste nichts"
+	[ "$rc" -eq 0 ] || die "$lauf endet mit Exit $rc — kein Bericht ueber einen roten Lauf"
+	text="$messung/$ausgabe.txt"
+	[ -f "$text" ] || die "$lauf: keine Ausfuehrungsdaten unter $text — der Agent lief nicht"
+	grep -q '^klasse ' "$text" || die "$lauf: $text nennt keine Klasse — der Agent erfasste nichts"
 	{
-		printf 'format 1\neinheit %s\nhash -\n' "$target"
+		printf 'format 1\neinheit %s\nhash -\n' "$lauf"
 		cat "$text"
-	} >"$messung/$target.abdeckung" || die "$messung/$target.abdeckung nicht geschrieben"
-	durchstich_dateien+=("$messung/$target.abdeckung")
+	} >"$messung/$lauf.abdeckung" || die "$messung/$lauf.abdeckung nicht geschrieben"
+	durchstich_dateien+=("$messung/$lauf.abdeckung")
 done
 
-# (3) Auswertung: Durchstiche allein, make test allein, vereinigt
+# (3) Auswertung: Laeufe mit Testumgebung allein, make test allein, vereinigt
 auswerten() {
 	local name="$1"
 	shift
@@ -92,7 +113,7 @@ auswerten() {
 		die "die Auswertung $name meldet Befunde"
 	fi
 }
-auswerten durchstiche "${durchstich_dateien[@]}"
+auswerten testumgebung "${durchstich_dateien[@]}"
 auswerten test "${test_dateien[@]}"
 auswerten vereinigt "${durchstich_dateien[@]}" "${test_dateien[@]}"
 
@@ -115,22 +136,22 @@ awk -F '\t' '
 			if (lt[1, m] == 0) continue
 			print m "\t" lt[1, m] "\t" lc[1, m] "\t" lc[2, m] "\t" lc[3, m] "\t" bt[1, m] "\t" bc[1, m] "\t" bc[2, m] "\t" bc[3, m]
 		}
-	}' "$bericht/roh-durchstiche.txt" "$bericht/roh-test.txt" "$bericht/roh-vereinigt.txt" >"$tabelle"
+	}' "$bericht/roh-testumgebung.txt" "$bericht/roh-test.txt" "$bericht/roh-vereinigt.txt" >"$tabelle"
 ! grep -q '^UNGLEICH' "$tabelle" || die "die drei Auswertungen zaehlen verschieden: $(grep '^UNGLEICH' "$tabelle" | cut -f2)"
 gedeckt="$(awk -F '\t' '{ s += $3 } END { print s + 0 }' "$tabelle")"
-[ "$gedeckt" -gt 0 ] || die "die Durchstiche decken zusammen keine Zeile — der Agent erfasste nichts"
+[ "$gedeckt" -gt 0 ] || die "die Laeufe mit Testumgebung decken zusammen keine Zeile — der Agent erfasste nichts"
 
 {
 	printf '# stand\t%s\t%s\n' "$stand" "$sauber"
-	printf '# messdateien\t%s durchstiche\t%s make-test\n' "${#durchstich_dateien[@]}" "${#test_dateien[@]}"
-	printf 'modul\tzeilen_gesamt\tzeilen_durchstiche\tzeilen_test\tzeilen_vereinigt'
-	printf '\tzweige_gesamt\tzweige_durchstiche\tzweige_test\tzweige_vereinigt\n'
+	printf '# messdateien\t%s testumgebung\t%s make-test\n' "${#durchstich_dateien[@]}" "${#test_dateien[@]}"
+	printf 'modul\tzeilen_gesamt\tzeilen_testumgebung\tzeilen_test\tzeilen_vereinigt'
+	printf '\tzweige_gesamt\tzweige_testumgebung\tzweige_test\tzweige_vereinigt\n'
 	cat "$tabelle"
 } >"$bericht/bericht.tsv.neu"
 mv "$bericht/bericht.tsv.neu" "$bericht/bericht.tsv" || die "bericht.tsv nicht geschrieben"
 
 while IFS=$'\t' read -r m lt ld lte lv bt bd bte bv; do
-	printf '%s: Zeilen durchstiche %s, make test %s, vereinigt %s (von %s); Zweige durchstiche %s, make test %s,' \
+	printf '%s: Zeilen Testumgebung %s, make test %s, vereinigt %s (von %s); Zweige Testumgebung %s, make test %s,' \
 		"$m" "$(prozent "$ld" "$lt")" "$(prozent "$lte" "$lt")" "$(prozent "$lv" "$lt")" "$lt" \
 		"$(prozent "$bd" "$bt")" "$(prozent "$bte" "$bt")"
 	printf ' vereinigt %s (von %s)\n' "$(prozent "$bv" "$bt")" "$bt"

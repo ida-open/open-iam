@@ -64,8 +64,8 @@ import javax.net.ssl.SSLParameters
  * ohne dass ein Geheimnis gesendet ist; die Fälle prüfen den lesenden Aufruf. Die Plattform wartet je
  * Abfrage 15 s; bleibt ein Statusdienst darüber hinaus ohne Antwort und lassen [timeouts] es zu, ist es
  * `TRANSPORT_NOT_SECURED`.
- * Die Durchstiche (`make durchstich-keycloak`, `make durchstich-ganzer-weg`) üben die Rückrufprüfung nicht aus: Die
- * Testinstanz ist selbstsigniert und zugleich Anker. Die Namensprüfung führt der `HttpClient` der Plattform aus,
+ * Die Keycloak-E2E (`make keycloak-e2e-embedded`) üben die Rückrufprüfung nicht aus: Die Testinstanz ist
+ * selbstsigniert und zugleich Anker. Die Namensprüfung führt der `HttpClient` der Plattform aus,
  * unabhängig von [revocation]; kein Fall hält sie allein über `endpointIdentificationAlgorithm`.
  * Grenze: `OFF` am Konstruktor ist ohne Begründung, Audit-Ereignis und Eintrag in `tlsDeviations` setzbar; den Weg
  * nach SPEC-267 Nr. 11 b) bis f) trägt der Connector nicht (Träger: `wave-006-adapter`). Eine gestapelte OCSP-Antwort

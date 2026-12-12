@@ -147,14 +147,14 @@ Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuer
 des Adapters aus.
 
 Legen Sie die Schemadateien als `before.yaml` und `after.yaml` ab. Verwenden Sie das d-migrate-Image
-aus dem [Durchstich](../../tools/repo/durchstich-schema.sh).
+aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
 
 ```sh
 d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
   --source=after.yaml --target=file:before.yaml --output=up.sql
 ```
 
-Spielen Sie das Vorwärtsskript bei angehaltener Anwendung in einer Transaktion ein. Der Durchstich
+Spielen Sie das Vorwärtsskript bei angehaltener Anwendung in einer Transaktion ein. `make e2e-embedded`
 belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalten bleiben und
 die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und

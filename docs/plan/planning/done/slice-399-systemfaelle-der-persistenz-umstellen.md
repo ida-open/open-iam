@@ -626,7 +626,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   [slice-393](../done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1
   namentlich): Ihre Zusicherungen sind Befunde von `StoredAuditVerifier`; den Anteil des Adapters hält
   `AuditPruefLesebildIntegrationTest`. „d migrate erhaelt alte Auftraege …“ geht wie in der Zeile vorgesehen an die E2E
-  mit Träger [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
+  mit Träger [slice-389](../done/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
 - **Doku-Update:** `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`,
   `docs/referenzanwendung/registry-text-upgrade.md`; `SPEC-542` Anm. 10 Nr. 8, Nr. 8 a) und Nr. 9 mit Historie.
 - **Review:** [Review](../../../reviews/2026-12-12-slice-399-review.md). F-1 (MEDIUM, `I P`-Fälle allein im
@@ -661,7 +661,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     seiner Tabellen; die übrigen Nutzer sind Fälle der Stufen E2E und Unit im Quellsatz `durchstich`, die mit ihren
     Klassen nach den Zielen von `slice-389` und `slice-393` umziehen.
   - Ressource `recalculation-job-legacy.sql` ohne Nutzer: **weiter offen** — Träger
-    [slice-389](../in-progress/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), dort in §6 eingetragen.
+    [slice-389](../done/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), dort in §6 eingetragen.
 - **Lerneintrag (geschärfte Regel, Review):** Die Klasse „ein Pflichtlauf entfällt, bevor seine Fälle umgezogen
   sind“ trat zum zweiten Mal auf (nach `slice-387`), diesmal über Fälle, deren Träger der Plan nannte, die Träger
   aber nicht eintrugen (F-1, F-2, V-1). Gefunden hat sie das Review, weil es jede Klasse der Inventur gegen den

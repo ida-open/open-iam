@@ -89,7 +89,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       erforderlichen Verträge. Ohne aktiven Stand verweigert der integrierte Weg, worüber die Policy entscheidet.
       Der Fall wird bei einem Bruch des eingebundenen Verhaltens rot.
 - [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
-      in keiner Komposition mehr; `make durchstich` , `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+      in keiner Komposition mehr; `make e2e-embedded` und `make keycloak-e2e-embedded`
       grün.
       Ein tatsächlicher Relationswechsel ändert den berechneten Wert. Zuweisung und Entzug der Rolle werden für
       denselben Mandanten in PostgreSQL, im Policy-Entscheid und am Ziel Keycloak sichtbar. Ein fehlender aktiver

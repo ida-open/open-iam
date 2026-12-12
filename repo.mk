@@ -52,18 +52,19 @@ build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (brau
 
 GATE_CHECKS += build-tools-verify test
 
-.PHONY: compose-pin-check durchstich durchstich-keycloak durchstich-ganzer-weg registry-text-upgrade registry-text-upgrade-plan
+.PHONY: compose-pin-check e2e-embedded keycloak-e2e-embedded registry-text-upgrade registry-text-upgrade-plan
 
 compose-pin-check: ## Jedes Image der versionierten Compose-Dateien ist per Digest gepinnt — in gates
 	@bash tools/repo/compose-pin-check.sh
 
-durchstich: ## Durchstich der Referenzanwendung gegen PostgreSQL aus Docker Compose (Image beim ersten Lauf mit Netz) — KEIN Gate
+# E2E der Basiskomposition (SPEC-542 Anm. 10 Nr. 1 c)): der Quellsatz durchstich der Referenzanwendung, nie gestempelt.
+# Die Faelle mit den Tags keycloak und ganzer-weg faehrt keycloak-e2e-embedded, je mit eigener Testumgebung; alle
+# uebrigen faehrt e2e-embedded.
+e2e-embedded: ## E2E der Basiskomposition gegen PostgreSQL aus Docker Compose (Image beim ersten Lauf mit Netz) — KEIN Gate
 	@bash tools/repo/durchstich.sh
 
-durchstich-keycloak: ## Provisionierung einer Rolle gegen PostgreSQL und Keycloak aus Docker Compose (Images beim ersten Lauf mit Netz) — KEIN Gate
-	@bash tools/repo/durchstich-keycloak.sh
-
-durchstich-ganzer-weg: ## Ganzer Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose: anlegen, Regel, Rolle, provisionieren, entziehen (Images beim ersten Lauf mit Netz) — KEIN Gate
+keycloak-e2e-embedded: ## Keycloak-Integrations-E2E der Basiskomposition gegen PostgreSQL und Keycloak: Provisionierung, dann der ganze Weg (Images beim ersten Lauf mit Netz) — KEIN Gate
+	@bash tools/repo/durchstich-keycloak.sh keycloak
 	@bash tools/repo/durchstich-keycloak.sh ganzer-weg
 
 export REGISTRY_UPGRADE_DIR
@@ -182,14 +183,15 @@ umzugsbilanz-fixtures: ## Die Beispiele von umzugsbilanz als gestellte git-Repos
 
 GATE_CHECKS += umzugsbilanz umzugsbilanz-fixtures
 
-# Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
-# make test die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul ohne Schwelle.
+# Abdeckung durch die Tests mit Testumgebung (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
+# make test und make contract-test die Integrationseinheiten und die E2E-Targets mit dem Agent von JaCoCo und
+# berichtet je Modul ohne Schwelle.
 .PHONY: durchstich-abdeckung
 
-durchstich-abdeckung: ## Zeilen und Zweige je Modul aus den drei Durchstichen mit Agent, allein und vereinigt mit make test; braucht Docker — KEIN Gate
+durchstich-abdeckung: ## Zeilen und Zweige je Modul aus Integrationseinheiten und E2E-Targets mit Agent, allein und vereinigt mit make test; braucht Docker — KEIN Gate
 	@bash tools/repo/durchstich-abdeckung.sh
 
-durchstich-abdeckung: | test
+durchstich-abdeckung: | test contract-test
 
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
