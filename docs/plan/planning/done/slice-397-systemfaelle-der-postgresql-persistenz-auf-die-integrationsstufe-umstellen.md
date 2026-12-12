@@ -115,9 +115,9 @@ nicht die Antwort.
 einen Ersatz für eine Kante nach §3 von `slice-383` (Kanten Nr. 1 bis 7: `ChainedAuditWriter`, Typen aus
 `iam.provisioning` und `iam.identity`, Komposition und Schemaableitung, `ArchivePostgresFixture`) und mehrere
 Migrations-DDL als eigene Paare. Der Planner hat sie nach
-[slice-399](../in-progress/slice-399-systemfaelle-der-persistenz-umstellen.md) geschnitten; bis dahin bleiben sie im Quellsatz
-`durchstich`. Die Liste der offenen Fälle ist die Tabelle von `slice-383` mit Stufe `I P` ohne die Läufe der Tabelle in
-§3 von `slice-387` und ohne `PostgresPolicyDataSourceDurchstichTest` (unten).
+[slice-399](../in-progress/slice-399-systemfaelle-der-persistenz-umstellen.md) geschnitten; bis dahin bleiben sie im
+Quellsatz `durchstich`. Die Liste der offenen Fälle ist die Tabelle von `slice-383` mit Stufe `I P` ohne die Läufe der
+Tabelle in §3 von `slice-387` und ohne `PostgresPolicyDataSourceDurchstichTest` (unten).
 
 **Umfang dieses Slice:**
 
@@ -236,8 +236,8 @@ verankert Review und Verifikation.
 - **Was hat funktioniert:** `unit-of-work` und `policy-data-source` liefen im Rahmen der Integrationsstufe ohne Umbau;
   je Port und für den Snapshot machte eine Mutation einen Fall rot (§3).
 - **Was ging anders als geplant:** Rückführung „zu groß“ vor dem Code; die Systemfälle trägt
-  [slice-399](../in-progress/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von `record-store`
-  [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
+  [slice-399](../in-progress/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von
+  `record-store` [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
 - **Doku-Update:** [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
 - **Review:** [Review](../../../reviews/2026-12-12-slice-397-review.md), Merge-blockierend wegen F-1 (MEDIUM),
   behoben; F-2 bis F-4 (LOW) behoben; F-5 und F-6 (INFO). Finding-Klassen: Snapshot-Feld ohne Bindung an
