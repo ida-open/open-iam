@@ -17,7 +17,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Verantwortlich:** —
 
 **Autor:** Claude (Implementer, aus
-[slice-344](../in-progress/slice-344-auditpruefung-und-schluesselbestand-belegen.md) §3). **Datum:** 2026-12-12.
+[slice-344](../done/slice-344-auditpruefung-und-schluesselbestand-belegen.md) §3). **Datum:** 2026-12-12.
 
 ---
 
