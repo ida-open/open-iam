@@ -106,6 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/…/komposition/Basiskomposition.kt` | update | ein Speicher je Modul |
 | `referenzanwendung/src/durchstich/…/AustrittUeberAlleModuleTest.kt` | neu | Fall des Austritts |
 | `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
+| `referenzanwendung/src/durchstich/…/PostgresRecordValuesDurchstichTest.kt`, Ressource `durchstich-record-values` | update, neu | Tabellen des Falls deklariert (Review F-1) |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | Fall des Austritts (Review F-2) |
 | `stempel/` | update | Stempel der Läufe |
 
 **Bau.** Der Speicher mit Modulressourcen kennt die deklarierten Mandantentabellen (Präfix nicht `blf_installation_`).
@@ -186,6 +188,12 @@ dasteht.
 
 - Der Konstruktor ohne Modulressourcen dient vielen Durchstichen; ihn abzuschaffen oder einzugrenzen kann über den
   Schnitt hinausgehen.
+- Merge mit [slice-399](slice-399-systemfaelle-der-persistenz-umstellen.md): Dort zieht
+  `PostgresRecordValuesDurchstichTest` in die Integration der Persistenz um, und `DurchstichAltformTest` hält eine
+  Modulkopie von `durchstich-record.yaml` gegen die Ressource des Durchstichs. Die Tabellen des Falls deklariert hier
+  die eigene Ressource `durchstich-record-values`; beim Merge bekommt der umgezogene Fall dieselbe Bindung, mit einer
+  Kopie dieser Ressource unter den Modulkopien seines DDL, und die Kopie von `durchstich-record.yaml` bleibt
+  unverändert.
 
 ## 7. Closure-Notiz
 
@@ -202,6 +210,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Review:** [Review](../../../reviews/2026-12-12-slice-400-review.md). F-1 (MEDIUM, Tabellen von
+  `PostgresRecordValuesDurchstichTest` nicht deklariert) behoben mit der Ressource `durchstich-record-values`; F-2
+  (LOW, Fall des Austritts in den Sensor-Beschreibungen) und F-3 (LOW, Hälfte auf `blf_outbox` trennscharf) behoben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
