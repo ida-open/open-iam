@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
-| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`) | update | Paar `schemaableitung` |
+| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`) | neu, update | Paar `schemaableitung`, Testtyp für Kante 2 |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
 | `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen den Durchstich |
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
@@ -164,22 +164,66 @@ die Typregistratur der Testtypen `SchemaAbleitungTestTypes` und `schema.yaml` de
 Klasse in der Integration, die Durchstich-Klasse behält zwei Fälle), kein Move. Git erkennt die sechs als Umbenennung
 (100 %); ebenso die vier ganzen Klassen des zweiten Teils. `PostgresSchema` ist wie `PostgresRecalculation` geteilt.
 
-**Offen** (54 Fälle in 21 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+**Dritter Teil: Kante 2 der Provisionierung und Fälle allein mit Kante 4** (20 Fälle in 5 Klassen; Stufe je Fall
+Integration, keiner braucht Worker oder Prozess des Core). Zusicherungen je Fall unverändert außer den Ausnahmen
+unten; ausgetauscht ist der Aufbau, ohne `Basiskomposition`:
 
-- `PersistenzSignaturenTest` 8, `ProvisionierungsspeicherTest` 7: Kanten 2 und 4.
-- `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2, Altform
-  `record-types-legacy.sql`, `RecalculationPriorityFixture`.
+- `PersistenzSignaturenTest` 8 → `PersistenzSignaturenIntegrationTest` (Move): `referenzschema` ohne Mandanten.
+- `NeuberechnungTest` 1 („RecordStore schreibt allein …“) → `PersistenzSignaturenIntegrationTest`: die Zeile von
+  `blf_rule_package_sequence`, die im Durchstich die Aktivierung eines Pakets schreibt, legt der Fall mit SQL an.
+- `ProvisionierungsspeicherTest` 7 → `ProvisionierungsspeicherIntegrationTest` (Move): `referenzschema` ohne
+  Mandanten mit der Altform `durchstich-objekte.sql`.
+- `DurchstichTest` 1 („der Persistenzadapter aendert …“) → `ObjektUndRelationsspeicherIntegrationTest`: die Identität
+  legt `ObjectStore.insert` an statt der Befehlsport der Komposition.
+- `PostgresPseudonymVaultDurchstichTest` 3 („Rollen trennen …“, „Bereich und Zahlengrenzen …“, „Kollisionen …“) →
+  `PostgresPseudonymVaultIntegrationTest`: `referenzschema` mit `PostgresVaultSetup` und eigenen Logins; die Rechte
+  auf `obj_identity` braucht allein der Commit mit der Objektmutation, der mit seinen zwei Nachbarn als E2E im
+  Durchstich bleibt.
+
+Der Move-Commit des dritten Teils enthält die zwei ganzen Klassen; Git erkennt sie als Umbenennung (100 %). Die übrigen
+drei Herkunftsklassen sind geteilt.
+
+Ersatz für Kante 2 ist der Testtyp `Provisionierungsauftrag` unter `src/test/` der Persistenz (neben
+`DdlFixtureQuellen`, damit ihn die Referenzanwendung sieht): Er schreibt den Satz von `iam_provisioning_order` mit
+`blf-api` und `blf-model`. Kopplung: `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält in `make test`
+`satz()`, `veraenderlich()`, Kennungen und Schlüssel gegen `ProvisioningRecords` für einen offenen Auftrag und einen
+geprüften mit Zuordnung und Nachweis, deren Texte U+0000 tragen.
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- „der Auftrag gibt sein CauseSet … zurück“: Statt `ProvisioningRecords.order(…).causes` liest der Fall die Spalte
+  `causes` und hält sie gegen `CauseSetCodec.write` und `CauseSetCodec.read`; das Modul liest `causes` mit derselben
+  Funktion, das Decodieren ist Unit des Moduls.
+- „Sollzustand und Verifikation erhalten freie Zieltexte …“: Statt des decodierten Auftrags hält der Fall den
+  gelesenen Satz gegen `satz()` des geprüften Auftrags, Spalte für Spalte; die Gleichheit von `satz()` und
+  `ProvisioningRecords.record` hält die Kopplung.
+
+**Offen** (34 Fälle in 16 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+
+- `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2 (Ersatz für
+  `ProvisioningRecords` liegt mit `Provisionierungsauftrag` vor), Altform `record-types-legacy.sql`,
+  `RecalculationPriorityFixture`.
 - `PostgresRecalculationDurchstichTest` 2: Migrations-DDL aus `registry-text-v2.yaml`, Altform
   `recalculation-job-legacy.sql`.
 - `AuditLesepfadDurchstichTest` 5, `AuditSchreibpfadDurchstichTest` 3, `AuditSupplementDurchstichTest` 2: Kante 3
   (`ChainedAuditWriter`), Altform `audit-writer-legacy.sql`.
 - `AuditVerifierDurchstichTest` 3, `AuditCheckpointPostgresSignaturesTest` 1, `KetteMitDriftTest` 1: Kanten 1, 3, 4.
-- `PostgresPseudonymVaultDurchstichTest` 3: Kante 4 (Rollen aus dem Durchstich-DDL).
 - `AccessReadUpgradeDurchstichTest` 1, `PseudonymKeyStoreDurchstichTest` 1, `RegistryLegacyDurchstichTest` 1:
   Migrationspaare `*-upgrade-before`, Kanten 2, 3 und 5.
 - `RegistryObjectPortDurchstichTest` 3, `ObjectVersionProvenancePostgresTest` 1: Kanten 4 und 7.
-- `DurchstichTest`, `MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `PrincipalIdentityDurchstichTest` je 1:
-  Kante 4, bei `PrincipalIdentity…` dazu 2 und 5.
+- `MultiRelationPathDurchstichTest`, `PrincipalIdentityDurchstichTest` je 1: Kante 4 und ein neues Paar aus den
+  Testtypen des Falls, bei `PrincipalIdentity…` dazu Kanten 2 und 5.
+
+**Halt nach dem dritten Teil: Migrations-DDL hat keine Form nach Nr. 8.** Sechs der offenen Fälle
+(`PostgresRecalculationDurchstichTest` 2, `AccessReadUpgrade…`, `PseudonymKeyStore…`, `RegistryLegacy…` und das
+Upgrade in `RecalculationStandUpgradePostgresTest`) installieren ein DDL, das der Generator mit `schema migrate` aus
+zwei neutralen Schemas erzeugt (`up.sql`, `down.sql`). `SPEC-542` Anm. 10 Nr. 8 kennt allein das Paar aus
+`schema.yaml` und `schema.sql` über `schema generate`, und die Generator-Einheit vergleicht nur diese Form. Ein
+Migrationspaar (zwei neutrale Schemas, Hin- und Rückweg) ist eine Erweiterung von Nr. 8 und der Generator-Einheit,
+also eine Festlegung der Gates über den Slice hinaus; sie gehört vor dem Code zum Architect
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8). Die Fälle mit Kante 3 brauchen feste
+Kettenglieder statt `ChainedAuditWriter` (Hash und Signatur je Glied mit Kopplungsfall gegen den Core); das trägt ein
+eigener Teil. Die Persistenz bleibt unter „Teilweise umgestellte Adapter“.
 
 **Ergebnis des ersten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand des ersten Teils, danach
 entfernt):
@@ -206,6 +250,23 @@ entfernt):
   zählt `PENDING` (Zähler der Aufträge). Dazu rot in `PersistenzVertragsfaelleTest` vier Vertragsläufe.
 - Kopien: ein geänderter Abschnitt von `durchstich-objekte.sql` und eine geänderte Modulkopie machen je den Fall von
   `DurchstichAltformTest` rot.
+
+**Ergebnis des dritten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make gates` Exit 0; `make integration-test-blf-persistence-postgresql` Exit 0, `ddl-blf-persistence-postgresql`
+  übernommen, `integration-blf-persistence-postgresql-jdk21` gelaufen `PASS`: `PersistenzSignaturenIntegrationTest` 9,
+  `ProvisionierungsspeicherIntegrationTest` 7, `PostgresPseudonymVaultIntegrationTest` 3,
+  `ObjektUndRelationsspeicherIntegrationTest` 12, `PersistenzVertragsfaelleTest` 12 Fälle grün.
+- Im Durchstich übersetzt der Quellsatz (`make gates`); gefahren ist er nicht.
+- Mutation je Herkunftsklasse im Hauptcode, ein Lauf der Einheit, je Klasse der Fall rot, der die Zusage hält:
+  `TenantRegistry.list` nach ICU-Kollation statt Bytefolge (Signaturen: „list liefert ohne state …“, Erwartung
+  `[B…, _…, a…]`, gelesen `[_…, a…, B…]`), Relation löschen ohne Versionsbedingung (Provisionierungsspeicher: „delete
+  entfernt allein bei passender Version“), Satzbedingung ohne Mandant (`NeuberechnungTest`: „RecordStore schreibt
+  allein …“), Objektänderung ohne Mandant (`DurchstichTest`: „der Persistenzadapter aendert …“), Tresor nimmt
+  `refCount` 0 an (Tresor: „Bereich und Zahlengrenzen …“). Dazu rot in `PersistenzVertragsfaelleTest` die Verträge von
+  Mandantenspeicher, Satzspeicher, Objekt und Relation sowie Tresor.
+- Kopplung: `objectClass` im Testtyp geändert macht in `make test` beide Fälle von
+  `ProvisionierungsauftragKopplungTest` rot (JDK 21 und 25).
 
 ## 4. Trigger
 
