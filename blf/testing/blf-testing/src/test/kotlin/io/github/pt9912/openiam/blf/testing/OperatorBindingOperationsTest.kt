@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
+import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Instant
@@ -62,13 +63,13 @@ class OperatorBindingOperationsTest {
     /**
      * SPEC-357 Nr. 6 mit Nr. 2: Den Zugang erhält allein die Zielbindung des Mandanten, die das Ziel und den Adapter
      * nennt; eine unbekannte, eine fremde, eine einem anderen Ziel oder Adapter geltende Bindung und eine Quellbindung,
-     * auch wenn sie dieselbe `targetId` trägt, ist `CONNECTOR_CONFIGURATION_INVALID`.
+     * auch mit derselben `targetId` und demselben Adapter, ist `CONNECTOR_CONFIGURATION_INVALID`.
      */
     @Test
     fun `Zugang allein zur Zielbindung des Ziels und Adapters im eigenen Mandanten`() {
-        val port = port()
+        val port = port(profiles = mapOf(ADAPTER to OperatorSourceProfile(false) { true }))
         val ziel = target(A)
-        port.apply(A, listOf(ziel, source(A).copy(targetId = TARGET_ID)), emptyList(), null)
+        port.apply(A, listOf(ziel, source(A).copy(adapterType = ADAPTER, targetId = TARGET_ID)), emptyList(), null)
         port.apply(B, listOf(target(B).copy(bindingId = "nur-b", secretRefs = listOf(SecretRef("b", "b")))),
             emptyList(), null)
         assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
@@ -389,7 +390,8 @@ class OperatorBindingOperationsTest {
         maxAttempts: Int = 3,
         removal: TargetRemovalParticipant? = null,
         targetPath: Boolean = true,
-    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock,
+        profiles: Map<String, OperatorSourceProfile> = emptyMap(),
+    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
         targetRemoval = removal, targetPath = targetPath, maxAttempts = maxAttempts)
 
     private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }
