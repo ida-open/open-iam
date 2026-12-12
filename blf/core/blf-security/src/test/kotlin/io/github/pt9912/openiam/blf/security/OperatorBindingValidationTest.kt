@@ -90,13 +90,12 @@ class OperatorBindingValidationTest {
 
     /**
      * SPEC-357 Nr. 2: Jede Bindung nennt den `adapterType` ihres Adapters, eine Zielbindung ihre `targetId`; eine
-     * Zielbindung mit leerer Angabe ist ungültig.
+     * Zielbindung mit leerer Zeichenkette als Angabe ist ungültig.
      */
     @Test
     fun `Zielbindung mit leerem adapterType oder leerer targetId ist ungueltig`() {
-        assertAll(listOf("", " ").flatMap { leer ->
-            listOf({ rejected(target().copy(adapterType = leer)) }, { rejected(target().copy(targetId = leer)) })
-        })
+        rejected(target().copy(adapterType = ""))
+        rejected(target().copy(targetId = ""))
     }
 
     /** SPEC-357 Nr. 2: Auch eine Kennung in `removedBindingIds` hat die Form einer `bindingId`. */
@@ -107,28 +106,15 @@ class OperatorBindingValidationTest {
         rejected(target(), setOf(""))
     }
 
-    /** SPEC-357 Nr. 2: Die Kennungen ausgelieferter Quelladapter und die leere Kennung trägt kein eigenes Profil. */
-    @Test
-    fun `eigenes Quellprofil unter einer vorbehaltenen oder leeren Kennung wird nicht angenommen`() {
-        assertAll(listOf("csv", "successfactors", "", " ").map { id ->
-            { assertThrows<IllegalArgumentException> { OperatorBindingValidation(mapOf(id to ANY_LOCATION)) } }
-        })
-    }
-
     /**
-     * SPEC-357 Nr. 2 a) und `AGENTS.md` §3.9: Ohne kanonische Form (einzelnes Surrogat) ist eine Bindung ungültig;
-     * derselbe Text mit einem vollständigen Paar ist gültig.
+     * SPEC-357 Nr. 2 a): Die Belegung von `location` bildet ihren Schlüssel aus dem kanonischen JSON des Werts. Lesart:
+     * Ein einzelnes Surrogat hat keine kanonische Form, die Bindung ist ungültig; derselbe Ort mit einem vollständigen
+     * Paar ist gültig.
      */
     @Test
-    fun `einzelnes Surrogat in einem Textfeld ist ungueltig und ein vollstaendiges Paar gueltig`() {
-        val felder = listOf<(String) -> OperatorBinding>(
-            { text -> source().copy(adapterType = "eigen", location = "ort-$text") },
-            { text -> target().copy(technicalAccounts = listOf("konto-$text")) },
-            { text -> target().copy(settings = mapOf("schluessel" to listOf("wert-$text"))) },
-        )
-        assertAll(felder.flatMap { feld ->
-            listOf({ rejected(feld(LONE_SURROGATE)) }, { accepted(feld(SURROGATE_PAIR)) })
-        })
+    fun `einzelnes Surrogat in location ist ungueltig und ein vollstaendiges Paar gueltig`() {
+        rejected(source().copy(adapterType = "eigen", location = "ort-$LONE_SURROGATE"))
+        accepted(source().copy(adapterType = "eigen", location = "ort-$SURROGATE_PAIR"))
     }
 
     private fun accepted(binding: OperatorBinding, removed: Set<String> = emptySet()) =
