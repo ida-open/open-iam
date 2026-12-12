@@ -186,7 +186,7 @@ dasteht.
   Tabellen fällt.
 - Der Mandantenpfad des Speichers bedient auch nicht deklarierte Tabellen, `eraseTenant` leert allein die deklarierten:
   Mandantendaten anderer Module überdauern den Austritt (Durchstich an der Closure). Träger:
-  [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+  [slice-400](../next/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
 
 ## 7. Closure-Notiz
 
@@ -242,7 +242,7 @@ Mutation in `RecordErasure.kt`, gefahren mit `make integration-test-blf-persiste
 - **Befund Verdrahtung mit Träger:** Ein `PostgresRecordStore` bedient Tabellen, die seine Module nicht deklarieren;
   `eraseTenant` erreicht sie nicht, und Daten eines Mandanten überdauern seinen Austritt
   ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), sicherheitsrelevant).
-  Träger: [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+  Träger: [slice-400](../next/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
 - **Risiken aus §6:**
   - Zyklische Verweise: **behoben** — ein Zyklus, auch auf die eigene Tabelle, scheitert mit Ausnahme beim Bau des
     Speichers; belegt in `RecordErasureTest`.
