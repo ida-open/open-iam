@@ -183,6 +183,15 @@ genannte Fall, alle übrigen der beiden Klassen blieben grün.
 **Integrationsfälle der Reste** (DoD Punkt 2): Je neuem Fall eine Mutation am Adapter in einem Wegwerf-Arbeitsbaum,
 ein Lauf von `make integration-test-blf-persistence-postgresql`; Ergebnis unten.
 
+Beobachtet auf `625d2a802` in einem eigenen Arbeitsbaum nach `make contract-test` (Exit 0); je Mutation ein Lauf, rot
+war jeweils der genannte Fall:
+
+| Fall | Mutation (Adapter) | Ergebnis |
+|---|---|---|
+| „ein Prüfpunkt mit leerem Gap …“ | `PostgresAuditRows`: ein nicht lesbarer Prüfpunkt wirft im Prüflesen, statt `Damaged` zu liefern | rot, allein dieser Fall |
+| „eine nicht lesbare Kette …“ | `PostgresAuditChainStore`: `records` und `verificationRecords` liefern bei `SQLException` eine leere Seite | rot; dazu „Seiten Prüfpunkte und Kopf …“ und „fremde Kernschlüssel …“, die das gewöhnliche Lesen ebenso zusichern |
+| „gespeicherte Governance mit leerem und ohne Feld …“ | `PostgresAuditLog`: Governance ohne leere Werte gespeichert | rot; dazu „Altzeile und exakte Fachwerte …“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
