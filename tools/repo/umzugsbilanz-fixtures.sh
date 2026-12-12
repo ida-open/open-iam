@@ -151,20 +151,23 @@ for b in "${beispiele[@]}"; do
 	name="${b#b_}"
 	abweichung=""
 	[ "$rc" -eq "$SOLL_EXIT" ] || abweichung="Exit $rc, erwartet $SOLL_EXIT"
-	grep -v -e '^umzugsbilanz:' -e '^ ' "$WEG/aus" | sort >"$WEG/ist" || true
+	grep -v -e '^umzugsbilanz:' -e '^ ' "$WEG/aus" >"$WEG/ist.roh" || [ $? -eq 1 ] || exit 2
+	sort "$WEG/ist.roh" >"$WEG/ist"
 	if [ "${#SOLL_BEFUNDE[@]}" -gt 0 ]; then
 		printf '%s\n' "${SOLL_BEFUNDE[@]}" | sort >"$WEG/soll"
 	else
 		: >"$WEG/soll"
 	fi
 	if ! cmp -s "$WEG/ist" "$WEG/soll"; then
-		abweichung="$abweichung${abweichung:+; }Befunde weichen ab: $(diff "$WEG/soll" "$WEG/ist" | grep '^[<>]' | tr '\n' ' ')"
+		# diff endet bei einem Unterschied mit Exit 1; die Liste entsteht in einer Datei, nicht in einer Pipe.
+		diff "$WEG/soll" "$WEG/ist" >"$WEG/unterschied" || [ $? -eq 1 ] || exit 2
+		abweichung="$abweichung${abweichung:+; }Befunde weichen ab (< Soll, > Ist): $(grep '^[<>]' "$WEG/unterschied" | tr '\n' ' ')"
 	fi
 	for z in ${SOLL_ZEILEN[@]+"${SOLL_ZEILEN[@]}"}; do
-		cat "$WEG/aus" "$WEG/fehl" | grep -qF -- "$z" || abweichung="$abweichung${abweichung:+; }ohne die Zeile '$z'"
+		grep -qF -- "$z" "$WEG/aus" "$WEG/fehl" || abweichung="$abweichung${abweichung:+; }ohne die Zeile '$z'"
 	done
 	for z in ${SOLL_NICHT[@]+"${SOLL_NICHT[@]}"}; do
-		! cat "$WEG/aus" "$WEG/fehl" | grep -qF -- "$z" || abweichung="$abweichung${abweichung:+; }mit '$z'"
+		! grep -qF -- "$z" "$WEG/aus" "$WEG/fehl" || abweichung="$abweichung${abweichung:+; }mit '$z'"
 	done
 	for z in ${SOLL_JSON[@]+"${SOLL_JSON[@]}"}; do
 		grep -qF -- "$z" "$bericht/umzugsbilanz.json" 2>/dev/null || abweichung="$abweichung${abweichung:+; }JSON ohne '$z'"
