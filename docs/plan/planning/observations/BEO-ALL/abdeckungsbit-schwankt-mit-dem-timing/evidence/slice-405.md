@@ -4,4 +4,4 @@
   `io/github/pt9912/openiam/blf/testing/WallContractClock`. Beobachtet vom Menschen beim Merge; behalten wurde die
   committete Messung.
 **Quelle:** Closure von
-  [slice-404](../../../../in-progress/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) §7.
+  [slice-404](../../../../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) §7.
