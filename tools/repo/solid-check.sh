@@ -10,7 +10,8 @@
 # Kommentaren, Zeichenketten und Textbloecken), SOLID-ZEIT-01 und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt);
 # die Regel-ID einer Schwelle ist ihr Name.
 # SOLID-ZEIT-01 (ADR-0106 Nr. 3): in der Zone (Pfade mit /src/test/ und unter blf/testing/*/src/main/ und
-# iam/testing/*/src/main/), ausser im Traeger der Wanduhr, ist jeder Aufruf von Thread.sleep, TimeUnit.<Einheit>.sleep und
+# iam/testing/*/src/main/), ausser im Traeger der Wanduhr, ist jeder Aufruf von Thread.sleep, TimeUnit.<Einheit>.sleep,
+# sleep auf einer statisch importierten Einheit, sleep ohne Empfaenger nach statischem Import aus Thread und
 # settle ein Befund, ebenso await, get, poll, tryAcquire, tryLock und awaitTermination mit einem Argument, das den Namen
 # TimeUnit oder Duration oder eine Einheit von TimeUnit traegt. Kotlin: Konsist (solid.Wartezeit); Java: dieselben
 # Muster als Text ausserhalb von Kommentaren, Zeichenketten und Textbloecken. Gemeldet wird die Zeile des Aufrufs mit
@@ -266,14 +267,16 @@ while IFS= read -r datei; do
 	' "$arbeit/rein" >>"$arbeit/roh" || die "awk scheitert an $datei"
 done <"$arbeit/java"
 # SOLID-ZEIT-01 in Java: ein Name, Leerraum, dann die Klammer, ohne Typ davor (sonst eine Deklaration). sleep
-# trifft auf Thread und TimeUnit.<Einheit>, settle immer, die Namen mit Frist, wenn ein Argument bis zur schliessenden
-# Klammer einen Fristnamen traegt. Gemeldet wird die Zeile des Anfangs des Empfaengers.
+# trifft auf Thread, TimeUnit.<Einheit> und eine statisch importierte Einheit, ohne Empfaenger nach
+# import static java.lang.Thread.sleep oder java.lang.Thread.*; settle immer; die Namen mit Frist, wenn ein Argument bis
+# zur schliessenden Klammer einen Fristnamen traegt. Gemeldet wird die Zeile des Anfangs des Empfaengers.
 while IFS= read -r datei; do
 	rein "$root/$datei" >"$arbeit/rein" || die "awk scheitert an $datei"
 	awk -v d="$datei" '
 		{ rein = rein $0 "\n" }
 		END {
 			n = length(rein)
+			statisch = (rein ~ /import[ \t\r\n]+static[ \t\r\n]+java\.lang\.Thread\.(sleep|\*)[ \t\r\n]*;/)
 			for (i = 1; i <= n; i++) {
 				if (substr(rein, i, 1) != "(") continue
 				# Name vor der Klammer
@@ -308,7 +311,8 @@ while IFS= read -r datei; do
 				}
 				treffer = 0
 				if (name == "settle") treffer = 1
-				if (name == "sleep" && empf ~ /^((java\.lang\.)?Thread|(java\.util\.concurrent\.)?TimeUnit\.[A-Z]+)$/) treffer = 1
+				if (name == "sleep" && empf ~ /^((java\.lang\.)?Thread|(java\.util\.concurrent\.)?TimeUnit\.[A-Z]+|NANOSECONDS|MICROSECONDS|MILLISECONDS|SECONDS|MINUTES|HOURS|DAYS)$/) treffer = 1
+				if (name == "sleep" && empf == "" && statisch) treffer = 1
 				if (name ~ /^(await|get|poll|tryAcquire|tryLock|awaitTermination)$/) {
 					tiefe = 1; arg = ""
 					for (p = i + 1; p <= n && tiefe > 0; p++) {

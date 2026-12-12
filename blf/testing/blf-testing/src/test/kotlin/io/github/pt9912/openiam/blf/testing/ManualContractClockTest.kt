@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -11,10 +12,12 @@ import org.junit.jupiter.api.Timeout.ThreadMode
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
+import org.opentest4j.AssertionFailedError
 
 /**
  * Die manuelle Uhr der Fälle: Vorstellen über die Fristen der Fäden und die Wandzeit-Schranke gegen Hänger. Jeder Fall
- * läuft in einem eigenen Faden und scheitert nach [CASE_LIMIT_SECONDS], auch wenn die Schranke der Uhr fehlt.
+ * läuft in einem eigenen Faden und scheitert nach [CASE_LIMIT_SECONDS] oder seiner eigenen Vorgabe, auch wenn die
+ * Schranke der Uhr fehlt.
  */
 @Timeout(value = ManualContractClockTest.CASE_LIMIT_SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
 class ManualContractClockTest {
@@ -61,6 +64,28 @@ class ManualContractClockTest {
         }
     }
 
+    /**
+     * Das Warten eines über die Uhr gestarteten Fadens hat keine eigene Schranke: Ohne fremden Faden, der vorstellt,
+     * endet es nicht, und der Fall endet an der Zeitvorgabe ([assertTimeoutPreemptively] steht für die des Testlaufs).
+     * Ein fremder Faden, der danach vorstellt, beendet es.
+     */
+    @Test
+    @Timeout(value = STARTED_CASE_LIMIT_SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
+    fun `ein gestarteter Faden, der ohne Vorstellen wartet, endet an der Zeitvorgabe des Falls`() {
+        val clock = ManualContractClock(LIMIT)
+        val woke = CountDownLatch(1)
+        clock.start("wartet") {
+            clock.sleep(Duration.ofDays(1))
+            woke.countDown()
+        }
+        assertThrows(AssertionFailedError::class.java) {
+            assertTimeoutPreemptively(LIMIT) { woke.await() }
+        }
+        clock.advance(Duration.ofDays(1))
+        woke.await()
+        assertEquals(Duration.ofDays(1).toNanos(), clock.nanoTime())
+    }
+
     @Test
     fun `ein Double, das nie liefert, endet nach wenigen Sekunden mit ERROR`() {
         val release = CountDownLatch(1)
@@ -95,6 +120,7 @@ class ManualContractClockTest {
 
     companion object {
         const val CASE_LIMIT_SECONDS = 60L
+        const val STARTED_CASE_LIMIT_SECONDS = 10L
 
         private val LIMIT: Duration = Duration.ofMillis(300)
 

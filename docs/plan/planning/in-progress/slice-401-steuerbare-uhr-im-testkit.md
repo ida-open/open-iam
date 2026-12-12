@@ -96,6 +96,12 @@ Die Messung „vorher“ läuft vor dem ersten Code. Die Doubles teilen sich `Co
 der manuellen Uhr bliebe neben den übrigen auf der Wanduhr nicht stehen. Darum ein Commit für Uhr, Testkit und Doubles,
 einer für die weiteren Module und die Vorgabe gegen Hänger, einer für Regel und Beispiel, einer für Spec und Doku.
 
+Nach dem [Review](../../../reviews/2026-12-12-slice-401-review.md): F-1 bis F-3 und F-7 behebt ein Commit. `sleep` auf
+einer statisch importierten Einheit und ohne Empfänger nach statischem Import aus `Thread` treffen die Regel, mit
+`Z07` bis `Z10`. `SPEC-087` schränkt die Wandzeit-Schranke auf das Warten fremder Fäden ein. Ein Fall in
+`ManualContractClockTest` zeigt das Warten eines gestarteten Fadens ohne eigene Schranke. F-4 bis F-6 sind angenommen,
+ohne Änderung am Code: F-4 geht an der Closure ins Register, F-5 und F-6 beschreiben das Verhalten nach der ADR.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

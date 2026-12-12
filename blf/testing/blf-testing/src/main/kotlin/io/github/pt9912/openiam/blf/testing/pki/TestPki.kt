@@ -27,9 +27,9 @@ import javax.security.auth.x500.X500Principal
  * Test-PKI der Harness mit Rückrufstatus (SPEC-267 Nr. 10): eine Wurzel und Zwischenzertifikate, jedes mit einem
  * OCSP-Responder und einer Sperrliste als Verteilpunkt. Schlüssel und Zertifikate entstehen je Instanz im Prozess, die
  * Statusdienste lauschen auf `127.0.0.1`; nichts verlässt den Rechner.
- * Ein Widerruf ([Issuer.revoke]) gilt in OCSP-Antwort und Sperrliste zugleich. [Issuer.ocsp] und [Issuer.crl] stellen je
- * einen der beiden Wege ab. Eine zurückgehaltene Antwort ([Issuer.delay]) wartet auf [clock]; gegen einen echten Client
- * ist das die Wanduhr.
+ * Ein Widerruf ([Issuer.revoke]) gilt in OCSP-Antwort und Sperrliste zugleich. [Issuer.ocsp] und [Issuer.crl] stellen
+ * je einen der beiden Wege ab. Eine zurückgehaltene Antwort ([Issuer.delay]) wartet auf [clock]; gegen einen echten
+ * Client ist das die Wanduhr.
  */
 class TestPki(private val clock: ContractClock = ContractClock.wall()) : AutoCloseable {
     private val serials = AtomicInteger(1)

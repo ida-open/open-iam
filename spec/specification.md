@@ -10722,9 +10722,11 @@ SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176)
 Synchronisationsmechanismus. Im Testkit vergehen Frist und Beobachtungsfenster auf der Uhr der Fälle (SPEC-299 Nr. 2 d)
 (1)). `ManualContractClock` steht, bis ein Faden außerhalb der über sie gestarteten auf ihr wartet. Dann stellt sie die
 Zeit vor, sobald jeder über sie gestartete Faden auf ihr wartet oder fertig ist, je Schritt bis zur nächsten Frist eines
-wartenden Fadens. Ein Abwesenheitsbeweis kostet so keine Wandzeit. Jedes Warten auf ihr endet nach einer festen
-Wandzeit-Schranke mit `ERROR`, nie mit `PASS`, auch wenn ein über sie gestarteter Faden außerhalb der Uhr blockiert oder
-ohne Warten kreist. Ein dynamischer Testfall des Testkits hält dieselbe Vorgabe wie ein Testfall als Methode.
+wartenden Fadens. Ein Abwesenheitsbeweis kostet so keine Wandzeit. Das Warten eines Fadens außerhalb der über sie
+gestarteten endet nach einer festen Wandzeit-Schranke mit `ERROR`, nie mit `PASS`, auch wenn ein über sie gestarteter
+Faden außerhalb der Uhr blockiert oder ohne Warten kreist. Das Warten eines über sie gestarteten Fadens hat keine eigene
+Schranke; es endet, wenn ein fremder Faden die Uhr vorstellt, sonst an der Zeitvorgabe des Testlaufs. Ein dynamischer
+Testfall des Testkits hält dieselbe Vorgabe wie ein Testfall als Methode.
 Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
 `ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
@@ -12163,7 +12165,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
-| SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
+| SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep`, `sleep` auf einer statisch importierten Einheit, `sleep` ohne Empfänger nach statischem Import aus `Thread` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
 
 Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
 `contract-test` ohne Testumgebung; jede Closure (SPEC-054): die betroffenen Fixtures von `contract-test` mit
@@ -12175,9 +12177,9 @@ fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme o
 blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit der Feldmenge von SPEC-081; der
 Bericht von `architecture-check` ist Text (SPEC-081).
 
-`SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen oder eine Frist in
-einer Variablen trifft die Regel nicht; das hält das Review. Eine Ausnahme nach SPEC-080 gilt für die Schwellen und für
-`SOLID-ZEIT-01`, nicht für `SOLID-SUP-01`.
+`SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen, eine Frist in einer
+Variablen und ein Import unter einem Alias treffen die Regel nicht; das hält das Review. Eine Ausnahme nach SPEC-080
+gilt für die Schwellen und für `SOLID-ZEIT-01`, nicht für `SOLID-SUP-01`.
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden

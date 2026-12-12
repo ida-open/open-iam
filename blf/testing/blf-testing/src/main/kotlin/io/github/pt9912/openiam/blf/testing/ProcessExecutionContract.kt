@@ -22,8 +22,8 @@ import kotlin.concurrent.withLock
  * Schritt: Je Instanz bestimmt eine Antwortfolge, was der Schritt mit der laufenden Nummer (ab 1) liefert; sie darf
  * werfen. Ohne Folge lautet die Antwort `DONE`. Doppelte und gleichzeitige Aufrufe verschieben die Folge also nicht.
  * `WAIT` ohne `delay` ist sofort fällig: Es gilt die Wartezeit der Engine (Nr. 1). Der Fall meldet jedes `wake` mit
- * [woken], damit der nächste Aufruf fällig ist. Zeitpunkte und das Warten auf einen laufenden Schritt stehen auf [clock];
- * der Einstieg setzt sie auf die Uhr des Aufbaus.
+ * [woken], damit der nächste Aufruf fällig ist. Zeitpunkte und das Warten auf einen laufenden Schritt stehen auf
+ * [clock]; der Einstieg setzt sie auf die Uhr des Aufbaus.
  */
 class ScriptedStepPort : ProcessStepPort {
     /** Die Uhr der Zeitpunkte und des Wartens. */

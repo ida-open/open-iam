@@ -50,7 +50,7 @@ von `fixtures-solid-check` kann dabei übernommen sein, denn der Zustand der Wer
 |---|---|---|
 | `SOLID-SUP-01` | jede Annotation `Suppress` oder `SuppressWarnings` in Kotlin, auch voll qualifiziert, über einen Import-Alias oder einen `typealias` (auch in Ketten), an jeder Stelle des Syntaxbaums: Datei, Deklaration, Accessor, Parameter, Ausdruck | Konsist liest und parst, geprüft wird sein Syntaxbaum; `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
 | `SOLID-SUP-01` | `@SuppressWarnings` in Java, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen; Kommentare, Zeichenketten, Zeichen und Textblöcke entfernt ein Vorlauf | Textmuster in `tools/repo/solid-check.sh` |
-| `SOLID-ZEIT-01` | in der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) jeder Aufruf `sleep` auf `Thread` oder `TimeUnit.<Einheit>`, jeder Aufruf `settle`, und `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt; gemeldet wird die Zeile des Aufrufs mit Empfänger. Träger der Wanduhr und ohne Befund ist `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt` | Kotlin: Syntaxbaum von Konsist, `tools/repo/solid/pruefer/src/main/java/solid/Wartezeit.java`; Java: Textmuster in `tools/repo/solid-check.sh` nach demselben Vorlauf, ohne Deklarationen |
+| `SOLID-ZEIT-01` | in der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) jeder Aufruf `sleep` auf `Thread`, `TimeUnit.<Einheit>` oder einer statisch importierten Einheit, ohne Empfänger nach einem Import von `java.lang.Thread.sleep` oder `java.lang.Thread.*`, jeder Aufruf `settle`, und `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt; gemeldet wird die Zeile des Aufrufs mit Empfänger. Träger der Wanduhr und ohne Befund ist `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt` | Kotlin: Syntaxbaum von Konsist, `tools/repo/solid/pruefer/src/main/java/solid/Wartezeit.java`; Java: Textmuster in `tools/repo/solid-check.sh` nach demselben Vorlauf, ohne Deklarationen |
 | `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
 | `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LongMethod` |
 | `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LargeClass` |
@@ -120,6 +120,10 @@ und eine Datei, die Konsist nicht liest.
 | `Z04` | Träger der Wanduhr mit `Thread.sleep`: ohne Befund |
 | `Z05` | `await()` ohne Frist, Warten über eine Uhr mit `Duration`, Kommentar und Zeichenkette: ohne Befund |
 | `Z06` | `Thread.sleep` in `src/main/` außerhalb der Zone: ohne Befund |
+| `Z07` | Kotlin: `sleep` nach `import java.lang.Thread.sleep` und `MILLISECONDS.sleep` nach Import der Einheit |
+| `Z08` | Java: dieselben Formen nach `import static` |
+| `Z09` | Kotlin: `sleep` einer eigenen Funktion ohne Import aus `Thread`: ohne Befund |
+| `Z10` | Java: `sleep` einer eigenen Methode ohne statischen Import aus `Thread`: ohne Befund |
 
 Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,
@@ -161,7 +165,9 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   `Condition.awaitNanos`, ein `join` mit Frist und eine Frist in einer Variablen (`latch.await(frist)`) treffen die
   Regel nicht; ein `get` mit einem Schlüssel vom Typ `Duration` trifft sie. Das hält das Review
   ([ADR-0106](../../docs/plan/adr/0106-steuerbare-uhr-im-testkit.md) §Konsequenzen). Das Java-Muster hält einen Namen
-  mit einem Bezeichner davor für eine Deklaration.
+  mit einem Bezeichner davor für eine Deklaration. Ein `sleep` oder eine Einheit, die unter einem Alias importiert
+  ist, trifft die Regel nicht; ebenso ein `sleep` ohne Empfänger in einer Klasse, die von `Thread` erbt, und ein
+  `sleep` auf einer Variablen, die eine Einheit hält.
 - Die Regel `SOLID-ISP-01` (Breite einer Schnittstelle) steht in der Fitness Function von
   [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist; der Lauf zählt sie mit
   Detekt, weil Detekt die Schwelle je Datei misst. Das ist Umsetzung, die Regel und ihre Schwelle gelten unverändert;

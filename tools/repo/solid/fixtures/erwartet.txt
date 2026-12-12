@@ -58,3 +58,9 @@ Z03 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z03_Gedeckt.kt:4
 Z04 -
 Z05 -
 Z06 -
+Z07 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z07_StatischerImport.kt:8: SOLID-ZEIT-01 FAIL
+Z07 tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z07_StatischerImport.kt:9: SOLID-ZEIT-01 FAIL
+Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImport.java:8: SOLID-ZEIT-01 FAIL
+Z08 tools/repo/solid/fixtures/beispiel/src/test/java/beispiel/Z08_StatischerImport.java:9: SOLID-ZEIT-01 FAIL
+Z09 -
+Z10 -

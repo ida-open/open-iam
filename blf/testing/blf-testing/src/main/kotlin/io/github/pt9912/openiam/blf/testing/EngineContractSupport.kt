@@ -2,7 +2,10 @@ package io.github.pt9912.openiam.blf.testing
 
 import java.time.Duration
 
-/** Wartet bis zu [ContractTiming.deadline] auf der Uhr von [timing], dass [condition] wahr wird; wahr, wenn sie es wurde. */
+/**
+ * Wartet bis zu [ContractTiming.deadline] auf der Uhr von [timing], dass [condition] wahr wird; wahr, wenn sie es
+ * wurde.
+ */
 internal fun awaitTrue(timing: ContractTiming, condition: () -> Boolean): Boolean =
     timing.clock.awaitUntil(timing.deadline, condition)
 
