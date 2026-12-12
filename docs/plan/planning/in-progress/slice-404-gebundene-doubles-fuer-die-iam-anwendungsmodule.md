@@ -101,6 +101,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `.a-check.yml`, `tools/repo/architecture/beispiele/` | update, neu | Allowlist und Beispiele (Nr. 6) |
 | `tools/repo/solid/`, `tools/repo/solid/fixtures/` | update | Zone von `SOLID-ZEIT-01` und Beispiel (Nr. 5) |
 | `spec/specification.md` `SPEC-082` | update | Spec-Stelle zieht der Slice nach: Beispiel der Testkante und Beispiel von `ARCH-NEG-32` in `src/testFixtures/` |
+| `blf/testing/blf-testing/src/main/` (`RecordStoreContract.kt`, `RecordStoreProbes.kt`, `record-probe.yaml`) | update, neu | Probe-Deklaration als Ressource, Abschnitte der Fälle über die Probetabellen (Nr. 4) |
+| `blf/testing/blf-testing/src/test/` (`ContractViolationTest`, `ContractGateTest`, `RecordDeclarationsTest`) | update, neu | Sollmengen der Verletzungen, Teilvermerk von `PERS-CT-14` entfällt, Abweisung einer Form ohne Probe |
+| `spec/specification.md` `SPEC-441` Nr. 9 (`PERS-CT-14`), `SPEC-082` | update | Aufbau der Fälle über die Probetabellen; `ARCH-NEG-33` |
+| `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/` (`architecture-check.md`, `solid-check.md`, `integration-test.md`), `harness/README.md` §Sensors | update | öffentlicher Vertrag von `record-store` (Probetabellen), Beispiele, Zone |
+| `stempel/` | update | Stempel der Läufe |
 
 Befund aus dem Lauf von `slice-394` (Stand `main` `c7473b645`), der diesen Slice trägt:
 
@@ -120,6 +125,76 @@ Befund aus dem Lauf von `slice-394` (Stand `main` `c7473b645`), der diesen Slice
   `identity_id` und Schlüssel aus `Uuid`. Ein Fake im Testquellsatz eines Moduls wäre ein Fake eines Ports mit
   Vertragsfällen ohne Vertragslauf (Nr. 1 a)). Entschieden in der ADR: S1, Deklaration aus den Schemaressourcen,
   Formen über Probetabellen.
+
+### Plan des Laufs (Implementer)
+
+Gelesen wurden: `SPEC-470` Nr. 1 bis 9, `SPEC-446` Nr. 2 und Nr. 3 a) bis j), `SPEC-441` Nr. 9 mit der Tabelle der
+Fälle, `SPEC-107`, `SPEC-110`, `SPEC-061`, `SPEC-111` (`SOLID-ZEIT-01`), `SPEC-082`, `SPEC-299` Nr. 2 f),
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1,
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) mit allen Kriterien; der
+Speicher `PostgresRecordStore` und sein Leser der Schemaressourcen als Gegenseite der Fälle.
+
+**Messung vorher** (Stempel auf `f9d4dd3ed`): `contract-test` führt 404 Fälle aus `blf-testing` und 152 aus
+`open-iam-testing`, 556 `PASS`; `record-store` davon 9, `PERS-CT-14` mit dem Teilvermerk „ohne den Typ uuid“.
+
+**Commits.** (1) dieser Plan; (2) Plugin, Herausnahme der Test-Fixtures aus der Komponente `java` und die Zeile von
+`blf-testing` in `.a-check.yml`, damit der Move danach übersetzt; (3) der reine `git mv` von `memory/` nach
+`src/testFixtures/`; (4) Satzspeicher, Probe-Deklaration, Fälle, Verletzungen; (5) Testkante der IAM-Module,
+Beispiele, Zone von `SOLID-ZEIT-01`, `SPEC-082`, Doku; (6) Probetabellen in der Integration der Persistenz mit neu
+geschriebenem DDL, Stempel.
+
+**Probe-Deklaration.** `blf-testing` führt sie in den Hauptquellen unter
+`io/github/pt9912/openiam/blf/testing/record-probe.yaml`, Format `1.1`; die Integration der Persistenz führt dieselbe
+Datei als Modulkopie `ddl/satztabellen/module/record-contract.yaml` und prüft vor dem Fall die Bytegleichheit mit der
+Ressource des Testkits. Die Tabellen des Vertrags heißen in Double und Adapter gleich
+(`RecordContractTable.PROBE`, `blf_contract_record` …).
+
+**Formen.** Das Double bestimmt je deklarierter Tabelle ihre Formen und weist beim Laden jede Form ab, die keine Tabelle
+der Probe-Deklaration führt. Der Satz ist geschlossen:
+
+| Form | Probetabelle | Fall | Erwartung (Spec-Stelle) | Verletzung (`Defect`) |
+|---|---|---|---|---|
+| Schlüssel aus einer Spalte | `blf_contract_record` | `PERS-CT-09`, `-10` | Bestand (SPEC-446 Nr. 3 b), f), g)) | `RECORD_PK_NOT_ENFORCED` |
+| Schlüssel aus mehreren Spalten | `blf_probe_composite` (`part` text, `seq` biginteger) | `PERS-CT-10` | `get`, `find` mit `equals` auf `part`, Grenzen auf `seq`, `insertIfAbsent` desselben Paars `false`, gleicher `part` mit anderem `seq` kein Konflikt (Nr. 3 b), f), g)) | `RECORD_KEY_FIRST_COLUMN_ONLY` |
+| Installationstabelle | `blf_installation_record_contract` | `PERS-CT-18` | Bestand (Nr. 3 a)) | `RECORD_REJECTS_INSTALLATION` |
+| Ordnung `text` | `blf_probe_composite` | `PERS-CT-10` | `B` vor `a`: Groß- und Kleinschreibung nicht vereint (Nr. 3 j)) | `RECORD_TEXT_ORDER_CASELESS` |
+| Ordnung `biginteger` | `blf_probe_composite` | `PERS-CT-10` | `2` vor `10` (Nr. 3 f)) | `RECORD_INTEGER_ORDER_AS_TEXT` |
+| Ordnung `uuid` | `blf_probe_uuid` | `PERS-CT-10`, `-14` | erstes Byte `0x00`, `0x7f`, `0x80`, `0xff` aufsteigend, Grenzen; dieselbe UUID in zwei Schreibweisen ein Datensatz (Nr. 3 f), j)) | `RECORD_UUID_SIGNED` |
+| Ordnung `datetime` | `blf_probe_datetime` | `PERS-CT-10` | Mikrosekunden: Nanosekunden fallen beim Schreiben und in Grenzen weg, Grenze ein- und ausschließlich (Nr. 3 c), f)) | `RECORD_DATETIME_NANOS` |
+| Ordnung `json` | `blf_probe_json` | `PERS-CT-10` | Ordnung der Werte: `null`, Zeichenkette, Zahl, Wahrheitswert, Liste, Objekt; Zahlen als Wert (`2.5` vor `10`), Listen nach Länge (Nr. 3 c), f)) | `RECORD_JSON_ORDER_AS_TEXT` |
+| Wert `json` | `blf_probe_json` | `PERS-CT-09` | Schlüsselfolge und Zahlschreibweise ändern den Wert nicht: gleicher Wert verletzt den Gleichheitsindex, `expected` trifft (Nr. 3 c), e)) | `RECORD_JSON_NOT_CANONICAL` |
+| Index ohne Eindeutigkeit | `blf_contract_record` `(grp, rank)` | `PERS-CT-10` | Bestand | `RECORD_FIND_EQUALS_FIRST_ONLY` |
+| Eindeutiger Index | `blf_contract_record` `code` | `PERS-CT-09` | Bestand | `RECORD_UNIQUE_NOT_ENFORCED_ON_INSERT` |
+| Index `type: equality`, eindeutig | `blf_probe_json` `(tenant_id, doc)` | `PERS-CT-09` | gleicher Wert in anderer Schreibweise `RecordViolation` mit dem Namen der Regel, ohne Wert keine Kollision, in B kein Konflikt (SPEC-470 Nr. 6 a)) | `RECORD_EQUALITY_NOT_ENFORCED` |
+| Fremdschlüssel aus einer Spalte | `blf_contract_record_child` | `PERS-CT-09`, `-10` | Bestand | `RECORD_FK_NOT_ENFORCED_ON_INSERT` |
+| `required` außerhalb des Schlüssels | `blf_contract_record_child` | `PERS-CT-09` | Bestand | `RECORD_REQUIRED_NOT_ENFORCED_ON_INSERT` |
+| `max_length` | `blf_probe_length` (`label` mit `max_length` 4) | `PERS-CT-09` | genau 4 Zeichen, darunter eines außerhalb der BMP, und leer gelingen; 5 Zeichen sind eine Ausnahme ohne `RecordViolation` und ohne Wirkung (SPEC-470 Nr. 4, SPEC-446 Nr. 3 h)) | `RECORD_MAX_LENGTH_NOT_ENFORCED`, `RECORD_MAX_LENGTH_EXCLUSIVE`, `RECORD_MAX_LENGTH_UTF16` |
+
+Werte der übrigen Typen (`decimal`, `date`, `boolean`) speichert das Double nach ihrem Typ (`decimal` auf die Skala der
+Spalte); `blf_probe_length` führt je eine Spalte, `PERS-CT-10` liest sie unverändert zurück. Eine Ordnung dieser drei
+Typen, ein Index `type: equality` ohne Eindeutigkeit und ein Fremdschlüssel aus mehreren Spalten haben keine
+Probetabelle; eine Deklaration mit ihnen weist das Double beim Laden ab (Fall in `make test`, Mutation: die Prüfung
+der Formen fällt weg). Die Probetabellen tragen keine Daten in den Schritt `eraseTenant` von `PERS-CT-10`; ihre
+Abschnitte laufen danach. Ein Fall prüft, dass die Fälle von `record-store` jede Probetabelle schreiben und lesen.
+
+**Testkante und Beispiele** ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)).
+Die vier Zeilen der IAM-Module lassen zusätzlich `testImplementation(testFixtures(project(":blf-testing")))` zu, die
+Zeile von `blf-testing` das Plugin, `testFixturesImplementation(libs.snakeyaml.engine)` und die Herausnahme. Neuer
+Fall `ARCH-NEG-33` (Kante auf die Test-Fixtures außerhalb von `testImplementation`) mit Beispiel `B37`: Build-Datei von
+`open-iam-governance` mit `implementation(testFixtures(project(":blf-testing")))` (Befund) und Build-Datei von
+`open-iam-identity` mit der zulässigen Testkante (Gegenprobe ohne Befund). Die Zeilen von `open-iam-access`,
+`open-iam-provisioning` und `blf-testing` treffen weiter `B14`, `B12` und `B30`; je Pfad liegt eine Build-Datei im
+Beispielbaum. `SOLID-ZEIT-01`: Zone `src/testFixtures/`, Beispiel `Z11` in `src/testFixtures/`.
+
+**Abhängigkeiten:** keine neue Zeile in `gradle/verification-metadata.xml` — `snakeyaml-engine` 2.10 steht im Katalog
+und in der Prüfsummendatei (genutzt vom Persistenzadapter), `java-test-fixtures` ist ein Plugin von Gradle selbst.
+
+**Benannt statt gebaut:** Ordnung von `decimal`, `date`, `boolean`, nicht eindeutiger Index `type: equality` und
+Fremdschlüssel aus mehreren Spalten (abgewiesen, Trigger der ADR „drittes Mal“); eine Gegenprobe der zulässigen
+Testkante für `open-iam-access` und `open-iam-provisioning` (ein Pfad, eine Build-Datei im Beispielbaum: ihre Zeilen
+belegen `B14` und `B12`, die Kante selbst belegt erst `slice-394` am echten Build); die Kante in den Build-Dateien der
+IAM-Module (Abgrenzung §1). Die Ordnung von `text` folgt der Sortierfolge der Datenbank der Integration (`en_US.utf8`
+auf musl, Bytefolge), wie die Fälle des Bestands.
 
 ## 4. Trigger
 
