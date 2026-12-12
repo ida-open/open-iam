@@ -190,7 +190,7 @@ abgleicht.
 | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | Generische Artefakte dem Publikationsumfang und BLF-BOM zuordnen.                       |
 | [LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | BLF/IAM-Kompatibilität und API-Migration prüfen.                                        |
 | [LH-QA-01](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | Deklarative Kundenlogik unverändert durchsetzen.                                        |
-| [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)/16 | Abhängigkeitsgrenzen und isolierte Maven-/Gradle-Consumer-Nachweise ergänzen.           |
+| [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-16](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) | Abhängigkeitsgrenzen und isolierte Maven-/Gradle-Consumer-Nachweise ergänzen.           |
 | [LH-FA-30](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) und übrige IAM-Zielanforderungen | Bestehende Operationsgrenzen unverändert erhalten.                                      |
 
 Die Liste ist nicht abschließend. Vor Umsetzung ist eine vollständige Traceability- und Widerspruchsanalyse
