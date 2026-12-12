@@ -141,9 +141,12 @@ Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer A
 Vertragsfälle des Auftragsspeichers.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
-Teststufen als Integration der Persistenz führt, liegt in dieser Einheit; im Durchstich bleiben Fälle der Persistenz,
-die Worker, Prozess oder Komposition des Core brauchen. Die Persistenz steht unter „Umgestellte Adapter“, ein Diff
-allein in ihr fährt an der Closure keine Durchstiche.
+Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer vier, die im Durchstich bleiben: die
+drei Fälle „Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten …“ von
+`AuditVerifierDurchstichTest` prüfen Befunde des Verifiers im Core (Stufe Unit des Core, Träger slice-393), der Fall „d
+migrate erhaelt alte Auftraege …“ von `RecalculationStandUpgradePostgresTest` läuft den Worker der Neuberechnung (Stufe
+E2E, Träger slice-389). Die Persistenz steht unter „Umgestellte Adapter“, ein Diff allein in ihr fährt an der Closure
+keine Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

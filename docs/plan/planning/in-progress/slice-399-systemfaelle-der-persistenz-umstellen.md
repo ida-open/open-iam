@@ -204,8 +204,9 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
 **Offen:** keine Fälle nach dem achten Teil.
 
 Die zehn Fälle `I P` aus `RecalculationStandUpgradePostgresTest` 5, `PostgresRecalculationDurchstichTest` 2 und
-`AuditVerifierDurchstichTest` 3 trägt der neunte Teil (Review F-1, F-2); eine Trägerzuweisung an `slice-389` oder
-`slice-393` haben sie nicht.
+`AuditVerifierDurchstichTest` 3 trägt der neunte Teil (Review F-1, F-2): sechs ziehen in die Integration der
+Persistenz, die drei Fälle von `AuditVerifier…` bleiben mit Stufe Unit des Core und Träger `slice-393` im Durchstich,
+„d migrate erhaelt alte Auftraege …“ bleibt mit Stufe E2E und Träger `slice-389`.
 
 **Halt nach dem dritten Teil: Migrations-DDL hatte keine Form nach Nr. 8** (aufgelöst: `SPEC-542` Anm. 10 Nr. 8
 nennt das Migrationspaar, vierter Teil). Sechs der offenen Fälle
@@ -494,7 +495,8 @@ ersetzt die Einstufung als E2E im fünften Teil):
   `Referenzschema.recalculationStands()`. Lebenszyklus, Quittung, Auftrag und Aktivierungsgruppe legt der Fall über
   Sätze und Auftragsspeicher an statt über Regelfreigabe der Komposition.
 - „d migrate erhaelt alte Auftraege …“ bleibt im Durchstich, Stufe E2E: Er läuft Aufträge mit dem Worker der
-  Neuberechnung (`claim`, `process`). `PostgresRecalculationStandUpgrade` hat die vier Fälle oben in der Integration.
+  Neuberechnung (`claim`, `process`); Träger `slice-389` (dort in der DoD genannt). `PostgresRecalculationStandUpgrade`
+  hat die vier Fälle oben in der Integration.
 - `AuditVerifierDurchstichTest` 3: Stufe Unit des Core, Träger `slice-393`; die Fälle bleiben unverändert im
   Durchstich, bis `slice-393` sie übernimmt (dort in §1 namentlich genannt). Ihre Zusagen sind Befunde von
   `StoredAuditVerifier`, kein anderer Fall hält `CHAIN_BROKEN` und `NOT_INITIALIZED`; den Beitrag des Adapters hält
@@ -511,7 +513,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   Aktivierungsgruppe über `insertActivation`; die Regelfreigabe der Komposition entfällt, ebenso die Werte des Objekts
   und die Outbox, die der Upgrade-Einstieg nicht liest. Der Zielname im vierten Fall ist eine Sicht wie im Durchstich.
 - `AuftragsspeicherUpgrade…`: Den Katalogvergleich bildet eine Abfrage auf `pg_attribute`, `pg_constraint` und
-  `pg_index` der Tabelle `blf_recalculation_job` statt `RegistryTextUpgrade.catalogDigest` der Referenzanwendung;
+  `pg_index` der Tabelle `blf_recalculation_job` statt `RegistryTextUpgrade.catalogDigest` der Referenzanwendung. Sie
+  prüft weniger Felder als `catalogDigest`, darunter keine Kollation;
   Rück- und Hinweg kommen aus dem Migrationspaar statt aus einem Generatorlauf im Fall.
 
 **Ergebnis des neunten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
@@ -576,6 +579,8 @@ dasteht.
   `PrincipalIdentityDurchstichTest`, `ProzessLadeauditDurchstichTest`, `TenantAllowlistPostgresTest`, `ProzessTest`
   und `ProzessArbeitsTest`; darunter sind Fälle der Stufe E2E und in `PrincipalIdentityDurchstichTest` Fälle, die
   `slice-383` als Unit (`U identity`) führt, keiner der Stufe Integration der Persistenz.
+- Die Kopie `recalculation-job-legacy.sql` im Quellsatz `durchstich` hat außer der Kopplung in `DurchstichAltformTest`
+  keinen Nutzer mehr; sie entfällt mit `slice-389`.
 
 ## 7. Closure-Notiz
 

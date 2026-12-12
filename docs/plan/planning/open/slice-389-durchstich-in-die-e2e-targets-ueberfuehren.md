@@ -63,6 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Klasse der Inventur mit anderer Stufe hat ihren Quellsatz verlassen (Abgleich in §7); die Durchstich-Targets und
       ihre Skripte sind entfernt oder gehen in den E2E-Targets auf, und kein Dokument außerhalb von `docs/plan/` und der
       Historie nennt sie noch als Pflicht.
+      „d migrate erhaelt alte Auftraege …“ ist E2E trotz `I P` in `slice-383`, bleibt deshalb im Quellsatz `durchstich`.
 - [ ] Träger der vollständigen Umstellung: `.claude/commands/close-welle.md` Schritt 1 nach Nr. 4 c),
       `.claude/commands/implement-slice.md` und `.claude/agents/verifier.md` nach Nr. 4 a) und b) ohne Übergangsregel,
       `harness/README.md` §Sensors und die Sensor-Beschreibungen auf die E2E-Targets, `make durchstich-abdeckung` mit
