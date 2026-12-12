@@ -101,6 +101,10 @@ einer statisch importierten Einheit und ohne Empfänger nach statischem Import a
 `Z07` bis `Z10`. `SPEC-087` schränkt die Wandzeit-Schranke auf das Warten fremder Fäden ein. Ein Fall in
 `ManualContractClockTest` zeigt das Warten eines gestarteten Fadens ohne eigene Schranke. F-4 bis F-6 sind angenommen,
 ohne Änderung am Code: F-4 geht an der Closure ins Register, F-5 und F-6 beschreiben das Verhalten nach der ADR.
+Belege auf `8608a5408`: `make solid-fixtures` Exit 0 (29 Beispiele, 56 Befunde), `make gates` Exit 0 in 119 s
+(`contract-test` 556 `PASS`, `coverage-check` 0 Module unter der Untergrenze), der neue Fall braucht 0,3 s je JDK.
+Gegenprobe im Wegwerfbaum: Prüfer und Skript von `9993db45d` mit den neuen Beispielen, `make solid-fixtures` Exit 2,
+es fehlen die vier Befunde aus `Z07` und `Z08`. Last: ein fremder `make gates` lief daneben, ohne Wartezeit.
 
 ## 4. Trigger
 
