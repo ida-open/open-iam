@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` · `SPEC-024`. Die Spec-Stellen der Fälle selbst nennt
 die Inventur je Fall.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-394`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
