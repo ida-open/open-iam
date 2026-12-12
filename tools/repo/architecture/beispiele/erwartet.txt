@@ -62,3 +62,5 @@ B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung
 B36 blf/adapters/driven/blf-archive-postgresql/build.gradle.kts:6: shape-unlisted
 B37 iam/application/open-iam-governance/build.gradle.kts:5: shape-unlisted
 B37 iam/application/open-iam-identity/build.gradle.kts:0: ohne-befund
+B38 blf/testing/blf-testing/build.gradle.kts:12: shape-unlisted
+B39 .a-check.yml:367: shape-unused

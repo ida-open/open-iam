@@ -8,3 +8,11 @@ dependencies {
     api(project(":blf-model"))
     implementation(project(":open-iam-api"))
 }
+
+dependencies {
+    testFixturesImplementation(project(":blf-engine"))
+}
+
+dependencies {
+    testFixturesImplementation(libs.snakeyaml.engine)
+}
