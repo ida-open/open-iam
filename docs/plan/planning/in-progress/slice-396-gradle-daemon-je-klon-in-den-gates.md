@@ -248,11 +248,11 @@ erfüllt.
   liegen nicht auf `main`. Der Zweig `slice-396` liegt lokal; maßgeblicher Beleg ist die Messtabelle in §3 mit den
   Logs. Der Abschluss ändert allein Dateien unter `docs/`; die Closure
   fährt deshalb keinen Durchstich.
-- **Lauf des Abschlusses:** auf dem Arbeitsbaum dieses Inhalts über `main` `7d0aae010` (Zweig
-  `slice-396-abschluss`): `make docs-check-host` Exit 0, `make gates` Exit 0. `make stempel-check` nannte
-  `integration-blf-persistence-postgresql-jdk21` mit ungültigem Stempel, schon auf `main`; `make integration-test`
-  Exit 0 (5 Einheiten PASS, Stichprobe `integration-open-iam-connector-keycloak-jdk21`), der Stempel ist committet,
-  danach nennt `make stempel-check` keine Einheit ohne gültigen Stempel.
+- **Lauf des Abschlusses:** Auf `7d0aae010` nannte `make stempel-check`
+  `integration-blf-persistence-postgresql-jdk21` mit ungültigem Stempel; `make integration-test` Exit 0 (5 Einheiten
+  PASS). Nach dem Merge von `main` `383692591` in `cbbb7bf8b` (bei `stempel/` die Seite von `main`):
+  `make docs-check-host` Exit 0, `make gates` Exit 0, `make stempel-check` nennt keine Einheit ohne gültigen Stempel,
+  kein Stempel änderte sich. Danach ändern die Commits des Zweigs allein `docs/`.
 - **Risiken aus §6:**
   - Mehrere Daemons unter `make -j` erhöhen den Spitzenspeicher: **entfallen** — auf `main` läuft kein Daemon.
   - Der Gewinn bleibt unter einem Viertel: **eingetreten** — 2–3 s im zweiten Gradle-Aufruf; die Messung trennt
