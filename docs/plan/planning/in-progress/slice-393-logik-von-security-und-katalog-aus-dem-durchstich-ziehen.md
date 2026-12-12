@@ -50,6 +50,10 @@ Fälle der Audit-Kette um (`StoredAuditVerifier` und `AuditIssuerKeyRecord`, elf
 [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md); dort stehen
 sie namentlich (§3 „Fall → Ziel“ unten).
 
+Die drei Fälle, die der Slice in `AuditPruefLesebildIntegrationTest` des PostgreSQL-Adapters ergänzt (Review F-1), sind
+Reste umgezogener Fälle: Sie halten gegen PostgreSQL, was bisher allein der Durchstich-Fall hielt. Sie sind keine
+Adapterfälle der Inventur und keine neue Abdeckung; die Ausschlüsse unten treffen sie nicht.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Adapterfälle — sie ziehen in die Integration ihres Adapters (`slice-384`, `slice-387`, `slice-388` und die
@@ -71,24 +75,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Audit-Kette (`StoredAuditVerifier`, `AuditIssuerKeyRecord` aus `blf-security`): Jeder Fall mit Ziel in diesem
+- [x] Audit-Kette (`StoredAuditVerifier`, `AuditIssuerKeyRecord` aus `blf-security`): Jeder Fall mit Ziel in diesem
       Slice nach §3 „Fall → Ziel“ läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein
       Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)). Jeder Fall mit Ziel `slice-402` steht dort
       namentlich.
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung im Unit-Fall oder dem Fall der Integration, der sie gegen PostgreSQL hält; je Fall wird eine
       Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet, je neuem Integrationsfall eine
       Mutation am Adapter, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -246,6 +250,60 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Die elf Fälle der Audit-Kette laufen in `make test` von `blf-testing` gegen die Fakes, die
+  `MemoryContracts` an die Vertragsfälle bindet: neun in `StoredAuditVerifierTest`, zwei in `AuditIssuerKeyRecordTest`,
+  Aufbau in `AuditPruefBestand`. `AuditLesepfadDurchstichTest` ist entfallen, `AuditVerifierDurchstichTest` führt allein
+  die drei E-Fälle; der Quellsatz `durchstich` hat 226 statt 237 Fälle. Kein Hauptcode, kein neuer Fake eines Ports.
+- **Was ging anders als geplant:** Der Gegenstand beider Module passte nicht in einen Lauf (§4 „zu groß“). Der Schnitt
+  im Lauf gibt
+  [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) 22 Fälle
+  und die `@TestFactory` aus `blf-security` und `blf-catalog`, dazu die sechs Katalog- und Belegfälle aus `slice-385`;
+  alle stehen dort namentlich. Drei Reste der umgezogenen Fälle gingen zuerst an
+  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), der sie nach seinem §1 nicht
+  aufnehmen kann (F-1); sie liegen jetzt als drei Fälle in `AuditPruefLesebildIntegrationTest`, slice-340 ist
+  unverändert.
+- **Mutationen:** eigene Arbeitsbäume, Tabellen in §3. Unit auf `ca886d7d8`: jede der elf Mutationen am
+  Produktionscode machte allein ihren Fall rot. Integration auf `625d2a802`: jede der drei Mutationen am Adapter machte
+  ihren Fall rot. Beide Commits liegen im Zweig und kommen mit dem Merge ohne Rebase auf `main` (I-3, V-3).
+- **Doku-Update:** Zeile `make test` in `harness/README.md`, `docs/developer/bauen-und-testen.md`,
+  `harness/sensors/integration-test.md`; kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-393-review.md), merge-blockierend wegen F-1, danach behoben.
+  F-1 (MEDIUM, drei Reste gegen PostgreSQL ohne tragfähigen Träger) behoben durch drei Integrationsfälle in
+  `AuditPruefLesebildIntegrationTest` (beschädigter Prüfpunkt als `Damaged`, nicht lesbare Kette als
+  `TransactionFailed`, beide Rohformen der Governance mit demselben Digest), je Fall eine Mutation am Adapter rot;
+  F-2 (MEDIUM, KDoc und Entwicklerdoku versprachen mehr Prüfung) behoben, beide nennen jetzt die Lesesicht und die
+  Fälle der Integration; F-3 (MEDIUM, DoD sagte zu, was §3 als ungebaut führte) behoben, §3 ohne „hält keiner“,
+  DoD-Punkt 2 nennt den Halter in der Integration. I-1 (`IKR-SC-01`/`-02` über PostgreSQL ohne Träger nach Nr. 1 b))
+  angenommen; I-2 (Zählung in slice-383 „U catalog 7“ statt 9) angenommen, die Summen hier und in slice-402 folgen dem
+  Quellstand; I-3 (Zweig-Commits der Mutationen) erledigt durch Merge ohne Rebase.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-393-verifikation.md), verifiziert. V-1 (LOW, §1
+  schloss Adapterfälle und neue Fälle aus, die DoD sagte drei Integrationsfälle zu) behoben durch den Absatz in §1;
+  V-2 (INFO, Integrationsstempel von Archiv und Keycloak-Connector ungültig) erledigt durch `make integration-test`
+  an der Closure, Stempel in `6f9095c66`; V-3 (INFO, slice-389 trägt die drei E-Fälle über seinen DoD-Punkt)
+  angenommen.
+- **Belege mit Commit:** `main` (`c7473b645`, Claim von slice-394) in `4a79d0426` gemergt, ohne Konflikt. Auf
+  `4a79d0426`: `make gates` Exit 0, 2 min 27 s, kein Stempel geändert. Danach nacheinander nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): `make durchstich` Exit 0,
+  226 Fälle, 0 rot, 5 min 50 s; `make durchstich-keycloak` Exit 0, 12 Fälle, 1 min 7 s; `make durchstich-ganzer-weg`
+  Exit 0, 1 Fall, 56 s. In einem anderen Arbeitsbaum lief zugleich `make gates`, kein Durchstich. Danach
+  `make contract-test` Exit 0 (556 Fälle PASS, 21 s), `make integration-test` Exit 0 (5 Einheiten PASS, Archiv und
+  Keycloak-Connector gelaufen, 1 min 50 s), `make stempel-check` Exit 0 (30 s), es nennt danach keine Integrations-
+  oder Generator-Einheit ohne gültigen Stempel. `make gates` auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Fake weicht vom Adapter ab: **entfallen** — kein neuer Fake eines Ports; was die test-eigenen Verzierer über
+    `MemoryAuditChainStore` liefern (`Damaged`, `TransactionFailed`), halten die Integrationsfälle gegen PostgreSQL.
+  - Umzug verliert eine Zusicherung: **eingetreten** — drei Adapter-Zusicherungen gegen PostgreSQL (F-1), behoben vor
+    der Verifikation.
+  - Zeilenabdeckung steigt: **eingetreten** — `blf-security` 50,2 % bei Untergrenze 25 %; `make coverage-check` gibt
+    den Hinweis auf 50 %. Er bleibt stehen, die Sperrklinke trägt `wave-011-testabdeckung` (§1).
+- **Lerneintrag (benannte Regel-Lücke, Review statt Lauf):** Der Umzug verlor zuerst drei Adapter-Zusicherungen gegen
+  PostgreSQL. Sie waren einem Träger (slice-340) zugeschrieben, der sie laut seinem §1 gar nicht aufnehmen konnte.
+  Gefunden hat es das Review, kein Lauf. Ein Rest mit Träger ist erst übergeben, wenn Ziel und Abgrenzung des Trägers
+  ihn zulassen; das prüft heute allein das Review.
+- **Beobachtungs-Register:** Evidenz `slice-393` zu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`
+  ([Eintrag](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/observation.md)), fünftes Auftreten.
+  `state.md` bleibt unverändert; die Entscheidung über das Gate „Umzugsbilanz“ liegt beim Menschen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
