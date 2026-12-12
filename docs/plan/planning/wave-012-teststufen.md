@@ -92,6 +92,7 @@ vergessen wird.
 | [slice-398](done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) | eraseTenant des Satzspeichers umsetzen | S | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-399](done/slice-399-systemfaelle-der-persistenz-umstellen.md) | Systemfälle der Persistenz umstellen | L | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-401](done/slice-401-steuerbare-uhr-im-testkit.md) | Steuerbare Uhr im Testkit | L | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0106](../adr/0106-steuerbare-uhr-im-testkit.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-405](open/slice-405-umzugsbilanz-als-gate.md) | Umzugsbilanz als Gate | M | [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-389](open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-390](open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-392](in-progress/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
@@ -117,6 +118,10 @@ Module; `slice-393` hat im Lauf Betreiberbindung, Siegel und Katalog an `slice-4
 der ADR; er betraf allein die Laufzeit von `make gates`.
 `slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst
 bezahlt.
+`slice-405` startet vor `slice-389` und den übrigen Umzügen (`slice-394` mit `slice-404`, `slice-395` und die Slices
+auf den Zweigen `slice-392` und `slice-393`): Ein Fall, der beim Umzug wegfällt oder den Quellsatz wechselt, braucht
+danach eine Zeile „Fall → Ziel“, die das Gate prüft. Anlass ist
+`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (4×). Sein Start wartet auf eine eigene ADR.
 
 ## 5. Abhängigkeiten
 
@@ -125,6 +130,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Vorn: `slice-401` vor `slice-389` und den übrigen offenen Slices; an
   `open-iam-connector-keycloak` nicht neben `slice-388`.
+- Vorn: `slice-405` vor `slice-389`, `slice-394`, `slice-395` und `slice-404`. Er darf neben laufenden Umzug-Slices
+  entstehen, weil er allein `tools/repo/`, `repo.mk`, `stempel/`, Spezifikation und Doku berührt und keine Testquelle;
+  über den Bestand der Zweige, die bei seiner Closure in `in-progress/` liegen, entscheidet der Mensch vor seinem
+  Start (§4 des Slice).
 - Reihenfolge: `slice-382` und `slice-383` zuerst, nebeneinander (beide ohne Code). Dann `slice-384`; nach ihm
   `slice-386` mit `slice-387` und `slice-388` nebeneinander, `slice-385` ab der Closure von `slice-383` neben ihnen,
   soweit die Module verschieden sind. `slice-397` nach `slice-387`, `slice-398` nach `slice-397`, `slice-399` nach
@@ -156,7 +165,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) trifft jeden Umzug-Slice (`slice-384`, `slice-385`,
   `slice-387`, `slice-388`); `BEO-ALL/waechter-vor-dem-bestand` (offen, 2×) trägt den Schnitt Rahmen mit Archiv;
   `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) und `BEO-ALL/pflichtgate-ohne-stufe` (offen, 1×) betreffen die
-  Zuordnung. Keine Beobachtung erreicht mit dieser Welle 3×; keine braucht einen eigenen Slice.
+  Zuordnung. Keine Beobachtung erreicht mit dieser Welle 3×; keine braucht einen eigenen Slice. Nachtrag (2026-12-12):
+  `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` erreicht mit `slice-385`, `slice-388` und `slice-399` die Schwelle
+  und bekommt `slice-405`.
 
 ## 6. Out-of-Scope für diese Welle
 
