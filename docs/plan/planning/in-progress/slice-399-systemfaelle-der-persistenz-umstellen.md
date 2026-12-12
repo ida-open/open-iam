@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
-| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`) | neu, update | Paar `schemaableitung`, Testtyp für Kante 2 |
+| `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, Migrationspaare, Testtyp für Kante 2 |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
 | `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen den Durchstich |
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
@@ -199,7 +199,7 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   gelesenen Satz gegen `satz()` des geprüften Auftrags, Spalte für Spalte; die Gleichheit von `satz()` und
   `ProvisioningRecords.record` hält die Kopplung.
 
-**Offen** (34 Fälle in 16 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+**Offen** (31 Fälle in 13 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
 
 - `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2 (Ersatz für
   `ProvisioningRecords` liegt mit `Provisionierungsauftrag` vor), Altform `record-types-legacy.sql`,
@@ -209,13 +209,12 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
 - `AuditLesepfadDurchstichTest` 5, `AuditSchreibpfadDurchstichTest` 3, `AuditSupplementDurchstichTest` 2: Kante 3
   (`ChainedAuditWriter`), Altform `audit-writer-legacy.sql`.
 - `AuditVerifierDurchstichTest` 3, `AuditCheckpointPostgresSignaturesTest` 1, `KetteMitDriftTest` 1: Kanten 1, 3, 4.
-- `AccessReadUpgradeDurchstichTest` 1, `PseudonymKeyStoreDurchstichTest` 1, `RegistryLegacyDurchstichTest` 1:
-  Migrationspaare `*-upgrade-before`, Kanten 2, 3 und 5.
 - `RegistryObjectPortDurchstichTest` 3, `ObjectVersionProvenancePostgresTest` 1: Kanten 4 und 7.
 - `MultiRelationPathDurchstichTest`, `PrincipalIdentityDurchstichTest` je 1: Kante 4 und ein neues Paar aus den
   Testtypen des Falls, bei `PrincipalIdentity…` dazu Kanten 2 und 5.
 
-**Halt nach dem dritten Teil: Migrations-DDL hat keine Form nach Nr. 8.** Sechs der offenen Fälle
+**Halt nach dem dritten Teil: Migrations-DDL hatte keine Form nach Nr. 8** (aufgelöst: `SPEC-542` Anm. 10 Nr. 8
+nennt das Migrationspaar, vierter Teil). Sechs der offenen Fälle
 (`PostgresRecalculationDurchstichTest` 2, `AccessReadUpgrade…`, `PseudonymKeyStore…`, `RegistryLegacy…` und das
 Upgrade in `RecalculationStandUpgradePostgresTest`) installieren ein DDL, das der Generator mit `schema migrate` aus
 zwei neutralen Schemas erzeugt (`up.sql`, `down.sql`). `SPEC-542` Anm. 10 Nr. 8 kennt allein das Paar aus
@@ -268,6 +267,49 @@ entfernt):
   Mandantenspeicher, Satzspeicher, Objekt und Relation sowie Tresor.
 - Kopplung: `objectClass` im Testtyp geändert macht in `make test` beide Fälle von
   `ProvisionierungsauftragKopplungTest` rot (JDK 21 und 25).
+
+**Vierter Teil: Migrationspaar und neutrale Upgrades.** Skript, Stempel und Probe kennen das Migrationspaar
+(`before.yaml`, `after.yaml`, `up.sql`, `down.sql`): `integration-test.sh ddl` ruft `schema migrate` mit den Argumenten
+aus `DerivedSchemaProbe` (Quelle `after.yaml`, Ziel `file:before.yaml`, Rückweg nach `down.sql`), vergleicht Hin- und
+Rückweg je für sich mit Gegenprobe, und weist ein Verzeichnis ab, das Paar und Migrationspaar zugleich ist;
+`ddl-schreiben` schreibt beide Schemas und beide DDL; `stempel.sh` nimmt die vier Dateien in den Eingang der
+Generator-Einheit. `DdlFixtureQuellen.migrationen` leitet beide Schemas ab, `DdlFixtureTest` hält sie wie ein Paar.
+
+Paar `upgrade-vorher`: `registryStoreTypes` und die drei früheren Modulschemas `*-upgrade-before` (aus dem Durchstich
+verschoben, dort ohne weiteren Nutzer). Migrationspaare `access-read-upgrade`, `identity-revision-upgrade` und
+`pseudonym-state-upgrade` führen je eines in das Modul unter `ddl/referenzschema/module/` über; die Kopplung dieser
+Kopien an den Core hält `DdlFixtureCoreTest`. `NeutralesUpgradeIntegrationTest` trägt die drei Fälle
+(`AccessReadUpgrade…` ganz, je einer aus `PseudonymKeyStore…` und `RegistryLegacy…`).
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht im Integrationsfall):
+
+- Zugriff: Statt `accessReads()` der Basiskomposition (wirksame Rollen, unbeendete Zuweisungen, geplante) liest der
+  Fall die Zuweisung mit dem Satzspeicher im Schema von `open-iam-access` und hält sie ohne `valid_to` gegen den
+  Bestand, `valid_to` leer; das Lesen der Zuweisung ist Sache des Moduls und braucht die Komposition.
+- Identität: Statt `RecordAssignmentRevision.advance` schreibt und liest der Fall den Revisionssatz mit dem
+  Satzspeicher; das Objekt ist ein `contract_object` des Snapshots statt einer `identity` der Typregistratur.
+- Pseudonymstand: Statt `RecordPseudonymKeyStore` und `PseudonymSealBinding.acquire` zählt der Fall die Zeilen der
+  Schlüssel- und Siegeltabelle (leer) und schreibt und liest einen Siegelsatz mit dem Satzspeicher; die Siegellogik
+  ist Unit des Moduls `blf-security`.
+
+**Ergebnis des vierten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make gates` Exit 0 (`integration-probe` ohne Abweichung, `DdlFixtureTest` mit den Migrationspaaren);
+  `make integration-ddl-schreiben-blf-persistence-postgresql` Exit 0, die fünf bestehenden Paare unverändert;
+  `make integration-test-blf-persistence-postgresql` Exit 0, beide Einheiten gelaufen `PASS`,
+  `NeutralesUpgradeIntegrationTest` 3 Fälle grün, die Einheit 104 Fälle.
+- Im Durchstich, je Klasse ein Lauf allein mit `--tests`, alle grün: `PseudonymKeyStoreDurchstichTest` 4,
+  `RegistryLegacyDurchstichTest` 1, `PostgresPseudonymVaultDurchstichTest` 3, `NeuberechnungTest` 11,
+  `DurchstichTest` 12 Fälle (die letzten drei gekürzt im dritten Teil).
+- Generatorvergleich (`integration-test.sh ddl` am Wegwerf-Stand): unverändert Exit 0; ein geändertes Byte in
+  `down.sql` von `pseudonym-state-upgrade` Exit 1 mit Meldung zu `down.sql`; ein geänderter Tabellenname in `up.sql`
+  von `access-read-upgrade` Exit 1 mit Meldung zu `up.sql`.
+- Ableitung: ein geändertes Byte in `after.yaml` von `identity-revision-upgrade` macht in `DdlFixtureTest` genau
+  `identity-revision-upgrade/after.yaml` rot.
+- Klasse: `valid_to` mit `DEFAULT now()` im Hinweg von `access-read-upgrade` macht genau „Upgrade des Zugriffs …“ rot.
+- Probe: vier Mutationen an einer Kopie von `integration-test.sh` machen je ihre Fälle rot: Quelle und Ziel von
+  `schema migrate` vertauscht (Aufruf), Vergleich des Rückwegs entfernt (Rückweg weicht ab, Gegenprobe des Rückwegs),
+  Gegenprobe ausgeschaltet (alle drei Gegenproben), Prüfung „Paar und Migrationspaar zugleich“ entfernt (dieser Fall).
 
 ## 4. Trigger
 
