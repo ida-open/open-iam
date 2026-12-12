@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-policy"))` |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
 | `docs/plan/planning/open/slice-389-…` | update | Träger der E2E-Fälle nennt sie in §3 |
-| `harness/sensors/durchstich.md`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Sätze zu den umgezogenen Fällen (`AGENTS.md` §4) |
+| `harness/sensors/durchstich.md`, `docs/developer/bauen-und-testen.md` | update | Sätze zu den umgezogenen Fällen (`AGENTS.md` §4); die Zeile `make test` in `harness/README.md` nennt Modell, Ladeaudit und Policy schon |
 | `docs/reviews/` | neu | Review und Verifikation |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
@@ -266,7 +266,7 @@ Zusicherungen, die die Unit-Fälle halten, und ihre Entsprechung:
 | `ProzessBrokerDurchstichTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | `BasiskompositionTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | Ziel hält alles |
 | `ProzessKorrelationDurchstichTest` „ungueltige Installationswerte erreichen die Datenhaltung nicht“ | `BasiskompositionTest` „ungueltige Installationswerte erreichen die Datenhaltung nicht“ | Ziel hält alles |
 | `RegistryObjectPortDurchstichTest` „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ | `BasiskompositionTest` „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ | Ziel hält alles |
-| `ProzessRechtePostgresTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `RightsChangeGuardTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `ProzessRechtePostgresTest` „eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet“ · `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ |
+| `ProzessRechtePostgresTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `RightsChangeGuardTest` „im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden“ | `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ |
 | `ProzessRechtePostgresTest` „im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu“ | `RightsChangeGuardTest` „im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu“ | `ProzessRechtePostgresTest` „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ |
 | `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | `ModellKatalogTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert“ |
 | `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | `ModellKatalogTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | `TenantModelPostgresTest` „Fehler bei Prueffaellen Identitaet und Audit aendern den Modellstand nicht“ · `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert“ |
@@ -282,11 +282,45 @@ PostgreSQL rot macht (Tabelle Mutationen).
 | Quellfall | Weg im Durchstich | Zusicherung über die Komposition | gehalten von |
 |---|---|---|---|
 | vier Konfigurationsfälle | Konstruktor von `Basiskomposition`, Verbindung scheitert | Prüfung im Konstruktor; das Ziel ruft denselben Konstruktor | Ziel |
-| Verlängern | `rightsChangeGuard` der `Basiskomposition` | Wächter mit Modell aus dem Katalog, Rollenquelle aus `open-iam-access`, Personenquelle aus `open-iam-identity` | `ProzessRechtePostgresTest` „eine Erlaubnis …“ und „die Verarbeitung beendet …“ |
+| Verlängern | `rightsChangeGuard` der `Basiskomposition` | Wächter mit Modell aus dem Katalog, Rollenquelle aus `open-iam-access`, Personenquelle aus `open-iam-identity` | `ProzessRechtePostgresTest` „die Verarbeitung beendet …“ |
 | Allein das Beenden | `rightsChangeGuard` der `Basiskomposition` | wie davor | `ProzessRechtePostgresTest` „die Verarbeitung beendet …“ |
 | Historische Signaturen | `app.policy.check` der `BlfModelComposition` | `TenantModelPolicy` liest Kandidaten über `catalog.modelCandidate` | `TenantModelPostgresTest` „ausgeliefertes Modell und Compiler …“ |
 | Aktivierungsform | `app.catalog` der `BlfModelComposition` | Katalog mit `IdentityFreeAuthorization` und dem Audit der Komposition | `TenantModelPostgresTest` „Fehler bei Prueffaellen …“ (Identität), „ausgeliefertes Modell …“ (Audit `RECEIVED`) |
 | Dezimalgrenze, Relationsziel | `TenantPolicyGraphFixture` baut Katalog und Policy direkt | keine | — |
+
+### Mutationen
+
+Je Zeile eine Mutation, einzeln angewandt im Wegwerfbaum des Stands `c79de83e1`, danach zurückgesetzt. Unit: Test-Task
+mit Filter auf den Fall. Verdrahtung: Durchstich-Klasse mit Filter auf den Fall gegen PostgreSQL aus Compose; der
+Basislauf derselben sechs Fälle ohne Mutation endet grün (ProzessRechte 2, TenantModel 4).
+
+| Mutation | Stelle | Fall | Ergebnis |
+|---|---|---|---|
+| Doppelte `targetId` nicht prüfen | `Basiskomposition.binden` | `BasiskompositionTest` „doppelte Ziel-IDs …“ | rot |
+| Brokerbindung nicht prüfen | `Basiskomposition` `init` | `BasiskompositionTest` „Broker-Prozessbetrieb …“ | rot |
+| `CorrelationIdForm(null)` statt des Installationswerts | `Basiskomposition` | `BasiskompositionTest` „ungueltige Installationswerte …“ | rot |
+| Typ `account` nicht prüfen | `Basiskomposition` `init` | `BasiskompositionTest` „Provisionierungstyp …“ | rot |
+| `after?.ended == true` entfällt | `ModelRightsChangeGuard.endsAssignmentsOnly` | `RightsChangeGuardTest` „… Verlaengern …“ | rot |
+| `accessException == null` entfällt | `ModelRightsChangeGuard.endsAssignmentsOnly` | `RightsChangeGuardTest` „… allein das Beenden zu“ | rot |
+| Ladefehler des aktiven Modells als `null` | `RulePackageCatalog.activeModel` | `ModellKatalogTest` „ein defekter …“ | rot |
+| Kandidat ohne Prüfung der Signaturen | `RulePackageCatalog.modelCandidate` | `ModellKatalogTest` „Compiler …“ | rot |
+| `RULE_PACKAGE_INTEGRITY_FAILED` statt `RULE_PACKAGE_SCOPE_MISMATCH` | `PackageApprovals.checkBinding` | `ModellKatalogTest` „ein fremder …“ | rot |
+| Form vor der Erlaubnis | `RulePackageCatalog.activate` | `ModellKatalogTest` „Aktivierungsform …“ | rot |
+| Grenze für Dezimallisten entfällt | `ModelCaseReader.attributes` | `ModellKatalogTest` „signierte Modellprüffälle …“ | rot |
+| Leeres Ziel ohne `MissingRelationTarget` | `ModelPackageReader.restrictedTarget` | `ModellKatalogTest` „fehlendes und leeres …“ | rot |
+| Rollenquelle ohne nicht beendete Zuweisungen | `Basiskomposition.rightsGuard` | `ProzessRechtePostgresTest` „die Verarbeitung beendet …“ | rot |
+| `modelCandidate` liefert `null` | `BlfModelComposition` | `TenantModelPostgresTest` „ausgeliefertes Modell …“ | rot |
+| Katalog mit `DefaultAuthorizationStep` ohne `IdentityFreeAuthorization` | `BlfModelComposition` | `TenantModelPostgresTest` „Fehler bei Prueffaellen …“ | rot |
+| Audit des Katalogs schreibt nichts | `BlfModelComposition` | `TenantModelPostgresTest` „ausgeliefertes Modell …“ | rot |
+| Audit des Objektports schreibt nichts | `BlfModelComposition` | `TenantModelPostgresTest` „ein defekter …“ (bleibt E2E) | rot |
+
+Die Rollenquelle ohne nicht beendete Zuweisungen lässt `ProzessRechtePostgresTest` „eine Erlaubnis …“ grün; der Fall
+hält deshalb keine Zelle.
+
+Fälle des Quellsatzes `durchstich` je berührter Klasse, `3ced2ce65` → `c79de83e1`: `BetreibergebundenesKeycloakZielTest`
+3 → 2, `ProzessBrokerDurchstichTest` 3 → 2, `ProzessKorrelationDurchstichTest` 5 → 4,
+`RegistryObjectPortDurchstichTest` 3 → 2, `ProzessRechtePostgresTest` 8 → 6, `TenantModelPostgresTest` 13 → 11,
+`TenantPolicyRuleDurchstichTest` 5 → 3; im Quellsatz 218 → 208.
 
 ## 4. Trigger
 
