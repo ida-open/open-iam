@@ -97,6 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- Schnitt nach dem Ergebnis zu R-6 in §4, je Fall nach seiner Bindung: allein Kern-Module in den Test-Task von
+  `blf-testing`; Komposition oder IAM-Modul neben einem weiteren Modul ohne Port mit Vertragsfällen nach
+  `referenzanwendung/src/test/`; Verdrahtung von `Basiskomposition` oder ein gebundenes Double außerhalb von
+  `blf-testing` und den IAM-Modulen: E2E, bleibt im Durchstich für `slice-389` und steht mit Grund in §7.
 - Übernommen aus `slice-392` (umgestuft von Unit `blf-process`, die Zusicherung bindet `open-iam-access`,
   `blf-engine` und den Prozesskern), aus `ProzessTest`: „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent
   in Huellform, Zuweisung und Entzug“.
@@ -157,6 +161,54 @@ zweier Adapter ohne Core und für ein Werkzeug der Referenzanwendung gegen Postg
 `slice-384`, `slice-385`, `slice-386`, `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module
 verschieden sind. Für die aus `slice-394` übernommenen Fälle, die Tabellen von `open-iam-identity` lesen, liegt
 [slice-406](../done/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) in `done/`.
+
+**Ergebnis der Prüfung (Architect, 2026-12-12): aus Spec und ADRs ableitbar, keine Folge-ADR, keine Präzisierung der
+Spezifikation.** Grundlage ist `SPEC-542` Anm. 10 Nr. 1 nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1: Jeder Test gehört genau einer Stufe an, und sie
+folgt aus dem, was er bindet. a) ist ohne Testumgebung; b) ist genau ein Adapter gegen sein System ohne Komposition, und
+Nr. 2 lässt die Konfiguration mit `:referenzanwendung`, einem Projekt des Core oder einem zweiten Adapter im Klassenpfad
+scheitern. Was mit Testumgebung weder a) noch b) ist, ist E2E; so schließt Nr. 1 c) selbst („weder a) noch b) und damit
+E2E“).
+
+- **R-6 a), mehrere Module ohne Testumgebung: Unit.** Ohne System ist es nicht b), ohne Testumgebung nicht c). „Gegen
+  Fakes“ gilt für Ports und Systeme: Ein Port mit Vertragsfällen im Testkit läuft gegen sein gebundenes Double, echte
+  Klassen der gebundenen Module sind zulässig. Den Ort lassen Nr. 1 a) (letzter Satz) und
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) offen; er folgt aus den zulässigen Kanten, als Test-Task von `make test`, der alle gebundenen Module sieht:
+  - Allein Module unter `blf/core/`: der Test-Task von `blf-testing`. Er bindet jedes Kern-Modul ein und sieht die
+    gebundenen Doubles.
+  - Mit der Komposition oder mit einem IAM-Modul neben einem weiteren Modul: der Test-Task von `referenzanwendung`
+    (`referenzanwendung/src/test/`, gestempelt). Die gebundenen Doubles erreicht er nicht: `SPEC-061` lässt die Kante
+    auf die Test-Fixtures von `blf-testing` allein den vier IAM-Modulen der Anwendungsschicht zu. Dort ist ein Fall
+    Unit, wenn er keinen Port mit Vertragsfällen im Testkit braucht, etwa die Prüfungen von Konfiguration und
+    Installationswerten unter `U ref`.
+  - `Basiskomposition` baut ihre Adapter selbst über JDBC (`PostgresUnitOfWork`, `PostgresRecordStore` und weitere);
+    ohne PostgreSQL entsteht sie nicht, und eine Naht dafür ist ein Umbau des Hauptcodes (§1). Ein Fall, dessen
+    Zusicherung die Verdrahtung in `Basiskomposition` ist, bindet Core, Persistenzadapter und PostgreSQL: **E2E** nach
+    Nr. 1 c). Er bleibt im Quellsatz `durchstich`, den Nr. 9 für E2E offenhält, fährt an der Closure nach
+    [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) mit und gehört zu
+    `slice-389`.
+- **R-6 b), zwei Adapter ohne Core gegen eine Testumgebung: E2E**, wenn die Zusicherung beide bindet. Wegen der
+  Testumgebung ist es nicht a), wegen des zweiten Adapters nicht b). Ist der zweite nur Startbedingung der Komposition
+  (Kante 5 in §3 von `slice-383`), entfällt er mit ihr: Die Integration des genannten Adapters lädt keine Komposition.
+  Im Bestand bindet kein Fall zwei Adapter.
+- **R-6 c), Werkzeug der Referenzanwendung gegen PostgreSQL ohne Core: E2E.** Wegen der Testumgebung ist es nicht a);
+  das Werkzeug liegt in `referenzanwendung/src/main/`, und Nr. 2 lässt `:referenzanwendung` im Klassenpfad der
+  Integration scheitern, also nicht b). Dazu passt Nr. 7: Jede Datei unter `referenzanwendung/` löst die E2E aus, eine
+  Änderung am Werkzeug fährt die Targets, die es prüfen. Integration wird ein solcher Fall erst, wenn die Logik in das
+  Adapter-Projekt zieht wie beim Upgrade des Berechnungsstands; das ist nicht Gegenstand dieses Slice. Die sechs Fälle
+  der Upgrade-Werkzeuge aus `slice-383` gehören zu `slice-389`.
+
+Akzeptierte Negative:
+
+- Der Wortlaut von Nr. 1 c) nennt allein „Core und mindestens ein Adapter“; b) und c) oben folgen aus der
+  Geschlossenheit der Stufen, nicht aus einem eigenen Satz. Die Spezifikation bleibt so, weil kein Fall im Bestand zwei
+  Adapter bindet, die Werkzeuge an Nr. 2 eindeutig scheitern und die Zuordnung darüber hinaus das Review hält
+  (Nr. 11). Eine Präzisierung mit eigener ADR wird fällig, wenn eine solche Zuordnung bestritten wird.
+- Ein Fall, dessen Zusicherung Logik eines IAM-Moduls mit einem weiteren Modul ist und ein gebundenes Double braucht,
+  hat in `make test` keinen Ort. Er bleibt im Durchstich und ist dort nach seiner Bindung E2E. Ein Ort mit Doubles im
+  Test-Task von `referenzanwendung` lockert `SPEC-061` und braucht nach `AGENTS.md` §3.6 eine ADR; sie wird fällig,
+  wenn ein Slice einen solchen Fall in `make test` braucht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
