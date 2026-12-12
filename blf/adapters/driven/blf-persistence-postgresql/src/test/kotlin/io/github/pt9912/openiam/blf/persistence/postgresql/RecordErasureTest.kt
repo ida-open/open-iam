@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -31,24 +30,21 @@ class RecordErasureTest {
     }
 
     @Test
-    fun `ein Zyklus unter den deklarierten Verweisen lässt keine Reihenfolge zu, eraseTenant endet mit Ausnahme`() {
-        val self = RecordErasure.of(mapOf("blf_tree" to table(reference("blf_tree"))))
-        val pair = RecordErasure.of(
-            mapOf("blf_one" to table(reference("blf_two")), "blf_two" to table(reference("blf_one"))),
-        )
-        for (erasure in listOf(self, pair)) {
-            assertNull(erasure.order)
-            val failure = assertThrows(IllegalStateException::class.java) {
-                erasure.erase(untouched(), TenantId("a"), 1)
-            }
+    fun `ein Zyklus unter den deklarierten Verweisen ist schon beim Bau ein Programmfehler`() {
+        val self = mapOf("blf_tree" to table(reference("blf_tree")))
+        val pair = mapOf("blf_one" to table(reference("blf_two")), "blf_two" to table(reference("blf_one")))
+        for (tables in listOf(self, pair)) {
+            val failure = assertThrows(IllegalArgumentException::class.java) { RecordErasure.of(tables) }
             assertTrue(failure.message.orEmpty().contains("Zyklus"))
         }
     }
 
     @Test
-    fun `limit unter 0 ist ein Programmfehler vor jedem Zugriff`() {
+    fun `limit 0 und darunter ist ein Programmfehler vor jedem Zugriff`() {
         val erasure = RecordErasure.of(mapOf("blf_one" to table()))
-        assertThrows(IllegalArgumentException::class.java) { erasure.erase(untouched(), TenantId("a"), -1) }
+        for (limit in listOf(0, -1)) {
+            assertThrows(IllegalArgumentException::class.java) { erasure.erase(untouched(), TenantId("a"), limit) }
+        }
     }
 
     private val text = SchemaColumn(SchemaColumnType.TEXT, required = true)

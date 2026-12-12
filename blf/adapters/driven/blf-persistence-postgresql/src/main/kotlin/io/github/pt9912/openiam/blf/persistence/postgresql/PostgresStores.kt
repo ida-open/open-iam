@@ -474,8 +474,11 @@ class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
  * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
  * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` leert nach der Prüfung des Geltungsraums die Mandantentabellen
  * der gebundenen Modulressourcen in der Reihenfolge ihrer deklarierten Verweise ([RecordErasure]); ohne Modulressourcen
- * wirft es `UnsupportedOperationException`.
- * `get`, `find` und Schreibzugriffe sperren den vollständigen Schlüssel mit transaktionsgebundenen PostgreSQL-Sperren.
+ * wirft es `UnsupportedOperationException`. Deklarieren die Modulressourcen einen Zyklus unter diesen Verweisen,
+ * scheitert schon der Bau des Speichers.
+ * `get`, `find`, `insert`, `insertIfAbsent`, `update` und `delete` sperren den vollständigen Schlüssel mit
+ * transaktionsgebundenen PostgreSQL-Sperren. `eraseTenant` nimmt keine Schlüsselsperren: Die Sperren des Löschlaufs
+ * nach SPEC-301 Nr. 5 b) hält der Aufrufer, und die Zusage zur Reihenfolge gilt unter ihnen.
  * `get` sperrt auch fehlende Schlüssel. Die physischen Spaltentypen bestimmen Bindung und Rückgabe der Werte.
  * Constraint und Spalte einer Verletzung stehen in den Feldern der Servermeldung. Fehlt der Name des Constraints,
  * reicht der Speicher die `SQLException` weiter. Nach einer [RecordViolation] muss die Transaktion zurückrollen.

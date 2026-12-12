@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 b)) ·
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
 
-**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 i) · `SPEC-301` Nr. 5 b) · `SPEC-542` Anm. 10 Nr. 2.
+**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 i) (Sperren, Zyklus) · `SPEC-301` Nr. 5 b) · `SPEC-542` Anm. 10 Nr. 2.
 
 **Verantwortlich:** Claude (Zweig `slice-398`).
 
@@ -115,10 +115,11 @@ löscht in dieser Reihenfolge je Tabelle höchstens den Rest von `limit` Zeilen 
 erreicht die nächste Tabelle erst, wenn die vorige für den Mandanten leer ist; es nennt die Summe. Damit bleibt
 zwischen zwei Aufrufen kein verweisender Datensatz ohne Ziel (Risiko 2 in §6). Ein Verweis auf eine nicht deklarierte
 Tabelle setzt keine Reihenfolge. Ein Zyklus unter den deklarierten Verweisen, auch auf die eigene Tabelle, lässt keine
-Reihenfolge zu: `eraseTenant` endet dann mit einer Ausnahme ohne Fehlercode (Lesart nach Nr. 3 h)), die übrigen
-Operationen bleiben nutzbar; kein Modul deklariert heute einen Fremdschlüssel (Risiko 1 in §6). Der Speicher ohne
-Modulressourcen kennt keine deklarierten Tabellen und wirft weiter `UnsupportedOperationException`. `limit` unter 0
-ist ein Programmfehler; 0 entfernt nichts.
+Reihenfolge zu: Schon der Bau des Speichers scheitert mit einer Ausnahme ohne Fehlercode (`SPEC-446` Nr. 3 i), nach
+h)); kein Modul deklariert heute einen Fremdschlüssel (Risiko 1 in §6). Der Speicher ohne Modulressourcen kennt keine
+deklarierten Tabellen und wirft weiter `UnsupportedOperationException`. `limit` ist größer als 0 wie bei den
+Nachbarspeichern. `eraseTenant` nimmt keine Schlüsselsperren; die Sperren des Löschlaufs nach `SPEC-301` Nr. 5 b) hält
+der Aufrufer, und unter ihnen gilt die Reihenfolge (`SPEC-446` Nr. 3 i)).
 
 **Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): Die Vertragsfälle von
 `record-store` sind Integration der Persistenz; `RecordErasureTest` ist Unit der Persistenz. Kein Fall kommt in den
@@ -135,7 +136,8 @@ Quellsatz `durchstich`.
 | aus allen deklarierten Tabellen | zwei Tabellen mit Verweis | beide für A leer | `PERS-CT-10` |
 | verweisende vor verwiesenen | Verweis `child` → `record` | kein `child` ohne Ziel | `PERS-CT-10`, `RecordErasureTest` |
 | nennt ihre Zahl | 0, Teil, Rest | Zahl gleich entfernten | `PERS-CT-10`, `PERS-CT-01`, `ISO-03` |
-| Zyklus | Verweis auf sich, über zwei Tabellen | Ausnahme | `RecordErasureTest` |
+| Zyklus | Verweis auf sich, über zwei Tabellen | Ausnahme beim Bau | `RecordErasureTest` |
+| `limit` größer als 0 | 0, −1 | Ausnahme vor jedem Zugriff | `RecordErasureTest` |
 
 Die Ergänzung von `PERS-CT-10` ändert keine Fallmenge: `limit` folgt dem Bestand (über 4 ist es 4, sonst der Bestand,
 mindestens 1), und nach den Prüfungen an B löscht der Fall B mit `limit` 4. Die Fehlerarten des Fake-Laufs
@@ -153,7 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Umsetzung braucht eine Änderung an `RecordStore` oder am Testkit.
+- `in-progress` → `next` (zu groß): Die Umsetzung braucht eine Änderung an `RecordStore` oder einen Umbau des
+  Testkits; ein Fall oder Stand für einen Satz der Satztabelle ohne Fall ist erlaubt (§1).
 - `in-progress` → `open` (blockiert): Die deklarierten Verweise bilden einen Zyklus, für den Nr. 3 i) keine
   Reihenfolge setzt; die Spec-Lücke geht an den Architect.
 
