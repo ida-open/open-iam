@@ -1,17 +1,34 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AssignmentState
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
+import io.github.pt9912.openiam.blf.api.IdentityPersonChange
 import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRecordChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PlannedRoleChange
+import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
+import io.github.pt9912.openiam.blf.api.RecordKind
+import io.github.pt9912.openiam.blf.api.RecordLinks
+import io.github.pt9912.openiam.blf.api.RecordState
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
+import io.github.pt9912.openiam.blf.api.RightsAccessException
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.RoleState
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.AT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.TENANT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
@@ -32,7 +49,9 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -281,6 +300,68 @@ class RightsChangeGuardTest {
         world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
         val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
+    }
+
+    /**
+     * SPEC-386 Nr. 7 b) und SPEC-388 Nr. 1 a): Im Kontext `PROCESSING` ist das Verlängern einer Zuweisung kein
+     * Beenden und damit `POLICY_UNAVAILABLE`; das Beenden derselben Zuweisung an der eigenen Identität, deren Rolle
+     * allein einen Namen ohne Verbot trägt, besteht mit der Position des Handelnden.
+     */
+    @Test
+    fun `im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden`() {
+        val world = world(allowFree, prohibitSecret)
+        world.assignments[IDENTITY] = listOf(assignment(PERMISSION, id = "verlaengern"))
+        val before = AssignmentState(IDENTITY, "role", from, from.plus(Duration.ofDays(1)), ended = false)
+        val longer = before.copy(validTo = from.plus(Duration.ofDays(30)))
+        fun planned(after: AssignmentState) = change(
+            context = RightsCheckContext.PROCESSING,
+            assignments = listOf(PlannedAssignmentChange("verlaengern", before, after)),
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(planned(longer), OWN))
+        val ending = planned(before.copy(ended = true))
+        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending, OWN), "Beenden allein")
+    }
+
+    /**
+     * SPEC-386 Nr. 7 b) und SPEC-388 Nr. 1 a): Im Kontext `PROCESSING` besteht allein das Beenden von Zuweisungen, hier
+     * ohne Handelnde mit leerer Menge. Jedes weitere Delta neben dem Beenden — Relation, Objekt, Rolle, Vermerk, neue
+     * Zuweisung, Zuordnung einer Identität oder eines Principals, Anfrage, Ausnahme — und eine schon beendete Zuweisung
+     * sind `POLICY_UNAVAILABLE`.
+     */
+    @Test
+    fun `im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu`() {
+        val world = world(allowFree, prohibitSecret)
+        val identity = UUID.randomUUID()
+        val before = AssignmentState(identity, "role", from, null, ended = false)
+        val end = PlannedAssignmentChange("beenden", before, before.copy(ended = true))
+        val relation = RelationRef("document_owner", DOCUMENT, identity)
+        val base = RightsChange(
+            AT, RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(), listOf(end),
+            emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
+        )
+        assertEquals(RightsCheck.Allow(emptySet()), world.check(base))
+
+        val variants = mapOf(
+            "Relation" to base.copy(planned = PlannedChange(emptyList(),
+                listOf(PlannedRelationChange(relation, null, RelationState(dormant = false))))),
+            "Objekt" to base.copy(planned = PlannedChange(
+                listOf(PlannedObjectChange(null, instance("identity", identity))), emptyList())),
+            "Rolle" to base.copy(roles = listOf(PlannedRoleChange("rolle", null, RoleState(setOf("x"), emptyList())))),
+            "Vermerk" to base.copy(records = listOf(PlannedRecordChange(RecordKind.ASSIGNMENT, "vermerk", null,
+                RecordState(emptyMap(), RecordLinks())))),
+            "neue Zuweisung" to base.copy(assignments = listOf(end, PlannedAssignmentChange("neu", null, before))),
+            "Zuordnung" to base.copy(identityMembership = IdentityMembershipChange(
+                listOf(IdentityPersonChange(identity, null, GuardWorld.PERSON)), emptyList())),
+            "Principal-Zuordnung" to base.copy(identityMembership = IdentityMembershipChange(emptyList(),
+                listOf(PrincipalIdentityChange(Actor(OWN.issuer, "dritter"), null, identity)))),
+            "schon beendet" to base.copy(assignments = listOf(
+                PlannedAssignmentChange("beendet", before.copy(ended = true), before.copy(ended = true)))),
+            "Anfrage" to base.copy(excludedRequestId = "anfrage"),
+            "Ausnahme" to base.copy(accessException = RightsAccessException(identity, relation, emptySet())),
+        )
+        for ((name, change) in variants) {
+            assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(change), name)
+        }
     }
 
     /**
