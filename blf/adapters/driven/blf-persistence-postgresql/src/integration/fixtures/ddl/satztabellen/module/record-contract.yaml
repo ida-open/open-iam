@@ -1,0 +1,35 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  blf_contract_record:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, grp, rank], name: blf_contract_record_by_grp_rank }
+      - { columns: [tenant_id, code], name: blf_contract_record_by_code, unique: true }
+    primary_key: [tenant_id, id]
+  blf_contract_record_child:
+    columns:
+      id: { required: true, type: text }
+      parent: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - name: blf_contract_record_child_parent_fk
+        type: foreign_key
+        columns: [tenant_id, parent]
+        references: { table: blf_contract_record, columns: [tenant_id, id], on_delete: restrict }
+    primary_key: [tenant_id, id]
+  blf_installation_record_contract:
+    columns:
+      code: { type: text }
+      grp: { type: text }
+      id: { required: true, type: text }
+      note: { type: text }
+      rank: { type: biginteger }
+    primary_key: [id]
+version: '1.0.0'

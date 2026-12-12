@@ -472,20 +472,35 @@ class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
  * wenn nach dem letzten Datensatz der Seite ein weiterer folgt.
  *
  * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
- * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` wirft nach der Prüfung des Geltungsraums
- * `UnsupportedOperationException`.
- * `get`, `find` und Schreibzugriffe sperren den vollständigen Schlüssel mit transaktionsgebundenen PostgreSQL-Sperren.
+ * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` leert nach der Prüfung des Geltungsraums die Mandantentabellen
+ * der gebundenen Modulressourcen in der Reihenfolge ihrer deklarierten Verweise ([RecordErasure]); ohne Modulressourcen
+ * wirft es `UnsupportedOperationException`. Deklarieren die Modulressourcen einen Zyklus unter diesen Verweisen,
+ * scheitert schon der Bau des Speichers.
+ * `get`, `find`, `insert`, `insertIfAbsent`, `update` und `delete` sperren den vollständigen Schlüssel mit
+ * transaktionsgebundenen PostgreSQL-Sperren. `eraseTenant` nimmt keine Schlüsselsperren: Die Sperren des Löschlaufs
+ * nach SPEC-301 Nr. 5 b) hält der Aufrufer, und die Zusage zur Reihenfolge gilt unter ihnen.
  * `get` sperrt auch fehlende Schlüssel. Die physischen Spaltentypen bestimmen Bindung und Rückgabe der Werte.
  * Constraint und Spalte einer Verletzung stehen in den Feldern der Servermeldung. Fehlt der Name des Constraints,
  * reicht der Speicher die `SQLException` weiter. Nach einer [RecordViolation] muss die Transaktion zurückrollen.
  */
-class PostgresRecordStore private constructor(private val installationTables: Set<String>) : RecordStore {
+class PostgresRecordStore private constructor(
+    private val installationTables: Set<String>,
+    private val erasure: RecordErasure?,
+) : RecordStore {
     /** Speicher für die vorhandenen Mandantentabellen. */
-    constructor() : this(emptySet())
+    constructor() : this(emptySet(), null)
 
-    /** Die Schemaressourcen der gebundenen Module geben die operablen Installationstabellen vor. */
+    private constructor(moduleTables: Map<String, SchemaTable>) : this(
+        moduleTables.keys.filterTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) },
+        RecordErasure.of(moduleTables),
+    )
+
+    /**
+     * Die Schemaressourcen der gebundenen Module geben die operablen Installationstabellen und die Tabellen von
+     * `eraseTenant` vor.
+     */
     constructor(classLoader: ClassLoader, resourceArtifacts: Collection<String>) :
-        this(PostgresSchema.installationModuleTables(classLoader, resourceArtifacts))
+        this(PostgresSchema.recordModuleTables(classLoader, resourceArtifacts))
 
     private val keys = ConcurrentHashMap<String, List<String>>()
     private val primaryKeys = ConcurrentHashMap<String, String>()
@@ -716,8 +731,10 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        tx.jdbc(tenantId)
-        throw UnsupportedOperationException("RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt")
+        val connection = tx.jdbc(tenantId)
+        val declared = erasure
+            ?: throw UnsupportedOperationException("RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt")
+        return declared.erase(connection, tenantId, limit)
     }
 
     /** Ein Teil einer `WHERE`-Bedingung mit den Werten, die er bindet, in der Reihenfolge der Platzhalter. */

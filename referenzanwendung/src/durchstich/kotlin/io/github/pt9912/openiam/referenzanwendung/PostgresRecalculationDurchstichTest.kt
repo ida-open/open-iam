@@ -57,13 +57,6 @@ class PostgresRecalculationDurchstichTest {
     private val ordinary = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
     @Test
-    fun `öffentliche RecalculationStore Verträge und exakte Werte auf dem abgeleiteten Schema`() {
-        val db = Database(derivedDatabase("recalculation_contract"))
-        contract(db, "postgresql-derived")
-        exactValues(db)
-    }
-
-    @Test
     fun `vorhandene Auftragszeile und öffentliche Verträge auf dem additiven Referenzschema`() {
         val historical = historicalJobSchema()
         val legacy = historical.decodeToString().lineSequence()

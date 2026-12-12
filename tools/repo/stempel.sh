@@ -50,10 +50,12 @@
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 bis 5 und Nr. 8 b)): Die Huelle je Einheit schreibt
 # build-logic (openiam.integration) nach <lauf>/integration/; abschluss legt sie unter build/stempel/integration/ ab
 # und nimmt die Kennungen in build/stempel/einheiten auf. Ein Projekt mit Huelle hat die Einheit
-# integration-<projekt>-jdk<z>, mit src/integration/fixtures/ddl/schema.yaml dazu ddl-<projekt>. Eingang der
-# Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
-# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit neutrales Schema, DDL, GENERATOR_COMPOSE samt
-# eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft compose_form die Form
+# integration-<projekt>-jdk<z>. Die Einheit ddl-<projekt> hat jedes Projekt mit einer versionierten schema.yaml unter
+# src/integration/fixtures/ddl/, mit oder ohne Huelle; ohne Huelle ist <projekt> der Name seines Verzeichnisses. Eingang
+# der Integrationseinheit sind RAHMEN, die Verzeichnisse der Huelle, die Dateien, die src/integration/compose.yaml
+# einbringt, und INTEGRATION_LAUF; Eingang der Generator-Einheit je Paar neutrales Schema (schema.yaml) und DDL
+# (schema.sql daneben), GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die
+# Make-Dateien. Vor dem Hash prueft compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
 # PASS den Stempel und loescht ihn sonst.
@@ -484,15 +486,29 @@ COMPOSE_FORM_AWK='
 
 '
 
-# integration_einheiten: liest die Huellen unter INTEGRATION nach I_KENNUNGEN (Generator-Einheiten zuerst), I_VERZ,
-# I_NAME, I_NUTZT und I_AUSSEN je Kennung.
-declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=()
+# integration_einheiten: liest die Huellen unter INTEGRATION und die Paare der Generator-Einheiten nach I_KENNUNGEN
+# (Generator-Einheiten zuerst), I_VERZ, I_NAME, I_NUTZT und I_AUSSEN je Kennung; I_PAARE je Generator-Einheit die
+# Pfade ihrer Paare, je Zeile einer.
+declare -A I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=()
 I_KENNUNGEN=()
 integration_einheiten() {
 	local datei kennung art a b name verz
 	local -a ddl=() integ=()
-	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_KENNUNGEN=()
-	[ -d "$INTEGRATION" ] || return 0
+	I_VERZ=() I_NAME=() I_NUTZT=() I_AUSSEN=() I_PAARE=() I_KENNUNGEN=()
+	# Paare: jede versionierte oder nicht ignorierte schema.yaml unter src/integration/fixtures/ddl/, schema.sql daneben.
+	liste "$TMP/paare" -C "$root" ls-files -co --exclude-standard -z -- \
+		':(glob)**/src/integration/fixtures/ddl/**/schema.yaml'
+	while IFS= read -r -d '' datei; do
+		verz="${datei%%/src/integration/fixtures/ddl/*}"
+		name="${verz##*/}"
+		[ -n "${I_VERZ[ddl-$name]+x}" ] || ddl+=("ddl-$name")
+		I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
+		I_PAARE[ddl-$name]+="$datei"$'\n'"${datei%schema.yaml}schema.sql"$'\n'
+	done < <(LC_ALL=C sort -z "$TMP/paare")
+	if [ ! -d "$INTEGRATION" ]; then
+		I_KENNUNGEN=("${ddl[@]}")
+		return 0
+	fi
 	for datei in "$INTEGRATION"/integration-*; do
 		[ -f "$datei" ] || continue
 		kennung="${datei##*/}" name="" verz=""
@@ -508,10 +524,8 @@ integration_einheiten() {
 			die "$datei nennt nicht das Projekt seiner Kennung"
 		I_VERZ[$kennung]="$verz" I_NAME[$kennung]="$name"
 		integ+=("$kennung")
-		if [ -f "$root/$verz/src/integration/fixtures/ddl/schema.yaml" ]; then
-			I_VERZ[ddl-$name]="$verz" I_NAME[ddl-$name]="$name"
-			ddl+=("ddl-$name")
-		fi
+		[ -z "${I_VERZ[ddl-$name]+x}" ] || [ "${I_VERZ[ddl-$name]}" = "$verz" ] ||
+			die "$datei: Projekt $name liegt nicht unter ${I_VERZ[ddl-$name]}"
 	done
 	I_KENNUNGEN=("${ddl[@]}" "${integ[@]}")
 }
@@ -524,8 +538,10 @@ integration_hash() {
 	WERTE=()
 	if [[ "$kennung" == ddl-* ]]; then
 		compose_form "$GENERATOR_COMPOSE"
-		pfade=("$verz/src/integration/fixtures/ddl/schema.yaml" "$verz/src/integration/fixtures/ddl/schema.sql"
-			"$GENERATOR_COMPOSE" "$INTEGRATION_LAUF" tools/repo/stempel.sh ':(glob)*.mk' ':(glob)harness/mk/*.mk')
+		while IFS= read -r q; do
+			[ -z "$q" ] || pfade+=("$q")
+		done <<<"${I_PAARE[$kennung]}"
+		pfade+=("$GENERATOR_COMPOSE" "$INTEGRATION_LAUF" tools/repo/stempel.sh ':(glob)*.mk' ':(glob)harness/mk/*.mk')
 	else
 		compose="$verz/src/integration/compose.yaml"
 		compose_form "$compose"
@@ -646,29 +662,35 @@ integration() {
 	echo "integration: ${#gewaehlt[@]} Einheit(en) PASS"
 }
 
-# umgestellte_adapter: setzt UMGESTELLT auf die Namen der Zeile „Umgestellte Adapter“ der Spezifikation, je Zeile
-# einer; Rueckgabe 1, wenn die Datei oder die Zeile fehlt.
-umgestellte_adapter() {
+# adapter_zeile <Titel>: setzt ZEILE_NAMEN auf die Namen der Zeile „<Titel>“ der Spezifikation, je Zeile einer;
+# Rueckgabe 1, wenn die Datei oder die Zeile fehlt.
+adapter_zeile() {
 	local zeile
-	UMGESTELLT=""
-	zeile="$(grep -m 1 '^   \*\*Umgestellte Adapter:\*\* ' "$root/$SPEC_DATEI" 2>/dev/null)" || return 1
+	ZEILE_NAMEN=""
+	zeile="$(grep -m 1 "^   \*\*$1:\*\* " "$root/$SPEC_DATEI" 2>/dev/null)" || return 1
 	zeile="${zeile#*:\*\* }"
 	[ "$zeile" != keine. ] || return 0
-	UMGESTELLT="$(grep -oE '`[^`]+`' <<<"$zeile" | tr -d '`')" || true
+	ZEILE_NAMEN="$(grep -oE '`[^`]+`' <<<"$zeile" | tr -d '`')" || true
 }
 
-# integration_check: Teil von check fuer die Einheiten nach SPEC-542 Anm. 10 Nr. 5 und die Liste nach Nr. 9; setzt
-# BEFUND_I auf 1 bei einem Befund.
+# integration_check: Teil von check fuer die Einheiten nach SPEC-542 Anm. 10 Nr. 5 und die Zeilen „Umgestellte
+# Adapter“ und „Teilweise umgestellte Adapter“ nach Nr. 9: Jedes Projekt mit Quellsatz integration steht in genau
+# einer, jeder Name dort hat den Quellsatz. Setzt BEFUND_I auf 1 bei einem Befund.
 integration_check() {
-	local kennung os arch name
+	local kennung os arch name titel namen=""
 	BEFUND_I=0
 	integration_einheiten
-	if ! umgestellte_adapter; then
-		[ "${#I_KENNUNGEN[@]}" -gt 0 ] || return 0
-		echo "stempel-check: Zeile Umgestellte Adapter fehlt in $SPEC_DATEI" >&2
-		BEFUND_I=1
-	fi
-	[ "${#I_KENNUNGEN[@]}" -gt 0 ] || [ -n "$UMGESTELLT" ] || return 0
+	for titel in "Umgestellte Adapter" "Teilweise umgestellte Adapter"; do
+		if adapter_zeile "$titel"; then
+			while IFS= read -r name; do
+				[ -z "$name" ] || namen+="$titel"$'\t'"$name"$'\n'
+			done <<<"$ZEILE_NAMEN"
+		elif [ "${#I_KENNUNGEN[@]}" -gt 0 ]; then
+			echo "stempel-check: Zeile $titel fehlt in $SPEC_DATEI" >&2
+			BEFUND_I=1
+		fi
+	done
+	[ "${#I_KENNUNGEN[@]}" -gt 0 ] || [ -n "$namen" ] || return 0
 	os="$(uname -s)" || die "uname scheitert"
 	arch="$(uname -m)" || die "uname scheitert"
 	for kennung in "${I_KENNUNGEN[@]}"; do
@@ -688,20 +710,27 @@ integration_check() {
 			echo "stempel-check: $kennung Stempel ungueltig ($STEMPEL_HASH, Eingang $HASH) — make integration-test"
 		fi
 	done
-	declare -A MIT=()
+	declare -A MIT=() GENANNT=()
 	for kennung in "${I_KENNUNGEN[@]}"; do
 		[[ "$kennung" == integration-* ]] && MIT[${I_NAME[$kennung]}]=1
 	done
-	while IFS= read -r name; do
+	while IFS=$'\t' read -r titel name; do
 		[ -n "$name" ] || continue
+		if [ -n "${GENANNT[$name]+x}" ]; then
+			echo "stempel-check: $SPEC_DATEI nennt $name unter ${GENANNT[$name]} und unter $titel" >&2
+			BEFUND_I=1
+			continue
+		fi
+		GENANNT[$name]="$titel"
 		if [ -z "${MIT[$name]+x}" ]; then
-			echo "stempel-check: $SPEC_DATEI nennt $name unter Umgestellte Adapter, es hat keinen Quellsatz integration" >&2
+			echo "stempel-check: $SPEC_DATEI nennt $name unter $titel, es hat keinen Quellsatz integration" >&2
 			BEFUND_I=1
 		fi
-		unset 'MIT[$name]'
-	done <<<"$UMGESTELLT"
+	done <<<"$namen"
 	for name in "${!MIT[@]}"; do
-		echo "stempel-check: $name hat den Quellsatz integration und fehlt unter Umgestellte Adapter in $SPEC_DATEI" >&2
+		[ -z "${GENANNT[$name]+x}" ] || continue
+		echo "stempel-check: $name hat den Quellsatz integration und fehlt unter Umgestellte Adapter und unter" \
+			"Teilweise umgestellte Adapter in $SPEC_DATEI" >&2
 		BEFUND_I=1
 	done
 }

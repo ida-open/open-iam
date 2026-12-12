@@ -170,12 +170,13 @@ ist eine Lifecycle-Rücksprungkante (11).
     ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). Seine
     Belege sind `make test`, die Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`.
     Durchsetzung: Review; permanent. · seit slice-330
-    Ausgenommen von den Durchstichen an der Closure ist ein Diff allein in umgestellten Adapter-Projekten (Zeile
-    „Umgestellte Adapter“ in `SPEC-542` Anm. 10 Nr. 9), im Core (`blf/core/`, `iam/application/`) und in Dateien der
-    Ausnahme (unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede Markdown-Datei). Jeder Slice belegt
-    an der Closure einen gültigen Stempel jeder Einheit unter `make integration-test`, auch bei einem Diff allein aus
-    Dateien der Ausnahme (`make stempel-check` nennt keine Einheit ohne gültigen Stempel); fehlt einer, fährt der Lauf
-    `make integration-test` und committet die Stempel (§Übergang von
+    Ausgenommen von den Durchstichen an der Closure ist ein Diff allein in umgestellten Adapter-Projekten (allein Zeile
+    „Umgestellte Adapter“ in `SPEC-542` Anm. 10 Nr. 9; ein Projekt der Zeile „Teilweise umgestellte Adapter“ zählt
+    nicht), im Core (`blf/core/`, `iam/application/`) und in Dateien der Ausnahme (unter `docs/`, `spec/`, `stempel/`,
+    `.claude/`, `.harness/` und jede Markdown-Datei). Jeder Slice belegt an der Closure einen gültigen Stempel jeder
+    Einheit unter `make integration-test`, auch bei einem Diff allein aus Dateien der Ausnahme (`make stempel-check`
+    nennt keine Einheit ohne gültigen Stempel); fehlt einer, fährt der Lauf `make integration-test` und committet die
+    Stempel (§Übergang von
     [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md)). Durchsetzung: Review und Verifikation;
     Auflösungs-Trigger: vollständige Umstellung nach §Übergang. · seit slice-384
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen

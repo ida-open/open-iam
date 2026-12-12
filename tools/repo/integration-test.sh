@@ -2,7 +2,8 @@
 # integration-test.sh — Laufskript einer Integrations- oder Generator-Einheit (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 # Aufruf: integration-test.sh integration <projekt> <kennung> <projektverzeichnis>
 #         integration-test.sh ddl <projektverzeichnis> <image>
-#         integration-test.sh ddl-schreiben <projektverzeichnis> <neutrales-schema> <image>
+#         integration-test.sh ddl-schreiben <projektverzeichnis> <quelle> <image>
+#           <quelle>: neutrales Schema (Datei), Verzeichnis mit <name>/schema.yaml oder ableitung:<projekt>
 #         integration-test.sh vergleich <bericht-integration> <bericht-contract-test> <ports>   (Probe)
 # Aufrufer von integration und ddl ist tools/repo/stempel.sh integration, nach Formpruefung und Hash; von ddl-schreiben
 # das Schreibtarget in repo.mk.
@@ -12,11 +13,13 @@
 # Bericht der Faelle nach SPEC-081 liegt danach unter build/reports/integration-test/<kennung>/contract-test.json. PASS
 # verlangt Gradle-Exit 0, einen Bericht mit Status PASS, genau die Ports aus src/integration/ports des Projekts und je
 # Port dieselbe Menge der ruleId wie im Bericht von make contract-test (build/reports/contract-test/contract-test.json).
-# ddl: erzeugt mit dem Image ohne Netz aus src/integration/fixtures/ddl/schema.yaml das DDL und vergleicht es Byte fuer
-# Byte mit schema.sql. Vorher vergleicht es dasselbe Erzeugnis mit einer Kopie von schema.sql mit einem geaenderten Byte
-# und verlangt Ungleichheit.
-# ddl-schreiben: schreibt <neutrales-schema> als schema.yaml und das daraus erzeugte DDL als schema.sql; beide Dateien
-# entstehen erst, wenn beide erzeugt sind.
+# ddl: je Paar unter src/integration/fixtures/ddl/ (jede schema.yaml, daneben schema.sql) erzeugt es mit dem Image ohne
+# Netz aus schema.yaml das DDL und vergleicht es Byte fuer Byte mit schema.sql. Vorher vergleicht es dasselbe Erzeugnis
+# mit einer Kopie von schema.sql mit einem geaenderten Byte und verlangt Ungleichheit. Ohne Paar ist es Exit 2.
+# ddl-schreiben: Ist die Quelle eine Datei, schreibt es sie als ddl/schema.yaml und das daraus erzeugte DDL als
+# ddl/schema.sql; ist sie ein Verzeichnis, je <name>/schema.yaml darin ddl/<name>/schema.yaml und ddl/<name>/schema.sql.
+# `ableitung:<projekt>` ist das Verzeichnis, das `gradle.sh ddl-ableitung <projekt>` schreibt. Die Dateien entstehen
+# erst, wenn jedes DDL erzeugt ist.
 # Exit 0 PASS, 1 FAIL (Vertragsfaelle weichen ab, Faelle rot, DDL weicht ab), 2 ERROR (Aufruf, Docker, Image, Werkzeug,
 # Bericht fehlt, Gegenprobe des Vergleichs greift nicht).
 set -euo pipefail
@@ -97,30 +100,73 @@ integration)
 ddl)
 	[ $# -eq 3 ] || die "Aufruf: integration-test.sh ddl <projektverzeichnis> <image>"
 	fixtures="$root/$2/src/integration/fixtures/ddl"
-	cp "$fixtures/schema.yaml" "$tmp/schema.yaml"
-	erzeugen "$tmp" "$3"
-	erstes="$(head -c 1 "$fixtures/schema.sql")"
-	ersatz=x
-	[ "$erstes" != x ] || ersatz=y
-	{ printf '%s' "$ersatz" && tail -c +2 "$fixtures/schema.sql"; } >"$tmp/gegenprobe.sql"
-	if cmp -s "$tmp/schema.sql" "$tmp/gegenprobe.sql"; then
-		die "Gegenprobe: eine Kopie des DDL mit geaendertem Byte gleicht dem Erzeugnis"
-	fi
-	cmp -s "$tmp/schema.sql" "$fixtures/schema.sql" ||
-		{ echo "integration-test: DDL aus $fixtures/schema.yaml weicht von schema.sql ab — make integration-ddl-schreiben-<projekt>" >&2 && exit 1; }
+	mapfile -t paare < <(cd "$fixtures" 2>/dev/null && find . -name schema.yaml -type f | LC_ALL=C sort)
+	[ "${#paare[@]}" -gt 0 ] || die "kein Paar schema.yaml und schema.sql unter $fixtures"
+	abweichung=0 i=0
+	for paar in "${paare[@]}"; do
+		verz="$(dirname "$fixtures/${paar#./}")"
+		i=$((i + 1))
+		arbeit="$tmp/paar-$i"
+		mkdir -p "$arbeit"
+		[ -f "$verz/schema.sql" ] || die "$verz/schema.sql fehlt neben schema.yaml"
+		cp "$verz/schema.yaml" "$arbeit/schema.yaml"
+		erzeugen "$arbeit" "$3"
+		erstes="$(head -c 1 "$verz/schema.sql")"
+		ersatz=x
+		[ "$erstes" != x ] || ersatz=y
+		{ printf '%s' "$ersatz" && tail -c +2 "$verz/schema.sql"; } >"$arbeit/gegenprobe.sql"
+		if cmp -s "$arbeit/schema.sql" "$arbeit/gegenprobe.sql"; then
+			die "Gegenprobe: eine Kopie des DDL $verz/schema.sql mit geaendertem Byte gleicht dem Erzeugnis"
+		fi
+		cmp -s "$arbeit/schema.sql" "$verz/schema.sql" || {
+			echo "integration-test: DDL aus $verz/schema.yaml weicht von schema.sql ab" \
+				"— make integration-ddl-schreiben-<projekt>" >&2
+			abweichung=1
+		}
+	done
+	[ "$abweichung" -eq 0 ] || exit 1
 	;;
 ddl-schreiben)
-	[ $# -eq 4 ] || die "Aufruf: integration-test.sh ddl-schreiben <projektverzeichnis> <neutrales-schema> <image>"
+	[ $# -eq 4 ] ||
+		die "Aufruf: integration-test.sh ddl-schreiben <projektverzeichnis> <quelle> <image>"
 	fixtures="$root/$2/src/integration/fixtures/ddl"
-	[ -f "$root/$3" ] || die "neutrales Schema $3 fehlt"
-	cp "$root/$3" "$tmp/schema.yaml"
-	erzeugen "$tmp" "$4"
-	mkdir -p "$fixtures"
-	cp "$tmp/schema.yaml" "$fixtures/schema.yaml.neu"
-	cp "$tmp/schema.sql" "$fixtures/schema.sql.neu"
-	mv "$fixtures/schema.yaml.neu" "$fixtures/schema.yaml"
-	mv "$fixtures/schema.sql.neu" "$fixtures/schema.sql"
-	echo "integration-test: $fixtures/schema.yaml und schema.sql geschrieben"
+	quelle="$3"
+	if [ "${quelle#ableitung:}" != "$quelle" ]; then
+		bash "$root/tools/repo/gradle.sh" ddl-ableitung "${quelle#ableitung:}" "$tmp/ableitung" >&2 ||
+			die "die Ableitung von ${quelle#ableitung:} scheitert"
+		quelle="$tmp/ableitung"
+	elif [ "${quelle#/}" = "$quelle" ]; then
+		quelle="$root/$quelle"
+	fi
+	declare -a namen=()
+	if [ -f "$quelle" ]; then
+		mkdir -p "$tmp/neu/."
+		cp "$quelle" "$tmp/neu/schema.yaml"
+		namen=(.)
+	elif [ -d "$quelle" ]; then
+		mapfile -t namen < <(cd "$quelle" && find . -mindepth 2 -maxdepth 2 -name schema.yaml -type f | LC_ALL=C sort |
+			sed 's|^\./||; s|/schema\.yaml$||')
+		[ "${#namen[@]}" -gt 0 ] || die "neutrales Schema fehlt: kein <name>/schema.yaml unter $3"
+		for name in "${namen[@]}"; do
+			mkdir -p "$tmp/neu/$name"
+			cp "$quelle/$name/schema.yaml" "$tmp/neu/$name/schema.yaml"
+		done
+	else
+		die "neutrales Schema $3 fehlt"
+	fi
+	for name in "${namen[@]}"; do
+		erzeugen "$tmp/neu/$name" "$4"
+	done
+	for name in "${namen[@]}"; do
+		mkdir -p "$fixtures/$name"
+		cp "$tmp/neu/$name/schema.yaml" "$fixtures/$name/schema.yaml.neu"
+		cp "$tmp/neu/$name/schema.sql" "$fixtures/$name/schema.sql.neu"
+	done
+	for name in "${namen[@]}"; do
+		mv "$fixtures/$name/schema.yaml.neu" "$fixtures/$name/schema.yaml"
+		mv "$fixtures/$name/schema.sql.neu" "$fixtures/$name/schema.sql"
+		echo "integration-test: $fixtures/$name/schema.yaml und schema.sql geschrieben"
+	done
 	;;
 vergleich)
 	[ $# -eq 4 ] || die "Aufruf: integration-test.sh vergleich <bericht-integration> <bericht-contract-test> <ports>"

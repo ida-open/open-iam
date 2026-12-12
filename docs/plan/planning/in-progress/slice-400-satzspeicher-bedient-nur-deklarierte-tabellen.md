@@ -1,0 +1,166 @@
+# Slice slice-400: Satzspeicher bedient nur deklarierte Tabellen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+
+**Berührte Spec-Stellen:** `SPEC-446` Nr. 2 und Nr. 3 i) · `SPEC-301` Nr. 5 b).
+
+**Verantwortlich:** Claude (Zweig `slice-400`).
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-12.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `PostgresRecordStore` setzt `SPEC-446` Nr. 2 durch: Ein Speicher mit Modulressourcen bedient im
+Mandantenpfad allein die Tabellen, die diese Ressourcen deklarieren, und weist jede andere ab. Die Komposition bindet je
+Modul die Artefakte, deren Tabellen es nutzt, sodass `eraseTenant` über alle Speicher jede Mandantentabelle erreicht.
+
+**Sicherheitsrelevant**
+([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)): Heute liest der
+Mandantenpfad die Tabellen aus dem Datenbankkatalog. Ein Speicher, der an ein Modul gebunden ist, bedient so auch
+Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. Die Mandantendaten der übrigen
+überdauern den Austritt. Betroffen sind in `Basiskomposition.kt`:
+
+- der Speicher für `blf-security` (Feld `records`), über den auch `TenantAllowlist` (`blf-catalog`), die Prozessteile
+  (`blf-process`), der Ersatz von `RecordIdentityDirectory` und `RecordAssignmentRevision` (`open-iam-identity`) und
+  `OrderProcessor` (`open-iam-provisioning`) laufen;
+- die Speicher für `open-iam-access` und `open-iam-identity` in der Komposition der IAM-Module;
+- dazu `BlfModelComposition.kt` mit dem Speicher für `blf-catalog` und jeder Speicher mit dem Konstruktor ohne
+  Modulressourcen.
+
+Aufgefallen beim Durchstich von
+[slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine Tabellen erst
+deklarieren musste, damit `eraseTenant` sie leert.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Aufrufer des Löschlaufs — die Verdrahtung von `SPEC-301` Nr. 5 ist ein eigener Gegenstand; dieser Slice
+  schafft die Voraussetzung dafür.
+- Keine Änderung an `RecordStore` in `blf-api` — Nr. 2 ist eine Pflicht des Adapters.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Nr. 2 im Speicher: Ein Speicher mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab
+      (Programmfehler nach `SPEC-446` Nr. 3 h)); Gegenfall „nicht deklarierte Tabelle abgewiesen“ je Operation, mit
+      Mutation, die den Gegenfall rot macht.
+- [ ] Komposition: Jeder `PostgresRecordStore` der Referenzanwendung ist an die Artefakte gebunden, deren Tabellen er
+      bedient; ein Fall belegt den Austritt über alle Module: Nach `eraseTenant` auf jedem Speicher bis 0 hat keine
+      Mandantentabelle der Installation mehr eine Zeile des Mandanten, ein zweiter Mandant bleibt unverändert; mit
+      Mutation (ein Speicher ausgelassen).
+- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und belegt
+      `make stempel-check`.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `…/blf-persistence-postgresql/src/main/…/PostgresStores.kt` (`PostgresRecordStore`) | update | Nr. 2 im Mandantenpfad |
+| `referenzanwendung/src/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Artefakte je Speicher |
+| `referenzanwendung/src/durchstich/` | update | Speicher ohne Modulressourcen, Fall des Austritts |
+| `stempel/` | update | Stempel der Läufe |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): vor oder zusammen mit dem Slice, der den Löschlauf `eraseTenant` verdrahtet
+(`SPEC-301` Nr. 5 b)).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Speicher ohne Modulressourcen in den Durchstichen brauchen je eine eigene
+  Ressource; dann teilt der Planner Hauptcode und Durchstiche.
+- `in-progress` → `open` (blockiert): Ein Modul nutzt Tabellen eines anderen über den Satzspeicher, was Nr. 2 außer im
+  Löschlauf ausschließt; die Lücke geht an den Architect.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD erfüllt, `make gates` auf `main` grün, Closure-Notiz mit Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Konstruktor ohne Modulressourcen dient vielen Durchstichen; ihn abzuschaffen oder einzugrenzen kann über den
+  Schnitt hinausgehen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Eine Sub-Area (`*`, Kürzel `ALL`).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Start.
+
+Alle berührten Sub-Areas GF.

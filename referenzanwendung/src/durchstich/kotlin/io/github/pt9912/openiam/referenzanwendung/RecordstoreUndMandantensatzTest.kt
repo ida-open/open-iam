@@ -38,8 +38,9 @@ import org.junit.jupiter.api.TestInstance
  * PostgreSQL (LH-FA-02, LH-FA-36, SPEC-446 Nr. 3 und SPEC-441 Nr. 3): `insertIfAbsent`, `delete`, `count`, `find` mit
  * `from`, `descending`, `after` und `next`, `RecordViolation` für Primärschlüssel, eindeutigen Index, Fremdschlüssel
  * `check` und `required`, die Prüfung des Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen
- * `durchstich_record_parent` und `durchstich_record_child` legt der Test selbst an; beide Mandanten führen dieselben
- * Kennungen, sodass allein `tenant_id` sie trennt.
+ * `blf_durchstich_record_parent` und `blf_durchstich_record_child` deklariert die Modulressource `durchstich-record`
+ * mit dem Verweis, sodass `eraseTenant` sie leert; angelegt werden sie vom Test selbst, samt eindeutigem Index, `check`
+ * und Trigger. Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RecordstoreUndMandantensatzTest {
@@ -49,8 +50,8 @@ class RecordstoreUndMandantensatzTest {
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val app = Basiskomposition(connections)
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
-    private val parent = "durchstich_record_parent"
-    private val child = "durchstich_record_child"
+    private val parent = "blf_durchstich_record_parent"
+    private val child = "blf_durchstich_record_child"
     private val installation = "blf_installation_durchstich_record"
 
     @AfterAll
@@ -389,10 +390,15 @@ class RecordstoreUndMandantensatzTest {
             assertFalse(failure.message.orEmpty().contains(b.value), name)
             assertEquals(text("nur B"), get(b, "x")?.get("note"), name)
             val own = runCatching { tx(a) { call(it, a) } }.exceptionOrNull()
-            assertEquals(name == "eraseTenant", own is UnsupportedOperationException, "$name: $own")
+            assertNull(own, "$name: $own")
+        }
+        var rounds = 0
+        while (tx(a) { records.eraseTenant(it, a, 1) } > 0) {
+            assertTrue(++rounds < ERASE_CALLS, "eraseTenant mit A endet nicht bei 0")
         }
         assertNull(get(a, "x"))
-        assertNotNull(get(a, "n"))
+        assertNull(get(a, "n"), "eraseTenant mit A ließ den Datensatz von A stehen")
+        assertEquals(text("nur B"), get(b, "x")?.get("note"), "eraseTenant mit A änderte B")
     }
 
     @Test
@@ -501,32 +507,33 @@ class RecordstoreUndMandantensatzTest {
     }
 
     private companion object {
+        const val ERASE_CALLS = 10
         val TABLES = """
-            CREATE TABLE IF NOT EXISTS durchstich_record_parent (
+            CREATE TABLE IF NOT EXISTS blf_durchstich_record_parent (
                 tenant_id text NOT NULL, id text NOT NULL, grp text, rank bigint, note text, code text,
                 PRIMARY KEY (tenant_id, id),
                 CONSTRAINT durchstich_record_parent_code UNIQUE (tenant_id, code),
                 CONSTRAINT durchstich_record_parent_rank_check CHECK (rank >= 0)
             );
             CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank
-                ON durchstich_record_parent (tenant_id, grp, rank);
+                ON blf_durchstich_record_parent (tenant_id, grp, rank);
             CREATE OR REPLACE FUNCTION durchstich_record_restrict() RETURNS trigger
             LANGUAGE plpgsql AS ${'$'}${'$'}
             BEGIN
                 RAISE SQLSTATE '23001' USING CONSTRAINT = 'durchstich_record_restrict';
             END;
             ${'$'}${'$'};
-            CREATE OR REPLACE TRIGGER durchstich_record_restrict BEFORE DELETE ON durchstich_record_parent
+            CREATE OR REPLACE TRIGGER durchstich_record_restrict BEFORE DELETE ON blf_durchstich_record_parent
                 FOR EACH ROW WHEN (OLD.id = 'restricted') EXECUTE FUNCTION durchstich_record_restrict();
             CREATE TABLE IF NOT EXISTS blf_installation_durchstich_record (
                 id text PRIMARY KEY, note text
             );
             CREATE INDEX IF NOT EXISTS durchstich_installation_note ON blf_installation_durchstich_record (note);
-            CREATE TABLE IF NOT EXISTS durchstich_record_child (
+            CREATE TABLE IF NOT EXISTS blf_durchstich_record_child (
                 tenant_id text NOT NULL, id text NOT NULL, parent text NOT NULL,
                 PRIMARY KEY (tenant_id, id),
                 CONSTRAINT durchstich_record_child_parent FOREIGN KEY (tenant_id, parent)
-                    REFERENCES durchstich_record_parent (tenant_id, id)
+                    REFERENCES blf_durchstich_record_parent (tenant_id, id)
             );
         """.trimIndent()
     }

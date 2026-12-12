@@ -1,0 +1,48 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  blf_allowlist:
+    columns:
+      entries: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, version]
+  blf_rule_package_lifecycle:
+    columns:
+      digest: { required: true, type: text }
+      package_id: { required: true, type: text }
+      status: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: text }
+    primary_key: [tenant_id, package_id, version, digest]
+  blf_rule_package_receipt:
+    columns:
+      content: { required: true, type: text }
+      digest: { required: true, type: text }
+      package_id: { required: true, type: text }
+      received_at: { required: true, type: text }
+      sequence: { required: true, type: biginteger }
+      signatures: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: text }
+    indices:
+      - { columns: [tenant_id, sequence], name: ux_blf_rule_package_receipt_sequence, unique: true }
+    primary_key: [tenant_id, package_id, version, digest]
+  blf_rule_package_sequence:
+    columns:
+      counter_id: { required: true, type: text }
+      last_sequence: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, counter_id]
+  blf_rule_package_state:
+    columns:
+      active_digest: { type: text }
+      active_sequence: { type: biginteger }
+      active_version: { type: text }
+      highest_sequence: { required: true, type: biginteger }
+      package_id: { required: true, type: text }
+      revision: { required: true, type: biginteger }
+      state_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, state_key]
+version: '1.0.0'

@@ -1,0 +1,332 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.SATZTABELLEN
+import io.github.pt9912.openiam.blf.testing.AuditChainStoreContract
+import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
+import io.github.pt9912.openiam.blf.testing.AuditLogContract
+import io.github.pt9912.openiam.blf.testing.AuditLogSubject
+import io.github.pt9912.openiam.blf.testing.CommandStoreContract
+import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
+import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.ContractTenants
+import io.github.pt9912.openiam.blf.testing.CounterStoreContract
+import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.testing.ObjectStoreContract
+import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
+import io.github.pt9912.openiam.blf.testing.OutboxStoreContract
+import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
+import io.github.pt9912.openiam.blf.testing.PolicyDataSourceContract
+import io.github.pt9912.openiam.blf.testing.PseudonymVaultContract
+import io.github.pt9912.openiam.blf.testing.PseudonymVaultSubject
+import io.github.pt9912.openiam.blf.testing.RecalculationStoreContract
+import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
+import io.github.pt9912.openiam.blf.testing.RecordContractTable
+import io.github.pt9912.openiam.blf.testing.RecordStoreContract
+import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
+import io.github.pt9912.openiam.blf.testing.RelationStoreContract
+import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
+import io.github.pt9912.openiam.blf.testing.TenantRegistryContract
+import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
+import io.github.pt9912.openiam.blf.testing.UnitOfWorkContract
+import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+
+/**
+ * Vertragsfälle des Testkits gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b)) je Port aus
+ * `src/integration/ports`, auf den DDL-Fixtures unter `ddl/` (Nr. 8). Den Bericht aller Läufe
+ * legt die Klasse nach SPEC-081 ab; `tools/repo/integration-test.sh` vergleicht ihn je Port mit dem Fake-Lauf (Nr. 2).
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PersistenzVertragsfaelleTest {
+    private lateinit var umgebung: PersistenzTestumgebung
+    private val berichte = mutableListOf<ContractReport>()
+
+    @BeforeAll
+    fun prepare() { umgebung = PersistenzTestumgebung() }
+
+    @AfterAll
+    fun shutdown() {
+        try {
+            System.getProperty("openiam.integration.bericht")?.let { verzeichnis ->
+                val bericht = berichte.reduce(ContractReport::plus)
+                Files.writeString(Path.of(verzeichnis, "contract-test.json"), bericht.toJson())
+                Files.writeString(Path.of(verzeichnis, "contract-test.xml"), bericht.toJUnitXml())
+            }
+        } finally {
+            if (::umgebung.isInitialized) umgebung.close()
+        }
+    }
+
+    private fun bericht(report: ContractReport): ContractReport = report.also { berichte += it }
+
+    private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+
+    @Test
+    fun `der Mandantenspeicher erfüllt seinen Vertrag und hält exakte Zeitpunkte`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
+        val unit = unit(url)
+        val store = PostgresTenantRegistry()
+        bericht(TenantRegistryContract.run("postgresql") {
+            umgebung.sql(url, "TRUNCATE blf_tenant")
+            TenantRegistrySubject(unit, store)
+        }).assertPassed()
+
+        val id = TenantId("loeschfrist")
+        val scope = TransactionScope.Tenant(id)
+        val since = Instant.parse("2030-01-02T03:04:05.000000499Z")
+        val due = since.plusSeconds(86_400)
+        val pending = Tenant(id, TenantState.DELETION_PENDING, 1, since, listOf(TenantLock(since)), due)
+        unit.execute(scope) { tx -> store.insert(tx, pending) }
+        val stored = requireNotNull(unit.execute(scope) { tx -> store.find(tx, id, LockMode.NONE) })
+        assertTrue(due.minusNanos(1) < requireNotNull(stored.deletionDueAt), "Löschfrist beginnt zum exakten Instant")
+        assertEquals(pending, stored)
+        val erasing = pending.copy(version = 2, erasureStartedAt = due.plusNanos(37))
+        unit.execute(scope) { tx -> assertTrue(store.update(tx, erasing, pending.version)) }
+        val listed = unit.execute(TransactionScope.Installation) { tx -> store.list(tx, TenantState.DELETION_PENDING) }
+        assertEquals(erasing, listed.single { it.tenantId == id })
+    }
+
+    @Test
+    fun `CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        val store = PostgresCommandStore()
+        bericht(CommandStoreContract.run("postgresql") {
+            umgebung.sql(url, "TRUNCATE blf_command")
+            CommandStoreSubject(unit, store)
+        }).assertPassed()
+        val tenant = ContractTenants.A
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertThrows(IllegalArgumentException::class.java) { store.eraseTenant(tx, tenant, 0) }
+            assertThrows(IllegalArgumentException::class.java) { store.purge(tx, tenant, Instant.EPOCH, 0) }
+        }
+    }
+
+    @Test
+    fun `OutboxStore erfüllt den Persistenzvertrag`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        val store = PostgresOutboxStore()
+        val rows = OutboxZeilen(url, unit, store)
+        bericht(OutboxStoreContract.run("postgresql") {
+            umgebung.sql(url, "TRUNCATE blf_outbox")
+            OutboxStoreSubject(unit, store, rows)
+        }).assertPassed()
+    }
+
+    @Test
+    fun `RecalculationStore erfüllt den Persistenzvertrag und hält exakte Werte`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        val store = PostgresRecalculationStore()
+        val clear = "TRUNCATE blf_recalculation_job, blf_activation_job, blf_open_input_cause, " +
+            "blf_recalculation_block, blf_recalculation_stand"
+        bericht(RecalculationStoreContract.run("postgresql") {
+            umgebung.sql(url, clear)
+            RecalculationStoreSubject(unit, store)
+        }).assertPassed()
+        umgebung.sql(url, clear)
+        NeuberechnungsWerte(unit, store).pruefen()
+    }
+
+    @Test
+    fun `Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        umgebung.sql(url, "CREATE ROLE $OWNER NOLOGIN; CREATE ROLE $APP LOGIN; GRANT USAGE ON SCHEMA public TO $APP")
+        umgebung.sql(url, PostgresVaultSetup.sql(OWNER, APP))
+        val unit = PostgresUnitOfWork { umgebung.connectionAs(url, APP) }
+        val vault = PostgresPseudonymVault()
+        val report = bericht(PseudonymVaultContract.run("postgresql") {
+            umgebung.sql(url, "TRUNCATE blf_vault.blf_vault_lookup, blf_vault.blf_vault_entry")
+            PseudonymVaultSubject(unit, vault)
+        })
+        assertEquals(VAULT_CASES, report.cases.map { it.fixtureId })
+        report.assertPassed()
+    }
+
+    @Test
+    fun `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        val log = PostgresAuditLog(INSTALLATION)
+        val chain = PostgresAuditChainStore(INSTALLATION)
+        val report = bericht(AuditChainStoreContract.run("postgresql") {
+            umgebung.sql(url, AUDIT_CLEAR)
+            AuditChainStoreSubject(unit, log, chain)
+        })
+        assertTrue(report.cases.any { it.fixtureId == "PERS-CT-16" })
+        report.assertPassed()
+    }
+
+    @Test
+    fun `AuditLog erfüllt den Persistenzvertrag`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        val log = PostgresAuditLog(INSTALLATION)
+        val chain = PostgresAuditChainStore(INSTALLATION)
+        bericht(AuditLogContract.run("postgresql") {
+            umgebung.sql(url, AUDIT_CLEAR)
+            AuditLogSubject(unit, log, { scope ->
+                unit.execute(scope) { chain.records(it, scope, null, Int.MAX_VALUE) }
+            })
+        }).assertPassed()
+    }
+
+    @Test
+    fun `CounterStore erfüllt den Persistenzvertrag`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA)
+        val unit = unit(url)
+        bericht(CounterStoreContract.run("postgresql") {
+            umgebung.sql(url, "TRUNCATE blf_package_counter, blf_policy_revision")
+            CounterStoreSubject(unit, PostgresCounterStore())
+        }).assertPassed()
+    }
+
+    @Test
+    fun `Objekt- und Relationsverträge gelten mit RESTRICT und ohne ausdrückliche Löschaktion`() {
+        val ddl = PersistenzTestumgebung.ddl(REFERENZSCHEMA)
+        val names = """\bfk_rel_contract_relation(?:_single)?_(?:source|target)\b"""
+        val relations = Regex("""(?is)($names[^;]*?)\s+ON DELETE RESTRICT""")
+        assertEquals(4, relations.findAll(ddl).count())
+        objektUndRelation(REFERENZSCHEMA)
+        umgebung.vorlage("referenzschema_ohne_restrict", ddl.replace(relations, "\$1"))
+        objektUndRelation("referenzschema_ohne_restrict")
+    }
+
+    @Test
+    fun `UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit`() {
+        bericht(UnitOfWorkContract.run("postgresql") {
+            val fehler = CommitFehler(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
+            val snapshots = DdlFixtureQuellen.registryStoreTypes
+            UnitOfWorkSubject(
+                PostgresUnitOfWork(fehler::verbindung), VertragsObjekte(PostgresRegisteredObjectStore(snapshots)),
+                PostgresTenantRegistry(), fehler,
+            )
+        }).assertPassed()
+    }
+
+    @Test
+    fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {
+        val module = DdlFixtureQuellen.modulKopien(SATZTABELLEN)
+        val store = PostgresRecordStore(module, listOf(DdlFixtureQuellen.RECORD_MODUL))
+        bericht(RecordStoreContract.run("postgresql") {
+            RecordStoreSubject(unit(umgebung.datenbank(SATZTABELLEN)), store, RECORD_TABLES)
+        }).assertPassed()
+    }
+
+    @Test
+    fun `PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht`() {
+        bericht(PolicyDataSourceContract.run("postgresql") {
+            PolicyDatenSicht.subjekt(unit(umgebung.datenbank(POLICYDATEN)))
+        }).assertPassed()
+    }
+
+    private fun objektUndRelation(vorlage: String) {
+        val snapshots = DdlFixtureQuellen.registryStoreTypes
+        bericht(ObjectStoreContract.run("postgresql-$vorlage") {
+            ObjectStoreSubject(unit(umgebung.datenbank(vorlage)), PostgresRegisteredObjectStore(snapshots),
+                PostgresRelationStore(snapshots))
+        }).assertPassed()
+        bericht(RelationStoreContract.run("postgresql-$vorlage") {
+            RelationStoreSubject(unit(umgebung.datenbank(vorlage)), PostgresRelationStore(snapshots),
+                PostgresRegisteredObjectStore(snapshots))
+        }).assertPassed()
+    }
+
+    /** Exakte Werte des Auftragsspeichers: Nanosekunden, NUL im Text und die Reihenfolge der fälligen Aufträge. */
+    private class NeuberechnungsWerte(
+        private val unit: PostgresUnitOfWork,
+        private val store: PostgresRecalculationStore,
+    ) {
+        private val a = ContractTenants.A
+        private val now = Instant.parse("2030-06-01T12:00:00.123456Z")
+        private val escaped = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "a\u0000b\nq")))
+
+        fun pruefen() {
+            val pending = job(51).copy(nextRunAt = now.plusNanos(1))
+            val leased = job(52).copy(
+                causeId = id(152), status = RecalculationStatus.IN_PROGRESS, nextRunAt = now,
+                leaseUntil = now.plusNanos(2),
+            )
+            val activation = ActivationJob(a, "p", 1, "person", escaped, id(6), false, 1)
+            val input = OpenInputCause(a, id(3), id(4), null, "assignment", id(5), id(6), 7, null, escaped, null)
+            val block = RecalculationBlock(
+                a, input.objectId, "name", TypedValue.Text("x\u0000y"),
+                listOf(
+                    RecalculationBlockInput(
+                        input.objectId, input.attributeId, input.relationTypeId, input.targetId, true,
+                    ),
+                ),
+                escaped, now.plusNanos(3), 1,
+            )
+            inTenant { tx ->
+                store.insert(tx, a, pending)
+                store.insert(tx, a, leased)
+                store.insertActivation(tx, a, activation)
+                store.addOpenCause(tx, a, input)
+                assertTrue(store.putBlock(tx, a, block, null))
+            }
+            assertEquals(emptyList<RecalculationJob>(), inTenant { store.due(it, a, now, 10) })
+            assertEquals(listOf(pending), inTenant { store.due(it, a, now.plusNanos(1), 10) })
+            assertEquals(listOf(leased, pending), inTenant { store.due(it, a, now.plusNanos(2), 10) })
+            assertEquals(listOf(activation), inTenant { store.openActivations(it, a) })
+            assertEquals(listOf(input), inTenant { store.unattachedCauses(it, a, null, 10) })
+            assertEquals(listOf(block), inTenant { store.blocks(it, a, null, 10) })
+        }
+
+        private fun <T> inTenant(work: (Transaction) -> T): T =
+            unit.execute(TransactionScope.Tenant(a), work)
+
+        private fun job(number: Long) = RecalculationJob(
+            a, id(number), id(101), "person", RuleVersion("p", "1"), id(151), 3,
+            escaped, RecalculationStatus.PENDING, 0, now, 1, null,
+        )
+
+        private fun id(number: Long) = UUID(0, number)
+    }
+
+    private companion object {
+        const val OWNER = "vault_owner"
+        const val APP = "vault_app"
+        const val INSTALLATION = "contract-installation"
+        const val AUDIT_CLEAR = "TRUNCATE blf_audit, blf_audit_head, blf_audit_checkpoint, " +
+            "blf_installation_audit_event, blf_installation_audit_head, blf_installation_audit_checkpoint"
+        val RECORD_TABLES = RecordContractTable(
+            "blf_contract_record", "blf_contract_record_by_grp_rank", "blf_contract_record_by_code",
+            "blf_contract_record_child", "blf_contract_record_child_parent_fk",
+        )
+        val VAULT_CASES = (1..6).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
+    }
+}

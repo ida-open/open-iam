@@ -1762,7 +1762,10 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      Programmfehler (Ausnahme ohne Fehlercode).
    - i) `eraseTenant` entfernt höchstens `limit` Datensätze des Mandanten aus allen deklarierten Tabellen,
      verweisende vor den Datensätzen, auf die sie verweisen, und nennt ihre Zahl; ihn ruft allein der Löschlauf
-     (SPEC-301 Nr. 5 b)).
+     (SPEC-301 Nr. 5 b)). Er nimmt keine Schlüsselsperren nach d); die Sperren des Löschlaufs nach SPEC-301 Nr. 5 b)
+     hält der Aufrufer, und unter ihnen gilt die Reihenfolge. Bilden die deklarierten Fremdschlüssel unter den Tabellen
+     mit Mandant einen Zyklus, auch den Verweis einer Tabelle auf sich, ist das ein Programmfehler nach h), den der
+     Adapter schon beim Binden der Schemaressourcen meldet.
    - j) **Vergleich von Text:** Zeichenketten-Kennungen (Korrelationskennung, Ereignis- und Zeilenkennungen als Text)
      vergleicht der Speicher buchstabengenau, ohne Umwandlung der Schreibweise und ohne Sortierfolge, die Groß- und
      Kleinschreibung vereint; das gilt für Schlüssel, eindeutige Indizes, `equals`, Grenzen und Sperren eines
@@ -8459,7 +8462,8 @@ Anm. 10: Teststufen.
    rechnet ihren Hash ohne Docker und nennt jede dieser Einheiten, deren Stempel fehlt oder nicht passt; das allein
    macht es nicht rot. Rot (Exit 1) sind ein Stempel, dessen Kennung keine Einheit ist, darunter einer für einen E2E-
    oder Durchstich-Lauf, eine Einheit, deren Compose-Datei die Form nach Nr. 3 verletzt, und eine Abweichung der
-   Zeile „Umgestellte Adapter“ (Nr. 9) von den Projekten mit Quellsatz `integration`.
+   Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ (Nr. 9) von den Projekten mit Quellsatz
+   `integration`: Jedes dieser Projekte steht in genau einer der beiden Zeilen, und jeder Name dort hat den Quellsatz.
 6. **Pflichtläufe** nach der vollständigen Umstellung; davor Nr. 9. Dateien der Ausnahme nach SPEC-054 („Stufen vor
    dem Release“: unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede Markdown-Datei) sind in keinem
    Zustand ein Auslöser nach Nr. 9; nach b) löst jede Datei unter `referenzanwendung/` aus, auch Markdown (Nr. 7).
@@ -8483,37 +8487,52 @@ Anm. 10: Teststufen.
    Fixtures selbst mit.
 8. **DDL der Integration:** Eine Integrationseinheit, die ein vom Schema-Generator erzeugtes DDL installiert, liest es
    als eingecheckte Datei ihres Quellsatzes neben dem neutralen Schema, aus dem es erzeugt ist; sie ruft den Generator
-   nicht.
+   nicht. Ein Paar ist eine `schema.yaml` unter `src/integration/fixtures/ddl/` des Projekts mit dem DDL `schema.sql`
+   im selben Verzeichnis; ein Projekt hat ein oder mehrere Paare, je DDL eines. Die Paare liegen dort auch, bevor das
+   Projekt den Quellsatz `integration` hat; ein Projekt ohne den Quellsatz hat die Generator-Einheit nach b) und keine
+   Einheit nach Nr. 2, und keine der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ (Nr. 9) nennt
+   es.
    - a) **Ableitung in `make test`:** Ein Unit-Test im Projekt des Adapters leitet aus den Testtypen der Einheit, dort
      als Snapshot gegeben, mit dem Adapter das neutrale Schema ab und vergleicht es byte-gleich mit dem eingecheckten;
      eine Abweichung ist rot. Er braucht neben dem Adapter allein `blf-model`, keinen Core und kein Docker. Liefert der
      Adapter sein neutrales Schema als Ressource aus, statt es aus Typen abzuleiten, vergleicht der Test das
-     eingecheckte byte-gleich mit dieser Ressource.
-   - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`. Ihr Lauf erzeugt mit dem Image des
-     Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und vergleicht es byte-gleich mit
-     dem eingecheckten; eine Abweichung ist Exit 1. Die Einheit liest das Image allein aus
-     `tools/repo/integration/compose-generator.yaml`, die der Form nach Nr. 3 folgt. Eingänge sind neutrales
-     Schema, DDL, diese Datei samt den Dateien, auf die sie nach Nr. 3 c) zeigt, Aufruf- und Laufskript und die
+     eingecheckte byte-gleich mit dieser Ressource. Der Test hält jedes Paar; ein Paar ohne Ableitung ist rot. Bindet
+     die Ableitung Schemaressourcen von Modulen (SPEC-446), gehören sie zum Snapshot: Sie liegen als Kopie bei den
+     Fixtures des Paars, und die Ableitung liest allein diese Kopien, nie die Ressourcen des Core.
+   - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`, eine je Projekt mit Paar. Ihr Lauf erzeugt
+     je Paar mit dem Image des Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und
+     vergleicht es byte-gleich mit dem eingecheckten; eine Abweichung in einem Paar ist Exit 1, ein Projekt ohne Paar
+     Exit 2. Die Einheit liest das Image allein aus
+     `tools/repo/integration/compose-generator.yaml`, die der Form nach Nr. 3 folgt. Eingänge sind je Paar neutrales
+     Schema und DDL, diese Datei samt den Dateien, auf die sie nach Nr. 3 c) zeigt, Aufruf- und Laufskript und die
      Hash-Funktion samt Eingangsliste; der Digest geht wie in Nr. 3 c) ein. Sie ist gestempelt wie Nr. 3 und Nr. 4,
      hat die Pflicht nach Nr. 6 a) und fährt in `make integration-test` vor den Einheiten, die das DDL lesen.
 
-   `make integration-ddl-schreiben-<Name des Gradle-Projekts>` schreibt neutrales Schema und DDL neu; es gehört nicht
-   zu `make gates`. Exit 0, wenn beide Dateien geschrieben sind; 2 nach SPEC-121 Nr. 4, wenn Docker, das Image oder
-   ein Werkzeug fehlt oder die Ableitung scheitert; bei Exit 2 bleiben beide Dateien unverändert.
+   `make integration-ddl-schreiben-<Name des Gradle-Projekts>` schreibt neutrales Schema und DDL jedes Paars neu; es
+   gehört nicht zu `make gates`. Exit 0, wenn die Dateien jedes Paars geschrieben sind; 2 nach SPEC-121 Nr. 4, wenn
+   Docker, das Image oder ein Werkzeug fehlt oder die Ableitung scheitert; bei Exit 2 bleiben alle Dateien
+   unverändert.
 9. **Übergang:** Umgestellt wird je Adapter. Ein Adapter ist **umgestellt**, sobald sein Projekt eine
    Integrationseinheit nach Nr. 2 mit gültigem Stempel hat, deren Vertragsfälle denen des Fake-Laufs gleichen; die
    Slice-Closure, an der das zuerst gilt, ist seine Umstellung, und ihr Diff trägt ihn in die Zeile „Umgestellte
-   Adapter“ ein (Namen der Gradle-Projekte in Code-Spans, durch Komma getrennt, sonst `keine`). Die Zeile nennt damit
-   genau die Projekte mit Quellsatz `integration`; `make stempel-check` hält sie dagegen (Nr. 5), gültigen Stempel und
-   gleiche Vertragsfälle stellt Nr. 6 a) an jeder Slice-Closure her. Die **vollständige Umstellung** ist die
-   Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält und `make help` jedes
-   E2E-Target nach Nr. 1 nennt; ihr Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation
-   dieser Closure hält die Bedingung. Ab ihr gilt Nr. 6 ohne die Regeln dieser Nummer; ein später in den Quellsatz der
-   E2E gelegter Fall anderer Bindung macht sie nicht rückgängig. Bis dahin kommt in den
-   Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein
-   Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
+   Adapter“ ein (Namen der Gradle-Projekte in Code-Spans, durch Komma getrennt, sonst `keine`). Ein Adapter ist
+   **teilweise umgestellt**, solange seine Integrationseinheit nach Nr. 2 nur einen Teil der Ports oder der Fälle der
+   Stufe Integration trägt, die er umsetzt, und der Rest im Quellsatz `durchstich` liegt; er steht in der Zeile
+   „Teilweise umgestellte Adapter“ (gleiche Form). Seine Einheit hat Stempel und Pflicht nach Nr. 6 a) wie die eines
+   umgestellten Adapters; die Ausnahme von den Durchstich-Targets unten gilt für ihn nicht. Die Slice-Closure, an der
+   seine Einheit alle diese Fälle trägt, verschiebt ihn in die Zeile „Umgestellte Adapter“. Beide Zeilen nennen zusammen
+   genau die Projekte mit Quellsatz `integration`, jedes in einer; `make stempel-check` hält sie dagegen (Nr. 5),
+   gültigen Stempel und gleiche Vertragsfälle stellt Nr. 6 a) an jeder Slice-Closure her. Die **vollständige
+   Umstellung** ist die Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält und
+   `make help` jedes E2E-Target nach Nr. 1 nennt; ihr Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt`,
+   die Verifikation dieser Closure hält die Bedingung. Ab ihr gilt Nr. 6 ohne die Regeln dieser Nummer; ein später in
+   den Quellsatz der E2E gelegter Fall anderer Bindung macht sie nicht rückgängig. Bis dahin kommt in den Quellsatz
+   `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein Fall der Stufe
+   Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
 
    **Umgestellte Adapter:** `blf-archive-postgresql`, `open-iam-connector-keycloak`.
+
+   **Teilweise umgestellte Adapter:** `blf-persistence-postgresql`.
 
    **Vollständige Umstellung:** nicht erfolgt.
 
@@ -8525,7 +8544,7 @@ Anm. 10: Teststufen.
    - Mindestens ein Adapter ist umgestellt: Ein Diff allein im Core, allein in umgestellten Adapter-Projekten oder in
      beiden fährt keine Durchstich-Targets; er ändert keinen Auslöser nach Nr. 7, also auch keine E2E. Jeder andere
      Diff mit Code, auch allein unter `src/test/` eines Moduls, das kein umgestellter Adapter und nicht Core ist, fährt
-     die drei Durchstich-Targets.
+     die drei Durchstich-Targets; ein teilweise umgestellter Adapter zählt dabei nicht als umgestellt.
    - Ein Diff allein an Dateien der Ausnahme fährt keine Durchstich-Targets und keine E2E.
 
    Die Welle-Closure fährt bis zur vollständigen Umstellung die drei Durchstich-Targets auf einem frischen Klon des
@@ -8542,13 +8561,14 @@ Anm. 10: Teststufen.
     Dienst-Schlüssel außerhalb der Form, einem Volume mit `driver_opts`, einem Volume mit `type: image`, einem Dienst
     in Fluss-Schreibweise und einer Quelle mit `${…}` endet mit Exit 2 vor Docker (Nr. 3);
     `make stempel-check` nennt einen ungültigen Integrationsstempel mit Exit 0 und ist rot für einen Stempel
-    `durchstich` und `e2e-embedded`, für eine Einheit, deren Compose-Datei die Form verletzt, für ein Projekt der Zeile
-    ohne Quellsatz `integration` und für ein Projekt mit dem Quellsatz außerhalb der Zeile (Nr. 5, Nr. 9). Ein
-    Beispiel nach SPEC-082 mit einer Kante außerhalb der Allowlist in einer Konfiguration des Quellsatzes
+    `durchstich` und `e2e-embedded`, für eine Einheit, deren Compose-Datei die Form verletzt, für ein Projekt je einer
+    der beiden Zeilen ohne Quellsatz `integration`, für ein Projekt mit dem Quellsatz außerhalb beider Zeilen und für
+    eines in beiden; ein Projekt mit dem Quellsatz allein in „Teilweise umgestellte Adapter“ ist grün (Nr. 5, Nr. 9).
+    Ein Beispiel nach SPEC-082 mit einer Kante außerhalb der Allowlist in einer Konfiguration des Quellsatzes
     `integration` ist ein Befund von `make architecture-check` (Nr. 2). Der Unit-Test nach Nr. 8 a) vergleicht als
     Gegenprobe eine Kopie des neutralen Schemas mit einem geänderten Byte und verlangt Ungleichheit.
-    `make integration-test` fährt die Generator-Einheit vor ihrem Lauf einmal gegen eine Kopie des DDL mit einem
-    geänderten Byte und verlangt Exit 1, sonst endet es mit Exit 2 (Nr. 8 b)).
+    `make integration-test` fährt die Generator-Einheit vor ihrem Lauf je Paar einmal gegen eine Kopie des DDL mit
+    einem geänderten Byte und verlangt Ungleichheit, sonst endet es mit Exit 2 (Nr. 8 b)).
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
@@ -23251,3 +23271,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-11 | Restausdruck: Zahlenwert mit dem Typ seines Ausdrucks, `DECIMAL` gleich über die Kodierung; bestimmte Teile nach den Regeln der Entscheidung ausgewertet (SPEC-386 Nr. 4 a)) |
 | 2026-12-11 | Übernahme der Freigeberschlüssel: Die abgewiesene Übergabe erfasst `ALLOWLIST_CHANGE` mit `reasonCode`, `actor` wie bei der Übernahme (`changedBy`, sonst `system`), `objectRef` mit der `version` des weiter geltenden Stands, vor der ersten Übernahme 0, ohne `allowlistChange`; scheitert die Erfassung, `PERSISTENCE_UNAVAILABLE` ohne Sperre nach Nr. 5 (SPEC-336 Nr. 1) |
 | 2026-12-11 | Fähigkeiten des Ziels in den Vertragsfällen von `provisioning-target`: `uniqueMatchKey` in `TGT-CT-01` (höchstens ein Treffer über einen eindeutigen Abgleichswert) und `targetDerivedReasonCode` im sechsten Fall von `TGT-CT-14`; `open-iam-connector-keycloak` ist umgestellt (SPEC-450 Nr. 5 und Nr. 10, SPEC-542 Anm. 10 Nr. 9) |
+| 2026-12-11 | DDL der Integration: mehrere Paare je Projekt unter `src/integration/fixtures/ddl/`, je Paar eine Ableitung; Generator-Einheit auch ohne Quellsatz `integration`; Snapshot mit Kopien der Schemaressourcen von Modulen; Gegenprobe der Generator-Einheit verlangt Ungleichheit statt Exit 1 (SPEC-542 Anm. 10 Nr. 8 und Nr. 10) |
+| 2026-12-11 | Zeile „Teilweise umgestellte Adapter“: Integrationseinheit mit Stempel und Pflicht, ohne Ausnahme von den Durchstich-Targets; `blf-persistence-postgresql` mit den Vertragsfällen auf Grundschema und Referenzschema darin; `make stempel-check` hält beide Zeilen (SPEC-542 Anm. 10 Nr. 5, Nr. 8 und Nr. 9) |
+| 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |
