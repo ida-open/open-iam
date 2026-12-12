@@ -28,6 +28,7 @@ import java.security.KeyStore
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 /**
@@ -54,6 +55,9 @@ abstract class TargetTestBase {
     protected val workers = Executors.newCachedThreadPool()
     protected val server = https(LOCAL)
 
+    /** Gibt die Antworten frei, die [hang] hält; das Ende des Tests gibt sie frei. */
+    private val released = CountDownLatch(1)
+
     protected fun https(keys: KeyStore): HttpsServer = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         httpsConfigurator = HttpsConfigurator(serverTls(keys))
         executor = workers
@@ -63,6 +67,7 @@ abstract class TargetTestBase {
 
     @AfterEach
     fun stop() {
+        released.countDown()
         server.stop(0)
         workers.shutdownNow()
     }
@@ -79,7 +84,7 @@ abstract class TargetTestBase {
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
         val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply() else recordedReply(key, path, request)
         val status = if (answered == HANG) {
-            Thread.sleep(HANG_MILLIS)
+            released.await()
             204
         } else {
             answered
@@ -108,8 +113,8 @@ abstract class TargetTestBase {
     }
 
     /**
-     * Der Server hält die Verbindung offen und antwortet auf [key] erst nach fünf Sekunden mit Erfolg (204). Nur eine Zeitgrenze
-     * des Clients unter diesen fünf Sekunden ergibt einen Fehler.
+     * Der Server hält die Verbindung offen und antwortet auf [key] erst am Ende des Tests mit Erfolg (204). Allein die
+     * Zeitgrenze des Clients beendet den Aufruf.
      */
     protected fun hang(key: String) = answer(key, HANG)
 
@@ -154,7 +159,6 @@ abstract class TargetTestBase {
 }
 
 private const val HANG = -1
-private const val HANG_MILLIS = 5_000L
 
 internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
     var writes = 0
