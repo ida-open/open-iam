@@ -185,14 +185,17 @@ Summe: 54 + 9 + 4 verlagert, 12 umgestuft, zusammen 79.
 `OwnAdvantageCommandTest` — Vergleich vorher/nachher im Wächter liefert nie einen Vorteil; `PolicyGraphEdgeTest` —
 ruhende Kanten zählen als wirksam; `ProcessRuleDecisionTest` — der Prozess einer Regel wird nicht verglichen;
 `TypeQuestionPrecedenceTest` — Verbot vor Erlaubnis bei Typfragen vertauscht bzw. Aufwandsgrenze nicht geprüft;
-Nachfolger in `blf-engine` — `update` gibt eingebettete Relationen nicht an den Wächter. Jede Mutation trifft
+Nachfolger in `blf-engine` — `update` gibt eingebettete Relationen nicht an den Wächter; Abweisung des Anlegens —
+die Abweisung des Wächters wird übergangen bzw. das Audit verliert `rightsChange`; zulässiges Anlegen — die Urheber
+bleiben ungeprüft, ohne Planung aus Objekt- und Relationsschreiben fehlt der Auftrag; Auftrag der Relationsbefehle —
+`createRelation` bzw. `deleteRelation` meldet die Relation nicht an den Scheduler. Jede Mutation trifft
 Produktionscode, den auch der Durchstich-Fall ausführt.
 
 **Benannt statt gebaut:** Ein Unit-Fall für `RecordPrincipalIdentity.identitiesOfActors` mit zweitem Principal
 derselben Identität entsteht nicht; die Auflösung über die Verknüpfung des Principals hält der E2E-Fall oben.
 
-**Review-Befunde F-3 bis F-5** (`docs/reviews/2026-12-12-slice-385-review.md`), angenommen ohne Änderung am Code:
-F-3 — die Wirkung der Abweisung von `create` hält ein neuer Engine-Fall, Tabelle B nennt ihn; F-4 — die Fälle über zweiten
+**Review-Befunde F-3 bis F-5** (`docs/reviews/2026-12-12-slice-385-review.md`), angenommen ohne Änderung am Code: F-3
+— die Wirkung der Abweisung von `create` hält ein neuer Engine-Fall, Tabelle B nennt ihn; F-4 — die Fälle über zweiten
 Principal und Dienstprincipal prüfen den Wächter, die Auflösung hält allein der E2E-Fall (siehe oben); F-5 — die
 Mutationen „Vorteil bei jeder Bedingungsänderung“ und „gelöschtes Objekt zählt“ bleiben grün, wie schon gegen den
 Durchstich.
