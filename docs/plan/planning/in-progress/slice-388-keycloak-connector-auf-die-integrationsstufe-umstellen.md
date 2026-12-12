@@ -152,6 +152,7 @@ Kennzeichen im Testkit prüft der Test-Task von `open-iam-testing` als Unit.
 | `targetDerivedReasonCode` | leerer `reasonCode` oder falscher `grant` rot | `SPEC-450` Nr. 10 | Unit in `open-iam-testing`: gestellter Fake rot |
 | Fake ohne Kennzeichen | Fälle und Bericht unverändert | `SPEC-542` Anm. 10 Nr. 2 | `make contract-test` |
 | Rechtegrenze | die Rollen der Pflichteinrichtung, nicht mehr | `SPEC-212` | Mutation: Rolle im Realm ergänzt |
+| Rechte im Realm der Referenzanwendung | Rollen und Gruppen des Service-Accounts wie in der Kopie des Connectors | `SPEC-212` | `make test` (`RealmRechteKopplungTest`); Mutation: `view-clients` in der Datei der Referenzanwendung |
 | Zuordnung außerhalb der Rechte | `FAILED` mit `INSUFFICIENT_RIGHTS`, Benutzer unverändert | `SPEC-135` | Mutation: Gruppe in die Rechte aufgenommen |
 | falsches Geheimnis | `CREDENTIALS_INVALID` | `SPEC-135` | Mutation: Abbildung 401 im Connector |
 | Gruppe fehlt im Ziel | `TARGET_DEFINITION_MISSING` | `SPEC-135` | Mutation: Abbildung 404 im Connector |
@@ -164,6 +165,12 @@ und der entfernte Vergleich auf `master` je ihren Fall rot, die Vertragsfälle b
 Abbildung 401 und ein aus dem Lauf entfernter Vertragsfall; den Vergleich der `ruleId` belegt `make stempel-probe`.
 `manage-users` am Service-Account taugt nicht als Probe: Keycloak entzieht dann der Fixture den Zugriff auf Benutzer
 und Gruppen, der Lauf bricht vor den Fällen ab.
+
+**Nach dem Review (F-1):** Die Integrationseinheit lädt die Realm-Datei der Referenzanwendung nicht direkt, weil
+Keycloak je Realm eine Datei einliest und die Einheit Gruppen, Rechte und den Client `openiam-fixture` dazu braucht. Den
+Gegenstand des umgezogenen Falls hält deshalb ein Kopplungsfall in `make test`: Er liegt in der Referenzanwendung,
+deren Einheit beide Dateien im Eingang hat, und vergleicht Rollen und Gruppen des Service-Accounts. Rot gesehen:
+`view-clients` und eine Gruppe `/berichte` am Service-Account in der Datei der Referenzanwendung.
 
 **Durchstiche:** Sie laufen an der Closure. Der Lauf belegt `make test`, `make integration-test`, die Mutationen und
 `make gates`.
