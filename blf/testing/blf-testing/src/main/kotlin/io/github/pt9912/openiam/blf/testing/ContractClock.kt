@@ -84,7 +84,8 @@ private object WallContractClock : ContractClock {
  *
  * Ein gestarteter Faden, der außerhalb der Uhr blockiert oder ohne Warten auf ihr kreist, hält das Vorstellen an; vergeht
  * [wallLimit] Wandzeit, ohne dass die Uhr vorgestellt wurde, endet das Warten mit [ContractError] (`ERROR` nach SPEC-087),
- * nie mit einem Ergebnis. Bis dahin schläft der vorstellende Faden auf jeder Änderung, er kreist nicht.
+ * nie mit einem Ergebnis. Bis dahin schläft der vorstellende Faden auf jeder Änderung. Die Zeit läuft nie zurück, und
+ * nur ein Vorstellen setzt die Wandzeit-Schranke zurück.
  */
 class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(DEFAULT_WALL_LIMIT_SECONDS)) :
     ContractClock {
@@ -178,8 +179,11 @@ class ManualContractClock(private val wallLimit: Duration = Duration.ofSeconds(D
                 if (epoch != seen) return@withLock
                 if (quiet()) {
                     if (now >= deadline) return false
-                    now = minOf(deadline, started.values.filterNotNull().minOrNull() ?: deadline)
-                    advanced = System.nanoTime()
+                    val next = minOf(deadline, started.values.filterNotNull().minOrNull() ?: deadline)
+                    if (next > now) {
+                        now = next
+                        advanced = System.nanoTime()
+                    }
                     changes++
                     epoch++
                     wakeAll()
