@@ -24,8 +24,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Übernahme der Bindungen in `blf-security` folgt `SPEC-445`, und die Spezifikation legt fest, was die
-Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E8); dort hat
-keiner einen Fall, der das Ist festschreibt.
+Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E10). Die Fälle,
+die dort das Ist zu E6 und E9 festschrieben, sind entfernt; zu keinem der Punkte hält slice-332 das Ist mit einem
+Fall.
 
 - E1 Abweichung: `AdoptOperatorBindings` wiederholt bei `CONFLICT` ohne Angabe höchstens dreimal, `SPEC-445` nennt 5;
   die Komposition der Referenzanwendung übergibt kein Budget.
@@ -45,6 +46,11 @@ keiner einen Fall, der das Ist festschreibt.
   `referenceSecretRefs` ist ungültig. Beides legt `SPEC-357` Nr. 2 nicht fest.
 - E8 Lücke: `AdoptOperatorBindings.releaseClaims` weist eine Grenze unter 1 mit `IllegalArgumentException` ab;
   `SPEC-357` Nr. 2 a) nennt für den Löschlauf keine Grenze.
+- E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer leeren Kennung verweigert
+  `OperatorBindingValidation` mit `IllegalArgumentException`; `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber
+  keine Folge.
+- E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt; `SPEC-357` Nr. 2 sagt
+  nicht, ob eine solche Angabe „nennt“.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -55,7 +61,7 @@ keiner einen Fall, der das Ist festschreibt.
 ## 2. Definition of Done
 
 - [ ] E1 und E2: Budget nach `SPEC-445` in Übernahme und Komposition, mit Fall und Mutation.
-- [ ] E3 bis E8: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
+- [ ] E3 bis E10: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
       mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation.
 - [ ] `make gates` grün; die Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
@@ -65,7 +71,7 @@ keiner einen Fall, der das Ist festschreibt.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E8 |
+| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E10 |
 | `blf/core/blf-security/src/main/` | update | Budget nach `SPEC-445` und, was die Festlegungen verlangen |
 | `referenzanwendung/src/main/` | update | Budget in der Komposition |
 | Testquellen von `blf-security` und `blf-testing` | update | Fälle zu den neuen Sätzen |

@@ -12,6 +12,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
@@ -115,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-security/src/test/` | neu | Fälle zu Prüfung und Kodierung (interne Klassen, ohne Port) |
 | `blf/testing/blf-testing/src/test/` | neu | Fälle zu Übernahme, Zugang, Belegungen und Restore über den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
-| `docs/plan/planning/open/` | neu | [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E8 (unten) |
+| `docs/plan/planning/open/` | neu | [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E10 (unten) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -193,16 +194,20 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 | V3 | S | `kubernetes`/`User` und `vault`/`entity` mit Begründung aus 1 und 128 Zeichen aller Zeichenarten; `kubernetes`/`entity`, `vault`/`User`, anderer Typ mit `User`, Begründung leer, 129 Zeichen, Leerzeichen, Umlaut | gültig; ungültig | `SPEC-357` Nr. 7 a) |
 | V4 | S | SuccessFactors mit Abfrage, Fragment, Benutzerangabe, Port, ohne Host, nicht lesbarer Adresse | ungültig | `SPEC-357` Nr. 2, `SPEC-506` Nr. 1 |
 | V5 | S | CSV mit U+0000 im Pfad | ungültig | `SPEC-357` Nr. 2 |
-| V6 | S | Zielbindung mit leerem `adapterType`, mit leerer `targetId` | ungültig | `SPEC-357` Nr. 2 |
+| V6 | S | Zielbindung mit leerem `adapterType` (`""`), mit leerer `targetId` (`""`) | ungültig | `SPEC-357` Nr. 2 |
 | V7 | S | Kennung mit unzulässigem Zeichen in `removedBindingIds` | ungültig | `SPEC-357` Nr. 2 |
-| V8 | S | eigenes Quellprofil unter `csv`, `successfactors`, leer | die Komposition wird verweigert | `SPEC-357` Nr. 2 (Kennungen vorbehalten) |
-| V9 | S | einzelnes Surrogat in `location`, `technicalAccounts`, `settings`; dieselben Felder mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 a) (kanonisches JSON, Lesart unten), `AGENTS.md` §3.9 |
+| V9 | S | einzelnes Surrogat in `location`; derselbe Ort mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 a) (kanonisches JSON, Lesart unten) |
 | K1 | S | Bindung mit jedem Feld; mit fehlenden und mit leeren optionalen Gruppen | Rundweg gleich, `null` und leere Liste bleiben getrennt | `SPEC-357` Nr. 1 |
-| K2 | S | `settings` in anderer Einfügereihenfolge | gleiche Kodierung | `SPEC-357` Nr. 1 (`Map`), `AGENTS.md` §3.9 |
+| K2 | S | `settings` in anderer Einfügereihenfolge | gleiche Kodierung | `SPEC-357` Nr. 1 (`Map`) und Nr. 3 (Vergleich mit dem Stand) |
 
 - Lesart zu V9: Die Belegung bildet `claim_key` aus dem kanonischen JSON des Werts (`SPEC-357` Nr. 2 a)); RFC 8785
   verlangt gültiges Unicode, ein einzelnes Surrogat hat keine kanonische Form. Die Spezifikation nennt die Abweisung
-  nicht für alle Felder der Bindung; sie steht als E6 beim Träger.
+  nicht für die übrigen Felder der Bindung; V9 prüft deshalb allein `location`, die übrigen Felder stehen als E6 beim
+  Träger.
+- Klasse „Fall schreibt das Ist fest, wo die Spezifikation schweigt“: Durchgesehen sind alle Zellen von V und K.
+  Entfernt sind der Fall zu einem eigenen Quellprofil unter vorbehaltener Kennung (E9), die Felder `technicalAccounts`
+  und `settings` in V9 (E6) und die Angabe aus einem Leerzeichen in V6 (E10). Jede übrige Zelle prüft eine Folge, die
+  ihre Spec-Stelle nennt.
 - Ausnahmen ohne Fall, Träger ist
   [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md):
   - E1 Abweichung: Das Budget der Wiederholung ist ohne Angabe 3, `SPEC-445` nennt 5; die Komposition übergibt keines.
@@ -218,6 +223,13 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
     Zielbindung) und eine Quellbindung mit leerer Liste `referenceSecretRefs`: Code bzw. Gültigkeit nicht festgelegt.
   - E8 Lücke: Der Löschlauf weist eine Grenze unter 1 mit `IllegalArgumentException` ab; `SPEC-357` Nr. 2 a) nennt
     keine Grenze.
+  - E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer leeren Kennung verweigert die Komposition
+    mit `IllegalArgumentException`; `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber keine Folge.
+  - E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt; `SPEC-357` Nr. 2 sagt
+    nicht, ob eine solche Angabe „nennt“.
+- Untergrenze: Die Zeile 49 von `AdoptOperatorBindings` (Default von `sourceProfiles`) trägt keine Zusage der
+  Spezifikation; kein Fall prüft sie, und die Untergrenze hängt nicht an ihr. Sie folgt der Regel aus dem Ist ohne diese
+  Zeile.
 - V6 (leere `targetId`) und P2 kamen nach dem ersten Messlauf hinzu: Die Auswertung je Zeile zeigte den Zweig der
   leeren `targetId` und das Lesen über eine Seite hinaus ohne Fall.
 - Ohne Fall, weil unter den Sperren der Übernahme nicht erreichbar: die Konfliktzweige in `OperatorBindingRecords`
@@ -230,7 +242,8 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 
 Je Mutation ein Lauf von `:blf-security:test` und `:blf-testing:test` mit dem Filter `*OperatorBinding*` (darin auch
 `OperatorBindingAdoptionTest` mit den Szenarien `OBP-SC-*`), in einem Wegwerfbaum neben dem Repo auf dem committeten
-Stand `fe7bce1f5`, M25 bis M27 erneut auf `eec5651f3`; der Baum ist entfernt. Ohne Mutation sind alle 30 Fälle der
+Stand `fe7bce1f5`, M25 bis M27 erneut auf `eec5651f3`; der Baum ist entfernt. Der Zweig wird nicht rebased und geht
+mit `--no-ff` nach `main`, so liegen die genannten Commits auf dem Hauptzweig. Ohne Mutation sind alle 30 Fälle der
 vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`, A `AdoptOperatorBindings`, R
 `OperatorBindingRecords`, C `OperatorBindingChanges`. Genannt ist die Zelle des roten Falls.
 
@@ -247,14 +260,14 @@ vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`,
 | M15 | V `validSuccessFactors` | nicht lesbare Adresse wirft statt ungültig | rot: V4 |
 | M16 | V CSV-Profil | `InvalidPathException` gilt als gültig | rot: V5 |
 | M17 | V `check` | Form der Kennungen in `removedBindingIds` nicht geprüft | rot: V7 |
-| M18, M19 | V `init` | vorbehaltene Kennung bzw. Leerzeichen als Kennung angenommen | rot: V8 |
+| M18, M19 | V `init` | vorbehaltene Kennung bzw. Leerzeichen als Kennung angenommen | ohne Fall (E9) |
 | M20, M21 | K `write` | `workloadIdentity` bzw. `settings` nicht geschrieben | rot: K1 und weitere |
 | M22 | K `read` | fehlende `referenceSecretRefs` als leere Liste gelesen | rot: K1, P2, B3 |
 | M23 | K `write` | Port des Endpunkts fest 443 | rot: K1 und `OBP-SC-02` |
 | M24 | K `write` | `settings` in Einfügereihenfolge als Liste | rot: K2, K1 |
 | M25, M26, M27 | A `activeTarget` | `targetId`, `adapterType` bzw. Art der Bindung nicht verglichen | rot: Z2 |
 | M28 | A `activeTarget` | Stand der Version 0 gilt | rot: Z1 |
-| M29 | A `activeTarget` | erste Prüfung der lokalen Freigabe entfernt | grün, äquivalent: dieselbe Prüfung steht nach dem Lesen des Stands erneut |
+| M29 | A `activeTarget` | erste Prüfung der lokalen Freigabe entfernt | grün, äquivalent unter der Annahme, dass das Lesen des Stands gelingt: dieselbe Prüfung steht danach erneut; scheitert das Lesen, wirft der Aufruf statt `null` zu liefern, der Zugang bleibt verweigert |
 | M30 | A `unavailable` | Freigabe bei `PERSISTENCE_UNAVAILABLE` nicht entzogen | rot: Z3, Z4 |
 | M31 | A `reject` | Fehler der Erfassung verschluckt | rot: Z4, W3 |
 | M32, M33 | A `requireActiveTenant` | `DELETED` als gesperrt; `DELETION_PENDING` als aktiv | rot: M1 |
@@ -268,7 +281,7 @@ vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`,
 | M41 | A `releaseClaims` | Prüfung des Geltungsraums entfernt | rot: B2 |
 | M42 | R `releaseClaims` | Grenze plus 1 | rot: B1 |
 | M43, M44 | A `applyRestore` | Belegungen bzw. Stände nicht entfernt | rot: B3, P2 |
-| M45 | A `applyRestore` | lokale Freigaben nicht entzogen | grün, äquivalent: Nach dem Restore hat jeder Stand die Version 0, der Zugang bleibt verweigert |
+| M45 | A `applyRestore` | lokale Freigaben nicht entzogen | grün, äquivalent unter der Annahme, dass „erneute Übergabe“ (`SPEC-357` Nr. 3) jede Instanz meint: Nach dem Restore hat jeder Stand die Version 0; eine Übergabe an einer anderen Instanz reicht dann für den Zugang in dieser |
 | M46 | R `stand` | allein die erste Seite gelesen | rot: P2 |
 | M47 | C `advancesRights` | entfernte Ziele zählen nicht | rot: W4, R1 |
 | M48 | C `declarationChanges` | gleiche Erklärung schreibt `CHANGED` | rot: R2 |
@@ -277,8 +290,10 @@ vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`,
 Ohne Mutation, weil ohne Fall mit Träger
 [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und unter 1
 (E1, E2), Form des Endpunkts (E3), Übergang einer Erklärung mit anderem Schlüssel (E4), Zugang im gesperrten Mandanten
-(E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8); ohne Mutation, weil unter den
-Sperren nicht erreichbar: die Konfliktzweige in R.
+(E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8), vorbehaltene Profilkennung
+(E9, M18 und M19); ohne Mutation, weil unter den Sperren nicht erreichbar: die Konfliktzweige in R. Offen, weder
+gehalten noch Lücke: `notifyRemoval` meldet jedes Ziel einmal (`distinct()`), wenn zwei Kennungen dasselbe Ziel nennen;
+kein Fall prüft das, die Mutation bleibt grün.
 
 ## 4. Trigger
 
