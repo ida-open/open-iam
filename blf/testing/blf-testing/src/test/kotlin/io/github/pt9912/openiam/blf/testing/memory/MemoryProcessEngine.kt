@@ -51,15 +51,16 @@ class MemoryProcessEngine(
                     clock.awaitUntil(wait?.let(Duration::ofMillis) ?: FOREVER) { stopped || changedSince(seen) }
                 } else {
                     clock.awaitUntil(STEP) { stopped }
-                    if (claim(next.first, next.second) && !stopped) run(next.first)
+                    if (claim(next.first, next.second)) run(next.first)
                 }
             }
         }
 
         private fun changedSince(seen: Long) = synchronized(this@MemoryProcessEngine) { generation != seen }
 
+        /** Nimmt die Fälligkeit aus [scheduled]; ein beendeter Worker nimmt nichts, auch keine gleich fällige neue. */
         private fun claim(instanceId: UUID, due: Long): Boolean = synchronized(this@MemoryProcessEngine) {
-            if (scheduled[instanceId] != due) return false
+            if (stopped || scheduled[instanceId] != due) return false
             scheduled.remove(instanceId)
             generation++
             true
