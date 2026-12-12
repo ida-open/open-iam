@@ -39,29 +39,13 @@ Abhängigkeitsgraph des bereits aktiven Stands.
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.
 
-Die Probe für rechtewirksame Objektbefehle prüft Objekt und eingebettete Kundenrelation mit produktiver
-Principal- und Rollensicht. Sie beobachtet den Rollback bei eigenem Vorteil und die erneute Sperrwahl
-nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung, die Versuchsschranke
-bei weiteren Standwechseln und die Weitergabe offener Urheber tatsächlich gelesener Kanten und Endobjekte beim
-Rückschreiben. Anlegen mit eingebetteten Relationen gelingt, wenn es allein am neuen Objekt ein Recht gibt, und
-wird abgewiesen, wenn es über das neue Objekt ein Recht an einer bestehenden Identität gibt. Die erste Bestimmung
-eines berechneten Attributs aus der Anlage schreibt mit allein deren Urhebern ohne Vermerk zurück.
-Löschen und die Relationsbefehle laufen unter aktivem Modell je einmal zulässig und einmal abgewiesen zu eigenen
-Gunsten. Zulässig sind das Anlegen und Entfernen einer Relation an eine andere Identität und das Löschen eines Objekts
-ohne Weg zum Handelnden, mit erhöhtem Rechtezähler, Outbox, Aufzeichnung und Audit `EXECUTED`, die Relationsbefehle
-auch mit Auftrag. Abgewiesen mit unverändertem Bestand und Audit `REJECTED` sind das Anlegen einer Relation an die
-eigene Identität, das Entfernen einer Relation, das ein Verbot des Handelnden entfallen lässt, und das Löschen eines
-Objekts, mit dem ein Verbot des Handelnden an einer anderen Identität entfällt.
-Je Quelle eines abgeleiteten Rechts aktiviert ein eigener Fall ein Modell, in dem deren Regel die einzige mit
-Berechtigung ist: Gruppenmitgliedschaft und Vorgesetztenverhältnis über Prüfrelationen, die Abteilung über
-`x_department` der Identität. Abgewiesen mit unverändertem Bestand und Audit `REJECTED` sind der Gewinn eines Rechts
-und der Wegfall eines Verbots des Handelnden am Objektbefehl, bei Gruppe und Vorgesetzten auch der Gewinn über
-`createRelation` und der Wegfall über `deleteRelation` und über das Löschen des Objekts, das die Relation trägt.
-Dieselben Änderungen für eine andere Person mit derselben Berechtigung gelingen mit erhöhtem Rechtezähler, Outbox,
-Aufzeichnung und Audit `EXECUTED`, an Objektbefehl und Relationsbefehlen mit Auftrag. Über den Principal der vom
-Handelnden verantworteten Dienstidentität, über einen zweiten Principal seiner Identität und zugunsten der
-Dienstidentität werden abgewiesen: an Gruppe und Vorgesetzten der Gewinn am Objektbefehl und über `createRelation`
-und der Wegfall über `deleteRelation` und über das Löschen, an der Abteilung Gewinn und Wegfall am Objektbefehl.
+Die Probe für rechtewirksame Objektbefehle prüft Objekt und eingebettete Kundenrelation mit produktiver Principal- und
+Rollensicht. Sie beobachtet die erneute Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über
+eine zweite Verbindung, die Versuchsschranke bei weiteren Standwechseln und die Weitergabe offener Urheber tatsächlich
+gelesener Kanten und Endobjekte beim Rückschreiben. Die erste Bestimmung eines berechneten Attributs aus der Anlage
+schreibt mit allein deren Urhebern ohne Vermerk zurück. Die Entscheidung über den eigenen Vorteil an Objekt- und
+Relationsbefehlen, je Quelle eines abgeleiteten Rechts und über weitere Principals der Person prüft `make test` im
+Modul `blf-policy`.
 Die Hintergrundverarbeitung läuft unter einem Modell ohne Erlaubnis für Rückschreiben und Zuweisung, mit einem
 Regelpaket aus zwei berechneten Attributen und einem Prozess, der aus dem Ereignis des ersten Rückschreibens eine Rolle
 zuweist. Statt des `DesiredStateRecorder` meldet die Zuweisung an einen Teilnehmer im Speicher. Setzt der Handelnde
@@ -216,9 +200,9 @@ Schritt-Evaluator meldet den Fehlercode am gespeicherten Stand. Ein signierter P
 dieselbe Gleichheit mit Dezimalwerten aus PostgreSQL und die Snapshot-Grenzen seiner Prüffälle.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
-Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
-zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport. Signierte
-Prozess- und Zeitregeln und fehlende Relationsziele belegen Entscheidung und Fehlerpfade.
+Relationswege. Sie prüfen Leserichtung, Seiten und einen zweiten Commit zwischen Modell- und
+Graphlesung sowie den regulären Objektport. Signierte Zeitregeln und fehlende Relationsziele belegen
+Entscheidung und Fehlerpfade.
 Eine wartende Liste sieht den Rechteentzug nach der üblichen exklusiven Sperre auch beim ersten
 Zählereintrag. Die blockierte Graphabfrage und die kalte Modellabfrage nach einer verzögerten
 Metadatenabfrage belegen die Restfrist. Bei einer nicht lesbaren Relation liefert der direkte
