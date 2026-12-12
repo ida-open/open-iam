@@ -39,7 +39,8 @@ Modul die Artefakte, deren Tabellen es nutzt, sodass `eraseTenant` über alle Sp
 **Sicherheitsrelevant**
 ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)): Heute liest der
 Mandantenpfad die Tabellen aus dem Datenbankkatalog. Ein Speicher, der an ein Modul gebunden ist, bedient so auch
-Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. Die Mandantendaten der übrigen überdauern den Austritt. Betroffen sind in `Basiskomposition.kt`:
+Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. Die Mandantendaten der übrigen
+überdauern den Austritt. Betroffen sind in `Basiskomposition.kt`:
 
 - der Speicher für `blf-security` (Feld `records`), über den auch `TenantAllowlist` (`blf-catalog`), die Prozessteile
   (`blf-process`), der Ersatz von `RecordIdentityDirectory` und `RecordAssignmentRevision` (`open-iam-identity`) und
