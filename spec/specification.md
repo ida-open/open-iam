@@ -11105,7 +11105,10 @@ Technische Ausführung von [LH-QA-40](lastenheft.md#lh-qa-40--nachweis-der-autor
 und zugleich die E2E der ausgelieferten Umsetzung der Policy (SPEC-307). Jedes läuft mit denselben Fixtures in der
 Basiskomposition und in jeder weiteren Komposition der Referenzanwendung (SPEC-121 Nr. 3), mit fixierter und vom Test
 gesetzter Uhr (SPEC-084, SPEC-226 Nr. 4) und gegen das Fake-Zielsystem (SPEC-205), wo ein Auftrag entsteht. Jedes prüft
-Zustände, Audit, Entscheidungen und Ereignisse.
+Zustände, Audit, Entscheidungen und Ereignisse. Die Kennung `POL-E2E-019` nennt kein Szenario, sondern einen
+Vertragsfall: Er bindet keine Komposition und hat die Stufe seiner Bindung, Unit (SPEC-542 Anm. 10 Nr. 1 d)). Er läuft
+weder je Komposition noch mit Uhr und Fake-Zielsystem noch hinter den Targets nach c), und kein Bericht nach SPEC-089
+führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
@@ -11127,7 +11130,7 @@ Zustände, Audit, Entscheidungen und Ereignisse.
 | POL-E2E-016 | Fälliger Austritt, Fristende und Beginn einer Zuweisung, fälliger Eintritt bei Modell ohne Erlaubnis, danach nicht erreichbare Policy | Alle vollzogen samt Provisionierung; Aufruf der eingetretenen Identität ohne Erlaubnis verweigert |
 | POL-E2E-017 | Ohne Erlaubnis zum Reaktivieren und Zuweisen Wiedereintrittsdatum setzen und Zuweisung mit künftigem Beginn anlegen; Uhr darüber | Beim Setzen bzw. Anlegen `ACCESS_DENIED`, auditiert; kein Übergang |
 | POL-E2E-018 | Installation ohne Modell; Modell eines Mandanten, das die Mandantenverwaltung nennt; erstes Modell der Installation; `CREATE` vor und danach | Vorher `ACCESS_DENIED`; Modell des Mandanten `RULE_PACKAGE_REJECTED`; danach nur nach dem Modell der Installation; Aktivierung und Abweisungen im Audit der Installation |
-| POL-E2E-019 | Vertragsfälle gegen eine eigene Umsetzung, die eine nicht aktive Identität zulässt | `POL-CT-05` schlägt fehl (`OWN-ADAPTER-04`, SPEC-299 Nr. 5) |
+| POL-E2E-019 | Kein Szenario: Vertragsfälle des Testkits gegen eine eigene Umsetzung, die eine nicht aktive Identität zulässt, sind der Vertragsfall `OWN-ADAPTER-04` (SPEC-299 Nr. 5) der Stufe Unit im Test-Task von `blf-testing` (SPEC-542 Anm. 10 Nr. 1 d)) | Wie `OWN-ADAPTER-04`: `POL-CT-05` schlägt fehl, die übrigen Fälle `POL-CT` bestehen |
 | POL-E2E-020 | Abfragen: Identität liest über Rolle und vererbte Beziehung, ein drittes Objekt verboten; berechtigter Principal prüft im Stapel, erklärt und ruft beide Listen ab; ein Stapel mit je einem Eintrag zu einem für ihn nicht lesbaren Objekt, über der Grenze und bei nicht auswertbarer Policy neben einem erlaubten | Rolle, Beziehung und Verbot mit Modellversion erklärt; Listen genau die erlaubten Einträge; im Stapel steht jeder dieser Einträge als `DENY` mit `ACCESS_DENIED`, `POLICY_LIMIT_EXCEEDED` bzw. `POLICY_UNAVAILABLE`, nie als `ALLOW`, die übrigen Einträge wie einzeln |
 | POL-E2E-021 | Mehr Einträge als eine Seite, Entzug zwischen Seiten, leere Liste | Durchgehend erlaubte vollständig, entzogener fehlt auf Folgeseiten; leere Liste ohne Fehler und ohne `nextCursor` |
 | POL-E2E-022 | Erlaubnis über Zeit, Verbot über `call.permissions`; Listen und Entscheidung über andere, Liste über sich selbst | Andere mit beiden Regeln in `unconsidered`, `POSSIBLE` statt `ALLOW`, `complete` falsch; eigene ausgewertet |
@@ -23490,3 +23493,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Vollständige Umstellung erfolgt: `make e2e-embedded` und `make keycloak-e2e-embedded` sind die E2E-Targets, die Targets des Übergangs und seine Pflichtläufe entfallen (SPEC-542 Anm. 10 Nr. 1, 5, 6, 7, 9, 11, SPEC-054, SPEC-088, SPEC-513 Anm. 6 Satz 1); Messlauf der Abdeckung über Integrationseinheiten und E2E-Targets, je Lauf eine Messdatei (SPEC-540 Anm. 9, SPEC-537 Anm. 8 Nr. 1) |
 | 2026-12-12 | Ein Fall, dessen Szenario zu einem noch nicht bestehenden Target der Tabelle gehört, läuft hinter dem bestehenden E2E-Target seiner Komposition, bis jenes Target besteht; Übergangssätze der vollständigen Umstellung entfallen (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
+| 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
