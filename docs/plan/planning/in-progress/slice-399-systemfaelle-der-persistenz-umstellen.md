@@ -99,6 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fälle, `altformen/`) | neu, update | Systemfälle |
 | `…/blf-persistence-postgresql/src/test/` (`DdlFixtureQuellen`, `Provisionierungsauftrag`) | neu, update | Paare `schemaableitung`, `upgrade-vorher`, Migrationspaare, Testtyp für Kante 2 |
 | `referenzanwendung/src/durchstich/` | entfernt, update | umgezogene Fälle |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Verweis auf das verschobene frühere Prozessschema |
 | `referenzanwendung/src/test/`, `referenzanwendung/build.gradle.kts` | neu, update | Kopien gegen den Durchstich |
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | — (offen) | Zeile der Persistenz (Architect) |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
@@ -199,19 +200,17 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   gelesenen Satz gegen `satz()` des geprüften Auftrags, Spalte für Spalte; die Gleichheit von `satz()` und
   `ProvisioningRecords.record` hält die Kopplung.
 
-**Offen** (31 Fälle in 13 Klassen; Fälle je Klasse, dazu Paar oder Kante nach §3 von `slice-383`):
+**Offen** (17 Fälle in 8 Klassen nach dem sechsten Teil; Fälle je Klasse, dazu Paar oder Kante nach §3 von
+`slice-383`):
 
-- `PostgresRecordMigrationDurchstichTest` 3, `RecalculationStandUpgradePostgresTest` 5: Kante 2 (Ersatz für
-  `ProvisioningRecords` liegt mit `Provisionierungsauftrag` vor), Altform `record-types-legacy.sql`,
-  `RecalculationPriorityFixture`.
-- `PostgresRecalculationDurchstichTest` 2: Migrations-DDL aus `registry-text-v2.yaml`, Altform
-  `recalculation-job-legacy.sql`.
 - `AuditLesepfadDurchstichTest` 5, `AuditSchreibpfadDurchstichTest` 3, `AuditSupplementDurchstichTest` 2: Kante 3
   (`ChainedAuditWriter`), Altform `audit-writer-legacy.sql`.
 - `AuditVerifierDurchstichTest` 3, `AuditCheckpointPostgresSignaturesTest` 1, `KetteMitDriftTest` 1: Kanten 1, 3, 4.
-- `RegistryObjectPortDurchstichTest` 3, `ObjectVersionProvenancePostgresTest` 1: Kanten 4 und 7.
 - `MultiRelationPathDurchstichTest`, `PrincipalIdentityDurchstichTest` je 1: Kante 4 und ein neues Paar aus den
   Testtypen des Falls, bei `PrincipalIdentity…` dazu Kanten 2 und 5.
+
+**An die E2E mit Träger `slice-389`** (Gründe im fünften Teil): `RecalculationStandUpgradePostgresTest` 5,
+`PostgresRecalculationDurchstichTest` 2.
 
 **Halt nach dem dritten Teil: Migrations-DDL hatte keine Form nach Nr. 8** (aufgelöst: `SPEC-542` Anm. 10 Nr. 8
 nennt das Migrationspaar, vierter Teil). Sechs der offenen Fälle
@@ -310,6 +309,81 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht im Integrations
 - Probe: vier Mutationen an einer Kopie von `integration-test.sh` machen je ihre Fälle rot: Quelle und Ziel von
   `schema migrate` vertauscht (Aufruf), Vergleich des Rückwegs entfernt (Rückweg weicht ab, Gegenprobe des Rückwegs),
   Gegenprobe ausgeschaltet (alle drei Gegenproben), Prüfung „Paar und Migrationspaar zugleich“ entfernt (dieser Fall).
+
+**Fünfter Teil: Kante 2 und Migrations-DDL von Vorschritt und Neuberechnung** (10 Fälle in 3 Klassen). Stufe je Fall:
+
+- `PostgresRecordMigrationDurchstichTest` 3 → `PostgresRecordMigrationIntegrationTest` (Move): Integration. Leere
+  Datenbank mit der Altform `record-types-legacy.sql` (aus dem Durchstich verschoben, dort ohne weiteren Nutzer; keine
+  Kopie, `DurchstichAltformTest` führt sie als Altform ohne Abschnitt). Den Prozess ergänzt der Hinweg des
+  Migrationspaars `process-waiting-upgrade`: Ausgang ist das frühere Prozessschema `process-waiting-upgrade-before.yaml`
+  unter `ddl/upgrade-vorher/module/` (verschoben aus `blf-process-before-waiting.yaml`, Verweis in
+  `docs/referenzanwendung/registry-text-upgrade.md` nachgezogen), Ziel die Kopie von `blf-process` unter
+  `ddl/referenzschema/module/`; `upgrade-vorher` trägt es als viertes früheres Modul.
+- `RecalculationStandUpgradePostgresTest` 5: E2E, bleiben im Durchstich. Der Aufbau läuft über Regelfreigabe und
+  -aktivierung der Komposition (`RecalculationPriorityFixture.activate`, `Basiskomposition`), der erste Fall dazu über
+  den Worker der Neuberechnung (`claim`, `process`).
+- `PostgresRecalculationDurchstichTest` 2: E2E, bleiben im Durchstich. Der erste Fall installiert
+  `Basiskomposition.schema()`. Der zweite migriert den früheren Stand der Adaptertabelle `blf_recalculation_job` aus
+  `registry-text-v2.yaml`; den leitet der Adapter nicht ab (`deriveExtension` weist eine Modulressource mit
+  Adaptertabelle ab), und Nr. 8 a) kennt für ein eingefrorenes Schema keine Ableitung außer einer ausgelieferten
+  Ressource. Ein Migrationspaar dafür wäre eine neue Form der Ableitung und damit eine Festlegung über den Slice hinaus
+  (Architect, [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 8).
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- Zieldokumente: Statt `TargetObjectJson.read` und `TargetObjectJson.grant` (Modul `open-iam-provisioning`, Kante 2)
+  liest der Fall `desired` und `verification` mit `JsonReader` und hält die Zuordnung als Map; der gespeicherte Text
+  gleicht weiter Zeichen für Zeichen dem der Altform. Das Decodieren ist Unit des Moduls.
+- Katalog: Statt gegen die Datenbank des Durchstichs (Durchstich-DDL der Referenzanwendung mit Ergänzung) hält der
+  Fall die fünf Tabellen ohne Audit gegen eine Kopie von `referenzschema` und die zwei Audit-Tabellen gegen ihren
+  Katalog vor dem Vorschritt, ohne `correlation_id`, deren Form er gesondert prüft. Die Audit-Tabellen der Altform
+  führen Spalten des Durchstich-DDL (`tenant_id` und `occurred_at` als Text), die der Vorschritt nicht berührt und das
+  Grundschema des Adapters anders führt.
+
+**Ergebnis des fünften Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make gates` Exit 0; `make integration-ddl-schreiben-blf-persistence-postgresql` Exit 0, geändert allein
+  `upgrade-vorher` (viertes früheres Modul) und neu `process-waiting-upgrade`;
+  `make integration-test-blf-persistence-postgresql` Exit 0, beide Einheiten `PASS`,
+  `PostgresRecordMigrationIntegrationTest` 3 Fälle grün, die Einheit 107 Fälle.
+- Mutation am Vorschritt `postgresql-record-types.sql`, ein Lauf der Einheit, je genau der Fall rot, der die Zusage
+  hält: `visible_until` ohne `AT TIME ZONE 'UTC'` („Vorschritt hält alte UUID Zeiten …“, Sitzung `America/New_York`);
+  `payload` von `blf_audit` ohne Default („… ergeben den Katalog einer Neuinstallation“, Audit-Tabellen gegen ihren
+  Stand vor dem Vorschritt). Der Bericht der Vertragsfälle fehlt im Wegwerf-Lauf ohne Berichtsverzeichnis
+  (`executionError` in `PersistenzVertragsfaelleTest`), kein Befund der Mutation.
+
+**Sechster Teil: Kanten 4 und 7 am registrierten Objektspeicher** (4 Fälle in 2 Klassen; Stufe je Fall Integration,
+keiner braucht Worker oder Prozess des Core). Aufbau auf je einer Kopie von `referenzschema` ohne Mandantenzeilen, mit
+dem Snapshot `registryStoreTypes` statt der Typregistratur aus `RegistryStoreTestTypes` und `OrgUnit`; beide
+Herkunftsklassen sind geteilt, ihre übrigen Fälle sind Unit oder E2E nach `slice-383`:
+
+- `RegistryObjectPortDurchstichTest` 3 → `RegistryObjectPortIntegrationTest`: „portabler Zustand …“, „LIST vergleicht
+  …“, „eine innerhalb desselben Mandanten …“.
+- `ObjectVersionProvenancePostgresTest` 1 → `ObjectVersionProvenanceIntegrationTest`: „Beleg bleibt
+  transaktionsgebunden …“.
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- „portabler Zustand …“ und „LIST vergleicht …“: Statt `commands.create` und `queries.get` der Komposition legt der
+  Speicher die Objekte mit `insert` an und liest sie mit `find`; der Fall hält die Mikrosekunde als Grenze des
+  Speichers (Nanosekunden geschrieben, Mikrosekunden gelesen). Die Prüfung der Werte vor dem Speicher ist Sache des
+  Objektports im Core.
+
+**Ergebnis des sechsten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make integration-test` Exit 0, vier Einheiten `PASS` (Archiv neu gelaufen, Persistenz übernommen);
+  `make gates` Exit 0; `make integration-test-blf-persistence-postgresql` Exit 0, `RegistryObjectPortIntegrationTest`
+  3 und `ObjectVersionProvenanceIntegrationTest` 1 Fall grün, die Einheit 111 Fälle.
+- Im Durchstich, je Klasse ein Lauf allein mit `--tests`, beide grün: `RegistryObjectPortDurchstichTest` 5,
+  `ObjectVersionProvenancePostgresTest` 3 Fälle.
+- Mutation je Klasse im Hauptcode, ein Lauf der Einheit, je genau der Fall rot, der die Zusage hält: `typeOf` nimmt
+  zwei Treffer im Mandanten an (`check(found.size <= 2)`, „eine innerhalb desselben Mandanten …“); `record` ohne
+  Bedingung der in dieser Transaktion geschriebenen Version („Beleg bleibt transaktionsgebunden …“). Wie im fünften
+  Teil fehlt der Bericht der Vertragsfälle im Wegwerf-Lauf (`executionError`).
+
+**Halt nach dem sechsten Teil.** Offen sind die 17 Fälle der Liste „Offen“; die Fälle mit Kante 3 (Audit) brauchen
+feste Kettenglieder mit Kopplungsfall gegen den Core und tragen einen eigenen Teil. Die Persistenz bleibt unter
+„Teilweise umgestellte Adapter“; `SPEC-542` ist unverändert.
 
 ## 4. Trigger
 
