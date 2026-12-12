@@ -190,6 +190,12 @@ Glieder und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Gl
 einer Lesesicht. `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine
 nicht lesbare Kette und die Rohformen der Governance liefert.
 
+`AccessSourcesContractTest` und `RoleResponsibilitiesTest` in `open-iam-access` fahren die ISO-01-Kataloge der
+Rollen- und der Vormerkungsquelle und die Abweisung nicht kanonischer Owner-Paare über den Test-Fixtures von
+`blf-testing`: `MemoryRecordStore` über der Schemaressource des Moduls, `MemoryObjectStore` und `MemoryUnitOfWork`.
+`AccessMemory` zählt jeden Aufruf der Quelle an `RecordStore` und `ObjectStoreReads` für die Abweisung vor dem
+Datenzugriff. Den Weg über die Komposition und PostgreSQL prüft der Durchstich.
+
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf

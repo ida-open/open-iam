@@ -93,9 +93,9 @@ Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
 Der Upgrade-Fall lässt d-migrate die Differenz der Access-Modulschemas erzeugen und liest eine Zuweisung aus
-dem Altbestand weiterhin als unbefristet. Die ISO-01-Kataloge für Rollen, Vormerkungen und Verantwortung
-laufen am PostgreSQL-Bestand. Die Fixture liefert offene Anträge über den Antragsvertrag und zählt
-JDBC-Statement-Aufrufe.
+dem Altbestand weiterhin als unbefristet. Der ISO-01-Katalog der Verantwortung
+läuft am PostgreSQL-Bestand, die Fixture zählt JDBC-Statement-Aufrufe; die Kataloge für Rollen und Vormerkungen
+fährt `make test` im Test-Task von `open-iam-access`.
 
 Die Lösch- und Relationsfälle beobachten PostgreSQL-Wartebeziehungen zweier Objektbefehle. Sie prüfen den
 Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertbefehle sowie die erste

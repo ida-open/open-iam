@@ -108,6 +108,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Übernommen aus `slice-385` (umgestuft von Unit `blf-policy`, die Zusicherung braucht PostgreSQL und Core zugleich):
   `TenantModelPostgresTest` „kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist“,
   `TenantPolicyGraphDurchstichTest` „nicht lesbare Relation liefert einen Fehler statt fachlicher Abwesenheit“.
+- Übernommen aus `slice-394` (umgestuft von Unit `open-iam-identity`, der Fall beobachtet über Engine und Komposition
+  die Wartekante einer zweiten Transaktion in PostgreSQL): `PrincipalIdentityDurchstichTest` „gewöhnliche Relation
+  wartet auf Revision und legt den Ruheeintrag im Commit ab“.
 
 ## 4. Trigger
 

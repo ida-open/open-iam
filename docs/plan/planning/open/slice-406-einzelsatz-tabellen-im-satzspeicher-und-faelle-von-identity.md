@@ -1,0 +1,161 @@
+# Slice slice-406: Einzelsatz-Tabellen im Satzspeicher und Fälle von Identity
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+
+**Bezug:** [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+(Nr. 2 a), Nr. 3, Nr. 4, Re-Evaluierungs-Trigger) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 a), Nr. 7).
+
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 9 (Probetabellen) · `SPEC-446` Nr. 2 · `SPEC-542` Anm. 10.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Implementer von `slice-394`, Folge-Slice nach §4 dort). **Datum:** 2026-12-12.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Das gebundene Double des `RecordStore` lädt die Schemaressource von `open-iam-identity`. Heute weist
+`RecordDeclarations` sie beim Laden ab: `iam_org_revision`, `iam_principal_state`, `iam_tenant_time_zone` und
+`iam_source_revision` führen `primary_key: [tenant_id]`, einen Schlüssel ohne fachliche Spalte, für den keine
+Probetabelle läuft. Danach ziehen die beiden Fälle von `PrincipalIdentityDurchstichTest`, die allein Logik von
+`open-iam-identity` prüfen, in dessen Test-Task.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Fälle, die neben `open-iam-identity` die Engine, die Komposition oder `open-iam-access` binden — nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) keine Unit des Moduls; sie trägt
+  [slice-395](slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) bzw.
+  [slice-389](slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
+- Keine weitere Form des Doubles — allein der Schlüssel aus `tenant_id`; jede weitere abgewiesene Form ist ein eigener
+  Befund nach dem Re-Evaluierungs-Trigger der ADR.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Satzspeicher: Eine Probetabelle mit `primary_key: [tenant_id]` läuft in den Fällen des `RecordStore` gegen das
+      Double (`make test`) und gegen den Persistenzadapter (`make integration-test-blf-persistence-postgresql`); eine
+      eingespielte Verletzung (`Defect`) färbt einen Fall rot; `RecordDeclarations.load()` lädt die Schemaressource von
+      `open-iam-identity`.
+- [ ] `open-iam-identity` führt die Kante `testImplementation(testFixtures(project(":blf-testing")))`; die Fälle aus
+      §3 laufen in seinem Test-Task gegen die gebundenen Doubles und sind aus dem Quellsatz `durchstich` entfernt, mit
+      Tabelle `### Fall → Ziel` und je Fall einer Mutation, die im Unit-Fall rot beobachtet ist.
+- [ ] `make gates` grün; die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+      §Übergang.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/testing/blf-testing/src/testFixtures/`, `src/main/` (Probe-Deklaration, Fälle) | update | Form „Schlüssel allein aus `tenant_id`“ mit Probetabelle und Verletzung |
+| Integration von `blf-persistence-postgresql` | update | Probetabelle im DDL der Integration |
+| `iam/application/open-iam-identity/build.gradle.kts`, `src/test/` | update, neu | Testkante und Unit-Fälle |
+| `referenzanwendung/src/durchstich/` | update | verlagerte Fälle verlassen den Quellsatz |
+| `stempel/` | update | Stempel der Test-Tasks |
+
+Übernommen aus `slice-394` (Stufe Unit `open-iam-identity`; die Schemaressource lädt das Double nicht):
+
+| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+|---|---|---|
+| `PrincipalIdentityDurchstichTest` „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | `RecordPrincipalIdentity` und `RecordDormancy` über `MemoryRecordStore`, `MemoryRelationStore` und `MemoryLookupKeys`, gleicher Name | Bindung von `identityReads` an der Komposition hält `PrincipalIdentityDurchstichTest` „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ |
+| `PrincipalIdentityDurchstichTest` „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | `RecordPrincipalIdentity.resolve` ohne `iam_tenant_time_zone`: `PERSISTENCE_UNAVAILABLE` | Weitergabe der Abweisung durch den Objektlesepfad hält `PrincipalIdentityDurchstichTest` „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ |
+
+Ein Entwurf beider Fälle lag im Lauf von `slice-394` vor und scheiterte allein am Laden der Schemaressource.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-394` liegt in `done/`, und der Architect hat den Re-Evaluierungs-Trigger von
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+(„Ein drittes Mal weist das Double eine Form ab, die ein Modul deklariert“) für diese Form geprüft.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `open` (blockiert): Die Form verlangt eine Folge-ADR; dann trägt sie der Architect.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Läufe nach §Übergang enden mit Exit 0, und die
+Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Schemaressource von `open-iam-identity` trägt neben dieser Form eine weitere, die das Double abweist; dann gilt
+  die Rückführung aus §4.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`).
+
+**Vorgelagert — offene Beobachtungen sichten:** gesichtet im Register `BEO-ALL` am 2026-12-12.
+
+- `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (offen): Die Fälle laufen gegen die gebundenen Doubles; ein eigener
+  Fake des `RecordStore` entsteht nicht. Der vorhandene Fake in `RecordIdentityDirectoryTest` von
+  `open-iam-identity` ist ein Beleg dieser Beobachtung; nimmt ihn dieser Slice nicht mit, nennt §7 ihn.
+- `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (offen): Der Slice schaltet keinen Pflichtlauf ab; die
+  beiden Fälle verlassen den Durchstich erst, wenn sie in `make test` grün sind.
+- `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand` (offen): Der Satzspeicher ändert sein
+  Verhalten nur für eine Form, die bisher abgewiesen wird; §3 nennt den Quellsatz `durchstich` im Schnitt.
+- `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (verkörpert): `make umzugsbilanz` hält die Zeilen
+  `### Fall → Ziel`.
+
+Alle berührten Sub-Areas GF.

@@ -19,16 +19,10 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants
-import io.github.pt9912.openiam.blf.testing.EffectiveRoleSourceContract
-import io.github.pt9912.openiam.blf.testing.EffectiveRoleSubject
 import io.github.pt9912.openiam.blf.testing.ModuleContractAccess
-import io.github.pt9912.openiam.blf.testing.PlannedAccess
-import io.github.pt9912.openiam.blf.testing.PlannedRelationSourceContract
-import io.github.pt9912.openiam.blf.testing.PlannedRelationSubject
 import io.github.pt9912.openiam.blf.testing.Responsibilities
 import io.github.pt9912.openiam.blf.testing.ResponsibilitySourceContract
 import io.github.pt9912.openiam.blf.testing.ResponsibilitySubject
-import io.github.pt9912.openiam.blf.testing.RoleAssignments
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
 import io.github.pt9912.openiam.iam.access.OpenRoleRequest
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
@@ -49,7 +43,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
-/** Die benannten ISO-01-Kataloge lesen den produktiven Access-Bestand in getrennten PostgreSQL-Läufen. */
+/** Der ISO-01-Katalog der Verantwortungsquelle liest Rollen und Principal-Zuordnungen aus PostgreSQL. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AccessSourcesContractDurchstichTest {
     private val open = mutableListOf<AccessContractFixture>()
@@ -68,22 +62,6 @@ class AccessSourcesContractDurchstichTest {
     }
 
     @Test
-    fun `Rollenquelle hält den ISO-01-Katalog in PostgreSQL`() {
-        EffectiveRoleSourceContract.run("postgresql") {
-            val fixture = fixture("effective")
-            EffectiveRoleSubject(fixture.sources.roles, fixture, fixture.reads, fixture.accesses)
-        }.assertPassed()
-    }
-
-    @Test
-    fun `Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL`() {
-        PlannedRelationSourceContract.run("postgresql") {
-            val fixture = fixture("planned")
-            PlannedRelationSubject(fixture.sources.planned, fixture, fixture.reads, fixture.accesses)
-        }.assertPassed()
-    }
-
-    @Test
     fun `Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL`() {
         ResponsibilitySourceContract.run("postgresql") {
             val fixture = fixture("owners")
@@ -99,8 +77,8 @@ class AccessSourcesContractDurchstichTest {
     }
 }
 
-/** Daten der Fachmodule in PostgreSQL; Antragsbeiträge entstehen am vorgesehenen Port der Fixture. */
-private class AccessContractFixture(url: String, archive: PostgresArchive) : RoleAssignments, PlannedAccess, AutoCloseable {
+/** Daten der Fachmodule in PostgreSQL; die Komposition bindet die Quellen mit einer Antragsverwaltung ohne Anträge. */
+private class AccessContractFixture(url: String, archive: PostgresArchive) : AutoCloseable {
     private val time = Instant.parse("2029-01-01T00:00:00Z")
     private val counter = AccessContractCounter()
     val accesses = ModuleContractAccess(counter::read)
@@ -125,45 +103,6 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Rol
                 )))
             }
         }
-    }
-
-    override fun addIdentity(tenantId: TenantId, identityId: UUID) =
-        write(tenantId) { tx -> ensureIdentity(tx, tenantId, identityId) }
-
-    override fun defineRole(tenantId: TenantId, roleId: String, permissions: Set<String>) = write(tenantId) { tx ->
-        objects.insert(tx, tenantId, role(tenantId, roleId, permissions, emptyList()))
-    }
-
-    override fun assign(
-        tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String, validFrom: Instant, validTo: Instant?,
-    ) = write(tenantId) { tx ->
-        records.insert(tx, tenantId, "iam_role_assignment", Record(mapOf(
-            "assignment_id" to text(assignmentId), "identity_id" to text(identityId), "role_id" to text(roleId),
-            "valid_from" to text(validFrom), "valid_to" to validTo?.let { RecordValue.DateTime(it) },
-            "state" to text("SCHEDULED"), "origin_kind" to text("DIRECT"), "origin_causes" to text("{}"),
-            "version" to TypedValue.Integer(1),
-        )))
-    }
-
-    override fun requestAssign(
-        tenantId: TenantId, identityId: UUID, roleId: String, requestId: String, validFrom: Instant?,
-        validTo: Instant?, approved: Boolean,
-    ) = requests.role(tenantId, identityId, OpenRoleRequest(requestId, roleId, validFrom, validTo))
-
-    override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) = write(tenantId) { tx ->
-        ensureIdentity(tx, tenantId, identityId)
-        records.insert(tx, tenantId, "iam_access_grant", Record(mapOf(
-            "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
-            "identity_id" to text(identityId), "target_id" to text(relation.targetId),
-            "relation_type_id" to text(relation.relationTypeId), "state" to text("SCHEDULED"),
-            "valid_from" to RecordValue.DateTime(time.plusSeconds(5)), "origin_kind" to text("DIRECT"),
-            "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
-        )))
-    }
-
-    override fun request(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef) {
-        addIdentity(tenantId, identityId)
-        requests.relation(tenantId, identityId, requestId, relation)
     }
 
     fun addOwner(tenantId: TenantId, roleId: String, principal: Actor, identityId: UUID, dormant: Boolean): Unit =
@@ -236,23 +175,11 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Rol
 }
 
 private class AccessContractRequests : OpenAccessRequests {
-    private val roles = mutableMapOf<Pair<TenantId, UUID>, MutableList<OpenRoleRequest>>()
-    private val relations = mutableMapOf<Pair<TenantId, UUID>, MutableMap<String, RelationRef>>()
-
-    fun role(tenantId: TenantId, identityId: UUID, request: OpenRoleRequest) {
-        roles.getOrPut(tenantId to identityId, ::mutableListOf).add(request)
-    }
-
-    fun relation(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef) {
-        relations.getOrPut(tenantId to identityId, ::mutableMapOf)[requestId] = relation
-    }
-
-    override fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID) =
-        roles[tenantId to identityId].orEmpty()
+    override fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID) = emptyList<OpenRoleRequest>()
 
     override fun plannedAccess(
         tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
-    ) = relations[tenantId to identityId].orEmpty().filterKeys { it != excludedRequestId }.values.toList()
+    ) = emptyList<RelationRef>()
 }
 
 /** Zählt Anfragen an den JDBC-Anschluss ab Eintritt in die geprüfte Operation. */
