@@ -46,6 +46,10 @@ derselben Module davor liegt. Ziel: `blf-security` erreicht mit diesem Slice min
 Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
+**Vermerk aus der Closure von [slice-332](../done/slice-332-betreiberbindung-belegen.md):** Das Ist oben ist
+überholt. `blf-security` liegt bei 94,9 % (966 von 1017 Zeilen, Untergrenze 90); die 80 % sind erreicht. Der Planner
+schneidet Ziel und DoD vor dem Start neu.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
@@ -137,7 +141,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-332](../in-progress/slice-332-betreiberbindung-belegen.md) liegt in `done/`; kein anderer Slice dieser Welle hält
+[slice-332](../done/slice-332-betreiberbindung-belegen.md) liegt in `done/`; kein anderer Slice dieser Welle hält
 `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-279, slice-280, slice-317), liegt in
 `in-progress/`. slice-342 ist keine Bedingung.
 

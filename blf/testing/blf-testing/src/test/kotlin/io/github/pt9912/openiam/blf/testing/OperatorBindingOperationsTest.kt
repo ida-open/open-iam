@@ -1,0 +1,442 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BindingKind
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.Endpoint
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RestoreNotice
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.SingleHolder
+import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
+import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Instant
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Übernahme der Bindungen (SPEC-357) über der Datenhaltung im Speicher ([SatzWelt]), soweit die Szenarien `OBP-SC-*`
+ * und `OperatorBindingAdoptionTest` sie nicht prüfen: Zugang zur Zielbindung, Zustand des Mandanten, Wiederholung bei
+ * `CONFLICT`, Rechtezähler, Belegungen im Löschlauf und nach einem Restore. [Anhaengen] spielt vor `ChainedAuditWriter`
+ * Fehler ein und zählt die Versuche; [Ziele] nennt Ziele zu Kennungen und hält entfernte Ziele fest.
+ */
+class OperatorBindingOperationsTest {
+    private val welt = SatzWelt(INSTALLATION).also {
+        it.tenant(A)
+        it.tenant(B)
+    }
+    private val anhaengen = Anhaengen()
+    private val ziele = Ziele()
+
+    /** SPEC-357 Nr. 3 Satz 2 und Nr. 5: Eine leere Liste ohne Stand ändert nichts, und keine Bindung gilt. */
+    @Test
+    fun `leere Erstuebergabe schreibt weder Version noch Ereignis und gibt keinen Zugang`() {
+        val port = port()
+        repeat(2) { port.apply(A, emptyList(), emptyList(), null) }
+        assertNull(version(A))
+        assertTrue(events(A).isEmpty())
+        assertTrue(port.adopted(A).isEmpty())
+        assertNull(port.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+    }
+
+    /**
+     * SPEC-357 Nr. 6 mit Nr. 2: Den Zugang erhält allein die Zielbindung des Mandanten, die das Ziel und den Adapter
+     * nennt; eine unbekannte, eine fremde, eine einem anderen Ziel oder Adapter geltende Bindung und eine Quellbindung,
+     * auch mit derselben `targetId` und demselben Adapter, ist `CONNECTOR_CONFIGURATION_INVALID`.
+     */
+    @Test
+    fun `Zugang allein zur Zielbindung des Ziels und Adapters im eigenen Mandanten`() {
+        val port = port(profiles = mapOf(ADAPTER to OperatorSourceProfile(false) { true }))
+        val ziel = target(A)
+        port.apply(A, listOf(ziel, source(A).copy(adapterType = ADAPTER, targetId = TARGET_ID)), emptyList(), null)
+        port.apply(B, listOf(target(B).copy(bindingId = "nur-b", secretRefs = listOf(SecretRef("b", "b")))),
+            emptyList(), null)
+        assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        val ungueltig = listOf(
+            Triple("anderes-ziel", ziel.bindingId, ADAPTER),
+            Triple(TARGET_ID, ziel.bindingId, "vault"),
+            Triple(TARGET_ID, "unbekannt", ADAPTER),
+            Triple(TARGET_ID, "quelle", ADAPTER),
+            Triple(TARGET_ID, "nur-b", ADAPTER),
+        )
+        assertAll(ungueltig.map { (targetId, bindingId, adapterType) ->
+            {
+                val code = assertThrows<BlfException> { port.activeTarget(A, targetId, bindingId, adapterType) }.code
+                assertEquals(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, code, "$targetId/$bindingId/$adapterType")
+            }
+        })
+    }
+
+    /**
+     * SPEC-357 Nr. 3: Scheitert die Transaktion einer Übernahme, bleibt der Stand, die Übergabe meldet
+     * `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt keinen Zugang, bis eine Übergabe gelingt, auch eine ohne
+     * Änderung.
+     */
+    @Test
+    fun `gescheiterte Uebernahme sperrt den Zugang bis eine Uebergabe gelingt`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel), emptyList(), null)
+        val kette = events(A)
+        anhaengen.fehler(TransactionFailed.Kind.UNAVAILABLE)
+        assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            port.apply(A, listOf(ziel.copy(workloadIdentity = "w")), emptyList(), null)
+        }
+        assertEquals(listOf(ziel), port.adopted(A))
+        assertEquals(kette, events(A))
+        assertNull(port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        port.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(kette, events(A))
+        assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+    }
+
+    /**
+     * SPEC-357 Nr. 2 und 3 mit SPEC-441 Nr. 2 e): Kann die Abweisung nicht erfasst werden, meldet die Übergabe
+     * `PERSISTENCE_UNAVAILABLE` ohne Ereignis, der Stand bleibt, und die Instanz gibt keinen Zugang, bis eine Übergabe
+     * gelingt.
+     */
+    @Test
+    fun `nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE und sperrt den Zugang`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel), emptyList(), null)
+        val kette = events(A)
+        anhaengen.fehler(TransactionFailed.Kind.UNAVAILABLE)
+        assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            port.apply(A, listOf(ziel.copy(bindingId = "a.b")), emptyList(), null)
+        }
+        assertEquals(kette, events(A))
+        assertEquals(listOf(ziel), port.adopted(A))
+        assertNull(port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        port.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+    }
+
+    /**
+     * SPEC-300 Nr. 3 b) und d): Ein unbekannter oder gelöschter Mandant ergibt `TENANT_UNKNOWN`, ein gesperrter
+     * `TENANT_SUSPENDED`, auch bei ungültiger Liste; weder Ereignis noch Stand noch Belegung entstehen.
+     */
+    @Test
+    fun `Zustand des Mandanten wird vor der Liste geprueft und hat keine Wirkung`() {
+        val port = port()
+        val faelle = mapOf(
+            TenantId("unbekannt") to ErrorCode.TENANT_UNKNOWN,
+            mandant("geloescht", TenantState.DELETED) to ErrorCode.TENANT_UNKNOWN,
+            mandant("gesperrt", TenantState.SUSPENDED) to ErrorCode.TENANT_SUSPENDED,
+            mandant("loeschend", TenantState.DELETION_PENDING) to ErrorCode.TENANT_SUSPENDED,
+        )
+        assertAll(faelle.flatMap { (tenant, code) ->
+            listOf(target(tenant), target(tenant).copy(bindingId = "a.b")).map { binding ->
+                {
+                    assertCode(code) { port.apply(tenant, listOf(binding), emptyList(), null) }
+                    assertTrue(events(tenant).isEmpty(), "$tenant: Ereignis")
+                    assertNull(version(tenant), "$tenant: Stand")
+                }
+            }
+        })
+        assertTrue(claims().isEmpty())
+    }
+
+    /**
+     * SPEC-441 Nr. 2 e): Bei `CONFLICT` läuft die Übernahme insgesamt höchstens so oft wie das Budget; danach und bei
+     * `UNAVAILABLE` ohne Wiederholung ist das Ergebnis `PERSISTENCE_UNAVAILABLE`, und nichts ist geschrieben.
+     */
+    @Test
+    fun `CONFLICT wird bis zum Budget wiederholt und UNAVAILABLE nicht`() {
+        val ziel = target(A)
+        val drei = port(maxAttempts = 3)
+        anhaengen.fehler(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.CONFLICT)
+        drei.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(3, anhaengen.versuche)
+        assertEquals(listOf(ziel), drei.adopted(A))
+        assertEquals(1, events(A).size)
+
+        val geaendert = ziel.copy(workloadIdentity = "w")
+        assertAll(
+            listOf(
+                Triple(3, List(3) { TransactionFailed.Kind.CONFLICT }, 3),
+                Triple(1, listOf(TransactionFailed.Kind.CONFLICT), 1),
+                Triple(3, listOf(TransactionFailed.Kind.UNAVAILABLE), 1),
+            ).map { (budget, fehler, versuche) ->
+                {
+                    val port = port(maxAttempts = budget)
+                    anhaengen.fehler(*fehler.toTypedArray())
+                    assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+                        port.apply(A, listOf(geaendert), emptyList(), null)
+                    }
+                    assertEquals(versuche, anhaengen.versuche, "Budget $budget, $fehler")
+                    assertEquals(listOf(ziel), port.adopted(A))
+                    assertEquals(1, events(A).size)
+                    assertEquals(1, claims().size)
+                }
+            },
+        )
+    }
+
+    /** SPEC-357 Nr. 2 mit SPEC-441 Nr. 2 e): Auch die Erfassung der Abweisung wiederholt `CONFLICT` bis zum Budget. */
+    @Test
+    fun `Erfassung der Abweisung wiederholt CONFLICT bis zum Budget`() {
+        val port = port(maxAttempts = 3)
+        val ungueltig = target(A).copy(bindingId = "a.b")
+        anhaengen.fehler(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.CONFLICT)
+        assertCode(ErrorCode.OPERATOR_BINDING_INVALID) { port.apply(A, listOf(ungueltig), emptyList(), null) }
+        assertEquals(3, anhaengen.versuche)
+        assertEquals(listOf("REJECTED"), events(A).map { it.outcome })
+        anhaengen.fehler(*Array(3) { TransactionFailed.Kind.CONFLICT })
+        assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) { port.apply(A, listOf(ungueltig), emptyList(), null) }
+        assertEquals(3, anhaengen.versuche)
+        assertEquals(1, events(A).size)
+    }
+
+    /**
+     * SPEC-357 Nr. 2 und Nr. 4 h): Nennt `targetsNaming` ein Ziel erst nach der Planung, wiederholt die Übernahme; das
+     * Ziel ist entfernt, die Kennung steht bei den entfernten, und der Rechtezähler steigt um 1.
+     */
+    @Test
+    fun `ein spaeter genanntes Ziel wiederholt die Uebernahme und nimmt den Rechtezaehler`() {
+        val port = port(removal = ziele)
+        val quelle = source(A)
+        port.apply(A, listOf(quelle), emptyList(), null)
+        val vorher = revision(A)
+        ziele.nennen("weg", "spaet", abAufruf = 2)
+        port.apply(A, listOf(quelle), listOf("weg"), null)
+        assertEquals(listOf("spaet"), ziele.entfernt)
+        assertEquals(listOf("weg"), events(A).last().bindingChange?.removed)
+        assertEquals(vorher + 1, revision(A))
+    }
+
+    /** SPEC-357 Nr. 4 h): Entfernen einer Zielbindung nimmt den Rechtezähler weiter, das einer Quellbindung nicht. */
+    @Test
+    fun `Entfernen einer Zielbindung nimmt den Rechtezaehler und das einer Quellbindung nicht`() {
+        val port = port(removal = ziele)
+        val ziel = target(A)
+        val quelle = source(A)
+        port.apply(A, listOf(ziel, quelle), emptyList(), null)
+        val start = revision(A)
+        port.apply(A, listOf(ziel), listOf(quelle.bindingId), null)
+        assertEquals(start, revision(A))
+        port.apply(A, emptyList(), listOf(ziel.bindingId), null)
+        assertEquals(start + 1, revision(A))
+        assertEquals(listOf(TARGET_ID), ziele.entfernt)
+    }
+
+    /**
+     * SPEC-357 Nr. 7 c) mit SPEC-366 Nr. 3 b): Ändert sich an einer Zielbindung mit Erklärung allein der Endpunkt,
+     * nennt das Ereignis die Bindung als geändert ohne Eintrag zur Erklärung, und der Rechtezähler bleibt.
+     */
+    @Test
+    fun `Aenderung neben einer gleichen Erklaerung schreibt keinen Eintrag und laesst den Rechtezaehler`() {
+        val port = port()
+        val erklaert = target(A).copy(adapterType = "vault", singleHolder = SingleHolder("entity", "DEC-1"))
+        port.apply(A, listOf(erklaert), emptyList(), null)
+        val start = revision(A)
+        port.apply(A, listOf(erklaert.copy(endpoints = listOf(Endpoint("https", "neu.example", PORT)))), emptyList(),
+            null)
+        val change = checkNotNull(events(A).last().bindingChange)
+        assertEquals(listOf(erklaert.bindingId), change.changed)
+        assertTrue(change.singleHolder.isEmpty())
+        assertEquals(start, revision(A))
+    }
+
+    /**
+     * SPEC-357 Nr. 2 a): Der Löschlauf gibt die Belegungen des Mandanten bis zur Grenze frei, in einer Transaktion des
+     * Mandanten oder der Installation, und meldet ihre Zahl; danach bindet ein anderer Mandant jeden Wert.
+     */
+    @Test
+    fun `Loeschlauf gibt die Belegungen bis zur Grenze frei`() {
+        val port = port()
+        val gebunden = listOf(target(A).copy(workloadIdentity = "w"), source(A))
+        port.apply(A, gebunden, emptyList(), null)
+        assertEquals(3, claims().size)
+        val freigegeben = listOf(TransactionScope.Tenant(A), TransactionScope.Installation, TransactionScope.Tenant(A))
+            .map { scope -> welt.unit.execute(scope) { tx -> port.releaseClaims(tx, A, 2) } }
+        assertEquals(listOf(2, 1, 0), freigegeben)
+        assertTrue(claims().isEmpty())
+        val inB = gebunden.map { it.copy(tenantId = B) }
+        port.apply(B, inB, emptyList(), null)
+        assertEquals(inB.toSet(), port.adopted(B).toSet())
+    }
+
+    /** SPEC-441 Nr. 2 g): In der Transaktion eines anderen Mandanten gibt der Löschlauf nichts frei. */
+    @Test
+    fun `Loeschlauf in der Transaktion eines anderen Mandanten ist ScopeViolation`() {
+        val port = port()
+        port.apply(A, listOf(target(A)), emptyList(), null)
+        val vorher = claims()
+        assertThrows<ScopeViolation> {
+            welt.unit.execute(TransactionScope.Tenant(B)) { tx -> port.releaseClaims(tx, A, 2) }
+        }
+        assertEquals(vorher, claims())
+    }
+
+    /**
+     * SPEC-357 Nr. 2 a) und Nr. 3 mit SPEC-366 Nr. 8: Nach `RestoreNotice` gilt kein Stand und keine Belegung, und kein
+     * Zugang besteht; ein Wert von A ist für B frei, und die erneute Übergabe von A nennt jede Bindung als hinzugefügt
+     * und macht den Zugang wirksam.
+     */
+    @Test
+    fun `Restore entfernt Staende und Belegungen bis zur erneuten Uebergabe`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel, source(A)), emptyList(), null)
+        port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("b", "b")))), emptyList(), null)
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        assertTrue(port.adopted(A).isEmpty() && port.adopted(B).isEmpty())
+        assertTrue(claims().isEmpty())
+        assertNull(version(A))
+        assertNull(port.activeTarget(B, TARGET_ID, "ziel", ADAPTER))
+        port.apply(B, listOf(target(B)), emptyList(), null)
+        assertEquals(listOf(target(B)), port.adopted(B))
+        val neu = ziel.copy(secretRefs = listOf(SecretRef("a", "neu")))
+        port.apply(A, listOf(neu, source(A)), emptyList(), null)
+        assertEquals(listOf("quelle", "ziel"), events(A).last().bindingChange?.added)
+        assertEquals(neu, port.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+    }
+
+    /**
+     * SPEC-357 Nr. 3 und Nr. 2 a): Ein Stand mit mehr Bindungen, als eine Seite des Satzspeichers fasst, wird ganz
+     * gelesen; dieselbe Liste ändert nichts, und ein Restore entfernt jede Bindung und jede Belegung.
+     */
+    @Test
+    fun `Stand ueber eine Seite hinaus wird ganz verglichen und ganz entfernt`() {
+        val port = port()
+        val viele = (1..VIELE).map { nummer ->
+            OperatorBinding(A, "q-$nummer", BindingKind.SOURCE, "csv", location = "/data/q-$nummer.csv")
+        }
+        port.apply(A, viele.reversed(), emptyList(), null)
+        assertEquals(viele.toSet(), port.adopted(A).toSet())
+        port.apply(A, viele, emptyList(), null)
+        assertEquals(1, events(A).size)
+        assertEquals(VIELE, claims().size)
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        assertTrue(port.adopted(A).isEmpty())
+        assertTrue(claims().isEmpty())
+    }
+
+    /** SPEC-357 Nr. 2: Ohne Zielpfad trifft eine Kennung ohne Stand auf kein Ziel und bleibt ohne Wirkung. */
+    @Test
+    fun `ohne Zielpfad bleibt eine Kennung ohne Stand ohne Wirkung`() {
+        val port = port(targetPath = false)
+        val quelle = source(A)
+        port.apply(A, listOf(quelle), emptyList(), null)
+        port.apply(A, listOf(quelle), listOf("weg"), null)
+        assertEquals(1, events(A).size)
+        assertEquals(listOf(quelle), port.adopted(A))
+    }
+
+    /** `AuditWriter` vor `ChainedAuditWriter`: Jeder Aufruf zählt als Versuch, eingespielte Fehler in ihrer Folge. */
+    private inner class Anhaengen : AuditWriter {
+        private val folge = ArrayDeque<TransactionFailed.Kind>()
+        var versuche = 0
+            private set
+
+        fun fehler(vararg kinds: TransactionFailed.Kind) {
+            folge.clear()
+            folge.addAll(kinds)
+            versuche = 0
+        }
+
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            versuche++
+            folge.removeFirstOrNull()?.let { throw TransactionFailed(it) }
+            welt.writer.append(tx, scope, events)
+        }
+    }
+
+    /** `TargetRemovalParticipant`: nennt ein Ziel zu einer Kennung ab dem n-ten Aufruf, hält entfernte Ziele fest. */
+    private class Ziele : TargetRemovalParticipant {
+        private val genannt = HashMap<String, Pair<String, Int>>()
+        private var aufrufe = 0
+        val entfernt = ArrayList<String>()
+
+        fun nennen(bindingId: String, targetId: String, abAufruf: Int) {
+            genannt[bindingId] = targetId to abAufruf
+            aufrufe = 0
+        }
+
+        override fun targetsNaming(tx: Transaction, tenantId: TenantId, bindingId: String): List<String> {
+            aufrufe++
+            val (targetId, ab) = genannt[bindingId] ?: return emptyList()
+            return if (aufrufe >= ab) listOf(targetId) else emptyList()
+        }
+
+        override fun removed(tx: Transaction, tenantId: TenantId, targetId: String, causes: CauseSet) {
+            entfernt.add(targetId)
+        }
+    }
+
+    private fun port(
+        maxAttempts: Int = 3,
+        removal: TargetRemovalParticipant? = null,
+        targetPath: Boolean = true,
+        profiles: Map<String, OperatorSourceProfile> = emptyMap(),
+    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
+        targetRemoval = removal, targetPath = targetPath, maxAttempts = maxAttempts)
+
+    private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }
+
+    private fun target(tenantId: TenantId) = OperatorBinding(tenantId, "ziel", BindingKind.TARGET, ADAPTER,
+        targetId = TARGET_ID, endpoints = listOf(Endpoint("https", "ziel.example", PORT)),
+        secretRefs = listOf(SecretRef("scope", "credential")))
+
+    private fun source(tenantId: TenantId) =
+        OperatorBinding(tenantId, "quelle", BindingKind.SOURCE, "csv", location = "/data/quelle.csv")
+
+    private fun assertCode(code: ErrorCode, action: () -> Unit) =
+        assertEquals(code, assertThrows<BlfException> { action() }.code)
+
+    private fun events(tenantId: TenantId) = welt.records(TransactionScope.Tenant(tenantId)).map { it.event.draft }
+
+    private fun revision(tenantId: TenantId) = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+        welt.counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.READ)
+    }
+
+    private fun claims(): Map<String, String> = welt.unit.execute(TransactionScope.Installation) { tx ->
+        buildMap {
+            var query = RecordQuery(limit = 100)
+            do {
+                val page = welt.records.find(tx, null, CLAIMS, query)
+                for (row in page.records) {
+                    put((row.fields["claim_key"] as TypedValue.Text).value, (row.fields["holder"] as TypedValue.Text).value)
+                }
+                query = query.copy(after = page.next)
+            } while (query.after != null)
+        }
+    }
+
+    private fun version(tenantId: TenantId): Long? = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+        welt.records.get(tx, tenantId, STATE, listOf(TypedValue.Text("active")), LockMode.NONE)
+            ?.let { (it.fields["version"] as TypedValue.Integer).value }
+    }
+
+    private companion object {
+        const val INSTALLATION = "operator-binding-operations"
+        const val CLAIMS = "blf_installation_binding_claim"
+        const val STATE = "blf_operator_binding_state"
+        const val TARGET_ID = "target"
+        const val ADAPTER = "keycloak"
+        const val PORT = 443
+        const val VIELE = 201
+    }
+}

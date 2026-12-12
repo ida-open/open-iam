@@ -190,9 +190,10 @@ Glieder und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Gl
 einer Lesesicht. `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine
 nicht lesbare Kette und die Rohformen der Governance liefert.
 
-`OperatorBindingAdoptionTest`, `PseudonymKeyStoreTest`, `TenantAllowlistCatalogTest`, `RulePackageRejectionTest` und
-`RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung, Schlüsselbestand und Siegel,
-die Freigeberliste und die Abweisungen von Empfang und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
+`OperatorBindingAdoptionTest`, `OperatorBindingOperationsTest`, `PseudonymKeyStoreTest`, `TenantAllowlistCatalogTest`,
+`RulePackageRejectionTest` und `RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung
+mit Zugang zur Zielbindung, Wiederholung, Löschlauf und Restore, Schlüsselbestand und Siegel, die Freigeberliste und die
+Abweisungen von Empfang und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
 `KatalogWelt` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `RecordStore`, `TenantRegistry`,
 `CounterStore`, `AuditLog`, `AuditChainStore`, `RecalculationStore` und `PseudonymKeyProvider` bestehen; der
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
