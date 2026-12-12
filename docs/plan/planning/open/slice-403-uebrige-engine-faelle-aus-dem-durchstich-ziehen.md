@@ -1,4 +1,4 @@
-# Slice slice-403: Übrige Engine-Fälle aus dem Durchstich ziehen
+# Slice slice-403: Übrige Engine- und Prozessfälle aus dem Durchstich ziehen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -36,8 +36,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die 13 Unit-Fälle von `blf-engine`, die `slice-392` nicht in seinem Lauf umgezogen hat (§3), laufen gegen
-Fakes in `make test` von `blf-engine` und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice von
+**Ziel:** Die 13 Unit-Fälle von `blf-engine` und die 4 von `blf-process`, die `slice-392` nicht umgezogen hat (§3),
+laufen in `make test` gegen die vertragsgebundenen Doubles im Test-Task von `blf-testing` und nicht mehr im Quellsatz
+`durchstich`. Der Slice ist ein Folge-Slice von
 `slice-392` (Rückführung „zu groß“ nach dessen §4); seine Zuordnung Fall → Ziel übernimmt er von dort.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -62,8 +63,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-engine`: Jeder Fall aus §3 läuft in `make test` von `blf-engine` gegen Fakes und ist aus dem Quellsatz
-      `durchstich` entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+- [ ] `blf-engine`, `blf-process`: Jeder Fall aus §3 läuft im Test-Task von `blf-testing` gegen Doubles, die die
+      Vertragsfälle des Testkits bestehen (Nr. 1 a)), und ist aus dem Quellsatz `durchstich` entfernt.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -88,13 +89,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` | neu, update | verlagerte Unit-Fälle; Fakes für offene Anlässe, Outbox mit Spur und Brokereingang |
+| `blf/testing/blf-testing/src/test/` | neu, update | verlagerte Unit-Fälle gegen die Doubles unter `memory/` wie `ObjectPortKernelFixture`; `MemoryRecordStore` führt neben den Vertragstabellen deklarierte Tabellen mit Schlüsselspalte, Indizes und Ordnung für `DateTime` und `Uuid` (ohne Vorzeichen) und besteht weiter `RecordStoreContract` |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-process"))`, nach der Allowlist von `blf-testing` zulässig |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
-- Übernommen aus `slice-392` (dort nicht im Lauf; die vier letzten Fälle hatte `slice-385` an `slice-392` übergeben):
+- Ort jeder Ziel-Klasse ist der Test-Task von `blf-testing`; Haken als Delegation `object : X by memory`, lokale Stubs
+  nur für Ports ohne Vertragsfälle (`MemoryContracts.portEntries`).
+- Übernommen aus `slice-392` (dort nicht im Lauf; die Fälle aus `MutationRightsPostgresTest` hatte `slice-385` an
+  `slice-392` übergeben):
 
 | Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
 |---|---|---|
@@ -111,6 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 | … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest`, gleicher Name | — |
 | … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest`, gleicher Name | — |
 | … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
+| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | Zuweisung der Rolle durch den Handler: `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ |
+| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
 
 ## 4. Trigger
 
@@ -145,9 +154,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Fakes der Engine (`InMemory.kt`) fahren keine Vertragsfälle des Testkits; `blf-engine` hat `blf-testing` nicht im
-  Testklassenpfad. Die Kante ist eine Eigenschaft des Builds über den Slice hinaus und liegt beim Architect (gemeldet in
-  §6 von `slice-392`).
+- Die Erweiterung von `MemoryRecordStore` um deklarierte Tabellen ändert ein vertragsgebundenes Double; die
+  Vertragsfälle fahren die Vertragstabellen, nicht die deklarierten, und die eingespielten Verletzungen (`Defect`)
+  gelten nur für die Vertragstabellen.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
 - Die Brokerfälle prüfen Nebenläufigkeit; ohne Wartefrist braucht der Fall eine Naht zur Reihenfolge, die über
   Sichtbarkeit oder Konstruktor hinausgehen kann (dann Rückführung nach §4).

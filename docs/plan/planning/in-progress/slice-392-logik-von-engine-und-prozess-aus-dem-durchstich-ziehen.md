@@ -37,9 +37,9 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jeder Fall, den `slice-383` als Unit von `blf-engine` und `blf-process` führt (24 `@Test` in 10 Klassen),
-läuft gegen Fakes in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice
-von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`. Neun Engine-Fälle und die vier aus `slice-385`
-übernommenen trägt nach der Rückführung „zu groß“ (§4) `slice-403`; §3 nennt sie.
+läuft gegen Fakes in `make test` und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein Folge-Slice von
+`slice-385` aus dem Schnitt je Modul in §3 von `slice-383`. Neun Engine-Fälle, die vier aus `slice-385` übernommenen
+und die vier Prozessfälle trägt nach der Rückführung (§4) `slice-403`; §3 nennt sie.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,8 +63,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Module `blf-engine`, `blf-process`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt und den §3
-      keinem Träger übergibt, läuft in `make test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich`
-      entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+      keinem Träger übergibt, läuft in `make test` gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; der Ort
+      ist der Test-Task von `blf-testing`, dessen Doubles die Vertragsfälle des Testkits bestehen (Nr. 1 a)), für
+      `RuleCheckerTest` ohne Port der Test-Task von `blf-rules`.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -89,9 +90,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` | neu, update | verlagerte Unit-Fälle der Engine; Fakes der Ports im Speicher |
+| `blf/testing/blf-testing/src/test/` | neu | verlagerte Unit-Fälle der Engine gegen die vertragsgebundenen Doubles (`memory/`) |
 | `blf/core/blf-rules/src/test/` | update | Pfad der Ausdrucksprüfung aus `NumericExpressionsDurchstichTest` (Logik von `RuleChecker`) |
-| `blf/core/blf-process/src/test/` | neu | verlagerte Unit-Fälle des Prozesskerns und der Instanzsicht |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Ablage von skalarem Text mit U+0000 und einem Zeichen außerhalb der BMP (Rest des Codepunkt-Falls) |
+| `harness/sensors/durchstich.md` | update | Sätze zu den umgezogenen Fällen entfallen |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
 | `docs/plan/planning/in-progress/slice-393-…`, `docs/plan/planning/open/slice-395-…` | update | Träger der umgestuften Fälle nennen sie |
 | `docs/plan/planning/open/slice-403-…`, `docs/plan/planning/wave-012-teststufen.md` | neu, update | Folge-Slice der Fälle, die nicht in den Lauf passten, und seine Zeile in der Welle |
@@ -111,42 +113,43 @@ Aussagen-Berührung steht hier gar nicht.
   wie in der Tabelle. Der Durchstich-Fall bindet heute Komposition, Policy und PostgreSQL; die Zusicherung, die der
   Unit-Fall hält, ist die Logik des genannten Moduls gegen Fakes im Speicher. Was der Durchstich-Fall darüber hinaus
   hielt, nennt die Spalte „Rest“ mit dem Fall, der es hält, oder „kein Fall“.
-- **Fakes:** Die Engine-Fälle laufen gegen die Fakes der Testquelle von `blf-engine` (`InMemory.kt`, `UnusedStores.kt`)
-  und neue Fakes derselben Art, wo ein Port bisher keinen hat (Relationen, Outbox mit Spur). Diese Fakes fahren die
-  Vertragsfälle des Testkits nicht: `blf-engine` hat `blf-testing` nicht im Testklassenpfad, und die Kante anzulegen ist
-  eine Eigenschaft des Builds über den Slice hinaus (Meldung für eine ADR, §6). Für die Prozessfälle gilt dasselbe mit
-  den Fakes in `ProcessKernelTest`.
+- **Fakes:** Die Engine-Fälle liegen im Test-Task von `blf-testing` und bauen ihre Ports aus den Doubles, die
+  `MemoryContracts` gegen die Vertragsfälle fährt: `MemoryUnitOfWork`, `MemoryObjectStore`, `MemoryRelationStore`,
+  `MemoryOutboxStore`, `MemoryRecalculationStore`, `MemoryCounterStore`, `MemoryCommandStore` mit `DefaultCommandLedger`
+  und `MemoryTenantRegistry`, wie `ObjectPortKernelFixture`. Haken (nach dem Commit, beim Abbruch eines Teilnehmers)
+  setzt eine Delegation `object : X by memory`. Lokale Stubs nur für Ports ohne Vertragsfälle: `AuthorizationStep`,
+  `CatalogView`, `AuditWriter` (wie `ObjectPortKernelAudit`), `MutationParticipant`. Die Build-Kante
+  `testImplementation(project(":blf-engine"))` von `blf-testing` besteht. Die Fakes in `blf-engine` (`InMemory.kt`)
+  bekommen keinen neuen Port.
+- **Prozessfälle:** `ProcessKernel` und `ProcessInstanceQueries` lesen und schreiben `blf_process_instance` und
+  `blf_expected_event` über `RecordStore`. `MemoryRecordStore` führt allein die Tabellen des Vertrags (`id`,
+  `(grp, rank)`, `code`) und vergleicht nur `Integer` und `Text`; Uhrzeit- und UUID-Grenzen der Prozessindizes
+  trägt er nicht. Ein lokaler Fake wäre ein Fake eines Ports mit Vertragsfällen ohne Vertragslauf. Die vier
+  Prozessfälle bleiben deshalb im Durchstich und gehen an `slice-403`, das `MemoryRecordStore` um deklarierte
+  Tabellen erweitert.
 
 ### Zuordnung Fall → Ziel
 
 Alle Ziele sind neue Fälle; wo der Unit-Fall nur einen Teil hält, steht der Rest mit seinem Träger dabei. Namen
 gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der Name nur, was er prüft.
 
-**`blf-engine`**
+**`blf-engine`** (Klassen im Test-Task von `blf-testing`, `RuleCheckerTest` in `blf-rules`)
 
 | Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
 |---|---|---|
-| `NumericExpressionsDurchstichTest` „signierter Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | `NumericRecalculationTest`, gleicher Name ohne „signierter“: „Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | Signatur und Aktivierung des Pakets: `UebernommeneAllowlistTest` „mit dem uebernommenen Stand des Mandanten wird ein Paket entgegengenommen und aktiviert“ (`blf-catalog`); Ausdrücke im signierten Paket: kein Fall |
-| … „Rechenfehler schreibt weder erste Wirkung noch Objektversion oder Ereignis“ | `NumericRecalculationTest`, gleicher Name | — |
+| `NumericExpressionsDurchstichTest` „signierter Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | `NumericRecalculationTest`, gleicher Name ohne „signierter“: „Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | Signatur des Pakets: `UebernommeneAllowlistTest` „mit dem uebernommenen Stand des Mandanten wird ein Paket entgegengenommen und aktiviert“ (`blf-catalog`); Auftrag aus dem Aktivierungslauf statt aus `create`: `RuleActivationPostgresTest` „abgeloester Stand und sein Nachfolger materialisieren getrennt nach Neustart“, `RuleActivationProcessTest` „neue JVM nimmt aktivierte Stände nach einem Prozessabbruch vollständig auf“ |
+| … „Rechenfehler schreibt weder erste Wirkung noch Objektversion oder Ereignis“ | `NumericRecalculationTest`, gleicher Name | Auftrag aus dem Aktivierungslauf: dieselben Fälle wie in der Zeile davor |
 | … „numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand“ | `NumericRecalculationTest`, gleicher Name | Aktivierung des Prozesspakets: `RulePackageCatalogTest` „Uebergabe vergibt sequence und speichert, Aktivierung macht den Stand aktiv“ (`blf-catalog`) |
 | … „numerisch unzulässige Paketargumente nennen ihren Ausdruckspfad“ | `RuleCheckerTest` (`blf-rules`) „numerisch unzulässige Argumente nennen ihren Ausdruckspfad“ | Code `RULE_PACKAGE_REJECTED` der Einreichung: bestehend `RulePackageCatalogTest` (`blf-catalog`) |
-| `RegistryObjectPortDurchstichTest` „der Objektport zählt Codepunkte vor der verlustfreien Textablage“ | `ObjectCommandBoundaryTest`, gleicher Name | verlustfreie Ablage in PostgreSQL: Nullzeichen in Listen hält `RegistryObjectPortIntegrationTest` „LIST vergleicht Elemente in Reihenfolge und bewahrt Nullzeichen und gewoehnliche Markertexte“; Nullzeichen und Zeichen außerhalb der BMP in einem skalaren Text: kein Fall |
-| … „verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab“ | `ObjectCommandBoundaryTest`, gleicher Name | — |
+| `RegistryObjectPortDurchstichTest` „der Objektport zählt Codepunkte vor der verlustfreien Textablage“ | `ObjectCommandBoundaryTest` „der Objektport misst Text in Codepunkten und weist ein einzelnes Surrogat ab“ | verlustfreie Ablage in PostgreSQL: `RegistryObjectPortIntegrationTest` „skalarer Text bewahrt Nullzeichen und Zeichen außerhalb der BMP“ (neu) und „LIST vergleicht Elemente in Reihenfolge und bewahrt Nullzeichen und gewoehnliche Markertexte“ |
+| … „verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab“ | `ObjectCommandBoundaryTest`, gleicher Name | `iam_provisioning_order` und `rel_org_unit_parent` leer: im Unit-Fall als Teilnehmer ohne Änderung, Outbox und Befehle leer |
 | `RelationPathDurchstichTest` „zwei skalare Schritte lesen am Endobjekt und ein fehlender Schritt lässt den Wert entfallen“ | `RelationPathRecalculationTest`, gleicher Name | — |
 | … „Änderung des Endobjekts nach der Vorbereitung wird vor dem Rückschreiben berücksichtigt“ | `RelationPathRecalculationTest`, gleicher Name | — |
 | `LocalRelationSchedulingDurchstichTest` „lokaler Commit findet alle Ausgangsobjekte über bestehende Kanten“ | `LocalRelationSchedulingTest`, gleicher Name | — |
 
-**`blf-process`**
-
-| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
-|---|---|---|
-| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
-| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
-| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | Zuweisung der Rolle durch den Handler: `ProzessTest` „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ (bleibt im Durchstich) |
-| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
-
-**Folge-Slice** — Rückführung „zu groß“ nach §4: Die Fälle brauchen Fakes für offene Anlässe, eine Outbox mit Spur,
-den Brokereingang und die Rechteprüfung des Rückschreibens, die nicht in den Lauf passten. Sie bleiben bis dahin im
+**Folge-Slice** — Rückführung „zu groß“ nach §4: Die Engine-Fälle brauchen Doubles für offene Anlässe, eine Outbox
+mit Spur, den Brokereingang und die Rechteprüfung des Rückschreibens, die nicht in den Lauf passten; die Prozessfälle
+einen `MemoryRecordStore` mit den Tabellen des Prozesskerns (§3, Prozessfälle). Sie bleiben bis dahin im
 Durchstich; [slice-403](../open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) nennt jeden in seinem §3
 mit Ziel-Klasse, Fall und Rest:
 
@@ -165,6 +168,10 @@ mit Ziel-Klasse, Fall und Rest:
 | … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `slice-403` |
 | … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `slice-403` |
 | … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `slice-403` |
+| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `slice-403` |
+| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `slice-403` |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `slice-403` |
+| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `slice-403` |
 
 **Umgestuft** — der Fall bindet mehr als die Logik eines dieser Module; er bleibt im Quellsatz, der Träger nennt ihn in
 seinem §3:
@@ -212,10 +219,8 @@ dasteht.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
 - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls, dessen Slice in `wave-011-testabdeckung` noch aussteht;
   dessen Ist beim Start ist höher als im Plan genannt.
-- Die Fakes der Testquelle von `blf-engine` und `blf-process` fahren die Vertragsfälle des Testkits nicht (§3, Fakes);
-  Nr. 1 a) von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) verlangt das für einen Fake eines Ports mit
-  Vertragsfällen. Die Kante `testImplementation(project(":blf-testing"))` der Core-Module legt eine Eigenschaft des
-  Builds fest und ist eine Meldung für eine ADR, kein Teil dieses Slice.
+- Die Engine-Fälle laufen im Test-Task von `blf-testing`; die Zeilenabdeckung von `blf-engine` misst sie nur, soweit
+  die Messung dieses Tasks die Klassen der Engine einschließt.
 
 ## 7. Closure-Notiz
 
