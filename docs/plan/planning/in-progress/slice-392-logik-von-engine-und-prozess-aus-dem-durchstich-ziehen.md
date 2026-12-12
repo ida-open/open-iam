@@ -88,8 +88,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `blf/core/blf-engine/src/test/` | neu, update | verlagerte Unit-Fälle der Engine; Fakes der Ports im Speicher |
+| `blf/core/blf-rules/src/test/` | update | Pfad der Ausdrucksprüfung aus `NumericExpressionsDurchstichTest` (Logik von `RuleChecker`) |
+| `blf/core/blf-process/src/test/` | neu | verlagerte Unit-Fälle des Prozesskerns und der Instanzsicht |
+| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
+| `docs/plan/planning/in-progress/slice-393-…`, `docs/plan/planning/open/slice-395-…` | update | Träger der umgestuften Fälle nennen sie |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
@@ -97,6 +100,69 @@ Aussagen-Berührung steht hier gar nicht.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- Übernommen aus `slice-385` (umgestuft von Unit `blf-policy`, die Zusicherung ist Logik der Engine), aus
+  `MutationRightsPostgresTest`: „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“,
+  „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“, „Rückschreiben der Erstbestimmung aus der
+  Anlage gibt das Recht am neuen Objekt“, „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“.
+- Startstand der Quelle ist `main` `ac5cce14a`; jede Zusicherung wird gegen `git show` dieses Stands gelesen.
+- Stufe aller verlagerten Fälle: Unit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a)), Modul
+  wie in der Tabelle. Der Durchstich-Fall bindet heute Komposition, Policy und PostgreSQL; die Zusicherung, die der
+  Unit-Fall hält, ist die Logik des genannten Moduls gegen Fakes im Speicher. Was der Durchstich-Fall darüber hinaus
+  hielt, nennt die Spalte „Rest“ mit dem Fall, der es hält, oder „kein Fall“.
+- **Fakes:** Die Engine-Fälle laufen gegen die Fakes der Testquelle von `blf-engine` (`InMemory.kt`, `UnusedStores.kt`)
+  und neue Fakes derselben Art, wo ein Port bisher keinen hat (Relationen, Outbox mit Spur). Diese Fakes fahren die
+  Vertragsfälle des Testkits nicht: `blf-engine` hat `blf-testing` nicht im Testklassenpfad, und die Kante anzulegen ist
+  eine Eigenschaft des Builds über den Slice hinaus (Meldung für eine ADR, §6). Für die Prozessfälle gilt dasselbe mit
+  den Fakes in `ProcessKernelTest`.
+
+### Zuordnung Fall → Ziel
+
+Alle Ziele sind neue Fälle; wo der Unit-Fall nur einen Teil hält, steht der Rest mit seinem Träger dabei. Namen
+gleich dem Durchstich-Fall, außer wo der Unit-Fall weniger hält; dann sagt der Name nur, was er prüft.
+
+**`blf-engine`**
+
+| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+|---|---|---|
+| `NumericExpressionsDurchstichTest` „signierter Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | `NumericRecalculationTest`, gleicher Name ohne „signierter“: „Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version“ | Signatur und Aktivierung des Pakets: Katalog, E2E-Fälle von `slice-389` |
+| … „Rechenfehler schreibt weder erste Wirkung noch Objektversion oder Ereignis“ | `NumericRecalculationTest`, gleicher Name | — |
+| … „numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand“ | `NumericRecalculationTest`, gleicher Name | Aktivierung des Prozesspakets: Katalog |
+| … „numerisch unzulässige Paketargumente nennen ihren Ausdruckspfad“ | `RuleCheckerTest` (`blf-rules`) „numerisch unzulässige Argumente nennen ihren Ausdruckspfad“ | Code `RULE_PACKAGE_REJECTED` der Einreichung: bestehend `RulePackageCatalogTest` (`blf-catalog`) |
+| `RegistryObjectPortDurchstichTest` „der Objektport zählt Codepunkte vor der verlustfreien Textablage“ | `ObjectCommandBoundaryTest`, gleicher Name | verlustfreie Ablage in PostgreSQL: Integration der Persistenz (`RegistryObjectPortIntegrationTest`) |
+| … „verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab“ | `ObjectCommandBoundaryTest`, gleicher Name | — |
+| `RelationPathDurchstichTest` „zwei skalare Schritte lesen am Endobjekt und ein fehlender Schritt lässt den Wert entfallen“ | `RelationPathRecalculationTest`, gleicher Name | — |
+| … „Änderung des Endobjekts nach der Vorbereitung wird vor dem Rückschreiben berücksichtigt“ | `RelationPathRecalculationTest`, gleicher Name | — |
+| `LocalRelationSchedulingDurchstichTest` „lokaler Commit findet alle Ausgangsobjekte über bestehende Kanten“ | `LocalRelationSchedulingTest`, gleicher Name | — |
+| `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | `RecalculationCatchupTest`, gleicher Name | — |
+| … „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | `RecalculationCatchupTest`, gleicher Name | — |
+| `BrokerIntakePostgresTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ | `BrokerMessageIntakeTest`, gleicher Name | — |
+| … „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ | `BrokerMessageIntakeTest`, gleicher Name, ohne Wartefrist ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)) | — |
+| `ModelRecalculationPostgresTest` „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ | `ModelRecalculationTest`, gleicher Name | Sperrfolge der SQL-Anweisungen (Rechtezähler vor Kettenkopf): E2E, `slice-389` |
+| … „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | `ModelRecalculationTest`, gleicher Name | — |
+| … „identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht“ | `ModelRecalculationTest`, gleicher Name | — |
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | `EmbeddedRelationCommandTest`, gleicher Name | Urteil des Wächters: `OwnAdvantageCommandTest` (`blf-policy`, `slice-385`) |
+| … „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| … „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | `RecalculationAuthorsTest`, gleicher Name | — |
+| … „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | `RecalculationAuthorsTest`, gleicher Name | — |
+
+**`blf-process`**
+
+| Durchstich-Fall | Ziel (Klasse, Fall) | Rest |
+|---|---|---|
+| `ProzessArbeitsTest` „Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler“ | `ProcessWorkTest`, gleicher Name | — |
+| … „alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht“ | `ProcessWorkTest`, gleicher Name | — |
+| `ProzessTest` „der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus“ | `ProcessWorkTest`, gleicher Name | — |
+| … „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | `ProcessInstanceQueriesTest`, gleicher Name | — |
+
+**Umgestuft** — der Fall bindet mehr als die Logik eines dieser Module; er bleibt im Quellsatz, der Träger nennt ihn in
+seinem §3:
+
+| Durchstich-Fall | Grund | Träger |
+|---|---|---|
+| `ProzessTest` „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“ | Nutzinhalt aus `AssignmentGate` (`open-iam-access`), Hülle aus `OutboxEventWriter` (`blf-engine`), Korrelation aus dem Prozesskern: zwei Core-Module ohne gemeinsame Abhängigkeit (R-6 in `slice-383`) | `slice-395` |
+| `RuleActivationPostgresTest` „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“ | Abweisung und Altstand liegen in `RulePackageCatalog` (`blf-catalog`) | `slice-393` |
 
 ## 4. Trigger
 
@@ -136,6 +202,10 @@ dasteht.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
 - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls, dessen Slice in `wave-011-testabdeckung` noch aussteht;
   dessen Ist beim Start ist höher als im Plan genannt.
+- Die Fakes der Testquelle von `blf-engine` und `blf-process` fahren die Vertragsfälle des Testkits nicht (§3, Fakes);
+  Nr. 1 a) von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) verlangt das für einen Fake eines Ports mit
+  Vertragsfällen. Die Kante `testImplementation(project(":blf-testing"))` der Core-Module legt eine Eigenschaft des
+  Builds fest und ist eine Meldung für eine ADR, kein Teil dieses Slice.
 
 ## 7. Closure-Notiz
 

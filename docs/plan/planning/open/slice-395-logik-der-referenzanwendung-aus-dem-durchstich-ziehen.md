@@ -97,6 +97,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- Übernommen aus `slice-392` (umgestuft von Unit `blf-process`, die Zusicherung bindet `open-iam-access`,
+  `blf-engine` und den Prozesskern), aus `ProzessTest`: „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent
+  in Huellform, Zuweisung und Entzug“.
 
 ## 4. Trigger
 

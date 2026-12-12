@@ -100,6 +100,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- Übernommen aus `slice-392` (umgestuft von Unit `blf-engine`, die Zusicherung ist Logik des Katalogs), aus
+  `RuleActivationPostgresTest`: „Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand“.
 
 ## 4. Trigger
 
