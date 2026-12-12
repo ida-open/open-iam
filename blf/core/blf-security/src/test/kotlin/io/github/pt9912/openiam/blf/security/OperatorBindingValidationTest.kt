@@ -88,11 +88,15 @@ class OperatorBindingValidationTest {
         rejected(source().copy(location = "/data/a\u0000b.csv"))
     }
 
-    /** SPEC-357 Nr. 2: Jede Bindung nennt den `adapterType` ihres Adapters; eine Zielbindung ohne ihn ist ungültig. */
+    /**
+     * SPEC-357 Nr. 2: Jede Bindung nennt den `adapterType` ihres Adapters, eine Zielbindung ihre `targetId`; eine
+     * Zielbindung mit leerer Angabe ist ungültig.
+     */
     @Test
-    fun `Zielbindung ohne adapterType ist ungueltig`() {
-        rejected(target().copy(adapterType = ""))
-        rejected(target().copy(adapterType = " "))
+    fun `Zielbindung mit leerem adapterType oder leerer targetId ist ungueltig`() {
+        assertAll(listOf("", " ").flatMap { leer ->
+            listOf({ rejected(target().copy(adapterType = leer)) }, { rejected(target().copy(targetId = leer)) })
+        })
     }
 
     /** SPEC-357 Nr. 2: Auch eine Kennung in `removedBindingIds` hat die Form einer `bindingId`. */

@@ -313,6 +313,26 @@ class OperatorBindingOperationsTest {
         assertEquals(neu, port.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
     }
 
+    /**
+     * SPEC-357 Nr. 3 und Nr. 2 a): Ein Stand mit mehr Bindungen, als eine Seite des Satzspeichers fasst, wird ganz
+     * gelesen; dieselbe Liste ändert nichts, und ein Restore entfernt jede Bindung und jede Belegung.
+     */
+    @Test
+    fun `Stand ueber eine Seite hinaus wird ganz verglichen und ganz entfernt`() {
+        val port = port()
+        val viele = (1..VIELE).map { nummer ->
+            OperatorBinding(A, "q-$nummer", BindingKind.SOURCE, "csv", location = "/data/q-$nummer.csv")
+        }
+        port.apply(A, viele.reversed(), emptyList(), null)
+        assertEquals(viele.toSet(), port.adopted(A).toSet())
+        port.apply(A, viele, emptyList(), null)
+        assertEquals(1, events(A).size)
+        assertEquals(VIELE, claims().size)
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        assertTrue(port.adopted(A).isEmpty())
+        assertTrue(claims().isEmpty())
+    }
+
     /** SPEC-357 Nr. 2: Ohne Zielpfad trifft eine Kennung ohne Stand auf kein Ziel und bleibt ohne Wirkung. */
     @Test
     fun `ohne Zielpfad bleibt eine Kennung ohne Stand ohne Wirkung`() {
@@ -391,8 +411,15 @@ class OperatorBindingOperationsTest {
     }
 
     private fun claims(): Map<String, String> = welt.unit.execute(TransactionScope.Installation) { tx ->
-        welt.records.find(tx, null, CLAIMS, RecordQuery(limit = 100)).records.associate {
-            (it.fields["claim_key"] as TypedValue.Text).value to (it.fields["holder"] as TypedValue.Text).value
+        buildMap {
+            var query = RecordQuery(limit = 100)
+            do {
+                val page = welt.records.find(tx, null, CLAIMS, query)
+                for (row in page.records) {
+                    put((row.fields["claim_key"] as TypedValue.Text).value, (row.fields["holder"] as TypedValue.Text).value)
+                }
+                query = query.copy(after = page.next)
+            } while (query.after != null)
         }
     }
 
@@ -408,5 +435,6 @@ class OperatorBindingOperationsTest {
         const val TARGET_ID = "target"
         const val ADAPTER = "keycloak"
         const val PORT = 443
+        const val VIELE = 201
     }
 }
