@@ -106,6 +106,21 @@ Aussagen-Berührung steht hier gar nicht.
   (`SPEC-446` Nr. 3 f)), und die Spec nennt für den Adapter keine Ordnung von `json` in einem solchen Index. Zieht ein
   Fall mit dieser Deklaration in eine Unit-Stufe, entscheidet dieser Slice über die Deklaration oder geht an den
   Architect.
+- Übernommen aus `slice-402`, nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 c) keine Unit eines Kern-Moduls (Katalog mit Compiler, Policy, Objektport oder Engine). Die Fälle stehen im
+  Durchstich, bis dieser Slice sie umzieht:
+
+  | Fall | gebunden |
+  |---|---|
+  | `TenantModelPostgresTest` „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ | Modellkatalog, Compiler, Objektport |
+  | `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | Modellkatalog, Compiler |
+  | `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | Modellkatalog, Audit der Komposition |
+  | `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | Modellkatalog, Policy |
+  | `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | Katalog, `blf-policy`, Engine |
+  | `TenantPolicyRuleDurchstichTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | Katalog, `blf-policy`, Engine |
+  | `NeuberechnungTest` „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“ | Rest: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an (Katalog und Engine) |
+  | `NeuberechnungTest` „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“ | Rest: nach der Abweisung legt ein Objekt keinen Neuberechnungsauftrag an (Katalog und Engine) |
 
 ## 4. Trigger
 
