@@ -111,7 +111,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-383`, `slice-384`, `slice-385` samt seinen Folge-Slices, `slice-387`,
-`slice-388` und jeder Folge-Slice aus `slice-383` für weitere Adapter liegen in `done/`; kein Slice, der
+`slice-388`, `slice-399` und jeder Folge-Slice aus `slice-383` für weitere Adapter liegen in `done/`; kein Slice, der
 `referenzanwendung/` ändert, liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

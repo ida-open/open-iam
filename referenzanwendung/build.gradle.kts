@@ -6,6 +6,10 @@ plugins {
     id("openiam.library")
 }
 
+// DdlFixtureCoreTest liest die Snapshots aus DdlFixtureQuellen in der Testausgabe der Persistenz.
+evaluationDependsOn(":blf-persistence-postgresql")
+val persistenzTests = project(":blf-persistence-postgresql").the<SourceSetContainer>().named("test").get().output
+
 dependencies {
     implementation(project(":blf-api"))
     implementation(libs.snakeyaml.engine)
@@ -26,6 +30,7 @@ dependencies {
     implementation(project(":open-iam-identity-types"))
     testImplementation(project(":open-iam-access-types"))
     testImplementation(project(":open-iam-provisioning-types"))
+    testImplementation(persistenzTests)
 }
 
 tasks.register<JavaExec>("referenzschema") {
@@ -42,9 +47,17 @@ tasks.register<Sync>("auditVerifikationKlassenpfad") {
     from(configurations.runtimeClasspath)
 }
 
+// DdlFixtureCoreTest liest die DDL-Fixtures der Persistenz als Testressourcen unter persistenz/ddl/.
+tasks.named<Copy>("processTestResources") {
+    val fixtures = "blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures"
+    from(rootProject.layout.projectDirectory.dir(fixtures)) { into("persistenz") }
+}
+
+// Der Quellsatz durchstich sieht die Ausgabe von test: Testtypen wie RegistryStoreTestTypes liegen allein unter
+// src/test.
 val durchstich: SourceSet = sourceSets.create("durchstich") {
-    compileClasspath += sourceSets.main.get().output
-    runtimeClasspath += sourceSets.main.get().output
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
 }
 
 tasks.named<Copy>(durchstich.processResourcesTaskName) {

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import io.github.pt9912.openiam.blf.testing.AuditChainStoreContract
 import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
@@ -34,6 +35,7 @@ import io.github.pt9912.openiam.blf.testing.ObjectStoreContract
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreContract
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
+import io.github.pt9912.openiam.blf.testing.PolicyDataSourceContract
 import io.github.pt9912.openiam.blf.testing.PseudonymVaultContract
 import io.github.pt9912.openiam.blf.testing.PseudonymVaultSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreContract
@@ -42,6 +44,8 @@ import io.github.pt9912.openiam.blf.testing.RelationStoreContract
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistryContract
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
+import io.github.pt9912.openiam.blf.testing.UnitOfWorkContract
+import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -57,7 +61,7 @@ import org.junit.jupiter.api.TestInstance
 
 /**
  * Vertragsfälle des Testkits gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b)) je Port aus
- * `src/integration/ports`, auf den DDL-Fixtures `grundschema` und `referenzschema` (Nr. 8). Den Bericht aller Läufe
+ * `src/integration/ports`, auf den DDL-Fixtures unter `ddl/` (Nr. 8). Den Bericht aller Läufe
  * legt die Klasse nach SPEC-081 ab; `tools/repo/integration-test.sh` vergleicht ihn je Port mit dem Fake-Lauf (Nr. 2).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -215,6 +219,25 @@ class PersistenzVertragsfaelleTest {
         objektUndRelation(REFERENZSCHEMA)
         umgebung.vorlage("referenzschema_ohne_restrict", ddl.replace(relations, "\$1"))
         objektUndRelation("referenzschema_ohne_restrict")
+    }
+
+    @Test
+    fun `UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit`() {
+        bericht(UnitOfWorkContract.run("postgresql") {
+            val fehler = CommitFehler(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
+            val snapshots = DdlFixtureQuellen.registryStoreTypes
+            UnitOfWorkSubject(
+                PostgresUnitOfWork(fehler::verbindung), VertragsObjekte(PostgresRegisteredObjectStore(snapshots)),
+                PostgresTenantRegistry(), fehler,
+            )
+        }).assertPassed()
+    }
+
+    @Test
+    fun `PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht`() {
+        bericht(PolicyDataSourceContract.run("postgresql") {
+            PolicyDatenSicht.subjekt(unit(umgebung.datenbank(POLICYDATEN)))
+        }).assertPassed()
     }
 
     private fun objektUndRelation(vorlage: String) {

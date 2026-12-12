@@ -16,11 +16,14 @@ import java.util.Enumeration
 /**
  * Quellen der DDL-Fixtures unter `src/integration/fixtures/ddl/` (SPEC-542 Anm. 10 Nr. 8 a)): je Verzeichnisname die
  * Ableitung seines neutralen Schemas mit dem Adapter, allein aus `blf-api` und `blf-model`. Ein weiteres DDL ist ein
- * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`.
+ * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`. Schemaressourcen von
+ * Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
- * Kopplung: `referenzschema` gleicht `Referenzschema.registry` der Referenzanwendung für `RegistryStoreTestTypes` des
- * Quellsatzes `durchstich`; die Typen stehen hier als [registryStoreTypes], die Schemaressourcen der Module in
- * [REFERENZ_MODULE] als Kopie unter `ddl/referenzschema/module/`. Kein Lauf hält beides gegen den Core.
+ * Kopplung: [registryStoreTypes] und [policyDataTypes] gleichen außer in `version` den Snapshots der Typregistratur
+ * für `RegistryStoreTestTypes` und `PolicyDatenTestTypes` unter `src/test/` der Referenzanwendung. Deren
+ * `DdlFixtureCoreTest` hält beide Snapshots, die zwei `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
+ * gegen den Core.
+ * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -28,15 +31,44 @@ object DdlFixtureQuellen {
         "blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
 
+    /** Artefakt der Modulressource mit den Tabellen des Vertrags `record-store` unter `ddl/satztabellen/module/`. */
+    const val RECORD_MODUL = "record-contract"
+
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
-        "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien(), emptyList()).toByteArray() },
+        "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
+        "policydaten" to {
+            PostgresSchema.derive(policyDataTypes, modulKopien("policydaten"), emptyList()).toByteArray()
+        },
         "referenzschema" to {
-            PostgresSchema.derive(registryStoreTypes, modulKopien(), REFERENZ_MODULE).toByteArray()
+            PostgresSchema.derive(registryStoreTypes, modulKopien("referenzschema"), REFERENZ_MODULE).toByteArray()
+        },
+        "satztabellen" to {
+            PostgresSchema.derive(emptyList(), modulKopien("satztabellen"), listOf(RECORD_MODUL)).toByteArray()
         },
     )
 
-    /** Snapshot der Typen `contract_object` und `contract_other_object`, wie die Typregistratur sie bildet. */
+    /** Snapshot der Typen `contract_object` und `contract_node` des Vertrags `policy-data-source`. */
+    val policyDataTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "contract_node", "", emptyList(),
+            listOf(
+                RelationDefinition("contract_link", "contract_node", 0, null),
+                RelationDefinition("contract_other_link", "contract_node", 0, null),
+            ),
+        ),
+        SchemaSnapshot(
+            "contract_object", "",
+            listOf(
+                PropertyDefinition("calculated", DataType.TEXT, calculated = true),
+                PropertyDefinition("name", DataType.TEXT, required = true),
+                PropertyDefinition("pseudonym", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            ),
+            emptyList(),
+        ),
+    )
+
+    /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */
     val registryStoreTypes: List<SchemaSnapshot> = listOf(
         SchemaSnapshot(
             "contract_object", "",
@@ -69,9 +101,10 @@ object DdlFixtureQuellen {
 
     /**
      * Ein Klassenlader, der `META-INF/open-iam/schema/<Artefakt>.yaml` allein aus den Kopien unter
-     * `ddl/referenzschema/module/` des Testklassenpfads liefert und sonst nichts.
+     * `ddl/<verzeichnis>/module/` des Testklassenpfads liefert und sonst nichts.
      */
-    fun modulKopien(): ClassLoader = ModulKopien(DdlFixtureQuellen::class.java.classLoader)
+    fun modulKopien(verzeichnis: String): ClassLoader =
+        ModulKopien(DdlFixtureQuellen::class.java.classLoader, "ddl/$verzeichnis/module/")
 
     /** Schreibt je DDL `<ausgabe>/<Verzeichnis>/schema.yaml`; Aufrufer ist der Task `ddlAbleitung`. */
     @JvmStatic
@@ -84,9 +117,9 @@ object DdlFixtureQuellen {
         }
     }
 
-    private class ModulKopien(private val quelle: ClassLoader) : ClassLoader(null) {
+    private class ModulKopien(private val quelle: ClassLoader, private val kopien: String) : ClassLoader(null) {
         override fun findResources(name: String): Enumeration<URL> {
-            val url = if (name.startsWith(PRAEFIX)) quelle.getResource(KOPIEN + name.removePrefix(PRAEFIX)) else null
+            val url = if (name.startsWith(PRAEFIX)) quelle.getResource(kopien + name.removePrefix(PRAEFIX)) else null
             return Collections.enumeration(listOfNotNull(url))
         }
 
@@ -94,5 +127,4 @@ object DdlFixtureQuellen {
     }
 
     private const val PRAEFIX = "META-INF/open-iam/schema/"
-    private const val KOPIEN = "ddl/referenzschema/module/"
 }

@@ -1,0 +1,25 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.Pseudonymized
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+
+/** Testtypen `contract_object` und `contract_node` des Vertrags `policy-data-source`. */
+object PolicyDatenTestTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(PdsObject::class.java, PdsNode::class.java)
+}
+
+@ObjectType("contract_object")
+private data class PdsObject(
+    val name: String,
+    @Calculated val calculated: String?,
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val pseudonym: String?,
+)
+
+@ObjectType("contract_node")
+@Relation(id = "contract_link", target = "contract_node", min = 0)
+@Relation(id = "contract_other_link", target = "contract_node", min = 0)
+private class PdsNode

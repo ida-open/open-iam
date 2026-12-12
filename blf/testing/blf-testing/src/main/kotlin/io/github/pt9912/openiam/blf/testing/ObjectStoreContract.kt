@@ -149,10 +149,12 @@ object ObjectStoreContract {
     }
 
     /**
-     * `PERS-CT-04`: Eine veraltete `expectedVersion` ist bei `update` und `delete` `false` ohne Wirkung; ein doppelter
-     * `@Unique`-Wert ist bei `insert`, `update` und in den Gleichheitsformen `UNIQUENESS_VIOLATED`; das Löschen eines
-     * Objekts mit ein- oder ausgehender Relation ist `OBJECT_REFERENCED`. Nach dem Entfernen der Relation entfernt
-     * `delete` Objekt, Historie und Gleichheitsformen.
+     * `PERS-CT-04`: Eine `expectedVersion` über der gespeicherten Version ist bei `update` und `delete` `false` und
+     * lässt Stand, Historie und Gleichheitsformen unverändert; eine darunter ist `false` und lässt den Stand von `find`
+     * unverändert, Historie und Gleichheitsformen prüft der Fall dabei nicht. Ein doppelter `@Unique`-Wert ist bei
+     * `insert`, `update` und in den Gleichheitsformen `UNIQUENESS_VIOLATED`; das Löschen eines Objekts mit ein- oder
+     * ausgehender Relation ist `OBJECT_REFERENCED`. Nach dem Entfernen der Relation entfernt `delete` Objekt, Historie
+     * und Gleichheitsformen.
      */
     private fun violationsAreReported(subject: ObjectStoreSubject) = with(subject) {
         val first = contractId(10)
@@ -162,6 +164,7 @@ object ObjectStoreContract {
         insert(A, second, "zweites", "c-11")
         staleVersionsChangeNothing(first)
         duplicatesAreRefused(first, second, third)
+        olderVersionsChangeNothing(first)
         referencedObjectsStay(first, second, third)
     }
 
@@ -177,6 +180,20 @@ object ObjectStoreContract {
         }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(first)) {
             "delete mit veralteter Version änderte die Formen"
+        }
+    }
+
+    private fun ObjectStoreSubject.olderVersionsChangeNothing(first: UUID) {
+        unitOfWork.inTenant(A) { tx ->
+            oracle(!store.update(tx, A, contractObjectWith(first, 3, "neu", "c-10"), 1)) {
+                "update mit einer Version unter der gespeicherten ist true"
+            }
+            oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 1)) {
+                "delete mit einer Version unter der gespeicherten ist true"
+            }
+        }
+        oracle(find(A, first) == contractObjectWith(first, 2, "erstes", "c-10")) {
+            "update oder delete mit einer Version unter der gespeicherten änderte den Stand"
         }
     }
 

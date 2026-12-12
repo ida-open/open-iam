@@ -25,7 +25,7 @@ internal class PersistenzTestumgebung : AutoCloseable {
         try {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            for (name in listOf(GRUNDSCHEMA, REFERENZSCHEMA)) vorlage(name, ddl(name))
+            for (name in listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN)) vorlage(name, ddl(name))
         } catch (failure: Throwable) {
             runCatching { close() }
             throw failure
@@ -89,6 +89,8 @@ internal class PersistenzTestumgebung : AutoCloseable {
         /** Die DDL-Fixtures unter `ddl/`, je eine Vorlagen-Datenbank gleichen Namens. */
         const val GRUNDSCHEMA = "grundschema"
         const val REFERENZSCHEMA = "referenzschema"
+        const val POLICYDATEN = "policydaten"
+        const val SATZTABELLEN = "satztabellen"
         private const val COMPOSE_TIMEOUT_SECONDS = 120L
 
         /** Das eingecheckte DDL `ddl/<name>/schema.sql` (SPEC-542 Anm. 10 Nr. 8). */
