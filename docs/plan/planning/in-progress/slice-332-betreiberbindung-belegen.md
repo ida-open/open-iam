@@ -243,7 +243,9 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 Je Mutation ein Lauf von `:blf-security:test` und `:blf-testing:test` mit dem Filter `*OperatorBinding*` (darin auch
 `OperatorBindingAdoptionTest` mit den Szenarien `OBP-SC-*`), in einem Wegwerfbaum neben dem Repo auf dem committeten
 Stand `fe7bce1f5`, M25 bis M27 erneut auf `eec5651f3`; der Baum ist entfernt. Der Zweig wird nicht rebased und geht
-mit `--no-ff` nach `main`, so liegen die genannten Commits auf dem Hauptzweig. Ohne Mutation sind alle 30 Fälle der
+mit `--no-ff` nach `main`, so liegen die genannten Commits auf dem Hauptzweig. Nach der Nacharbeit zum Review liefen
+M4, M6, M7, M18, M19 und M24 erneut auf `5c0c2936e`: M4, M6, M7 und M24 rot wie unten, M18 und M19 grün, weil der Fall
+zu E9 entfernt ist. Ohne Mutation sind alle 30 Fälle der
 vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`, A `AdoptOperatorBindings`, R
 `OperatorBindingRecords`, C `OperatorBindingChanges`. Genannt ist die Zelle des roten Falls.
 
