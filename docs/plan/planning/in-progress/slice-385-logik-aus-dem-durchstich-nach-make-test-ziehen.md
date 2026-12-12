@@ -65,7 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `blf-policy`: Jeder Fall, den `slice-383` als Unit von `blf-policy` führt, läuft in `make test` dieses Moduls
       gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit
-      besteht sie (Nr. 1 a)).
+      besteht sie (Nr. 1 a)). Ausgenommen sind die Fälle, die §3 unter „Umgestuft“ mit Grund und Träger nennt; sie
+      bleiben im Quellsatz, bis ihr Träger sie umzieht.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -90,15 +91,97 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
+| `blf/core/blf-policy/src/test/` | neu, update | verlagerte Unit-Fälle; `GuardWorld` nimmt die Typen des Falls als Parameter |
+| `blf/core/blf-engine/src/test/` | update | Nachfolger der Zusicherung „eingebettete Relationen gehen an den Wächter“ |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `docs/plan/planning/open/` slice-389, slice-392, slice-393 | update | Träger der umgestuften Fälle nennen sie |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
-- Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
-  vor Referenzanwendung, im Core das Modul mit den meisten Unit-Fällen zuerst.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
-  Ist-Codes.
-- Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+  Ist-Codes. Startstand der Quelle ist `main` `f26c5d0d1`; jede Zusicherung wird gegen `git show` dieses Stands
+  gelesen.
+- Stufe aller verlagerten Fälle: Unit, Modul `blf-policy` ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+  Nr. 1 a)). Der Durchstich-Fall bindet heute
+  Komposition, Engine, Identität und PostgreSQL; die Entscheidung über den eigenen Vorteil ist die Logik von
+  `blf-policy` und läuft gegen `GuardWorld` (Fakes der Lesesicht, der Identitäten, der Rollen, der Vorschau). Für den
+  Rest jeder Zusicherung nennt die Zuordnung unten den Nachfolger. Ein neuer Fake eines Ports entsteht nicht;
+  `GuardWorld` ist der bestehende Testaufbau des Wächters in `blf-policy`.
+- Es wird keine Datei verschoben: Die Unit-Klassen sind neue Dateien mit anderem Aufbau, die Durchstich-Klassen
+  verlieren Methoden oder entfallen. Die Regel „Move und Inhalt in zwei Commits“ (`AGENTS.md` §3.3) greift damit nicht;
+  ein reiner Move nach `blf-policy` übersetzte nicht.
+
+### Zuordnung Fall → Ziel
+
+**A. `MutationRightsSourcesPostgresTest` (54 Fälle) → `OwnAdvantageSourcesTest` in `blf-policy`**, je Fall gleicher
+Methodenname. Der Unit-Fall baut das Modell aus `MutationRightsModel.bytes(source, prohibition)` als Regeln derselben
+Form (Regel `source` mit `probe:read`, Stützregeln ohne Berechtigung), die Ausgangslage aus dem Aufbau des Durchstichs
+(Träger mit fester und, außer beim Hinzufügen, variabler Relation; Abteilung `gesperrt`; Zuweisung mit `probe:read` an
+Handelndem, anderer Person und Dienstidentität) und die geplante Änderung so, wie die Engine sie für den Befehl an
+den Wächter gibt. Je Zusicherung des Durchstich-Falls:
+
+| Zusicherung im Durchstich | Entsprechung |
+|---|---|
+| Code `OWN_ADVANTAGE_REJECTED` bzw. Erfolg | Unit: `RightsCheck.Reject(OWN_ADVANTAGE_REJECTED)` bzw. `RightsCheck.Allow` aus `ModelRightsChangeGuard.check` |
+| Begünstigter Handelnder, andere Person, verantwortete Dienstidentität | Unit: Identität des Begünstigten; die Identitäten der Person des Handelnden sind Handelnder und Dienstidentität |
+| Ausführender Principal `operator`, zweiter Principal, Dienstprincipal | Unit: drei `ActorRecord` derselben Person; die Auflösung Principal → Person → Identitäten trägt `PrincipalIdentityDurchstichTest` „Personenprojektion enthält Dienstidentität …“ (E2E, `slice-389`) |
+| Objektbefehl mit `addRelations`/`removeRelations` gibt die Relation an den Wächter | neu in `ObjectMutationCommandRightsTest` (`blf-engine`): eingebettete Relationen von `update` und `create` als `PlannedRelationChange` |
+| `createRelation`, `deleteRelation`, `delete` geben Relation bzw. Objekt und alle Relationen an den Wächter | bestehend `ObjectMutationCommandRightsTest`: „Anlegen einer Relation prüft …“, „Entfernen einer Relation prüft …“, „Löschen prüft das Objekt und alle entfernten Relationen …“ |
+| Abweisung: Bestand unverändert, keine Aufzeichnung, Audit `REJECTED` mit Grund | bestehend „Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit“ in `ObjectMutationCommandRightsTest` (drei Operationen) und `ObjectMutationRightsOrderTest` (`update`) |
+| Erfolg: Rechtezähler +1, Outbox, Aufträge, Aufzeichnung, Audit `EXECUTED` | bestehend: Phase „Rechtezähler ADVANCE“ und `assertWrittenChecked` in `ObjectMutationCommandRightsTest`; Szenarien `OCP-SC-07` bis `OCP-SC-10` in `blf-testing` |
+| Wert der Relation bzw. von `x_department` nach dem Erfolg | bestehend: Szenarien `OCP-SC-08`, `OCP-SC-09` (Relation), Schreibszenarien von `ObjectCommandPort` (Attribut) |
+
+**B. `MutationRightsPostgresTest`, U-Fälle → `OwnAdvantageCommandTest` in `blf-policy`**, Modell aus
+`MutationRightsModel.bytes` derselben Schalter, Typen Prüftyp mit `rights_probe_identity` und `rights_probe_other`:
+
+| Durchstich-Fall | Entsprechung |
+|---|---|
+| „fachlich abgewiesener Befehl hinterlässt genau sein Abweisungsaudit“ | Unit: `summary` vorher leer, nachher `nachher` aus der Vorschau, Leseregel auf `nachher` → Reject; Vorschau über die Relation: `RuleGraphCalculationPreviewTest` (`blf-engine`); Wirkung der Abweisung wie A |
+| „Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt“ | Unit: neues Objekt mit Relation auf den Handelnden → Allow (SPEC-386 Nr. 4 e) Satz 1); Wirkung wie A |
+| „Anlegen mit Relationen, das über das neue Objekt ein Recht an einer Identität gibt, wird abgewiesen“ | Unit: neues Objekt über `rights_probe_identity` auf die andere Person, `rights_probe_other` auf den Handelnden → Reject (Nr. 4 d), e)); Wirkung wie A |
+| „Anlegen einer Relation an eine andere Identität gelingt …“ / „… an die eigene Identität wird … abgewiesen“ | Unit: je Allow / Reject unter der Leseregel ohne Wert; Wirkung wie A |
+| „Entfernen einer Relation an eine andere Identität gelingt …“ / „…, das ein Verbot des Handelnden entfallen lässt, wird abgewiesen“ | Unit: je Allow / Reject unter den Verboten; Wirkung wie A |
+| „Löschen eines Objekts ohne Weg zum Handelnden gelingt …“ / „…, das ein Verbot des Handelnden trägt, wird abgewiesen“ | Unit: Objekt ohne Nachherbild und jede seiner Relationen entfernt → Allow / Reject; Wirkung wie A |
+
+**C. Weitere Klassen → `blf-policy`:**
+
+| Durchstich-Fall | Ziel und Entsprechung |
+|---|---|
+| `TenantPolicyGraphDurchstichTest` „ruhende oder fremde Kante ersetzt keinen wirksamen Weg“ | `PolicyGraphEdgeTest`: Modell aus `TenantPolicyGraphModel`, dessen Prüffälle bestehen; ruhende Kante → DENY, ohne sie → ALLOW, ohne Elternkante → DENY, fremder Mandant mit vollständigem Weg → ALLOW |
+| `TenantPolicyRuleDurchstichTest` „nur passende Prozessregeln erlauben Schreiben und das allgemeine Verbot gilt weiterhin“ | `ProcessRuleDecisionTest`: Prozessmodell aus `RuleExamples`, dessen Prüffälle bestehen; die sieben Entscheidungen des Falls |
+| `TenantModelPostgresTest` „Typfragen und konkretes Verbot haben in Compiler und Policy dieselbe Praezedenz“ | `TypeQuestionPrecedenceTest`: Prüffälle bestehen; konkretes Lesen DENY, `ALL_OF_TYPE` Lesen DENY, `ANY_OF_TYPE` Lesen ALLOW, `ALL_OF_TYPE` Ändern DENY; DENY → `ACCESS_DENIED` am Objektport ist Logik der Autorisierung (`SecurityTest`, `blf-security`) |
+| `TenantModelPostgresTest` „Auswertungsgrenze hat nach einer Erlaubnis Vorrang in Compiler und Policy“ | `TypeQuestionPrecedenceTest`: Prüffall mit 10001 Berechtigungen `FAILED`, Entscheidung `FAILED` mit `POLICY_LIMIT_EXCEEDED`; Weitergabe des Codes an den Aufrufer `SecurityTest` (`blf-security`) |
+
+### Umgestuft
+
+Die Zusicherung dieser Fälle bindet mehr als die Logik von `blf-policy`; sie bleiben im Quellsatz, und der Träger nennt
+sie in seinem §3:
+
+| Durchstich-Fall | Grund | Träger |
+|---|---|---|
+| `MutationRightsPostgresTest` „gültiger Befehl schreibt Wert und eingebettete Relation im selben Versuch“ | Schreiben, Wiederholung und Aufträge des Objektbefehls: Engine | `slice-392` |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein der gelesenen Kante“ | Urheber beim Rückschreiben: Neuberechnung der Engine | `slice-392` |
+| `MutationRightsPostgresTest` „Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt“ | Rechteprüfung beim Rückschreiben (`RecalculationRightCheck`): Engine | `slice-392` |
+| `MutationRightsPostgresTest` „Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts“ | wie oben | `slice-392` |
+| `TenantModelPostgresTest` „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ | Integrität des Belegs und Ladeaudit: Katalog | `slice-393` |
+| `TenantModelPostgresTest` „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“ | Signaturen des Belegs: Katalog | `slice-393` |
+| `TenantModelPostgresTest` „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ | Geltungsraum des Belegs und Ladeaudit: Katalog | `slice-393` |
+| `TenantModelPostgresTest` „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt“ | Reihenfolge der Prüfung in `activate` und `submit`: Katalog | `slice-393` |
+| `TenantPolicyRuleDurchstichTest` „signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein“ | Umsetzung des Berichts in den Fehler der Einreichung: Katalog | `slice-393` |
+| `TenantPolicyRuleDurchstichTest` „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“ | wie oben, mit Text der Meldung | `slice-393` |
+| `TenantModelPostgresTest` „kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist“ | Frist über eine gesperrte Tabelle und eine verzögerte Abfrage in PostgreSQL | `slice-389` |
+| `TenantPolicyGraphDurchstichTest` „nicht lesbare Relation liefert einen Fehler statt fachlicher Abwesenheit“ | Savepoint des Lesegangs in PostgreSQL und Entscheidung zugleich | `slice-389` |
+
+Summe: 54 + 9 + 4 verlagert, 12 umgestuft, zusammen 79.
+
+**Mutation je Klasse** (eigener Arbeitsbaum des committeten Stands): `OwnAdvantageSourcesTest` und
+`OwnAdvantageCommandTest` — Vergleich vorher/nachher im Wächter liefert nie einen Vorteil; `PolicyGraphEdgeTest` —
+ruhende Kanten zählen als wirksam; `ProcessRuleDecisionTest` — der Prozess einer Regel wird nicht verglichen;
+`TypeQuestionPrecedenceTest` — Verbot vor Erlaubnis bei Typfragen vertauscht bzw. Aufwandsgrenze nicht geprüft;
+Nachfolger in `blf-engine` — `update` gibt eingebettete Relationen nicht an den Wächter. Jede Mutation trifft
+Produktionscode, den auch der Durchstich-Fall ausführt.
+
+**Benannt statt gebaut:** Ein Unit-Fall für `RecordPrincipalIdentity.identitiesOfActors` mit zweitem Principal
+derselben Identität entsteht nicht; die Auflösung über die Verknüpfung des Principals hält der E2E-Fall oben.
 
 ## 4. Trigger
 
