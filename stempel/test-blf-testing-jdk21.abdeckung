@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-testing-jdk21
-hash a7c28244602ea600032f02ca6a49f4d5757ed897017650813a095d7a1c0eaaa6
+hash d960053c89cd2fb725ca01d9e359bc7633feb61d175065691cb2af3ed90ebb67
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111001100000000111010111011111111011110100000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001111111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000101011111010101111111101011000110001
@@ -519,7 +519,7 @@ klasse 59fd29330fe5eccc io/github/pt9912/openiam/blf/rules/RuleChecker$check$gra
 klasse cfc57e691a68a66e io/github/pt9912/openiam/blf/rules/RuleChecker$checkProcess$2$1$type$1 1000
 klasse dd7c88d846a0004b io/github/pt9912/openiam/blf/rules/RuleChecker$typeOf$args$1$1 1000
 klasse a5242dc6df0ac726 io/github/pt9912/openiam/blf/rules/RuleDependency 11000000000011111000000000000000000000000000
-klasse d53e9f7fd8458eff io/github/pt9912/openiam/blf/security/AdoptOperatorBindings 1111111100011111111111111111111111111111111111111101110111111110110111111111111111111111111010111110000111111111011111111111111001111111111101111111111001011111111111110111111110111111111111100000000011111111110011111111111111111011
+klasse d53e9f7fd8458eff io/github/pt9912/openiam/blf/security/AdoptOperatorBindings 1111111100011001001011111111111111111111111111111101110111111110110111111111111111111111111010111110000111111111011111111111111001111111111101111111111001011111111111110111111110111111111111100000000011111111110011111111111111111011
 klasse 3aa2fd19e450f203 io/github/pt9912/openiam/blf/security/AdoptOperatorBindings$AcceptedNoChange 1
 klasse b95fd44cf563b2ba io/github/pt9912/openiam/blf/security/AdoptOperatorBindings$Adoption 1111011111000000000000000000000000000000000
 klasse dc3b89549045dcd6 io/github/pt9912/openiam/blf/security/AdoptOperatorBindings$Companion 101
@@ -1274,7 +1274,7 @@ klasse 7ef2a3309095bc2c io/github/pt9912/openiam/blf/testing/UnitOfWorkContract$
 klasse df6541b8a1b12d78 io/github/pt9912/openiam/blf/testing/UnitOfWorkContract$cases$3 1111
 klasse 19744344fe3b27b2 io/github/pt9912/openiam/blf/testing/UnitOfWorkSubject 11000011111
 klasse 1534eb4368c79a24 io/github/pt9912/openiam/blf/testing/Verdict 110011
-klasse 9f94c4b05ab2780f io/github/pt9912/openiam/blf/testing/WallContractClock 1011111011011011110111011111101101111
+klasse 9f94c4b05ab2780f io/github/pt9912/openiam/blf/testing/WallContractClock 1011111011011111110111011111101101111
 klasse f23266664fffa352 io/github/pt9912/openiam/blf/testing/memory/ActivationKey 110000000000000001001111
 klasse d799eacc1ba72b7e io/github/pt9912/openiam/blf/testing/memory/ActiveModel 1111
 klasse 03e1bb6216dfe6e1 io/github/pt9912/openiam/blf/testing/memory/AnswerConfig 1111
