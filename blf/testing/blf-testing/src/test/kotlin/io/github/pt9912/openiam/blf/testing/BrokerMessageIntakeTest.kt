@@ -1,0 +1,325 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.BrokerVerification
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.InitializationRequest
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Nachrichteneingang nach SPEC-429 Nr. 6 und SPEC-402 Nr. 3 gegen die Doubles des Testkits: Abweisungen mit Signal,
+ * die Spur der Outbox als Quelle von Urhebern und Prüfwert und die Brokerprüfung vor der Empfangsfreigabe.
+ */
+internal class BrokerMessageIntakeTest {
+    private val world = EngineWorld(TENANT, FOREIGN)
+    private val observability = MemoryObservability(null)
+    private val clock = ContractClock.wall()
+    private val now: Instant = OCCURRED
+    private var connections = 0
+    private val unitOfWork = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            connections++
+            return world.memoryUnitOfWork.execute(scope, work)
+        }
+    }
+    private val requests = mutableListOf<BrokerVerification>()
+    private val brokers = mutableListOf<MemoryBroker>()
+
+    @AfterEach
+    fun close() {
+        brokers.forEach { it.close() }
+        observability.close()
+    }
+
+    @Test
+    fun `Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung`() {
+        val message = message(TENANT, OBJECT, UUID.fromString("abcdef00-0000-0000-0000-000000000001"))
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process"),
+            BrokerKernelRole.RECALCULATION to handler("recalculation")))
+        val altered = message.body.copyOf().also { it[0] = 0 }
+        rejection(port, PROCESS, InboundMessage(OBJECT, message.headers, altered), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        rejection(port, PROCESS, InboundMessage(RELATION, message.headers, message.body), "EVENT_MESSAGE_MISMATCH",
+            RELATION)
+        val upper = message.headers + ("messageId" to eventId(message).toString().uppercase())
+        rejection(port, PROCESS, InboundMessage(OBJECT, upper, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val wrongTenant = message.headers + ("tenantId" to FOREIGN.value)
+        rejection(port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "CAUSES_MISSING", OBJECT)
+
+        val writerDigest = checkNotNull(trace(TENANT, message)?.messageDigest)
+        stored(FOREIGN, OBJECT, eventId(message)) { writerDigest }
+        rejection(port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        rejection(port, PROCESS, InboundMessage(OBJECT, message.headers - "tenantId", message.body),
+            "TENANT_CONTEXT_MISSING", OBJECT)
+        val unreadableId = message.headers + ("messageId" to "1-0-0-0-1")
+        rejection(port, PROCESS, InboundMessage(OBJECT, unreadableId, message.body), "unreadable", "unreadable")
+        rejection(port, PROCESS, InboundMessage("unregistered-type", message.headers, message.body), "unreadable",
+            "unreadable")
+
+        val stale = stored(TENANT, OBJECT, UUID.randomUUID()) { "wrong-digest-in-persistence" }
+        rejection(port, PROCESS, stale, "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val withoutDigest = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), outbox = object :
+            OutboxStore by world.outbox {
+            override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID) =
+                world.outbox.trace(tx, tenantId, eventId)?.copy(messageDigest = null)
+        })
+        rejection(withoutDigest, PROCESS, message, "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val unreadableCauses = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), outbox = object :
+            OutboxStore by world.outbox {
+            override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID) =
+                world.outbox.trace(tx, tenantId, eventId)?.copy(causes = null)
+        })
+        rejection(unreadableCauses, PROCESS, InboundMessage(OBJECT, message.headers, altered), "CAUSES_MISSING", OBJECT)
+        assertEquals(0L, committed("process"))
+        assertEquals(0L, committed("recalculation"))
+        val before = signals().size
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(RECALCULATION, InboundMessage(OTHER, emptyMap(), altered)))
+        assertEquals(IntakeResult.RETRY, port.receive("blf_wrong_process", message))
+        assertEquals(before, signals().size)
+    }
+
+    @Test
+    fun `historischer Body Digest bleibt erhalten und wird im Intake abgewiesen`() {
+        val pending = stored(TENANT, OBJECT, UUID.randomUUID()) { Sha256.hex(it.body) }
+        val sent = stored(TENANT, OBJECT, UUID.randomUUID()) { Sha256.hex(it.body) }
+        val current = message(TENANT, OBJECT, UUID.randomUUID())
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            for (old in listOf(pending, sent)) assertTrue(world.outbox.markHandled(tx, TENANT, eventId(old), now))
+            assertTrue(world.outbox.markSent(tx, TENANT, eventId(sent), now))
+        }
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process")))
+        for (old in listOf(pending, sent)) {
+            rejection(port, PROCESS, old, "EVENT_MESSAGE_MISMATCH", OBJECT)
+            assertEquals(Sha256.hex(old.body), trace(TENANT, old)?.messageDigest)
+        }
+        assertNull(trace(TENANT, pending)?.sentAt)
+        assertEquals(OCCURRED, trace(TENANT, sent)?.sentAt)
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, current))
+        assertEquals(1L, committed("process"))
+    }
+
+    @Test
+    fun `Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe`() {
+        val message = message(TENANT, DECLARED, UUID.randomUUID())
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process"),
+            BrokerKernelRole.RECALCULATION to handler("recalculation")), verified = false)
+        val broker = broker(port)
+        broker.setReachable(false)
+        val adapter = object : MessagePublisher by broker {
+            override fun verify(request: BrokerVerification): BrokerVerdict {
+                requests += request
+                return broker.verify(request)
+            }
+        }
+        val before = connections
+
+        port.startWorkers()
+        assertEquals(BrokerVerdict.UNREACHABLE, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertEquals(before, connections)
+
+        broker.setReachable(true)
+        assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(2, requests.size)
+        val verification = requests.last()
+        assertEquals(Durability.REQUIRED, verification.durability)
+        assertEquals(
+            mapOf(PROCESS to listOf(OBJECT, RELATION, OTHER, DECLARED).sorted(),
+                RECALCULATION to listOf(OBJECT, RELATION).sorted()),
+            verification.subscriptions.associate { it.name to it.types },
+        )
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, message))
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(RECALCULATION, message))
+        assertEquals(1L, committed("process"))
+        assertEquals(0L, committed("recalculation"))
+        port.stopWorkers()
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+    }
+
+    @Test
+    fun `gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg`() {
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), verified = false)
+        val broker = broker(port)
+        val attempts = AtomicInteger()
+        val entered = AtomicBoolean()
+        val released = AtomicBoolean()
+        val adapter = object : MessagePublisher by broker {
+            override fun verify(request: BrokerVerification): BrokerVerdict {
+                if (attempts.incrementAndGet() == 1) {
+                    entered.set(true)
+                    clock.changed()
+                    check(clock.awaitUntil(DEADLINE) { released.get() })
+                }
+                return broker.verify(request)
+            }
+        }
+        val verdicts = arrayOfNulls<BrokerVerdict>(2)
+        val first = clock.start("erste-pruefung") { verdicts[0] = port.verifyBroker(adapter, Durability.REQUIRED) }
+        try {
+            assertTrue(clock.awaitUntil(DEADLINE) { entered.get() })
+            val second = clock.start("zweite-pruefung") {
+                verdicts[1] = port.verifyBroker(adapter, Durability.REQUIRED)
+            }
+            assertTrue(clock.awaitUntil(DEADLINE) { second.state == Thread.State.BLOCKED })
+            assertEquals(1, attempts.get())
+            released.set(true)
+            clock.changed()
+            assertTrue(clock.awaitUntil(DEADLINE) { !first.isAlive && !second.isAlive })
+            assertEquals(listOf(BrokerVerdict.VERIFIED, BrokerVerdict.VERIFIED), verdicts.toList())
+            assertEquals(1, attempts.get())
+        } finally {
+            released.set(true)
+            clock.changed()
+        }
+    }
+
+    private fun port(
+        handlers: Map<BrokerKernelRole, BrokerRoleHandler>,
+        outbox: OutboxStore = world.outbox,
+        verified: Boolean = true,
+    ): BrokerMessageIntake {
+        val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
+        val binding = BrokerIntakeBinding(INSTALLATION, DECLARATIONS, InitializationRequest(), handlers)
+        val port = BrokerMessageIntake(binding, unitOfWork, outbox, { now }, observability, lifecycle)
+        if (verified) {
+            port.verifyBroker(broker(port), Durability.REQUIRED)
+            port.startWorkers()
+        }
+        return port
+    }
+
+    private fun broker(port: BrokerMessageIntake) = MemoryBroker(port, null).also { brokers += it }
+
+    private fun handler(name: String) = object : BrokerRoleHandler {
+        override fun beforeTrace(tx: Transaction, tenantId: TenantId) {
+            world.counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+        }
+
+        override fun receive(tx: Transaction, event: VerifiedBrokerEvent): IntakeResult {
+            assertEquals(TENANT, event.tenantId)
+            world.counters.lock(tx, TENANT, CounterKey.Package(name), CounterMode.ADVANCE)
+            return IntakeResult.ACKNOWLEDGE
+        }
+    }
+
+    private fun committed(name: String): Long = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) {
+        world.counters.lock(it, TENANT, CounterKey.Package(name), CounterMode.READ)
+    }
+
+    /** Eine Zeile, die der Schreiber der Engine ablegt, und die Nachricht, die der Broker aus ihr zustellt. */
+    private fun message(tenant: TenantId, type: String, id: UUID): InboundMessage =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            OutboxEventWriter(world.outbox).append(tx, tenant, draft(type, id))
+            val row = world.outbox.unhandled(tx, tenant, 100).single { it.eventId == id }
+            InboundMessage(row.type, row.headers, row.body)
+        }
+
+    /** Legt die Zeile des Schreibers mit dem Prüfwert [digest] über ihren Inhalt statt des berechneten ab. */
+    private fun stored(tenant: TenantId, type: String, id: UUID, digest: (OutboxEntry) -> String): InboundMessage {
+        val scratch = MemoryDatabase()
+        val written = MemoryOutboxStore(scratch)
+        val row = MemoryUnitOfWork(scratch).execute(TransactionScope.Tenant(tenant)) { tx ->
+            OutboxEventWriter(written).append(tx, tenant, draft(type, id))
+            written.unhandled(tx, tenant, 100).single()
+        }
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.outbox.append(tx, tenant, OutboxEntry(
+                row.eventId, row.aggregateId, row.occurredAt, row.type, row.key, row.headers, row.traceContext,
+                row.body, digest(row), row.causes,
+            ))
+        }
+        return InboundMessage(row.type, row.headers, row.body)
+    }
+
+    private fun draft(type: String, id: UUID): EventDraft {
+        val subject = UUID.randomUUID()
+        return EventDraft(id, type, subject, 1, OCCURRED, "fixture-correlation", subject.toString(),
+            mapOf("typeId" to "identity"), CAUSES)
+    }
+
+    private fun trace(tenant: TenantId, message: InboundMessage) = world.memoryUnitOfWork
+        .execute(TransactionScope.Tenant(tenant)) { world.outbox.trace(it, tenant, eventId(message)) }
+
+    private fun signals(): List<ReceivedSignal> {
+        observability.export()
+        return observability.received()
+    }
+
+    private fun rejection(port: BrokerMessageIntake, subscription: String, message: InboundMessage, code: String,
+        label: String) {
+        val before = signals().size
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(subscription, message))
+        val expected = mapOf("code" to code, "event_type" to label)
+        assertEquals(
+            listOf(
+                ReceivedSignal.Counter("blf.events.rejected", 1, expected),
+                ReceivedSignal.Log(LogLevel.WARN, now.truncatedTo(ChronoUnit.MILLIS), "Brokerzustellung abgewiesen",
+                    expected),
+            ),
+            signals().drop(before),
+        )
+    }
+
+    private companion object {
+        const val INSTALLATION = "Broker_Probe"
+        const val OBJECT = "ObjectChanged.v2"
+        const val RELATION = "RelationChanged.v2"
+        const val OTHER = "RoleAssignmentChanged.v1"
+        const val DECLARED = "ReferenceNotice.v1"
+        const val RECALCULATION = "blf_Broker_Probe_recalculation"
+        const val PROCESS = "blf_Broker_Probe_process"
+        val TENANT = TenantId("intake-check")
+        val FOREIGN = TenantId("intake-foreign")
+        val OCCURRED: Instant = Instant.parse("2030-01-02T03:04:05.123456Z")
+        val DEADLINE: Duration = Duration.ofSeconds(12)
+        val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "fixture")))
+        val DECLARATIONS = ProcessDeclarations(
+            emptyList(),
+            listOf(EventTypeDeclaration(OTHER, declared = false), EventTypeDeclaration(DECLARED, declared = true)),
+        )
+
+        fun eventId(message: InboundMessage): UUID = UUID.fromString(message.headers.getValue("messageId"))
+    }
+}

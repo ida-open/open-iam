@@ -62,7 +62,7 @@ Quellsatz `durchstich`; jeder übrige Fall bleibt dort und hat in §3 seinen Tr�
 - Keine Unit-Fälle anderer Module — `slice-385` und die übrigen Folge-Slices nach dem Schnitt von `slice-383`.
 - Keine Fälle, die neben der Logik ihres Moduls die Komposition, die Engine oder das andere Modul binden — nach
   Nr. 2 c) der ADR keine Unit des Moduls; sie übernehmen
-  [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) und
+  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) und
   [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (§3).
 - Keine Fälle von `open-iam-identity` und keine Kante in dessen Build-Datei — das Double des `RecordStore` weist die
   Schemaressource des Moduls beim Laden ab (Schlüssel allein aus `tenant_id`), und eine neue Form des Doubles ist
@@ -308,7 +308,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - F-2 (LOW, Restträger einer Zusicherung nicht benannt): behoben, zwei Filterfälle in `make test`, Halter in §3
     und §6.
   - F-3 (LOW, Abhängigkeit in §3 genannt, im Start-Trigger nicht): behoben, §4 von
-    [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) verlangt slice-406 in
+    [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) verlangt slice-406 in
     `done/`.
   - F-4 (LOW, Kommentar nennt einen Gegenstand, den die Stelle nicht hat): behoben im KDoc.
   - F-5 (INFO, Verzierer statt Fake): ohne Handlung.
@@ -337,7 +337,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - Zeilenabdeckung steigt über den Plan: **eingetreten** — `open-iam-access` 86.9 % bei Untergrenze 55 %; der
     Hinweis auf 85 % bleibt nach §1 stehen (V-2).
   - Reste der Kataloge über Komposition und PostgreSQL: **weiter offen** bis
-    [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), dessen §3 die Halter
+    [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), dessen §3 die Halter
     nennt.
   - Abweisung der Schemaressource von `open-iam-identity` und Re-Evaluierungs-Trigger von
     [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md):

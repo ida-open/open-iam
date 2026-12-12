@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | verlagerte Unit-Fälle (`OperatorBindingAdoptionTest`, `PseudonymKeyStoreTest`, `RulePackageRejectionTest`, `TenantAllowlistCatalogTest`, `RuleActivationRejectionTest`) und ihre Welten (`SatzWelt`, `KatalogWelt`) |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(project(":blf-catalog"))`; die Allowlist von `make architecture-check` führt die Kante schon |
 | `referenzanwendung/src/durchstich/` | update | verlagerte Fälle und ihre Helfer ohne Aufrufer verlassen den Quellsatz; die vier Fälle mit Zusicherungen über `Basiskomposition` bleiben mit voller Prüfung (Durchsicht unten) |
-| [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3 | update | übernimmt die Fälle, die nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c) keine Unit eines Kern-Moduls sind, und den Rest der Paketabweisungen |
+| [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3 | update | übernimmt die Fälle, die nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c) keine Unit eines Kern-Moduls sind, und den Rest der Paketabweisungen |
 | `harness/sensors/durchstich.md` | update | die Beschreibung nennt die verlagerte Zulassungsprobe und die verlagerten Teile der Schlüsselbestandsprobe nicht mehr (`AGENTS.md` §4) |
 | `harness/README.md` §Sensors, `docs/developer/bauen-und-testen.md` | update | `make test` fährt Betreiberbindung, Siegel, Freigeberliste und Abweisungen des Katalogs (`AGENTS.md` §4) |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
@@ -120,7 +120,7 @@ Summe: 17 `@Test` und eine `@TestFactory` in `blf-testing`. Vier der Quellfälle
 weil sie die Verdrahtung in `Basiskomposition` prüfen (Durchsicht unten).
 
 **Nach §4 zurückgeführt, Träger**
-**[slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md):**
+**[slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md):**
 die sechs Fälle aus `slice-385` (dort Träger `slice-393`) bleiben im Durchstich. `TenantModelPostgresTest` „ein defekter
 aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“, „Compiler prueft historische Signaturen eines
 reinen Autorenentwurfs vor der Auswertung“, „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“,
@@ -136,7 +136,7 @@ Referenzanwendung ist sein Ort.
 JDBC-Verbindung und baut daraus die Adapter von PostgreSQL. Ohne PostgreSQL lässt sie sich mit den gebundenen Doubles
 nicht bauen, deshalb gibt es keinen Unit-Fall der Referenzanwendung (Weg a)). Jeder Fall, der die Verdrahtung prüft und
 dessen Verdrahtung kein verbliebener Fall hält, bleibt mit voller Prüfung im Durchstich (Weg b)). Träger ist
-[slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), wortgleich in §3 dort.
+[slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md), wortgleich in §3 dort.
 
 | Quellfall | Weg im Durchstich | Zusicherung über `Basiskomposition` | gehalten von |
 |---|---|---|---|
@@ -334,7 +334,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 - **Was ging anders als geplant:** Die Durchsicht nach Review F-1 ergab vier Quellfälle, die die Verdrahtung in
   `Basiskomposition` prüfen (zwei von `NeuberechnungTest`, „Mandanten gesperrt, geloescht und getrennt“, „Gemischter
   Altbeleg …“). Sie bleiben mit voller Prüfung im Durchstich, Träger
-  [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3; DoD 1 nimmt sie aus
+  [slice-395](../in-progress/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) §3; DoD 1 nimmt sie aus
   (V-3). Die sechs Katalogfälle aus `slice-385` gingen nach
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 c)
   ebenfalls an slice-395.

@@ -727,7 +727,7 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   `rejectedStand`. `SPEC-041` d) nennt beim Laden den `digest`, `installationId`, `scope` und die Unterschriften; ob
   diese Abgleiche zur Prüfung beim Laden zählen und `rejectedStand` tragen, legt der Wortlaut nicht fest. Der Fall
   `Inhalt eines anderen Stands wird nicht ausgewertet` prüft `rejectedStand` nicht. Den Bericht von `checkCandidate`
-  dafür trägt [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md). Träger:
+  dafür trägt [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md). Träger:
   [slice-376](../open/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md).
 - Identität mit `active` wahr, die die Sicht nicht kennt: `SPEC-382` Nr. 1 c) setzt `active` nur für eine vorhandene
   Identität. Was die Policy bei dieser Anfrage entscheidet, legt die Spezifikation nicht fest; der Code ergibt `DENY`,
