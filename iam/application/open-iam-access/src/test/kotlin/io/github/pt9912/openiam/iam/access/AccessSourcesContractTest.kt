@@ -1,0 +1,126 @@
+package io.github.pt9912.openiam.iam.access
+
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.EffectiveRoleSourceContract
+import io.github.pt9912.openiam.blf.testing.EffectiveRoleSubject
+import io.github.pt9912.openiam.blf.testing.PlannedAccess
+import io.github.pt9912.openiam.blf.testing.PlannedRelationSourceContract
+import io.github.pt9912.openiam.blf.testing.PlannedRelationSubject
+import io.github.pt9912.openiam.blf.testing.RoleAssignments
+import io.github.pt9912.openiam.iam.access.AccessMemory.Companion.text
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Test
+
+/**
+ * Die ISO-01-Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
+ * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`. Gezählt wird jeder Aufruf
+ * der Quelle an diese beiden Ports.
+ */
+class AccessSourcesContractTest {
+    @Test
+    fun `Rollenquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource`() {
+        EffectiveRoleSourceContract.run("memory-records") {
+            val fixture = AccessContractFixture()
+            EffectiveRoleSubject(fixture.roles, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
+        }.assertPassed()
+    }
+
+    @Test
+    fun `Vormerkungsquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource`() {
+        PlannedRelationSourceContract.run("memory-records") {
+            val fixture = AccessContractFixture()
+            PlannedRelationSubject(fixture.planned, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
+        }.assertPassed()
+    }
+}
+
+/** Bestand der Kataloge in den Tabellen von Access; Antragsbeiträge entstehen am Port der Komposition. */
+private class AccessContractFixture : RoleAssignments, PlannedAccess {
+    private val time = Instant.parse("2029-01-01T00:00:00Z")
+    val memory = AccessMemory()
+    private val requests = AccessContractRequests()
+    val roles = RecordEffectiveRoles(memory.records, memory.objects, requests)
+    val planned = RecordPlannedAccess(memory.records, memory.objects, Clock { time }, requests)
+
+    override fun addIdentity(tenantId: TenantId, identityId: UUID) =
+        memory.write(tenantId) { tx -> ensureIdentity(tx, tenantId, identityId) }
+
+    override fun defineRole(tenantId: TenantId, roleId: String, permissions: Set<String>) =
+        memory.write(tenantId) { tx -> defineRole(tx, tenantId, roleId, permissions) }
+
+    private fun defineRole(tx: Transaction, tenantId: TenantId, roleId: String, permissions: Set<String>) {
+        memory.addObject(tx, tenantId, AssignmentGate.ROLE, UUID.fromString(roleId), mapOf(
+            "name" to text(roleId), "description" to text("Vertragsrolle"),
+            "permissions" to ObjectValue.TextList(permissions.toList()), "owners" to ObjectValue.TextList(emptyList()),
+            "approvalRequired" to TypedValue.Bool(true),
+            "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
+            "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+        ))
+    }
+
+    override fun assign(
+        tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String,
+        validFrom: Instant, validTo: Instant?,
+    ) = memory.write(tenantId) { tx ->
+        memory.insert(tx, tenantId, AssignmentGate.TABLE, Record(mapOf(
+            "assignment_id" to text(assignmentId), "identity_id" to text(identityId), "role_id" to text(roleId),
+            "valid_from" to text(validFrom), "valid_to" to validTo?.let { RecordValue.DateTime(it) },
+            "state" to text("SCHEDULED"), "origin_kind" to text("DIRECT"), "origin_causes" to text("{}"),
+            "version" to TypedValue.Integer(1),
+        )))
+    }
+
+    override fun requestAssign(
+        tenantId: TenantId, identityId: UUID, roleId: String, requestId: String, validFrom: Instant?,
+        validTo: Instant?, approved: Boolean,
+    ) = requests.role(tenantId, identityId, OpenRoleRequest(requestId, roleId, validFrom, validTo))
+
+    override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) = memory.write(tenantId) { tx ->
+        ensureIdentity(tx, tenantId, identityId)
+        memory.insert(tx, tenantId, RecordPlannedAccess.TABLE, Record(mapOf(
+            "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
+            "identity_id" to text(identityId), "target_id" to text(relation.targetId),
+            "relation_type_id" to text(relation.relationTypeId), "state" to text("SCHEDULED"),
+            "valid_from" to RecordValue.DateTime(time.plusSeconds(5)), "origin_kind" to text("DIRECT"),
+            "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
+        )))
+    }
+
+    override fun request(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef) {
+        addIdentity(tenantId, identityId)
+        requests.relation(tenantId, identityId, requestId, relation)
+    }
+
+    private fun ensureIdentity(tx: Transaction, tenantId: TenantId, id: UUID) {
+        if (memory.hasObject(tx, tenantId, AssignmentGate.IDENTITY, id)) return
+        memory.addObject(tx, tenantId, AssignmentGate.IDENTITY, id, emptyMap())
+    }
+}
+
+private class AccessContractRequests : OpenAccessRequests {
+    private val roles = mutableMapOf<Pair<TenantId, UUID>, MutableList<OpenRoleRequest>>()
+    private val relations = mutableMapOf<Pair<TenantId, UUID>, MutableMap<String, RelationRef>>()
+
+    fun role(tenantId: TenantId, identityId: UUID, request: OpenRoleRequest) {
+        roles.getOrPut(tenantId to identityId, ::mutableListOf).add(request)
+    }
+
+    fun relation(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef) {
+        relations.getOrPut(tenantId to identityId, ::mutableMapOf)[requestId] = relation
+    }
+
+    override fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID) =
+        roles[tenantId to identityId].orEmpty()
+
+    override fun plannedAccess(
+        tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
+    ) = relations[tenantId to identityId].orEmpty().filterKeys { it != excludedRequestId }.values.toList()
+}
