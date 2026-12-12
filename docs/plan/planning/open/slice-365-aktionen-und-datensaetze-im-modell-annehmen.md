@@ -73,8 +73,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Auswertung: Regeln über Datensätze entscheiden nach `SPEC-385`; Prüffälle mit `records` und `links` mit
       `ALLOW` und `DENY` über `checkCandidate`; die Proben C05 und C44 aus slice-343 §3 werden rot; jedes Glied einzeln
       mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich Hauptcode, fährt die Closure die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).

@@ -151,7 +151,7 @@ Hilfen ohne Zwang:
 | Schemaableitung des PostgreSQL-Adapters | Beispiel; öffentliche Funktion, leitet für andere Produkte nichts ab |
 
 Die Schemadatei und die Modulressourcen verwenden das neutrale
-[Schemaformat](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) `1.0`. Der PostgreSQL-Durchstich
+[Schemaformat](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) `1.0`. `make e2e-embedded`
 erzeugt daraus mit d-migrate PostgreSQL-DDL. Die PostgreSQL-CHECK-Ausdrücke erzeugt der Adapter. Ein Adapter für ein
 anderes Datenbankprodukt verwendet dieselben Modulressourcen und erzeugt die Ausdrücke für seinen eigenen Dialekt.
 

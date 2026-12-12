@@ -51,8 +51,8 @@ den Vergleich über Mandanten trägt, hat Architektur-Wirkung und braucht eine A
 - [ ] Der Code erkennt die Überschneidung bei der Übernahme und meldet sie nach `SPEC-501` Nr. 10 c); `remove` und
       `find` hängen nicht davon ab, und der Hinweis erreicht keinen Principal.
 - [ ] `LDAP-E2E-021` bis `LDAP-E2E-023` laufen grün gegen die Testinstanz; Mutationen benannt und rot gesehen.
-- [ ] `make gates` grün; die drei Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- [ ] `make gates` grün; die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
 
 ## 3. Plan (vor Code)
@@ -69,7 +69,7 @@ den Vergleich über Mandanten trägt, hat Architektur-Wirkung und braucht eine A
 
 ## 5. Closure-Trigger
 
-DoD vollständig, Review-Report liegt vor, `make gates` und die Durchstiche sind grün.
+DoD vollständig, Review-Report liegt vor, `make gates` und die bestehenden E2E-Targets sind grün.
 
 ## 6. Risiken und offene Punkte
 

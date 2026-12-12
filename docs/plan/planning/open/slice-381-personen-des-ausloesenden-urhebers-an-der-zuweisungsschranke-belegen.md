@@ -128,7 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Jeder Fall im Durchstich verlängert ihn; die drei Durchstiche nähern sich Trigger T3 von
+- Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). Der Plan nennt die Dauer des Falls mit Stand.
 
