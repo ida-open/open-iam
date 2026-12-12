@@ -99,10 +99,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/StoredAuditVerifierTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Befunde von `StoredAuditVerifier` gegen die Kette im Speicher |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Ausstellerleser gegen die Kette im Speicher |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditPruefBestand.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Aufbau beider: Kette, Prüfpunkte, Prüfschlüssel, Eingriffe in den Bestand |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/StoredAuditVerifierTest.kt` | neu | Befunde von `StoredAuditVerifier` gegen die Kette im Speicher |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` | neu | Ausstellerleser gegen die Kette im Speicher |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditPruefBestand.kt` | neu | Aufbau beider: Kette, Prüfpunkte, Prüfschlüssel, Eingriffe in den Bestand |
 | `referenzanwendung/src/durchstich/` | update | `AuditVerifierDurchstichTest` behält die drei E-Fälle, `AuditLesepfadDurchstichTest` entfällt |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AuditVerifierPostgresFixture.kt` | update | Helfer ohne Aufrufer entfernt (`countHeads`, `FixturePublicAuditKeys.set`, `FixtureSigner.compromised`, Parameter von `verifier`) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make test` und ihre Beschreibung nennen die Fälle der Auditkette |
 | `docs/plan/planning/open/slice-402-…` | neu | Träger der übrigen Fälle, namentlich |
 | `docs/plan/planning/open/slice-340-…` | update | Träger der Adapter-Reste aus der Tabelle unten, namentlich |
 | `docs/plan/planning/wave-012-teststufen.md` | update | Zeile von `slice-402` |
