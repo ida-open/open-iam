@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** Eintrag der Teststufen aus `slice-382` · `SPEC-088` · `SPEC-117` · `SPEC-540`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-389`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
