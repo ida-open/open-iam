@@ -207,7 +207,7 @@ Gelaufen auf `b63fbf949` (Zweig `slice-360`, vor dem Merge), je Probe der Fall, 
 | P05 | Abgleich nach dem Lesen der Regeln | P5 | rot: Fälle mit verletzter Regel |
 | P06 | Abgleich vor dem Kopf | P6 | rot: „Kopf der Datei wird vor dem Abgleich mit dem Stand geprueft“ |
 | P07 | Abgleich an `$.packageId` statt `$` | P1 bis P4 | rot: „Inhalt der nicht zum Stand passt nennt allein die Wurzel“ |
-| P08 | unbekannte Felder der Wurzel vor dem Abgleich geprüft (Nachgang zu Review F-1) | P7 | siehe unten |
+| P08 | unbekannte Felder der Wurzel vor dem Abgleich geprüft (Nachgang zu Review F-1, auf `3480d071d`) | P7 | rot: „unbekanntes Feld wird erst nach dem Abgleich mit dem Stand geprueft“ |
 
 - Ausgang: Mutationstabelle in slice-343 §3 (T05, Gegenproben X01 bis X25 der Nachschau). Die Fälle prüften
   `key in path` als Teilzeichenkette.
