@@ -513,6 +513,20 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   `pg_index` der Tabelle `blf_recalculation_job` statt `RegistryTextUpgrade.catalogDigest` der Referenzanwendung;
   Rück- und Hinweg kommen aus dem Migrationspaar statt aus einem Generatorlauf im Fall.
 
+**Ergebnis des neunten Teils** (Mutationen in einem Wegwerf-Arbeitsbaum auf dem Inhaltsstand, danach entfernt):
+
+- `make integration-test-blf-persistence-postgresql` Exit 0 mit `AuftragsspeicherUpgrade…` 2 und
+  `BerechnungsstandUpgrade…` 4 Fällen grün; `make integration-test` Exit 0, fünf Einheiten `PASS`; `make gates` Exit 0
+  mit `DdlFixtureCoreTest` 10 und `DurchstichAltformTest` 4 Fällen grün.
+- Im Durchstich, ein Lauf je Klasse: `RecalculationStandUpgradePostgresTest` 1 und `AuditVerifierDurchstichTest` 9
+  Fälle grün.
+- Mutationen, je der Fall rot, der die Zusage hält: Folgenummer `newer.sequence < older.sequence` im Auftragskonflikt
+  („hoehere erledigte Berechnung …“, „vorinstallierte leere Zieltabelle …“); ohne die Fälle fehlender Quittung
+  („fehlende historische Quittung …“); Restspalte ohne Ersatz 0 bei SQL-NULL (beide Fälle von
+  `AuftragsspeicherUpgrade…`). Kopplung: geänderte Kopie `recalculation-job-legacy.sql` („jede ganze Kopie …“ in
+  `DurchstichAltformTest`), geänderte Spalte in `berechnungsstand/schema.yaml` („der Berechnungsstand der Persistenz
+  …“ in `DdlFixtureCoreTest`).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
