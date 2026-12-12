@@ -404,8 +404,8 @@ Ohne Provider endet der Bau der Komposition mit `PORT_NOT_CONFIGURED`, sobald ei
 Der zweite Lauf von `make keycloak-e2e-embedded` startet eine neue Umgebung derselben Form mit demselben Skript und
 fährt den Test mit dem Tag `ganzer-weg`: Identität anlegen, Anzeigenamen neu rechnen, Rolle über Prozess und
 Zuweisungsschranke zuweisen, in Keycloak provisionieren und zurücklesen, nach einer Änderung der Abteilung wieder
-entziehen; am Ende rechnet er die Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen nebeneinander in der JVM des Tests,
-der auf Zustände in der Datenbank wartet.
+entziehen; am Ende rechnet er die Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen
+nebeneinander in der JVM des Tests, der auf Zustände in der Datenbank wartet.
 
 ### Bestandsaufnahme
 
