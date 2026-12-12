@@ -52,25 +52,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Uhr und Scheduler nach [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 1 und 2 in der öffentlichen
+- [x] Uhr und Scheduler nach [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 1 und 2 in der öffentlichen
       API von `blf-testing`; alle schlafenden Fälle und Doubles in der Zone umgestellt; Spec-Stellen aus `Schärft:`
       nachgezogen. Tests binden an die Akzeptanzkriterien von
       [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); die Fälle gegen die
       echten Adapter in der Integrationsstufe bleiben grün.
-- [ ] `SOLID-ZEIT-01` in `make solid-check` mit Beispiel `ARCH-NEG-32` in `make solid-fixtures`; Mutationsprobe in
+- [x] `SOLID-ZEIT-01` in `make solid-check` mit Beispiel `ARCH-NEG-32` in `make solid-fixtures`; Mutationsprobe in
       einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6): ein eingefügtes `Thread.sleep` im Testkit und
       ein `await(1, SECONDS)` in einer Testquelle → Exit 1. Keine Ausnahme ohne Grund; §7 nennt jede.
-- [ ] Messung vorher (Stand des Slice-Starts) und nachher, gleicher Rechner, je zwei Läufe: Dauer von `blf-testing` je
+- [x] Messung vorher (Stand des Slice-Starts) und nachher, gleicher Rechner, je zwei Läufe: Dauer von `blf-testing` je
       JDK als Summe der JUnit-Berichte, und `make gates` mit geänderter Testquelle in `blf-testing`. Nachher braucht
       `blf-testing` je JDK höchstens 30 s; §7 nennt die Dauern.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (Testkit-Dokumentation, `harness/sensors/solid-check.md`,
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags (Testkit-Dokumentation, `harness/sensors/solid-check.md`,
       `harness/README.md` §Sensors).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -147,6 +147,71 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker.
 
 Die Closure-Notiz entsteht aus den Lauf-, Mess-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Die Unit-Stufe schläft nicht mehr. `blf-testing` braucht je JDK rund 17 s statt rund
+  285 s, `make gates` mit geänderter Testquelle in `blf-testing` rund drei Minuten statt rund 700 s. Uhr, Testkit und
+  Doubles wurden in einem Commit umgestellt (§3); `ContractViolationTest` (645 Fälle) und
+  `EngineContractViolationTest` (113 Fälle) treffen ihre Sollmenge weiter, und die Mutationen der Verifikation an der
+  Uhr (ohne Schranke, ohne Wecken) machen die Fälle von `ManualContractClockTest` rot, ohne die Test-JVM hängen zu
+  lassen. `SOLID-ZEIT-01` hält neue Wartezeiten auf der Wanduhr fern.
+- **Was ging anders als geplant:** Die Wandzeit-Schranke der manuellen Uhr stand zuerst bei 5 s und ließ
+  `EngineContractsTest` „voller Puffer“ einmal unter Gate-Last fallen; sie steht bei 20 s (Review F-4). Die
+  Testserver von `open-iam-connector-keycloak` halten ihre Antwort bis zum Testende statt fester Wandzeit; das zog
+  den Konnektor in den Diff (§3).
+- **Ausnahme:** `ZEIT-POLICY-BUDGET` in `tools/repo/solid/ausnahmen.txt` deckt `Thread.sleep(1_100)` in
+  `TenantModelPolicyTest` (`blf-policy`): Der Fall prüft das Budget des Produktivcodes, das ohne Parameter auf der
+  Wanduhr misst ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3 d)). Ablauf 2027-06-30. Weitere
+  Ausnahmen gibt es nicht.
+- **Messung (DoD-Zeile 3):** gleicher Rechner, Summe der JUnit-Berichte von `blf-testing`.
+  - Vorher (Stand des Slice-Starts `15cd2caa5`, Kommentar in `ContractReportTest`): JDK 21 286,3 s und 284,1 s,
+    JDK 25 282,4 s und 281,8 s; `make gates` 780 s und 692 s.
+  - Nachher, Endstand (`dfc49f2cc` mit Kommentar in `ContractReportTest`, je ein Lauf von `make gates` mit 12G):
+    JDK 21 17,3 s und 17,4 s, JDK 25 14,9 s und 15,4 s; `make gates` Exit 0 in 174 s und 183 s. Beide Läufe neben
+    einem fremden `make gates` in einem anderen Arbeitsbaum. Die frühere Nachher-Messung (12,7 / 9,5 s und
+    13,5 / 11,6 s) lag vor `0f5b27085` bis `8608a5408` und gilt nicht für den Endstand (V-2).
+- **Doku-Update:** `docs/user/eigenen-adapter-schreiben.md` (Wahl der Uhr), `harness/sensors/solid-check.md` (Regel,
+  `Z01` bis `Z10`, Grenze), `harness/README.md` §Sensors, Hilfetext von `make solid-check`; `SPEC-299` Nr. 2 d),
+  `SPEC-087`, `SPEC-111` und `SPEC-082` mit Historie.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-401-review.md), nicht merge-blockierend.
+  - F-1 (MEDIUM, `sleep` nach statischem Import ohne Befund): behoben in `8608a5408`, Beispiele `Z07` bis `Z10`.
+  - F-2 (MEDIUM, Spezifikation sagt die Schranke für jedes Warten zu): behoben, `SPEC-087` nennt allein das Warten
+    fremder Fäden, ein Fall in `ManualContractClockTest` zeigt das Warten eines gestarteten Fadens.
+  - F-3 (LOW, KDoc-Zeilen über 120 Zeichen): behoben.
+  - F-4 (INFO, Schranke koppelt an Last und Taktzahl): angenommen, Evidenz im Register (unten).
+  - F-5 (INFO, Takt der Wanduhr 1 ms statt 5 ms): angenommen ohne Änderung; die Integrationseinheit der Persistenz
+    braucht für 135 Fälle 83,5 s Testzeit, wie in der Closure von `slice-399` (83 s).
+  - F-6 (INFO, fremder Faden stellt die manuelle Uhr vor): angenommen ohne Änderung, Verhalten nach
+    [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 1 b); `docs/user/eigenen-adapter-schreiben.md`
+    nennt die Bedingung.
+  - F-7 (INFO, Hilfetext von `make solid-check`): behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-401-verifikation.md), DoD am Code erfüllt.
+  - V-1 (Integrations- und DDL-Stempel ungültig): behoben. `make integration-test` auf `e530a6481` fuhr alle fünf
+    Einheiten, die Stempel stehen in `dfc49f2cc`; `make stempel-check` danach ohne ungültigen Stempel.
+  - V-2 (Nachher-Messung vor dem letzten Stand der Uhr): behoben, die Messung oben ist auf dem Endstand gefahren.
+- **Belege mit Commit:** `git merge --no-ff main` brachte `slice-399` (Konflikt allein in der Historie der
+  Spezifikation, beide Zeilen bleiben), Merge `5aa7f88f9`. Darauf `make gates` Exit 0 in 250 s (`contract-test`
+  556 Fälle PASS, `solid-check` 0 FAIL, `coverage-check` 0 Module unter der Untergrenze), Stempel in `e530a6481`. Auf
+  `e530a6481` nacheinander, je mit 8G: `make durchstich` Exit 0 in 635 s (304 Fälle, 0 rot),
+  `make durchstich-keycloak` Exit 0 in 104 s (12 Fälle, 0 rot), `make durchstich-ganzer-weg` Exit 0 in 63 s (1 Fall),
+  `make contract-test` Exit 0 in 20 s (556 Fälle PASS, übernommen), `make integration-test` Exit 0 in 215 s (fünf
+  Einheiten gelaufen PASS; Integration Archiv 6, Persistenz 135, Keycloak-Konnektor 6 Fälle, dazu die zwei
+  DDL-Einheiten), `make stempel-check` Exit 0 in 26 s ohne ungültigen Stempel. `dfc49f2cc` ändert gegenüber
+  `e530a6481` allein `stempel/`.
+- **Risiken aus §6:**
+  - Ruheerkennung verfehlt einen Faden außerhalb der Uhr: **entfallen** — kein Double des Bestands blockiert
+    außerhalb der Uhr (Review, Negativbefunde zu den Doubles), die längste Suite braucht 3,4 s. Der einmalige Ausfall
+    unter Last war die Schranke unter Last, kein Faden außerhalb der Uhr (F-4); er steht im Register.
+  - Ein Fall verliert beim Umbau seine Aussage: **entfallen** — `ContractViolationTest` und
+    `EngineContractViolationTest` treffen auf dem Endstand je JDK ihre Sollmenge (645 und 113 Fälle, 0 rot); die
+    Mutationen M1 und M2 der Verifikation zeigen, dass die Fälle der Uhr ihre Aussage tragen.
+- **Lerneintrag (geschärfte Regel, Review und Verifikation):** Die Nachher-Messung der DoD lief vor vier Commits, die
+  Uhr, Schranke und Fälle noch änderten; die Werte lagen unter denen des Endstands (V-2). Daraus: Eine Messung, die
+  eine DoD-Zeile belegt, läuft auf dem Stand, der nach `main` geht; ändert ein späterer Commit den gemessenen Code,
+  läuft sie neu, und §7 nennt den Commit des gemessenen Stands. Durchsetzung: Review und Verifikation.
+- **Beobachtungs-Register:** Evidenz `slice-401` zu `BEO-ALL/flackernder-fall-unter-last`
+  ([Eintrag](../observations/BEO-ALL/flackernder-fall-unter-last/observation.md)), viertes Auftreten; der Eintrag ist
+  schon verkörpert (`.harness/skills/reviewer.md` §Prüfungen), der Stand bleibt. Kein offener Eintrag erreicht mit
+  diesem Slice die Schwelle 3.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
