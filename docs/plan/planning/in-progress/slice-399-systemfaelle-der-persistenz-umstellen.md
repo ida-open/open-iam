@@ -104,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-542` Anm. 10 Nr. 9, Historie) | update | Persistenz unter „Umgestellte Adapter“ |
 | `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Inhalt von Einheit und Durchstich |
 | `stempel/` | update | Stempel der Läufe |
+| `…/src/integration/fixtures/ddl/{auftrag-*,berechnungsstand*}/` | neu | Paare und Migrationspaare des neunten Teils |
 | `tools/repo/integration-test.sh` (`ddl`, `ddl-schreiben`), Task `ddlAbleitung`, `DdlFixtureQuellen` | update | Migrationspaar nach `SPEC-542` Anm. 10 Nr. 8: Ableitung beider Schemas, `schema migrate` mit Rückweg, Vergleich von `up.sql` und `down.sql` |
 
 ### Plan des Laufs (Implementer, 2026-12-12)
@@ -202,12 +203,9 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
 
 **Offen:** keine Fälle nach dem achten Teil.
 
-**An die Unit-Stufe des Core mit Träger `slice-393`** (Grund im siebten Teil): die Prüflogik der drei Fälle
-„Seiten und Schlusskopf …“, „PostgreSQL erhält Signaturzeit …“ und „leere Ketten bleiben …“ von
-`AuditVerifierDurchstichTest`; die Fälle bleiben bis dahin unverändert im Durchstich.
-
-**An die E2E mit Träger `slice-389`** (Gründe im fünften Teil): `RecalculationStandUpgradePostgresTest` 5,
-`PostgresRecalculationDurchstichTest` 2.
+Die zehn Fälle `I P` aus `RecalculationStandUpgradePostgresTest` 5, `PostgresRecalculationDurchstichTest` 2 und
+`AuditVerifierDurchstichTest` 3 trägt der neunte Teil (Review F-1, F-2); eine Trägerzuweisung an `slice-389` oder
+`slice-393` haben sie nicht.
 
 **Halt nach dem dritten Teil: Migrations-DDL hatte keine Form nach Nr. 8** (aufgelöst: `SPEC-542` Anm. 10 Nr. 8
 nennt das Migrationspaar, vierter Teil). Sechs der offenen Fälle
@@ -316,6 +314,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht im Integrations
   unter `ddl/upgrade-vorher/module/` (verschoben aus `blf-process-before-waiting.yaml`, Verweis in
   `docs/referenzanwendung/registry-text-upgrade.md` nachgezogen), Ziel die Kopie von `blf-process` unter
   `ddl/referenzschema/module/`; `upgrade-vorher` trägt es als viertes früheres Modul.
+- `RecalculationStandUpgradePostgresTest` 5 und `PostgresRecalculationDurchstichTest` 2 hat der neunte Teil neu
+  eingestuft; die folgenden zwei Einträge sind der Stand des fünften Teils.
 - `RecalculationStandUpgradePostgresTest` 5: E2E, bleiben im Durchstich. Der Aufbau läuft über Regelfreigabe und
   -aktivierung der Komposition (`RecalculationPriorityFixture.activate`, `Basiskomposition`), der erste Fall dazu über
   den Worker der Neuberechnung (`claim`, `process`).
@@ -395,7 +395,7 @@ leeren Datenbank mit Altform; die Glieder schreibt statt `ChainedAuditWriter` de
 - `AuditCheckpointPostgresSignaturesTest` 1 → `AuditCheckpointSignaturenIntegrationTest` (Move), Vektoren als Kopie
   `audit/checkpoint-signatures.tsv` bei den Fixtures (Kante 1).
 - `AuditVerifierDurchstichTest` 3 → neue Klasse `AuditPruefLesebildIntegrationTest` mit den Zusagen des Adapters;
-  die drei Fälle bleiben unverändert im Durchstich (Liste oben).
+  die drei Fälle bleiben unverändert im Durchstich (Liste oben; der neunte Teil nimmt sie heraus).
 
 Kopplung in `make test`: `AuditKopplungCoreTest` der Referenzanwendung hält die Glieder von `Kettenglieder` gegen
 `ChainedAuditWriter` (beide Ketten, leerer und belegter Kopf, Abbruch an denselben Entwürfen ohne Glied) und die Kopie
@@ -418,7 +418,8 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   des Core.
 - Die drei Fälle von `AuditVerifier…`: Ihre Zusicherungen sind Befunde von `StoredAuditVerifier` (`HASH_MISMATCH`,
   `CHAIN_BROKEN`, `RESTORE_GAP`, `TENANT_UNKNOWN`, `NOT_INITIALIZED`), kein anderer Fall hält `CHAIN_BROKEN` und
-  `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle bleiben deshalb, bis `slice-393` die Prüflogik
+  `NOT_INITIALIZED`. Ein Umzug ohne den Verifier verlöre sie; die Fälle blieben deshalb (neunter Teil: sie verlassen
+  den Durchstich, die Befunde gehen an die Unit-Stufe des Core), bis `slice-393` die Prüflogik
   in die Unit-Stufe zieht. Der Integrationsfall hält, was der Adapter dazu beiträgt: ein Lesebild für Seiten,
   Prüfpunkte und Kopf trotz gleichzeitigem Append und Archivwechsel, die geänderte Zeile lesbar mit falschem Hash, die
   beschädigte als `Damaged` an ihrer Stelle bei fehlschlagendem gewöhnlichem Lesen, die Lücke nach dem Löschen,
@@ -478,6 +479,40 @@ Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im
   Kopplung in `make test`: `Principalpaar` mit Suchschlüssel aus der Kennung allein macht `PrincipalpaarKopplungTest`
   rot, `listen_ziel` mit `max` 2 im Snapshot „der Snapshot des Listenobjekts gleicht …“ in `DdlFixtureCoreTest`.
 
+**Neunter Teil: die zehn Fälle `I P` aus Review F-1** (Plan vor Code; Stufe je Fall Integration, außer wo genannt;
+ersetzt die Einstufung als E2E im fünften Teil):
+
+- `PostgresRecalculationDurchstichTest` 2 → `AuftragsspeicherUpgradeIntegrationTest` (Move). Neue Paare aus Kopien:
+  `auftrag-historisch` (Tabelle `blf_recalculation_job` aus der Kopie von `registry-text-v2.yaml`), `auftrag-aktuell`
+  (`deriveExtension` des Adapters), Migrationspaare `auftrag-upgrade` (historisch → aktuell) und `auftrag-praezision`
+  (ohne Restspalten → historisch). Statt `Basiskomposition.schema()` die Altform `durchstich-neuberechnung.sql`
+  (Abschnitte des Durchstich-DDL), statt `recalculation-job-legacy.sql` aus dem Durchstich dessen Kopie unter
+  `altformen/`. `DurchstichAltformTest` hält beide Kopien Byte für Byte gegen die Ressourcen des Durchstichs.
+- `RecalculationStandUpgradePostgresTest` 4 von 5 → `BerechnungsstandUpgradeIntegrationTest` (neue Klasse, die
+  Herkunft ist geteilt). Paare `berechnungsstand-vorher` (Referenzschema ohne `blf_recalculation_stand`) und
+  `berechnungsstand` (`deriveExtension` dieser Tabelle); `DdlFixtureCoreTest` hält `berechnungsstand` gegen
+  `Referenzschema.recalculationStands()`. Lebenszyklus, Quittung, Auftrag und Aktivierungsgruppe legt der Fall über
+  Sätze und Auftragsspeicher an statt über Regelfreigabe der Komposition.
+- „d migrate erhaelt alte Auftraege …“ bleibt im Durchstich, Stufe E2E: Er läuft Aufträge mit dem Worker der
+  Neuberechnung (`claim`, `process`). `PostgresRecalculationStandUpgrade` hat die vier Fälle oben in der Integration.
+- `AuditVerifierDurchstichTest` 3: Die Zusagen des Adapters hält `AuditPruefLesebildIntegrationTest` (siebter Teil);
+  die drei Fälle verlassen den Durchstich. Was sie an Befunden von `StoredAuditVerifier` (Core) belegen, gehört in
+  die Unit-Stufe des Core (`slice-393`).
+
+Kopplung in `make test`: `DurchstichAltformTest` hält die Abschnitte von `durchstich-neuberechnung.sql` gegen
+`schema/durchstich.sql` und die ganzen Kopien `recalculation-job-legacy.sql` und `registry-text-v2.yaml` Byte für
+Byte gegen die Ressourcen des Durchstichs (`processTestResources` kopiert sie nach `durchstich/schema/`);
+`DdlFixtureCoreTest` hält `berechnungsstand/schema.yaml` gegen `Referenzschema.recalculationStands()`.
+
+Satztabelle, Ausnahmen mit Grund (jede übrige Zusicherung steht unverändert im Integrationsfall):
+
+- `BerechnungsstandUpgrade…`: Lebenszyklus (`ACTIVE`) und Quittung mit Folgenummer legt der Fall als Sätze an, die
+  Aktivierungsgruppe über `insertActivation`; die Regelfreigabe der Komposition entfällt, ebenso die Werte des Objekts
+  und die Outbox, die der Upgrade-Einstieg nicht liest. Der Zielname im vierten Fall ist eine Sicht wie im Durchstich.
+- `AuftragsspeicherUpgrade…`: Den Katalogvergleich bildet eine Abfrage auf `pg_attribute`, `pg_constraint` und
+  `pg_index` der Tabelle `blf_recalculation_job` statt `RegistryTextUpgrade.catalogDigest` der Referenzanwendung;
+  Rück- und Hinweg kommen aus dem Migrationspaar statt aus einem Generatorlauf im Fall.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -521,9 +556,11 @@ dasteht.
   `PersistenzSignaturen…` an `blf-catalog` und `open-iam-provisioning`; der Rollback-Fall des Audit-Schreibpfads
   schreibt statt in eine Probetabelle über `PostgresCounterStore`. Ohne Modulressourcen bleiben in der Integration
   allein Fälle, die den Konstruktor selbst prüfen (`PostgresSchemaIntegrationTest` „unconfigured“,
-  `SatzspeicherTabellen`). Im Durchstich nutzen ihn weiter `ProzessRechteFixture`, `MutationRightsFixture`,
-  `SourcePseudonymEqualityDurchstichTest`, `PrincipalIdentityDurchstichTest`, `ProzessLadeauditDurchstichTest`,
-  `TenantAllowlistPostgresTest`, `ProzessTest` und `ProzessArbeitsTest`, alle Fälle der Stufe E2E.
+  `SatzspeicherTabellen`, der zweite aus `slice-400`). Im Durchstich nutzen ihn weiter die Fixtures
+  `ProzessRechteFixture` und `MutationRightsFixture` und die Klassen `SourcePseudonymEqualityDurchstichTest`,
+  `PrincipalIdentityDurchstichTest`, `ProzessLadeauditDurchstichTest`, `TenantAllowlistPostgresTest`, `ProzessTest`
+  und `ProzessArbeitsTest`; darunter sind Fälle der Stufe E2E und in `PrincipalIdentityDurchstichTest` Fälle, die
+  `slice-383` als Unit (`U identity`) führt, keiner der Stufe Integration der Persistenz.
 
 ## 7. Closure-Notiz
 

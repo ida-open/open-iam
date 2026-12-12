@@ -22,12 +22,13 @@ eine seiner Dateien, ein Verzeichnis ist Paar und Migrationspaar zugleich, die G
 nicht. Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
 
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
-integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim
-Archiv aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die
-neutralen Schemas aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `grundschema`, `policydaten`,
-`referenzschema`, `satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`,
-`identity-revision-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`). Keines der drei steht in `make
-gates`.
+integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim Archiv
+aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas
+aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
+`berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
+`satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
+`auftrag-upgrade`, `identity-revision-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`). Keines der drei
+steht in `make gates`.
 
 ## Ablauf
 
@@ -80,12 +81,15 @@ Den Snapshot der Persistenz (`registryStoreTypes`, `policyDataTypes`, `schemaAbl
 `DdlFixtureCoreTest` der Referenzanwendung in `make test` gegen den Core: Die Snapshots gleichen in jedem Feld außer
 `version` denen, die die Typregistratur aus den Testtypen unter `referenzanwendung/src/test/` bildet; aus den Testtypen
 und den Modulressourcen leitet der Adapter `schema.yaml` von `referenzschema`, `policydaten`, `schemaableitung` und
-`listenobjekt` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
+`listenobjekt` byte-gleich ab, `schema.yaml` von `berechnungsstand` gleicht der Ableitung des Berechnungsstands der
+Referenzanwendung, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
 `DurchstichAltformTest` die Kopien aus dem Durchstich-Bestand: jeden Abschnitt einer Datei unter `altformen/` gegen
-`schema/durchstich.sql` und die Modulkopie `ddl/schemaableitung/module/durchstich-record.yaml` gegen die Ressource des
-Durchstichs; was eine Altform nach der Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall nicht:
-Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen einen Fall der
-E2E gehalten; die Modulressourcen von `satztabellen` und `schemaableitung` gehören keinem Modul des Core.
+`schema/durchstich.sql`, die Modulkopien `durchstich-record.yaml` und `durchstich-record-values.yaml` unter
+`ddl/schemaableitung/module/` und die ganzen Kopien `altformen/recalculation-job-legacy.sql` und
+`ddl/auftrag-historisch/quelle/registry-text-v2.yaml` gegen die Ressourcen des Durchstichs; was eine Altform nach der
+Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall nicht: Im Core ist sie der Hash über die
+übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressourcen
+von `satztabellen` und `schemaableitung` gehören keinem Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
@@ -110,11 +114,12 @@ Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie 
 Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
-Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen) liegen unter `altformen/` bei den Fixtures; sie
-sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter
-`src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
-`ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars schreibt der Testtyp
-`Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls `open-iam-identity` hält.
+Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen, Neuberechnung) liegen unter `altformen/` bei den
+Fixtures; sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp
+`Provisionierungsauftrag` unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung
+hält ihn in `make test` gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars
+schreibt der Testtyp `Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls
+`open-iam-identity` hält.
 
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,
@@ -127,9 +132,18 @@ erweitert, schreibt sie Altketten ohne Neusiegelung fort. Die Glieder schreibt d
 `src/test/` der Persistenz über den Port; `AuditKopplungCoreTest` der Referenzanwendung hält in `make test` seine
 Glieder gegen `ChainedAuditWriter` des Core und die Vektordatei gegen die Testdatei von `blf-security`.
 
-Alle Klassen der Einheit teilen eine Testumgebung je Lauf
-(`MitPersistenzUmgebung`). Im Durchstich liegt kein Fall der Stufe Integration der Persistenz mehr; die Persistenz
-steht unter „Umgestellte Adapter“, ein Diff allein in ihr fährt an der Closure keine Durchstiche.
+Auf `berechnungsstand-vorher` prüft die Einheit den Übergang zur Tabelle `blf_recalculation_stand`: überlappende
+Altaufträge, historische Cursor der Aktivierungsgruppen, eine fehlende Quittung, eine vorinstallierte leere Zieltabelle
+und einen vorhandenen Zielnamen weist er ab, ohne den Bestand zu ändern; mit verschobenem Cursor installiert er das DDL
+von `berechnungsstand`. Auf `auftrag-historisch` installiert sie den Hin- und Rückweg von `auftrag-upgrade` mit dem
+Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer Aktivierungsursache; auf der Altform
+`recalculation-job-legacy.sql` dazu `auftrag-praezision`, die Altform `durchstich-neuberechnung.sql` und die
+Vertragsfälle des Auftragsspeichers.
+
+Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
+Teststufen als Integration der Persistenz führt, liegt in dieser Einheit; im Durchstich bleiben Fälle der Persistenz,
+die Worker, Prozess oder Komposition des Core brauchen. Die Persistenz steht unter „Umgestellte Adapter“, ein Diff
+allein in ihr fährt an der Closure keine Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

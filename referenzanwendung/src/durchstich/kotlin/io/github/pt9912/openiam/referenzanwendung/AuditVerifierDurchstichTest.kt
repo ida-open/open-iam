@@ -1,18 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
-import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.FindingSeverity
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
@@ -20,7 +15,6 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.testing.AuditVerifierContract
 import io.github.pt9912.openiam.blf.testing.AuditVerifierSubject
@@ -34,7 +28,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.util.Base64
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** Der Betreiber-Port liest echte PostgreSQL-Zeilen und prüft öffentlich verifizierbare Signaturen. */
@@ -51,68 +44,6 @@ class AuditVerifierDurchstichTest {
         }
         assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
         report.assertPassed()
-    }
-
-    @Test
-    fun `Seiten und Schlusskopf bleiben bei gleichzeitigem Append und Archivwechsel in demselben Lesebild`() {
-        val db = derived("audit_verify_snapshot")
-        db.tenant(tenant, TenantState.ACTIVE)
-        (1L..103L).forEach { db.append(db.draft(scope, it), auditVerifyTime, archived = it == 100L) }
-        val cp = db.appendCheckpoint(scope, auditVerifyTime.plusSeconds(1))
-        val expectedEnd = db.chain(scope).last().event.draft.auditId
-        var pages = 0
-        val observed = object : AuditChainStore by db.storage {
-            override fun verificationRecords(
-                tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
-            ): List<AuditVerificationRecord> = db.storage.verificationRecords(tx, scope, after, limit).also {
-                if (pages++ == 0) db.append(db.draft(scope, 500), auditVerifyTime, archived = true)
-            }
-        }
-        val report = db.verifier(observed).verifyChain(tenant, cp.sequence)
-        assertTrue(pages > 1)
-        assertEquals(VerificationResult.OK, report.result)
-        assertEquals(UUID(0, 1), report.checkedFromAuditId)
-        assertEquals(expectedEnd, report.checkedToAuditId)
-        assertEquals(UUID(0, 500), db.verifier().verifyChain(tenant, cp.sequence).checkedToAuditId)
-        db.execute("UPDATE blf_audit SET correlation_id = 'changed' WHERE tenant_id = 'audit-records' AND sequence = 100")
-        assertEquals(
-            listOf(FindingCode.HASH_MISMATCH), db.verifier().verifyChain(tenant, cp.sequence).codes(),
-        )
-        db.execute(
-            "UPDATE blf_audit SET correlation_id = 'synthetic-canary-100', payload = '[false]' " +
-                "WHERE tenant_id = 'audit-records' AND sequence = 100",
-        )
-        val malformed = db.verifier().verifyChain(tenant, cp.sequence)
-        assertEquals(VerificationResult.FINDINGS, malformed.result)
-        assertEquals(listOf(FindingCode.HASH_MISMATCH), malformed.codes())
-        assertEquals(UUID(0, 100), malformed.findings.single().auditId)
-        assertEquals(UUID(0, 500), malformed.checkedToAuditId)
-        val ordinaryReadFailed = assertThrows(TransactionFailed::class.java) { db.chain(scope) }
-        assertEquals(TransactionFailed.Kind.UNAVAILABLE, ordinaryReadFailed.kind)
-        db.execute("DELETE FROM blf_audit WHERE tenant_id = 'audit-records' AND sequence = 100")
-        assertEquals(listOf(FindingCode.CHAIN_BROKEN), db.verifier().verifyChain(tenant, cp.sequence).codes())
-    }
-
-    @Test
-    fun `leere Ketten bleiben unverändert und der schreibfreie Adapter weist Kopf-Anlage ab`() {
-        val db = derived("audit_verify_empty")
-        db.tenant(tenant, TenantState.ACTIVE)
-        val installation = TransactionScope.Installation
-        assertEquals(ChainVerification(tenant, VerificationResult.OK), db.verifier().verifyChain(tenant, null))
-        assertEquals(ChainVerification(null, VerificationResult.OK), db.verifier().verifyInstallationChain(null))
-        assertEquals(0, db.countHeads())
-        assertThrows(TransactionFailed::class.java) {
-            PostgresUnitOfWork.readOnlySnapshot(db::connect).execute(installation) {
-                db.storage.lockHead(it, installation)
-            }
-        }
-        assertEquals(0, db.countHeads())
-        val unknown = assertThrows(BlfException::class.java) { db.verifier().verifyChain(TenantId("unknown"), null) }
-        assertEquals(ErrorCode.TENANT_UNKNOWN, unknown.code)
-        val notInitialized = assertThrows(BlfException::class.java) {
-            db.verifier(initialized = false).verifyChain(tenant, null)
-        }
-        assertEquals(ErrorCode.NOT_INITIALIZED, notInitialized.code)
     }
 
     @Test
@@ -249,44 +180,6 @@ class AuditVerifierDurchstichTest {
         val changed = db.verifier().verifyInstallationChain(99)
         assertTrue(FindingCode.CHECKPOINT_SEQUENCE_GAP in changed.codes())
         assertFalse(FindingCode.RESTORE_GAP in changed.codes())
-    }
-
-    @Test
-    fun `PostgreSQL erhält Signaturzeit und große Sequenzen für beide Verfahren exakt`() {
-        val db = derived("audit_verify_long_values")
-        for (algorithm in AuditKeyAlgorithm.entries) {
-            for ((index, sequence) in listOf(9_007_199_254_740_992L, 9_007_199_254_740_993L, Long.MAX_VALUE)
-                .withIndex()
-            ) {
-                val tenantId = TenantId("audit-${algorithm.name}-$index")
-                val testedScope = TransactionScope.Tenant(tenantId)
-                db.tenant(tenantId, TenantState.ACTIVE)
-                db.append(db.draft(testedScope, 1), auditVerifyTime)
-                val signer = FixtureSigner.create(testedScope, "Prüfschlüssel-😀", algorithm)
-                db.keys.set(testedScope, signer)
-                val first = db.checkpoint(testedScope, sequence, auditVerifyTime.plusNanos(2), signer,
-                    gap = AuditGap(1, sequence - 1, auditVerifyTime, auditVerifyTime.plusNanos(1)))
-                db.save(testedScope, first)
-                assertEquals(first, db.checkpoints(testedScope).single())
-                assertEquals(listOf(FindingCode.RESTORE_GAP), db.verifier().verifyChain(tenantId, sequence).codes())
-                if (index == 1) checkNextLargeGap(db, testedScope, first, signer)
-            }
-        }
-    }
-
-    private fun checkNextLargeGap(
-        db: AuditVerifierPostgresFixture,
-        testedScope: TransactionScope.Tenant,
-        first: io.github.pt9912.openiam.blf.api.AuditCheckpoint,
-        signer: FixtureSigner,
-    ) {
-        db.append(db.draft(testedScope, 2), auditVerifyTime.plusNanos(3))
-        val next = first.sequence + 2
-        val second = db.checkpoint(testedScope, next, auditVerifyTime.plusNanos(6), signer,
-            gap = AuditGap(next - 1, next - 1, auditVerifyTime.plusNanos(4), auditVerifyTime.plusNanos(5)))
-        db.save(testedScope, second)
-        assertEquals(second, db.checkpoints(testedScope).last())
-        assertEquals(List(2) { FindingCode.RESTORE_GAP }, db.verifier().verifyChain(testedScope.tenantId, next).codes())
     }
 
     @Test

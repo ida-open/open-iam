@@ -13,15 +13,16 @@ import org.junit.jupiter.api.Test
  * Was nach [ERGAENZUNG] steht, hält dieser Test nicht. Die Altformen in [OHNE_KOPIE] sind keine Kopie und haben
  * keinen Abschnitt; sie liegen allein bei den Fixtures. Die Modulkopien unter `ddl/schemaableitung/module/` gleichen
  * den Ressourcen `durchstich-record.yaml` und `durchstich-record-values.yaml` des Quellsatzes `durchstich` Byte für
- * Byte; beide Seiten liest der Test als
- * Testressource (`build.gradle.kts`, `processTestResources`).
+ * Byte, ebenso jede ganze Kopie in [GANZE_KOPIEN] ihrer Ressource unter `schema/` des Quellsatzes; beide Seiten liest
+ * der Test als Testressource (`build.gradle.kts`, `processTestResources`).
  */
 class DurchstichAltformTest {
     @Test
     fun `jeder Abschnitt einer Altform steht unverändert im Durchstich-DDL`() {
         val quelle = checkNotNull(javaClass.getResource("/schema/durchstich.sql")).readText()
         val alle = Files.list(FIXTURES.resolve("altformen")).use { pfade -> pfade.sorted().toList() }
-        val altformen = alle.filterNot { it.fileName.toString() in OHNE_KOPIE }
+        val ganz = GANZE_KOPIEN.keys.map { it.substringAfterLast('/') }.toSet()
+        val altformen = alle.filterNot { it.fileName.toString() in OHNE_KOPIE || it.fileName.toString() in ganz }
         assertTrue(altformen.isNotEmpty(), "keine Altform")
         for (altform in altformen) {
             val abschnitte = abschnitte(Files.readString(altform))
@@ -49,6 +50,14 @@ class DurchstichAltformTest {
         }
     }
 
+    @Test
+    fun `jede ganze Kopie gleicht der Ressource des Durchstichs`() {
+        for ((kopie, ressource) in GANZE_KOPIEN) {
+            val erwartet = checkNotNull(javaClass.getResourceAsStream(ressource)).use { it.readAllBytes() }
+            assertArrayEquals(erwartet, Files.readAllBytes(FIXTURES.resolve(kopie)), kopie)
+        }
+    }
+
     private fun abschnitte(text: String): List<String> {
         val zeilen = text.substringBefore("\n$ERGAENZUNG\n").split('\n')
         val result = mutableListOf<String>()
@@ -69,6 +78,10 @@ class DurchstichAltformTest {
         const val ABSCHNITT = "-- Abschnitt aus durchstich.sql"
         const val ERGAENZUNG = "-- Ergaenzung"
         val OHNE_KOPIE = setOf("audit-writer-legacy.sql", "record-types-legacy.sql")
+        val GANZE_KOPIEN = mapOf(
+            "altformen/recalculation-job-legacy.sql" to "/durchstich/schema/recalculation-job-legacy.sql",
+            "ddl/auftrag-historisch/quelle/registry-text-v2.yaml" to "/durchstich/schema/registry-text-v2.yaml",
+        )
 
         val FIXTURES: Path = Path.of(checkNotNull(DurchstichAltformTest::class.java.getResource("/persistenz")).toURI())
     }

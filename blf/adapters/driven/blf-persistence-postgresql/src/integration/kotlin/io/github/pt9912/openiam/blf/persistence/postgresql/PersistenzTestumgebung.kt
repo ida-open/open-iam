@@ -26,7 +26,8 @@ class PersistenzTestumgebung : AutoCloseable {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
             val paare = listOf(
-                GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
+                AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
+                REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
             for (name in paare) {
                 vorlage(name, ddl(name))
@@ -101,6 +102,9 @@ class PersistenzTestumgebung : AutoCloseable {
 
     companion object {
         /** Die DDL-Fixtures unter `ddl/`, je eine Vorlagen-Datenbank gleichen Namens. */
+        const val AUFTRAG_AKTUELL = "auftrag-aktuell"
+        const val AUFTRAG_HISTORISCH = "auftrag-historisch"
+        const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"
@@ -125,6 +129,12 @@ class PersistenzTestumgebung : AutoCloseable {
         /** Der eingecheckte Hinweg `ddl/<name>/up.sql` eines Migrationspaars (SPEC-542 Anm. 10 Nr. 8). */
         fun hinweg(name: String): String =
             checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/up.sql")) {
+                "Migrationspaar $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        /** Der eingecheckte Rückweg `ddl/<name>/down.sql` eines Migrationspaars (SPEC-542 Anm. 10 Nr. 8). */
+        fun rueckweg(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/ddl/$name/down.sql")) {
                 "Migrationspaar $name fehlt"
             }.use { String(it.readAllBytes(), Charsets.UTF_8) }
 

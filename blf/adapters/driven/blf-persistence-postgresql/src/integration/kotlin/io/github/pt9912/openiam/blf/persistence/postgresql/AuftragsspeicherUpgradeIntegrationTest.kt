@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -15,57 +15,61 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.AUFTRAG_AKTUELL
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.AUFTRAG_HISTORISCH
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.altform
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.ddl
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.hinweg
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.rueckweg
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreContract
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
-import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Auftragsspeicher auf dem additiv erweiterten Referenzschema und im neutralen Upgrade gegen PostgreSQL. */
-class PostgresRecalculationDurchstichTest {
-    @TempDir
-    lateinit var work: Path
-
+/**
+ * Auftragsspeicher auf dem additiv erweiterten Durchstich-Schema und im neutralen Upgrade gegen PostgreSQL. Den
+ * früheren Stand der Tabelle `blf_recalculation_job` tragen das Paar `auftrag-historisch` und die Migrationspaare
+ * `auftrag-praezision` (ohne die Restspalten unter einer Mikrosekunde) und `auftrag-upgrade` (zur Ableitung des
+ * Adapters, Paar `auftrag-aktuell`); die Altformen `recalculation-job-legacy.sql` und `durchstich-neuberechnung.sql`
+ * sind Kopien aus dem Durchstich.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class AuftragsspeicherUpgradeIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
     private val a = ContractTenants.A
     private val b = ContractTenants.B
     private val now = Instant.parse("2030-06-01T12:00:00.123456Z")
     private val store = PostgresRecalculationStore()
-    private val jobTables = setOf("blf_recalculation_job")
     private val escaped = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "a\u0000b\nq")))
     private val ordinary = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
+
     @Test
     fun `vorhandene Auftragszeile und öffentliche Verträge auf dem additiven Referenzschema`() {
-        val historical = historicalJobSchema()
-        val legacy = historical.decodeToString().lineSequence()
-            .filterNot { it.trimStart().startsWith("next_run_at_submicro:") || it.trimStart().startsWith("lease_until_submicro:") }
-            .joinToString("\n").encodeToByteArray()
-        val legacyDdl = schemaResource("/schema/recalculation-job-legacy.sql").decodeToString()
-        val db = Database(installProbeDdl("recalculation_reference", legacyDdl))
+        val db = Database(umgebung.leereDatenbank())
+        db.ddl(altform("recalculation-job-legacy.sql"))
         assertFalse(db.hasColumn("next_run_at_submicro"))
         insertLegacyJob(db)
-        val precision = generatePostgresMigration(Files.createDirectory(work.resolve("precision")), legacy, historical)
-        db.migrate(precision.first)
-        val (up, _) = jobMigration()
-        db.migrate(up)
-        db.ddl(Basiskomposition.schema())
-        val marker = PostgresSchema.deriveExtension(
-            javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"),
-        )
-        db.ddl(generatePostgresDdl(Files.createDirectory(work.resolve("reference-marker")), marker.toByteArray()))
+        db.migrate(hinweg("auftrag-praezision"))
+        db.migrate(hinweg("auftrag-upgrade"))
+        db.ddl(altform("durchstich-neuberechnung.sql"))
+        db.ddl(ddl("berechnungsstand"))
         assertTrue(db.hasColumn("next_run_at_submicro"))
         assertEquals(listOf(job(51, ordinary)), db.inTenant(a) { store.due(it, a, now, 10) })
         contract(db, "postgresql-reference")
@@ -74,18 +78,18 @@ class PostgresRecalculationDurchstichTest {
 
     @Test
     fun `neutrales Upgrade erhält UUID-Aufträge und rollt vor der ersten Aktivierungsursache zurück`() {
-        val source = historicalJobSchema()
-        val target = currentJobSchema()
-        val db = Database(installProbeDdl("recalculation_cause_upgrade", generatePostgresDdl(work, source)))
-        val fresh = Database(installProbeDdl("recalculation_cause_fresh", generatePostgresDdl(work, target)))
+        val db = Database(umgebung.datenbank(AUFTRAG_HISTORISCH, mandanten = false))
+        val fresh = Database(umgebung.datenbank(AUFTRAG_AKTUELL, mandanten = false))
+        val up = hinweg("auftrag-upgrade")
+        val down = rueckweg("auftrag-upgrade")
         val oldCatalog = db.catalog()
         insertLegacyJob(db)
-        val (up, down) = jobMigration()
         db.migrate(up)
         assertEquals(fresh.catalog(), db.catalog())
         val old = job(51, ordinary)
         assertEquals(listOf(old), db.inTenant(a) { store.due(it, a, now, 10) })
-        assertEquals(old, db.inTenant(a) { store.findByCause(it, a, old.objectId, old.ruleVersion, old.causeId, 3, false) })
+        val byCause = db.inTenant(a) { store.findByCause(it, a, old.objectId, old.ruleVersion, old.causeId, 3, false) }
+        assertEquals(old, byCause)
         db.migrate(down)
         assertEquals(oldCatalog, db.catalog())
         db.migrate(up)
@@ -107,19 +111,11 @@ class PostgresRecalculationDurchstichTest {
         ruleVersion = RuleVersion(packageId, "1"), cause = RecalculationCause.Activation(packageId),
     )
 
-    private fun historicalJobSchema() = schemaTables(schemaResource("/schema/registry-text-v2.yaml"), jobTables)
-
-    private fun currentJobSchema() =
-        PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), jobTables).toByteArray()
-
-    private fun jobMigration() =
-        generatePostgresMigration(Files.createDirectory(work.resolve("job-migration")), historicalJobSchema(),
-            currentJobSchema())
-
     private fun insertLegacyJob(db: Database) {
         db.ddl(
             "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
-                "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, lease_version) " +
+                "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, " +
+                "lease_version) " +
                 "VALUES ('${a.value}', '${id(51)}', '${id(101)}', 'person', 'p', '1', '${id(151)}', 3, " +
                 "'{\"actors\":[],\"origins\":[\"OPERATION\"]}', 'PENDING', 0, '$now', 1)",
         )
@@ -146,7 +142,9 @@ class PostgresRecalculationDurchstichTest {
         val input = cause(null)
         val block = RecalculationBlock(
             a, input.objectId, "name", TypedValue.Text("x\u0000y"),
-            listOf(RecalculationBlockInput(input.objectId, input.attributeId, input.relationTypeId, input.targetId, true)),
+            listOf(
+                RecalculationBlockInput(input.objectId, input.attributeId, input.relationTypeId, input.targetId, true),
+            ),
             escaped, now.plusNanos(3), 1,
         )
         db.inTenant(a) { tx ->
@@ -163,7 +161,6 @@ class PostgresRecalculationDurchstichTest {
         assertEquals(listOf(input), db.inTenant(a) { store.unattachedCauses(it, a, null, 10) })
         assertEquals(listOf(block), db.inTenant(a) { store.blocks(it, a, null, 10) })
     }
-
 
     private fun cause(jobs: List<UUID>?) = OpenInputCause(
         a, id(3), id(4), null, "assignment", id(5), id(6), 7, null, escaped, jobs,
@@ -186,8 +183,14 @@ class PostgresRecalculationDurchstichTest {
             DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
         }
 
-        fun catalog(): String =
-            DriverManager.getConnection(url).use { RegistryTextUpgrade.catalogDigest(it, setOf("blf_recalculation_job")) }
+        /** Spalten, Constraints und Indizes der Tabelle `blf_recalculation_job`, sortiert. */
+        fun catalog(): List<String> = DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery(KATALOG).use { rows ->
+                    buildList { while (rows.next()) add(rows.getString(1)) }
+                }
+            }
+        }
 
         fun migrate(sql: String) {
             DriverManager.getConnection(url).use { connection ->
@@ -217,5 +220,22 @@ class PostgresRecalculationDurchstichTest {
                 statement.executeQuery(sql).use { rows -> rows.next() && rows.getBoolean(1) }
             }
         }
+    }
+
+    private companion object {
+        val KATALOG = """
+            SELECT definition FROM (
+                SELECT 'column ' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' ||
+                    a.attnotnull || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '') AS definition
+                FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+                WHERE a.attrelid = 'public.blf_recalculation_job'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+                UNION ALL
+                SELECT 'constraint ' || conname || ' ' || pg_get_constraintdef(oid)
+                FROM pg_constraint WHERE conrelid = 'public.blf_recalculation_job'::regclass
+                UNION ALL
+                SELECT 'index ' || pg_get_indexdef(indexrelid)
+                FROM pg_index WHERE indrelid = 'public.blf_recalculation_job'::regclass
+            ) catalog ORDER BY definition
+        """.trimIndent()
     }
 }

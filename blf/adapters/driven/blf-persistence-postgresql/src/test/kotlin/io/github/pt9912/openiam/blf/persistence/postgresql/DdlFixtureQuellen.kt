@@ -24,8 +24,9 @@ import java.util.Enumeration
  * `version` den Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes`,
  * `SchemaAbleitungTestTypes` und `ListenobjektTestTypes` unter `src/test/` der Referenzanwendung. Deren
  * `DdlFixtureCoreTest` hält die vier Snapshots, die vier `schema.yaml` und die Kopien unter
- * `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopien unter
- * `ddl/schemaableitung/module/` gegen die Ressourcen des Durchstichs.
+ * `ddl/referenzschema/module/` gegen den Core, dazu `berechnungsstand/schema.yaml` gegen die Ableitung des
+ * Berechnungsstands der Referenzanwendung; `DurchstichAltformTest` hält die Kopien unter
+ * `ddl/schemaableitung/module/` und `ddl/auftrag-historisch/quelle/` gegen die Ressourcen des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
  * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
@@ -55,6 +56,12 @@ object DdlFixtureQuellen {
 
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
+        "auftrag-aktuell" to { auftragAktuell() },
+        "auftrag-historisch" to { auftragHistorisch() },
+        "berechnungsstand" to {
+            PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
+        },
+        "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
         "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
         "listenobjekt" to {
             PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
@@ -62,9 +69,7 @@ object DdlFixtureQuellen {
         "policydaten" to {
             PostgresSchema.derive(policyDataTypes, modulKopien("policydaten"), emptyList()).toByteArray()
         },
-        "referenzschema" to {
-            PostgresSchema.derive(registryStoreTypes, modulKopien("referenzschema"), REFERENZ_MODULE).toByteArray()
-        },
+        "referenzschema" to { referenzschema() },
         "satztabellen" to {
             PostgresSchema.derive(emptyList(), modulKopien("satztabellen"), listOf(RECORD_MODUL)).toByteArray()
         },
@@ -82,14 +87,60 @@ object DdlFixtureQuellen {
 
     /**
      * Je Migrationspaar die Ableitung beider Schemas: Ausgang sind die Tabellen des früheren Moduls, Ziel die des
-     * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`.
+     * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`. `auftrag-upgrade` führt die Tabelle [AUFTRAG]
+     * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
+     * ohne die Restspalten in die Kopie.
      */
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
             { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
             { PostgresSchema.deriveExtension(modulKopien("referenzschema"), listOf(modul), emptySet()).toByteArray() },
         )
+    } + mapOf(
+        "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
+        "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
+    )
+
+    /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */
+    const val BERECHNUNGSSTAND = "blf_recalculation_stand"
+
+    /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
+    const val AUFTRAG = "blf_recalculation_job"
+
+    private val ADAPTER: ClassLoader = DdlFixtureQuellen::class.java.classLoader
+
+    private fun referenzschema(): ByteArray =
+        PostgresSchema.derive(registryStoreTypes, modulKopien("referenzschema"), REFERENZ_MODULE).toByteArray()
+
+    private fun auftragAktuell(): ByteArray =
+        PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(AUFTRAG)).toByteArray()
+
+    /** Die Tabelle [AUFTRAG] aus der Kopie `ddl/auftrag-historisch/quelle/registry-text-v2.yaml`. */
+    private fun auftragHistorisch(): ByteArray {
+        val quelle = checkNotNull(ADAPTER.getResourceAsStream("ddl/auftrag-historisch/quelle/registry-text-v2.yaml")) {
+            "Kopie von registry-text-v2.yaml fehlt"
+        }.use { it.readBytes() }.decodeToString()
+        val block = TABELLE.findAll(quelle).single { it.groupValues[1] == AUFTRAG }.value
+        val version = quelle.lineSequence().single { it.startsWith("version:") }
+        return (quelle.substringBefore("tables:\n") + "tables:\n" + block + "$version\n").encodeToByteArray()
     }
+
+    /** [schema] ohne die Spalten der Reste unter einer Mikrosekunde von `next_run_at` und `lease_until`. */
+    private fun ohneRestspalten(schema: ByteArray): ByteArray = schema.decodeToString().lineSequence()
+        .filterNot { zeile -> RESTSPALTEN.any { zeile.trimStart().startsWith("$it:") } }
+        .joinToString("\n").encodeToByteArray()
+
+    /** [schema] ohne den Block der Tabelle [name]. */
+    private fun ohneTabelle(schema: ByteArray, name: String): ByteArray {
+        val text = schema.decodeToString()
+        val ohne = text.replace(Regex("(?m)^  ${Regex.escape(name)}:\n(?:    [^\n]*\n)+"), "")
+        check(ohne != text) { "Tabelle $name fehlt im neutralen Schema" }
+        return ohne.encodeToByteArray()
+    }
+
+    private val RESTSPALTEN = listOf("next_run_at_submicro", "lease_until_submicro")
+
+    private val TABELLE = Regex("(?m)^  ([a-z0-9_]+):\n(?:    [^\n]*\n)+")
 
     /** Snapshot der Typen `contract_object` und `contract_node` des Vertrags `policy-data-source`. */
     val policyDataTypes: List<SchemaSnapshot> = listOf(

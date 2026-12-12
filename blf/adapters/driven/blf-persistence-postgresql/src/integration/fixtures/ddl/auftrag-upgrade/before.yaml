@@ -1,0 +1,26 @@
+name: "open-iam"
+schema_format: "1.1"
+tables:
+  blf_recalculation_job:
+    columns:
+      attempts: { required: true, type: biginteger }
+      cause_id: { required: true, type: uuid }
+      cause_version: { required: true, type: biginteger }
+      causes: { required: true, type: text }
+      job_id: { required: true, type: uuid }
+      lease_until: { timezone: true, type: datetime }
+      lease_until_submicro: { type: biginteger }
+      lease_version: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
+      next_run_at_submicro: { type: biginteger }
+      object_id: { required: true, type: uuid }
+      rule_package_id: { required: true, type: text }
+      rule_package_version: { required: true, type: text }
+      status: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+    indices:
+      - { columns: [tenant_id, status, next_run_at], name: ix_blf_recalculation_due }
+      - { columns: [tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version], name: ux_blf_recalculation_cause, unique: true }
+    primary_key: [tenant_id, job_id]
+version: "1.0.0"

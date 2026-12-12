@@ -144,23 +144,22 @@ Zustellung gelöschte Quelle. Die Zustellung einer Blatt-Anlage erreicht die inz
 mit einer eigenen Ursache; der Relationsauftrag bleibt getrennt.
 
 Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle. Er prüft ihre Trennung und die
-Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,
-den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
+Einmaligkeit beim konkurrierenden Schreiben. Den d-migrate-Plan dieser Tabelle prüft die Integrationseinheit der
+Persistenz.
 
 Der Rückschreibvorrang prüft zwei Replikate mit PostgreSQL. Die Probe belegt die Bestätigung desselben Werts bei
 wartender alter Vorbereitung, den alten Auftrag bei ausstehendem Nachfolger und die Grenze durch eine entfallene
 Regel. Sie prüft außerdem Marker-Tilgung bei Objektlöschung, Rollback beim Lease-CAS und die Verarbeitung alter
-Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Der produktive
-Upgrade-Einstieg weist überlappende Altaufträge, historische Cursor und einen vorhandenen Zielnamen
-im Schema ab. Eine vorinstallierte leere Zieltabelle verdeckt den Konflikt im Altbestand nicht. Der direkte Portfall
+Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Die Abweisungen des
+Upgrade-Einstiegs prüft die Integrationseinheit der Persistenz. Der direkte Portfall
 fängt den Konflikt unter der Objektsperre ab und liest die Marker vor und nach Commit.
 
-Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
-Die Fälle prüfen Altwerte, signierte Anker nach Kürzung, das ungeschützte Fenster bei verändertem Kopf und einen
-Archivwechsel. Die Betreiber-JVM belegt ihre Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur
-und SQL-Ausfall. Der Ausstellerleser findet Treffer online und im Archiv und wiederholt nach Konflikt. Schreib- und
-Lesepfad der Ketten, ihre Ergänzungen und das Rücklesen fester Prüfpunktsignaturen prüft die Integrationseinheit der
-Persistenz.
+Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild. Die Fälle
+prüfen Altwerte, signierte Anker nach Kürzung und das ungeschützte Fenster bei verändertem Kopf; das Lesebild bei
+Archivwechsel, große Sequenzen und leere Ketten prüft die Integrationseinheit der Persistenz. Die Betreiber-JVM belegt
+ihre Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur und SQL-Ausfall. Der Ausstellerleser findet
+Treffer online und im Archiv und wiederholt nach Konflikt. Schreib- und Lesepfad der Ketten, ihre Ergänzungen und das
+Rücklesen fester Prüfpunktsignaturen prüft die Integrationseinheit der Persistenz.
 
 Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
 das Fortsetzen im neuen JVM-Prozess nach erzwungenem Prozessabbruch und den Rollback von Paketaktivierung oder Gruppe.

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
  * der Hash über die übrigen Felder und im Fixture leer. Aus den Testtypen und den Schemaressourcen der Module leitet
  * der Adapter ein neutrales Schema ab, das `schema.yaml` der Paare `referenzschema`, `policydaten`, `schemaableitung`
  * und `listenobjekt` Byte für Byte gleicht; für `schemaableitung` liest die Ableitung die Modulkopie, die
- * `DurchstichAltformTest` hält. Jede Kopie unter `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte
+ * `DurchstichAltformTest` hält. `schema.yaml` von `berechnungsstand` gleicht `Referenzschema.recalculationStands()`. Jede Kopie unter `ddl/referenzschema/module/` gleicht der Ressource ihres Moduls Byte
  * für Byte. Die Fixtures liegen als
  * Testressourcen unter `persistenz/ddl/` (`build.gradle.kts`, `processTestResources`), `DdlFixtureQuellen` liegt in
  * der Testausgabe der Persistenz. Kopplung: `DdlFixtureTest` der Persistenz hält dieselben Dateien gegen ihren
@@ -41,6 +41,12 @@ class DdlFixtureCoreTest {
     fun `der Snapshot der Schemaableitung gleicht dem der Typregistratur`() {
         val core = TypeRegistry.register(listOf(SchemaAbleitungTestTypes)).snapshots
         assertEquals(ohneVersion(core), ohneVersion(DdlFixtureQuellen.schemaAbleitungTypes))
+    }
+
+    @Test
+    fun `der Berechnungsstand der Persistenz gleicht der Ableitung der Referenzanwendung`() {
+        val core = Referenzschema.recalculationStands().toByteArray()
+        assertArrayEquals(Files.readAllBytes(DDL.resolve("berechnungsstand/schema.yaml")), core)
     }
 
     @Test
