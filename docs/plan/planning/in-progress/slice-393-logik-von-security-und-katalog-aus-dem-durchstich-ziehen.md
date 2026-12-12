@@ -100,6 +100,12 @@ Aussagen-Berührung steht hier gar nicht.
 - Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
   Ist-Codes.
 - Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+- Übernommen aus `slice-385` (umgestuft von Unit `blf-policy`, die Zusicherung ist Logik des Katalogs), aus
+  `TenantModelPostgresTest`: „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“,
+  „Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung“, „ein fremder gespeicherter
+  Nachweis behaelt seinen Ladegrund im Audit“, „Aktivierungsform wird erst nach Mandant Identitaet und regulaerer
+  Erlaubnis offengelegt“; aus `TenantPolicyRuleDurchstichTest`: „signierte Modellprüffälle halten die registrierte
+  Dezimalgrenze auch in Listen ein“, „fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad“.
 
 ## 4. Trigger
 

@@ -9,8 +9,6 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Subject
-import io.github.pt9912.openiam.blf.api.TestOutcome
-import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -457,55 +455,6 @@ class TenantModelPostgresTest {
         assertEquals(RuleApprovalTransition.RECEIVED, received.ruleApproval?.transition)
         assertEquals(bad.digest, received.ruleApproval?.digest)
         assertEquals(adminModel, active())
-    }
-
-    @Test
-    fun `Typfragen und konkretes Verbot haben in Compiler und Policy dieselbe Praezedenz`() {
-        seed()
-        val onType = mapOf("typeId" to TYPE)
-        val rules = listOf(
-            rule("unbedingt_lesen", "object.read", onType),
-            rule("objektverbot", "object.read", onType, operation("exists", attr("resource", "x_display_name")),
-                prohibited = true),
-            rule("typ_unbekannt", "object.update", onType, operation("isNull", attr("resource", "x_display_name"))),
-        )
-        val cases = listOf(
-            case("objektverbot", "object.read", "DENY"),
-            case("typverbot", "object.read", "DENY", kind = "ALL_OF_TYPE"),
-            case("moeglich", "object.read", "ALLOW", kind = "ANY_OF_TYPE"),
-            case("kein_typrecht", "object.update", "DENY", kind = "ALL_OF_TYPE"),
-        )
-        install(encodeModel("typfragen", rules, cases))
-        rejected(ErrorCode.ACCESS_DENIED) { app.objects.get(context, TYPE, OBJECT_ID) }
-        assertEquals(Outcome.DENY, typeDecision("object.read", ResourceKind.ALL_OF_TYPE))
-        assertEquals(Outcome.ALLOW, typeDecision("object.read", ResourceKind.ANY_OF_TYPE))
-        assertEquals(Outcome.DENY, typeDecision("object.update", ResourceKind.ALL_OF_TYPE))
-    }
-
-    @Test
-    fun `Auswertungsgrenze hat nach einer Erlaubnis Vorrang in Compiler und Policy`() {
-        seed()
-        val onType = mapOf("typeId" to TYPE)
-        val rules = listOf(rule("erlaubt", "object.read", onType), rule("zweite_regel", "object.read", onType, permits("read")))
-        val permissions = (0..10_000).map { "p-$it" }
-        val trial = encodeModel("limit-probe", rules, listOf(case("limit", "object.read", "ALLOW", permissions = permissions)))
-        val envelope = PackageEnvelope.read(trial)
-        val ref = PackageRef(envelope.packageId, envelope.version, envelope.digest)
-        val report = app.unitOfWork.execute(scope) { app.policy.checkCandidate(it, scope, ref, envelope.canonical) }
-        assertEquals(TestOutcome.FAILED, report.testResults.single().actual)
-        assertFalse(report.testResults.single().passed)
-        val accepted = encodeModel("limit-aktiv", rules, listOf(case("klein", "object.read", "ALLOW")))
-        install(accepted)
-        rejected(ErrorCode.POLICY_LIMIT_EXCEEDED) {
-            app.objects.get(context.copy(permissions = permissions.toSet()), TYPE, OBJECT_ID)
-        }
-    }
-
-    private fun typeDecision(action: String, kind: ResourceKind) = app.unitOfWork.execute(scope) { tx ->
-        val view = app.policyData.view(tx, scope, null)
-        app.policy.decide(view, PolicyRequest(tenant, action,
-            Subject(Principal(context.issuer, context.principalId, context.principalType), emptySet()),
-            null, Resource(kind, TYPE))).outcome
     }
 
     private fun tenantFragment(id: String) = CanonicalJson.write(mapOf("tenantId" to id)).removeSurrounding("{", "}")

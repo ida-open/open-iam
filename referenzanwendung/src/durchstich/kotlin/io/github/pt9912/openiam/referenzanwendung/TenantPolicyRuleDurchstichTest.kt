@@ -5,9 +5,6 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
-import io.github.pt9912.openiam.blf.api.PolicyProcess
-import io.github.pt9912.openiam.blf.api.Resource
-import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
@@ -33,24 +30,6 @@ class TenantPolicyRuleDurchstichTest {
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("tenant_policy_rules", TenantPolicyGraphFixture.schema(), work)
-    }
-
-    @Test
-    fun `nur passende Prozessregeln erlauben Schreiben und das allgemeine Verbot gilt weiterhin`() {
-        val app = prepare("process")
-        app.install(RuleExamples.processModel())
-        val x = PolicyProcess("workflow", "confirm")
-        val y = x.copy(definitionId = "other")
-        val wrongPackage = x.copy(packageId = "other-package")
-        val attribute = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID, attributeId = "name", explicit = true)
-        assertEquals(Outcome.ALLOW, app.decide("attribute.write", attribute, process = x).outcome)
-        assertEquals(Outcome.DENY, app.decide("attribute.write", attribute, process = wrongPackage).outcome)
-        assertEquals(Outcome.DENY, app.decide("attribute.write", attribute).outcome)
-        val relation = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID, relationTypeId = DOCUMENT_LINK, targetId = PARENT)
-        assertEquals(Outcome.ALLOW, app.decide("relation.create", relation, process = x).outcome)
-        assertEquals(Outcome.DENY, app.decide("relation.create", relation, process = y).outcome)
-        assertEquals(Outcome.DENY, app.decide("relation.create", relation).outcome)
-        assertEquals(Outcome.DENY, app.decide("relation.delete", relation, process = x).outcome)
     }
 
     @Test
@@ -123,24 +102,8 @@ class TenantPolicyRuleDurchstichTest {
 }
 
 private object RuleExamples {
-    private val x = mapOf("packageId" to "workflow", "definitionId" to "confirm")
-    private val y = x + ("definitionId" to "other")
     private val principal = mapOf("issuer" to "https://idp.example", "principalId" to "operator")
     private val protected = listOf(mapOf("typeId" to DOCUMENT, "attributeId" to "name", "onDenied" to "DENY"))
-
-    fun processModel(): ByteArray {
-        val attribute = rule("write_confirm", "attribute.write") +
-            mapOf("process" to x, "attributes" to listOf("name"), "condition" to equalsText("resource", "name", "sichtbar"))
-        val scopedDeny = relation("deny_other", "relation.create", "PROHIBITION") + ("process" to y)
-        val allDeny = relation("deny_delete", "relation.delete", "PROHIBITION")
-        val rules = listOf(attribute, scopedDeny, allDeny, relation("create_confirm", "relation.create") + ("process" to x),
-            relation("create_other", "relation.create") + ("process" to y),
-            relation("delete_confirm", "relation.delete") + ("process" to x))
-        val cases = listOf(case("x-attribute", "ALLOW", "attribute.write", x), case("y-attribute", "DENY", "attribute.write", y),
-            case("principal", "DENY", "attribute.write"), case("x-create", "ALLOW", "relation.create", x),
-            case("y-create", "DENY", "relation.create", y), case("all-delete", "DENY", "relation.delete", x))
-        return encode("process-profile", rules, cases)
-    }
 
     fun timeModel(): ByteArray {
         val time = mapOf("op" to "attr", "source" to "call", "name" to "time")
@@ -178,17 +141,8 @@ private object RuleExamples {
     private fun rule(id: String, action: String, effect: String = "ALLOWANCE"): Map<String, Any> =
         mapOf("ruleId" to id, "actions" to listOf(action), "effect" to effect, "resource" to mapOf("typeId" to DOCUMENT))
 
-    private fun relation(id: String, action: String, effect: String = "ALLOWANCE") =
-        rule(id, action, effect) + mapOf("relationTypes" to listOf(DOCUMENT_LINK), "target" to
-            mapOf("condition" to equalsText("target", "name", "oben")))
-
-    private fun equalsText(source: String, attribute: String, value: String) = mapOf("op" to "eq", "args" to listOf(
-        mapOf("op" to "attr", "source" to source, "name" to attribute),
-        mapOf("op" to "literal", "type" to "TEXT", "value" to value),
-    ))
-
     private fun case(
-        id: String, expected: String, action: String, process: Map<String, String>? = null, at: String? = null,
+        id: String, expected: String, action: String, at: String? = null,
         amount: String? = null, amounts: List<String>? = null,
     ): Map<String, Any> {
         val attributes = mutableMapOf<String, Any>("name" to "sichtbar")
@@ -198,7 +152,7 @@ private object RuleExamples {
         val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
         val request = mutableMapOf<String, Any>("resource" to resource, "action" to action)
-        if (process == null) request["principal"] = principal else request["process"] = process
+        request["principal"] = principal
         if (action == "attribute.write") request["attributeId"] = "name"
         if (action.startsWith("relation.")) {
             request["relationTypeId"] = DOCUMENT_LINK

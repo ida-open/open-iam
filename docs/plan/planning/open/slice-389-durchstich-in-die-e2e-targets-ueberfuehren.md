@@ -105,6 +105,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Szenario-Kennungen nach `SPEC-083` bekommen die Fälle hier nur, soweit der Target-Vertrag sie verlangt; die
   Zuordnung zu Anforderungen trägt `slice-390`.
 - Abgleich mit der Inventur: Jede Zeile der Tabelle aus `slice-383` hat ihren Ausgang (verlagert mit Slice, E2E hier).
+- Übernommen aus `slice-385` (umgestuft von Unit `blf-policy`, die Zusicherung braucht PostgreSQL und Core zugleich):
+  `TenantModelPostgresTest` „kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist“,
+  `TenantPolicyGraphDurchstichTest` „nicht lesbare Relation liefert einen Fehler statt fachlicher Abwesenheit“.
 
 ## 4. Trigger
 
