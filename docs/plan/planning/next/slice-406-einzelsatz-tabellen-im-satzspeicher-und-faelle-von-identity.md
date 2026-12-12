@@ -45,8 +45,8 @@ Probetabelle läuft. Danach ziehen die beiden Fälle von `PrincipalIdentityDurch
 - Keine Fälle, die neben `open-iam-identity` die Engine, die Komposition oder `open-iam-access` binden — nach
   [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
   Nr. 2 c) keine Unit des Moduls; sie trägt
-  [slice-395](slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) bzw.
-  [slice-389](slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
+  [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) bzw.
+  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md).
 - Keine weitere Form des Doubles — allein der Schlüssel aus `tenant_id`; jede weitere abgewiesene Form ist ein eigener
   Befund nach dem Re-Evaluierungs-Trigger der ADR.
 
@@ -134,7 +134,7 @@ Stand `435960fd1`). Es weist zwei Dateien ab, mit drei Formen:
 3. Dieselbe Datei wie unter 1., `tenant_id` ohne `max_length: 64` in allen sechs Tabellen: **nicht gezählt**. Die
    Deklaration verletzt `SPEC-256` Nr. 11; das Double weist eine ungültige Deklaration ab, keine gültige Form ohne
    Probe. Den Befund trägt
-   [slice-395](slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) mit der Frage zu 1.
+   [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) mit der Frage zu 1.
 
 Zwei Abweisungen; der Trigger verlangt die dritte. Der Schlüssel allein aus der Mandantenspalte ist ein Primärschlüssel
 nach `SPEC-470`, also eine Form nach
