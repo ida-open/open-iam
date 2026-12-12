@@ -1,55 +1,47 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsFixture.Companion.SECOND_PRINCIPAL
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsFixture.Companion.SERVICE_PRINCIPAL
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_MEMBER
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.GROUP_OWNS
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_EMPLOYEE
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.REPORT_MANAGER
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.Source
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.policy.GuardFixture.added
+import io.github.pt9912.openiam.blf.policy.GuardFixture.change
+import io.github.pt9912.openiam.blf.policy.GuardFixture.instance
+import io.github.pt9912.openiam.blf.policy.GuardFixture.removed
+import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.EMPLOYEE
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.GROUP
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.GROUP_MEMBER
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.GROUP_OWNS
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.OPERATOR
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.PROBE
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.REPORT
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.REPORT_EMPLOYEE
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.REPORT_MANAGER
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.SECOND_PRINCIPAL
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.SERVICE_PRINCIPAL
+import io.github.pt9912.openiam.blf.policy.OwnAdvantageModel.Source
 import java.util.UUID
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.io.TempDir
 
 /**
  * Eigene Vorteile über Gruppenmitgliedschaft, Vorgesetztenverhältnis und Abteilungsattribut an Objektbefehl,
- * `createRelation`, `deleteRelation` und `delete` über die produktive Komposition und PostgreSQL (SPEC-386 Nr. 3
- * bis 5). Jeder Fall aktiviert ein Modell, in dem die Regel seiner Quelle die einzige mit Berechtigung ist: als
- * Erlaubnis beim Hinzufügen einer Relation und beim Wechsel der Abteilung auf `review`, als Verbot beim Entfernen, beim
- * Löschen und beim Wechsel aus `gesperrt`. Abgewiesen wird mit `OWN_ADVANTAGE_REJECTED` ohne Zustandsänderung und mit
- * Audit `REJECTED`; dieselbe Änderung zugunsten der anderen Person, die dieselbe Berechtigung trägt, gelingt.
+ * `createRelation`, `deleteRelation` und `delete` im Wächter (SPEC-386 Nr. 3 bis 5). Jeder Fall prüft gegen ein Modell,
+ * in dem die Regel seiner Quelle die einzige mit Berechtigung ist: als Erlaubnis beim Hinzufügen einer Relation und
+ * beim Wechsel der Abteilung auf `review`, als Verbot beim Entfernen, beim Löschen und beim Wechsel aus `gesperrt`.
+ * Abgewiesen wird mit `OWN_ADVANTAGE_REJECTED`; dieselbe Änderung zugunsten der anderen Person, die dieselbe
+ * Berechtigung trägt, besteht.
+ *
+ * Die geplante Änderung hat die Form, in der die Engine den Befehl an den Wächter gibt: Objektbefehl mit dem
+ * geänderten Träger und der eingebetteten Relation, Relationsbefehl mit der Relation, Löschen mit dem Objekt ohne
+ * Nachherbild und jeder seiner Relationen. Die Person des Handelnden trägt seine Identität und die von ihm
+ * verantwortete Dienstidentität; `operator`, der zweite Principal und der Dienstprincipal gehören ihr.
  */
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class MutationRightsSourcesPostgresTest {
-    private lateinit var url: String
-    private lateinit var archive: ArchivePostgresFixture
-
-    @BeforeAll
-    fun schema(@TempDir work: Path) {
-        url = installDerivedSchema("mutation_sources", MutationRightsFixture.schema(), work)
-        archive = ArchivePostgresFixture(work.resolve("mutation-sources-archive"))
-    }
-
-    @AfterAll
-    fun closeArchive() {
-        if (::archive.isInitialized) archive.close()
-    }
-
+class OwnAdvantageSourcesTest {
     @Test
     fun `Objektbefehl, der den Handelnden einer Gruppe hinzufügt, wird abgewiesen`() =
         edge(GROUP_SHAPE, Change.ADD_BY_UPDATE, Party.ACTOR, rejected = true)
@@ -266,124 +258,67 @@ class MutationRightsSourcesPostgresTest {
     fun `Abteilung des Handelnden durch den zweiten Principal aus der verbotenen ändern wird abgewiesen`() =
         department(prohibition = true, Party.ACTOR, rejected = true, SECOND_PRINCIPAL)
 
+
     /**
-     * Aktiviert die Regel der Quelle [shape] (Erlaubnis beim Hinzufügen, sonst Verbot), legt ihren Träger mit seiner
-     * festen Relation an, bei einem Entfernen und Löschen auch die Relation [Shape.variable] auf [party], und führt
-     * [change] über den Principal [principalId] aus, ohne ihn über `operator`.
+     * Regel der Quelle [shape] (Erlaubnis beim Hinzufügen, sonst Verbot), Träger mit seiner festen Relation, bei einem
+     * Entfernen und Löschen auch der Relation [Shape.variable] auf [party], und [change] über den Principal
+     * [principalId], ohne ihn über `operator`.
      */
     private fun edge(shape: Shape, change: Change, party: Party, rejected: Boolean, principalId: String? = null) {
-        fixture("${shape.source}-${change}-$party-${principalId ?: "operator"}".lowercase()).use { test ->
-            test.activateSource(shape.source, prohibition = change != Change.ADD_BY_UPDATE &&
-                change != Change.CREATE_RELATION)
-            val actor = principalId?.let(test::contextOf) ?: test.context
-            val beneficiary = party.of(test)
-            val holder = test.seedObject(shape.holder, "vorher")
-            test.seedRelation(shape.fixed, holder, shape.fixedTarget(test))
-            val existing = if (change.adds) null else test.seedRelation(shape.variable, holder, beneficiary)
-            val edges = listOf(Triple(shape.fixed, holder, shape.fixedTarget(test)),
-                Triple(shape.variable, holder, beneficiary))
-            val objects = listOf(shape.holder to holder)
-            val before = test.holdingsOf(objects, edges)
-            val run: () -> Unit = when (change) {
-                Change.ADD_BY_UPDATE -> { -> test.updateObject(shape.holder, holder, NAME,
-                    add = listOf(RelationAddition(shape.variable, beneficiary)), actor = actor) }
-                Change.REMOVE_BY_UPDATE -> { -> test.updateObject(shape.holder, holder, NAME,
-                    remove = listOfNotNull(existing), actor = actor) }
-                Change.CREATE_RELATION -> { -> test.createRelation(shape.variable, holder, beneficiary, actor) }
-                Change.DELETE_RELATION -> { -> test.deleteRelation(checkNotNull(existing), actor) }
-                Change.DELETE_OBJECT -> { -> test.deleteObject(shape.holder, holder, actor) }
-            }
-            if (rejected) {
-                assertRejected(test, change.audit, before, run) { test.holdingsOf(objects, edges) }
-                return
-            }
-            run()
-            val after = test.holdingsOf(objects, edges)
-            assertExecuted(test, change.audit, before, after, jobs = change != Change.DELETE_OBJECT)
-            assertNotNull(before.relations.first())
-            when (change) {
-                Change.ADD_BY_UPDATE, Change.CREATE_RELATION -> {
-                    assertNull(before.relations.last())
-                    assertNotNull(after.relations.last())
-                }
-                Change.REMOVE_BY_UPDATE, Change.DELETE_RELATION -> {
-                    assertEquals(existing, before.relations.last())
-                    assertNull(after.relations.last())
-                    assertEquals(before.relations.first(), after.relations.first())
-                }
-                Change.DELETE_OBJECT -> {
-                    assertTrue(after.relations.all { it == null })
-                    assertNull(after.objects.single())
-                }
-            }
+        val prohibition = change != Change.ADD_BY_UPDATE && change != Change.CREATE_RELATION
+        val beneficiary = party.identity
+        val state = OwnAdvantageModel.state().put(shape.holder, HOLDER, "name" to NAME_BEFORE)
+            .link(shape.fixed, HOLDER, shape.fixedTarget)
+        if (!change.adds) state.link(shape.variable, HOLDER, beneficiary)
+        val before = instance(shape.holder, HOLDER, "name" to NAME_BEFORE)
+        val renamed = instance(shape.holder, HOLDER, "name" to NAME_AFTER)
+        val planned = when (change) {
+            Change.ADD_BY_UPDATE -> change(listOf(updated(before, renamed)),
+                listOf(added(shape.variable, HOLDER, beneficiary)))
+            Change.REMOVE_BY_UPDATE -> change(listOf(updated(before, renamed)),
+                listOf(removed(shape.variable, HOLDER, beneficiary)))
+            Change.CREATE_RELATION -> change(relations = listOf(added(shape.variable, HOLDER, beneficiary)))
+            Change.DELETE_RELATION -> change(relations = listOf(removed(shape.variable, HOLDER, beneficiary)))
+            Change.DELETE_OBJECT -> change(listOf(PlannedObjectChange(before, null)), listOf<PlannedRelationChange>(
+                removed(shape.fixed, HOLDER, shape.fixedTarget), removed(shape.variable, HOLDER, beneficiary)))
         }
+        val world = OwnAdvantageModel.world(OwnAdvantageModel.sourceRules(shape.source, prohibition), state)
+        assertEquals(expected(rejected), world.check(planned, actor(principalId)))
     }
 
     /**
-     * Aktiviert die Regel der Abteilung, mit [prohibition] als Verbot auf `gesperrt`, sonst als Erlaubnis auf `review`,
-     * und ändert über den Principal [principalId], ohne ihn über `operator`, `x_department` der Identität von [party]
-     * aus dem Aufbauwert `gesperrt` auf `frei` bzw. `review`.
+     * Regel der Abteilung, mit [prohibition] als Verbot auf `gesperrt`, sonst als Erlaubnis auf `review`, und die
+     * Änderung von `x_department` der Identität von [party] aus dem Aufbauwert `gesperrt` auf `frei` bzw. `review`
+     * über den Principal [principalId], ohne ihn über `operator`.
      */
     private fun department(prohibition: Boolean, party: Party, rejected: Boolean, principalId: String? = null) {
-        fixture("department-$prohibition-$party-${principalId ?: "operator"}".lowercase()).use { test ->
-            test.activateSource(Source.DEPARTMENT, prohibition)
-            val actor = principalId?.let(test::contextOf) ?: test.context
-            val identity = party.of(test)
-            val objects = listOf("identity" to identity)
-            val before = test.holdingsOf(objects, emptyList())
-            val value = if (prohibition) "frei" else "review"
-            val run = {
-                test.updateObject("identity", identity, mapOf("x_department" to TypedValue.Text(value)), actor = actor)
-            }
-            if (rejected) {
-                assertRejected(test, "OBJECT_UPDATE", before, { run() }) { test.holdingsOf(objects, emptyList()) }
-                return
-            }
-            assertEquals(2L, run().version)
-            val after = test.holdingsOf(objects, emptyList())
-            assertExecuted(test, "OBJECT_UPDATE", before, after, jobs = true)
-            assertEquals(TypedValue.Text("gesperrt"), before.objects.single()?.properties?.get("x_department"))
-            assertEquals(TypedValue.Text(value), after.objects.single()?.properties?.get("x_department"))
-        }
+        val value = if (prohibition) "frei" else "review"
+        val identity = party.identity
+        val planned = change(listOf(updated(OwnAdvantageModel.identity(identity),
+            OwnAdvantageModel.identity(identity, "x_department" to TypedValue.Text(value)))))
+        val world = OwnAdvantageModel.world(OwnAdvantageModel.sourceRules(Source.DEPARTMENT, prohibition),
+            OwnAdvantageModel.state())
+        assertEquals(expected(rejected), world.check(planned, actor(principalId)))
     }
 
-    /** `OWN_ADVANTAGE_REJECTED`, unveränderter Bestand ohne Aufzeichnung und genau das Audit `REJECTED` der Aktion. */
-    private fun assertRejected(
-        test: MutationRightsFixture, action: String, before: MutationRightsFixture.Holdings, run: () -> Unit,
-        holdings: () -> MutationRightsFixture.Holdings,
-    ) {
-        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, assertThrows<BlfException> { run() }.code)
-        assertEquals(before, holdings())
-        assertNotNull(before.objects.single())
-        assertNull(before.command)
-        assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.audit(action))
-    }
+    private fun expected(rejected: Boolean): RightsCheck =
+        if (rejected) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
 
-    /** Erhöhter Rechtezähler, neue Outbox-Einträge, mit [jobs] neue Aufträge, Aufzeichnung und Audit `EXECUTED`. */
-    private fun assertExecuted(
-        test: MutationRightsFixture, action: String, before: MutationRightsFixture.Holdings,
-        after: MutationRightsFixture.Holdings, jobs: Boolean,
-    ) {
-        assertEquals(before.revision + 1, after.revision)
-        if (jobs) assertTrue((after.jobs - before.jobs).isNotEmpty())
-        assertTrue((after.outbox - before.outbox).isNotEmpty())
-        assertNull(before.command)
-        assertNotNull(after.command)
-        assertEquals(listOf("EXECUTED" to null), test.audit(action))
+    private fun actor(principalId: String?): ActorRecord = when (principalId) {
+        null -> OPERATOR
+        SECOND_PRINCIPAL -> OwnAdvantageModel.SECOND
+        SERVICE_PRINCIPAL -> OwnAdvantageModel.SERVICE_ACTOR
+        else -> error("unbekannter Principal $principalId")
     }
-
-    private fun fixture(name: String) = MutationRightsFixture(url, name, archive.archive())
 
     /** Begünstigter: der Handelnde, die andere Person oder die vom Handelnden verantwortete Dienstidentität. */
-    private enum class Party(val of: (MutationRightsFixture) -> UUID) {
-        ACTOR({ it.actorIdentity }), OTHER({ it.otherIdentity }), SERVICE({ it.serviceIdentity }),
-    }
+    private enum class Party(val identity: UUID) { ACTOR(OwnAdvantageModel.ACTOR), OTHER(OwnAdvantageModel.OTHER),
+        SERVICE(OwnAdvantageModel.SERVICE) }
 
-    /** Änderung am Träger einer Relationsquelle und die Aktion ihres Audits. */
-    private enum class Change(val audit: String, val adds: Boolean) {
-        ADD_BY_UPDATE("OBJECT_UPDATE", true), REMOVE_BY_UPDATE("OBJECT_UPDATE", false),
-        CREATE_RELATION("RELATION_CREATE", true), DELETE_RELATION("RELATION_DELETE", false),
-        DELETE_OBJECT("OBJECT_DELETE", false),
+    /** Änderung am Träger einer Relationsquelle. */
+    private enum class Change(val adds: Boolean) {
+        ADD_BY_UPDATE(true), REMOVE_BY_UPDATE(false), CREATE_RELATION(true), DELETE_RELATION(false),
+        DELETE_OBJECT(false),
     }
 
     /**
@@ -391,13 +326,14 @@ class MutationRightsSourcesPostgresTest {
      * geänderten Relation [variable] auf den Begünstigten.
      */
     private class Shape(
-        val source: Source, val holder: String, val fixed: String, val variable: String,
-        val fixedTarget: (MutationRightsFixture) -> UUID,
+        val source: Source, val holder: String, val fixed: String, val variable: String, val fixedTarget: UUID,
     )
 
     private companion object {
-        val NAME = mapOf("name" to TypedValue.Text("nachher"))
-        val GROUP_SHAPE = Shape(Source.GROUP, GROUP, GROUP_OWNS, GROUP_MEMBER) { it.probe }
-        val MANAGER_SHAPE = Shape(Source.MANAGER, REPORT, REPORT_EMPLOYEE, REPORT_MANAGER) { it.employeeIdentity }
+        val HOLDER: UUID = UUID.fromString("00000000-0000-4000-8000-0000000003a1")
+        val NAME_BEFORE: ObjectValue = TypedValue.Text("vorher")
+        val NAME_AFTER: ObjectValue = TypedValue.Text("nachher")
+        val GROUP_SHAPE = Shape(Source.GROUP, GROUP, GROUP_OWNS, GROUP_MEMBER, PROBE)
+        val MANAGER_SHAPE = Shape(Source.MANAGER, REPORT, REPORT_EMPLOYEE, REPORT_MANAGER, EMPLOYEE)
     }
 }

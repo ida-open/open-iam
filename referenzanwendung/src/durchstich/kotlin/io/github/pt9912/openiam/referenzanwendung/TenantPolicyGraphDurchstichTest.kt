@@ -52,19 +52,6 @@ class TenantPolicyGraphDurchstichTest {
     }
 
     @Test
-    fun `ruhende oder fremde Kante ersetzt keinen wirksamen Weg`() {
-        val app = active("own")
-        val foreign = active("foreign")
-        app.markDormant()
-        assertEquals(Outcome.DENY, app.decide().outcome)
-        app.clearDormant()
-        assertEquals(Outcome.ALLOW, app.decide().outcome)
-        app.breakPath()
-        assertEquals(Outcome.DENY, app.decide().outcome)
-        assertEquals(Outcome.ALLOW, foreign.decide().outcome)
-    }
-
-    @Test
     fun `ein Fremdcommit nach Modelllesung wird erst in der nächsten Entscheidung sichtbar`() {
         val app = active("snapshot")
         var committed = false

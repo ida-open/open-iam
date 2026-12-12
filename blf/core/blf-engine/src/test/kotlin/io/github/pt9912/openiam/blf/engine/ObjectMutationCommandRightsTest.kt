@@ -25,15 +25,18 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationDeletion
@@ -41,6 +44,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -64,7 +68,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung: Sperrwahl aus Modell, Regelständen und
- * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5).
+ * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5). Dazu `create`
+ * und `update` mit eingebetteten Relationen und die Aufträge, die `create` und die Relationsbefehle anlegen.
  */
 internal class ObjectMutationCommandRightsTest {
     private val tenant = TenantId("t")
@@ -210,10 +215,16 @@ internal class ObjectMutationCommandRightsTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
     private val participated = mutableListOf<MutationChange>()
+
+    /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
+    private var objectCommands = false
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = phase("Teilnehmersperre")
 
-        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            check(objectCommands) { "nicht erwartet" }
+            phase("Mitschreiben")
+        }
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
             phase("Mitschreiben")
@@ -228,11 +239,20 @@ internal class ObjectMutationCommandRightsTest {
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
         override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
     }
-    private val port = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
-        listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters, guards = listOf(guard),
-        relations = relationStore, rightsMutation = rights,
+    /** [SUMMARY_RULE] liest `name` über [OWNER]; ohne aktiven Regelstand plant der Scheduler keinen Auftrag. */
+    private val scheduler = RecalculationScheduler(
+        RuleStands(catalog, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
+        relations = relationStore,
     )
+    private fun component(recalculation: RecalculationScheduler? = null) = ObjectComponent(
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
+        listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
+        guards = listOf(guard), relations = relationStore, rightsMutation = rights,
+    )
+    private val port = component()
+
+    /** Wie [port], mit [scheduler]; allein die Fälle zu Auftrag und Anlegen fahren ihn. */
+    private val scheduling = component(scheduler)
     private val writer = EngineObjectWriter(
         objects, catalog, OutboxEventWriter(InMemoryOutbox(state)), { Instant.EPOCH }, UUID::randomUUID, null,
         rights = rights,
@@ -273,12 +293,7 @@ internal class ObjectMutationCommandRightsTest {
 
         model = modelOf(attributes = setOf(CalculatedAttributeRef("note", "summary")))
         assertEquals(CounterMode.SHARED, relationChange(OWNER))
-        stub.activate(tenant, """
-            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
-              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["$OWNER"]}}}
-            ]}
-        """.trimIndent())
+        stub.activate(tenant, SUMMARY_RULE)
         assertEquals(CounterMode.ADVANCE, relationChange(OWNER))
         assertEquals(CounterMode.SHARED, relationChange(LINK))
     }
@@ -526,6 +541,34 @@ internal class ObjectMutationCommandRightsTest {
         assertWrittenChecked(1)
     }
 
+    /**
+     * Rot, wenn `update` oder `create` eine eingebettete Relation nicht an den Guard gibt: `update` gibt die entfernte
+     * Relation mit Ruhenszustand und die neue ohne Vorherbild, `create` die neue Relation des angelegten Objekts.
+     */
+    @Test
+    fun `Objektbefehl gibt eingebettete Relationen an den Guard`() {
+        prepared()
+        objectCommands = true
+        val writer = caller.copy(permissions = caller.permissions + setOf("object.create", "object.update"))
+        port.update(writer, ObjectUpdate("update", "note", n.id, 1, mapOf("title" to TypedValue.Text("N2")),
+            addRelations = listOf(RelationAddition(LINK, q.id)),
+            removeRelations = listOf(RelationToRemove(LINK, linked.relationId, 1))))
+        val updated = checkNotNull(checkedChange).planned
+        assertEquals(n, updated.objects.single().before)
+        assertEquals(listOf(
+            PlannedRelationChange(RelationRef(LINK, n.id, p.id), RelationState(false), null),
+            PlannedRelationChange(RelationRef(LINK, n.id, q.id), null, RelationState(false)),
+        ), updated.relations)
+        checkedChange = null
+        val created = port.create(writer, ObjectCreation("create-note", "note", mapOf("title" to TypedValue.Text("C")),
+            relations = listOf(RelationAddition(LINK, p.id))))
+        val planned = checkNotNull(checkedChange).planned
+        assertNull(planned.objects.single().before)
+        assertEquals(created.objectId, planned.objects.single().after?.id)
+        val relation = PlannedRelationChange(RelationRef(LINK, created.objectId, p.id), null, RelationState(false))
+        assertEquals(listOf(relation), planned.relations)
+    }
+
     /** Rot, wenn `createRelation` auch ohne Änderung prüft (SPEC-440 Nr. 2 e)). */
     @Test
     fun `eine bestehende Relation anzulegen prüft nicht`() {
@@ -545,7 +588,91 @@ internal class ObjectMutationCommandRightsTest {
         assertTrue(audit.all { it.outcome == "EXECUTED" && it.rightsChange == rights })
     }
 
+    /** Modell mit [OWNER] als rechterelevanter Relationsart und aktivem [SUMMARY_RULE]; `create` schreibt mit. */
+    private fun ownerPrepared() {
+        model = modelOf(relations = setOf(OWNER))
+        stub.activate(tenant, SUMMARY_RULE)
+        objectCommands = true
+        phases.clear()
+    }
+
+    private val creator = caller.copy(permissions = caller.permissions + "object.create")
+
+    private fun createOwned() = scheduling.create(creator, ObjectCreation("create-note", "note",
+        mapOf("title" to TypedValue.Text("C")), relations = listOf(RelationAddition(OWNER, p.id))))
+
+    private fun jobObjects() = state.jobs.values.map { it.objectId }.toSet()
+
+    /**
+     * Rot, wenn `create` bei Abweisung zu eigenen Gunsten Objekt, Relation, Auftrag, Outbox oder Aufzeichnung
+     * hinterlässt, ein Teilnehmer mitschreibt, oder das Audit `REJECTED` ohne Grund oder ohne `rightsChange` bleibt.
+     */
+    @Test
+    fun `Abweisung des Anlegens zu eigenen Gunsten hinterlässt allein ihr Audit`() {
+        ownerPrepared()
+        advantage = true
+        val objectsBefore = state.objects.toMap()
+        val relationsBefore = relationRows.toMap()
+        val jobsBefore = state.jobs.toMap()
+        val outboxBefore = state.outbox.toList()
+        val commandsBefore = state.commands.toMap()
+        val failure = assertThrows<BlfException> { createOwned() }
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, failure.code)
+        assertEquals(objectsBefore, state.objects)
+        assertEquals(relationsBefore, relationRows)
+        assertEquals(jobsBefore, state.jobs)
+        assertEquals(outboxBefore, state.outbox)
+        assertEquals(commandsBefore, state.commands)
+        assertTrue(participated.isEmpty())
+        val audit = state.audit.last()
+        assertEquals(listOf("OBJECT_CREATE", "REJECTED", "OWN_ADVANTAGE_REJECTED"),
+            listOf(audit.action, audit.outcome, audit.reasonCode))
+        assertEquals(AuditRightsChange(emptyList(), listOf(OWNER)), audit.rightsChange)
+    }
+
+    /**
+     * Rot, wenn zulässiges `create` ohne Objekt, Relation oder Auftrag am neuen Objekt bleibt, Outbox-Einträge mit
+     * ungeprüftem Urheber schreibt, oder Audit `EXECUTED` ohne `rightsChange` lässt.
+     */
+    @Test
+    fun `zulässiges Anlegen schreibt Objekt, Relation, Auftrag, Outbox und Audit mit geprüftem Urheber`() {
+        ownerPrepared()
+        val outboxBefore = state.outbox.size
+        val auditBefore = state.audit.size
+        val created = createOwned()
+        assertEquals("C", (state.objects[Triple(tenant, "note", created.objectId)]?.properties?.get("title")
+            as TypedValue.Text).value)
+        assertTrue(relationRows.values.any {
+            it.relationTypeId == OWNER && it.sourceId == created.objectId && it.targetId == p.id
+        })
+        assertEquals(setOf(created.objectId), jobObjects())
+        val written = state.outbox.drop(outboxBefore).map { it.second }
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { entry -> entry.causes.actors.isNotEmpty() && entry.causes.actors.all { it.checked } })
+        val audit = state.audit.drop(auditBefore)
+        assertTrue(audit.isNotEmpty())
+        assertTrue(audit.all { it.outcome == "EXECUTED" })
+        assertEquals(AuditRightsChange(emptyList(), listOf(OWNER)), audit.first().rightsChange)
+    }
+
+    /** Rot, wenn `createRelation` oder `deleteRelation` über eine gelesene Relationsart keinen Auftrag anlegt. */
+    @Test
+    fun `Anlegen und Entfernen einer Relation legen je einen Auftrag am Quellobjekt an`() {
+        ownerPrepared()
+        val created = scheduling.createRelation(caller, RelationCreation("create-owner", OWNER, n.id, q.id))
+        assertEquals(setOf(n.id), jobObjects())
+        state.jobs.clear()
+        scheduling.deleteRelation(caller, RelationDeletion("remove-owner", OWNER, created.relationId, created.version))
+        assertEquals(setOf(n.id), jobObjects())
+    }
+
     private companion object {
+        val SUMMARY_RULE = """
+            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
+              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["owner"]}}}
+            ]}
+        """.trimIndent()
         const val LINK = "link"
         const val PEER = "peer"
         const val OWNER = "owner"
