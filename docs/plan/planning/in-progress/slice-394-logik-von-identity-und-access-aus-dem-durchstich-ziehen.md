@@ -14,6 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 a), Nr. 7, §Übergang Schritt 4) ·
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) (Nr. 2) ·
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) ·
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
@@ -37,8 +38,11 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jeder Fall, den `slice-383` als Unit von `open-iam-identity` und `open-iam-access` führt (17 `@Test` in 3
-Klassen), läuft gegen Fakes in `make test` seines Moduls und nicht mehr im Quellsatz `durchstich`. Der Slice ist ein
-Folge-Slice von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
+Klassen) und der nach
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+Nr. 2 Unit seines Moduls ist, läuft gegen die gebundenen Doubles in `make test` seines Moduls und nicht mehr im
+Quellsatz `durchstich`; jeder übrige Fall bleibt dort und hat in §3 seinen Träger. Der Slice ist ein Folge-Slice von
+`slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -53,6 +57,14 @@ Folge-Slice von `slice-385` aus dem Schnitt je Modul in §3 von `slice-383`.
   Fall, der ihn bräuchte, bleibt bis dahin im Durchstich und steht in §6.
 - Keine E2E-Fälle — `slice-389`.
 - Keine Unit-Fälle anderer Module — `slice-385` und die übrigen Folge-Slices nach dem Schnitt von `slice-383`.
+- Keine Fälle, die neben der Logik ihres Moduls die Komposition, die Engine oder das andere Modul binden — nach
+  Nr. 2 c) der ADR keine Unit des Moduls; sie übernehmen
+  [slice-395](../open/slice-395-logik-der-referenzanwendung-aus-dem-durchstich-ziehen.md) und
+  [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (§3).
+- Keine Fälle von `open-iam-identity` und keine Kante in dessen Build-Datei — das Double des `RecordStore` weist die
+  Schemaressource des Moduls beim Laden ab (Schlüssel allein aus `tenant_id`), und eine neue Form des Doubles ist
+  nach §1 kein Umzug; sie trägt
+  [slice-406](../open/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 
 ## 2. Definition of Done
 
@@ -61,9 +73,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Module `open-iam-identity`, `open-iam-access`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt,
-      läuft in `make test` seines Moduls gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines
-      Ports mit Vertragsfällen im Testkit besteht sie (Nr. 1 a)).
+- [ ] Module `open-iam-identity`, `open-iam-access`: Jeder Fall, den `slice-383` als Unit eines dieser Module führt
+      und den §3 als Unit des Moduls stuft, läuft in `make test` seines Moduls gegen die gebundenen Doubles und ist
+      aus dem Quellsatz `durchstich` entfernt (Nr. 1 a)); jeder übrige nennt in §3 seinen Träger.
 - [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
@@ -88,70 +100,90 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/test/` der Module, die die Inventur nennt | neu, update | verlagerte Unit-Fälle |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `iam/application/open-iam-access/build.gradle.kts` | update | Kante `testImplementation(testFixtures(project(":blf-testing")))` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 a)) |
+| `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/AccessMemory.kt` | neu | gebundene Doubles `MemoryRecordStore` (Schemaressource des Moduls), `MemoryObjectStore`, `MemoryUnitOfWork`; zählt die Aufrufe der Quelle |
+| `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/AccessSourcesContractTest.kt` | neu | ISO-01 der Rollen- und der Vormerkungsquelle |
+| `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/RoleResponsibilitiesTest.kt` | neu | Abweisung nicht kanonischer Owner-Paare |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AccessReadDurchstichTest.kt`, `AccessSourcesContractDurchstichTest.kt` | update | verlagerte Fälle und Helfer ohne Aufrufer entfernt |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` (Zeile `make test`), `harness/sensors/durchstich.md` | update | Ort der Kataloge |
+| `docs/plan/planning/open/slice-395-…`, `slice-389-…`, `slice-406-…` (neu), `docs/plan/planning/wave-012-teststufen.md` | update, neu | Träger der Fälle, die bleiben |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
-- Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter
-  vor Referenzanwendung, im Core das Modul mit den meisten Unit-Fällen zuerst.
-- Erwartungen kommen aus dem Durchstich-Fall und den Spec-Stellen, die er nennt, nicht aus der Ausgabe eines Laufs des
-  Ist-Codes.
-- Je Modul ein Commit; ein Modul, dessen Fälle nicht in den Lauf passen, wird zum Folge-Slice (§4).
+### Lauf: Stufe je Fall
 
-### Befund vor dem ersten Code: blockiert
+Stand der Quelle ist `main` `6094ebf52`. Gelesen wurden Nr. 1 und Nr. 7 von
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md), Nr. 2 bis 4 von
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md),
+`SPEC-304` Nr. 1 (`ISO-01`), `SPEC-308` Nr. 1 b) (`owners` kanonisch), `SPEC-388` Nr. 1 e), `SPEC-542` Anm. 10 und
+`SPEC-544` Anm. 11, die drei Durchstich-Klassen, `Basiskomposition.accessReads` und `identityReads`, die
+Quellen von `open-iam-access` und `open-iam-identity` und `RecordDeclarations` der Test-Fixtures. Der Diff ändert
+keine Spec-Stelle.
 
-Stand der Quelle ist `main` `c7473b645`. Gelesen wurden Nr. 1 a) von
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md), die Zeilen unter `shapes` in `.a-check.yml` für
-`open-iam-identity`, `open-iam-access`, `blf-testing` und `open-iam-testing`, `MemoryRecordStore` im Testquellsatz von
-`blf-testing`, `Basiskomposition.accessReads` und `Basiskomposition.identityReads` sowie die drei Durchstich-Klassen.
-Kein Fall kommt ohne eine der beiden Lücken aus; der Lauf ändert deshalb keinen Code und führt den Slice nach §4 zurück
-(`in-progress` → `open`, blockiert). Die Fälle bleiben im Durchstich.
+Zwei Befunde des Laufs bestimmen den Schnitt:
 
-- **Ort.** Gebunden nach Nr. 1 a) sind die `Memory*`-Doubles, die `MemoryContracts` fährt; sie liegen im Testquellsatz
-  von `blf-testing` und sind nur in dessen Test-Task erreichbar. Die Allowlist lässt aus `open-iam-identity` und
-  `open-iam-access` in jeder Konfiguration nur `open-iam-api`, `open-iam-domain`, `blf-api` und `blf-model` zu, aus
-  `blf-testing` nur Projekte `blf-*`, aus `open-iam-testing` weder die beiden Module noch die Testausgabe von
-  `blf-testing`. Kein Test-Task in `make test` sieht eines der Module und die gebundenen Doubles zugleich. Allein
-  `referenzanwendung` hat keine Zeile unter `shapes`; dort hinge der Fall an einer neuen Build-Anweisung, die die
-  Testausgabe von `blf-testing` in den Test-Klassenpfad legt — eine Eigenschaft des Builds über den Slice hinaus, die
-  nach Schritt 13 von `.claude/commands/implement-slice.md` an eine ADR geht —, und er wäre Unit von
-  `referenzanwendung` (`slice-395`).
-- **Satzspeicher.** `MemoryRecordStore` bedient allein die Tabellen des Vertrags (`id`, `(grp, rank)`, `code`) und
-  weist jede andere ab. Alle 17 Fälle lesen oder schreiben IAM-Tabellen über `RecordStore` (Spalte „IAM-Tabellen“
-  unten). Ein eigener Fake im Modul wäre ein Fake eines Ports mit Vertragsfällen ohne Vertragslauf.
-- **Träger** beider Lücken:
-  [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
-  Der Start dieses Slice wartet auf dessen Closure (§4).
+- **Die Kante löst Gradle auf** (Risiko 3 aus
+  [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md)): `:open-iam-access:test` übersetzt
+  gegen `testFixturesJar` von `blf-testing` und sieht dessen Hauptquellen mit den Vertragsfällen.
+- **Das Double lädt die Schemaressource von `open-iam-identity` nicht.** `RecordDeclarations.load()` bricht ab mit
+  „`iam_org_revision`: Primärschlüssel ohne tenant_id an erster Stelle oder ohne fachliche Spalte“; dieselbe Form
+  (`primary_key: [tenant_id]`) tragen `iam_principal_state`, `iam_tenant_time_zone` und `iam_source_revision`. Damit
+  lädt kein Test-Task, der `open-iam-identity` auf dem Klassenpfad hat, das Double. Träger:
+  [slice-406](../open/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md).
 
-### Zuordnung Fall → Ziel
+Stufe nach Nr. 1 von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und Nr. 2 von
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md);
+„Unit access“ zieht in diesem Slice um, alle übrigen bleiben im Durchstich und haben den genannten Träger, der den Fall
+in §3 namentlich führt:
 
-Stufe aller Fälle nach der Inventur: Unit. Das Ziel ist geplant, nicht gebaut; „Bindet außerdem“ nennt, was der
-Durchstich-Fall über die Logik des Moduls hinaus hält und beim Umzug einen Träger braucht.
-
-| Durchstich-Fall | Modul (Inventur) | IAM-Tabellen über `RecordStore`, darunter | Bindet außerdem |
+| Durchstich-Fall | Stufe | Grund | Träger |
 |---|---|---|---|
-| `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ | access | `iam_role_assignment`, `iam_identity_lifecycle` | Anträge über `Basiskomposition.accessReads` |
-| … „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ | access | `iam_access_grant` | `PORT_NOT_CONFIGURED` aus `Basiskomposition.accessReads`; `TransactionFailed` `UNAVAILABLE` bei fehlender Tabelle (Adapter) |
-| … „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ | identity | `iam_principal_link`, `iam_principal_state`, `iam_dormant_link` | `RoleResponsibilities` (access) mit `RecordPrincipalIdentity` und `RecordDormancy` (identity), verbunden in der Komposition |
-| … „Owner-Paare verlangen die kanonische Schreibweise“ | identity | `iam_principal_link` | wie die Zeile davor |
-| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_role_assignment`, `iam_identity_lifecycle`, `iam_principal_state` | Quellen aus `Basiskomposition.accessReads`; Zählung der JDBC-Anweisungen |
-| … „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_access_grant` | wie die Zeile davor |
-| … „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ | access | `iam_principal_link`, `iam_dormant_link` | wie die Zeile davor; Owner über identity |
-| `PrincipalIdentityDurchstichTest` „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ | identity | `iam_identity_lifecycle` | Objektport der Engine, Berechtigung |
-| … „direkte Organisationsanlage wird ohne Fachänderung erfasst“ | identity | `iam_org_revision` | Objektport der Engine, Audit |
-| … „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ | identity | `iam_org_revision` | Objektport der Engine, Audit |
-| … „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ | identity | `iam_identity_lifecycle`, `iam_assignment_revision` | Objektport der Engine; Warten auf die Sperre einer zweiten Transaktion, beobachtet in PostgreSQL |
-| … „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ | identity | `iam_source`, `iam_source_configuration`, `iam_source_link` | Objektport der Engine, Audit |
-| … „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ | identity | `iam_principal_link` | `Basiskomposition.identityReads` |
-| … „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | identity | `iam_tenant_time_zone`, `iam_principal_state` | `Basiskomposition.identityReads` |
-| … „Lesesicht bindet Typregistratur und listet die registrierte Relation“ | identity | `iam_principal_link` | Objektport der Engine, `PORT_NOT_CONFIGURED` der Komposition |
-| … „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ | identity | `iam_principal_link` | Komposition ohne Schlüssel |
-| … „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | identity | `iam_dormant_link`, `iam_principal_link` | Komposition ohne Schlüssel |
+| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | Unit access | Vertragsfall des Ports gegen `RecordEffectiveRoles` | dieser Slice |
+| … „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | Unit access | Vertragsfall des Ports gegen `RecordPlannedAccess` | dieser Slice |
+| `AccessReadDurchstichTest` „Owner-Paare verlangen die kanonische Schreibweise“ | Unit access (Inventur: identity) | die Abweisung liegt in `RoleResponsibilities` vor jedem Aufruf von `RoleOwnerSource` | dieser Slice |
+| … „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ | Unit `referenzanwendung` | bindet die Anträge über `Basiskomposition.accessReads` und liest Tabellen von identity | `slice-395` |
+| … „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ | Unit `referenzanwendung` | `PORT_NOT_CONFIGURED` der Komposition, Anträge über sie | `slice-395` |
+| … „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ | Unit `referenzanwendung` | `RoleOwnerSource` der Komposition über identity | `slice-395` |
+| `AccessSourcesContractDurchstichTest` „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ | Unit `referenzanwendung` | Owner über identity, verbunden in der Komposition | `slice-395` |
+| `PrincipalIdentityDurchstichTest` „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ | Unit `referenzanwendung` | Objektport der Engine mit Berechtigung | `slice-395` |
+| … „direkte Organisationsanlage wird ohne Fachänderung erfasst“ | Unit `referenzanwendung` | Objektport der Engine, Audit | `slice-395` |
+| … „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ | Unit `referenzanwendung` | Objektport der Engine, Audit | `slice-395` |
+| … „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ | Unit `referenzanwendung` | Objektport der Engine, Audit, Outbox | `slice-395` |
+| … „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ | Unit `referenzanwendung` | Audit der Abweisung in `ReferenceIdentityReads` | `slice-395` |
+| … „Lesesicht bindet Typregistratur und listet die registrierte Relation“ | Unit `referenzanwendung` | `PORT_NOT_CONFIGURED` der Komposition, Objektport der Engine | `slice-395` |
+| … „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ | Unit `referenzanwendung` | Audit der Abweisung in `ReferenceIdentityReads` | `slice-395` |
+| … „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ | E2E | Wartekante einer zweiten Transaktion in PostgreSQL über die Engine | `slice-389` |
+| … „Ruhenssicht bewahrt die Stellung nach dem Umhängen und liefert Relationen in Eingabereihenfolge“ | Unit identity | `RecordPrincipalIdentity`, `RecordDormancy`; Double lädt das Schema nicht | `slice-406` |
+| … „Objektlesepfad verlangt die erfasste Mandantenzeitzone“ | Unit identity | `RecordIdentityDirectory` über `RecordPrincipalIdentity.resolve`; Double lädt das Schema nicht | `slice-406` |
 
-Meldung an die Inventur: Die Spalte „Bindet außerdem“ zeigt, dass mehrere Fälle neben der Logik ihres Moduls die
-Engine (`blf-engine`), das jeweils andere Modul oder die Komposition binden. Nach R-6 a) aus `slice-383` wäre ihr Modul
-`referenzanwendung`; „gewöhnliche Relation wartet auf Revision …“ hält die Sperre einer zweiten Transaktion und ist nach
-Nr. 1 c) eher E2E. Die Stufung je Fall nimmt `slice-404` mit der Entscheidung über den Ort auf.
+Doubles: `MemoryRecordStore`, `MemoryObjectStore` und `MemoryUnitOfWork` aus den Test-Fixtures, je mit Vertragsfällen
+in `MemoryContracts`. Kein eigener Fake eines Ports: `OpenAccessRequests` und `RoleOwnerSource` sind Schnittstellen des
+Moduls ohne Vertragsfälle; die Zählung in `AccessMemory` ist ein Verzierer, der an die Doubles weiterreicht, wie die
+Zählung der JDBC-Anweisungen im Durchstich.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `AccessSourcesContractDurchstichTest` „Rollenquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Rollenquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ |
+| `AccessSourcesContractDurchstichTest` „Vormerkungsquelle hält den ISO-01-Katalog in PostgreSQL“ | `AccessSourcesContractTest` „Vormerkungsquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource“ | `AccessReadDurchstichTest` „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ |
+| `AccessReadDurchstichTest` „Owner-Paare verlangen die kanonische Schreibweise“ | `RoleResponsibilitiesTest` „Owner-Paare verlangen die kanonische Schreibweise“ | `AccessReadDurchstichTest` „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ |
+
+**Zusicherungen und Entsprechung.** Die Kataloge kommen aus dem Testkit (`EffectiveRoleSourceContract`,
+`PlannedRelationSourceContract`, `ISO-01` nach `SPEC-304` Nr. 1); der Ziel-Fall fährt denselben Katalog mit
+demselben Aufbau der Fixture, nur über die Doubles statt über PostgreSQL.
+
+| Fall | Zusicherung des Durchstich-Falls | Entsprechung |
+|---|---|---|
+| Rollenquelle | `effective` vor, am und nach Beginn und Ende, unter A und B; `unended` mit Zuweisungen und offenem Antrag je Mandant; Identität allein in B, unbekannte Identität leer; abweichender Mandant `ScopeViolation` ohne Datenzugriff und ohne Kennung in der Meldung | Ziel, identischer Katalog; Datenzugriff gezählt an `RecordStore` und `ObjectStoreReads` statt an JDBC-Anweisungen |
+| Rollenquelle | Anträge erreichen die Quelle über `Basiskomposition.accessReads(governance = true, …)`; Lesen über den Adapter von PostgreSQL | Rest: `AccessReadDurchstichTest` „Rollen aus Zuweisungssätzen …“ (`OpenAssignRequest` über die Komposition, Lesen über PostgreSQL) |
+| Vormerkungsquelle | vorgemerkte und beantragte Relationen je Mandant, Ausschluss des eigenen Antrags, Identität allein in B, unbekannte Identität; abweichender Mandant ohne Datenzugriff | Ziel, identischer Katalog |
+| Vormerkungsquelle | Anträge über die Komposition, Lesen über PostgreSQL | Rest: `AccessReadDurchstichTest` „Vormerkungen stammen …“ (gebundene Anträge, `PORT_NOT_CONFIGURED`, `TransactionFailed` `UNAVAILABLE`) |
+| kanonische Schreibweise | Owner-Eintrag `["…", "…"]` mit Leerzeichen nach dem Komma (`SPEC-308` Nr. 1 b)): `ownersOf` wirft `BlfException` `POLICY_UNAVAILABLE` | Ziel, gleicher Eintrag, gleiche Erwartung |
+| kanonische Schreibweise | Rolle über `PostgresRegisteredObjectStore` geändert und über die Komposition gelesen | Rest: `AccessReadDurchstichTest` „Owner-Paare bleiben …“ (Owner-Liste über PostgreSQL und die Komposition) |
+
+**Mutation je Fall** (DoD Punkt 2): in einem Wegwerf-Arbeitsbaum des committeten Stands, je Mutation ein Lauf von
+`:open-iam-access:test` mit `--tests` der beiden Klassen; Erwartung: der genannte Fall rot. Die Mutation trifft
+Produktionscode, den auch der Durchstich-Fall ausführt. Ergebnis trägt der Lauf unten nach.
 
 ## 4. Trigger
 
@@ -162,11 +194,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `wave-004-kern`, der dasselbe Modul ändert, liegt in `in-progress/`. Läuft neben `slice-384`, `slice-385`, `slice-386`,
 `slice-387`, `slice-388` und den übrigen Folge-Slices, soweit die Module verschieden sind. Dazu liegt
 [slice-404](../done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md)
-in `done/` (§3, Befund vor dem ersten Code).
+in `done/`.
 Diese Bedingung ist erfüllt: slice-404 ist geschlossen, der Start ist frei. Die Kante
-`testImplementation(testFixtures(project(":blf-testing")))` setzt dieser Slice in die Build-Dateien der beiden Module
+`testImplementation(testFixtures(project(":blf-testing")))` setzt dieser Slice in die Build-Datei von `open-iam-access`
 ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
-Nr. 2 a)).
+Nr. 2 a): mit dem Slice, der die Fälle des Moduls umzieht); die von `open-iam-identity` setzt `slice-406`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -197,6 +229,12 @@ dasteht.
 - Der Umzug verliert eine Zusicherung, die der Durchstich nur nebenbei hielt (etwa Audit oder Outbox im selben Fall).
 - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls, dessen Slice in `wave-011-testabdeckung` noch aussteht;
   dessen Ist beim Start ist höher als im Plan genannt.
+- Die Reste der verlagerten Kataloge (Weg über die Komposition und PostgreSQL) halten Durchstich-Fälle, die
+  `slice-395` übernimmt; zieht `slice-395` sie um, ohne den Weg über PostgreSQL zu halten, fehlt er.
+- Das Double weist mit der Schemaressource von `open-iam-identity` eine weitere Form ab, die ein Modul deklariert; ob
+  damit der Re-Evaluierungs-Trigger von
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  („ein drittes Mal“) erreicht ist, prüft der Architect vor dem Start von `slice-406`.
 
 ## 7. Closure-Notiz
 

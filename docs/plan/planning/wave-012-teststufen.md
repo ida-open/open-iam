@@ -103,6 +103,7 @@ vergessen wird.
 | [slice-404](done/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md) | Gebundene Doubles für die IAM-Anwendungsmodule | M | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-396](done/slice-396-gradle-daemon-je-klon-in-den-gates.md) | Gradle-Daemon je Klon in den Gates | M | [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); die beiden ADRs zum Gradle-Daemon sind `Deprecated` (Links in §Geschichte des Slice) |
 | [slice-403](open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) | Übrige Engine- und Prozessfälle aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-406](open/slice-406-einzelsatz-tabellen-im-satzspeicher-und-faelle-von-identity.md) | Einzelsatz-Tabellen im Satzspeicher und Fälle von Identity | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0108](../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) |
 
 Die Schnitte folgen §Übergang der ADR. Abweichend von ihrer Folge sind zwei Schritte geteilt: Schritt 5 in das
 DDL-Fixture mit Generator-Einheit (`slice-386`) und die Umstellung der Persistenz (`slice-387`), weil die
@@ -116,7 +117,9 @@ ein eigener Slice: Sie ist die Bedingung jedes Stempels, und ihr Text gehört de
 nach der Inventur je Modul geschnitten: `slice-385` behält `blf-policy`, `slice-392` bis `slice-395` tragen die übrigen
 Module; `slice-403` trägt die Engine- und Prozessfälle, die nicht in den Lauf von `slice-392` passten. `slice-393` hat
 im Lauf Betreiberbindung, Siegel und Katalog an `slice-402` abgegeben; `slice-394` startet nach
-`slice-404`, der Ort und Satzspeicher-Double der IAM-Anwendungsmodule liefert. `slice-396` steht außerhalb der Folge
+`slice-404`, der Ort und Satzspeicher-Double der IAM-Anwendungsmodule liefert; die Fälle von `open-iam-identity`
+trägt `slice-406`, weil das Double dessen Schemaressource noch nicht lädt, und die Fälle, die neben dem Modul die
+Komposition oder die Engine binden, haben `slice-395` und `slice-389` übernommen. `slice-396` steht außerhalb der Folge
 der ADR; er betraf allein die Laufzeit von `make gates`.
 `slice-401` startet vorn, vor `slice-389`. Er nimmt der Unit-Stufe die Wartezeit, die jeder folgende Slice sonst
 bezahlt.
