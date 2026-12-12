@@ -16,6 +16,8 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
+Nichts in Arbeit.
+
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-011-testabdeckung](../wave-011-testabdeckung.md)
 - [wave-012-teststufen](../wave-012-teststufen.md)
