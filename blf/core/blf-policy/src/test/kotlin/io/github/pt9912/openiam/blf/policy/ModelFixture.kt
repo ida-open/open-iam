@@ -17,7 +17,6 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
@@ -96,8 +95,12 @@ internal object ModelFixture {
         val ref = PackageRef(
             pkg["packageId"] as? String ?: "model", pkg["version"] as? String ?: "1", "sha256:" + Sha256.hex(content),
         )
-        return compiler.checkCandidate(tx, scope, ref, content)
+        return checkContent(content, ref)
     }
+
+    /** Modellprüfung des Texts [content] mit dem Stand [ref]; der Testaufbau gleicht beide nicht ab. */
+    fun checkContent(content: String, ref: PackageRef): ModelCheckReport =
+        compiler.checkCandidate(tx, scope, ref, content)
 
     /** Paket mit `policyModel` [model] und den weiteren Feldern [top]. */
     fun check(model: Map<String, Any>, top: Map<String, Any> = emptyMap()): ModelCheckReport =
@@ -184,23 +187,27 @@ internal object ModelFixture {
         request: Map<String, Any> = request(),
     ): Map<String, Any> = mapOf("caseId" to id, "state" to state, "request" to request, "expected" to expected)
 
+    /** Feldpfad der zweiten Regel in [model] mit den Regeln `readRule()` und der geprüften (SPEC-387 Nr. 9 b) (1)). */
+    const val RULE = "$.policyModel.rules[1]"
+
+    /** Feldpfad des ersten Prüffalls (SPEC-387 Nr. 9 b) (1)). */
+    const val CASE = "$.policyModel.testCases[0]"
+
+    /** Feldpfad der Ausgangslage des ersten Prüffalls. */
+    const val STATE = "$CASE.state"
+
+    /** Feldpfad der Anfrage des ersten Prüffalls. */
+    const val REQUEST = "$CASE.request"
+
     /**
-     * Genau ein Verstoß mit [code]; sein Feldpfad nennt den Schlüssel [key] und nicht den Wert [value] (SPEC-387 Nr. 9
-     * b)). Ist [ruleId] gesetzt, nennt der Verstoß diese Regel (SPEC-384 Nr. 3).
-     * Grenze: Die Form des Pfads legt die Spezifikation nicht fest; geprüft ist allein der Schlüssel. Ohne [ruleId] ist
-     * die `ruleId` des Verstoßes nicht geprüft, weil die Spezifikation sie außerhalb einer Regel nicht festlegt
-     * (Spec-Lücke im Plan, §6).
+     * Der Bericht nennt genau einen Verstoß, und dieser ist [code] mit der Regel [ruleId] und dem Feldpfad [path]
+     * (SPEC-387 Nr. 9 b) (1) und (2)); ohne [ruleId] nennt er keine Regel.
      */
     fun ModelCheckReport.rejected(
-        key: String, ruleId: String? = null, value: String? = null,
-        code: ErrorCode = ErrorCode.RULE_PACKAGE_REJECTED,
+        path: String, ruleId: String? = null, code: ErrorCode = ErrorCode.RULE_PACKAGE_REJECTED,
     ): ModelContentError {
         val error = contentErrors.singleOrNull() ?: throw AssertionError("genau ein Verstoß erwartet: $contentErrors")
-        assertEquals(code, error.code, "$error")
-        ruleId?.let { assertEquals(it, error.ruleId, "$error") }
-        val path = checkNotNull(error.fieldPath) { "Verstoß ohne Feldpfad: $error" }
-        assertTrue(key in path, "Feldpfad $path nennt $key nicht")
-        value?.let { assertFalse(it in path, "Feldpfad $path trägt den Wert $it") }
+        assertEquals(ModelContentError(code, ruleId, path), error)
         return error
     }
 
