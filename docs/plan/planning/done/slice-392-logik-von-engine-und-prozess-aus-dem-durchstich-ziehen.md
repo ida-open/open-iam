@@ -252,9 +252,10 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Prozessfälle gingen zurück in den Durchstich, weil `MemoryRecordStore` die Tabellen des Prozesskerns nicht führt.
 - **Schnitt:** [slice-403](../open/slice-403-uebrige-engine-faelle-aus-dem-durchstich-ziehen.md) übernimmt 13
   Engine-Fälle (neun aus der Inventur, vier aus `slice-385`), die vier Prozessfälle und die Erweiterung von
-  `MemoryRecordStore` um deklarierte Tabellen. Für diese Erweiterung schreibt der Architect eine ADR, Status `Proposed`,
-  zusammen mit [slice-404](../open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md); sie liegt noch nicht
-  auf `main`. Umgestuft: der Hüllenfall an `slice-395`; der Katalogfall „Aktivierung weist gespeicherten Entwurf ab
+  `MemoryRecordStore` um deklarierte Tabellen. Diese Erweiterung entscheidet
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  (`Accepted`), zusammen mit [slice-404](../open/slice-404-gebundene-doubles-fuer-die-iam-anwendungsmodule.md).
+  Umgestuft: der Hüllenfall an `slice-395`; der Katalogfall „Aktivierung weist gespeicherten Entwurf ab
   …“ an `slice-393`, das ihn mit dem Katalog an
   [slice-402](../open/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) abgab;
   §3 von `slice-402` nennt ihn seit dem zweiten Merge von `main`.
@@ -300,7 +301,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `make integration-test` Exit 0 (5 Einheiten PASS, drei gelaufen: Persistenz 139, Archiv 6, Keycloak-Connector 6
   Fälle; 3 min 16 s), `make stempel-check` Exit 0, keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
   `make gates` auf `a1d27d3c5` Exit 0 (2 min 57 s). Auf dem ersten Stand `17d6ad89e` liefen dieselben Targets mit
-  Exit 0 (`make durchstich` 228 Fälle, 5 min 17 s). `make gates` auf dem Endstand im Commit danach.
+  Exit 0 (`make durchstich` 228 Fälle, 5 min 17 s). Der dritte Merge von `main` (`30c264479`, zwei ADRs) brachte
+  allein Dateien unter `docs/`; der Beleg auf `434532506` gilt fort. `make gates` auf dem Endstand im Commit danach.
 - **Risiken aus §6:**
   - Fake weicht vom Adapter ab: **eingetreten** — `InMemoryRelations` ordnete UUIDs mit Vorzeichen (F-1), behoben;
     die Fälle nutzen jetzt die gebundenen Doubles, lokal bleiben nur Ports ohne Vertragsfälle und die feste Uhr.
