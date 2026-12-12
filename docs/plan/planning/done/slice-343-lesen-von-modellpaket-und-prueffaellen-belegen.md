@@ -540,7 +540,7 @@ dasteht.
   %).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** — die Lücken und Abweichungen unten; Träger sind
-  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md) bis
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md) bis
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 
 **Spec-Lücken und Abweichungen aus dem Lauf (2026-12-11).** Keiner dieser Punkte hat einen Fall, der das Ist
@@ -550,10 +550,10 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 
 - Feldpfad: `SPEC-387` Nr. 9 b) nennt „Feldpfad ohne Wert“, aber keine Form, auch nicht, ob er das verletzte Feld oder
   das umgebende Objekt nennt (beim unbekannten `typeId` eines geschützten Attributs nennt er den Eintrag). Träger:
-  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md).
 - `ruleId` eines Verstoßes außerhalb einer Regel und bei doppelter `ruleId`: Nr. 9 b) sagt nicht, welche `ruleId` dann
   im Bericht steht; die Fälle prüfen sie dort nicht. Träger:
-  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md).
 - `onDenied` (zwei Lesarten): Die Struktur in `SPEC-384` Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
   `HIDE`“. Die Fälle folgen der Struktur und weisen ein fehlendes `onDenied` ab; „ohne Angabe“ lesen sie als das
   Attribut, das allein durch `explicit` geschützt ist und keinen Eintrag im Modell hat. Ist der Standardwert für einen
@@ -573,7 +573,7 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   Attributs (Skala, Präzision) für Werte des Prüffalls. Träger:
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 - `PackageRef` oder Inhalt, der nicht zum Stand in `checkedEnvelope` passt: Der Bericht dafür ist nicht festgelegt.
-  Träger: [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md).
+  Träger: [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md).
 
 Abweichungen (der Code weicht von einer Spec-Stelle ab; der Träger gleicht den Code an die Spezifikation an):
 
@@ -669,7 +669,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Spec-Lücken nach `580d6447f`** (Auflage A-6; „doppelte Berechtigung einer Rolle“ ist keine Lücke mehr, „`typeId`
   genau bei `OBJECT` und `NEW`“ bleibt eine): Form des Feldpfads, `ruleId` außerhalb einer Regel und bei doppelter
   `ruleId`, Bericht bei nicht passendem `PackageRef` →
-  [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel und
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel und
   leerer `path`, Form von `ruleId` und `definitionId`, doppeltes geschütztes Attribut, leere und doppelte Aktionen →
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
@@ -713,7 +713,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Lese-Schritt: `rang-zeiger-traegt-aussage-nicht` erreicht mit diesem Slice 3× und wandert in die
   Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
   danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
-- **Folge-Slices:** [slice-360](../open/slice-360-bericht-der-modellpruefung-festlegen.md),
+- **Folge-Slices:** [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md),
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md),
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md),
   [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),

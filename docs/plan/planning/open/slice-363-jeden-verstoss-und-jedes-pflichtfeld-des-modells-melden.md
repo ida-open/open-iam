@@ -53,7 +53,7 @@ dadurch ändert.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Form des Feldpfads und keine `ruleId` außerhalb einer Regel — die Lücke trägt
-  [slice-360](slice-360-bericht-der-modellpruefung-festlegen.md); dieser Slice meldet jeden Verstoß in der Form, die
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md); dieser Slice meldet jeden Verstoß in der Form, die
   dort steht.
 - Keine weiteren Felder — die Liste in §1 ist der Stand der Nachschau von slice-343 (Frage 2: kein Feld ohne `?` ohne
   Fehlt-Fall und ohne Eintrag in §6).
@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-360](slice-360-bericht-der-modellpruefung-festlegen.md) liegt in `done/`,
+**Start** (`next` → `in-progress`): [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md) liegt in `done/`,
 weil beide den Helfer `rejected` ändern; kein Slice, der `blf-policy` ändert, liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

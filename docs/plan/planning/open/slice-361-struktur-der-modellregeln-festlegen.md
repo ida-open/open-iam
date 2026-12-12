@@ -53,7 +53,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 - Keine Prüffälle — [slice-362](slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Bericht eines Verstoßes (Form des Feldpfads, `ruleId`) —
-  [slice-360](slice-360-bericht-der-modellpruefung-festlegen.md).
+  [slice-360](../next/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
   [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
   [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die bestehenden Sätze an;
