@@ -8628,17 +8628,17 @@ einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Pl
    Kennung an einem zweiten Ort bleibt. Steht die Kennung im Arbeitsbaum an einem Ort, an dem sie in der Basis nicht
    stand, nennt der Bericht einen Wechsel des Quellsatzes, sonst einen Wegfall. Eine Verschiebung innerhalb eines
    Orts (Paket, Datei) ist kein Umzug; ein neuer Fall braucht keine Zeile. Exit 2 sind eine Fall-Annotation ohne
-   erkennbare Methode und eine Klasse unter `@Nested`.
+   erkennbare Methode oder ohne umgebende Klasse und eine Klasse unter `@Nested`.
 3. **Tabelle:** Eine Zeile zählt allein in einer Tabelle unter der Überschrift `### Fall → Ziel` in §3 eines
    Slice-Plans unter `docs/plan/planning/`, der sich zwischen Basis und Arbeitsbaum ändert, mit der Kopfzeile genau
    `| Fall | Ziel | Rest gehalten von |`. Eine Zeile außerhalb von §3 oder in einem Plan außerhalb des Diffs zählt
    nicht; eine Tabelle anderer Form ist Prosa.
    - a) **`Fall`:** `` `Klasse` „Methode“ ``. Eine Zeile deckt die Kennung an jedem Ort, an dem sie fehlt.
    - b) **`Ziel`:** genau eine Angabe in einer von drei Formen. *Testmethode*: ein Fall derselben Form, der im
-     Arbeitsbaum als Methode mit einer der drei Annotationen steht. *Träger*: ein Link auf einen Slice-Plan in
-     `open/`, `next/` oder `in-progress/`, in dessen §3 die Zelle `Fall` wortgleich steht. *Gegenstand entfällt*: ein
-     Link auf eine Entscheidung unter `docs/plan/adr/`, die den geprüften Gegenstand aufhebt, für einen Fall, dessen
-     Code mit ihm entfernt wird.
+     Arbeitsbaum als Methode mit einer der drei Annotationen steht. *Träger*: ein Link auf einen anderen Slice-Plan
+     als den der Zeile in `open/`, `next/` oder `in-progress/`, in dessen §3 die Zelle `Fall` wortgleich steht.
+     *Gegenstand entfällt*: ein Link auf eine Entscheidung unter `docs/plan/adr/`, die den geprüften Gegenstand
+     aufhebt, für einen Fall, dessen Code mit ihm entfernt wird.
    - c) **`Rest gehalten von`:** eine oder mehrere Angaben der Formen *Testmethode* oder *Träger*, durch `·` getrennt,
      oder die feste Aussage `Ziel hält alles`. Steht im Ziel *Gegenstand entfällt*, ist der Rest `—`.
    - d) **Befunde:** ein bilanzpflichtiges Paar ohne Zeile, ein Ziel ohne genau eine auflösende Angabe, eine Angabe
@@ -23401,3 +23401,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Umzugsbilanz der Testfälle als Gate: Basis gegen den Hauptzweig, Fall und Ort, Tabelle „Fall → Ziel“ mit drei Formen des Ziels und dem Rest, Hinweise, keine Ausnahme, Exit und Bericht, Erkennung mit Selbstprobe, Beispiele als Fixture-Satz `fixtures-umzugsbilanz` (SPEC-544 Anm. 11, SPEC-513 Anm. 6 Nr. 1) |
 | 2026-12-12 | Gebundene Doubles als nicht veröffentlichte Test-Fixtures von `blf-testing`, Testkante der IAM-Module der Anwendungsschicht dorthin und Ort ihrer Unit-Fälle; Double des `RecordStore` über deklarierte Tabellen mit Ordnung je Typ, Probetabellen der Fälle des `RecordStore`; Zone von `SOLID-ZEIT-01` mit `/src/testFixtures/` (SPEC-061, SPEC-107, SPEC-110, SPEC-299 Nr. 2 f), SPEC-441 Nr. 9, SPEC-446 Nr. 2 und Nr. 3 f), SPEC-111, SPEC-542 Anm. 10 Nr. 1 a)) |
 | 2026-12-12 | Eingänge des Fixture-Satzes `fixtures-umzugsbilanz`: Skript des Gates, Skript des Laufs, Beispiele mit Sollbefunden und Hash-Funktion, mit Dateinamen (SPEC-513 Anm. 6 Nr. 3) |
+| 2026-12-12 | Umzugsbilanz: Exit 2 auch für eine Fall-Annotation ohne umgebende Klasse; ein Träger ist ein anderer Plan als der der Zeile (SPEC-544 Anm. 11 Nr. 2, Nr. 3 b) |

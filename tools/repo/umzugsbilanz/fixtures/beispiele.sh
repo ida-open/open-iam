@@ -184,6 +184,21 @@ b_traeger_nennt_nicht() {
 	befund "$PLAN" "$VIER" traeger-nennt-nicht
 }
 
+# Ziel und Rest: der Plan der Zeile nennt sich selbst als Traeger.
+b_traeger_selbst() {
+	repo
+	kt "$A" AlphaTest zwei
+	plan <<-ZEILEN
+		| $EINS | [selbst](slice-1-umzug.md) | [selbst](slice-1-umzug.md) |
+	ZEILEN
+	commit
+	soll 1
+	befund "$PLAN" "$EINS" traeger-selbst
+	befund "$PLAN" "$EINS" rest-unaufgeloest
+	zeile "rest-unaufgeloest"
+	zeile "traeger-selbst: $PLAN"
+}
+
 # Ziel: Traeger in done/, Traeger existiert nicht.
 b_traeger_abgeschlossen_und_fehlt() {
 	repo
@@ -393,6 +408,48 @@ b_flacher_klon() {
 	befund - - flacher-klon
 }
 
+# Quelltext: Klassenkopf mit val und var im primaeren Konstruktor; die innere Klasse traegt ihre Faelle, auch wenn die
+# aeussere eine Methode gleichen Namens hat.
+b_konstruktor() {
+	repo
+	git checkout -q main
+	datei a/src/test/kotlin/p/DTest.kt <<-'KT'
+		package p
+
+		class DTest(@TempDir val dir: Path, var n: Int = 0) {
+		    @Test fun d1() {}
+		}
+
+		class ETest {
+		    @Test fun e1() {}
+
+		    inner class Sub(val x: Int) {
+		        @Test fun e1() {}
+		    }
+		}
+	KT
+	commit
+	git checkout -q -B arbeit
+	datei a/src/test/kotlin/p/DTest.kt <<-'KT'
+		package p
+
+		class DTest(@TempDir val dir: Path, var n: Int = 0) {
+		    @Test fun d1() {}
+		}
+
+		class ETest {
+		    @Test fun e1() {}
+
+		    inner class Sub(val x: Int) {
+		    }
+		}
+	KT
+	commit
+	soll 1
+	befund a/src/test/kotlin/p/DTest.kt '`Sub` „e1“' ohne-zeile
+	nicht klasse-unerkannt
+}
+
 # Quelltext: Klasse unter @Nested neben einem Befund (Exit 2 vor Exit 1, beide genannt).
 b_nested_und_befund() {
 	repo
@@ -445,6 +502,17 @@ b_selbstprobe() {
 	soll 2
 	befund - - selbstprobe
 	zeile "Selbstprobe weicht ab"
+}
+
+# Basis: ein git ohne --is-shallow-repository gibt die Option woertlich aus; das Gate endet mit Exit 2.
+b_flach_unbekannt() {
+	FLACH=1 klon
+	sed 's/^flach="$(git rev-parse --is-shallow-repository)"/flach="$(echo --is-shallow-repository)"/' "$PRUEFER" \
+		>"$WEG/alt.sh"
+	PRUEFER_LAUF="$WEG/alt.sh"
+	soll 2
+	zeile "antwortet nicht mit true oder false: --is-shallow-repository"
+	nicht "Hinweis"
 }
 
 # Lauf aus einem Unterverzeichnis: dasselbe Ergebnis wie aus der Wurzel.

@@ -7,7 +7,8 @@
 # Zusage: Exit 0 genau dann, wenn jedes Beispiel mit seinem Exit endet, die Befundzeilen auf stdout (Zeilen, die weder
 # mit `umzugsbilanz:` noch mit Leerzeichen beginnen) genau die Menge seiner Sollbefunde sind, jede genannte Zeile in der
 # Ausgabe und in JSON und XML steht, jede ausgeschlossene fehlt, und jeder Grund aus `umzugsbilanz.sh --gruende` in
-# mindestens einem roten Beispiel als Sollbefund steht. Exit 1 sonst. Exit 2, wenn der Aufbau eines Beispiels scheitert.
+# mindestens einem roten Beispiel als Sollbefund steht. Exit 1 sonst. Exit 2 bei jedem Abbruch vor dem Ende des Laufs,
+# etwa einem gescheiterten Aufbau.
 set -euo pipefail
 export LC_ALL=C
 
@@ -16,8 +17,9 @@ PRUEFER="$root/tools/repo/umzugsbilanz.sh"
 PLAN=docs/plan/planning/in-progress/slice-1-umzug.md
 fehler=0
 WEG="$(mktemp -d)"
-# Exit 1 gilt allein einem roten Beispiel; jeder andere Abbruch ist ein Aufbau-Fehler mit Exit 2.
-trap 'rc=$?; rm -rf "$WEG"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1; echo "umzugsbilanz-fixtures: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
+# Den Exit 0 oder 1 setzt allein das Ende des Laufs (ende=1); jeder Abbruch davor ist ein Aufbau-Fehler mit Exit 2.
+ende=0
+trap 'rc=$?; rm -rf "$WEG"; [ "$ende" -eq 1 ] && exit "$rc"; echo "umzugsbilanz-fixtures: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -200,4 +202,5 @@ if [ "$fehler" -eq 0 ]; then
 	echo "umzugsbilanz-fixtures: ${#beispiele[@]} Beispiele mit Exit, Befundmenge, Zeilen, JSON und XML wie erwartet;" \
 		"jeder Grund aus --gruende hat ein rotes Beispiel"
 fi
+ende=1
 exit "$fehler"

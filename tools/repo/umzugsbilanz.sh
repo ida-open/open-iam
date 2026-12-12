@@ -38,6 +38,7 @@ testmethode-ohne-annotation 1
 traeger-fehlt 1
 traeger-abgeschlossen 1
 traeger-nennt-nicht 1
+traeger-selbst 1
 adr-fehlt 1
 rest-leer 1
 rest-verboten 1
@@ -237,7 +238,7 @@ function tok(t,   c, a) {
 	if (kotlin) {
 		if (t == "fun") { funState = 1; funGen = 0; wartKlasse = ""; letzt = ""; return }
 		if (t == "class" || t == "interface" || t == "object") { schliessen(); wartName = 1; letzt = ""; return }
-		if (t == "val" || t == "var") { schliessen(); wartKlasse = ""; letzt = ""; return }
+		if (t == "val" || t == "var") { schliessen(); if (klammer == wk) wartKlasse = ""; letzt = ""; return }
 	} else if (t == "class" || t == "interface" || t == "enum" || t == "record") {
 		schliessen(); wartName = 1; letzt = ""
 		return
@@ -371,8 +372,22 @@ class FehlerTest {
 @Test
 fun ohneKlasse() {}
 KT
+	cat >"$d/m/src/test/kotlin/Konstruktor.kt" <<'KT'
+class DTest(@TempDir val dir: Path, var n: Int = 0) {
+    @Test fun d1() {}
+}
+
+class ETest {
+    fun e1() {}
+
+    inner class Sub(val x: Int) {
+        @Test fun e1() {}
+    }
+}
+KT
 	: >"$d/dump"
-	for p in m/src/test/kotlin/Fehler.kt m/src/test/kotlin/Probe.kt m/src/test/java/Probe.java; do
+	for p in m/src/test/kotlin/Fehler.kt m/src/test/kotlin/Konstruktor.kt m/src/test/kotlin/Probe.kt \
+		m/src/test/java/Probe.java; do
 		awk -v p="$p" '{ printf "%s\001%d\001%s\n", p, NR, $0 }' "$d/$p" >>"$d/dump"
 	done
 	ist="$(awk -v stand=S -v praefix="" "$ERKENNUNG" "$d/dump" | sort)" || die "die Erkennung scheitert in der Selbstprobe"
@@ -381,6 +396,9 @@ A	m/src/test/kotlin/Fehler.kt	2	methode-unerkannt
 A	m/src/test/kotlin/Fehler.kt	5	nested
 A	m/src/test/kotlin/Fehler.kt	11	klasse-unerkannt
 S	F	Innen	x	m/src/test	m/src/test/kotlin/Fehler.kt	7
+S	F	DTest	d1	m/src/test	m/src/test/kotlin/Konstruktor.kt	2
+S	M	ETest	e1
+S	F	Sub	e1	m/src/test	m/src/test/kotlin/Konstruktor.kt	9
 S	F	ProbeTest	einfach	m/src/test	m/src/test/kotlin/Probe.kt	14
 S	F	ProbeTest	mit Leerzeichen, it's ok	m/src/test	m/src/test/kotlin/Probe.kt	19
 S	F	ProbeTest	fabrik	m/src/test	m/src/test/kotlin/Probe.kt	26
@@ -418,6 +436,11 @@ elif git rev-parse -q --verify 'refs/remotes/origin/main^{commit}' >/dev/null; t
 	referenz=origin/main
 fi
 flach="$(git rev-parse --is-shallow-repository)" || die "git rev-parse scheitert"
+# Ein git ohne --is-shallow-repository gibt die Option woertlich aus; jede Antwort ausser true und false ist Exit 2.
+case "$flach" in
+true | false) ;;
+*) die "git rev-parse --is-shallow-repository antwortet nicht mit true oder false: $flach" ;;
+esac
 if ! grep -q '^A' "$ergebnis"; then
 	if [ -z "$referenz" ]; then
 		aufbau - - keine-referenz "weder main noch origin/main vorhanden"
@@ -520,8 +543,10 @@ function angaben(s,   n, i, j, a, b, rest, r2, kl) {
 	}
 	return n
 }
-# pruefe <nr> <planverz> <fall>: loest Angabe nr auf; setzt art (methode, traeger, entfall, leer), grund und text.
-function pruefe(x, dir, fall,   t, r) {
+# pruefe <nr> <plan> <fall>: loest Angabe nr relativ zum Plan auf; setzt art (methode, traeger, entfall, leer), grund
+# und text. Der Plan der Zeile selbst ist kein Traeger.
+function pruefe(x, plan, fall,   t, r, dir) {
+	dir = plan; sub(/\/[^\/]*$/, "", dir)
 	grund = ""; text = ""; art = ""
 	if (at[x] == "fall") {
 		art = "methode"; text = fallform(ak[x], am[x])
@@ -533,7 +558,8 @@ function pruefe(x, dir, fall,   t, r) {
 	if (r ~ ADR) { art = "entfall"; if (!existiert(r)) grund = "adr-fehlt"; return }
 	if (r ~ PLAN) {
 		art = "traeger"
-		if (!existiert(r)) grund = "traeger-fehlt"
+		if (r == norm(plan)) grund = "traeger-selbst"
+		else if (!existiert(r)) grund = "traeger-fehlt"
 		else if (r ~ /^docs\/plan\/planning\/done\//) grund = "traeger-abgeschlossen"
 		else if (!nennt(r, fall)) grund = "traeger-nennt-nicht"
 		return
@@ -545,13 +571,13 @@ function verboten(r,   x) {
 	return index(x, "hält keiner") > 0 || x ~ /kein fall([^a-z]|$)/
 }
 function befund(p, z, fall, g, e) { printf "B\t%s\t%s\t%s\t%s\t%s\n", p, z, fall, g, e; nb++ }
-function zeile(i, fall,   p, dir, n, r, teile, m, j, zart, ziel, e) {
-	p = zp[i]; dir = p; sub(/\/[^\/]*$/, "", dir); ziel = zz[i]; r = zr[i]; zart = ""
+function zeile(i, fall,   p, n, r, teile, m, j, zart, ziel, e) {
+	p = zp[i]; ziel = zz[i]; r = zr[i]; zart = ""
 	n = angaben(ziel)
 	if (n == 0) befund(p, zl[i], fall, ziel == "" ? "ziel-leer" : "ziel-form", ziel == "" ? "Zelle Ziel ist leer" : "keine Angabe: " ziel)
 	else if (n > 1) befund(p, zl[i], fall, "ziel-mehrdeutig", n " Angaben, erwartet genau eine")
 	else {
-		pruefe(1, dir, fall); zart = art
+		pruefe(1, p, fall); zart = art
 		if (grund != "") befund(p, zl[i], fall, grund, text)
 	}
 	if (zart == "entfall") printf "H\t%s\t%s\t%s\tGegenstand entfaellt (%s)\n", p, zl[i], fall, text
@@ -566,7 +592,7 @@ function zeile(i, fall,   p, dir, n, r, teile, m, j, zart, ziel, e) {
 		if (e == "") { befund(p, zl[i], fall, "rest-unaufgeloest", "leere Angabe"); continue }
 		n = angaben(e)
 		if (n != 1) { befund(p, zl[i], fall, "rest-unaufgeloest", (n == 0 ? "keine Angabe: " : "mehr als eine Angabe: ") e); continue }
-		pruefe(1, dir, fall)
+		pruefe(1, p, fall)
 		if (art == "entfall") befund(p, zl[i], fall, "rest-unaufgeloest", "eine Entscheidung ist keine Angabe des Rests: " text)
 		else if (grund != "") befund(p, zl[i], fall, "rest-unaufgeloest", grund ": " text)
 	}
@@ -601,9 +627,8 @@ END {
 	for (i = 1; i <= nz; i++) {
 		if (zf[i] in faelle) continue
 		if (zr[i] == "Ziel hält alles") printf "H\t%s\t%s\t%s\tZiel haelt alles\n", zp[i], zl[i], zf[i]
-		dir = zp[i]; sub(/\/[^\/]*$/, "", dir)
 		if (angaben(zz[i]) == 1) {
-			pruefe(1, dir, zf[i])
+			pruefe(1, zp[i], zf[i])
 			if (art == "entfall") printf "H\t%s\t%s\t%s\tGegenstand entfaellt (%s)\n", zp[i], zl[i], zf[i], text
 		}
 	}
