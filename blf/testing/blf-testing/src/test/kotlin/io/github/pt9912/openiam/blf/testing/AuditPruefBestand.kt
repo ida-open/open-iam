@@ -32,6 +32,7 @@ import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
+import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatterBuilder
 import java.util.Base64
@@ -44,9 +45,10 @@ internal val pruefZeit: Instant = Instant.parse("2033-01-02T03:04:05.123456789Z"
  * Kette, Prüfpunkte und Mandanten im Speicher über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`,
  * `AuditChainStore` und `TenantRegistry` bestehen (`MemoryContracts`). Ereignisse schreibt `ChainedAuditWriter`.
  * [change], [delete] und [replaceCheckpoints] schreiben an `AuditLog` vorbei in den Bestand, ohne Hash und Kopf
- * nachzuziehen; [store] liefert dazu Sichten, die eine Zeile als beschädigt lesen oder das Lesen scheitern lassen.
+ * nachzuziehen; [forge] zieht den Hash des geänderten Glieds und, ist es das letzte, den Kopf nach, [setHead] setzt den
+ * Kopf. [store] liefert dazu Sichten, die eine Zeile als beschädigt lesen oder das Lesen scheitern lassen.
  */
-internal class AuditPruefBestand : IssuerKeyRecordFixture {
+internal class AuditPruefBestand : IssuerKeyRecordFixture, FixtureAuditVerifier {
     private val database = MemoryDatabase()
     val unit = MemoryUnitOfWork(database)
     private val log = MemoryAuditLog(database)
@@ -88,12 +90,18 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
         if (scope in unreadable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
     }
 
-    fun verifier(chain: AuditChainStore = store, initialized: Boolean = true) =
-        StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION) { initialized }
+    fun verifier(
+        chain: AuditChainStore = store,
+        initialized: Boolean = true,
+        signingInterval: Duration = StoredAuditVerifier.MAX_SIGNING_INTERVAL,
+    ) = StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION, signingInterval) { initialized }
 
-    override fun tenant(tenantId: TenantId, state: TenantState) {
+    override fun tenant(tenantId: TenantId, state: TenantState) = tenant(tenantId, state, pruefZeit)
+
+    /** Legt den Mandanten mit dem Zeitpunkt [since] seines Zustands an, bei `DELETED` dem der Löschung. */
+    fun tenant(tenantId: TenantId, state: TenantState, since: Instant) {
         unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
-            tenants.insert(tx, Tenant(tenantId, state, 1, pruefZeit))
+            tenants.insert(tx, Tenant(tenantId, state, 1, since))
         }
     }
 
@@ -124,17 +132,38 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
         if (readable) unreadable -= scope else unreadable += scope
     }
 
-    fun checkpoints(scope: TransactionScope): List<AuditCheckpoint> =
+    override fun checkpoints(scope: TransactionScope): List<AuditCheckpoint> =
         unit.execute(scope) { chainStore.checkpoints(it, scope) }
 
-    /** Signiert einen Prüfpunkt auf den Kopf und hängt sein Ereignis `AUDIT_CHECKPOINT` an, wie es der Lauf tut. */
-    fun appendCheckpoint(scope: TransactionScope, signedAt: Instant): AuditCheckpoint {
+    /**
+     * Signiert einen Prüfpunkt auf den Kopf, oder auf [head], mit dem ersten Schlüssel des Geltungsraums und hängt sein
+     * Ereignis `AUDIT_CHECKPOINT` an, wie es der Lauf tut.
+     */
+    override fun appendCheckpoint(
+        scope: TransactionScope, signedAt: Instant, head: AuditHead?, archived: Boolean,
+    ): AuditCheckpoint {
         val sequence = (checkpoints(scope).lastOrNull()?.sequence ?: 0L) + 1
-        val cp = checkpoint(scope, sequence, signedAt, keys.signers(scope).first())
+        val cp = checkpoint(scope, sequence, signedAt, keys.signers(scope).first(), head)
         save(scope, cp)
-        append(draft(scope, next++, signedAt).copy(action = "AUDIT_CHECKPOINT"), signedAt, archived = false)
+        append(draft(scope, next++, signedAt).copy(action = "AUDIT_CHECKPOINT"), signedAt, archived)
         return cp
     }
+
+    /** Entfernt den jüngsten Prüfpunkt und die Glieder hinter seinem Kopf; der Kettenkopf nennt danach diesen Kopf. */
+    override fun loseLatestCheckpointAndTail(scope: TransactionScope) {
+        val latest = checkpoints(scope).last()
+        replaceCheckpoints(scope) { all -> all.filter { it.sequence != latest.sequence } }
+        rewrite(scope) { chain -> chain.take(chain.indexOfFirst { it.event.draft.auditId == latest.headAuditId } + 1) }
+        setHead(scope, AuditHead(latest.headAuditId, latest.headHash))
+    }
+
+    override fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean) {
+        if (loaded) keys.missing -= scope else keys.missing += scope
+    }
+
+    /** Setzt den Kettenkopf von [scope] an `AuditLog` vorbei. */
+    fun setHead(scope: TransactionScope, head: AuditHead) =
+        unit.execute(scope) { tx -> (tx as MemoryTransaction).put(auditKey(null, scope, "audit-head"), head) }
 
     fun checkpoint(
         scope: TransactionScope,
@@ -166,6 +195,28 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
                 else it.copy(event = it.event.copy(draft = change(it.event.draft)))
             }
         }
+
+    /**
+     * Ändert das Glied [auditId] und bildet seinen `eventHash` neu, wie es ein Schreiber mit Zugriff auf die
+     * Datenhaltung täte; ist es das letzte, nennt der Kopf danach den neuen Hash. Die Nachfolger bleiben, wie sie
+     * waren.
+     */
+    fun forge(scope: TransactionScope, auditId: UUID, change: (AuditEventDraft) -> AuditEventDraft) {
+        var forged: AuditRecord? = null
+        rewrite(scope) { chain ->
+            chain.map {
+                if (it.event.draft.auditId != auditId) it else {
+                    val draft = change(it.event.draft)
+                    val hash = ChainedAuditWriter.eventHash(draft, it.event.previousHash)
+                    it.copy(event = it.event.copy(draft = draft, eventHash = hash)).also { record -> forged = record }
+                }
+            }
+        }
+        val record = checkNotNull(forged)
+        if (chain(scope).last().event.draft.auditId == auditId) {
+            setHead(scope, AuditHead(auditId, record.event.eventHash))
+        }
+    }
 
     /** Entfernt das Glied [auditId] aus der Mitte der Kette; Kopf und Nachfolger bleiben. */
     fun delete(scope: TransactionScope, auditId: UUID) =

@@ -31,6 +31,21 @@ import org.junit.jupiter.api.Test
  * Beschädigte Glieder und Prüfpunkte markiert dort eine Lesesicht; der Bestand bleibt dabei unverändert.
  */
 class StoredAuditVerifierTest {
+    /**
+     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-03` (`SPEC-222` Nr. 4, `SPEC-482`) gegen `StoredAuditVerifier` über
+     * [AuditPruefBestand]: Geltungsräume und Prüfbereich, Kopfversatz, fehlender jüngster Prüfpunkt bei bekannter
+     * Sequenz, `CHECKPOINT_OVERDUE` als `NOTICE` und Nichtausführung ohne geladenen Schlüsselbestand.
+     */
+    @Test
+    fun `Prüfoperation besteht die Vertragsfälle der Betreiberprüfung über der Kette im Speicher`() {
+        val report = AuditVerifierContract.run("memory-chain-stored-audit-verifier") {
+            val db = AuditPruefBestand()
+            AuditVerifierSubject(db.verifier(), db)
+        }
+        report.assertPassed()
+        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
+    }
+
     /** `SPEC-222` Nr. 4 b) und e): über mehr als eine Seite bis zum Kopf; Inhalt, Struktur und Verkettung je Glied. */
     @Test
     fun `Seiten über hundert Glieder, geänderte und beschädigte Zeile und gelöschtes Glied ergeben OK, HASH_MISMATCH und CHAIN_BROKEN`() {

@@ -183,17 +183,20 @@ werden ebenfalls geprüft.
 Der Konstruktor von `DefaultAuthorizationStep` nimmt optional einen `SystemRoleProvider` als fünftes Argument an.
 Der Vier-Argument-Aufruf bindet keinen Provider.
 
-`StoredAuditVerifierTest` und `AuditIssuerKeyRecordTest` in `blf-testing` prüfen die Befunde der Kettenprüfung und den
-Ausstellerleser aus `blf-security` über der Kette im Speicher. Ihr Aufbau `AuditPruefBestand` liegt über den Fakes, die
-die Vertragsfälle von `UnitOfWork`, `AuditLog`, `AuditChainStore` und `TenantRegistry` bestehen. Er ändert und entfernt
-Glieder und ersetzt Prüfpunkte an `AuditLog` vorbei im Bestand; beschädigte Glieder und Prüfpunkte markiert er allein in
-einer Lesesicht. `AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine
-nicht lesbare Kette und die Rohformen der Governance liefert.
+`StoredAuditVerifierTest`, `AuditPruefoperationTest` und `AuditIssuerKeyRecordTest` in `blf-testing` prüfen die
+Befunde, Grenzen und Rangfolge der Kettenprüfung und den Ausstellerleser aus `blf-security` über der Kette im Speicher;
+`StoredAuditVerifierTest` bindet dazu die Vertragsfälle der Betreiberprüfung an `StoredAuditVerifier`. Ihr Aufbau
+`AuditPruefBestand` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`, `AuditChainStore` und
+`TenantRegistry` bestehen. Er ändert und entfernt Glieder, setzt den Kettenkopf und ersetzt Prüfpunkte an `AuditLog`
+vorbei im Bestand; beschädigte Glieder und Prüfpunkte markiert er allein in einer Lesesicht.
+`AuditPruefLesebildIntegrationTest` prüft, wie PostgreSQL beschädigte Glieder und Prüfpunkte, eine nicht lesbare Kette
+und die Rohformen der Governance liefert.
 
-`OperatorBindingAdoptionTest`, `OperatorBindingOperationsTest`, `PseudonymKeyStoreTest`, `TenantAllowlistCatalogTest`,
-`RulePackageRejectionTest` und `RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung
-mit Zugang zur Zielbindung, Wiederholung, Löschlauf und Restore, Schlüsselbestand und Siegel, die Freigeberliste und die
-Abweisungen von Empfang und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
+`OperatorBindingAdoptionTest`, `OperatorBindingOperationsTest`, `PseudonymKeyStoreTest`, `PseudonymSiegelTest`,
+`PseudonymSchluesselstandTest`, `TenantAllowlistCatalogTest`, `RulePackageRejectionTest` und
+`RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung mit Zugang zur Zielbindung,
+Wiederholung, Löschlauf und Restore, Schlüsselbestand und Siegel, die Freigeberliste und die Abweisungen von Empfang
+und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
 `KatalogWelt` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `RecordStore`, `TenantRegistry`,
 `CounterStore`, `AuditLog`, `AuditChainStore`, `RecalculationStore` und `PseudonymKeyProvider` bestehen; der
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile

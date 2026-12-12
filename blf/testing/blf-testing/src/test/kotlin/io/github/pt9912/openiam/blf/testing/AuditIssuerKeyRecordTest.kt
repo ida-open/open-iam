@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditChainStore
+import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PolicyChange
@@ -12,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -78,6 +82,75 @@ class AuditIssuerKeyRecordTest {
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
             assertEquals(count, faults.attempts.size)
         }
+    }
+
+    /**
+     * `SPEC-480` Nr. 6 f) mit b): Ein Treffer ist ein Ereignis `SECURITY_POLICY_RELAXED` mit `parameter`
+     * `TOKEN_RSA_MIN_BITS`, `scope = "issuer:<issuer>"` und `newValue` gleich `minBits`. Ein Ereignis anderer `action`
+     * (ohne `policyChange`, das allein `SECURITY_POLICY_RELAXED` trägt) und je eines, dem allein `scope` oder `newValue`
+     * fehlt, ist kein Treffer; das mit allen Gliedern ist einer.
+     */
+    @Test
+    fun `ein Ereignis anderer action oder mit anderem scope oder newValue ist kein Treffer`() {
+        val db = AuditPruefBestand()
+        val tenant = TenantId("audit-members")
+        val scope = TransactionScope.Tenant(tenant)
+        val port = AuditIssuerKeyRecord(db.unit, db.store) { true }
+        val matching = policy(db, scope, 1, PolicyChangeParameter.TOKEN_RSA_MIN_BITS)
+        val change = checkNotNull(matching.policyChange)
+        val partial = listOf(
+            db.draft(scope, 5),
+            matching.copy(auditId = UUID(0, 2), policyChange = change.copy(scope = "issuer:https://other.example")),
+            matching.copy(
+                auditId = UUID(0, 3), policyChange = change.copy(newValue = PolicyChangeValue.RsaMinBits(BITS + 1)),
+            ),
+        )
+        for (draft in partial) {
+            db.append(draft, COMMITTED)
+            assertFalse(port.isRecorded(tenant, ISSUER, BITS), draft.toString())
+        }
+        db.append(matching.copy(auditId = UUID(0, 4)), COMMITTED)
+        assertTrue(port.isRecorded(tenant, ISSUER, BITS))
+    }
+
+    /**
+     * `SPEC-480` Nr. 6 f) (2) und (3): Lässt sich die Kette nicht lesen, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`
+     * und liefert nie ein `Boolean`; hier fehlt der Cursor zwischen der ersten und der zweiten Seite.
+     */
+    @Test
+    fun `ein zwischen zwei Seiten entfernter Cursor ist PERSISTENCE_UNAVAILABLE`() {
+        val db = AuditPruefBestand()
+        val tenant = TenantId("audit-cursor")
+        val scope = TransactionScope.Tenant(tenant)
+        (1L..100L).forEach { db.append(db.draft(scope, it), COMMITTED) }
+        db.append(policy(db, scope, 101, PolicyChangeParameter.TOKEN_RSA_MIN_BITS), COMMITTED)
+        assertTrue(AuditIssuerKeyRecord(db.unit, db.store) { true }.isRecorded(tenant, ISSUER, BITS))
+        val cursorGone = object : AuditChainStore by db.store {
+            override fun records(
+                tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+            ): List<AuditRecord> =
+                if (after == null) db.store.records(tx, scope, null, limit) else throw AuditCursorNotFound()
+        }
+        val failure = assertThrows(BlfException::class.java) {
+            AuditIssuerKeyRecord(db.unit, cursorGone) { true }.isRecorded(tenant, ISSUER, BITS)
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+    }
+
+    /**
+     * `SPEC-445`: `TRANSACTION_MAX_ATTEMPTS` ist mindestens 1; ein kleinerer Wert ist
+     * `INSTALLATION_CONFIGURATION_INVALID`.
+     */
+    @Test
+    fun `eine Grenze von einem Versuch gilt, null Versuche sind INSTALLATION_CONFIGURATION_INVALID`() {
+        val db = AuditPruefBestand()
+        val tenant = TenantId("audit-attempts")
+        db.append(policy(db, TransactionScope.Tenant(tenant), 1, PolicyChangeParameter.TOKEN_RSA_MIN_BITS), COMMITTED)
+        assertTrue(AuditIssuerKeyRecord(db.unit, db.store, maxAttempts = 1) { true }.isRecorded(tenant, ISSUER, BITS))
+        val failure = assertThrows(BlfException::class.java) {
+            AuditIssuerKeyRecord(db.unit, db.store, maxAttempts = 0) { true }
+        }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
     }
 
     private fun policy(
