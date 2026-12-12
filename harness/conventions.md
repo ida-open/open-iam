@@ -194,6 +194,7 @@ sie gilt für jeden Lauf.
 | [MR-003](conventions/MR-003-umgebungs-zusage.md) | Umgebungs-Zusage: Soll-Herkunft und Ausführungsort | `tools/repo/`, `d-check.mk`, Inventare | [`modul-14-docker-harness.md` §Woher das Soll kommt](../.harness/baseline/v7.0.0/regelwerk/modul-14-docker-harness.md#woher-das-soll-kommt) |
 | [MR-004](conventions/MR-004-bedrohungsregister.md) | Bedrohungsregister in der Spezifikation | `spec/specification.md` | [`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang](../.harness/baseline/v7.0.0/regelwerk/modul-04-adrs.md#bedrohung-grenze-ausgang-modul-4) |
 | [MR-005](conventions/MR-005-spec-review.md) | Review bestehender Spec-Dokumente | `.harness/skills/reviewer.md`, `wave-009-spec-review` | [`modul-10-review-harness.md` §Drei Review-Arten](../.harness/baseline/v7.0.0/regelwerk/modul-10-review-harness.md#drei-review-arten--wogegen-wird-geprüft) |
+| [MR-006](conventions/MR-006-change-requests-im-repository.md) | Change Requests zum Lastenheft im Repository | `docs/plan/cr/` | [`grundlagen-source-precedence.md` §Spec-Stratifizierung](../.harness/baseline/v7.0.0/regelwerk/grundlagen-source-precedence.md#spec-stratifizierung) |
 
 ### Aufgelöste Adaptionen
 
