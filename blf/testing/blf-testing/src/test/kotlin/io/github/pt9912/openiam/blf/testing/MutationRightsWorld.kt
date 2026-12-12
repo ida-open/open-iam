@@ -151,14 +151,18 @@ internal class MutationRightsWorld {
     }
 
     /**
-     * Offener Urheber [READ_END_AUTHOR] an dem Attribut des Endobjekts, das die Berechnung liest, und [OTHER_AUTHOR]
-     * an demselben Attribut eines Objekts, das sie nicht liest.
+     * Offener Urheber [READ_END_AUTHOR] an dem Attribut des Endobjekts, das die Berechnung liest, [OTHER_AUTHOR]
+     * an demselben Attribut eines Objekts, das sie nicht liest, und [OTHER_END_AUTHOR] an einem Attribut des
+     * Endobjekts, das sie nicht liest.
      */
     fun addOpenEndCauses() = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-        for ((objectId, author) in listOf(identity to READ_END_AUTHOR, UUID(0, 4) to OTHER_AUTHOR)) {
+        val inputs = listOf(
+            Triple(identity, "x_given_name", READ_END_AUTHOR), Triple(UUID(0, 4), "x_given_name", OTHER_AUTHOR),
+            Triple(identity, "x_family_name", OTHER_END_AUTHOR),
+        )
+        for ((objectId, attribute, author) in inputs) {
             world.jobs.addOpenCause(tx, TENANT, OpenInputCause(
-                TENANT, UUID.randomUUID(), objectId, "x_given_name", null, null, objectId, 2, null, causes(author),
-                null,
+                TENANT, UUID.randomUUID(), objectId, attribute, null, null, objectId, 2, null, causes(author), null,
             ))
         }
     }
@@ -192,6 +196,7 @@ internal class MutationRightsWorld {
         const val READ_AUTHOR = "author-read"
         const val READ_END_AUTHOR = "author-read-end"
         const val OTHER_AUTHOR = "author-unread"
+        const val OTHER_END_AUTHOR = "author-unread-end"
         private const val COMMAND = "update-with-relation"
         private const val ISSUER = "https://idp.example"
         val TENANT = TenantId("rechte")
@@ -201,7 +206,9 @@ internal class MutationRightsWorld {
                 PropertyDefinition("name", DataType.TEXT),
                 PropertyDefinition("summary", DataType.TEXT, calculated = true),
             ), listOf(RelationDefinition(LINK, IDENTITY, 0, 1), RelationDefinition(OTHER_LINK, IDENTITY, 0, 1))),
-            SchemaSnapshot(IDENTITY, "", listOf(PropertyDefinition("x_given_name", DataType.TEXT)), emptyList()),
+            SchemaSnapshot(IDENTITY, "", listOf(
+                PropertyDefinition("x_given_name", DataType.TEXT), PropertyDefinition("x_family_name", DataType.TEXT),
+            ), emptyList()),
         )
         private val CALCULATION = """
             {"formatVersion":"1","packageId":"relation-preview","version":"1","schemaRefs":["$TYPE","$IDENTITY"],

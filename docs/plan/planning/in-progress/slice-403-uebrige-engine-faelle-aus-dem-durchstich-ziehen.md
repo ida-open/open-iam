@@ -168,7 +168,7 @@ keine Unit der Engine, und prüfen dazu die Verdrahtung in `BlfModelComposition`
 | Eingebettete Relation | ein Versuch: Version zwei, Rechtezähler + 1, Relation in Version eins, Befehl aufgezeichnet, neue Aufträge und Ereignisse, `summary` noch leer; Wiederholung liefert dasselbe Ergebnis ohne Änderung; Audit `EXECUTED` | Ziel über `ObjectComponent` mit `ObjectMutationRights`; Urteil des Wächters und Komposition im Rest |
 | Urheber der Kante | Rückschreiben `COMPLETED`, Wert `nachher`; das Ereignis trägt den Urheber der gelesenen Kante, nicht den der zweiten Kante | Ziel über `RecalculationRunner` mit Rechteprüfung |
 | Erstbestimmung | Anlage mit eingebetteter Relation, Rückschreiben `COMPLETED`, Wert `nachher`, kein Vermerk | Ziel prüft dazu, dass der Wächter das Objekt ohne Vorzustand sieht; das Urteil des Modells über ein angelegtes Objekt hält der Rest |
-| Urheber des Endobjekts | wie Urheber der Kante, für das gelesene Attribut am Endobjekt | Ziel |
+| Urheber des Endobjekts | wie Urheber der Kante, für das gelesene Attribut am Endobjekt | Ziel; dazu ein offener Urheber an einem nicht gelesenen Attribut desselben Endobjekts, den das Ereignis nicht trägt |
 | Cleanup | Lauf über alle Mandanten meldet `PERSISTENCE_UNAVAILABLE`, erreicht beide in Reihenfolge, der gesunde ist bereinigt | Ziel über `ProcessKernel` |
 | Dispatch-Wartezeit | eine zwischen Auswahl und Übernahme verschobene Fälligkeit verhindert den Aufruf; nach ihr genau ein Aufruf | Ziel; `ProcessExecution` aus den Test-Fixtures mit Zähler über Delegation |
 | Mandant des Aufrufs | Lauf für den zweiten Mandanten führt nichts aus; erste Instanz bleibt am Schritt, der zweite hat keine; danach läuft allein der erste | Ziel; Zuweisung durch den Handler im Rest |

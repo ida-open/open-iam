@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.testing.MutationRightsWorld.Companion.OTHER_AUTHOR
+import io.github.pt9912.openiam.blf.testing.MutationRightsWorld.Companion.OTHER_END_AUTHOR
 import io.github.pt9912.openiam.blf.testing.MutationRightsWorld.Companion.READ_AUTHOR
 import io.github.pt9912.openiam.blf.testing.MutationRightsWorld.Companion.READ_END_AUTHOR
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -54,5 +55,6 @@ internal class RecalculationAuthorsTest {
         val authors = test.eventActors(after.outbox - before.outbox)
         assertTrue(READ_END_AUTHOR in authors)
         assertFalse(OTHER_AUTHOR in authors)
+        assertFalse(OTHER_END_AUTHOR in authors)
     }
 }
