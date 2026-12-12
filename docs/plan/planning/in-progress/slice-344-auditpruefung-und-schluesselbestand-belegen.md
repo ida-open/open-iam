@@ -241,18 +241,18 @@ der Bestand nicht herstellen kann: `setVerificationKeysLoaded` setzt `PruefSchlu
 (24 h und 1 s) sind nicht die der Matrix; die Grenzzellen bekommen eigene Fälle.
 
 **Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`,
-`MemoryAuditChainStore`, `MemoryTenantRegistry`, `MemoryPseudonymKeys`, `MemoryAuditKeys`). Einen Provider, der einen Schlüssel mit Marke
-oder zu kurzer Länge als aktiv nennt, stellt `MemoryPseudonymKeys` mit dem `PseudonymDefect`, der genau diese Zusage
-bricht (`ACTIVE_KEY_IGNORES_RETIREMENT`, `…_REVOCATION`, `…_DESTRUCTION`, `…_SIZE`); `SPEC-236` Nr. 5 nennt diesen
-Provider als Fall. Lese- und Sperrbeobachtung geschieht über Delegation an das gebundene Double, wie die Sichten von
-`AuditPruefBestand.store`: Die Sicht reicht jeden Aufruf weiter und hält die Sperrart fest oder wirft an einer
-Seitengrenze. Kein eigener Fake eines Ports ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)).
+`MemoryAuditChainStore`, `MemoryTenantRegistry`, `MemoryPseudonymKeys`, `MemoryAuditKeys`). Einen Provider, der einen
+Schlüssel mit Marke oder zu kurzer Länge als aktiv nennt, stellt `MemoryPseudonymKeys` mit dem `PseudonymDefect`, der
+genau diese Zusage bricht (`ACTIVE_KEY_IGNORES_RETIREMENT`, `…_REVOCATION`, `…_DESTRUCTION`, `…_SIZE`); `SPEC-236` Nr. 5
+nennt diesen Provider als Fall. Lese- und Sperrbeobachtung geschieht über Delegation an das gebundene Double, wie die
+Sichten von `AuditPruefBestand.store`: Die Sicht reicht jeden Aufruf weiter und hält die Sperrart fest oder wirft an
+einer Seitengrenze. Kein eigener Fake eines Ports ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)).
 **Nachgezogen nach dem Review (F-2):** Der Prüfport las die Schlüssel über `PruefSchluessel`, einen eigenen
 `AuditKeyProvider` aus slice-393. Er ist entfernt, auch aus `KatalogWelt`. Die Schlüssel verwahrt `MemoryAuditKeys`;
-`PruefSigner` signiert über dessen `sign`. Der Prüfport liest über `PruefSchluesselSicht`, die an das Double weiterreicht
-und allein Fehler einspielt: einen nicht geladenen Bestand (`missing`) und fehlende Schlüssel (`hidden`). Ein Schlüssel
-eines anderen Mandanten in der Antwort ist der Defekt `KEYS_IGNORE_SCOPE`, ein `ECDSA_P256`-Schlüssel auf P-384 der
-Defekt `KEY_INSTALLATION_WRONG_CURVE` des Doubles; P9 läuft deshalb in der Installationskette.
+`PruefSigner` signiert über dessen `sign`. Der Prüfport liest über `PruefSchluesselSicht`, die an das Double
+weiterreicht und allein Fehler einspielt: einen nicht geladenen Bestand (`missing`) und fehlende Schlüssel (`hidden`).
+Ein Schlüssel eines anderen Mandanten in der Antwort ist der Defekt `KEYS_IGNORE_SCOPE`, ein `ECDSA_P256`-Schlüssel auf
+P-384 der Defekt `KEY_INSTALLATION_WRONG_CURVE` des Doubles; P9 läuft deshalb in der Installationskette.
 
 **Stufe:** alle neuen Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a), im
 Quellsatz `test` von `blf-testing`. **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
