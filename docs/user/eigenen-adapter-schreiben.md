@@ -208,6 +208,9 @@ und Entfernen einzelner Knoten.
    Ausgangszustand herzustellen und zu lesen, für mindestens zwei Mandanten; die Testinstanz; für Fehler- und
    Idempotenzfälle die angebotene Fehlerinjektion. Für `outbox-store` gehören dazu die Mittel `OutboxRows`: die Zeilen
    lesen, erfahren, ob eine Zeile ihren Nutzinhalt noch führt, und eine Zeile ohne gültiges `CauseSet` schreiben.
+   Lassen Sie `ContractTiming.clock` gegen Ihren Adapter auf der Wanduhr (`ContractClock.wall()`, der Vorgabewert).
+   `ManualContractClock` ist für Testdoubles, deren Warten über dieselbe Uhr geht; ein echter Adapter wartet auf der
+   Wanduhr.
 3. Rufen Sie auf dem zurückgegebenen `ContractReport` die Methode `assertPassed()` auf. Sie lässt Ihren Test bei
    jedem gescheiterten oder nicht beobachtbaren Fall fehlschlagen. Jeder Fall legt Ausgangszustand, Aufruf und
    Ergebnis fest (Antwort oder Fehler, Zustand, Audit, Outbox, gegebenenfalls Wiederholung). Technische Kennungen

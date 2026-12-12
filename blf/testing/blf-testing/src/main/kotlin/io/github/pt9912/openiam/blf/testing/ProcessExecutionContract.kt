@@ -10,7 +10,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.locks.Condition
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -22,14 +22,25 @@ import kotlin.concurrent.withLock
  * Schritt: Je Instanz bestimmt eine Antwortfolge, was der Schritt mit der laufenden Nummer (ab 1) liefert; sie darf
  * werfen. Ohne Folge lautet die Antwort `DONE`. Doppelte und gleichzeitige Aufrufe verschieben die Folge also nicht.
  * `WAIT` ohne `delay` ist sofort fällig: Es gilt die Wartezeit der Engine (Nr. 1). Der Fall meldet jedes `wake` mit
- * [woken], damit der nächste Aufruf fällig ist.
+ * [woken], damit der nächste Aufruf fällig ist. Zeitpunkte und das Warten auf einen laufenden Schritt stehen auf
+ * [clock]; der Einstieg setzt sie auf die Uhr des Aufbaus.
  */
 class ScriptedStepPort : ProcessStepPort {
-    /** Ein Aufruf: die Ausführung, sein Eintreffen (monotone Uhr, nur für Abstände) und ob er ein Schritt war. */
-    data class Call(val execution: ProcessExecutionRef, val atNanos: Long, val step: Boolean)
+    /** Die Uhr der Zeitpunkte und des Wartens. */
+    @Volatile
+    var clock: ContractClock = ContractClock.wall()
 
-    /** Die Antwort eines Schritts [advance], die der Ersatz zum Zeitpunkt [atNanos] lieferte. */
-    data class Answer(val atNanos: Long, val advance: ProcessAdvance)
+    /**
+     * Ein Aufruf: die Ausführung, sein Eintreffen (monotone Uhr, nur für Abstände), ob er ein Schritt war, und [order],
+     * seine Stelle in der Folge aller Eintreffen und Antworten dieses Ersatzes.
+     */
+    data class Call(val execution: ProcessExecutionRef, val atNanos: Long, val step: Boolean, val order: Long)
+
+    /**
+     * Die Antwort eines Schritts [advance], die der Ersatz zum Zeitpunkt [atNanos] lieferte, an der Stelle [order] der
+     * Folge; ein Aufruf mit größerem [Call.order] traf nach ihr ein, auch bei gleichem Zeitpunkt.
+     */
+    data class Answer(val atNanos: Long, val advance: ProcessAdvance, val order: Long)
 
     private class State {
         val calls = CopyOnWriteArrayList<Call>()
@@ -41,10 +52,10 @@ class ScriptedStepPort : ProcessStepPort {
         var ended = false
         var running = false
         val lock = ReentrantLock()
-        val idle: Condition = lock.newCondition()
     }
 
     private val scripts = ConcurrentHashMap<UUID, (Int) -> ProcessAdvance>()
+    private val sequence = AtomicLong()
     private val states = ConcurrentHashMap<UUID, State>()
 
     /**
@@ -80,21 +91,32 @@ class ScriptedStepPort : ProcessStepPort {
     /** Der Ausgang eines Aufrufs vor der Folge: [early] ohne Wirkung, sonst die Nummer des Schritts. */
     private class Claim(val stepNumber: Int, val early: ProcessAdvance?)
 
-    private fun claim(state: State, execution: ProcessExecutionRef): Claim = state.lock.withLock {
-        val arrival = System.nanoTime()
+    private fun claim(state: State, execution: ProcessExecutionRef): Claim {
+        val arrival = Arrival(clock.nanoTime(), sequence.incrementAndGet())
         state.arrivals.incrementAndGet()
-        while (state.running) state.idle.await()
-        val now = System.nanoTime()
+        clock.changed()
+        while (true) {
+            clock.awaitUntil(UNBOUNDED) { state.lock.withLock { !state.running } }
+            state.lock.withLock {
+                if (!state.running) return claimIdle(state, execution, arrival)
+            }
+        }
+    }
+
+    private class Arrival(val atNanos: Long, val order: Long)
+
+    private fun claimIdle(state: State, execution: ProcessExecutionRef, arrival: Arrival): Claim {
+        val now = clock.nanoTime()
         if (state.ended || !(state.woken || now >= state.dueAtNanos)) {
-            state.calls.add(Call(execution, arrival, step = false))
+            state.calls.add(Call(execution, arrival.atNanos, step = false, arrival.order))
             val answer = if (state.ended) ProcessAdvance(ProcessNext.DONE) else notDue(state.dueAtNanos - now)
             return Claim(0, answer)
         }
-        state.calls.add(Call(execution, arrival, step = true))
+        state.calls.add(Call(execution, arrival.atNanos, step = true, arrival.order))
         state.woken = false
         state.running = true
         state.steps++
-        Claim(state.steps, null)
+        return Claim(state.steps, null)
     }
 
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
@@ -105,22 +127,24 @@ class ScriptedStepPort : ProcessStepPort {
             duringStep(execution.instanceId, state.arrivals.get())
             scripts[execution.instanceId]?.invoke(claim.stepNumber) ?: ProcessAdvance(ProcessNext.DONE)
         } catch (failure: Exception) {
-            release(state) { it.dueAtNanos = System.nanoTime() }
+            release(state) { it.dueAtNanos = clock.nanoTime() }
             throw failure
         }
-        release(state) { settle(it, answer) }
+        release(state) { record(it, answer) }
         return answer
     }
 
-    private fun release(state: State, update: (State) -> Unit) = state.lock.withLock {
-        update(state)
-        state.running = false
-        state.idle.signalAll()
+    private fun release(state: State, update: (State) -> Unit) {
+        state.lock.withLock {
+            update(state)
+            state.running = false
+        }
+        clock.changed()
     }
 
-    private fun settle(state: State, answer: ProcessAdvance) {
-        val now = System.nanoTime()
-        state.answers.add(Answer(now, answer))
+    private fun record(state: State, answer: ProcessAdvance) {
+        val now = clock.nanoTime()
+        state.answers.add(Answer(now, answer, sequence.incrementAndGet()))
         when (answer.next) {
             ProcessNext.DONE -> state.ended = true
             ProcessNext.CONTINUE -> state.dueAtNanos = now
@@ -134,6 +158,9 @@ class ScriptedStepPort : ProcessStepPort {
 
     private companion object {
         const val NANOS_PER_MILLI = 1_000_000L
+
+        /** Ein laufender Schritt endet; gegen einen Hänger hält die Vorgabe des Testlaufs. */
+        val UNBOUNDED: Duration = Duration.ofDays(1)
     }
 }
 
@@ -167,6 +194,10 @@ object ProcessExecutionContract {
     const val MANY_FAILURES = 25
 
     private class Rig(val steps: ScriptedStepPort, val subject: ProcessExecutionSubject) : AutoCloseable {
+        init {
+            steps.clock = subject.timing.clock
+        }
+
         val timing get() = subject.timing
         val execution get() = subject.execution
 
@@ -192,15 +223,15 @@ object ProcessExecutionContract {
 
         /** Beobachtet zweimal [ContractTiming.waitWindow] lang; liefert die Zahl der Aufrufe nach jedem Fenster. */
         fun quiescentCalls(vararg refs: ProcessExecutionRef): Pair<List<Int>, List<Int>> {
-            settle(timing)
+            observeQuiet(timing)
             val first = refs.map { calls(it).size }
-            settle(timing)
+            observeQuiet(timing)
             return first to refs.map { calls(it).size }
         }
 
-        /** Die Aufrufe ab der Antwort [answer], in der Reihenfolge ihres Eintreffens. */
+        /** Die Aufrufe, die nach der Antwort [answer] eintrafen, in der Reihenfolge ihres Eintreffens. */
         fun callsSince(ref: ProcessExecutionRef, answer: ScriptedStepPort.Answer) =
-            calls(ref).filter { it.atNanos >= answer.atNanos }
+            calls(ref).filter { it.order > answer.order }
 
         override fun close() = subject.close()
     }
@@ -260,7 +291,7 @@ object ProcessExecutionContract {
             "WAIT mit langem delay: advance liefert innerhalb der Frist keine Antwort"
         }
         val longAnswer = rig.steps.answers(woken.instanceId).first()
-        settle(rig.timing)
+        observeQuiet(rig.timing)
         oracle(rig.callsSince(woken, longAnswer).isEmpty()) {
             "während des Wartens ruft die Engine vor Ablauf von delay auf"
         }
@@ -315,11 +346,11 @@ object ProcessExecutionContract {
         rig.execution.cancel(ref)
         rig.execution.cancel(ref)
         rig.execution.cancel(rig.newRef())
-        settle(rig.timing)
+        observeQuiet(rig.timing)
         val canceled = rig.calls(ref).size
         val steps = rig.steps.steps(other.instanceId)
         rig.awaitSteps(other, steps + 1, "weitere Ausführung nach dem cancel einer anderen")
-        settle(delay.toMillis() + rig.timing.waitWindow.toMillis())
+        observeQuiet(rig.timing, delay.plus(rig.timing.waitWindow))
         oracle(rig.calls(ref).size == canceled) { "nach cancel ruft die Engine advance weiter auf" }
     }
 

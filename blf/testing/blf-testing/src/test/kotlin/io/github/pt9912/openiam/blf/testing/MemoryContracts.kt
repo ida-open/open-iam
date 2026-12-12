@@ -11,7 +11,7 @@ internal object MemoryContracts {
     /** Alle Ports laufen unter einer `adapterId`; der Bericht unterscheidet sie über `portId`. */
     const val ADAPTER = "memory"
 
-    private fun persistence(defect: Defect?, timing: ContractTiming) = MemoryPersistence(defect, timing)
+    private fun persistence(defect: Defect?, timing: ContractTiming) = MemoryPersistence(defect, timing.onManualClock())
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
     val portEntries: List<Pair<String, (Defect?, ContractTiming) -> ContractReport>> = listOf(

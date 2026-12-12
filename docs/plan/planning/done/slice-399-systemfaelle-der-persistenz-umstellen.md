@@ -623,10 +623,10 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   angenommen.
 - **Abweichung von DoD-Zeile 1:** Die Zeile kennt als Ausgang neben der Integration allein E2E mit Träger `slice-389`.
   Die drei Fälle von `AuditVerifierDurchstichTest` gehen an die Unit-Stufe des Core mit Träger
-  [slice-393](../open/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1 namentlich):
-  Ihre Zusicherungen sind Befunde von `StoredAuditVerifier`; den Anteil des Adapters hält
-  `AuditPruefLesebildIntegrationTest`. „d migrate erhaelt alte Auftraege …“ geht wie in der Zeile vorgesehen an die
-  E2E mit Träger [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
+  [slice-393](../in-progress/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) (dort in §1
+  namentlich): Ihre Zusicherungen sind Befunde von `StoredAuditVerifier`; den Anteil des Adapters hält
+  `AuditPruefLesebildIntegrationTest`. „d migrate erhaelt alte Auftraege …“ geht wie in der Zeile vorgesehen an die E2E
+  mit Träger [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) (dort in der DoD).
 - **Doku-Update:** `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`,
   `docs/referenzanwendung/registry-text-upgrade.md`; `SPEC-542` Anm. 10 Nr. 8, Nr. 8 a) und Nr. 9 mit Historie.
 - **Review:** [Review](../../../reviews/2026-12-12-slice-399-review.md). F-1 (MEDIUM, `I P`-Fälle allein im

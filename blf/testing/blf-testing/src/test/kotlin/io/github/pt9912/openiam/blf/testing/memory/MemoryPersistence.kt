@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.testing.AuditLogSubject
 import io.github.pt9912.openiam.blf.testing.ClockSubject
 import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
 import io.github.pt9912.openiam.blf.testing.ContractTiming
+import io.github.pt9912.openiam.blf.testing.ManualContractClock
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
@@ -17,8 +18,11 @@ import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 
 /** Eine Datenhaltung im Speicher mit allen Ports; [defect] spielt eine Verletzung in jeden Port ein, den sie betrifft. */
-class MemoryPersistence(val defect: Defect? = null, private val timing: ContractTiming = ContractTiming()) {
-    private val database = MemoryDatabase(defect, lockTimeoutMillis = timing.deadline.toMillis())
+class MemoryPersistence(
+    val defect: Defect? = null,
+    private val timing: ContractTiming = ContractTiming(clock = ManualContractClock()),
+) {
+    private val database = MemoryDatabase(defect, timing.clock, timing.deadline)
     private val unitOfWork = MemoryUnitOfWork(database)
     private val objects = MemoryObjectStore(defect)
     private val relations = MemoryRelationStore(defect)

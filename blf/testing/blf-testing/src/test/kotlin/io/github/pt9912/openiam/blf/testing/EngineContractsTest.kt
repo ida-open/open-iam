@@ -38,8 +38,7 @@ class EngineContractsTest {
     @Test
     fun `jeder Fall besteht gegen einen vertragskonformen Adapter mit Abonnement je Ziel`() {
         val report = MessagingContract.run("memory-per-target") { intake ->
-            val broker = MemoryBroker(intake, null, subscribesPerTarget = true)
-            MessagingSubject(broker, broker, timing = MemoryEngineContracts.fastTiming, onClose = broker::close)
+            MemoryEngineContracts.broker(intake, null, MemoryEngineContracts.fastTiming, perTarget = true)
         }
         report.assertPassed()
     }
@@ -53,23 +52,27 @@ class EngineContractsTest {
 
     @Test
     fun `nach dem Fall haelt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
-        val adapters = mutableListOf<MemoryObservability>()
+        val adapters = mutableListOf<Pair<MemoryObservability, ContractClock>>()
         val report = ObservabilityContract.run("memory-blocking") {
-            val adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL).also(adapters::add)
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL, timing.clock)
+            adapters += adapter to timing.clock
             ObservabilitySubject(
                 port = adapter,
                 receiver = adapter,
                 bufferCapacity = MemoryObservability.CAPACITY,
                 export = adapter::export,
                 withCurrentContext = adapter::withCurrentContext,
-                timing = MemoryEngineContracts.fastTiming,
+                timing = timing,
                 onClose = adapter::close,
             )
         }
         assertEquals(setOf("OBS-CT-03"), report.failures.map { it.fixtureId }.toSet())
-        val limit = System.nanoTime() + Duration.ofSeconds(5).toNanos()
-        while (adapters.any { it.blocked() > 0 } && System.nanoTime() < limit) Thread.sleep(20)
-        assertEquals(List(adapters.size) { 0 }, adapters.map { it.blocked() }, "gehaltene Aufrufer je Fall")
+        val held = adapters.map { (adapter, clock) ->
+            clock.awaitUntil(RELEASE) { adapter.blocked() == 0 }
+            adapter.blocked()
+        }
+        assertEquals(List(adapters.size) { 0 }, held, "gehaltene Aufrufer je Fall")
     }
 
     @Test
@@ -81,9 +84,9 @@ class EngineContractsTest {
     @Test
     fun `ein Broker ohne Dauerhaftigkeit fuehrt MSG-CT-10 mit Vermerk im Bericht`() {
         val result = MessagingContract.run("memory-without-durability") { intake ->
-            val broker = MemoryBroker(intake, null)
-            val publisher = WithoutDurability(broker)
-            MessagingSubject(publisher, broker, false, MemoryEngineContracts.fastTiming, onClose = broker::close)
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val broker = MemoryBroker(intake, null, clock = timing.clock)
+            MessagingSubject(WithoutDurability(broker), broker, false, timing, onClose = broker::close)
         }
         val ten = result.cases.single { it.fixtureId == "MSG-CT-10" }
         assertTrue(ten.partial.orEmpty().startsWith("bei einem Broker ohne Nr. 12"), "${ten.partial}")
@@ -99,15 +102,15 @@ class EngineContractsTest {
             }
     }
 
+    /** Wartet ohne Frist auf das Ende jedes Fadens der Testdoubles; gegen einen Hänger hält die Vorgabe des Testlaufs. */
     private fun awaitNoThreads(): List<String> {
-        val limit = System.nanoTime() + Duration.ofSeconds(5).toNanos()
-        var names = engineThreads()
-        while (names.isNotEmpty() && System.nanoTime() < limit) {
-            Thread.sleep(20)
-            names = engineThreads()
-        }
-        return names
+        engineThreads().forEach(Thread::join)
+        return engineThreads().map { it.name }
     }
 
-    private fun engineThreads() = Thread.getAllStackTraces().keys.map { it.name }.filter { it.startsWith("memory-") }
+    private fun engineThreads() = Thread.getAllStackTraces().keys.filter { it.name.startsWith("memory-") }
+
+    private companion object {
+        val RELEASE: Duration = Duration.ofSeconds(5)
+    }
 }

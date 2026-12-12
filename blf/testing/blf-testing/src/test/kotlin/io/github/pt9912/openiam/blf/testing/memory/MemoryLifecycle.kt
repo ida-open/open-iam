@@ -17,13 +17,17 @@ import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ShutdownReport
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.VerificationResult
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.InitializationHold
 import io.github.pt9912.openiam.blf.testing.LifecycleConfigurationFixture
 import java.time.Duration
 
-/** `FrameworkLifecycle` im Speicher, mit beobachtbaren Schnittstellen und Haltepunkten der Fixture. */
-class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, LifecycleConfigurationFixture {
-    internal val participation = MemoryLifecycleParticipation(this, defect)
+/** `FrameworkLifecycle` im Speicher, mit beobachtbaren Schnittstellen und Haltepunkten der Fixture auf [clock]. */
+class MemoryLifecycle(
+    private val defect: EntryDefect?,
+    private val clock: ContractClock = ContractClock.wall(),
+) : FrameworkLifecycle, LifecycleConfigurationFixture {
+    internal val participation = MemoryLifecycleParticipation(this, defect, clock)
 
     private var state = LifecycleState.CREATED
     private var firstRequest: InitializationRequest? = null
@@ -72,7 +76,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     }
 
     @Synchronized
-    override fun holdNextInitialization(): InitializationHold = LifecycleHold().also { hold = it }
+    override fun holdNextInitialization(): InitializationHold = LifecycleHold(clock).also { hold = it }
 
     @Synchronized
     override fun restoredTenants(tenants: List<TenantId>) {

@@ -1,36 +1,36 @@
-# `make solid-check` — weist Inline-Suppression und überschrittene Schwellen mit Datei, Zeile und Regel ab
+# `make solid-check` — weist Inline-Suppression, Wartezeiten der Wanduhr in Testquellen und überschrittene Schwellen ab
 
 ## Vertrag
 
-Rot heißt: Eine Kotlin- oder Java-Datei trägt Inline-Suppression (`SOLID-SUP-01`), oder eine Funktion, Klasse oder
-Schnittstelle überschreitet eine Schwelle aus `tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt
-(Exit 1). Exit 2 heißt Werkzeugfehler oder ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der
-Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht Felder, mit fremder Regel, mit einer Datei außerhalb der
-Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`; eine Konfiguration, die `excludes`, `includes` oder
-`ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der vier Regeln nicht genau einmal mit `active: true`
-führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad
-mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum; eine Wurzel des Repositorys mit `:` oder Leerraum.
-Danach ist Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein Bericht fehlt, Konsist nicht genau die genannten
-Dateien liest oder Detekt eine unbekannte Regel meldet.
-Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4;
-`make` selbst meldet jeden Fehlschlag eines Rezepts mit 2. Regeln nach
+Rot heißt: Eine Kotlin- oder Java-Datei trägt Inline-Suppression (`SOLID-SUP-01`), eine Datei der Zone wartet auf der
+Wanduhr (`SOLID-ZEIT-01`), oder eine Funktion, Klasse oder Schnittstelle überschreitet eine Schwelle aus
+`tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt (Exit 1). Exit 2 heißt Werkzeugfehler oder
+ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht
+Felder, mit fremder Regel, mit einer Datei außerhalb der Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`;
+eine Konfiguration, die `excludes`, `includes` oder `ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der
+vier Regeln nicht genau einmal mit `active: true` führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt;
+eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum;
+eine Wurzel des Repositorys mit `:` oder Leerraum. Danach ist Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein
+Bericht fehlt, Konsist nicht genau die genannten Dateien liest oder Detekt eine unbekannte Regel meldet. Exit-Codes nach
+[`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; `make` selbst meldet
+jeden Fehlschlag eines Rezepts mit 2. Regeln nach
 [`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
 [`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix); Entscheidung
-[ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md).
+[ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), für `SOLID-ZEIT-01`
+[ADR-0106](../../docs/plan/adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3.
 
 `make solid-check` steht in `make gates`, nach den Prüfungen von Umgebung und Versionen. Überschreitungen im Bestand
 decken befristete Ausnahmen in `tools/repo/solid/ausnahmen.txt`.
 
-Bericht unter `build/reports/solid-check/`
-([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Befund eine Zeile
-`pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt` (`regel|modul|datei|zeile|ergebnis|exceptionId`),
-`solid-check.json` mit `gate`, `status` und `befunde[]`, je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und
-`exceptionId` (`null` ohne Ausnahme),
-`solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml` und `suppression.txt`. Modul ist das Verzeichnis vor
-`/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
-und deren `exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme
-ohne Befund blockiert ebenso
-([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL` mit Zeile 0.
+Bericht unter `build/reports/solid-check/` ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)):
+je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt`
+(`regel|modul|datei|zeile|ergebnis|exceptionId`), `solid-check.json` mit `gate`, `status` und `befunde[]`, je Befund
+`ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId` (`null` ohne Ausnahme), `solid-check.xml` als JUnit
+XML, dazu die Rohberichte `detekt.xml`, `suppression.txt` und `wartezeit.txt`. Modul ist das Verzeichnis vor `/src/` im
+Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL` und deren
+`exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme ohne Befund
+blockiert ebenso ([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL`
+mit Zeile 0.
 
 ## Prüfer, Prüfmenge und Regeln
 
@@ -50,6 +50,7 @@ von `fixtures-solid-check` kann dabei übernommen sein, denn der Zustand der Wer
 |---|---|---|
 | `SOLID-SUP-01` | jede Annotation `Suppress` oder `SuppressWarnings` in Kotlin, auch voll qualifiziert, über einen Import-Alias oder einen `typealias` (auch in Ketten), an jeder Stelle des Syntaxbaums: Datei, Deklaration, Accessor, Parameter, Ausdruck | Konsist liest und parst, geprüft wird sein Syntaxbaum; `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
 | `SOLID-SUP-01` | `@SuppressWarnings` in Java, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen; Kommentare, Zeichenketten, Zeichen und Textblöcke entfernt ein Vorlauf | Textmuster in `tools/repo/solid-check.sh` |
+| `SOLID-ZEIT-01` | in der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) jeder Aufruf `sleep` auf `Thread`, `TimeUnit.<Einheit>` oder einer statisch importierten Einheit, ohne Empfänger nach einem Import von `java.lang.Thread.sleep` oder `java.lang.Thread.*`, jeder Aufruf `settle`, und `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt; gemeldet wird die Zeile des Aufrufs mit Empfänger. Träger der Wanduhr und ohne Befund ist `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt` | Kotlin: Syntaxbaum von Konsist, `tools/repo/solid/pruefer/src/main/java/solid/Wartezeit.java`; Java: Textmuster in `tools/repo/solid-check.sh` nach demselben Vorlauf, ohne Deklarationen |
 | `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
 | `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LongMethod` |
 | `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LargeClass` |
@@ -64,7 +65,8 @@ Die wirksamen Schwellen stehen allein in `tools/repo/solid/detekt.yml`; ihre Anf
 
 `tools/repo/solid/ausnahmen.txt`, je Zeile eine Ausnahme mit den acht Feldern aus
 [`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag):
-`exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue`. `ruleId` ist eine der vier Schwellen,
+`exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue`. `ruleId` ist eine der vier Schwellen oder
+`SOLID-ZEIT-01`,
 `scope` eine Datei der Prüfmenge, `expiresAt` ein Tag `JJJJ-MM-TT`, gültig bis einschließlich (UTC). Eine Ausnahme deckt
 jeden Befund ihrer Regel in ihrer Datei. Für `SOLID-SUP-01` gibt es keine: Eine Ausnahme von einer Linter-Regel steht in
 dessen zentraler Konfiguration, und eine Inline-Suppression bleibt ein Befund
@@ -74,14 +76,14 @@ Detekt ist Exit 2, keine Ausnahme.
 ## Beispiele
 
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
-mit `tools/repo/solid/fixtures/ausnahmen.txt` und dem festen Tag 2030-06-15, und vergleicht die Befundzeilen als
-Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
-Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldmenge die Vorkommen im ganzen Bericht:
-`gate`, `status` und `befunde` einmal, die Schlüssel eines Befunds so oft wie der Lauf Befundzeilen hat; weicht eine
-Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder
-abgeschalteter Regel und eine Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den
-Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit
-Exit 2.
+mit `tools/repo/solid/fixtures/ausnahmen.txt`, dem festen Tag 2030-06-15 und `Z04` als Träger der Wanduhr, und
+vergleicht die Befundzeilen als Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall,
+der Fall ist der Anfang des Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldmenge die
+Vorkommen im ganzen Bericht: `gate`, `status` und `befunde` einmal, die Schlüssel eines Befunds so oft wie der Lauf
+Befundzeilen hat; weicht eine Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede
+Konfiguration mit Ausschluss oder abgeschalteter Regel und eine Prüfmenge allein aus Java aus
+`tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer
+fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
 
 Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
 Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
@@ -112,6 +114,16 @@ und eine Datei, die Konsist nicht liest.
 | `A02` | abgelaufene Ausnahme (`ARCH-NEG-06`, [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures)): `FAIL` mit `exceptionId` |
 | `A03` | abgelaufene Ausnahme auf einer Datei ohne Befund: `FAIL` mit Zeile 0 und `exceptionId` |
 | `A04` | abgelaufene und gültige Ausnahme nebeneinander für dieselbe Regel und Datei: `FAIL` mit der abgelaufenen |
+| `Z01` | `ARCH-NEG-32`, Kotlin in `src/test/`: `Thread.sleep`, voll qualifiziert, `TimeUnit.<Einheit>.sleep`, `settle`, `await` mit `TimeUnit` und mit statisch importierter Einheit, `get`, `poll` über mehrere Zeilen, `tryAcquire`, `tryLock`, `awaitTermination` |
+| `Z02` | Java in `src/test/`: `Thread.sleep`, `TimeUnit.<Einheit>` und `.sleep` über zwei Zeilen, `settle`, `await` mit Frist; Kommentar, Zeichenkette, `await()` ohne Frist und die Deklaration `settle` ohne Befund |
+| `Z03` | gedeckte Ausnahme zu `SOLID-ZEIT-01`: `PASS` mit `exceptionId` |
+| `Z04` | Träger der Wanduhr mit `Thread.sleep`: ohne Befund |
+| `Z05` | `await()` ohne Frist, Warten über eine Uhr mit `Duration`, Kommentar und Zeichenkette: ohne Befund |
+| `Z06` | `Thread.sleep` in `src/main/` außerhalb der Zone: ohne Befund |
+| `Z07` | Kotlin: `sleep` nach `import java.lang.Thread.sleep` und `MILLISECONDS.sleep` nach Import der Einheit |
+| `Z08` | Java: dieselben Formen nach `import static` |
+| `Z09` | Kotlin: `sleep` einer eigenen Funktion ohne Import aus `Thread`: ohne Befund |
+| `Z10` | Java: `sleep` einer eigenen Methode ohne statischen Import aus `Thread`: ohne Befund |
 
 Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,
@@ -149,6 +161,13 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   einen JSON-Parser, den das Inventar nicht führt. Trigger: ein Fehlbefund oder ein Schlüsselfehler, den die Zählung
   durchließ.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
+- `SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen, ein
+  `Condition.awaitNanos`, ein `join` mit Frist und eine Frist in einer Variablen (`latch.await(frist)`) treffen die
+  Regel nicht; ein `get` mit einem Schlüssel vom Typ `Duration` trifft sie. Das hält das Review
+  ([ADR-0106](../../docs/plan/adr/0106-steuerbare-uhr-im-testkit.md) §Konsequenzen). Das Java-Muster hält einen Namen
+  mit einem Bezeichner davor für eine Deklaration. Ein `sleep` oder eine Einheit, die unter einem Alias importiert
+  ist, trifft die Regel nicht; ebenso ein `sleep` ohne Empfänger in einer Klasse, die von `Thread` erbt, und ein
+  `sleep` auf einer Variablen, die eine Einheit hält.
 - Die Regel `SOLID-ISP-01` (Breite einer Schnittstelle) steht in der Fitness Function von
   [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist; der Lauf zählt sie mit
   Detekt, weil Detekt die Schwelle je Datei misst. Das ist Umsetzung, die Regel und ihre Schwelle gelten unverändert;

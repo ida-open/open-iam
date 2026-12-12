@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.pki
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import java.io.ByteArrayInputStream
 import java.math.BigInteger
 import java.net.InetSocketAddress
@@ -26,10 +27,11 @@ import javax.security.auth.x500.X500Principal
  * Test-PKI der Harness mit Rückrufstatus (SPEC-267 Nr. 10): eine Wurzel und Zwischenzertifikate, jedes mit einem
  * OCSP-Responder und einer Sperrliste als Verteilpunkt. Schlüssel und Zertifikate entstehen je Instanz im Prozess, die
  * Statusdienste lauschen auf `127.0.0.1`; nichts verlässt den Rechner.
- * Ein Widerruf ([Issuer.revoke]) gilt in OCSP-Antwort und Sperrliste zugleich. [Issuer.ocsp] und [Issuer.crl] stellen je
- * einen der beiden Wege ab.
+ * Ein Widerruf ([Issuer.revoke]) gilt in OCSP-Antwort und Sperrliste zugleich. [Issuer.ocsp] und [Issuer.crl] stellen
+ * je einen der beiden Wege ab. Eine zurückgehaltene Antwort ([Issuer.delay]) wartet auf [clock]; gegen einen echten
+ * Client ist das die Wanduhr.
  */
-class TestPki : AutoCloseable {
+class TestPki(private val clock: ContractClock = ContractClock.wall()) : AutoCloseable {
     private val serials = AtomicInteger(1)
     private val status: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val issuers = mutableListOf<Issuer>()
@@ -248,7 +250,7 @@ class TestPki : AutoCloseable {
 
     /** Hält die Antwort des Ausstellers um [Issuer.delay] zurück; ein Abbruch des Servers beendet das Warten. */
     private fun stall(issuer: Issuer) {
-        if (!issuer.delay.isZero) Thread.sleep(issuer.delay.toMillis())
+        if (!issuer.delay.isZero) clock.sleep(issuer.delay)
     }
 
     private fun respond(exchange: HttpExchange, status: Int, body: ByteArray) {

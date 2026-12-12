@@ -5,20 +5,27 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.ContractFaults
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
+import java.time.Duration
 
 /** Schlüssel eines Datensatzes im Speicher: Art, Mandant (oder `null`) und Kennung. */
 data class Key(val kind: String, val tenant: String?, val id: Any)
 
 private object Removed
 
-/** Festgeschriebener Bestand im Speicher; Schreibvorgänge einer Transaktion werden gemeinsam oder gar nicht sichtbar. */
-class MemoryDatabase(val defect: Defect? = null, lockTimeoutMillis: Long = 5_000) {
+/**
+ * Festgeschriebener Bestand im Speicher; Schreibvorgänge einer Transaktion werden gemeinsam oder gar nicht sichtbar.
+ * Eine Sperre wartet bis zu [lockTimeout] auf [clock].
+ */
+class MemoryDatabase(
+    val defect: Defect? = null,
+    clock: ContractClock = ContractClock.wall(),
+    lockTimeout: Duration = Duration.ofSeconds(DEFAULT_LOCK_TIMEOUT_SECONDS),
+) {
     private val monitor = Any()
     private val committed = LinkedHashMap<Key, Any>()
-    val locks = MemoryLocks(defect, lockTimeoutMillis)
+    val locks = MemoryLocks(defect, clock, lockTimeout)
 
     @Volatile
     private var nextCommitFault: TransactionFailed.Kind? = null
@@ -35,6 +42,10 @@ class MemoryDatabase(val defect: Defect? = null, lockTimeoutMillis: Long = 5_000
     }
 
     internal fun takeFault(): TransactionFailed.Kind? = nextCommitFault.also { nextCommitFault = null }
+
+    private companion object {
+        const val DEFAULT_LOCK_TIMEOUT_SECONDS = 5L
+    }
 }
 
 /** Transaktion im Speicher: Schreibvorgänge liegen in einer Überlagerung bis zum Commit. */
@@ -66,8 +77,11 @@ class MemoryTransaction(override val scope: TransactionScope, val database: Memo
     fun lock(key: Key, mode: LockMode) = database.locks.acquire(this, key, mode)
 }
 
-/** Sperren mit geteilten und ausschließlichen Haltern, Vorrang der wartenden ausschließlichen und Wiedereintritt. */
-class MemoryLocks(private val defect: Defect?, private val timeoutMillis: Long) {
+/**
+ * Sperren mit geteilten und ausschließlichen Haltern, Vorrang der wartenden ausschließlichen und Wiedereintritt. Eine
+ * wartende Sperre wartet auf [clock]; nach [timeout] endet sie mit `CONFLICT`.
+ */
+class MemoryLocks(private val defect: Defect?, private val clock: ContractClock, private val timeout: Duration) {
     private class Waiter(val owner: Any, val mode: LockMode)
 
     private class Entry {
@@ -75,44 +89,44 @@ class MemoryLocks(private val defect: Defect?, private val timeoutMillis: Long) 
         val queue = ArrayList<Waiter>()
     }
 
-    private val monitor = ReentrantLock()
-    private val changed = monitor.newCondition()
+    private val monitor = Any()
     private val entries = HashMap<Key, Entry>()
 
     private fun keyOf(key: Key) = if (defect == Defect.LOCK_IGNORES_TENANT) key.copy(tenant = null, id = key.kind) else key
 
     fun acquire(owner: Any, key: Key, mode: LockMode) {
         if (mode == LockMode.NONE || defect == Defect.LOCK_NOT_HELD) return
-        monitor.withLock {
-            val entry = entries.getOrPut(keyOf(key)) { Entry() }
-            val waiter = Waiter(owner, mode)
-            entry.queue += waiter
-            var remaining = timeoutMillis * 1_000_000
-            while (!grantable(entry, waiter)) {
-                if (remaining <= 0) {
-                    entry.queue.remove(waiter)
-                    changed.signalAll()
-                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                }
-                remaining = changed.awaitNanos(remaining)
-            }
-            entry.queue.remove(waiter)
-            val held = entry.holders[owner]
-            entry.holders[owner] = if (held == LockMode.EXCLUSIVE || mode == LockMode.EXCLUSIVE) LockMode.EXCLUSIVE else mode
+        val waiter = Waiter(owner, mode)
+        val entry = synchronized(monitor) { entries.getOrPut(keyOf(key)) { Entry() }.also { it.queue += waiter } }
+        val granted = clock.awaitUntil(timeout) { synchronized(monitor) { grant(entry, waiter) } }
+        if (!granted) {
+            synchronized(monitor) { entry.queue.remove(waiter) }
+            clock.changed()
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
+        clock.changed()
+    }
+
+    private fun grant(entry: Entry, waiter: Waiter): Boolean {
+        if (!grantable(entry, waiter)) return false
+        entry.queue.remove(waiter)
+        val held = entry.holders[waiter.owner]
+        entry.holders[waiter.owner] =
+            if (held == LockMode.EXCLUSIVE || waiter.mode == LockMode.EXCLUSIVE) LockMode.EXCLUSIVE else waiter.mode
+        return true
     }
 
     /** Erteilt die ausschließliche Sperre, wenn niemand sonst hält oder wartet; sonst `false` (`due` übergeht Gehaltenes). */
-    fun tryAcquireExclusive(owner: Any, key: Key): Boolean = monitor.withLock {
+    fun tryAcquireExclusive(owner: Any, key: Key): Boolean = synchronized(monitor) {
         val entry = entries.getOrPut(keyOf(key)) { Entry() }
         val free = entry.holders.keys.all { it === owner } && entry.queue.isEmpty()
         if (free) entry.holders[owner] = LockMode.EXCLUSIVE
         free
     }
 
-    fun releaseAll(owner: Any) = monitor.withLock {
-        entries.values.forEach { it.holders.remove(owner) }
-        changed.signalAll()
+    fun releaseAll(owner: Any) {
+        synchronized(monitor) { entries.values.forEach { it.holders.remove(owner) } }
+        clock.changed()
     }
 
     private fun grantable(entry: Entry, waiter: Waiter): Boolean {

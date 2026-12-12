@@ -28,6 +28,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HostnameVerifier
@@ -243,16 +244,20 @@ class KeycloakTargetTest : TargetTestBase() {
         return Duration.ofNanos(System.nanoTime() - start)
     }
 
-    /** Server, der jede Antwort der Admin-API um 10 s verzögert, mit [slowToken] auch die des Token-Aufrufs. */
+    /**
+     * Server, der jede Antwort der Admin-API bis zum Ende von [work] zurückhält, mit [slowToken] auch die des
+     * Token-Aufrufs.
+     */
     private fun <T> slow(slowToken: Boolean, work: (Endpoint) -> T): T {
         val workers = Executors.newCachedThreadPool()
+        val released = CountDownLatch(1)
         val slow = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             httpsConfigurator = HttpsConfigurator(serverTls(LOCAL))
             executor = workers
             createContext("/") { exchange ->
                 val token = exchange.requestURI.rawPath.endsWith("/openid-connect/token")
                 exchange.requestBody.use { it.readAllBytes() }
-                if (!token || slowToken) Thread.sleep(10_000)
+                if (!token || slowToken) released.await()
                 val body = if (token) """{"access_token":"t"}""".toByteArray() else "[]".toByteArray()
                 exchange.sendResponseHeaders(if (token) 200 else 201, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }
@@ -262,6 +267,7 @@ class KeycloakTargetTest : TargetTestBase() {
         try {
             return work(Endpoint("https", "127.0.0.1", slow.address.port))
         } finally {
+            released.countDown()
             slow.stop(0)
             workers.shutdownNow()
         }

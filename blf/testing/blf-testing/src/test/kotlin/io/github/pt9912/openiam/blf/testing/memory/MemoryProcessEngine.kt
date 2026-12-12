@@ -5,46 +5,85 @@ import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.ProcessEngineFixture
 import io.github.pt9912.openiam.blf.testing.ScriptedStepPort
+import java.time.Duration
 import java.util.UUID
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Engine im Speicher: Was `wake` annimmt, steht in [accepted] und übersteht [restart]; ein Worker ruft `advance` des
  * Ersatzes, nach `WAIT` nach `delay`, nach einer Ausnahme nach kurzer Wartezeit und ohne Höchstzahl. Mit
  * [duplicateCalls] ruft der Worker `advance` je Lauf zweimal (SPEC-454 Nr. 5: Doppelte schaden nicht); er wertet die
- * erste Antwort. [close] beendet den Worker.
+ * erste Antwort. [close] beendet den Worker. Fälligkeiten und Warten des Workers stehen auf [clock]; jeder Aufruf
+ * kostet [STEP] auf ihr, sodass auch eine Folge von Aufrufen ohne Wartezeit die Uhr vorstellt.
  */
 class MemoryProcessEngine(
     private val steps: ProcessStepPort,
     private val defect: EngineDefect?,
     private val duplicateCalls: Boolean = false,
+    private val clock: ContractClock = ContractClock.wall(),
 ) : ProcessExecution, ProcessEngineFixture, AutoCloseable {
     private class Entry(val ref: ProcessExecutionRef, var dueAtMillis: Long, var failures: Int = 0)
 
+    /** Ein Worker: Er ruft die fälligen Ausführungen aus [scheduled], bis [stopped] gesetzt ist. */
+    private inner class Worker {
+        @Volatile
+        var stopped = false
+
+        init {
+            clock.start(THREAD_NAME, ::loop)
+        }
+
+        fun stop() {
+            stopped = true
+            clock.changed()
+        }
+
+        private fun loop() {
+            while (!stopped) {
+                val (seen, next) = synchronized(this@MemoryProcessEngine) {
+                    generation to scheduled.entries.minByOrNull { it.value }?.toPair()
+                }
+                val wait = next?.let { it.second - now() }
+                if (wait == null || wait > 0) {
+                    clock.awaitUntil(wait?.let(Duration::ofMillis) ?: FOREVER) { stopped || changedSince(seen) }
+                } else {
+                    clock.awaitUntil(STEP) { stopped }
+                    if (claim(next.first, next.second)) run(next.first)
+                }
+            }
+        }
+
+        private fun changedSince(seen: Long) = synchronized(this@MemoryProcessEngine) { generation != seen }
+
+        /** Nimmt die Fälligkeit aus [scheduled]; ein beendeter Worker nimmt nichts, auch keine gleich fällige neue. */
+        private fun claim(instanceId: UUID, due: Long): Boolean = synchronized(this@MemoryProcessEngine) {
+            if (stopped || scheduled[instanceId] != due) return false
+            scheduled.remove(instanceId)
+            generation++
+            true
+        }
+    }
+
     private val accepted = HashMap<UUID, Entry>()
-    private val scheduled = HashMap<UUID, ScheduledFuture<*>>()
-    private var worker: ScheduledExecutorService = newWorker()
+
+    /** Fällige Aufrufe je Ausführung mit dem Zeitpunkt in Millisekunden der Uhr. */
+    private val scheduled = HashMap<UUID, Long>()
+    private var generation = 0L
+    private var worker = Worker()
 
     @Volatile
     private var reachable = true
 
-    private fun newWorker(): ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor {
-        Thread(it, THREAD_NAME).apply { isDaemon = true }
-    }
-
     @Synchronized
     override fun close() {
-        scheduled.values.forEach { it.cancel(false) }
-        scheduled.clear()
-        worker.shutdownNow()
+        unschedule()
+        worker.stop()
     }
 
-    private fun now() = System.nanoTime() / NANOS_PER_MILLI
+    private fun now() = clock.nanoTime() / NANOS_PER_MILLI
 
     @Synchronized
     override fun wake(execution: ProcessExecutionRef) {
@@ -69,12 +108,12 @@ class MemoryProcessEngine(
         val known = accepted[execution.instanceId] != null
         check(known || defect != EngineDefect.CANCEL_UNKNOWN_FAILS) { "Ausführung unbekannt" }
         if (!known && defect == EngineDefect.CANCEL_UNKNOWN_ENDS_OTHERS) {
-            scheduled.values.forEach { it.cancel(false) }
+            unschedule()
             accepted.clear()
         }
         if (defect == EngineDefect.CANCEL_KEEPS_RUNNING) return
         accepted.remove(execution.instanceId)
-        scheduled.remove(execution.instanceId)?.cancel(false)
+        if (scheduled.remove(execution.instanceId) != null) changed()
     }
 
     /** Wahr, wenn die Engine nicht erreichbar ist und [swallowing] den Fehler verschluckt; sonst wirft sie. */
@@ -86,10 +125,9 @@ class MemoryProcessEngine(
 
     @Synchronized
     override fun restart() {
-        scheduled.values.forEach { it.cancel(false) }
-        scheduled.clear()
-        worker.shutdownNow()
-        worker = newWorker()
+        unschedule()
+        worker.stop()
+        worker = Worker()
         if (defect == EngineDefect.RESTART_LOSES_EXECUTIONS) accepted.clear()
         accepted.values.forEach { schedule(it.ref.instanceId, maxOf(0L, it.dueAtMillis - now())) }
     }
@@ -98,16 +136,26 @@ class MemoryProcessEngine(
         this.reachable = reachable
     }
 
+    private fun unschedule() {
+        scheduled.clear()
+        changed()
+    }
+
     private fun schedule(instanceId: UUID, delayMillis: Long) {
-        scheduled.remove(instanceId)?.cancel(false)
-        scheduled[instanceId] = worker.schedule({ run(instanceId) }, delayMillis, TimeUnit.MILLISECONDS)
+        scheduled[instanceId] = now() + delayMillis
+        changed()
+    }
+
+    private fun changed() {
+        generation++
+        clock.changed()
     }
 
     private fun run(instanceId: UUID) {
         val entry = synchronized(this) { accepted[instanceId] } ?: return
         val duplicate = if (duplicateCalls) startDuplicate(entry.ref) else null
         val outcome = runCatching { steps.advance(entry.ref) }
-        duplicate?.join(JOIN_MILLIS)
+        duplicate?.let { clock.awaitUntil(JOIN) { it.get() } }
         synchronized(this) {
             if (accepted[instanceId] !== entry) return
             outcome.fold({ answered(entry, it) }, { failed(entry) })
@@ -116,16 +164,19 @@ class MemoryProcessEngine(
 
     /**
      * Der zweite, gleichzeitige Aufruf derselben Ausführung. Ein [ScriptedStepPort] hält den Schritt, bis beide
-     * Aufrufe eintrafen, sodass keiner nach der Antwort des anderen kommt.
+     * Aufrufe eintrafen, sodass keiner nach der Antwort des anderen kommt. Das Ergebnis wird wahr, wenn der Aufruf
+     * zurückkam.
      */
-    private fun startDuplicate(ref: ProcessExecutionRef): Thread {
+    private fun startDuplicate(ref: ProcessExecutionRef): AtomicBoolean {
         val scripted = steps as? ScriptedStepPort
         val base = scripted?.arrivals(ref.instanceId) ?: 0
-        scripted?.duringStep = { id, _ ->
-            val limit = System.nanoTime() + GATE_NANOS
-            while (scripted.arrivals(id) < base + 2 && System.nanoTime() < limit) Thread.sleep(1)
+        scripted?.duringStep = { id, _ -> clock.awaitUntil(GATE) { scripted.arrivals(id) >= base + 2 } }
+        val returned = AtomicBoolean()
+        clock.start(THREAD_NAME) {
+            runCatching { steps.advance(ref) }
+            returned.set(true)
         }
-        return Thread({ runCatching { steps.advance(ref) } }, THREAD_NAME).apply { isDaemon = true }.also { it.start() }
+        return returned
     }
 
     private fun failed(entry: Entry) {
@@ -163,9 +214,11 @@ class MemoryProcessEngine(
         const val THREAD_NAME = "memory-engine-worker"
         const val NANOS_PER_MILLI = 1_000_000L
         const val RETRY_MILLIS = 5L
+        val STEP: Duration = Duration.ofMillis(1)
         const val ENGINE_WAIT_MILLIS = 20L
-        const val JOIN_MILLIS = 2_000L
-        const val GATE_NANOS = 500_000_000L
         const val MAX_FAILURES = 10
+        val JOIN: Duration = Duration.ofSeconds(2)
+        val GATE: Duration = Duration.ofMillis(500)
+        val FOREVER: Duration = Duration.ofDays(1)
     }
 }
