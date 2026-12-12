@@ -160,7 +160,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Ebenfalls aus `slice-403`: Drei Fälle laufen dort als Unit-Fall in `blf-testing` und prüfen im Durchstich die
   Verdrahtung in `Basiskomposition`, die kein anderer Fall hält. Nach dem Ergebnis zu R-6 a) in §4 sind sie E2E; sie
-  stehen in §3 von [slice-389](slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
+  stehen in §3 von [slice-389](../open/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
 
 ## 4. Trigger
 
