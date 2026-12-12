@@ -63,23 +63,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-policy`: Jeder Fall, den `slice-383` als Unit von `blf-policy` führt, läuft in `make test` dieses Moduls
+- [x] `blf-policy`: Jeder Fall, den `slice-383` als Unit von `blf-policy` führt, läuft in `make test` dieses Moduls
       gegen Fakes und ist aus dem Quellsatz `durchstich` entfernt; ein Fake eines Ports mit Vertragsfällen im Testkit
       besteht sie (Nr. 1 a)). Ausgenommen sind die Fälle, die §3 unter „Umgestuft“ mit Grund und Träger nennt; sie
       bleiben im Quellsatz, bis ihr Träger sie umzieht.
-- [ ] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
+- [x] Kein Verlust beim Umzug: §3 nennt je verlagertem Fall Quelle, Ziel und jede Zusicherung des Durchstich-Falls mit
       ihrer Entsprechung; je Fall wird eine Mutation, die den Durchstich-Fall rot machte, im Unit-Fall rot beobachtet,
       in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+- [x] `make gates` grün. Die Closure fährt die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
       §Übergang für „jeden anderen Slice mit Code“: die drei Durchstich-Targets nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und das Aggregat der
       Integration für die Einheiten, die es dann gibt (Nr. 4 a)), Beleg Exit 0 mit Commit; Dauer je Target in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -255,6 +255,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** 67 Fälle laufen in `make test` von `blf-policy` gegen `GuardWorld` (54 in
+  `OwnAdvantageSourcesTest`, 9 in `OwnAdvantageCommandTest`, je einer in `PolicyGraphEdgeTest` und
+  `ProcessRuleDecisionTest`, zwei in `TypeQuestionPrecedenceTest`); der Quellsatz `durchstich` hat 237 statt 304 Fälle.
+  Die zwölf umgestuften Fälle stehen weiter dort und in §3 ihres Trägers. Kein Hauptcode, kein neuer Fake eines Ports.
+- **Was ging anders als geplant:** Die ersten Namen in `OwnAdvantageCommandTest` waren die der Durchstich-Fälle und
+  versprachen Audit, Outbox und Auftrag, die allein der Wächter-Fall nicht prüft (F-1); für `create` und für den
+  Auftrag der Relationsbefehle hielt danach kein Fall die Wirkung (F-3). Vier Engine-Fälle in
+  `ObjectMutationCommandRightsTest` kamen dazu.
+- **Abgrenzung „Keine neuen Fälle“ (V-2):** Die vier neuen Engine-Fälle sind Nachfolger von Zusicherungen der
+  Durchstich-Fälle, die nach dem Umzug kein Fall hielt; DoD-Zeile 2 verlangt sie, der Ausschluss in §1 meint Fälle
+  für die Zeilenabdeckung.
+- **Mutationen (V-3):** eigener Arbeitsbaum `open-iam-s385-mut`. Auf `a76adb4bb` (vor `7c091073b`, Namen vor F-1):
+  m1 „nie Vorteil“ 47 rot (42 aus A, 5 aus B), m1c „Begünstigter als Handelnder“ 14 rot (12 A, 2 B), m1d „neues
+  Objekt zählt“ 1 rot, m1f 3 rot, m2 „ruhende Kante zählt“ `PolicyGraphEdgeTest` rot, m3 „Prozess nicht verglichen“
+  `ProcessRuleDecisionTest` rot, m4 „Typfrage vertauscht“ und m4b „Grenze ungeprüft“ je ein Fall von
+  `TypeQuestionPrecedenceTest` rot, m5 „eingebettete Relationen fehlen“ „Objektbefehl gibt eingebettete Relationen an
+  den Guard“ rot; m1b und m1e grün (F-5). Auf `d1dcf38fa`: m6 und m6b (Abweisung übergangen, ohne `rightsChange`) je
+  drei Abweisungsfälle rot, m7 „Urheber ungeprüft“ vier rot, m8 und m8b (Relation ohne Auftrag) und m9 (Anlegen ohne
+  Auftrag) die Auftragsfälle rot. Jeder der 67 Fälle und jeder neue Engine-Fall war unter einer Mutation rot; F-1
+  benannte die fünf Fälle danach um, ohne ihren Inhalt zu ändern.
+- **Doku-Update:** `harness/sensors/durchstich.md`; kein öffentlicher Vertrag berührt.
+- **Review:** [Review](../../../reviews/2026-12-12-slice-385-review.md), nicht blockierend. F-1 (MEDIUM, Namen
+  versprechen Wirkung) behoben durch Umbenennung und die Engine-Fälle; F-2 (LOW, Helfer ohne Aufrufer im Quellsatz)
+  behoben; F-3 (INFO, Abweisung von `create`) geschlossen durch „Abweisung des Anlegens zu eigenen Gunsten hinterlässt
+  allein ihr Audit“; F-4 (INFO, Auflösung Principal → Identitäten) angenommen, Träger der E2E-Fall in `slice-389`;
+  F-5 (INFO, m1b und m1e grün) angenommen, der Durchstich fing beide ebenso wenig.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-385-verifikation.md), verifiziert. V-1 (INFO):
+  Auf dem Zweig `slice-393` gibt slice-393 die sechs Katalog- und Belegfälle aus §3 „Umgestuft“ an `slice-402` weiter;
+  `slice-402` ist ihr Endträger, sobald dieser Zweig auf `main` liegt. Den Konflikt in den Plänen von slice-392 und
+  slice-393 löst, wer als Zweiter merged. V-2 und V-3 oben.
+- **Belege mit Commit:** `main` (`ac5cce14a`) ist im Zweig enthalten, kein Merge nötig. Auf `fa55d8864`, nacheinander
+  nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): `make durchstich`
+  Exit 0, 237 Fälle, 0 rot, 6 min 2 s; `make durchstich-keycloak` Exit 0, 12 Fälle, 1 min 58 s;
+  `make durchstich-ganzer-weg` Exit 0, 1 Fall, 1 min 19 s. Danach `make contract-test` Exit 0 (556 Fälle PASS),
+  `make integration-test` Exit 0 (5 Einheiten PASS, vier übernommen, eine Stichprobe), `make stempel-check` Exit 0;
+  es nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel, kein Stempel änderte sich. `make gates`
+  auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Fake weicht vom Adapter ab: **entfallen** für diesen Slice — kein neuer Fake eines Ports; `GuardWorld` ist der
+    bestehende Testaufbau des Wächters.
+  - Umzug verliert eine Zusicherung: **eingetreten** — Audit, Outbox und Auftrag (F-1, F-3), behoben vor der
+    Verifikation.
+  - Zeilenabdeckung steigt: **entfallen** — `blf-policy` 95,9 % bei Untergrenze 95 %, `make coverage-check` gibt für
+    `blf-policy` keinen Hinweis.
+- **Lerneintrag (neuer Sensor, benannt):** Beim Umzug fielen erneut Wirkungen weg (Audit, Outbox, Auftrag), versteckt
+  hinter Testnamen, die sie noch versprachen. Gefunden hat es das Review, kein Lauf. Mit dieser Evidence hat
+  `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` vier Auftreten und liegt über der Schwelle 3. Die Verkörperung als
+  Gate „Umzugsbilanz“ (je verlagertem Fall Quelle, Ziel und Nachfolger jeder Zusicherung gegen den Quellsatz
+  gehalten) liegt dem Menschen zur Entscheidung vor; bis dahin hält das Review die Regel.
+- **Beobachtungs-Register:** Evidenz `slice-385` zu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`
+  ([Eintrag](../observations/BEO-ALL/abdeckung-beim-umzug-der-tests-verloren/observation.md)), viertes Auftreten,
+  Stand offen bis zur Entscheidung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
