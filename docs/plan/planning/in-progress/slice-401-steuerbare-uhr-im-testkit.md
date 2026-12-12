@@ -83,7 +83,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/main/` (`ContractSupport.kt`, `EngineContractSupport.kt`, Szenarien, `pki/TestPki.kt`) | neu, update | Uhr der Fälle, Nr. 1 a) und b) der ADR |
-| `blf/testing/blf-testing/src/test/` (Doubles unter `memory/`, Fälle) | update | Nr. 1 c) |
+| `blf/testing/blf-testing/src/test/` (Doubles unter `memory/`, Fälle, `ManualContractClockTest`, `DynamicTestTimeout` mit `junit-platform.properties`) | update | Nr. 1 c); Schranke jedes Wartens auf der Uhr; die Vorgabe nach Nr. 2 auch an dynamischen Tests, die Jupiter allein an Methoden setzt |
 | `src/test` weiterer Module mit Treffern (`blf-process`, `blf-security`, `open-iam-provisioning`, `open-iam-connector-keycloak`) | update | Zone der Regel: Warten ohne Frist, `settle` umbenannt; die Testserver des Konnektors halten ihre Antwort bis zum Ende des Tests statt fester Wandzeit |
 | `tools/repo/solid/ausnahmen.txt` | update | Ausnahme nach Nr. 3 d) der ADR für `blf-policy`: Der Fall prüft das Budget des Produktivcodes, das ohne Parameter auf der Wanduhr misst |
 | `build-logic/` (Test-Task) | update | Vorgabe gegen Hänger, Nr. 2: `junit.jupiter.execution.timeout.default` = 2 min, der längste Fall des Bestands braucht rund 17 s |

@@ -10722,8 +10722,9 @@ SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176)
 Synchronisationsmechanismus. Im Testkit vergehen Frist und Beobachtungsfenster auf der Uhr der Fälle (SPEC-299 Nr. 2 d)
 (1)). `ManualContractClock` steht, bis ein Faden außerhalb der über sie gestarteten auf ihr wartet. Dann stellt sie die
 Zeit vor, sobald jeder über sie gestartete Faden auf ihr wartet oder fertig ist, je Schritt bis zur nächsten Frist eines
-wartenden Fadens. Ein Abwesenheitsbeweis kostet so keine Wandzeit. Blockiert ein über sie gestarteter Faden außerhalb
-der Uhr, endet das Warten nach einer festen Wandzeit-Schranke ohne Fortschritt mit `ERROR`, nie mit `PASS`.
+wartenden Fadens. Ein Abwesenheitsbeweis kostet so keine Wandzeit. Jedes Warten auf ihr endet nach einer festen
+Wandzeit-Schranke mit `ERROR`, nie mit `PASS`, auch wenn ein über sie gestarteter Faden außerhalb der Uhr blockiert oder
+ohne Warten kreist. Ein dynamischer Testfall des Testkits hält dieselbe Vorgabe wie ein Testfall als Methode.
 Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
 `ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
