@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 9 (Probetabellen) · `SPEC-446` Nr. 2 · `SPEC-542` Anm. 10.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-406`).
 
 **Autor:** Claude (Implementer von `slice-394`, Folge-Slice nach §4 dort). **Datum:** 2026-12-12.
 
