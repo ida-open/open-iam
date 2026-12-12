@@ -4915,6 +4915,49 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      SPEC-384 Nr. 4 in der Reihenfolge der Fälle `passed` genau dann, wenn `actual` gleich `expected` ist (`FAILED`
      besteht nie). `rightsRelevant` nennt die Kennungen nach SPEC-386 Nr. 1 in der Form von `rightsChange` (SPEC-388
      Nr. 3) und die Berechtigungsnamen; jede Liste aufsteigend und ohne Doppel.
+     - (1) **Feldpfad:** Er beginnt mit `$` für die Wurzel der Datei (SPEC-463 Nr. 1) und hängt je Schritt
+       `.<Schlüssel>` für ein Feld eines Objekts und `[<Index>]` für einen Eintrag einer Liste an; der Index zählt ab 0
+       und steht dezimal ohne führende Null, etwa `$.policyModel.rules[1].resource.typeId`. Er nennt das verletzte
+       Feld, nicht das Objekt, das es umgibt:
+       - Ein fehlendes Pflichtfeld nennt sich selbst, auch wenn sein Wert ein Objekt oder eine Liste ist
+         (`$.policyModel`, nicht ein Feld darin).
+       - Ein unbekanntes Feld und ein Feld, das bei dieser Aktion oder Ressource nicht stehen darf (etwa `attributes`
+         außerhalb von `attribute.*` oder `path` bei `TENANT`), nennen sich selbst; eine Regel mit `process`, die
+         SPEC-384 Nr. 2 g) nicht entspricht, nennt `process`.
+       - Ein Wert falscher Art, außerhalb seiner Form oder seiner Werte oder mit unbekannter Kennung nennt das Feld
+         bzw. den Listeneintrag, der ihn trägt (`$.policyModel.protectedAttributes[0].typeId`, `….actions[1]`). Ebenso
+         nennt ein Verweis auf ein nicht geführtes Objekt (SPEC-384 Nr. 4 d)) das Feld mit der Kennung: `sourceId` bzw.
+         `targetId` einer Beziehung, `identityId` eines Principals, den Eintrag in `assignedTo`, `objectId` der
+         Ressource, `targetRef` und `targetId` einer vorgeschlagenen Beziehung. Fehlt `objectId` bei der Art `OBJECT`,
+         nennt der Pfad `objectId`.
+       - Ein Doppel nennt das spätere Vorkommen: das Feld, das die doppelte Kennung trägt
+         (`$.policyModel.rules[2].ruleId`), bzw. den Listeneintrag, der selbst der doppelte Wert ist
+         (`….permissions[2]`).
+       - Eine Bedingung über mehrere Felder eines Objekts, die keines allein verletzt, nennt dieses Objekt: `request`,
+         wenn es nicht genau eines von `principal` und `process` nennt oder `relationTypeId` ohne `targetRef` bzw.
+         `targetRef` ohne `relationTypeId`.
+       - In einem Ausdruck (SPEC-460) gilt das für die Felder eines Knotens (`op`, `args`, `source`, `name`, `type`,
+         `value`); eine Funktion außerhalb der zulässigen nennt `op` ihres Knotens. Bei der Typprüfung (SPEC-460 Nr. 5
+         und Nr. 6, SPEC-186 Nr. 5, SPEC-384 Nr. 2 d) und Nr. 3) nennen `add`, `sub`, `mul`, `div`, `abs`, `min`, `max`,
+         `round`, `floor`, `ceil` und `toNumber` das Argument, dessen Typ nicht passt (`….condition.args[0].args[0]`);
+         jede andere Funktion nennt ihren Knoten, auch bei Argumenten, die nur zusammen nicht passen, und bei einem
+         Ergebnis, das nicht boolesch ist. Ein `attr` mit einer Quelle, die dort nicht gelesen werden darf, mit einem
+         unbekannten Attribut oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt seinen Knoten
+         (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den ersten Knoten
+         jenseits dieser Tiefe.
+       - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form.
+     - (2) **`ruleId`:** Liegt der Feldpfad in einer Regel (`$.policyModel.rules[<Index>]` oder darunter) und führt sie
+       ein Feld `ruleId` mit einer Zeichenkette, nennt der Verstoß deren Wert, auch wenn er dieses Feld selbst
+       betrifft. Eine doppelte `ruleId` nennt daher die doppelte Kennung mit dem Feldpfad ihres späteren Vorkommens
+       nach (1). Sonst fehlt `ruleId`: im Kopf der Datei, an `$.policyModel` und `$.policyModel.rules` selbst, in
+       `protectedAttributes` und `testCases` und in einer Regel ohne `ruleId` als Zeichenkette.
+     - (3) **Stand und Inhalt:** `checkCandidate` (SPEC-388 Nr. 1 c)) liest zuerst die Datei nach SPEC-463 Nr. 2 und
+       ihren Kopf (`formatVersion`, `packageId` und `version` nach Nr. 1 a)); ein Verstoß dort nennt seinen Feldpfad
+       nach (1). Danach gleicht es den Inhalt mit `packageRef` ab: Weicht `packageId` oder `version` der Datei ab, ist
+       der `digest` ihrer kanonischen Form (SPEC-463 Nr. 4) ein anderer oder ist `canonicalContent` nicht diese
+       kanonische Form (Nr. 3), nennt `contentErrors` allein den Verstoß `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$`
+       und ohne `ruleId`. Regeln und Prüffälle werden dann nicht gelesen; `testResults` und die drei Listen von
+       `rightsRelevant` sind leer.
    - c) `simulate` liefert eine Liste gleicher Länge und Reihenfolge wie `requests`. `draft` und `active` sind
      `QueryDecision`. `active` fehlt, wenn der aktive Stand die Anfrage nicht auswerten kann, etwa wegen einer
      Kennung, die allein der Entwurf kennt; `differs` ist dann wahr, sonst genau dann, wenn `draft.outcome` und
@@ -23442,3 +23485,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | `DATETIME` kürzt feinere Anteile als Mikrosekunden, rundet nicht; das Double des `RecordStore` ordnet `json` nicht und hält es allein im eindeutigen Index `type: equality`; Probetabellen ohne geordneten `json`-Index (SPEC-446 Nr. 3 c) und f), SPEC-441 Nr. 9) |
 | 2026-12-12 | Beispiele der Kante der Test-Fixtures von `blf-testing` auf ein Kern-Modul (`ARCH-NEG-34`) und der fehlenden Herausnahme ihrer Varianten (`ARCH-NEG-35`) (SPEC-082) |
 | 2026-12-12 | Probetabelle mit Schlüssel allein aus `tenant_id` und deren Aufbau und Orakel in `PERS-CT-10` (SPEC-441 Nr. 9) |
+| 2026-12-12 | Bericht der Modellprüfung: Form des Feldpfads (verletztes Feld, Doppel, Ausdruck), `ruleId` innerhalb und außerhalb einer Regel und bei doppelter Kennung, Bericht bei Inhalt, der nicht zu `packageRef` passt (SPEC-387 Nr. 9 b) (1) bis (3)) |
