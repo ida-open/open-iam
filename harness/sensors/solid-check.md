@@ -4,16 +4,16 @@
 
 Rot heißt: Eine Kotlin- oder Java-Datei trägt Inline-Suppression (`SOLID-SUP-01`), eine Datei der Zone wartet auf der
 Wanduhr (`SOLID-ZEIT-01`), oder eine Funktion, Klasse oder Schnittstelle überschreitet eine Schwelle aus
-`tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt (Exit 1). Exit 2 heißt Werkzeugfehler oder ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der
-Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht Felder, mit fremder Regel, mit einer Datei außerhalb der
-Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`; eine Konfiguration, die `excludes`, `includes` oder
-`ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der vier Regeln nicht genau einmal mit `active: true`
-führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad
-mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum; eine Wurzel des Repositorys mit `:` oder Leerraum.
-Danach ist Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein Bericht fehlt, Konsist nicht genau die genannten
-Dateien liest oder Detekt eine unbekannte Regel meldet.
-Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4;
-`make` selbst meldet jeden Fehlschlag eines Rezepts mit 2. Regeln nach
+`tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt (Exit 1). Exit 2 heißt Werkzeugfehler oder
+ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht
+Felder, mit fremder Regel, mit einer Datei außerhalb der Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`;
+eine Konfiguration, die `excludes`, `includes` oder `ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der
+vier Regeln nicht genau einmal mit `active: true` führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt;
+eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum;
+eine Wurzel des Repositorys mit `:` oder Leerraum. Danach ist Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein
+Bericht fehlt, Konsist nicht genau die genannten Dateien liest oder Detekt eine unbekannte Regel meldet. Exit-Codes nach
+[`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; `make` selbst meldet
+jeden Fehlschlag eines Rezepts mit 2. Regeln nach
 [`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
 [`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix); Entscheidung
 [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), für `SOLID-ZEIT-01`
@@ -22,16 +22,15 @@ Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-
 `make solid-check` steht in `make gates`, nach den Prüfungen von Umgebung und Versionen. Überschreitungen im Bestand
 decken befristete Ausnahmen in `tools/repo/solid/ausnahmen.txt`.
 
-Bericht unter `build/reports/solid-check/`
-([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Befund eine Zeile
-`pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt` (`regel|modul|datei|zeile|ergebnis|exceptionId`),
-`solid-check.json` mit `gate`, `status` und `befunde[]`, je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und
-`exceptionId` (`null` ohne Ausnahme),
-`solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml`, `suppression.txt` und `wartezeit.txt`. Modul ist das Verzeichnis vor
-`/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
-und deren `exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme
-ohne Befund blockiert ebenso
-([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL` mit Zeile 0.
+Bericht unter `build/reports/solid-check/` ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)):
+je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt`
+(`regel|modul|datei|zeile|ergebnis|exceptionId`), `solid-check.json` mit `gate`, `status` und `befunde[]`, je Befund
+`ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId` (`null` ohne Ausnahme), `solid-check.xml` als JUnit
+XML, dazu die Rohberichte `detekt.xml`, `suppression.txt` und `wartezeit.txt`. Modul ist das Verzeichnis vor `/src/` im
+Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL` und deren
+`exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme ohne Befund
+blockiert ebenso ([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL`
+mit Zeile 0.
 
 ## Prüfer, Prüfmenge und Regeln
 
@@ -77,14 +76,14 @@ Detekt ist Exit 2, keine Ausnahme.
 ## Beispiele
 
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
-mit `tools/repo/solid/fixtures/ausnahmen.txt`, dem festen Tag 2030-06-15 und `Z04` als Träger der Wanduhr, und vergleicht die Befundzeilen als
-Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
-Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldmenge die Vorkommen im ganzen Bericht:
-`gate`, `status` und `befunde` einmal, die Schlüssel eines Befunds so oft wie der Lauf Befundzeilen hat; weicht eine
-Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder
-abgeschalteter Regel und eine Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den
-Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit
-Exit 2.
+mit `tools/repo/solid/fixtures/ausnahmen.txt`, dem festen Tag 2030-06-15 und `Z04` als Träger der Wanduhr, und
+vergleicht die Befundzeilen als Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall,
+der Fall ist der Anfang des Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldmenge die
+Vorkommen im ganzen Bericht: `gate`, `status` und `befunde` einmal, die Schlüssel eines Befunds so oft wie der Lauf
+Befundzeilen hat; weicht eine Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede
+Konfiguration mit Ausschluss oder abgeschalteter Regel und eine Prüfmenge allein aus Java aus
+`tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer
+fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
 
 Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
 Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
