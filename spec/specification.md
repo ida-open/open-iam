@@ -8446,7 +8446,11 @@ Anm. 10: Teststufen.
 
    **Targets mit Testumgebung**, geschlossen; ein weiteres wird Target mit Testumgebung mit seiner Zeile hier. Jedes
    außer den Durchstich-Targets fährt allein Fälle seiner Stufe. Die **E2E-Targets** sind die Zeilen mit „bei
-   Auslöser“; Nr. 6 b) und c) fahren sie alle.
+   Auslöser“. Eines **besteht**, sobald `make help` es nennt; dorthin kommt es mit dem ersten Fall, der hinter ihm
+   läuft, nie ohne Fall. Ein Fall eines Szenarios, das ein eigenes Target hat, etwa der Integrations-E2E eines Ziels,
+   läuft hinter diesem. Nr. 6 b) und c) fahren jedes bestehende E2E-Target; wo diese Spezifikation die E2E-Targets als
+   Pflichtlauf einer Closure oder als Gegenstand eines Messlaufs nennt, meint sie die bestehenden. Das Release fährt
+   jedes Target der Tabelle nach seiner Spalte „Release“, ob es besteht oder nicht (Nr. 6 d)).
 
    | Target | Stufe | Slice-Closure | Welle-Closure | Release |
    |---|---|---|---|---|
@@ -8606,12 +8610,13 @@ Anm. 10: Teststufen.
    seine Einheit alle diese Fälle trägt, verschiebt ihn in die Zeile „Umgestellte Adapter“. Beide Zeilen nennen zusammen
    genau die Projekte mit Quellsatz `integration`, jedes in einer; `make stempel-check` hält sie dagegen (Nr. 5),
    gültigen Stempel und gleiche Vertragsfälle stellt Nr. 6 a) an jeder Slice-Closure her. Die **vollständige
-   Umstellung** ist die Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält und
-   `make help` jedes E2E-Target nach Nr. 1 nennt; ihr Diff schreibt die Zeile „Vollständige Umstellung“ auf `erfolgt`,
-   die Verifikation dieser Closure hält die Bedingung. Ab ihr gilt Nr. 6 ohne die Regeln dieser Nummer; ein später in
-   den Quellsatz der E2E gelegter Fall anderer Bindung macht sie nicht rückgängig. Bis dahin kommt in den Quellsatz
-   `durchstich` nur ein Fall der Stufe E2E oder, solange sein Adapter keine Integrationseinheit hat, ein Fall der Stufe
-   Integration; jeder andere neue Test kommt in seine Stufe nach Nr. 1.
+   Umstellung** ist die Slice-Closure, nach der der Quellsatz `durchstich` allein Fälle der Stufe E2E enthält, jeder
+   davon hinter einem bestehenden E2E-Target läuft und `make e2e-embedded` besteht (Nr. 1); ihr Diff schreibt die
+   Zeile „Vollständige Umstellung“ auf `erfolgt`, die Verifikation dieser Closure hält die Bedingung. Ab ihr gilt
+   Nr. 6 ohne die Regeln dieser Nummer; ein später in den Quellsatz der E2E gelegter Fall anderer Bindung macht sie
+   nicht rückgängig. Bis dahin kommt in den Quellsatz `durchstich` nur ein Fall der Stufe E2E oder, solange sein
+   Adapter keine Integrationseinheit hat, ein Fall der Stufe Integration; jeder andere neue Test kommt in seine Stufe
+   nach Nr. 1.
 
    **Umgestellte Adapter:** `blf-archive-postgresql`, `blf-persistence-postgresql`, `open-iam-connector-keycloak`.
 
@@ -10163,8 +10168,8 @@ echten Adapter aus;
 | Stufe | Verbindliche Prüfung | Ergebnis bei Fehler |
 |---|---|---|
 | Gate-Lauf (`make gates`) | Threat-Model-Referenzen, Security-Impact-Record, Fixture-Schema, statische Regelpaketprüfung | Blockiert die Übernahme in den Hauptzweig (Stolperdraht, siehe Grenze) |
-| Slice-Closure | Gültige Stempel der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 a)); alle E2E-Targets nach SPEC-542 Anm. 10 Nr. 1, darunter `make security-negative-test`, wenn der Diff einen Auslöser nach SPEC-542 Anm. 10 Nr. 7 ändert (Nr. 6 b)); im Übergang SPEC-542 Anm. 10 Nr. 9 | Blockiert die Closure |
-| Welle-Closure | Alle E2E-Targets nach SPEC-542 Anm. 10 Nr. 1, darunter `make security-negative-test`, auf einem frischen Klon des Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt, `make integration-test` (SPEC-542 Anm. 10 Nr. 6 c)); im Übergang SPEC-542 Anm. 10 Nr. 9 | Blockiert die Closure |
+| Slice-Closure | Gültige Stempel der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 a)); alle E2E-Targets nach SPEC-542 Anm. 10 Nr. 1, darunter `make security-negative-test`, sobald es besteht, wenn der Diff einen Auslöser nach SPEC-542 Anm. 10 Nr. 7 ändert (Nr. 6 b)); im Übergang SPEC-542 Anm. 10 Nr. 9 | Blockiert die Closure |
+| Welle-Closure | Alle E2E-Targets nach SPEC-542 Anm. 10 Nr. 1, darunter `make security-negative-test`, sobald es besteht, auf einem frischen Klon des Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt, `make integration-test` (SPEC-542 Anm. 10 Nr. 6 c)); im Übergang SPEC-542 Anm. 10 Nr. 9 | Blockiert die Closure |
 | Release-Kandidat | Vollständige Security-Negativtests der Basiskomposition und jeder weiteren Komposition der Referenzanwendung (SPEC-121 Nr. 3) inklusive Replay, Broker-AuthN, Persistenz und Redaction | Blockiert Release-Kandidat |
 | Release | Alle Pflichtprüfungen aus Release-Kandidat, Risikoregister/Owner/Review aktuell, Artefakt-Provenienz mit gültiger Signatur und Attestation nach SPEC-072 (Verfahren SPEC-168, Vertrauensanker SPEC-198), Nachweise archiviert | Blockiert Freigabe |
 
@@ -23492,3 +23497,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Bericht der Modellprüfung: Form des Feldpfads (verletztes Feld, Doppel, Ausdruck), `ruleId` innerhalb und außerhalb einer Regel und bei doppelter Kennung, Bericht bei Inhalt, der nicht zu `packageRef` passt (SPEC-387 Nr. 9 b) (1) bis (3)) |
 | 2026-12-12 | Bericht der Modellprüfung: Lesen vor dem Abgleich mit `packageRef` auf Form und Kopf der Datei begrenzt, unbekanntes Feld danach; Feldpfad eines Schlüssels außerhalb von `[A-Za-z0-9_]` (SPEC-387 Nr. 9 b) (1) und (3)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 90 (SPEC-539) |
+| 2026-12-12 | Bestehendes E2E-Target: `make help` nennt es ab seinem ersten Fall; die Pflichtläufe der Closure fahren die bestehenden, das Release jedes Target der Tabelle (SPEC-054 Slice- und Welle-Closure: `make security-negative-test`, sobald es besteht); vollständige Umstellung mit jedem Fall des Quellsatzes `durchstich` hinter einem bestehenden E2E-Target und mit `make e2e-embedded` (SPEC-542 Anm. 10 Nr. 1, Nr. 9) |
