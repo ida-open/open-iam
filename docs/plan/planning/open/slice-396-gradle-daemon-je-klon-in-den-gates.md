@@ -235,7 +235,7 @@ erfüllt.
   Daemon. Das war ein Messfehler: Die Basis hatte noch kein `integration-probe`. Erst die Messung auf derselben Basis
   (`e1e36e875`, Code gleich `main` `b46a09612`) mit Zeitstempel je Ausgabezeile trennte die Phasen und zeigte, dass
   sich allein `solid-check` bewegt. Den größeren Gewinn an der Laufzeit der Gates brachte
-  [slice-401](slice-401-steuerbare-uhr-im-testkit.md) mit der steuerbaren Uhr.
+  [slice-401](../in-progress/slice-401-steuerbare-uhr-im-testkit.md) mit der steuerbaren Uhr.
 - **DoD:** Liefer-Punkt 1 und 2 sind auf dem Zweig erfüllt (`fea3c7c62`, `d742bb521`, `108c3439d`), nicht auf `main`;
   Liefer-Punkt 3 („messbar schneller“) ist nicht erfüllt (Messung in §3). Das Review des Abschlusses liegt vor:
   [Review](../../../reviews/2026-12-12-slice-396-review.md). Das Doku-Update entfällt, weil sich kein öffentlicher
