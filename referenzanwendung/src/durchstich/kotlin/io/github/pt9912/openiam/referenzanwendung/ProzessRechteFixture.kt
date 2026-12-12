@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
-import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -10,8 +9,6 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.RightsChange
-import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -167,15 +164,6 @@ internal class ProzessRechteFixture(
         }
         drain()
     }
-
-    /** Prüft [change] mit dem Rechtevergleich der Komposition und den Handelnden [actors] in eigener Transaktion. */
-    fun checkRights(change: RightsChange, actors: List<ActorRecord> = emptyList()): RightsCheck {
-        val guard = checkNotNull(app.rightsChangeGuard)
-        return app.unitOfWork.execute(scope) { tx -> guard.check(tx, guard.open(tx, tenant), change, actors) }
-    }
-
-    /** Der Urhebereintrag des Principals, dessen Zuordnung auf [own] zeigt. */
-    val operatorRecord = ActorRecord(operator.issuer, operator.principalId, identityId = own, personId = own)
 
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {

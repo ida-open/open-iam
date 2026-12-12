@@ -8,6 +8,7 @@ dependencies {
     api(project(":blf-model"))
     testImplementation(project(":blf-catalog"))
     testImplementation(project(":blf-engine"))
+    testImplementation(project(":blf-policy"))
     testImplementation(project(":blf-process"))
     testImplementation(project(":blf-security"))
     testFixturesImplementation(libs.snakeyaml.engine)

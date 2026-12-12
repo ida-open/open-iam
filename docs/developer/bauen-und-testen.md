@@ -198,6 +198,11 @@ die Freigeberliste und die Abweisungen von Empfang und Aktivierung eines Regelpa
 Satzspeicher bedient die deklarierten Tabellen von `blf-security` und `blf-catalog`. Wie `Basiskomposition` diese Teile
 verdrahtet, prüft `make durchstich`.
 
+`ModellKatalogTest` in `blf-testing` prüft Modellpakete im Katalog mit `TenantModelPolicy` als Compiler: Prüfung beim
+Einreichen, Integrität und Geltungsraum beim Laden samt Audit `LOADED`, die Reihenfolge der Abweisungen bei der
+Aktivierung. Ihr Aufbau `ModellWelt` liegt über `SatzWelt` mit `RulePackageCatalog`, `TenantAllowlist`, `SchemaQuery`
+und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make durchstich`.
+
 `RecalculationCatchupTest`, `BrokerMessageIntakeTest`, `ModelRecalculationTest`, `EmbeddedRelationCommandTest`,
 `RecalculationAuthorsTest`, `ProcessWorkTest` und `ProcessInstanceQueriesTest` in `blf-testing` prüfen Nachholen
 offener Neuberechnungen, Brokereingang, Anlagenachweis, Objektbefehl mit eingebetteter Relation, Urheber beim

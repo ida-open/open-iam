@@ -155,11 +155,11 @@ Modell und zugeordnetem Principal. Die Verarbeitung weist die Rolle einer Identi
 gehört, der Identität des Auslösers nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein Verbot gegen
 die auslösende Person aufhebt. Beide Abweisungen
 enden ohne Wiederholung in `FAILED`. Eine Erlaubnis mit einem Berechtigungsnamen der Rolle hindert das Beenden nicht.
-Die Fälle zu Zuweisen und Beenden prüfen Zuweisung, Relation, Ereignis, Audit und `assignmentRevision`, die Fälle zur
-Erlaubnis und im Kontext `PROCESSING` das Ergebnis der Prüfung. Dazu kommen ein erneuter Lauf desselben Schritts mit
-derselben `commandId` ohne zweite Wirkung und der Rollback beim Scheitern des Sollzustands. Im Kontext `PROCESSING`
-lässt der Rechtevergleich allein das Beenden nicht beendeter Zuweisungen zu; jedes weitere Delta, ein Verlängern und
-eine schon beendete Zuweisung sind `POLICY_UNAVAILABLE`. Die Prozesslesesicht prüft Mandant und Objektleserecht,
+Die Fälle zu Zuweisen und Beenden prüfen Zuweisung, Relation, Ereignis, Audit und `assignmentRevision`, der Fall zur
+Erlaubnis das Ergebnis der Prüfung. Dazu kommen ein erneuter Lauf desselben Schritts mit
+derselben `commandId` ohne zweite Wirkung und der Rollback beim Scheitern des Sollzustands. Dass im Kontext
+`PROCESSING` allein das Beenden nicht beendeter Zuweisungen den Rechtevergleich passiert, prüft `make test` in
+`blf-policy` am Wächter. Die Prozesslesesicht prüft Mandant und Objektleserecht,
 bindet den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht. Die
@@ -174,7 +174,8 @@ einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Än
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
-Erneute Zustellung wiederholt keine Wirkung. Der Start mit Prozessrolle erfordert eine Brokerbindung.
+Erneute Zustellung wiederholt keine Wirkung. Dass der Start mit Prozessrolle eine Brokerbindung erfordert, prüft
+`make test` in `referenzanwendung` am Konstruktor der Komposition.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit. Die Reihenfolge der
@@ -189,13 +190,12 @@ Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neubere
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
-Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL und die
-Snapshot-Grenzen seiner Prüffälle.
+Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten und einen zweiten Commit zwischen Modell- und
-Graphlesung sowie den regulären Objektport. Signierte Zeitregeln und fehlende Relationsziele belegen
-Entscheidung und Fehlerpfade.
+Graphlesung sowie den regulären Objektport. Signierte Zeitregeln belegen die Entscheidung. Die Dezimalgrenze der
+Prüffälle (Snapshot-Grenzen) und fehlende Relationsziele prüft `make test` in `blf-testing` mit `ModellKatalogTest`.
 Eine wartende Liste sieht den Rechteentzug nach der üblichen exklusiven Sperre auch beim ersten
 Zählereintrag. Die blockierte Graphabfrage und die kalte Modellabfrage nach einer verzögerten
 Metadatenabfrage belegen die Restfrist. Bei einer nicht lesbaren Relation liefert der direkte

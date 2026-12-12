@@ -2,8 +2,6 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
@@ -18,7 +16,6 @@ import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Der Referenz-Brokereingang routet dieselbe verifizierte Nachricht getrennt an Prozess und Neuberechnung. */
@@ -78,12 +75,4 @@ class ProzessBrokerDurchstichTest {
         }
     }
 
-    @Test
-    fun `Broker-Prozessbetrieb verlangt einen Intake vor dem Start`() {
-        val missing = assertThrows<InitializationFailed> {
-            Basiskomposition(connections = { error("Verbindungen erst nach der Bindungsprüfung") }, processEventsFromBroker = true)
-        }
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
-        assertEquals("MessageIntakePort", missing.port)
-    }
 }

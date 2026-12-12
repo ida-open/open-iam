@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
-import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
@@ -200,28 +199,6 @@ class TenantModelPostgresTest {
             rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
         }
         assertEquals(1, events().count { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
-    }
-
-    @Test
-    fun `Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung`() {
-        val bytes = packageBytes("autorenentwurf")
-        val approval = keys.nachweis(tenant, bytes, freigabe = false)
-        val stand = app.catalog.submit(context, bytes, approval).stand
-        val ref = PackageRef(stand.packageId, stand.version, stand.digest)
-        assertTrue(app.unitOfWork.execute(scope) { app.policy.check(it, scope, ref) }!!.testResults.all { it.passed })
-        val sql = "UPDATE blf_rule_package_receipt SET signatures = replace(signatures, ?, ?) WHERE tenant_id = ?"
-        connect().use { c ->
-            c.prepareStatement(sql).use { s ->
-                s.setString(1, checkNotNull(approval.author).signature)
-                s.setString(2, "AA==")
-                s.setString(3, tenant.value)
-                assertEquals(1, s.executeUpdate())
-            }
-        }
-        val denied = assertThrows<RejectedModelLoad> { app.unitOfWork.execute(scope) { app.policy.check(it, scope, ref) } }
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, denied.code)
-        assertEquals(ref.digest, denied.stand.digest)
-        assertNull(active())
     }
 
     @Test
@@ -435,26 +412,6 @@ class TenantModelPostgresTest {
         assertEquals(listOf(caller.correlationId, schemaCaller.correlationId), loadAudits.map { it.correlationId })
         assertEquals(listOf(loaded.ruleApproval, loaded.ruleApproval), loadAudits.map { it.ruleApproval })
         assertEquals(active.digest, storedActiveDigest())
-    }
-
-    @Test
-    fun `Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt`() {
-        val adminModel = install(packageBytes("administration", allowSubmit = true))
-        rejected(ErrorCode.ACCESS_DENIED) { app.catalog.activate(context, "??", "??", "??") }
-        val claimed = context.copy(identityId = UUID.randomUUID().toString())
-        rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) { app.catalog.activate(claimed, "??", "??", "??") }
-        val permitted = context.copy(permissions = setOf("submit"))
-        rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) { app.catalog.activate(permitted, "??", "??", "??") }
-        rejected(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
-            app.catalog.activate(context, adminModel.packageId, "unbekannt", adminModel.digest)
-        }
-        val invalid = packageBytes("falscher-nachweis")
-        val bad = keys.nachweis(tenant, invalid).copy(approvalPolicyVersion = "kein gültiger Nachweis")
-        rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) { app.catalog.submit(context, invalid, bad) }
-        val received = events().single { it.reasonCode == ErrorCode.SCHEMA_VALIDATION_FAILED.name }
-        assertEquals(RuleApprovalTransition.RECEIVED, received.ruleApproval?.transition)
-        assertEquals(bad.digest, received.ruleApproval?.digest)
-        assertEquals(adminModel, active())
     }
 
     private fun tenantFragment(id: String) = CanonicalJson.write(mapOf("tenantId" to id)).removeSurrounding("{", "}")
