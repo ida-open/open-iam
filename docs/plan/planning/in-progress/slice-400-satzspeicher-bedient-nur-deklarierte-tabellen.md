@@ -66,21 +66,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Nr. 2 im Speicher: Ein Speicher mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab
+- [x] Nr. 2 im Speicher: Ein Speicher mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab
       (Programmfehler nach `SPEC-446` Nr. 3 h)); Gegenfall „nicht deklarierte Tabelle abgewiesen“ je Operation, mit
       Mutation, die den Gegenfall rot macht.
-- [ ] Komposition: Jeder `PostgresRecordStore` der Referenzanwendung ist an die Artefakte gebunden, deren Tabellen er
+- [x] Komposition: Jeder `PostgresRecordStore` der Referenzanwendung ist an die Artefakte gebunden, deren Tabellen er
       bedient; ein Fall belegt den Austritt über alle Module: Nach `eraseTenant` auf jedem Speicher bis 0 hat keine
       Mandantentabelle der Installation mehr eine Zeile des Mandanten, ein zweiter Mandant bleibt unverändert; mit
       Mutation (ein Speicher ausgelassen).
-- [ ] `make gates` grün; die Closure fährt die drei Durchstiche nach
+- [x] `make gates` grün; die Closure fährt die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und belegt
       `make stempel-check`.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -211,9 +211,42 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+- **Was hat funktioniert:** Die Abweisung nicht deklarierter Tabellen griff in jeder Operation des Mandantenpfads; die
+  sechs Speicher der Komposition erreichen im Austritt jede Mandantentabelle der Modulressourcen
+  (`AustrittUeberAlleModuleTest`). Beide Mutationen der Verifikation schlugen an.
+- **Was ging anders als geplant:** Die Bindung an Modulressourcen brach einen Durchstich-Fall außerhalb des Schnitts
+  (`PostgresRecordValuesDurchstichTest`); das Review fand es vor der Closure (F-1), die Durchstiche liefen beim ersten
+  Lauf grün.
+- **Doku-Update:** KDoc von `PostgresRecordStore`; `harness/README.md` §Sensors, `harness/sensors/durchstich.md`,
+  `harness/sensors/integration-test.md`.
 - **Review:** [Review](../../../reviews/2026-12-12-slice-400-review.md). F-1 (MEDIUM, Tabellen von
   `PostgresRecordValuesDurchstichTest` nicht deklariert) behoben mit der Ressource `durchstich-record-values`; F-2
   (LOW, Fall des Austritts in den Sensor-Beschreibungen) und F-3 (LOW, Hälfte auf `blf_outbox` trennscharf) behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-400-verifikation.md), bestanden. Mutation 1
+  (Prüfung der deklarierten Tabelle entfernt) und Mutation 2 (`provisioningRecords` aus `recordStores` entfernt) rot.
+- **Belege mit Commit:** `main` zusammengeführt in `29a8e2af9`; `cab29a362` verlinkt
+  [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) im Verifikationsbericht (`docs-check` war nach dem Merge
+  rot). Auf `cab29a362` liefen `make gates` (Exit 0) und nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) nacheinander
+  `make durchstich` (Exit 0, 423 Fälle, 0 rot, darin `AustrittUeberAlleModuleTest` 1 Fall und
+  `PostgresRecordValuesDurchstichTest` 6 Fälle, 796 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 82 s),
+  `make durchstich-ganzer-weg` (Exit 0, 1 Fall, 72 s), `make contract-test` (Exit 0, 556 Fälle PASS, 26 s) und
+  `make integration-test` (Exit 0, 4 Einheiten PASS, `ddl-blf-archive-postgresql` als Stichprobe, 3 s).
+  `make stempel-check` Exit 0, keine Einheit ohne gültigen Stempel; kein Stempel änderte sich. Danach ändern die
+  Commits des Zweigs allein `docs/`.
+- **Risiken aus §6:**
+  - Konstruktor ohne Modulressourcen: **weiter offen** — ihn rufen allein Testquellsätze; die Bindung an
+    Modulressourcen trägt [slice-399](slice-399-systemfaelle-der-persistenz-umstellen.md) beim Umzug der
+    Durchstich-Fälle (Zeile in dessen §6).
+  - Merge mit slice-399: **weiter offen** — die Anweisung in §6 oben gilt für den Merge; slice-399 trägt sie.
+- **Lerneintrag (geschärfte Regel, Review):** Die Klasse „Durchstich-Fall außerhalb des Schnitts lehrt den alten
+  Zustand“ trat zum zweiten Mal auf (nach slice-398). Diesmal fand sie das Review vor der Closure, weil es die Klasse
+  über alle Speicher mit Modulressourcen in `src/durchstich`, `src/integration` und `src/test` las statt den einen
+  Fall; die Durchstiche liefen im ersten Lauf grün. Ändert ein Slice ein Verhalten, das Testquellsätze voraussetzen,
+  gehört deren Lesung in §3 des Plans.
+- **Beobachtungs-Register:** neue Beobachtung `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand`
+  ([Eintrag](../observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/observation.md)) mit
+  Evidenz `slice-398` und `slice-400`; keine vorhandene passte.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

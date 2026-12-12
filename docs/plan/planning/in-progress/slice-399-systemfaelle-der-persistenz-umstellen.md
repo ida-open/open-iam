@@ -137,6 +137,8 @@ dasteht.
 - Ein `PostgresRecordStore` erreicht mit `eraseTenant` allein die Tabellen seiner Module; die Bindung je Modul und
   den Austritt über alle Speicher trägt
   [slice-400](../in-progress/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+- `PostgresRecordStore` ohne Modulressourcen kommt allein in Testquellsätzen vor; die umgezogenen Durchstich-Fälle
+  binden je Speicher die Modulressourcen, deren Tabellen er bedient (aus §6 von slice-400).
 
 ## 7. Closure-Notiz
 
