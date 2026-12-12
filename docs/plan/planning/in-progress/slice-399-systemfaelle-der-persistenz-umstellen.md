@@ -541,6 +541,10 @@ Spezifikation zieht nach Annahme der ADR durch den Menschen nach. Akzeptiertes N
 ist, sind die drei Paare nur über die Byte-Kopplung und b) gehalten, nicht über den Adapter. Das ist harmlos, weil sich
 ein früherer Stand nicht mehr ändert und `auftrag-aktuell` den heutigen Stand über den Adapter hält.
 
+**Erledigt:** Der Mensch hat
+[ADR-0107](../../adr/0107-eingefrorene-schemastaende-als-ableitung-der-ddl-fixtures.md) angenommen; `SPEC-542`
+Anm. 10 Nr. 8 a) führt die eingefrorene Kopie als dritte Form. Die drei Paare sind damit gedeckt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

@@ -1,6 +1,6 @@
 # ADR-0107: Eingefrorene Schemastände als Ableitung der DDL-Fixtures
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-12
 
@@ -108,6 +108,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-12 | Proposed | — |
+| 2026-12-12 | Accepted durch den Menschen | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

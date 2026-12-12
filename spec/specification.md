@@ -8503,6 +8503,12 @@ Anm. 10: Teststufen.
      eingecheckte byte-gleich mit dieser Ressource. Der Test hält jedes Paar; ein Paar ohne Ableitung ist rot. Bindet
      die Ableitung Schemaressourcen von Modulen (SPEC-446), gehören sie zum Snapshot: Sie liegen als Kopie bei den
      Fixtures des Paars, und die Ableitung liest allein diese Kopien, nie die Ressourcen des Core.
+     Trägt das neutrale Schema eines Paars einen früheren Stand, den der Adapter nicht mehr ableitet, gilt als dritte
+     Form eine **eingefrorene Kopie** bei den Fixtures des Paars, die ein Unit-Test in `make test` byte-gleich gegen
+     ihre Quelle im Repo hält; die Ableitung liest allein die Kopie. Auf die Kopie oder auf die Ableitung des Adapters
+     wirken dann allein drei benannte Schritte, je eine Funktion der Ableitung: Ausschnitt einer Tabelle, Entfernen
+     einer Tabelle, Entfernen benannter Spalten; das Ergebnis vergleicht der Test wie bei jedem Paar. Zu jedem
+     früheren Stand hält ein Paar mit Ableitung des Adapters den heutigen Stand derselben Tabelle.
    - b) **Generator-Einheit:** Kennung `ddl-<Name des Gradle-Projekts>`, eine je Projekt mit Paar. Ihr Lauf erzeugt
      je Paar mit dem Image des Generators (SPEC-261), ohne Netz, aus dem eingecheckten neutralen Schema das DDL und
      vergleicht es byte-gleich mit dem eingecheckten; eine Abweichung in einem Paar ist Exit 1, ein Projekt ohne Paar
@@ -23280,3 +23286,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | `RecordStore.eraseTenant`: keine Schlüsselsperren, die Sperren des Löschlaufs hält der Aufrufer; ein Zyklus der deklarierten Fremdschlüssel ist ein Programmfehler beim Binden (SPEC-446 Nr. 3 i)) |
 | 2026-12-12 | DDL der Integration: Migrationspaar aus Ausgangs- und Zielschema mit `up.sql` und `down.sql` aus `schema migrate`, gehalten wie ein Paar durch Ableitung und Generator-Einheit (SPEC-542 Anm. 10 Nr. 8) |
 | 2026-12-12 | Zeile „Umgestellte Adapter“: `blf-persistence-postgresql` trägt alle Fälle der Stufe Integration in seiner Integrationseinheit, die Zeile „Teilweise umgestellte Adapter“ ist leer (SPEC-542 Anm. 10 Nr. 9) |
+| 2026-12-12 | DDL der Integration: Ein früherer Stand, den der Adapter nicht mehr ableitet, gilt als abgeleitet aus einer eingefrorenen, in `make test` byte-gleich gegen ihre Quelle gehaltenen Kopie, mit allein den Schritten Ausschnitt, Entfernen einer Tabelle und Entfernen benannter Spalten; den heutigen Stand derselben Tabelle hält ein Paar am Adapter (SPEC-542 Anm. 10 Nr. 8 a)) |
