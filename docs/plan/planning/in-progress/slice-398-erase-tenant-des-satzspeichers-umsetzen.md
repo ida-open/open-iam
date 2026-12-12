@@ -98,10 +98,51 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/…/PostgresRecordStore.kt` | update | `eraseTenant` nach Nr. 3 i) |
+| `…/blf-persistence-postgresql/src/main/…/PostgresStores.kt` (`PostgresRecordStore`) | update | Nr. 3 i) |
+| `…/blf-persistence-postgresql/src/main/…/RecordErasure.kt` | neu | Reihenfolge, Löschen je Aufruf |
+| `…/blf-persistence-postgresql/src/main/…/PostgresSchema.kt` | update | deklarierte Tabellen an den Speicher |
+| `…/blf-persistence-postgresql/src/test/…/RecordErasureTest.kt` | neu | Reihenfolge und Zyklus |
+| `…/blf-persistence-postgresql/src/integration/…/PersistenzVertragsfaelleTest.kt` | update | Fälle `record-store` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/ports` | update | `record-store` aufnehmen |
+| `blf/testing/blf-testing/src/main/…/RecordStoreQueries.kt` | update | `PERS-CT-10`: `limit` gleich, unter |
 | `harness/sensors/integration-test.md` | update | Inhalt der Einheit |
 | `stempel/` | update | Stempel der Läufe |
+
+**Bau:** Der Speicher mit Modulressourcen kennt die deklarierten Mandantentabellen (Präfix nicht
+`blf_installation_`, Spalte `tenant_id`). Ihre Reihenfolge folgt den deklarierten Fremdschlüsseln unter ihnen: Eine
+Tabelle steht nach allen, die auf sie verweisen, bei Gleichstand nach Namen. `eraseTenant` prüft den Geltungsraum,
+löscht in dieser Reihenfolge je Tabelle höchstens den Rest von `limit` Zeilen mit der `tenant_id` des Aufrufs und
+erreicht die nächste Tabelle erst, wenn die vorige für den Mandanten leer ist; es nennt die Summe. Damit bleibt
+zwischen zwei Aufrufen kein verweisender Datensatz ohne Ziel (Risiko 2 in §6). Ein Verweis auf eine nicht deklarierte
+Tabelle setzt keine Reihenfolge. Ein Zyklus unter den deklarierten Verweisen, auch auf die eigene Tabelle, lässt keine
+Reihenfolge zu: `eraseTenant` endet dann mit einer Ausnahme ohne Fehlercode (Lesart nach Nr. 3 h)), die übrigen
+Operationen bleiben nutzbar; kein Modul deklariert heute einen Fremdschlüssel (Risiko 1 in §6). Der Speicher ohne
+Modulressourcen kennt keine deklarierten Tabellen und wirft weiter `UnsupportedOperationException`. `limit` unter 0
+ist ein Programmfehler; 0 entfernt nichts.
+
+**Stufe je Fall** ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1): Die Vertragsfälle von
+`record-store` sind Integration der Persistenz; `RecordErasureTest` ist Unit der Persistenz. Kein Fall kommt in den
+Quellsatz `durchstich`.
+
+**Matrix der Stände** (Satztabelle in §2, `SPEC-446` Nr. 3 i)):
+
+| Satz | Stand | Erwartung | Fall |
+|---|---|---|---|
+| höchstens `limit` | Bestand über `limit` (15, 11, 7 bei 4) | höchstens 4 entfernt | `PERS-CT-10` |
+| höchstens `limit` | Bestand gleich `limit` (ab 4 abwärts) | höchstens der Bestand | `PERS-CT-10` (ergänzt) |
+| höchstens `limit` | Bestand unter `limit` (B: 3 bei 4) | B leer | `PERS-CT-10` (ergänzt) |
+| des Mandanten | A gelöscht, B mit Daten | B unverändert, danach B gelöscht | `PERS-CT-10`, `ISO-03` |
+| aus allen deklarierten Tabellen | zwei Tabellen mit Verweis | beide für A leer | `PERS-CT-10` |
+| verweisende vor verwiesenen | Verweis `child` → `record` | kein `child` ohne Ziel | `PERS-CT-10`, `RecordErasureTest` |
+| nennt ihre Zahl | 0, Teil, Rest | Zahl gleich entfernten | `PERS-CT-10`, `PERS-CT-01`, `ISO-03` |
+| Zyklus | Verweis auf sich, über zwei Tabellen | Ausnahme | `RecordErasureTest` |
+
+Die Ergänzung von `PERS-CT-10` ändert keine Fallmenge: `limit` folgt dem Bestand (über 4 ist es 4, sonst der Bestand,
+mindestens 1), und nach den Prüfungen an B löscht der Fall B mit `limit` 4. Die Fehlerarten des Fake-Laufs
+(`ERASE_IGNORES_LIMIT`, `ERASE_COUNT_IS_LIMIT`, `RECORD_ERASE_*`) bleiben rot.
+
+**Gelesen wurden:** `SPEC-446` Nr. 2 und `SPEC-301` Nr. 5 b) (im `RecordStore` Reihenfolge allein, wo ein Verweis
+sie verlangt).
 
 ## 4. Trigger
 
