@@ -122,15 +122,8 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
-Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Speicherprobe liest beide JSON-Formen
-und belegt Wertgleichheit für unterschiedliche Dezimal- und Textkodierungen. Einzelne UTF-16-Surrogate
-weist der Speicher beim Lesen und Schreiben zurück. Weitere Fälle belegen die Versionsprüfung,
-die Seitengrenze hinter einem gelöschten Schlüssel und die mandantenbezogene Bereinigung.
-`PortableRecalculationBlocks` liefert alle bestimmten Objektwertformen aus der bestehenden Textspalte.
-SQL-NULL, skalare JSON-Werte und die Pseudonymform behalten ihre Kodierung. Portable Werte tragen einen
-Typ- und Formatmarker. Die bisherigen Leser geben darstellbare Zeilen zurück und weisen portable Zeilen
-außerhalb ihres Wertebereichs ausdrücklich ab. Die Prüfung zur Erstbestimmung und der Objekt-Löschpfad
-lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
+Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Prüfung zur Erstbestimmung und der
+Objekt-Löschpfad lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
 
 Ein wartender wertfreier Auftrag schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein
 bestehendes Objekt zählt der Worker

@@ -1,14 +1,11 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
@@ -19,13 +16,13 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** PostgreSQL-Sperren auf einem unbelegten Command-Schlüssel und unabhängige Nachbarschlüssel (SPEC-443 Nr. 2 und 9). */
-class PostgresCommandLockDurchstichTest {
-    @TempDir
-    lateinit var work: Path
-
+/**
+ * PostgreSQL-Sperren auf einem unbelegten Command-Schlüssel und unabhängige Nachbarschlüssel (SPEC-443 Nr. 2 und 9).
+ */
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresCommandLockIntegrationTest {
     private lateinit var jdbcUrl: String
     private lateinit var unitOfWork: PostgresUnitOfWork
     private val store = PostgresCommandStore()
@@ -35,10 +32,8 @@ class PostgresCommandLockDurchstichTest {
     private val scope = TransactionScope.Tenant(tenant)
 
     @BeforeEach
-    fun installSchema() {
-        val database = "command_lock_" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        jdbcUrl = installDerivedSchema(database, schema, work)
+    fun installSchema(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
         unitOfWork = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     }
 

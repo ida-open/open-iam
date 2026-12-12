@@ -1,14 +1,11 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,19 +13,19 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Zeitpunkte und Aufbewahrung des CommandStore auf dem produktiven Adapter und dem abgeleiteten Grundschema. */
+/** Zeitpunkte und Aufbewahrung des CommandStore auf dem produktiven Adapter und dem DDL-Fixture `grundschema`. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PostgresCommandStoreDurchstichTest {
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresCommandStoreIntegrationTest {
     private lateinit var jdbcUrl: String
     private val unit = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     private val store = PostgresCommandStore()
 
     @BeforeAll
-    fun prepare(@TempDir work: Path) {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        jdbcUrl = installDerivedSchema("command_store", schema, work)
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
     }
 
     @Test
@@ -75,7 +72,9 @@ class PostgresCommandStoreDurchstichTest {
             }
         }
         unit.execute(scope) { tx ->
-            assertEquals(legacy, store.lock(tx, tenant, legacy.key), "vorhandener Mikrosekundenwert ohne Nanosekundenrest")
+            assertEquals(
+                legacy, store.lock(tx, tenant, legacy.key), "vorhandener Mikrosekundenwert ohne Nanosekundenrest",
+            )
             assertEquals(1, store.purge(tx, tenant, equal.createdAt, 1), "Grenze innerhalb derselben Mikrosekunde")
             assertNull(store.lock(tx, tenant, legacy.key), "ältester Datensatz im ersten Löschbatch")
             assertEquals(1, store.purge(tx, tenant, equal.createdAt, 1))

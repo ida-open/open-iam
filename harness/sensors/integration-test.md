@@ -64,8 +64,15 @@ Modul des Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
-Speicher über dessen Modulressource. Die Systemfälle der Persistenz fährt sie nicht; diese liegen im Durchstich. Die
-Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
+Speicher über dessen Modulressource. Dazu fährt sie auf `grundschema` die Systemfälle der Speicher für Mandanten,
+Befehle, Zähler, Outbox und Neuberechnung: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
+Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Der Speicher der Neuberechnung liest skalare und
+portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser
+weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altform der Outbox mit `bytea`-Nutzdaten
+liegt als `altformen/outbox-bytea.sql` bei den Fixtures; sie ist kein Paar nach Nr. 8. Alle Klassen der Einheit
+teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im
+Durchstich; die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure
+die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;

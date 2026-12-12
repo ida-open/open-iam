@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -14,27 +14,32 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 import java.math.BigDecimal
-import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
 /** PostgreSQL liest alte und portable Vermerke über dieselbe Version, Seitenposition und Mandantengrenze. */
-class PortableRecalculationBlocksDurchstichTest {
-    @TempDir
-    lateinit var work: Path
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class PortableRecalculationBlocksIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
+
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+    }
 
     private val a = TenantId("portable-a")
     private val b = TenantId("portable-b")
@@ -44,7 +49,7 @@ class PortableRecalculationBlocksDurchstichTest {
 
     @Test
     fun `alte Zeilen bleiben im skalaren und im portablen Port lesbar`() {
-        val database = database("portable_blocks_legacy")
+        val database = database()
         val pseudonym = "D1.contract-key.c2VhbGVk"
         val existing: List<Pair<String?, TypedValue?>> = listOf(
             null to null,
@@ -72,7 +77,7 @@ class PortableRecalculationBlocksDurchstichTest {
 
     @Test
     fun `alle portablen Werte bleiben typisiert und alte Leser weisen sie ab`() {
-        val database = database("portable_blocks_values")
+        val database = database()
         val forms = listOf(
             ObjectValue.Decimal(BigDecimal("12345678901234567890.1234567890")),
             ObjectValue.Date(LocalDate.parse("2030-07-14")),
@@ -96,12 +101,14 @@ class PortableRecalculationBlocksDurchstichTest {
             }
         }
         assertThrows<IllegalStateException> { database.inTenant(a) { store.blocks(it, a, null, 1) } }
-        assertThrows<IllegalStateException> { database.inTenant(a) { store.blocksOf(it, a, row(0, null).key.objectId) } }
+        assertThrows<IllegalStateException> {
+            database.inTenant(a) { store.blocksOf(it, a, row(0, null).key.objectId) }
+        }
     }
 
     @Test
     fun `zwei Dezimaldarstellungen gelten gleich und ungültige Form bleibt ein Fehler`() {
-        val database = database("portable_blocks_encoding")
+        val database = database()
         val decimal = row(10, ObjectValue.Decimal(BigDecimal("1.4")))
         val list = row(11, ObjectValue.DecimalList(listOf(BigDecimal("1.4"))))
         database.inTenant(a) { tx ->
@@ -125,7 +132,7 @@ class PortableRecalculationBlocksDurchstichTest {
 
     @Test
     fun `skalarer Objekttext erfordert gültige Unicode-Codepunkte`() {
-        val database = database("portable_blocks_text")
+        val database = database()
         val block = row(12, TypedValue.Text("eins\u0000🚀"))
         database.inTenant(a) { tx -> assertTrue(store.putPortableBlock(tx, a, block, null)) }
         assertEquals(block, database.read(block.key))
@@ -146,7 +153,7 @@ class PortableRecalculationBlocksDurchstichTest {
 
     @Test
     fun `Version Seitengrenze und Mandantenbereinigung gelten auch für portable Werte`() {
-        val database = database("portable_blocks_cas")
+        val database = database()
         val first = row(20, TypedValue.Text("eins"))
         val second = row(20, ObjectValue.DateTime(now), attributeId = "z")
         val third = row(21, ObjectValue.TextList(listOf("drei")))
@@ -192,9 +199,7 @@ class PortableRecalculationBlocksDurchstichTest {
         listOf(RecalculationBlockInput(UUID(0, 100), "source", null, null, true)), causes, now, 1,
     )
 
-    private fun database(name: String): Database = Database(
-        installDerivedSchema(name, PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList()), work),
-    )
+    private fun database(): Database = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
 
     private inner class Database(private val url: String) {
         private val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
@@ -219,7 +224,8 @@ class PortableRecalculationBlocksDurchstichTest {
         }
 
         fun setBaseline(key: RecalculationBlockKey, raw: String?) = DriverManager.getConnection(url).use { connection ->
-            connection.prepareStatement("UPDATE blf_recalculation_block SET baseline = ? WHERE $KEY_FILTER").use { query ->
+            val update = "UPDATE blf_recalculation_block SET baseline = ? WHERE $KEY_FILTER"
+            connection.prepareStatement(update).use { query ->
                 query.setString(1, raw)
                 query.setString(2, key.tenantId.value)
                 query.setObject(3, key.objectId)

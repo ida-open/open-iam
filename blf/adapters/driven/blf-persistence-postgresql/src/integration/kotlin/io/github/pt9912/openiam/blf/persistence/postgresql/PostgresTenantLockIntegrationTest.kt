@@ -1,14 +1,11 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
@@ -18,17 +15,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 
 /** PostgreSQL beobachtet den wartenden exklusiven Zugriff und den später angeforderten geteilten Zugriff. */
-class PostgresTenantLockDurchstichTest {
-    @TempDir
-    lateinit var work: Path
-
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresTenantLockIntegrationTest {
     @Test
-    fun `wartende exklusive Sperre hat Vorrang und ihr Vorgänger darf geteilt erneut lesen`() {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        val jdbcUrl = installDerivedSchema("tenant_registry_lock", schema, work)
+    fun `wartende exklusive Sperre hat Vorrang und ihr Vorgänger darf geteilt erneut lesen`(
+        umgebung: PersistenzTestumgebung,
+    ) {
+        val jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
         val store = PostgresTenantRegistry()
         val holder = unit(jdbcUrl, "tenant-holder")
         val writer = unit(jdbcUrl, "tenant-writer")
@@ -69,7 +65,8 @@ class PostgresTenantLockDurchstichTest {
         val started = System.nanoTime()
         DriverManager.getConnection(jdbcUrl).use { connection ->
             connection.prepareStatement(
-                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = ? AND wait_event_type = 'Lock')",
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity " +
+                    "WHERE application_name = ? AND wait_event_type = 'Lock')",
             ).use { statement ->
                 statement.setString(1, applicationName)
                 while (System.nanoTime() - started < Duration.ofSeconds(5).toNanos()) {

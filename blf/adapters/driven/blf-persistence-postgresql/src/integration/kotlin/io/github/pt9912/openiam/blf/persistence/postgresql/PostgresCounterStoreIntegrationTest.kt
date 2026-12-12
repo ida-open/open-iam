@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -6,10 +6,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import java.nio.file.Path
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -24,11 +21,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 
 /** Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters nach SPEC-441 Nr. 3. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PostgresCounterStoreDurchstichTest {
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresCounterStoreIntegrationTest {
     private lateinit var jdbcUrl: String
     private val uow = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     private val store = PostgresCounterStore()
@@ -36,9 +34,8 @@ class PostgresCounterStoreDurchstichTest {
     private val catalog = CounterKey.Package("catalog")
 
     @BeforeAll
-    fun prepare(@TempDir work: Path) {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        jdbcUrl = installDerivedSchema("counter_store_probe", schema, work)
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
     }
 
     @Test

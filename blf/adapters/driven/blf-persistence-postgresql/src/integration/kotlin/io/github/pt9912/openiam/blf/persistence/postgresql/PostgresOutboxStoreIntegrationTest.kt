@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -13,12 +13,8 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.blf.testing.ContractTenants
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import io.github.pt9912.openiam.blf.testing.OutboxRows
-import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.sql.Types
@@ -36,11 +32,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.extension.ExtendWith
 
-/** Outbox-Spalten auf dem abgeleiteten Grundschema und Lesbarkeit vorhandener Durchstichdaten. */
+/** Outbox-Spalten auf dem DDL-Fixture `grundschema` und Lesbarkeit der Altformen der Outbox. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PostgresOutboxStoreDurchstichTest {
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresOutboxStoreIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
     private lateinit var jdbcUrl: String
     private val unit = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     private val store = PostgresOutboxStore()
@@ -54,21 +52,9 @@ class PostgresOutboxStoreDurchstichTest {
     private val rows = DatabaseRows()
 
     @BeforeAll
-    fun prepare(@TempDir work: Path) {
-        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
-        jdbcUrl = installDerivedSchema("outbox_store", schema, work)
-        DriverManager.getConnection(jdbcUrl).use { connection ->
-            connection.prepareStatement(
-                "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) " +
-                    "VALUES (?, '2030-01-02T03:04:05Z', 'ACTIVE', '', 1)",
-            ).use { statement ->
-                for (id in listOf(ContractTenants.A, ContractTenants.B)) {
-                    statement.setString(1, id.value)
-                    statement.addBatch()
-                }
-                statement.executeBatch()
-            }
-        }
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        this.umgebung = umgebung
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA)
     }
 
     @Test
@@ -110,7 +96,8 @@ class PostgresOutboxStoreDurchstichTest {
             for (record in listOf(later, higher, earlier, lower, corrupt)) store.append(transaction, tenant, record)
         }
         DriverManager.getConnection(jdbcUrl).use { connection ->
-            connection.prepareStatement("UPDATE blf_outbox SET causes = '{}' WHERE tenant_id = ? AND event_id = ?").use {
+            val update = "UPDATE blf_outbox SET causes = '{}' WHERE tenant_id = ? AND event_id = ?"
+            connection.prepareStatement(update).use {
                 it.setString(1, tenant.value)
                 it.setObject(2, corrupt.eventId)
                 assertEquals(1, it.executeUpdate())
@@ -199,7 +186,9 @@ class PostgresOutboxStoreDurchstichTest {
             { assertEquals(null to null, afterShipping, "Versand löscht Bearbeitungsfelder") },
             { assertFalse(markedAfterSending, "Bearbeiten nach Versand liefert false") },
             { assertFalse(markedAgain, "erneutes Bearbeiten nach Versand liefert false") },
-            { assertEquals(null to null, handlingColumns(tenant, sentFirst.eventId), "keine neuen Bearbeitungsfelder") },
+            {
+                assertEquals(null to null, handlingColumns(tenant, sentFirst.eventId), "keine neuen Bearbeitungsfelder")
+            },
         )
         for (record in listOf(handledFirst, sentFirst)) {
             assertEquals(null to null, handlingColumns(tenant, record.eventId))
@@ -229,7 +218,9 @@ class PostgresOutboxStoreDurchstichTest {
                     assertEquals(CanonicalJson.write(record.headers), result.getString("headers"))
                     val trace = checkNotNull(record.traceContext)
                     assertEquals(
-                        CanonicalJson.write(mapOf("traceparent" to trace.traceparent, "tracestate" to trace.tracestate)),
+                        CanonicalJson.write(
+                            mapOf("traceparent" to trace.traceparent, "tracestate" to trace.tracestate),
+                        ),
                         result.getString("trace_context"),
                     )
                 }
@@ -277,12 +268,12 @@ class PostgresOutboxStoreDurchstichTest {
 
     @Test
     fun `Vorhandene bytea-Zeile mit Textheadern bleibt lesbar und versendbar`() {
-        val legacyUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
+        val legacyUrl = umgebung.leereDatenbank()
         val tenant = TenantId("outbox-legacy")
         val at = Instant.parse("2030-01-02T03:04:05.123456Z")
         val event = entry(UUID(2, 1), at)
         DriverManager.getConnection(legacyUrl).use { connection ->
-            connection.createStatement().use { it.execute(Basiskomposition.schema()) }
+            connection.createStatement().use { it.execute(PersistenzTestumgebung.altform("outbox-bytea.sql")) }
             connection.prepareStatement(
                 "INSERT INTO blf_outbox (tenant_id, event_id, aggregate_id, occurred_at, type, message_key, " +
                     "headers, body, message_digest, causes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

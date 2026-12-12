@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * ruft sie nicht.
  * Die Dienste entfernt `tools/repo/integration-test.sh`.
  */
-internal class PersistenzTestumgebung : AutoCloseable {
+class PersistenzTestumgebung : AutoCloseable {
     private val compose = listOf("docker", "compose", "-p", eigenschaft("openiam.integration.composeProjekt"),
         "-f", eigenschaft("openiam.integration.composeDatei"))
     private val laufende = AtomicInteger()
@@ -51,6 +51,13 @@ internal class PersistenzTestumgebung : AutoCloseable {
                 "('${ContractTenants.B.value}', '1970-01-01T00:00:00Z', 'ACTIVE', '', 1)")
         }
         return url
+    }
+
+    /** Eine frische Datenbank ohne Tabellen, für eine Altform, die der Fall selbst anlegt. */
+    fun leereDatenbank(): String {
+        val name = "leer_${laufende.incrementAndGet()}"
+        sql(url("postgres"), "CREATE DATABASE $name")
+        return url(name)
     }
 
     /** Legt die Vorlagen-Datenbank [name] mit [ddl] an. */
@@ -92,6 +99,12 @@ internal class PersistenzTestumgebung : AutoCloseable {
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"
         private const val COMPOSE_TIMEOUT_SECONDS = 120L
+
+        /** Die eingecheckte Altform `altformen/<name>` (kein Paar nach SPEC-542 Anm. 10 Nr. 8). */
+        fun altform(name: String): String =
+            checkNotNull(PersistenzTestumgebung::class.java.getResourceAsStream("/altformen/$name")) {
+                "Altform $name fehlt"
+            }.use { String(it.readAllBytes(), Charsets.UTF_8) }
 
         /** Das eingecheckte DDL `ddl/<name>/schema.sql` (SPEC-542 Anm. 10 Nr. 8). */
         fun ddl(name: String): String =
