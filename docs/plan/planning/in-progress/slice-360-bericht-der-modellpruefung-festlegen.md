@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) (Bericht) · `SPEC-384` Nr. 3 · `SPEC-388` Nr. 1 c).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-360`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -52,7 +52,8 @@ Zuerst ein **Architect-Durchgang**, danach baut der Implementer die Fälle zum S
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht „je Verstoß“ — die Abweichung, dass der Bericht nur den ersten Verstoß nennt, trägt
-  [slice-363](slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form eines einzelnen
+  [slice-363](../open/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form eines
+  einzelnen
   Verstoßes festgelegt, die er dann je Verstoß meldet.
 - Keine Änderung am Lastenheft — die Form des Berichts ist eine technische Festlegung.
 - Keine Fälle zur Auswertung des Modells — die trägt slice-330 aus `wave-011-testabdeckung`.
