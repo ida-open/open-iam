@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -22,8 +21,6 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessPositionRead
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -122,54 +119,6 @@ class ObjectVersionProvenancePostgresTest {
             app.commands.delete(updatedBy, ObjectDeletion("delete", TYPE, id, 2))
             assertTrue(versions(tenant, id).isEmpty())
         }
-    }
-
-    @Test
-    fun `Beleg bleibt transaktionsgebunden und der Bereich unterscheidet Lücke Altversion und fremde Kennung`() {
-        val tenant = TenantId("version-tenant")
-        val other = TenantId("version-other")
-        val unit = unit()
-        val id = UUID.randomUUID()
-        val form = PseudonymizedValue("D1.current.opaque")
-        val old = ObjectInstance(tenant, id, TYPE, snapshot.version, 1, properties("old"))
-        val next = old.copy(version = 3, properties = old.properties + ("phone" to form))
-        val proof = processProvenance(old)
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.insert(tx, tenant, old) }
-
-        assertThrows<IllegalArgumentException> {
-            unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.record(tx, tenant, TYPE, id, 1, proof) }
-        }
-        assertThrows<IllegalArgumentException> {
-            unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.record(tx, tenant, TYPE, id, 2, proof) }
-        }
-        assertThrows<IllegalArgumentException> {
-            unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertTrue(store.update(tx, tenant, next, 1))
-                store.record(tx, tenant, TYPE, id, 3, proof)
-                store.record(tx, tenant, TYPE, id, 3, proof)
-            }
-        }
-        assertEquals(listOf(ObjectVersionWithProvenance(old, null)), versions(tenant, id))
-
-        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertThrows<ScopeViolation> { store.read(tx, other, TYPE, id, 0, 9) }
-            assertThrows<ScopeViolation> { store.record(tx, other, TYPE, id, 1, proof) }
-            assertTrue(store.update(tx, tenant, next, 1))
-            store.record(tx, tenant, TYPE, id, 3, proof)
-            assertEquals(listOf(old, next), store.versions(tx, tenant, TYPE, id))
-            assertTrue(store.read(tx, tenant, TYPE, id, 2, 2).isEmpty())
-            assertEquals(listOf(ObjectVersionWithProvenance(next, proof)), store.read(tx, tenant, TYPE, id, 2, 3))
-        }
-        unit.execute(TransactionScope.Tenant(other)) { tx ->
-            store.insert(tx, other, old.copy(tenantId = other))
-        }
-        assertEquals(listOf(ObjectVersionWithProvenance(old.copy(tenantId = other), null)), versions(other, id))
-        assertEquals(listOf(ObjectVersionWithProvenance(old, null), ObjectVersionWithProvenance(next, proof)),
-            versions(tenant, id))
-        assertProtectedHistory(tenant, id, form, proof)
-        unit.execute(TransactionScope.Installation) { tx -> assertEquals(1, store.eraseTenant(tx, tenant, 10)) }
-        assertTrue(versions(tenant, id).isEmpty())
-        assertEquals(1, versions(other, id).size)
     }
 
     @Test
@@ -297,27 +246,6 @@ class ObjectVersionProvenancePostgresTest {
         assertEquals(event.causes, proof.causes)
         assertEquals(setOf(ActorRecord(context.issuer, context.principalId)), proof.causes.actors)
         assertNull(proof.processWrite)
-    }
-
-    private fun assertProtectedHistory(
-        tenant: TenantId, id: UUID, form: PseudonymizedValue, proof: ObjectVersionProvenance,
-    ) {
-        connection().use { db ->
-            db.prepareStatement("SELECT state, provenance FROM obj_contract_object_history " +
-                "WHERE tenant_id = ? AND id = ? AND version = 3").use { query ->
-                query.setString(1, tenant.value)
-                query.setObject(2, id)
-                query.executeQuery().use { rows ->
-                    assertTrue(rows.next())
-                    val state = rows.getString("state")
-                    assertTrue(form.form in state)
-                    val value = JsonReader.read(rows.getString("provenance")) as Map<*, *>
-                    val causeText = value["causes"] as String
-                    assertEquals(proof.causes, CauseSetCodec.read(causeText))
-                    assertFalse(form.form in rows.getString("provenance"))
-                }
-            }
-        }
     }
 
     private fun versions(tenant: TenantId, id: UUID) = unit().execute(TransactionScope.Tenant(tenant)) { tx ->

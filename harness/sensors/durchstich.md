@@ -15,7 +15,8 @@ Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
 Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
-Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schutz und Löschung. Die
+Neuberechnung, Rollback mit Outbox, Lesefehler und den getrennten Altbestand; Transaktionsbindung, Schutz und Löschung
+des Belegs prüft die Integrationseinheit der Persistenz. Die
 Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
 Der Upgrade-Nachweis prüft beide physischen Katalogprofile am gebundenen Installationseinstieg. Ein abweichender
 Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt mit delegiertem Objektspeicher über

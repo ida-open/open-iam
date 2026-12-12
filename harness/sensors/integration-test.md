@@ -79,21 +79,23 @@ erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle 
 Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
 Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen der
 Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
-Tresorschemas nach `PostgresVaultSetup` an eigenen Logins. Auf `upgrade-vorher` installiert sie den Hinweg je
-Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas liegen allein unter
-`ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`. Auf einer leeren
-Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt `postgresql-record-types.sql` des Adapters
-mit Abbruch ohne Änderung und danach den Hinweg von `process-waiting-upgrade`; die Prozesstabellen gleichen danach denen
-von `referenzschema`, die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest
-skalare und portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren
-Leser weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit
-`bytea`-Nutzdaten, Mandantentabelle, Objekt- und Relationstabellen, Datensatztypen vor dem Vorschritt) liegen unter
-`altformen/` bei den Fixtures; sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der
-Testtyp `Provisionierungsauftrag` unter `src/test/` der Persistenz; `ProvisionierungsauftragKopplungTest` der
-Referenzanwendung hält ihn in `make test` gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen
-der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im
-Durchstich; die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die
-Durchstiche.
+Tresorschemas nach `PostgresVaultSetup` an eigenen Logins, dazu am registrierten Objektspeicher portable Werte in
+Live-Spalte und Historie, Listengleichheit in Reihenfolge, eine im Mandanten mehrdeutige Kennung und den Beleg der
+Versionsherkunft (Transaktionsbindung, Lesebereich, Schutz in der Historie, Löschung je Mandant). Auf `upgrade-vorher`
+installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
+liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`.
+Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
+`postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach den Hinweg von
+`process-waiting-upgrade`; die Prozesstabellen gleichen danach denen von `referenzschema`, die Audit-Tabellen ihrer
+Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
+Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
+desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
+Relationstabellen, Datensatztypen vor dem Vorschritt) liegen unter `altformen/` bei den Fixtures; sie sind keine Paare
+nach Nr. 8. Die Sätze der Provisionierungsaufträge schreibt der Testtyp `Provisionierungsauftrag` unter `src/test/` der
+Persistenz; `ProvisionierungsauftragKopplungTest` der Referenzanwendung hält ihn in `make test` gegen
+`ProvisioningRecords` des Moduls `open-iam-provisioning`. Alle Klassen der Einheit teilen eine Testumgebung je Lauf
+(`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im Durchstich; die Persistenz steht deshalb
+unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure die Durchstiche.
 
 Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und über `DOCKER_HOST`. Ein Test, der
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
