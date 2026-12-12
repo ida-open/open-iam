@@ -11,7 +11,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
 
-**Bezug:** [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (§Übergang: die Umzüge, die das Gate
+**Bezug:** [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) (das Gate, `Accepted`) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (§Übergang: die Umzüge, die das Gate
 bilanziert) ·
 [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) (Audit, Outbox,
 Prozessstatus: die Teilzusicherungen, die beim Umzug wegfielen) ·
@@ -24,9 +25,10 @@ Abhängigkeiten und Zyklen nach
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), nicht
 Testfälle; den Gegenstand des Gates sagt keine `LH-*` zu. Die neue ADR (§3, Schritt 0) nennt diese Bezüge.
 
-**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge): neuer Eintrag mit eigener
-`SPEC`-Kennung für das Gate, nach dem `Schärft:` der neuen ADR · `SPEC-513` (Fixture-Satz mit Stempel) · `SPEC-081`
-(Bericht) · `SPEC-121` Nr. 4 (Exit-Codes).
+**Berührte Spec-Stellen:** `SPEC-544` mit Anm. 11 in §7 und `SPEC-513` Anm. 6 Nr. 1 (Fixture-Satz
+`fixtures-umzugsbilanz`), beide nach dem `Schärft:` von [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) vom
+Architect geschrieben · `SPEC-513` Anm. 6 Nr. 3 (Eingänge des Satzes mit Dateinamen) zieht der Slice nach (§3) ·
+gelesen: `SPEC-081` (Bericht), `SPEC-121` Nr. 4 (Exit-Codes).
 
 **Verantwortlich:** —
 
@@ -119,21 +121,40 @@ beide gleich). Eingänge und ihre Stände:
 
 | Eingang | Stände |
 |---|---|
-| Fall gegenüber der Basis | unverändert · weggefallen · Quellsatz gewechselt (gleiche Kennung in anderem `src/<satz>` oder Projekt) · innerhalb des Quellsatzes verschoben (Paket oder Datei) · neu |
+| Fall gegenüber der Basis | unverändert · weggefallen · Quellsatz gewechselt (gleiche Kennung in anderem `src/<satz>` oder Projekt) · an einem von zwei Orten weggefallen, am anderen geblieben · innerhalb des Quellsatzes verschoben (Paket oder Datei) · neu |
 | Tabelle „Fall → Ziel“ | fehlt · Plan im Diff ohne Zeile für den Fall · Zeile vorhanden · Zeile in einem Plan außerhalb des Diffs · Zeile außerhalb von §3 |
-| Ziel | Testmethode gleichen Namens im Arbeitsbaum · Testmethode genannten Namens · genannte Methode fehlt · genannte Methode ohne Test-Annotation · Träger in `open/`, `next/` oder `in-progress/`, Fall wortgleich in §3 · Träger nennt den Fall nicht oder nicht wortgleich · Träger in `done/` · Träger existiert nicht |
-| Rest gehalten von | jeder Eintrag löst auf (Testmethode oder Träger wie beim Ziel) · ein Eintrag löst nicht auf · „hält keiner“ oder „kein Fall“ (auch in Groß- und Kleinschreibung) · leer · die feste Aussage, dass das Ziel alles hält |
-| Basis | Zweig (`git merge-base HEAD main`) · `main` mit Vorgänger (`HEAD^1`) · `main` ohne Vorgänger · `main` fehlt |
+| Ziel | Testmethode gleichen Namens im Arbeitsbaum · Testmethode genannten Namens · genannte Methode fehlt · genannte Methode ohne Test-Annotation · Träger in `open/`, `next/` oder `in-progress/`, Fall wortgleich in §3 · Träger nennt den Fall nicht oder nicht wortgleich · Träger in `done/` · Träger existiert nicht · *Gegenstand entfällt* mit Link auf eine ADR, der auflöst · *Gegenstand entfällt* mit Link, der nicht auflöst · mehr als eine Angabe |
+| Rest gehalten von | jeder Eintrag löst auf (Testmethode oder Träger wie beim Ziel) · ein Eintrag löst nicht auf · „hält keiner“ oder „kein Fall“ (auch in Groß- und Kleinschreibung) · leer · die feste Aussage, dass das Ziel alles hält · `—` bei *Gegenstand entfällt* |
+| Basis | Zweig (`git merge-base HEAD <Referenz>`) · `main` mit Vorgänger (`HEAD^1`) · `main` ohne Vorgänger · `main` fehlt, `origin/main` vorhanden · beide fehlen · kein gemeinsamer Vorfahr · flacher Klon, dem die Basis fehlt |
 | Quelltext | lesbar · Fall-Annotation ohne erkennbare Methode · Klasse unter `@Nested` |
 
-Rangfolge: Exit 2 (Prüfaufbau ungültig: Basis nicht bestimmbar, `main` fehlt, Fall nicht lesbar, `@Nested`) vor Exit 1
+Rangfolge: Exit 2 (Prüfaufbau ungültig: Basis nicht bestimmbar, `main` und `origin/main` fehlen, flacher Klon ohne
+Basis, Fall nicht lesbar, `@Nested`) vor Exit 1
 (Befund) vor Exit 0; ein Lauf mit Befund und ungültigem Aufbau endet mit 2 und nennt beide. Unter den Befunden einer
 Zeile nennt das Gate jeden, nicht nur den ersten. Paare, die die Fälle tragen müssen: weggefallen × Tabelle fehlt;
 weggefallen × Ziel fehlt; weggefallen × Träger nennt nicht; Quellsatz gewechselt × Zeile vorhanden × Rest verboten;
 Quellsatz gewechselt × Ziel gleichen Namens × Rest löst auf (grün); innerhalb des Quellsatzes verschoben × keine
 Tabelle (grün); Basis `main` mit Vorgänger × weggefallen ohne Tabelle (rot); Basis `main` ohne Vorgänger (grün, nichts
-zu prüfen); Zeile außerhalb von §3 × sonst gültig (rot). Mindestens diese Beispiele: gelöschter Fall ohne Tabelle,
-Ziel existiert nicht, Träger nennt den Fall nicht, verbotenes „hält keiner“, grüner Umzug, Quellsatzwechsel.
+zu prüfen); Zeile außerhalb von §3 × sonst gültig (rot); an einem von zwei Orten weggefallen × keine Tabelle (rot);
+*Gegenstand entfällt* × ADR löst auf × Rest `—` (grün, Hinweis); *Gegenstand entfällt* × Link löst nicht auf (rot);
+`Ziel hält alles` (grün, Hinweis); `main` fehlt × `origin/main` vorhanden × weggefallen ohne Tabelle (rot, Basis aus
+`origin/main`); beide fehlen (Exit 2); flacher Klon ohne Basis (Exit 2). Mindestens diese Beispiele: gelöschter Fall
+ohne Tabelle, Ziel existiert nicht, Träger nennt den Fall nicht, verbotenes „hält keiner“, grüner Umzug,
+Quellsatzwechsel.
+
+**Satztabelle** (`SPEC-544` Anm. 11; der Implementer trägt je Zeile die Kennung des Beispiels oder der Probe ein):
+
+| Satz | Zellen des Zustandsraums | Ausgang |
+|---|---|---|
+| Nr. 1 Basis | Basis, jeder Stand | je Stand ein Beispiel |
+| Nr. 2 Fall und Ort | Fall, jeder Stand; Quelltext | je Stand ein Beispiel; `@Nested` und Annotation ohne Methode Exit 2 |
+| Nr. 3 Tabelle | Tabelle, Ziel, Rest, jeder Stand | je Stand ein Beispiel; jeder Grund mindestens eines (Nr. 8) |
+| Nr. 4 Hinweise | `Ziel hält alles`; *Gegenstand entfällt* | Beispiel mit Hinweis bei Exit 0 |
+| Nr. 5 Keine Ausnahme | — | Ausnahme: Abwesenheit einer Konfiguration; hält das Review |
+| Nr. 6 Exit und Bericht | Rangfolge; zwei Befunde einer Zeile | Beispiel Exit 2 mit Befund; Beispiel mit zwei Befunden; JSON und JUnit XML |
+| Nr. 7 Erkennung | Quelltext | Selbstprobe im Skript; Mutation der Erkennung ergibt Exit 2 |
+| Nr. 8 Beispiele | jeder Grund | Lauf hält Gründe gegen Beispiele; Mutationsprobe der Closure (DoD) |
+| Nr. 9 Grenze | — | Ausnahme: Review, Sensor-Beschreibung |
 
 ## 3. Plan (vor Code)
 
@@ -142,7 +163,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-**Schritt 0 — ADR, vor jedem Code.** Das Gate führt eine neue Fehlerklasse in `make gates` (ein Fall ohne Bilanz) und
+**Schritt 0 — ADR, vor jedem Code.** Erledigt: [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) (`Accepted`),
+Spezifikation `SPEC-544` Anm. 11. Was folgt, ist der Auftrag an den Architect vor der ADR; wo er abweicht, gelten
+ADR und `SPEC-544`. Das Gate führt eine neue Fehlerklasse in `make gates` (ein Fall ohne Bilanz) und
 einen neuen Prüfgegenstand (die Differenz gegen eine git-Basis statt des Stands allein); nach Baseline-Regelwerk
 `modul-04-adrs.md` §Kernidee braucht das eine eigene ADR, ein Verweis auf
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) reicht nicht. Der Architect schreibt sie (Nummer aus dem
@@ -185,8 +208,9 @@ nennt sie in §7.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/<nnnn>-umzugsbilanz-als-gate.md`, ADR-Index | neu, update | Schritt 0 (Architect) |
-| `spec/specification.md` §7 | update | `SPEC`-Eintrag nach `Schärft:` der ADR, mit Historie (Architect) |
+| [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md), ADR-Index | neu, update | Schritt 0 (Architect), erledigt |
+| `spec/specification.md` §7 | update | `SPEC-544` Anm. 11 und `SPEC-513` Anm. 6 Nr. 1, mit Historie (Architect), erledigt |
+| `spec/specification.md` §7, `SPEC-513` Anm. 6 Nr. 3 | update | Spec-Stelle zieht der Slice nach: Eingänge von `fixtures-umzugsbilanz` mit den Dateinamen, die er anlegt, wie bei den übrigen Sätzen |
 | `tools/repo/umzugsbilanz.sh` | neu | Das Gate: Basis, Fälle beider Stände, Tabellen der Pläne im Diff, Auflösung, Bericht; bash, git, awk, sed nach `tools/repo/environment-inventory.txt` |
 | `tools/repo/umzugsbilanz-fixtures.sh`, `tools/repo/umzugsbilanz/fixtures/` | neu | Beispiele als gestellte git-Repos in einem Wegwerfverzeichnis (wie `tools/repo/pre-push-probe.sh`), Sollbefunde je Beispiel |
 | `tools/repo/stempel.sh` | update | `fixtures-umzugsbilanz` in `SATZ_LAUF` und `SATZ_EINGANG` |
@@ -207,13 +231,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Drei Bedingungen, alle beobachtbar.
 
 1. Die ADR aus §3, Schritt 0, steht auf `Accepted` (Architect schreibt, der Mensch nimmt an); bis dahin liegt der
-   Slice in `open/`, und der Lauf des Architects ist der einzige Lauf an ihm.
-2. Der `SPEC`-Eintrag nach ihrem `Schärft:` ist auf `main`.
+   Slice in `open/`, und der Lauf des Architects ist der einzige Lauf an ihm. **Erfüllt:**
+   [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) ist `Accepted`.
+2. Der `SPEC`-Eintrag nach ihrem `Schärft:` ist auf `main`. **Erfüllt** mit der Zusammenführung des Commits, der
+   `SPEC-544` und die Nennung in `SPEC-513` Anm. 6 Nr. 1 schreibt.
 3. Der Mensch hat über den roten Bestand entschieden (§3, Messung), und die Entscheidung steht in diesem Plan. Zur
    Wahl: a) Slices, die bei der Closure noch in `in-progress/` liegen, schreiben ihre Zuordnung in die Form des Gates
    um, bevor sie `main` nach der Closure dieses Slice zusammenführen; b) ihre Zweige gelten bis zu ihrer Closure als
    Ausnahme in der Konfiguration des Gates, mit Folge-Slice je Zweig und Ablaufdatum; c) Carveout nach Modul 7.
    Vorschlag des Planners: a), weil die Zuordnung in beiden Plänen schon steht und nur die Form wechselt.
+   **Entschieden** (Mensch, 2026-12-12, mit der Annahme der ADR): **Option a).** Ein Slice, der nach der Closure
+   dieses Slice `main` zusammenführt, schreibt seine Zuordnung vorher in die Form nach `SPEC-544` Anm. 11 Nr. 3 um;
+   das Gate erhält keine Ausnahme.
 
 Der Slice startet vor `slice-389` und den übrigen Umzügen (`slice-395`, `slice-394` mit `slice-404`, und die Slices
 auf den Zweigen `slice-392` und `slice-393`), damit sie unter dem Gate laufen. Er darf neben laufenden Umzug-Slices
@@ -256,8 +285,8 @@ dasteht.
   je Commit allein dessen Vorgänger; der Plan steht im Diff nur im Commit, der ihn ändert. Umzüge laufen auf Zweigen
   (`AGENTS.md` §6); das Risiko trifft einen Bruch dieser Regel.
 - Lauf ohne lokalen Zweig `main` (frischer Klon, Prüfung in einer Wegwerfkopie nach `AGENTS.md` §6): Exit 2 macht
-  `make gates` dort rot, wo es bisher grün lief. Die ADR entscheidet, ob ein Ausweichen auf `origin/main` zulässig ist;
-  die Beispiele tragen den Fall.
+  `make gates` dort rot, wo es bisher grün lief. Die ADR lässt `origin/main` als Referenz zu (Nr. 1 a)); Exit 2 bleibt,
+  wenn beide fehlen oder ein flacher Klon die Basis nicht trägt; die Beispiele tragen die Fälle.
 
 ## 7. Closure-Notiz
 

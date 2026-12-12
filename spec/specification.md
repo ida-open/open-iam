@@ -1531,6 +1531,16 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
 
+   Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
+   eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
+   `META-INF/open-iam/schema/` führt. Sie deklariert die Tabellen der Fälle und je Form, die das Double nach SPEC-446
+   Nr. 2 hält, eine Tabelle: Schlüssel aus einer und aus mehreren Spalten, Ordnung und Grenzen je Typ eines Schlüssels
+   oder Index, darunter `uuid`, `datetime` und `json`, Index `type: equality`, Fremdschlüssel, `required` und
+   `max_length`. Die Fälle laufen über dieselben Tabellen gegen das Double in `make test` und gegen den
+   Persistenzadapter in seiner Integrationseinheit (SPEC-542 Anm. 10 Nr. 2). Diese prüft vor dem ersten Fall, dass
+   ihre Deklaration der Probetabellen der des Testkits gleicht; weicht sie ab, fährt sie keinen Fall und ist nicht
+   `PASS`.
+
 10. **Teile eines Ports:** Hat ein Port nach Nr. 3 bis Nr. 8 mehr Operationen, als `MAX_FUNCTIONS_PER_INTERFACE`
     (SPEC-181) je Interface zulässt, besteht er in `blf-api` aus Teil-Interfaces, deren Vereinigung der Port ist. Das
     ist die Auslegung der Einheit „Interface“ von SPEC-181, keine Lockerung: Die Schwelle zählt die Funktionen, die ein
@@ -1707,7 +1717,11 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    Ressourcen aus dem Classpath, ohne eine Klasse eines Moduls zu laden, und bedient im `RecordStore` allein die darin
    deklarierten Tabellen; die Tabellen seiner übrigen Ports erreicht der `RecordStore` nicht. Eine Tabelle
    deklariert genau ein Modul. Die Datensätze eines anderen Moduls erreicht ein Modul über dessen Vertrag, nicht
-   über den `RecordStore`; den Mandantenlöschlauf (Nr. 3 i)) ausgenommen.
+   über den `RecordStore`; den Mandantenlöschlauf (Nr. 3 i)) ausgenommen. Das Double des `RecordStore` im Testkit
+   (SPEC-299 Nr. 2 f)) liest die Ressourcen ebenso, dazu Deklarationen, die ihm der Aufrufer übergibt, und bedient
+   allein die darin deklarierten Tabellen. Es hält Primärschlüssel, eindeutige und einfache Indizes, Indizes
+   `type: equality`, Fremdschlüssel mit `restrict`, `required` und `max_length` nach SPEC-470. Eine Deklaration mit
+   einer Form, für die keine Probetabelle nach SPEC-441 Nr. 9 läuft, weist es beim Laden ab, statt sie zu bedienen.
 3. **Port:** `RecordStore` ist ein Driven Port in `blf-api`.
 
    ```text
@@ -1753,6 +1767,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      Spalten des Index, dann den noch nicht genannten des Primärschlüssels, aufsteigend, fehlende Werte zuletzt;
      `descending` kehrt die Ordnung um. `next` steht genau dann, wenn weitere folgen; `after` ist das `next` derselben
      Abfrage. `count` zählt ohne `after`, `limit`, `descending` und `lock`. Weitere Bedingungen prüft der Aufrufer.
+     Das Double (Nr. 2) ordnet jeden Typ, der in einem Schlüssel oder Index steht, wie der Adapter: `uuid` als
+     vorzeichenlose Folge der 16 Bytes, `datetime` in Mikrosekunden, `json` als Wert (c)).
    - g) **Verletzungen:** Verletzt ein Schreiben Primärschlüssel, eindeutigen Index, Fremdschlüssel, `check` oder
      `required`, wirft der Speicher `RecordViolation` mit dem Namen des Index bzw. Constraints (`primary_key` für den
      Primärschlüssel, der Spaltenname für `required`); die Transaktion lässt sich danach allein zurückrollen.
@@ -7878,11 +7894,12 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make umzugsbilanz-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
 | `SPEC-537` | `make coverage-check`, `make coverage-fixtures` | Anm. 8 |
 | `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
 | `SPEC-542` | `make test`, `make integration-test`, `make integration-test-<Name des Gradle-Projekts>`, `make integration-ddl-schreiben-<Name des Gradle-Projekts>`, `make stempel-check`, die Targets mit Testumgebung (Anm. 10 Nr. 1) | Anm. 10 |
+| `SPEC-544` | `make umzugsbilanz`, `make umzugsbilanz-fixtures` | Anm. 11 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -7936,7 +7953,8 @@ Anm. 6: Stempel je Prüfeinheit.
    Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Sätze
    sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
    `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
-   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9); ein weiterer wird
+   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9), und
+   `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8); ein weiterer wird
    Einheit mit seiner Nennung in diesem Satz. Dazu kommen die Integrations- und Generator-Einheiten nach SPEC-542
    Anm. 10 Nr. 2 und Nr. 8 b) mit ihren Eingängen, ihrem Lauf und ihrer Stichprobe nach Anm. 10 Nr. 3 und Nr. 4.
    Weitere Einheiten gibt es nicht. Nie gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`,
@@ -8348,6 +8366,10 @@ Anm. 10: Teststufen.
      kein Docker, kein Netz, kein laufender Dienst. Die Test-Tasks von `make test` starten ohne `docker` im `PATH` und
      mit `DOCKER_HOST` auf einen Socket, den es nicht gibt; ein Unit-Test, der Docker ruft, schlägt fehl. Ein Fake
      eines Ports, für den das Testkit Vertragsfälle führt, besteht sie in `make test` (SPEC-299 Nr. 2, SPEC-081).
+     Unit-Fälle eines IAM-Moduls der Anwendungsschicht gegen die gebundenen Doubles (SPEC-299 Nr. 2 f)) laufen im
+     Test-Task des Moduls über die Kante nach SPEC-061, die eines Moduls des Kerns im Test-Task von `blf-testing`. Ein
+     Fall, der neben der Logik seines Moduls ein zweites Fachmodul, die Engine oder die Komposition bindet, ist keine
+     Unit dieses Moduls; seinen Ort legt dieser Satz nicht fest.
    - b) **Integration:** genau ein Adapter oder Connector gegen genau sein echtes System, ohne Komposition: der
      Persistenzadapter und die Ablage (SPEC-411) gegen PostgreSQL, der Keycloak-Connector gegen Keycloak, jeder
      weitere gegen die Testumgebung seines Ziels. Sie fährt dieselben Vertragsfälle des Testkits, die der Fake
@@ -8588,6 +8610,62 @@ Anm. 10: Teststufen.
     bis zur vollständigen Umstellung auch in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
     das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
+Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
+einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
+1. **Basis:** Referenz ist der lokale Zweig `main`, ohne ihn der Remote-Tracking-Zweig `origin/main`; der Lauf ruft
+   nichts aus dem Netz ab. Auf einem anderen Zweig ist die Basis `git merge-base HEAD <Referenz>`. Ist `HEAD` Vorfahr
+   der Referenz oder gleich ihr, ist die Basis `HEAD^1`: für einen Merge der Stand vor ihm, für einen direkten Commit
+   sein Vorgänger. Hat `HEAD` keinen Eltern-Commit und ist der Klon nicht flach, prüft das Gate nichts und endet mit
+   Exit 0 und Hinweis. Exit 2 sind: keine Referenz, kein gemeinsamer Vorfahr und ein flacher Klon
+   (`git rev-parse --is-shallow-repository`), dem die Basis fehlt. Verglichen wird die Basis mit dem Arbeitsbaum,
+   verfolgte und neue, nicht ignorierte Dateien, nicht mit `HEAD`.
+2. **Fall und Ort:** Ein Fall ist eine Methode mit `@Test`, `@TestFactory` oder `@ParameterizedTest` in einer Datei
+   `*.kt` oder `*.java` unter einem Verzeichnis `src/`. Seine Kennung sind der einfache Name der umgebenden Klasse und
+   der Methodenname, ein Name in Backticks ohne sie; sein Ort sind Projekt und Quellsatz (`<projekt>/src/<satz>`).
+   **Bilanzpflichtig** ist jedes Paar aus Kennung und Ort der Basis, das im Arbeitsbaum fehlt, auch wenn dieselbe
+   Kennung an einem zweiten Ort bleibt. Steht die Kennung im Arbeitsbaum an einem Ort, an dem sie in der Basis nicht
+   stand, nennt der Bericht einen Wechsel des Quellsatzes, sonst einen Wegfall. Eine Verschiebung innerhalb eines
+   Orts (Paket, Datei) ist kein Umzug; ein neuer Fall braucht keine Zeile. Exit 2 sind eine Fall-Annotation ohne
+   erkennbare Methode und eine Klasse unter `@Nested`.
+3. **Tabelle:** Eine Zeile zählt allein in einer Tabelle unter der Überschrift `### Fall → Ziel` in §3 eines
+   Slice-Plans unter `docs/plan/planning/`, der sich zwischen Basis und Arbeitsbaum ändert, mit der Kopfzeile genau
+   `| Fall | Ziel | Rest gehalten von |`. Eine Zeile außerhalb von §3 oder in einem Plan außerhalb des Diffs zählt
+   nicht; eine Tabelle anderer Form ist Prosa.
+   - a) **`Fall`:** `` `Klasse` „Methode“ ``. Eine Zeile deckt die Kennung an jedem Ort, an dem sie fehlt.
+   - b) **`Ziel`:** genau eine Angabe in einer von drei Formen. *Testmethode*: ein Fall derselben Form, der im
+     Arbeitsbaum als Methode mit einer der drei Annotationen steht. *Träger*: ein Link auf einen Slice-Plan in
+     `open/`, `next/` oder `in-progress/`, in dessen §3 die Zelle `Fall` wortgleich steht. *Gegenstand entfällt*: ein
+     Link auf eine Entscheidung unter `docs/plan/adr/`, die den geprüften Gegenstand aufhebt, für einen Fall, dessen
+     Code mit ihm entfernt wird.
+   - c) **`Rest gehalten von`:** eine oder mehrere Angaben der Formen *Testmethode* oder *Träger*, durch `·` getrennt,
+     oder die feste Aussage `Ziel hält alles`. Steht im Ziel *Gegenstand entfällt*, ist der Rest `—`.
+   - d) **Befunde:** ein bilanzpflichtiges Paar ohne Zeile, ein Ziel ohne genau eine auflösende Angabe, eine Angabe
+     des Rests, die nicht auflöst, eine leere Zelle und „hält keiner“ und „kein Fall“ in jeder Schreibung.
+4. **Hinweise:** Jede Zeile mit `Ziel hält alles` oder mit *Gegenstand entfällt* nennt der Bericht als Hinweis mit
+   Plan und Fall, auch bei Exit 0.
+5. **Keine Ausnahme:** Das Gate führt keine Liste ausgenommener Zweige, Fälle oder Pfade; jeder Fall wird über eine
+   Zeile nach Nr. 3 bilanziert.
+6. **Exit und Bericht:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 2 geht vor Exit 1; ein Lauf mit Befund und
+   ungültigem Aufbau nennt beide. Je Zeile nennt das Gate jeden Befund, nicht nur den ersten. Bericht nach SPEC-081:
+   je Befund eine Zeile `pfad: fall: grund` auf stdout, dazu JSON und JUnit XML unter `build/reports/umzugsbilanz/`.
+   Die Gründe sind eine geschlossene Menge (SPEC-121 Nr. 1), die das Skript führt.
+7. **Erkennung:** Das Skript liest Quelltext und git mit Werkzeugen der Inventare (Anm. 4: bash, git, awk, sed),
+   ohne Gradle und ohne Parser. Vor der Prüfung läuft die Selbstprobe: Die Erkennung findet über eingebettete
+   Quelltexte genau ihre bekannte Fallmenge, darunter eine mehrzeilige Signatur, eine Annotation mit Argumenten, ein
+   Name in Backticks und eine Java-Methode; weicht die Menge ab, endet der Lauf mit Exit 2.
+8. **Beispiele:** `make umzugsbilanz-fixtures` ist der Fixture-Satz `fixtures-umzugsbilanz` (SPEC-513 Anm. 6 Nr. 1).
+   Er läuft nach `make test` und vor `make stempel-check` (Anm. 6 Nr. 6 und Nr. 8). Seine Eingänge sind allein sein
+   Prüfer: das Skript des Gates, das Skript des Laufs, die Beispiele mit ihren Sollbefunden und die Hash-Funktion
+   samt Eingangsliste. Die Beispiele sind gestellte git-Repositorys. Jeder Grund nach Nr. 6 hat mindestens ein rotes
+   Beispiel, das ihn erwartet; der Lauf hält das gegen die Menge der Gründe im Skript, ein Grund ohne Beispiel ist
+   Exit 1. Ein neuer Grund kommt mit seinem Beispiel.
+9. **Grenze:** Das Gate prüft die Form der Bilanz, nicht ihre Bedeutung. Ob der Rest den Inhalt des alten Falls hält,
+   ob `Ziel hält alles` und *Gegenstand entfällt* stimmen und ob ein Träger den Fall nach seiner Abgrenzung aufnehmen
+   kann, hält das Review; ob er ihn später hält, die Verifikation des Trägers. Ein Fall, der seine Prüfung verliert,
+   ohne wegzufallen, bleibt unsichtbar. Ein Umzug in mehreren direkten Commits auf `main` prüft je Commit allein
+   dessen Vorgänger. Fälle unter anderen Annotationen, in anderen Sprachen und dynamisch erzeugte erkennt das Gate
+   nicht.
+
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
 sagt `make help`.
@@ -8620,7 +8698,9 @@ Der generische Kern (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-pro
 `blf-policy`) darf keine IAM-spezifischen, Spring-, Micronaut-, Ktor-, Kafka-, NATS-, Temporal-, Kubernetes-,
 Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeiten besitzen. Technische Adapter hängen nur
 **nach innen** auf veröffentlichte Ports/Modelle; alle Adapter-Module verwenden dieselbe Engine-Version. Keine Zyklen
-zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Die Spalten
+zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die
+Test-Fixtures eines Projekts steht allein in einer Test-Konfiguration; zulässig ist allein die Kante
+`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110). Die Spalten
 „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
 welche Artefakte jeder Release veröffentlicht, regelt SPEC-059.
 
@@ -12032,7 +12112,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger` und `OperatorDeclarations` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
-| `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul |
+| `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110); die gebundenen Doubles als Test-Fixtures, die nicht zur veröffentlichten Komponente gehören (SPEC-299 Nr. 2 f)) | Öffentliche Test-/Runtime-APIs; die Test-Fixtures allein `blf-api`, die Hauptquellen von `blf-testing` und `snakeyaml-engine` | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul; eine Kante der Test-Fixtures auf ein Modul des Kerns außer `blf-api`; der Test-Fixtures-Teil im veröffentlichten Artefakt |
 | `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports, JDBC und interner Parser für YAML-1.2-Schemaressourcen (SPEC-470 Nr. 9) | Rückabhängigkeit des Kerns |
 | `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
 | `blf-observability-otel` | Driven Adapter für OTel (SPEC-455) | `ObservabilityPort` (`blf-api`) und OTel | Pflicht für reine Kern-Auswertung |
@@ -12133,10 +12213,10 @@ heißt, dass die Einbindung optional ist.
 |---|---|---|---|
 | `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), Driving Port `IamBackgroundWorkPort` (SPEC-531), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509); Driven Ports `IdentitySource` (SPEC-358), `ProvisioningTarget` (SPEC-093, SPEC-450) und `TargetReferences` (SPEC-501) | BLF-API/Model soweit erforderlich | Nein |
 | `open-iam-domain` | Domain-Modell der IAM-Module: Datensätze und Fachregeln ohne Port, Anwendungsfall und Technik, darunter der Datensatz des Lebenszyklus der Identität mit seinem Anfangszustand (SPEC-224, SPEC-338 Nr. 2); die Fachregeln arbeiten auf ihren Feldern, und Attribute, die eine Anwendung am Typ ergänzt (SPEC-253 Nr. 8), reichen sie unverändert durch; Besitz und Schreiben der Datensätze bleiben beim Fachmodul (SPEC-224 Nr. 2) | `blf-model`, `blf-api`; sonst nichts | Nein |
-| `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen über den Port `IdentitySource` (SPEC-356 bis SPEC-362), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports | Nein |
-| `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; nie `open-iam-governance` | Nein |
-| `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, `open-iam-access`, BLF-Ports | Nein |
-| `open-iam-provisioning` | Sollzustand (auch aus dem Lebenszyklus der Identität, SPEC-225), Nutzung des Ports `ProvisioningTarget` (SPEC-093, SPEC-450), Zielkonfiguration (SPEC-453) und Provisionierungszustandsmaschine (SPEC-119 Nr. 3), Bestandsaufnahme, Kontohandlungen und Erstübernahme (SPEC-363 bis SPEC-365), Umsetzung von `ProvisioningOrderPort` (SPEC-483), Nutzung des Ports `TargetReferences` und Umsetzung von `TargetReferencePort` (SPEC-501), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports | Nein |
+| `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen über den Port `IdentitySource` (SPEC-356 bis SPEC-362), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061) | Nein |
+| `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061); nie `open-iam-governance` | Nein |
+| `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, `open-iam-access`, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061) | Nein |
+| `open-iam-provisioning` | Sollzustand (auch aus dem Lebenszyklus der Identität, SPEC-225), Nutzung des Ports `ProvisioningTarget` (SPEC-093, SPEC-450), Zielkonfiguration (SPEC-453) und Provisionierungszustandsmaschine (SPEC-119 Nr. 3), Bestandsaufnahme, Kontohandlungen und Erstübernahme (SPEC-363 bis SPEC-365), Umsetzung von `ProvisioningOrderPort` (SPEC-483), Nutzung des Ports `TargetReferences` und Umsetzung von `TargetReferencePort` (SPEC-501), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061) | Nein |
 | `open-iam-identity-types` | Typartefakt (Typmodul, SPEC-253 Nr. 7): Typ `identity`, erweiterbar, und Typ `org_unit` | `blf-api` (Annotationen) | Nein |
 | `open-iam-access-types` | Typartefakt: Typen `role` und `access_offer`, erweiterbar | `blf-api` (Annotationen) | Nein |
 | `open-iam-provisioning-types` | Typartefakt: Typ `account`, erweiterbar | `blf-api` (Annotationen) | Nein |
@@ -12175,7 +12255,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
-| SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep`, `sleep` auf einer statisch importierten Einheit, `sleep` ohne Empfänger nach statischem Import aus `Thread` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
+| SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/` und `/src/testFixtures/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep`, `sleep` auf einer statisch importierten Einheit, `sleep` ohne Empfänger nach statischem Import aus `Thread` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
 
 Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
 `contract-test` ohne Testumgebung; jede Closure (SPEC-054): die betroffenen Fixtures von `contract-test` mit
@@ -22590,6 +22670,11 @@ Anforderung hinzu.
    - e) **Hilfen der Fälle:** `blf-testing` macht den Ablauf der Fälle (`runCases`, `ContractCase`) und das Orakel
      (`oracle`) öffentlich; `open-iam-testing` nutzt sie und führt keinen eigenen Ablauf. Beide Module stufen einen
      Fall nach denselben Regeln ein (c), SPEC-087).
+   - f) **Gebundene Doubles:** Die Doubles der Ports in `blf-api` im Speicher, gegen die `blf-testing` die
+     Vertragsfälle in seinem Test-Task fährt, gehören nicht zur öffentlichen API des Testkits. Sie liegen als
+     Test-Fixtures von `blf-testing` und werden nicht veröffentlicht (SPEC-107). Vertragsfälle und Verletzungsfälle mit
+     eingespielten Defekten bleiben im Testquellsatz von `blf-testing` und fahren die Doubles von dort. Unit-Fälle
+     anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a).
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
    Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
@@ -23311,3 +23396,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Zeile „Umgestellte Adapter“: `blf-persistence-postgresql` trägt alle Fälle der Stufe Integration in seiner Integrationseinheit, die Zeile „Teilweise umgestellte Adapter“ ist leer (SPEC-542 Anm. 10 Nr. 9) |
 | 2026-12-12 | DDL der Integration: Ein früherer Stand, den der Adapter nicht mehr ableitet, gilt als abgeleitet aus einer eingefrorenen, in `make test` byte-gleich gegen ihre Quelle gehaltenen Kopie, mit allein den Schritten Ausschnitt, Entfernen einer Tabelle und Entfernen benannter Spalten; den heutigen Stand derselben Tabelle hält ein Paar am Adapter (SPEC-542 Anm. 10 Nr. 8 a)) |
 | 2026-12-12 | Uhr der Fälle im Aufbau (`ContractTiming.clock`, Wanduhr oder `ManualContractClock`), Warten des Testkits auf ihr, Regel `SOLID-ZEIT-01` mit Beispiel `ARCH-NEG-32` (SPEC-087, SPEC-082, SPEC-111, SPEC-299 Nr. 2 d) (1)) |
+| 2026-12-12 | Umzugsbilanz der Testfälle als Gate: Basis gegen den Hauptzweig, Fall und Ort, Tabelle „Fall → Ziel“ mit drei Formen des Ziels und dem Rest, Hinweise, keine Ausnahme, Exit und Bericht, Erkennung mit Selbstprobe, Beispiele als Fixture-Satz `fixtures-umzugsbilanz` (SPEC-544 Anm. 11, SPEC-513 Anm. 6 Nr. 1) |
+| 2026-12-12 | Gebundene Doubles als nicht veröffentlichte Test-Fixtures von `blf-testing`, Testkante der IAM-Module der Anwendungsschicht dorthin und Ort ihrer Unit-Fälle; Double des `RecordStore` über deklarierte Tabellen mit Ordnung je Typ, Probetabellen der Fälle des `RecordStore`; Zone von `SOLID-ZEIT-01` mit `/src/testFixtures/` (SPEC-061, SPEC-107, SPEC-110, SPEC-299 Nr. 2 f), SPEC-441 Nr. 9, SPEC-446 Nr. 2 und Nr. 3 f), SPEC-111, SPEC-542 Anm. 10 Nr. 1 a)) |
