@@ -96,6 +96,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`) | update | Bericht folgt dem Satz (Liste unten) |
 | `blf/core/blf-policy/src/test/` (`ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest`) | update | Fälle zum Satz |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `docs/user/autorisierung-einrichten.md` (Fehlerkennungen der Freigabe) | update | Form des Berichts von `checkModel` |
+| `docs/plan/planning/open/` (slice-361, slice-362, §1) | update | Übernahme der Feldpfade aus „Benannt statt gebaut“ |
 
 `TenantModelPolicy` ändert sich nicht: Der Abgleich mit `packageRef` und die `ruleId` aus dem Pfad folgen dem Satz
 schon; die Fälle belegen es.
@@ -172,6 +174,33 @@ jede Code-Änderung einzeln zurückgenommen, jede der vier Bedingungen des Abgle
 Lesen, die `ruleId` außerhalb einer Regel, bei doppelter Kennung und aus einer `ruleId`, die keine Zeichenkette ist,
 die Form der Schritte (`.<Schlüssel>`, `[<Index>]`) und das erste statt des späteren Vorkommens. Ergebnis in der
 Tabelle unten.
+
+Gelaufen auf `b63fbf949` (Zweig `slice-360`, vor dem Merge), je Probe der Fall, der rot wurde:
+
+| Probe | Mutation | Zelle | Ergebnis |
+|---|---|---|---|
+| X01 | fehlendes `policyModel` als `{}` | F1 | rot: „jedes Pflichtfeld des Modells fehlt und wird abgewiesen“ |
+| X10 | fehlende `resource` einer Regel als `{}` | F1 | rot: dito |
+| X03 | fehlende `request` als `{}` | F1 | grün, gleichwertig: Eine leere `request` scheitert an genau einem von `principal` und `process` an `F.request`, also mit Code, Pfad und ohne `ruleId` wie das fehlende Feld; der Bericht trägt keinen Grund |
+| X25 | fehlende `resource` der Anfrage als `{}` | F1 | rot: „jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen“ |
+| F01, F02 | Index als `.<i>`, Schlüssel mit `/` | F1 bis F8 | rot: alle Fälle mit Pfad |
+| C01 | `typeId` eines geschützten Attributs am Eintrag | F3 | rot: „geschuetztes Attribut ausserhalb der Struktur wird abgewiesen“ |
+| C02 | `path` bei `TENANT` ungeprüft | F2 | rot: „Pfad ausserhalb der Typen und Relationen wird abgewiesen“ |
+| C03 bis C06 | `sourceId`, `targetId` an der Beziehung, `sourceId` als `targetId`, `identityId` am Principal | F4 | rot: „Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen“ |
+| C07 bis C09 | fehlendes und unbekanntes `objectId` an der Ressource, `targetRef` an der Anfrage | F4 | rot: „Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen“ |
+| C10 | `targetId` am Vorschlag | F4 | rot: „Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen“ |
+| D01, D02 | doppelte `ruleId` am Modell, am ersten Vorkommen | F5, R4 | rot: „doppelte ruleId nennt die Kennung an ihrem spaeteren Vorkommen“ |
+| D03, D04 | doppelte Berechtigung an der Rolle, am ersten Vorkommen | F5 | rot: „Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen“ |
+| E01 | Prädikat am Argument statt am Knoten | F7 | rot: „Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen“ |
+| E02 | Quelle von `attr` am Feld `name` | F7 | rot: dito und „resource-Attribut bei TENANT wird abgewiesen“ |
+| E03 | Rechenfunktion am Knoten statt am Argument | F7 | rot: „Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen“ |
+| T05 | `ruleId` der ersten Regel außerhalb einer Regel | R3 | rot: Fälle des Kopfs und der Prüffälle |
+| R01 | nie eine `ruleId` | R1 | rot: Fälle in Regeln |
+| R02 | `ruleId`, die keine Zeichenkette ist, als Kennung | R2 | rot: „ein Verstoss ohne ruleId als Zeichenkette nennt keine Regel“ |
+| P01 bis P04 | `packageId`, `version`, `digest`, kanonische Form je einzeln nicht abgeglichen | P1 bis P4 | rot: „Inhalt der nicht zum Stand passt nennt allein die Wurzel“ |
+| P05 | Abgleich nach dem Lesen der Regeln | P5 | rot: Fälle mit verletzter Regel |
+| P06 | Abgleich vor dem Kopf | P6 | rot: „Kopf der Datei wird vor dem Abgleich mit dem Stand geprueft“ |
+| P07 | Abgleich an `$.packageId` statt `$` | P1 bis P4 | rot: „Inhalt der nicht zum Stand passt nennt allein die Wurzel“ |
 
 - Ausgang: Mutationstabelle in slice-343 §3 (T05, Gegenproben X01 bis X25 der Nachschau). Die Fälle prüften
   `key in path` als Teilzeichenkette.

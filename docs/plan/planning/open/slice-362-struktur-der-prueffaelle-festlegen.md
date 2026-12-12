@@ -42,6 +42,14 @@ Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffa
 C86 in slice-343 §3 blieben grün, weil keine Zusage den Fall trägt. Die doppelte Berechtigung einer Rolle gehört nicht
 dazu: Sie trägt `SPEC-308` Nr. 1 a), slice-343 hat den Fall (Nachverifikation, H-3).
 
+**Übernommen aus [slice-360](../in-progress/slice-360-bericht-der-modellpruefung-festlegen.md)** §3 („Benannt statt
+gebaut“): Legt der Satz einen dieser Verstöße fest, nennt sein Fall den Feldpfad nach `SPEC-387` Nr. 9 b) (1), und der
+Leser folgt: bei der doppelten `caseId` `testCases[<Index>].caseId` des späteren Falls (heute `$.policyModel`), bei der
+doppelten Identität bzw. Rolle `identityId` bzw. `roleId` des späteren Eintrags (heute der Eintrag), bei der doppelten
+Beziehung den späteren Eintrag `relations[<Index>]` und bei Identität und Objekt mit gleicher Kennung das Feld der
+Kennung (heute beide `state`), bei `typeId`, das nicht zur Art der Ressource passt, `resource.typeId` (heute
+`resource`).
+
 **Bündelung:** Alle Punkte liegen in der Struktur `TestState` und `TestRequest` von Nr. 4 und im Leser
 `ModelCaseReader`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Struktur der Regeln trägt
 [slice-361](slice-361-struktur-der-modellregeln-festlegen.md).
