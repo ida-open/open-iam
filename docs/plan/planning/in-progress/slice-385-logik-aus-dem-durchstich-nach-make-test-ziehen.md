@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-policy/src/test/` | neu, update | verlagerte Unit-Fälle; `GuardWorld` nimmt die Typen des Falls als Parameter |
 | `blf/core/blf-engine/src/test/` | update | Nachfolger der Zusicherung „eingebettete Relationen gehen an den Wächter“ |
-| `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz |
+| `referenzanwendung/src/durchstich/` | update, verschoben | verlagerte Fälle verlassen den Quellsatz |
 | `docs/plan/planning/open/` slice-389, slice-392, slice-393 | update | Träger der umgestuften Fälle nennen sie |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
@@ -106,9 +106,11 @@ Aussagen-Berührung steht hier gar nicht.
   `blf-policy` und läuft gegen `GuardWorld` (Fakes der Lesesicht, der Identitäten, der Rollen, der Vorschau). Für den
   Rest jeder Zusicherung nennt die Zuordnung unten den Nachfolger. Ein neuer Fake eines Ports entsteht nicht;
   `GuardWorld` ist der bestehende Testaufbau des Wächters in `blf-policy`.
-- Es wird keine Datei verschoben: Die Unit-Klassen sind neue Dateien mit anderem Aufbau, die Durchstich-Klassen
-  verlieren Methoden oder entfallen. Die Regel „Move und Inhalt in zwei Commits“ (`AGENTS.md` §3.3) greift damit nicht;
-  ein reiner Move nach `blf-policy` übersetzte nicht.
+- `MutationRightsSourcesPostgresTest` wird zu `OwnAdvantageSourcesTest` in `blf-policy`: Die Namen der 54 Fälle
+  bleiben, git erkennt die Datei als umbenannt. Nach `AGENTS.md` §3.3 sind Move und Inhalt zwei Commits; der Stand
+  nach dem reinen Move übersetzt nicht, erst der Inhalts-Commit stellt die Fälle auf den Wächter um. Die übrigen
+  Unit-Klassen sind neue Dateien, die Durchstich-Klassen verlieren Methoden und die Helfer, die allein sie nutzten,
+  darunter die Typen von Gruppe und Unterstellung.
 
 ### Zuordnung Fall → Ziel
 
