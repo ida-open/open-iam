@@ -63,7 +63,7 @@ die Durchstiche. Ab der Closure trägt die Integrationseinheit die JDBC-Klassen 
 - Kein `eraseTenant` des Satzspeichers und keine Vertragsfälle von `record-store` in `ports` — Hauptcode; der Befund
   (§3) geht an [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Keine Systemfälle der Persistenz (rund 120 in 32 Klassen, §3) und kein Eintrag unter „Umgestellte Adapter“ — zu groß
-  für einen Lauf; Träger ist [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), nach Paaren
+  für einen Lauf; Träger ist [slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md), nach Paaren
   geschnitten.
 - Kein Vertragsfall für die Sequenz von `audit-log` — kein Port macht sie sichtbar (§3, §6); ohne Träger.
 - Keine Unit-Fälle der Persistenz gegen Fakes — `wave-011-testabdeckung`.
@@ -115,7 +115,7 @@ nicht die Antwort.
 einen Ersatz für eine Kante nach §3 von `slice-383` (Kanten Nr. 1 bis 7: `ChainedAuditWriter`, Typen aus
 `iam.provisioning` und `iam.identity`, Komposition und Schemaableitung, `ArchivePostgresFixture`) und mehrere
 Migrations-DDL als eigene Paare. Der Planner hat sie nach
-[slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md) geschnitten; bis dahin bleiben sie im Quellsatz
+[slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md) geschnitten; bis dahin bleiben sie im Quellsatz
 `durchstich`. Die Liste der offenen Fälle ist die Tabelle von `slice-383` mit Stufe `I P` ohne die Läufe der Tabelle in
 §3 von `slice-387` und ohne `PostgresPolicyDataSourceDurchstichTest` (unten).
 
@@ -218,7 +218,7 @@ verankert Review und Verifikation.
 
 - Rückführung „zu groß“ eingetreten (Lauf, 2026-12-11, vor dem Code der Systemfälle; §3 „Plan des Laufs“): Die
   Systemfälle sind aus diesem Slice genommen. Ausgang: eingetreten, Träger ist
-  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
+  [slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Befund `record-store` (§3): `eraseTenant` setzt `SPEC-446` Nr. 3 i) nicht um. Ausgang: eingetreten, Träger ist
   [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md).
 - Ein Systemfall braucht Worker oder Prozess des Core; die Einheit wird lang, weil sie je Fall eine Datenbank anlegt.
@@ -236,7 +236,7 @@ verankert Review und Verifikation.
 - **Was hat funktioniert:** `unit-of-work` und `policy-data-source` liefen im Rahmen der Integrationsstufe ohne Umbau;
   je Port und für den Snapshot machte eine Mutation einen Fall rot (§3).
 - **Was ging anders als geplant:** Rückführung „zu groß“ vor dem Code; die Systemfälle trägt
-  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von `record-store`
+  [slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md), der Befund `eraseTenant` von `record-store`
   [slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md) (§6).
 - **Doku-Update:** [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md).
 - **Review:** [Review](../../../reviews/2026-12-12-slice-397-review.md), Merge-blockierend wegen F-1 (MEDIUM),

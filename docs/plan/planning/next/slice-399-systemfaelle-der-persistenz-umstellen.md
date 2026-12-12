@@ -135,7 +135,7 @@ dasteht.
   alle E2E-Targets“.
 - Eine Kante aus §3 von `slice-383` lässt sich ohne Komposition nicht ersetzen.
 - Ein `PostgresRecordStore` erreicht mit `eraseTenant` allein die Tabellen seiner Module; die Bindung je Modul und
-  den Austritt über alle Speicher trägt [slice-400](slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
+  den Austritt über alle Speicher trägt [slice-400](../open/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md).
 
 ## 7. Closure-Notiz
 

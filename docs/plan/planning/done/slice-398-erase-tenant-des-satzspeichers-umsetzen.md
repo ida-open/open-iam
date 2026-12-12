@@ -56,7 +56,7 @@ Mandanten bleibt. Dafür deklariert die Modulressource `durchstich-record` die T
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Systemfälle der Persistenz — [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md).
+- Keine Systemfälle der Persistenz — [slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md).
 - Kein Umbau des Testkits — ein Fall kommt allein für einen Satz der Satztabelle ohne Fall hinzu.
 - Keine Prüfung, dass allein der Löschlauf `eraseTenant` ruft — Zusage an den Aufrufer im Core, nicht an den Adapter.
 
@@ -228,7 +228,7 @@ Mutation in `RecordErasure.kt`, gefahren mit `make integration-test-blf-persiste
   mit Zeile in der Historie; `harness/sensors/integration-test.md`.
 - **Review:** [Review](../../../reviews/2026-12-12-slice-398-review.md). F-1 (MEDIUM, Kommentar sagt mehr als der
   Code) behoben; F-2 bis F-4 (LOW) behoben; F-5 (INFO, Reichweite an die Verdrahtung gebunden) mit Träger
-  [slice-399](../open/slice-399-systemfaelle-der-persistenz-umstellen.md); F-6 (INFO) behoben; F-7 (INFO, Commit auf
+  [slice-399](../next/slice-399-systemfaelle-der-persistenz-umstellen.md); F-6 (INFO) behoben; F-7 (INFO, Commit auf
   dem Zweig) erledigt, weil ohne Rebase gemergt wird.
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-398-verifikation.md), bestanden; V-1 und V-2
   (LOW) ohne Auflage. Der Mutationsbeleg `951a08627` liegt unverändert im Zweig und mit dem Merge auf `main`.
