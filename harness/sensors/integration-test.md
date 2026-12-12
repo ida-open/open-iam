@@ -22,7 +22,8 @@ nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
 integration-ddl-schreiben-<Projekt>` schreibt neutrales Schema und DDL jedes Paars neu: beim Archiv aus der
 ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas aus
-dem Snapshot im Testquelltext ableitet (`grundschema`, `policydaten`, `referenzschema`, `satztabellen`). Keines der
+dem Snapshot im Testquelltext ableitet (`grundschema`, `policydaten`, `referenzschema`, `satztabellen`,
+`schemaableitung`). Keines der
 drei steht in `make gates`.
 
 ## Ablauf
@@ -53,23 +54,30 @@ Die Probe fährt kein Docker. Dass `integration-test.sh` Compose, Gradle und den
 ein Lauf von `make integration-test`. Die Stufengrenze folgt den erklärten Projektkanten, nicht den aufgelösten
 Klassenpfaden; eine Kante, die erst die Auflösung erzeugt (etwa über eine Ersetzungsregel), sieht sie nicht.
 
-Den Snapshot der Persistenz (`registryStoreTypes` und `policyDataTypes` in `DdlFixtureQuellen`, Schemaressourcen der
-Core-Module als Kopie unter `ddl/referenzschema/module/`) hält `DdlFixtureCoreTest` der Referenzanwendung in
-`make test` gegen den Core: Beide Snapshots gleichen in jedem Feld außer `version` denen, die die Typregistratur aus
-den Testtypen unter `referenzanwendung/src/test/` bildet; aus den Testtypen und den Ressourcen des Core leitet der
-Adapter `schema.yaml` von `referenzschema` und `policydaten` byte-gleich ab, und jede Kopie gleicht der Ressource ihres
-Moduls. `version` vergleicht der Fall nicht: Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die
-Testtypen selbst sind nicht gegen einen Fall der E2E gehalten; die Modulressource von `satztabellen` gehört keinem
-Modul des Core.
+Den Snapshot der Persistenz (`registryStoreTypes`, `policyDataTypes` und `schemaAbleitungTypes` in
+`DdlFixtureQuellen`, Schemaressourcen der Core-Module als Kopie unter `ddl/referenzschema/module/`) hält
+`DdlFixtureCoreTest` der Referenzanwendung in `make test` gegen den Core: Die Snapshots gleichen in jedem Feld außer
+`version` denen, die die Typregistratur aus den Testtypen unter `referenzanwendung/src/test/` bildet; aus den
+Testtypen und den Modulressourcen leitet der Adapter `schema.yaml` von `referenzschema`, `policydaten` und
+`schemaableitung` byte-gleich ab, und jede Kopie gleicht der Ressource ihres Moduls. Ebenfalls in `make test` hält
+`DurchstichAltformTest` die Kopien aus dem Durchstich-Bestand: jeden Abschnitt einer Datei unter `altformen/` gegen
+`schema/durchstich.sql` und die Modulkopie `ddl/schemaableitung/module/durchstich-record.yaml` gegen die Ressource
+des Durchstichs; was eine Altform nach der Zeile `-- Ergaenzung` trägt, hält er nicht. `version` vergleicht der Fall
+nicht: Im Core ist sie der Hash über die übrigen Felder, im Snapshot leer. Die Testtypen selbst sind nicht gegen
+einen Fall der E2E gehalten; die Modulressourcen von `satztabellen` und `schemaableitung` gehören keinem Modul des
+Core.
 
 Die Integrationseinheit der Persistenz fährt die Vertragsfälle der Ports aus ihrer Datei `ports` auf den DDL
 `grundschema`, `policydaten`, `referenzschema` und `satztabellen`, die von `record-store` auf `satztabellen` mit dem
 Speicher über dessen Modulressource. Dazu fährt sie auf `grundschema` die Systemfälle der Speicher für Mandanten,
-Befehle, Zähler, Outbox und Neuberechnung: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
+Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln, Index und
+erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
+Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
 Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Der Speicher der Neuberechnung liest skalare und
 portable Vermerke aus derselben Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser
-weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altform der Outbox mit `bytea`-Nutzdaten
-liegt als `altformen/outbox-bytea.sql` bei den Fixtures; sie ist kein Paar nach Nr. 8. Alle Klassen der Einheit
+weisen sie ab, und zwei Kodierungen desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten,
+Mandantentabelle, Objekt- und Relationstabellen) liegen unter `altformen/` bei den Fixtures; sie sind keine Paare nach
+Nr. 8. Alle Klassen der Einheit
 teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Die übrigen Systemfälle der Persistenz liegen im
 Durchstich; die Persistenz steht deshalb unter „Teilweise umgestellte Adapter“, ein Diff in ihr fährt an der Closure
 die Durchstiche.

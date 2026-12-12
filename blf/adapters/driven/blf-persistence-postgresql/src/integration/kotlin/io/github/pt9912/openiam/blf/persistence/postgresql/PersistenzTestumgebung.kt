@@ -25,7 +25,9 @@ class PersistenzTestumgebung : AutoCloseable {
         try {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
-            for (name in listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN)) vorlage(name, ddl(name))
+            for (name in listOf(GRUNDSCHEMA, POLICYDATEN, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG)) {
+                vorlage(name, ddl(name))
+            }
         } catch (failure: Throwable) {
             runCatching { close() }
             throw failure
@@ -98,6 +100,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val REFERENZSCHEMA = "referenzschema"
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"
+        const val SCHEMAABLEITUNG = "schemaableitung"
         private const val COMPOSE_TIMEOUT_SECONDS = 120L
 
         /** Die eingecheckte Altform `altformen/<name>` (kein Paar nach SPEC-542 Anm. 10 Nr. 8). */

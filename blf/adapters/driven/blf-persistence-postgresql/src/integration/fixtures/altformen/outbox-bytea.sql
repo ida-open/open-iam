@@ -1,6 +1,7 @@
 -- Altform der Tabelle blf_outbox mit bytea-Nutzdaten und Textheadern, wie sie eine bestehende Installation der
--- Referenzanwendung traegt. Kopplung: gleicht dem Abschnitt blf_outbox von
--- referenzanwendung/src/main/resources/schema/durchstich.sql; die Faelle lesen allein diese Kopie.
+-- Referenzanwendung traegt. Jeder Abschnitt gleicht Byte fuer Byte einem Abschnitt von
+-- referenzanwendung/src/main/resources/schema/durchstich.sql; DurchstichAltformTest der Referenzanwendung haelt das.
+-- Abschnitt aus durchstich.sql
 CREATE TABLE IF NOT EXISTS blf_outbox (
     tenant_id      text        NOT NULL,
     event_id       uuid        NOT NULL,

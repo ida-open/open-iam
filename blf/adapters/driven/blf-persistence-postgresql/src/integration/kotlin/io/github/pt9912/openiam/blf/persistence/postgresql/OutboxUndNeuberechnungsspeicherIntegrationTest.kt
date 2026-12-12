@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -17,56 +17,50 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /**
- * Operationen von `OutboxStore` und `RecalculationStore`, die der Adapter auf den Tabellen des Durchstichs umsetzt,
+ * Operationen von `OutboxStore` und `RecalculationStore`, die der Adapter auf dem DDL-Fixture `grundschema` umsetzt,
  * gegen PostgreSQL (LH-FA-03, LH-FA-04, LH-FA-36, SPEC-441 Nr. 5 und Nr. 6): `trace` und `eraseTenant` der Outbox,
  * `list`, `countPending`, `countQuarantined`, `unfinished` und `eraseTenant` der Aufträge. Beide Mandanten führen
  * dieselben Kennungen, sodass allein `tenant_id` sie trennt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OutboxUndNeuberechnungsspeicherTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
+@ExtendWith(MitPersistenzUmgebung::class)
+class OutboxUndNeuberechnungsspeicherIntegrationTest {
+    private lateinit var jdbcUrl: String
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
+    private val unitOfWork = PostgresUnitOfWork(connections)
+    private val tenants = PostgresTenantRegistry()
     private val outbox = PostgresOutboxStore()
     private val jobs = PostgresRecalculationStore()
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "p-1")))
     private val rules = RuleVersion("p", "1")
     private val otherRules = RuleVersion("p", "2")
 
-    @AfterAll
-    fun closeApp() {
-        app.close()
-    }
-
     @BeforeAll
-    fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    fun schema(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
     }
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
     }
 
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+        unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun entry(eventId: UUID, at: Instant, digest: String) = OutboxEntry(
         eventId, UUID.randomUUID(), at, "t", "k", emptyMap(), null, ByteArray(1), digest, causes,

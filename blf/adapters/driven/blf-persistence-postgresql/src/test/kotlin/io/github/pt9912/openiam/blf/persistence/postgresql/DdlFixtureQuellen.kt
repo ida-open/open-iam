@@ -19,10 +19,11 @@ import java.util.Enumeration
  * weiterer Eintrag in [ableitungen] und ein Verzeichnis mit `schema.yaml` und `schema.sql`. Schemaressourcen von
  * Modulen liest eine Ableitung allein als Kopie unter `ddl/<Verzeichnis>/module/` ([modulKopien]).
  *
- * Kopplung: [registryStoreTypes] und [policyDataTypes] gleichen außer in `version` den Snapshots der Typregistratur
- * für `RegistryStoreTestTypes` und `PolicyDatenTestTypes` unter `src/test/` der Referenzanwendung. Deren
- * `DdlFixtureCoreTest` hält beide Snapshots, die zwei `schema.yaml` und die Kopien unter `ddl/referenzschema/module/`
- * gegen den Core.
+ * Kopplung: [registryStoreTypes], [policyDataTypes] und [schemaAbleitungTypes] gleichen außer in `version` den
+ * Snapshots der Typregistratur für `RegistryStoreTestTypes`, `PolicyDatenTestTypes` und `SchemaAbleitungTestTypes`
+ * unter `src/test/` der Referenzanwendung. Deren `DdlFixtureCoreTest` hält die drei Snapshots, die drei `schema.yaml`
+ * und die Kopien unter `ddl/referenzschema/module/` gegen den Core; `DurchstichAltformTest` hält die Kopie unter
+ * `ddl/schemaableitung/module/` gegen die Ressource des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
  */
 object DdlFixtureQuellen {
@@ -33,6 +34,9 @@ object DdlFixtureQuellen {
 
     /** Artefakt der Modulressource mit den Tabellen des Vertrags `record-store` unter `ddl/satztabellen/module/`. */
     const val RECORD_MODUL = "record-contract"
+
+    /** Artefakt der Modulressource mit den Satztabellen der Systemfälle unter `ddl/schemaableitung/module/`. */
+    const val SYSTEM_RECORD_MODUL = "durchstich-record"
 
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
     val ableitungen: Map<String, () -> ByteArray> = mapOf(
@@ -45,6 +49,10 @@ object DdlFixtureQuellen {
         },
         "satztabellen" to {
             PostgresSchema.derive(emptyList(), modulKopien("satztabellen"), listOf(RECORD_MODUL)).toByteArray()
+        },
+        "schemaableitung" to {
+            PostgresSchema.derive(schemaAbleitungTypes, modulKopien("schemaableitung"), listOf(SYSTEM_RECORD_MODUL))
+                .toByteArray()
         },
     )
 
@@ -66,6 +74,19 @@ object DdlFixtureQuellen {
             ),
             emptyList(),
         ),
+    )
+
+    /** Snapshot der Typen `schema_device` und `schema_target` des Systemfalls der Schemaableitung, ohne Version. */
+    val schemaAbleitungTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "schema_device", "",
+            listOf(
+                PropertyDefinition("code", DataType.TEXT, required = true, unique = true),
+                PropertyDefinition("state", DataType.ENUM, required = true, enumValues = listOf("LOCKED", "ACTIVE")),
+            ),
+            listOf(RelationDefinition("schema_device_target", "schema_target", 0, null)),
+        ),
+        SchemaSnapshot("schema_target", "", emptyList(), emptyList()),
     )
 
     /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */

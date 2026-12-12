@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
@@ -9,8 +9,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.math.BigDecimal
 import java.sql.DriverManager
 import java.time.Instant
@@ -28,17 +26,21 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /** Der RecordStore hält alle nativen Spaltenwerte und die Sperren seiner Primärschlüssel in PostgreSQL. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PostgresRecordValuesDurchstichTest {
+@ExtendWith(MitPersistenzUmgebung::class)
+class PostgresRecordValuesIntegrationTest {
     private lateinit var url: String
-    private val store = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
+    private val store = PostgresRecordStore(
+        DdlFixtureQuellen.modulKopien("schemaableitung"), listOf(DdlFixtureQuellen.SYSTEM_RECORD_MODUL),
+    )
     private val uow = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
     @BeforeAll
-    fun prepare() {
-        url = createProbeDatabase("record_values_probe")
+    fun prepare(umgebung: PersistenzTestumgebung) {
+        url = umgebung.leereDatenbank()
         DriverManager.getConnection(url).use { connection ->
             connection.createStatement().use { statement -> statement.execute(TABLES) }
         }
@@ -68,7 +70,8 @@ class PostgresRecordValuesDurchstichTest {
         inTenant(tenant) { tx -> assertTrue(store.update(tx, tenant, VALUES, listOf(id), expected, change)) }
         val isJsonNull = RecordQuery("blf_record_values_optional", listOf(RecordValue.Json("null")), limit = 1)
         assertEquals(1L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isJsonNull) })
-        assertEquals(0L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isJsonNull.copy(equals = listOf(null))) })
+        val isSqlNull = isJsonNull.copy(equals = listOf(null))
+        assertEquals(0L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isSqlNull) })
         assertThrows(IllegalArgumentException::class.java) {
             inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(text(id.value.toString())), LockMode.SHARED) }
         }
@@ -108,7 +111,8 @@ class PostgresRecordValuesDurchstichTest {
             val alias = Record(mapOf("record_id" to RecordValue.Uuid(UUID.fromString(lower))))
             assertTrue(store.insertIfAbsent(tx, tenant, UUIDS, record))
             assertFalse(store.insertIfAbsent(tx, tenant, UUIDS, alias))
-            assertEquals(record, store.get(tx, tenant, UUIDS, listOf(alias.fields.getValue("record_id")!!), LockMode.NONE))
+            val key = listOf(alias.fields.getValue("record_id")!!)
+            assertEquals(record, store.get(tx, tenant, UUIDS, key, LockMode.NONE))
         }
     }
 
@@ -290,7 +294,10 @@ class PostgresRecordValuesDurchstichTest {
     private fun worker(pid: CompletableFuture<Int>) = PostgresUnitOfWork {
         DriverManager.getConnection(url).also { connection ->
             connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT pg_backend_pid()").use { rows -> rows.next(); pid.complete(rows.getInt(1)) }
+                statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
+                    rows.next()
+                    pid.complete(rows.getInt(1))
+                }
             }
         }
     }
@@ -318,7 +325,9 @@ class PostgresRecordValuesDurchstichTest {
                 statement.executeQuery("SELECT * FROM blf_record_values LIMIT 1").use { rows ->
                     assertTrue(rows.next())
                     val types = (2..rows.metaData.columnCount).map(rows.metaData::getColumnTypeName)
-                    assertEquals(listOf("uuid", "text", "numeric", "int8", "bool", "date", "timestamptz", "jsonb", "jsonb"), types)
+                    val expected =
+                        listOf("uuid", "text", "numeric", "int8", "bool", "date", "timestamptz", "jsonb", "jsonb")
+                    assertEquals(expected, types)
                 }
             }
         }

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
@@ -12,12 +12,10 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,41 +24,39 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /**
- * Operationen von `ObjectStore` und `RelationStore`, die der Adapter auf den Tabellen des Durchstichs umsetzt, gegen
- * PostgreSQL (LH-FA-02, LH-FA-36, SPEC-441 Nr. 4): `find`, `between`, `bySource` und `byTarget` mit `after`,
- * `RELATION_INVALID` (Fremdschlüssel, `max` 1), `eraseTenant` der Relationen, `delete` mit `OBJECT_REFERENCED`,
- * `versions` und `page`. Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
+ * Operationen von `ObjectStore` und `RelationStore`, die der Adapter auf den Objekt- und Relationstabellen der Altform
+ * `durchstich-objekte.sql` über dem DDL-Fixture `grundschema` umsetzt, gegen PostgreSQL (LH-FA-02, LH-FA-36,
+ * SPEC-441 Nr. 4): `find`, `between`, `bySource` und `byTarget` mit `after`, `RELATION_INVALID` (Fremdschlüssel,
+ * `max` 1), `eraseTenant` der Relationen, `delete` mit `OBJECT_REFERENCED`, `versions` und `page`. Beide
+ * Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ObjektUndRelationsspeicherTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
+@ExtendWith(MitPersistenzUmgebung::class)
+class ObjektUndRelationsspeicherIntegrationTest {
+    private lateinit var jdbcUrl: String
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
-    private val relations = app.relations
+    private val unitOfWork = PostgresUnitOfWork(connections)
+    private val tenants = PostgresTenantRegistry()
+    private val relations = PostgresRelationStore()
     private val objects = PostgresObjectStore()
 
-    @AfterAll
-    fun closeApp() {
-        app.close()
-    }
-
     @BeforeAll
-    fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    fun schema(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
+        umgebung.sql(jdbcUrl, PersistenzTestumgebung.altform("durchstich-objekte.sql"))
     }
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
     }
 
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+        unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun obj(tenant: TenantId, type: String, id: UUID, version: Long = 1) =
         ObjectInstance(tenant, id, type, "", version, emptyMap())

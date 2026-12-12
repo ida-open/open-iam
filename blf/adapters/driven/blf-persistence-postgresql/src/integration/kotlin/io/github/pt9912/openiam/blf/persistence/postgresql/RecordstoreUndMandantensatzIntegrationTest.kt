@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -14,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
@@ -22,7 +21,6 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -32,49 +30,46 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 
 /**
- * Operationen von `RecordStore` und Felder von `Tenant`, die der Adapter auf dem Schema des Durchstichs umsetzt, gegen
- * PostgreSQL (LH-FA-02, LH-FA-36, SPEC-446 Nr. 3 und SPEC-441 Nr. 3): `insertIfAbsent`, `delete`, `count`, `find` mit
- * `from`, `descending`, `after` und `next`, `RecordViolation` für Primärschlüssel, eindeutigen Index, Fremdschlüssel
- * `check` und `required`, die Prüfung des Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen
- * `blf_durchstich_record_parent` und `blf_durchstich_record_child` deklariert die Modulressource `durchstich-record`
- * mit dem Verweis, sodass `eraseTenant` sie leert; angelegt werden sie vom Test selbst, samt eindeutigem Index, `check`
- * und Trigger. Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
+ * Operationen von `RecordStore` und Felder von `Tenant`, die der Adapter auf der Mandantentabelle der Altform
+ * `durchstich-mandant.sql` und eigenen Satztabellen umsetzt, gegen PostgreSQL (LH-FA-02, LH-FA-36, SPEC-446 Nr. 3 und
+ * SPEC-441 Nr. 3): `insertIfAbsent`, `delete`, `count`, `find` mit `from`, `descending`, `after` und `next`,
+ * `RecordViolation` für Primärschlüssel, eindeutigen Index, Fremdschlüssel, `check` und `required`, die Prüfung des
+ * Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen `blf_durchstich_record_parent`
+ * und `blf_durchstich_record_child` deklariert die Modulressource `durchstich-record` (Kopie unter
+ * `ddl/schemaableitung/module/`) mit dem Verweis, sodass `eraseTenant` sie leert; angelegt werden sie vom Test selbst,
+ * samt eindeutigem Index, `check` und Trigger. Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id`
+ * sie trennt.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class RecordstoreUndMandantensatzTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
+@ExtendWith(MitPersistenzUmgebung::class)
+class RecordstoreUndMandantensatzIntegrationTest {
+    private lateinit var jdbcUrl: String
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
-    private val records = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
+    private val unitOfWork = PostgresUnitOfWork(connections)
+    private val tenants = PostgresTenantRegistry()
+    private val records = PostgresRecordStore(
+        DdlFixtureQuellen.modulKopien("schemaableitung"), listOf(DdlFixtureQuellen.SYSTEM_RECORD_MODUL),
+    )
     private val parent = "blf_durchstich_record_parent"
     private val child = "blf_durchstich_record_child"
     private val installation = "blf_installation_durchstich_record"
 
-    @AfterAll
-    fun closeApp() {
-        app.close()
-    }
-
     @BeforeAll
-    fun schema() {
-        connections().use {
-            it.createStatement().use { statement ->
-                statement.execute(Basiskomposition.schema())
-                statement.execute(TABLES)
-            }
-        }
+    fun schema(umgebung: PersistenzTestumgebung) {
+        jdbcUrl = umgebung.leereDatenbank()
+        umgebung.sql(jdbcUrl, PersistenzTestumgebung.altform("durchstich-mandant.sql"))
+        umgebung.sql(jdbcUrl, TABLES)
     }
 
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+        unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
     }
 
@@ -423,7 +418,8 @@ class RecordstoreUndMandantensatzTest {
             val saved = records.get(tx, null, installation, key(shared), LockMode.SHARED)
             assertEquals(mapOf("id" to text(shared), "note" to text("updated")), saved?.fields)
             assertEquals(2L, records.count(tx, null, installation, RecordQuery(limit = 1)))
-            val first = records.find(tx, null, installation, RecordQuery(index = "durchstich_installation_note", limit = 1))
+            val byNote = RecordQuery(index = "durchstich_installation_note", limit = 1)
+            val first = records.find(tx, null, installation, byNote)
             assertEquals(text(other), first.records.single().fields["id"])
             assertNotNull(first.next)
             val second = records.find(
@@ -444,7 +440,7 @@ class RecordstoreUndMandantensatzTest {
         }
         assertEquals(text("tenant"), get(a, shared)?.get("note"))
         assertNull(get(a, rolledBack))
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
             assertNull(records.get(tx, null, installation, key(other), LockMode.NONE))
             assertNull(records.get(tx, null, installation, key(rolledBack), LockMode.NONE))
             assertEquals(1L, records.count(tx, null, installation, RecordQuery(limit = 1)))
@@ -470,7 +466,7 @@ class RecordstoreUndMandantensatzTest {
         for (call in calls) {
             for ((id, table) in listOf(tenant to "blf_installation_unknown_record", null to "blf_unknown_record")) {
                 assertThrows(ScopeViolation::class.java) {
-                    app.unitOfWork.execute(TransactionScope.Installation) { tx -> call(tx, id, table) }
+                    unitOfWork.execute(TransactionScope.Installation) { tx -> call(tx, id, table) }
                 }
             }
         }
@@ -481,9 +477,9 @@ class RecordstoreUndMandantensatzTest {
         val id = newTenant()
         val since = Instant.parse("2030-03-04T05:06:07.123456Z")
         val base = Tenant(id, TenantState.ACTIVE, 1, since)
-        fun find() = tx(id) { app.tenants.find(it, id, LockMode.NONE) }
+        fun find() = tx(id) { tenants.find(it, id, LockMode.NONE) }
         fun update(next: Tenant, expected: Long) =
-            app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.update(it, next, expected) }
+            unitOfWork.execute(TransactionScope.Installation) { tenants.update(it, next, expected) }
         assertTrue(update(base, 1))
         assertEquals(base, find())
         val pending = base.copy(
