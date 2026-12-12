@@ -67,7 +67,9 @@ class OperatorBindingOperationsTest {
      */
     @Test
     fun `Zugang allein zur Zielbindung des Ziels und Adapters im eigenen Mandanten`() {
-        val port = port(profiles = mapOf(ADAPTER to OperatorSourceProfile(false) { true }))
+        val profile = mapOf(ADAPTER to OperatorSourceProfile(false) { true })
+        val port =
+            AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profile)
         val ziel = target(A)
         port.apply(A, listOf(ziel, source(A).copy(adapterType = ADAPTER, targetId = TARGET_ID)), emptyList(), null)
         port.apply(B, listOf(target(B).copy(bindingId = "nur-b", secretRefs = listOf(SecretRef("b", "b")))),
@@ -390,8 +392,7 @@ class OperatorBindingOperationsTest {
         maxAttempts: Int = 3,
         removal: TargetRemovalParticipant? = null,
         targetPath: Boolean = true,
-        profiles: Map<String, OperatorSourceProfile> = emptyMap(),
-    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
+    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock,
         targetRemoval = removal, targetPath = targetPath, maxAttempts = maxAttempts)
 
     private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }
