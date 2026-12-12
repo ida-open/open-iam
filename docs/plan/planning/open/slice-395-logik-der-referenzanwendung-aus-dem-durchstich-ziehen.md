@@ -159,14 +159,8 @@ Aussagen-Berührung steht hier gar nicht.
   | `ModelRecalculationPostgresTest` „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ | Integritätsprüfung der Quittung im Modellkatalog, Rechtequelle der Komposition (`POLICY_UNAVAILABLE` ohne Modell), Audit der Komposition |
 
 - Ebenfalls aus `slice-403`: Drei Fälle laufen dort als Unit-Fall in `blf-testing` und prüfen im Durchstich die
-  Verdrahtung in `Basiskomposition`, die kein anderer Fall hält. Sie stehen mit voller Prüfung im Durchstich, bis dieser
-  Slice die Verdrahtung anders hält:
-
-  | Fall | Verdrahtung |
-  |---|---|
-  | `RecalculationCatchupDurchstichTest` „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ | Frist aus `eventRetentionDays` an `RecalculationCatchup` |
-  | `RecalculationCatchupDurchstichTest` „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ | Gruppengröße aus `eventCausesCleanupBatchSize` an `RecalculationCatchup` |
-  | `ProzessTest` „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ | kein Audit beim Lesen über `processQueries` mit dem Autorisierungsschritt und den Grants der Komposition |
+  Verdrahtung in `Basiskomposition`, die kein anderer Fall hält. Nach dem Ergebnis zu R-6 a) in §4 sind sie E2E; sie
+  stehen in §3 von [slice-389](slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md), nicht hier.
 
 ## 4. Trigger
 
