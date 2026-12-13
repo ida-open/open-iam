@@ -160,7 +160,6 @@ class MutationReadViewTest {
      * nach der Kennung und jedes genau einmal.
      *
      * @spec SPEC-388 Nr. 1 b)
-     * @spec PDS-CT-01
      */
     @Test
     fun `page nachher fuegt Anlagen ein, ersetzt Aenderungen und laesst Loeschungen weg`() {
@@ -186,7 +185,6 @@ class MutationReadViewTest {
      * eine Seite brauchte; die Folge bleibt aufsteigend und ohne Lücke.
      *
      * @spec SPEC-388 Nr. 1 b)
-     * @spec PDS-CT-01
      */
     @Test
     fun `page nachher liefert hoechstens limit Objekte, wenn geloeschte Objekte mehrere Quellseiten fuellen`() {
@@ -201,7 +199,6 @@ class MutationReadViewTest {
      * Objekt fehlt, und über die Seitengrenze erscheint jedes Objekt genau einmal.
      *
      * @spec SPEC-441 Nr. 4 e)
-     * @spec PDS-CT-01
      */
     @Test
     fun `page ordnet Kennungen vorzeichenlos und liefert jedes Objekt genau einmal ueber die Seitengrenze`() {
@@ -221,7 +218,6 @@ class MutationReadViewTest {
      * Seiten ohne Lücke und Doppelte: bei 101 Beziehungen und Seitengröße 100 liefert die zweite Seite die eine
      * Beziehung darüber, auch die in der Änderung neu angelegte.
      *
-     * @spec PDS-CT-02
      * @spec SPEC-388 Nr. 1 b)
      */
     @Test
@@ -247,7 +243,6 @@ class MutationReadViewTest {
      * trennen die Beziehungen.
      *
      * @spec SPEC-388 Nr. 1 b)
-     * @spec PDS-CT-03
      */
     @Test
     fun `relations nachher ersetzt eine Aenderung des Ruhens, entfernt eine Loeschung und trennt Art und Ende`() {
@@ -278,7 +273,7 @@ class MutationReadViewTest {
     /**
      * Die Seite hinter dem `after` einer Seite liefert auch die neu angelegten Beziehungen hinter ihm und keine davor.
      *
-     * @spec PDS-CT-02
+     * @spec SPEC-388 Nr. 7
      */
     @Test
     fun `relations hinter einem Cursor liefert auch die neu angelegten Beziehungen hinter ihm`() {
@@ -299,7 +294,7 @@ class MutationReadViewTest {
      * `count` ist gleich der Zahl der gelieferten Beziehungen, vorher wie nachher: Anlagen zählen, Löschungen fallen
      * weg, eine Änderung des Ruhens ändert die Zahl nicht.
      *
-     * @spec PDS-CT-02
+     * @spec SPEC-388 Nr. 7
      */
     @Test
     fun `count nachher addiert Anlagen, zieht Loeschungen ab und zaehlt eine Aenderung des Ruhens nicht`() {
