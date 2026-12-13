@@ -173,13 +173,13 @@ Spezifikationsstelle des Falls.
 Matrix. Eine Kommentaränderung ändert die Eingangs-Hashes der Stempel; `make gates` schreibt sie neu.
 
 **Träger der Stellen ohne Festlegung:**
-[slice-418](../open/slice-418-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 Kein Fall schreibt dort das Ist fest.
 
 ### Matrix der Stände
 
 Je Klasse die Achsen der Eingabe; Art je Zelle: **F** neuer Fall, **V** vorhanden (Fall aus einem früheren Slice),
-**K** keine Festlegung (Träger slice-418), **A** nicht erreichbar oder gleichwertig. Spalte Fall: Name des Falls ohne
+**K** keine Festlegung (Träger slice-434), **A** nicht erreichbar oder gleichwertig. Spalte Fall: Name des Falls ohne
 den Rest des Namens.
 
 **`MutationReadView`** (`SPEC-388` Nr. 1 b), `SPEC-441` Nr. 4 e), `PDS-CT-01` bis `PDS-CT-03`):
@@ -198,8 +198,8 @@ den Rest des Namens.
 | `relations` hinter Cursor | neue Beziehungen hinter ihm | `PDS-CT-02` | F, `relations hinter` |
 | `count`: Anlage, Löschung, Ruhen | +1, -1, 0 | `PDS-CT-02` | F, `count nachher` |
 | Geltungsraum anderer Mandant / Installation | `ScopeViolation` | `SPEC-388` Nr. 4 | F, `eine Sicht eines`, `ein Objekt eines` |
-| Delta mit wechselnder oder doppelter Kennung | Reaktion nicht festgelegt | `SPEC-388` Nr. 1 | K, slice-418 Nr. 3 |
-| Quelle mit zu langer oder unaufsteigender Seite | Reaktion nicht festgelegt | `SPEC-441` Nr. 4 e) | K, slice-418 Nr. 3 |
+| Delta mit wechselnder oder doppelter Kennung | Reaktion nicht festgelegt | `SPEC-388` Nr. 1 | K, slice-434 Nr. 3 |
+| Quelle mit zu langer oder unaufsteigender Seite | Reaktion nicht festgelegt | `SPEC-441` Nr. 4 e) | K, slice-434 Nr. 3 |
 
 **`ObjectDeletionCleanup`** (`SPEC-240` Nr. 1, `SPEC-125` d),
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary):
@@ -212,7 +212,7 @@ den Rest des Namens.
 | Tresor fällt aus / Konflikt / fremder Raum | Code / unverändert | `SPEC-236` Nr. 8 | F, `der Ausfall` |
 | Mandant fremd (Transaktion, Objekt, Version) | `ScopeViolation` | `SPEC-441` Nr. 3 f) | F, `eine fremde Mandantenkennung` |
 | Neuberechnung am Objekt | Vermerke und offene Urheber entfernt | `SPEC-125` d) | F, `die Loeschung raeumt` |
-| Ungültige Form, Version fremder Kennung | Reaktion nicht festgelegt | `SPEC-235` Nr. 3 | K, slice-418 Nr. 2, 3 |
+| Ungültige Form, Version fremder Kennung | Reaktion nicht festgelegt | `SPEC-235` Nr. 3 | K, slice-434 Nr. 2, 3 |
 
 **`ObjectWriteBack`** (`SPEC-440` Nr. 5, `SPEC-042` e), `SPEC-123`, `SPEC-041` i)):
 
@@ -239,10 +239,10 @@ den Rest des Namens.
 | Eingabe doppelt gelesen | im Vermerk einmal | `SPEC-386` Nr. 9 a) | F, `ein fortgefuehrter` |
 | Vermerk gleichzeitig entfernt / geschrieben | Berechnung bricht ab, kein Vermerk | `SPEC-441` Nr. 6 d) | F (Ausnahme, nicht ihr Typ), `ein verlorenes` |
 | Prüfung weist ab: Vorteil, Grenze / Ausfall | Vermerk / schreibt nichts, wirft | `SPEC-386` Nr. 9 a) (3) | F, `eine Abweisung schreibt` |
-| Prüfung weist mit anderem Code ab | Reaktion nicht festgelegt | `SPEC-386` Nr. 9 a) (3) | K, slice-418 Nr. 6 |
+| Prüfung weist mit anderem Code ab | Reaktion nicht festgelegt | `SPEC-386` Nr. 9 a) (3) | K, slice-434 Nr. 6 |
 | Pfadbeziehung gelesen / nicht, Pfadobjekt | zählt / zählt nicht | `SPEC-386` Nr. 8 | F, `offene Urheber`, `die offene Anlage` |
 | Urheber mehrerer Zeilen | Vereinigung, unbekannt wirkt fort | `SPEC-402` Nr. 3 | F, `die Urheber vereinigen` |
-| Urheber behaltener Vermerke in der Prüfung | Reaktion nicht festgelegt | `SPEC-386` Nr. 9 a) (2) | K, slice-418 Nr. 8 |
+| Urheber behaltener Vermerke in der Prüfung | Reaktion nicht festgelegt | `SPEC-386` Nr. 9 a) (2) | K, slice-434 Nr. 8 |
 
 **`EngineObjectWriter`, `Evaluator`, `ObjectComponent`** (`SPEC-440` Nr. 3 bis 6, `SPEC-441` Nr. 3, 4, `SPEC-235`,
 `SPEC-236`, `SPEC-356`, `SPEC-385` Nr. 7, `SPEC-460`,
@@ -262,7 +262,7 @@ den Rest des Namens.
 | Ausdruck: fehlend, unbestimmt, Sammlung, Pfad | nach `SPEC-460` Nr. 10, `SPEC-340` Nr. 7 | F, `EvaluatorTest` |
 | `trim` je `White_Space`-Zeichen und Nachbar | entfernt / bleibt | `SPEC-460` Nr. 8 | F, `trim entfernt` |
 | Löschen der Objektzeile: verloren / referenziert | `OBJECT_VERSION_CONFLICT` / `OBJECT_REFERENCED` | `SPEC-441` Nr. 4 b), c) | F, `ObjectMutationCommandRightsTest` |
-| Vorbedingungen, Sperre, andere Verletzungen | Reaktion nicht festgelegt | `SPEC-440` Nr. 5 g) | K, slice-418 Nr. 5, 7, 11 |
+| Vorbedingungen, Sperre, andere Verletzungen | Reaktion nicht festgelegt | `SPEC-440` Nr. 5 g) | K, slice-434 Nr. 5, 7, 11 |
 
 **`RuleGraphCalculationPreview`** (`SPEC-388` Nr. 1 d), `SPEC-172`):
 
@@ -275,14 +275,14 @@ den Rest des Namens.
 | Anlage ohne Beziehung | Aufwand 1, Grenze 0 ergibt `LimitExceeded` | `SPEC-172` | F, `eine Anlage ohne Beziehung` |
 | ruhende Beziehung erreicht, vorher und nachher | Paare getrennt, zweite Auswertung zählt | `SPEC-388` Nr. 1 d) | F, `eine erreichte ruhende` |
 | Ruhen erst nachher | allein das Nachherpaar getrennt | `SPEC-388` Nr. 1 d) | F, `ein Ruhen erst` |
-| Aufwand je gelesenem Ziel | Zählung nicht festgelegt | `SPEC-172` | K, slice-418 Nr. 1 |
+| Aufwand je gelesenem Ziel | Zählung nicht festgelegt | `SPEC-172` | K, slice-434 Nr. 1 |
 
 ### Mutationstabelle
 
 Die Läufe liefen in Wegwerf-Arbeitsbäumen des committeten Stands (`AGENTS.md` §6), je Mutation ein Lauf der Testklassen
 der Klasse; Sensor: `./gradlew :blf-engine:test` mit den Klassen der Stelle. Jede Bedingung ist je Teil mutiert, jede
 Grenze um eins, jede Auflistung und jede Rückgabe. Eine rote Mutation nennt den ersten roten Fall; eine grüne ist **A**
-(nicht erreichbar oder gleichwertig) oder **K** (Spec schweigt, Träger slice-418), die nicht übersetzbaren haben eine
+(nicht erreichbar oder gleichwertig) oder **K** (Spec schweigt, Träger slice-434), die nicht übersetzbaren haben eine
 Ersatzmutation mit rotem Fall. Die Probe V1 der Verifikation von slice-326 (`&&` zu `||` in
 `RuleGraphCalculationPreview` Zeile 97) und V2 (`input.budget.step` in `Evaluator` Zeile 52 entfernt)
 stehen in der Tabelle unter V und E und sind rot.
@@ -295,7 +295,7 @@ stehen in der Tabelle unter V und E und sind rot.
   Vorherstand und nach
 - R3 `MutationReadView.kt:24` `== true` zu `== false`: rot: find liefert vorher den Vorherstand und nach
 - R4 `MutationReadView.kt:27` `erence.typeId && it.id` zu `erence.typeId || it.id`: K: Reaktion auf wechselnde Kennung
-  nicht festgelegt (slice-418 Nr. 3)
+  nicht festgelegt (slice-434 Nr. 3)
 - R4b `MutationReadView.kt:27` `it.typeId == referenc` zu `it.typeId != referenc`: rot: find liefert vorher den
   Vorherstand und nach
 - R4c `MutationReadView.kt:27` `it.id == referenc` zu `it.id != referenc`: rot: find liefert vorher den Vorherstand
@@ -310,7 +310,7 @@ stehen in der Tabelle unter V und E und sind rot.
 - R11 `MutationReadView.kt:50` `source.scope !=` zu `source.scope ==`: rot: relations hinter einem Cursor liefert auch
   d
 - R12 `MutationReadView.kt:51` `.objects.size && replaced.` zu `.objects.size || replaced.`: K: Reaktion auf doppelte
-  Kennung nicht festgelegt (slice-418 Nr. 3)
+  Kennung nicht festgelegt (slice-434 Nr. 3)
 - R13 `MutationReadView.kt:56` `key in objects` zu `key !in objects`: rot: find liefert vorher den Vorherstand und
   nach
 - R14 `MutationReadView.kt:60` `it.typeId == typeId` zu `it.typeId != typeId`: rot: page nachher fuegt Anlagen ein,
@@ -374,11 +374,11 @@ stehen in der Tabelle unter V und E und sind rot.
 - C5 `ObjectDeletionCleanup.kt:26` `version.id == stored.i` zu `version.id != stored.i`: rot: ein Verweis ohne Tresor
   weist die Loeschung
 - C6 `ObjectDeletionCleanup.kt:26` `stored.typeId && version.i` zu `stored.typeId || version.i`: K: Version fremder
-  Kennung (slice-418 Nr. 3)
+  Kennung (slice-434 Nr. 3)
 - C7 `ObjectDeletionCleanup.kt:33` `references.isNotEmpty()` zu `references.isEmpty()`: rot: ein Verweis ohne Tresor
   weist die Loeschung
 - C8 `ObjectDeletionCleanup.kt:35` `e::attributeId, Reference::token)` zu `e::attributeId)`: K: Reihenfolge der
-  Freigabe (slice-418 Nr. 12)
+  Freigabe (slice-434 Nr. 12)
 - C9 `ObjectDeletionCleanup.kt:35` `By(Reference::attributeId, Reference::token)` zu `By(Reference::token)`: rot: die
   Loeschung gibt je Version jedes Token fr
 - C10 `ObjectDeletionCleanup.kt:39` `recalculation?.removeDeletedObjectData(tx, stored)` zu `Unit`: rot: eine
@@ -395,8 +395,8 @@ stehen in der Tabelle unter V und E und sind rot.
   Tresors ist PSEUDONYMIZATION
 - C14 `ObjectDeletionCleanup.kt:57` `form.startsWith("D1.")` zu `null -> form.startsWith("D2.") -> null`: rot: eine
   deterministische Form traegt keinen Ver
-- C15 `ObjectDeletionCleanup.kt:57` `.startsWith("D1.")` zu `.startsWith("D")`: K: ungültige Form (slice-418 Nr. 2)
-- C16 `ObjectDeletionCleanup.kt:58` `.startsWith("T1.")` zu `.startsWith("T")`: K: ungültige Form (slice-418 Nr. 2)
+- C15 `ObjectDeletionCleanup.kt:57` `.startsWith("D1.")` zu `.startsWith("D")`: K: ungültige Form (slice-434 Nr. 2)
+- C16 `ObjectDeletionCleanup.kt:58` `.startsWith("T1.")` zu `.startsWith("T")`: K: ungültige Form (slice-434 Nr. 2)
 
 **RecalculationRightCheck** — Mutation, Stelle, Ergebnis (rot mit erstem rotem Fall; sonst A oder K):
 
@@ -413,7 +413,7 @@ stehen in der Tabelle unter V und E und sind rot.
 - K6 `RecalculationRightCheck.kt:52` `f (retained.isEmpty()) a` zu `f (retained.isNotEmpty()) a`: rot: ein bestehender
   Vermerk mit abweichendem Aus
 - K7 `RecalculationRightCheck.kt:54` `f (retained.isEmpty()) c` zu `f (retained.isNotEmpty()) c`: K: Urheber
-  behaltener Vermerke (slice-418 Nr. 8)
+  behaltener Vermerke (slice-434 Nr. 8)
 - K8 `RecalculationRightCheck.kt:56` `before.takeUnless` zu `before.takeIf`: rot: jede andere Berechnung prüft das
   Objekt als
 - K9 `RecalculationRightCheck.kt:62` `(blocks - retained.toSet())` zu `blocks`: rot: ein bestehender Vermerk mit
@@ -534,7 +534,7 @@ stehen in der Tabelle unter V und E und sind rot.
 - V2 `Evaluator.kt:52` `input.budget.step(depth + ((expr as? Expr.Attr)?.p` zu `Unit`: rot: eine Anlage ohne Beziehung
   kostet genau eine
 - V3 `RuleGraphCalculationPreview.kt:151` `budget.step()` zu `Unit`: K: Aufwand je Beziehung gegen Lesen des Ziels
-  (slice-418 Nr. 1)
+  (slice-434 Nr. 1)
 - V4 `RuleGraphCalculationPreview.kt:152` `dormantReads++` zu `Unit`: rot: eine erreichte ruhende Beziehung trennt die
 - V5 `RuleGraphCalculationPreview.kt:153` `includeDormant || !edge.dormant` zu `true`: rot: eine erreichte ruhende
   Beziehung trennt die
@@ -556,7 +556,7 @@ stehen in der Tabelle unter V und E und sind rot.
 - E1 `Evaluator.kt:56` `Evaluated(expr.value)` zu `Evaluated(null)`: rot: ein Zeitpunktliteral wertet zu seinem Wert a
 - E3 `Evaluator.kt:71` `input.budget.inputBytes(path.inputBytes)` zu `Unit`: rot: das vorbereitete Pfadbild trägt
   Ergebnis und
-- E4 `Evaluator.kt:72` `path.failure?.let { throw it }` zu `Unit`: K: Pfadfehler beim Lesen (slice-418 Nr. 10)
+- E4 `Evaluator.kt:72` `path.failure?.let { throw it }` zu `Unit`: K: Pfadfehler beim Lesen (slice-434 Nr. 10)
 - E5 `Evaluator.kt:75` `path.targets.singleOrNull() ?: return Evaluated(nu` zu `path.targets.first()`: rot: ein Pfad
   ohne Sammlung liefert den Wert sein
 - E6 `Evaluator.kt:81` `UndeterminedValue in elements` zu `false`: rot: eine Sammlung mit unbestimmtem Element ist u
@@ -596,7 +596,7 @@ stehen in der Tabelle unter V und E und sind rot.
 
 - G1 `EngineObjectWriter.kt:75` `tx.scope != Transact` zu `tx.scope == Transact`: rot: jeder Einstieg weist eine
   Transaktion eines
-- G2 `EngineObjectWriter.kt:76` `changes.size == 1` zu `changes.size <= 1`: K: Vorbedingung (slice-418 Nr. 11)
+- G2 `EngineObjectWriter.kt:76` `changes.size == 1` zu `changes.size <= 1`: K: Vorbedingung (slice-434 Nr. 11)
 - G3 `EngineObjectWriter.kt:82` `tx.scope != Transact` zu `tx.scope == Transact`: rot: jeder Einstieg weist eine
   Transaktion eines
 - G4 `EngineObjectWriter.kt:92` `tx.scope != Transact` zu `tx.scope == Transact`: rot: jeder Einstieg weist eine
@@ -605,7 +605,7 @@ stehen in der Tabelle unter V und E und sind rot.
   andere Versio
 - G6 `EngineObjectWriter.kt:98` `e.validations == WriteVal` zu `e.validations != WriteVal`: rot: eine Aktualisierung
   gegen eine andere Versio
-- G7 `EngineObjectWriter.kt:99` `e.actors.size == 1` zu `e.actors.size >= 1`: K: Vorbedingung (slice-418 Nr. 11)
+- G7 `EngineObjectWriter.kt:99` `e.actors.size == 1` zu `e.actors.size >= 1`: K: Vorbedingung (slice-434 Nr. 11)
 - G8 `EngineObjectWriter.kt:149` `udonymization != Pseudony` zu `udonymization == Pseudony`: rot: eine geschriebene
   Version haelt ihre Herkunf
 - G9 `EngineObjectWriter.kt:149` `t.attributeId in bound.c` zu `t.attributeId !in bound.c`: rot: eine geschriebene
@@ -655,8 +655,8 @@ stehen in der Tabelle unter V und E und sind rot.
 - G29 `EngineObjectWriter.kt:302` `!objects.up` zu `objects.up`: rot: ein verlorenes Compare-and-Set beim Schreibe
 - G30 `EngineObjectWriter.kt:306` `failure.code != StoreVio` zu `failure.code == StoreVio`: rot: eine Verletzung der
   Eindeutigkeit nennt das
-- G31 `EngineObjectWriter.kt:163` `!rightsChec` zu `rightsChec`: K: Änderung ohne Rechteprüfung (slice-418 Nr. 9)
-- G32 `EngineObjectWriter.kt:110` `forUpdate = true` zu `forUpdate = false`: K: Sperre beim Aktualisieren (slice-418
+- G31 `EngineObjectWriter.kt:163` `!rightsChec` zu `rightsChec`: K: Änderung ohne Rechteprüfung (slice-434 Nr. 9)
+- G32 `EngineObjectWriter.kt:110` `forUpdate = true` zu `forUpdate = false`: K: Sperre beim Aktualisieren (slice-434
   Nr. 7)
 
 
@@ -664,7 +664,7 @@ stehen in der Tabelle unter V und E und sind rot.
 
 Messung nach dem Lauf von `make test` auf dem Stand dieses Slice: `blf-engine` 2779 von 3201 Zeilen (86,82 %), Zweige
 1847 von 2584; vorher 2694 und 1708. Je Klasse des Gegenstands die Zeilen (Z) und Zweige (B, in Klammern erreicht von
-möglich) ohne Fall; eine Zeile ohne Zusage aus der Spezifikation ist **K** (Träger slice-418), eine nicht erreichbare
+möglich) ohne Fall; eine Zeile ohne Zusage aus der Spezifikation ist **K** (Träger slice-434), eine nicht erreichbare
 **A** (Programmfehlerzweige und Null-Prüfungen des Typsystems, Vorbedingungen); `ObjectComponent` trägt Zeilen von
 Bereichen, deren Zusagen andere Slices der Welle belegen.
 
@@ -733,7 +733,7 @@ dasteht.
   (2779 von 3201 Zeilen); die Untergrenze steigt auf 85.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. Ausgang: eingetreten — zwölf Stellen ohne Festlegung haben keinen Fall, Träger ist
-  [slice-418](../open/slice-418-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 
 ## 7. Closure-Notiz
 
