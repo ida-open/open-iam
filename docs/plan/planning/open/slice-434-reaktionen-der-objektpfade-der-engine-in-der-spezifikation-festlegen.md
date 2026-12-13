@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Festlegung das Ist ändert,
 den Hauptcode wie die übrigen Träger der Welle; die Fälle zu den Stellen bleiben Sache von
-[slice-334](../in-progress/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md).
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
