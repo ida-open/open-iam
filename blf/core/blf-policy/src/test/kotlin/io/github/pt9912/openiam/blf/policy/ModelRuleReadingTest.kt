@@ -52,8 +52,8 @@ class ModelRuleReadingTest {
 
     /**
      * Unter einem Feld, das fehlt, an seiner Stelle nicht stehen darf, unbekannt ist oder nicht die verlangte Art hat,
-     * wird nichts geprüft; die Prüfungen daneben und an den übrigen Einträgen der Liste laufen weiter (SPEC-387 Nr. 9 b)
-     * (4)).
+     * wird nichts geprüft; die Prüfungen daneben und an den übrigen Einträgen der Liste laufen weiter
+     * (SPEC-387 Nr. 9 b) (4)).
      */
     @Test
     fun `neben einem Feld mit Verstoss laufen die uebrigen Pruefungen`() {
@@ -68,6 +68,31 @@ class ModelRuleReadingTest {
         check(model() + ("rules" to listOf(readRule(), "x", rule("bad", "nope")))).rejected(
             violation("$.policyModel.rules[1]"), violation("$.policyModel.rules[2].actions[0]", "bad"),
         )
+    }
+
+    /**
+     * Die Einträge von `attributes` und `relationTypes` lesen allein `resource`: Ohne Wert von `actions` entfällt ihre
+     * Prüfung nicht; die Prüfung von `target.typeId` an `relationTypes` entfällt mit `actions`, weil `relationTypes`
+     * `actions` liest (SPEC-387 Nr. 9 b) (4)).
+     */
+    @Test
+    fun `Eintraege lesen actions nicht und die Passung des Ziels liest es ueber relationTypes`() {
+        check(model(rules = listOf(readRule(), rule("bad", "nope") + ("attributes" to listOf("nope")))))
+            .rejected(r("actions[0]"), r("attributes[0]"))
+        check(model(rules = listOf(readRule(), rule("bad", "nope") + ("relationTypes" to listOf("nope")))))
+            .rejected(r("actions[0]"), r("relationTypes[0]"))
+        val target = mapOf("typeId" to "org_unit")
+        check(model(rules = listOf(readRule(), rule("bad", "nope") +
+            mapOf("relationTypes" to listOf("document_owner"), "target" to target))))
+            .rejected(r("actions[0]"))
+    }
+
+    /** Jeder Teil einer Bedingung ohne Verstoß der Form wird geprüft, nicht nur der erste. */
+    @Test
+    fun `alle Teile neben einem Verstoss der Form werden geprueft`() {
+        val condition = op("and", equal("resource", "nope"), equal("resource", "nope2"), matches())
+        check(model(rules = listOf(readRule(), rule("bad", "object.read") + ("condition" to condition))))
+            .rejected(r("condition.args[0].args[0]"), r("condition.args[1].args[0]"), r("condition.args[2].op"))
     }
 
     /** `resource`, `actions` und `effect` als Quelle der Aktions-, Attribut- und Relationsfrage der Regel. */
@@ -228,28 +253,29 @@ class ModelRuleReadingTest {
             listOf(r("process.definitionId"))) { c ->
             val tenant = c.reads && !c.cause
             rule("bad", if (tenant) "schema.read" else "attribute.write",
-                resource = if (tenant) "TENANT" else resource(c)) + ("process" to flow(c))
+                resource = if (tenant) "TENANT" else resource(c)) + ("process" to flow(c)) + rival(c)
         },
         reading("process liest actions", listOf(r("actions[0]")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
             rule("bad", if (c.cause) "nope" else if (c.reads) "object.read" else "attribute.write") +
-                ("process" to flow(c))
+                ("process" to flow(c)) + rival(c)
         },
         reading("process liest permission", listOf(r("permission")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
             val permission = if (c.cause) "a b" else "doc.read"
             rule("bad", "attribute.write") + ("process" to flow(c)) +
+                (if (c.cause) mapOf("path" to listOf(step("document_owner"))) else emptyMap()) +
                 if (c.cause || c.reads) mapOf("permission" to permission) else emptyMap()
         },
         reading("process liest path", listOf(r("path[0].relation")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
-            rule("bad", "attribute.write") + ("process" to flow(c)) + if (c.cause) {
+            rule("bad", "attribute.write") + ("process" to flow(c)) + rival(c) + if (c.cause) {
                 mapOf("path" to listOf(step("nope")))
             } else if (c.reads) mapOf("path" to listOf(step("document_owner"))) else emptyMap()
         },
         reading("process liest condition", listOf(r("condition.args[0]")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
-            rule("bad", "attribute.write") + ("process" to flow(c)) + if (c.cause) {
+            rule("bad", "attribute.write") + ("process" to flow(c)) + rival(c) + if (c.cause) {
                 mapOf("condition" to equal("subject", "nope"))
             } else if (c.reads) mapOf("condition" to equal("subject", "department")) else emptyMap()
         },
@@ -258,16 +284,23 @@ class ModelRuleReadingTest {
             val target: Any = if (c.cause) mapOf("path" to listOf(step("nope")))
                 else if (c.reads) mapOf("typeId" to "org_unit", "path" to listOf(step("identity_unit", "REVERSE")))
                 else "ANY"
-            rule("bad", "relation.create") + ("process" to flow(c)) + ("target" to target)
+            rule("bad", "relation.create") + ("process" to flow(c)) + ("target" to target) + rival(c)
         },
         reading("process liest target.condition", listOf(r("target.condition.args[0]")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
             val target: Any = if (c.cause) mapOf("typeId" to "org_unit", "condition" to equal("target", "nope"))
                 else if (c.reads) mapOf("typeId" to "org_unit", "condition" to equal("resource", "name"))
                 else "ANY"
-            rule("bad", "relation.create") + ("process" to flow(c)) + ("target" to target)
+            rule("bad", "relation.create") + ("process" to flow(c)) + ("target" to target) + rival(c)
         },
     ))
+
+    /**
+     * Mit der Ursache steht eine zweite Prüfung von `process` bereit, die einen Verstoß fände (`permission` gesetzt);
+     * ohne Wert des gelesenen Felds entfällt `process` ganz, und der Bericht nennt allein die Ursache.
+     */
+    private fun rival(cell: Cell): Map<String, Any> =
+        if (cell.cause) mapOf("permission" to "doc.read") else emptyMap()
 
     private fun flow(cell: Cell) = mapOf(
         "packageId" to "flow.v1", "definitionId" to if (cell.free) "A b" else "approve",

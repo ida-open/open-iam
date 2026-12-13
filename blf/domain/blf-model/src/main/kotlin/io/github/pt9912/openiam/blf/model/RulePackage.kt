@@ -309,9 +309,7 @@ object RulePackageReader {
         return items.flatMapIndexed { index, arg ->
             val argPath = "$path.args[$index]"
             val sink = ExpressionSink {}
-            val part = if (level + 1 > MAX_EXPRESSION_DEPTH) null else {
-                sink.attempt { expr(arg, argPath, POLICY_OPERATIONS, level + 1, sink = sink) }
-            }
+            val part = sink.attempt { expr(arg, argPath, POLICY_OPERATIONS, level + 1, sink = sink) }
             if (part != null) listOf(ExpressionPart(argPath, part)) else partsBelow(arg, argPath, level + 1)
         }
     }
