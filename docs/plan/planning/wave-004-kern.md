@@ -143,6 +143,7 @@ vergessen wird.
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
 | [slice-411](in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
+| [slice-433](open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) | Nachbarfelder der Lese-Regeln des Modellberichts | SPEC-387 |
 
 ### Anschlussbedingungen aus der Roadmap
 
