@@ -424,7 +424,8 @@ class AuditPruefoperationTest {
      * Prüfpunkt mit gültiger Signatur und passendem Kopf an seiner Position vorangeht und der nicht der jüngste ist.
      * Fehlt der Kopf eines Prüfpunkts nach einem solchen oder der des jüngsten, ist das `CHECKPOINT_HEAD_MISMATCH` an
      * seiner `sequence`; fehlt er beim ältesten vor einem geschützten, ist das kein Befund. Derselbe Kopf wie der des
-     * älteren ist kein Befund.
+     * älteren ist kein Befund. Jüngster ist der jüngste lesbare: Ist der Prüfpunkt nach dem ohne Kopf strukturell
+     * beschädigt, ist der ohne Kopf der jüngste, und es kommt `CHECKPOINT_HEAD_MISMATCH` an ihm hinzu.
      */
     @Test
     fun `ein fehlender Kopf nach einem geschützten Prüfpunkt oder beim jüngsten ist CHECKPOINT_HEAD_MISMATCH`() {
@@ -448,12 +449,26 @@ class AuditPruefoperationTest {
             }
             assertEquals(expected, db.verifier().verifyChain(tested.tenantId, null).pairs(), name)
         }
+        val damagedDb = AuditPruefBestand()
+        val tested = prepared(damagedDb, "head-damaged-latest")
+        damagedDb.append(damagedDb.draft(tested, 2), pruefZeit)
+        val present = damagedDb.chain(tested).last().event.let { AuditHead(it.draft.auditId, it.eventHash) }
+        val signer = damagedDb.signer(tested)
+        damagedDb.save(tested, damagedDb.checkpoint(tested, 1, pruefZeit.plusSeconds(1), signer, missing))
+        damagedDb.save(tested, damagedDb.checkpoint(tested, 2, pruefZeit.plusSeconds(2), signer, present))
+        assertEquals(VerificationResult.OK, damagedDb.verifier().verifyChain(tested.tenantId, null).result)
+        damagedDb.damageCheckpoint(2)
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID to 2L, headMismatch to 1L),
+            damagedDb.verifier().verifyChain(tested.tenantId, null).pairs(),
+        )
     }
 
     /**
      * `SPEC-222` Nr. 2 c): Ein `signedAt` oder `gap.to`, dessen Jahr vor 0000 oder nach 9999 liegt, hat keine
      * RFC-3339-Darstellung mit neun Nachkommastellen und ist beim Prüfen `CHECKPOINT_SIGNATURE_INVALID` an der
-     * `sequence`; der erste Zeitpunkt des Jahres 0000 und der letzte des Jahres 9999 sind kein Befund.
+     * `sequence`; der erste Zeitpunkt des Jahres 0000 und der letzte des Jahres 9999 sind kein Befund. Nr. 5: Ein
+     * Ausweis mit ungültiger Signatur erklärt den Sprung nicht, dazu `CHECKPOINT_SEQUENCE_GAP` an derselben Stelle.
      */
     @Test
     fun `eine Zeit außerhalb der Jahre 0000 bis 9999 ist CHECKPOINT_SIGNATURE_INVALID`() {
@@ -473,8 +488,9 @@ class AuditPruefoperationTest {
         val headTime = db.chain(gapped).last().event.draft.occurredAt
         val gap = AuditGap(2, 2, headTime, Instant.parse("+10000-01-01T00:00:00Z"))
         db.save(gapped, db.checkpoint(gapped, 3, pruefZeit.plusSeconds(2), db.signer(gapped), gap = gap))
-        assertTrue(
-            FindingCode.CHECKPOINT_SIGNATURE_INVALID to 3L in db.verifier().verifyChain(gapped.tenantId, 3).pairs(),
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID to 3L, FindingCode.CHECKPOINT_SEQUENCE_GAP to 3L),
+            db.verifier().verifyChain(gapped.tenantId, 3).pairs(),
         )
     }
 

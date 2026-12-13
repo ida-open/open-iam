@@ -255,8 +255,8 @@ class PseudonymSiegelTest {
     /**
      * `SPEC-236` Nr. 5: Nennt `activeKeyId(VAULT)` einen Schlüssel, den `keys` mit Zweck `MAC` führt, ist sie nicht
      * bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile. Nr. 7 a): Trägt der erfasste Stand des Schlüssels
-     * der Zeile den Zweck `MAC`, endet die Bindung ebenso. Nr. 7 d): Ein als `MAC` erfasster Schlüssel wird nie
-     * Schlüssel der Zeile, weder beim Anlegen noch beim Wechsel; die Zeile bleibt.
+     * der Zeile den Zweck `MAC`, endet die Bindung ebenso. Nr. 7 d): Der erfasste Bestand weist das Anlegen der Zeile
+     * und ihren Wechsel auf einen als `MAC` erfassten Schlüssel ab; die Zeile bleibt.
      */
     @Test
     fun `ein Schlüssel anderen Zwecks wird weder gebunden noch Schlüssel der Zeile`() {
@@ -341,9 +341,8 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 d): Der Abgleich ändert eine vorhandene Zeile allein auf eine andere `keyId` mit erfasstem
-     * Stand. Ein Schlüssel ohne erfassten Stand und dieselbe `keyId` mit späterem `validFrom` sind abgewiesen, die
-     * Zeile bleibt; Nr. 4 c): die Abweisung ändert nichts.
+     * `SPEC-236` Nr. 7 d): Der erfasste Bestand weist einen Wechsel der Zeile auf ein Ziel ohne erfassten Stand und
+     * auf die `keyId` der Zeile mit späterem `validFrom` ab; die Zeile bleibt, wie sie ist.
      */
     @Test
     fun `der Abgleich ersetzt die Zeile weder durch einen Schlüssel ohne erfassten Stand noch durch dieselbe keyId`() {
