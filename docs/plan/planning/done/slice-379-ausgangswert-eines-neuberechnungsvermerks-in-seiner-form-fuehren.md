@@ -85,7 +85,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b): Der Diff gegen `main` löst nach
       `SPEC-542` Anm. 10 Nr. 7 nichts aus, kein E2E-Lauf (§7).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -247,7 +247,8 @@ slice-417). Verifikation: [Bericht](../../../reviews/2026-12-13-slice-379-verifi
 ist in der Spezifikation behoben: `SPEC-441` Nr. 6 i) nennt je Glied, was über den portablen Zugang läuft (Lesen in
 Rückschreiben, Vorschau, Löschen, Nachweis der Erstbestimmung; Schreiben im Rückschreiben) und dass das Entfernen
 allein `removeBlock` je Attribut und Version ist. Dieser Spec-Commit liegt nach dem Review und braucht den Nachreview
-eines unabhängigen Reviewers (`.claude/commands/implement-slice.md` Schritt 21); sein Bericht nennt den Hash.
+eines unabhängigen Reviewers (`.claude/commands/implement-slice.md` Schritt 21). Der Nachreview ist gelaufen,
+[Bericht](../../../reviews/2026-12-13-slice-379-nachreview-spec.md), ohne Befund; er nennt den Hash `91a5ccdd7`.
 `main` ist nach der Verifikation in den Zweig gemerged (zwei mechanische Konflikte: Zeile `SPEC-539` samt
 `tools/repo/coverage/untergrenzen.txt` und Ende der Historie, beide Seiten übernommen); `make stempel-check` meldet
 danach gültige Stempel, `make test`, `make contract-test` (alle Fälle `PASS`) und `make integration-test` (fünf
