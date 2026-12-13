@@ -275,53 +275,119 @@ object RulePackageReader {
     /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
     fun readPolicyExpression(json: JsonValue, path: String): Expr = expr(json, path, POLICY_OPERATIONS)
 
+    /**
+     * Wie [readPolicyExpression], aber jeder Verstoß geht an [report], und die Prüfung läuft weiter: je Feld eines
+     * Knotens und je Argument. Unter einem Knoten mit unbekannter oder unzulässiger Funktion, jenseits der Tiefe und
+     * unter einem Feld, das fehlt oder nicht die verlangte Art hat, wird nichts geprüft. Mit einem Verstoß ist das
+     * Ergebnis `null`.
+     */
+    fun readPolicyExpression(json: JsonValue, path: String, report: (PackageFormatException) -> Unit): Expr? {
+        val sink = ExpressionSink(report)
+        return sink.attempt { expr(json, path, POLICY_OPERATIONS, sink = sink) }
+    }
+
+    /** Sammelt Verstöße eines Ausdrucks; ohne Sammler endet das Lesen am ersten. */
+    private class ExpressionSink(private val report: (PackageFormatException) -> Unit) {
+        var count = 0
+            private set
+
+        fun <T> attempt(check: () -> T): T? = try {
+            check()
+        } catch (failure: PackageFormatException) {
+            count++
+            report(failure)
+            null
+        } catch (_: ReportedExpression) {
+            null
+        }
+    }
+
+    /** Ein Knoten mit gemeldetem Verstoß darunter; der Verstoß selbst ist schon beim Sammler. */
+    private class ReportedExpression : RuntimeException()
+
+    private fun <T> ExpressionSink?.check(block: () -> T): T? = if (this == null) block() else attempt(block)
+
+    /** Mit Sammler endet ein Knoten ohne Ergebnis, sobald seit [before] ein Verstoß gemeldet ist. */
+    private fun ExpressionSink?.settle(before: Int) {
+        if (this != null && count > before) throw ReportedExpression()
+    }
+
+    private fun ExpressionSink?.knownFields(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
+        if (this == null) return known(fields, allowed, path)
+        fields.keys.filter { it !in allowed }
+            .forEach { key -> attempt { throw PackageFormatException("$path.$key", "unbekanntes Feld") } }
+    }
+
     private fun expr(
         json: JsonValue, path: String, policyOperations: Map<String, IntRange>? = null, level: Int = 1,
-        allowRelationPaths: Boolean = false,
+        allowRelationPaths: Boolean = false, sink: ExpressionSink? = null,
     ): Expr {
         if (policyOperations != null && level > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
         }
         val operations = policyOperations ?: OPERATIONS
         val fields = obj(json, path)
-        return when (val op = str(fields, "op", path)) {
+        val before = sink?.count ?: 0
+        val result = when (val op = str(fields, "op", path)) {
             "literal" -> {
-                known(fields, setOf("op", "type", "value"), path)
-                literal(
-                    str(fields, "type", path),
-                    fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"),
-                    path,
-                    policy = policyOperations != null,
-                )
+                sink.knownFields(fields, setOf("op", "type", "value"), path)
+                val type = sink.check { str(fields, "type", path) }
+                val value = sink.check { fields["value"] ?: throw PackageFormatException("$path.value", "fehlt") }
+                if (type != null && value != null) {
+                    sink.check { literal(type, value, path, policy = policyOperations != null) }
+                } else null
             }
-            "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths)
+            "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths, sink)
             in operations -> {
-                known(fields, setOf("op", "args"), path)
-                val args = arr(fields["args"] ?: throw PackageFormatException("$path.args", "fehlt"), "$path.args")
-                if (args.size !in operations.getValue(op)) throw PackageFormatException("$path.args", "falsche Zahl")
-                Expr.Call(op, args.mapIndexed { index, arg ->
-                    expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths)
-                })
+                sink.knownFields(fields, setOf("op", "args"), path)
+                val args = sink.check {
+                    arr(fields["args"] ?: throw PackageFormatException("$path.args", "fehlt"), "$path.args")
+                }
+                args?.let { items ->
+                    sink.check {
+                        if (items.size !in operations.getValue(op)) {
+                            throw PackageFormatException("$path.args", "falsche Zahl")
+                        }
+                    }
+                    val parsed = items.mapIndexed { index, arg ->
+                        sink.check {
+                            expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths, sink)
+                        }
+                    }
+                    Expr.Call(op, parsed.filterNotNull())
+                }
             }
             in NOT_SUPPORTED -> throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.op", "unbekannte Operation")
         }
+        sink.settle(before)
+        return checkNotNull(result)
     }
 
     private fun attributeExpression(
         fields: Map<String, JsonValue>, path: String, policy: Boolean, allowRelationPaths: Boolean,
-    ): Expr.Attr {
-        if ("path" in fields && !allowRelationPaths) {
-            throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
+        sink: ExpressionSink?,
+    ): Expr.Attr? {
+        sink.check {
+            if ("path" in fields && !allowRelationPaths) {
+                throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
+            }
         }
-        known(fields, setOf("op", "source", "name", "path"), path)
-        val source = str(fields, "source", path)
-        if (source != "resource" && (!policy || source !in setOf("call", "subject", "target", "principal"))) {
-            throw PackageFormatException("$path.source", "unbekannte Quelle im Ausdruckskontext")
+        sink.knownFields(fields, setOf("op", "source", "name", "path"), path)
+        val source = sink.check {
+            str(fields, "source", path).also { source ->
+                if (source != "resource" && (!policy || source !in setOf("call", "subject", "target", "principal"))) {
+                    throw PackageFormatException("$path.source", "unbekannte Quelle im Ausdruckskontext")
+                }
+            }
         }
-        val name = str(fields, "name", path)
-        if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
-        val relations = fields["path"]?.let { relationPath(it, "$path.path") }.orEmpty()
+        val name = sink.check {
+            str(fields, "name", path).also { if (it != Expr.Attr.ID) matches(it, IDENTIFIER, "$path.name") }
+        }
+        val relations = sink.check {
+            fields["path"]?.takeIf { allowRelationPaths }?.let { relationPath(it, "$path.path") }.orEmpty()
+        }
+        if (source == null || name == null || relations == null) return null
         return Expr.Attr(if (source == "resource") name else "$source.$name", relations)
     }
 

@@ -9,31 +9,53 @@ internal class ModelRelations(snapshots: Collection<SchemaSnapshot>) {
     }.toMap()
     val targetTypes = endpoints.mapValues { it.value.second }
 
-    fun path(field: ModelField?, origins: Set<String>): List<ModelPathStep> {
+    /**
+     * Beziehungsweg ab den Typen [origins]; ohne deren Wert (`null`) und nach einem Schritt mit Verstoß entfallen die
+     * Prüfungen, die den Typ lesen, und die auf das Ende bei `identity` (SPEC-387 Nr. 9 b) (4)).
+     */
+    fun path(field: ModelField?, origins: Set<String>?): List<ModelPathStep> {
         if (field == null) return emptyList()
+        val violations = field.violations
         val steps = field.list()
         if (steps.isEmpty()) malformed(field.path, "leerer Beziehungsweg")
         var current = origins
-        val path = steps.map { step ->
-            step.only("relation", "direction", "repeat")
-            val name = step.required("relation")
-            val id = name.text()
-            val (source, target) = endpoints[id]?.takeUnless { id in FORBIDDEN }
-                ?: malformed(name.path, "Relationsschritt im Profil unzulässig")
-            val directionField = step.required("direction")
-            val direction = PathDirection.entries.firstOrNull { it.name == directionField.text() }
-                ?: malformed(directionField.path, "unbekannte Richtung")
-            val repeatField = step.required("repeat")
-            val repeat = PathRepeat.entries.firstOrNull { it.name == repeatField.text() }
-                ?: malformed(repeatField.path, "unbekannte Wiederholung")
-            val (from, to) = if (direction == PathDirection.FORWARD) source to target else target to source
-            val next = if (from in current) setOf(to) else emptySet()
-            if (next.isEmpty()) malformed(name.path, "Relationsschritt passt nicht zum Typ")
-            current = if (repeat == PathRepeat.ZERO_OR_MORE) current + next else next
-            ModelPathStep(id, source, target, direction, repeat)
+        val path = steps.mapNotNull { step ->
+            val parsed = step.checked(::step)
+            val reached = current
+            current = null
+            if (parsed != null && reached != null) {
+                val (from, to) = if (parsed.direction == PathDirection.FORWARD) parsed.sourceType to parsed.targetType
+                    else parsed.targetType to parsed.sourceType
+                if (from in reached) {
+                    current = if (parsed.repeat == PathRepeat.ZERO_OR_MORE) reached + to else setOf(to)
+                } else violations.add(REJECTED, "${step.path}.relation")
+            }
+            parsed
         }
-        if ("identity" !in current) malformed(field.path, "Beziehungsweg endet nicht bei identity")
+        val end = current
+        if (end != null && "identity" !in end) malformed(field.path, "Beziehungsweg endet nicht bei identity")
         return path
+    }
+
+    private fun step(step: ModelField): ModelPathStep? {
+        step.only("relation", "direction", "repeat")
+        val relation = step.field("relation") { name ->
+            val id = name.text()
+            val ends = endpoints[id]?.takeUnless { id in FORBIDDEN }
+                ?: malformed(name.path, "Relationsschritt im Profil unzulässig")
+            id to ends
+        }
+        val direction = step.field("direction") { field ->
+            PathDirection.entries.firstOrNull { it.name == field.text() }
+                ?: malformed(field.path, "unbekannte Richtung")
+        }
+        val repeat = step.field("repeat") { field ->
+            PathRepeat.entries.firstOrNull { it.name == field.text() }
+                ?: malformed(field.path, "unbekannte Wiederholung")
+        }
+        if (relation == null || direction == null || repeat == null) return null
+        val (id, ends) = relation
+        return ModelPathStep(id, ends.first, ends.second, direction, repeat)
     }
 
     fun outgoing(field: ModelField, sourceType: String?): String = field.text().also {

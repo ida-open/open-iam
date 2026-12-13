@@ -92,12 +92,16 @@ private object RuleExamples {
         val attributes = mutableMapOf<String, Any>("name" to "sichtbar")
         if (amount != null) attributes["amount"] = amount
         if (amounts != null) attributes["amounts"] = amounts
-        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes)
-        val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
+        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes,
+            "undetermined" to emptyList<String>())
+        val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"),
+            "undetermined" to emptyList<String>())
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
         val request = mapOf("resource" to resource, "action" to action, "principal" to principal)
         val fixture = mapOf("caseId" to id, "expected" to expected, "request" to request,
-            "state" to mapOf("objects" to listOf(obj, target)))
+            "state" to mapOf("identities" to emptyList<Any>(), "principals" to emptyList<Any>(),
+                "objects" to listOf(obj, target), "relations" to emptyList<Any>(), "roles" to emptyList<Any>(),
+                "records" to emptyList<Any>()))
         return if (at == null) fixture else fixture + ("call" to mapOf("time" to at, "permissions" to emptyList<String>()))
     }
 }

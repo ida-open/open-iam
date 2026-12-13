@@ -32,6 +32,9 @@ import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.PackageJson
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import java.util.Arrays
 import java.util.concurrent.TimeUnit
 
 /** Modellprüfung und Entscheidung des mandantenbezogenen BLF-Profils (SPEC-384 und SPEC-385). */
@@ -60,24 +63,36 @@ class TenantModelPolicy(
     ): ModelCheckReport {
         checkScope(tx, scope)
         val tenantId = (scope as? TransactionScope.Tenant)?.tenantId ?: throw ScopeViolation()
+        val violations = ModelViolations()
         val envelope = try {
+            header(canonicalContent, violations) ?: return invalid(violations, null)
             checkedEnvelope(canonicalContent, packageRef)
         } catch (failure: PackageFormatException) {
-            return invalid(failure)
+            violations.add(REJECTED, failure.path)
+            return invalid(violations, null)
         }
-        return try {
-            val (rules, cases) = reader.read(envelope)
-            val tests = cases.map { case ->
-                val result = evaluate(rules, case.request(tenantId), case.view(tx, tenantId))
-                val actual = TestOutcome.valueOf(result.outcome.name)
-                ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
-            }
-            ModelCheckReport(emptyList(), tests, rules.relevance())
-        } catch (failure: MissingRelationTarget) {
-            invalid(ErrorCode.POLICY_RELATION_TARGET_MISSING, failure.path, envelope)
-        } catch (failure: PackageFormatException) {
-            invalid(failure, envelope)
+        val (rules, cases) = reader.read(envelope, violations) ?: return invalid(violations, envelope)
+        val tests = cases.map { case ->
+            val result = evaluate(rules, case.request(tenantId), case.view(tx, tenantId))
+            val actual = TestOutcome.valueOf(result.outcome.name)
+            ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
         }
+        return ModelCheckReport(emptyList(), tests, rules.relevance())
+    }
+
+    /**
+     * Form der Datei und Kopf vor dem Abgleich (SPEC-387 Nr. 9 b) (3) und (4)): ein Verstoß der Form allein, im Kopf
+     * jeder Verstoß an `formatVersion`, `packageId` und `version`; mit einem davon `null`.
+     */
+    private fun header(content: String, violations: ModelViolations): JsonValue.Obj? {
+        val root = PackageJson.parse(content.toByteArray(Charsets.UTF_8)) as? JsonValue.Obj
+            ?: throw PackageFormatException("$", "kein Objekt")
+        if (root.fields["formatVersion"] != JsonValue.Str("1")) violations.add(REJECTED, "$.formatVersion")
+        for (field in listOf("packageId", "version")) {
+            val id = (root.fields[field] as? JsonValue.Str)?.value
+            if (id == null || !RulePackageReader.isPackageId(id)) violations.add(REJECTED, "$.$field")
+        }
+        return root.takeIf { violations.isEmpty() }
     }
 
     override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision = try {
@@ -160,7 +175,9 @@ class TenantModelPolicy(
     internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
         val stand = active.stand
-        val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), includeCases = false)
+        val violations = ModelViolations()
+        val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), violations, includeCases = false)
+            ?: violations.all.first().let { throw PackageFormatException(it.path, "Inhalt des aktiven Stands") }
         return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
     }
 
@@ -183,12 +200,11 @@ class TenantModelPolicy(
         return envelope
     }
 
-    private fun invalid(failure: PackageFormatException, envelope: PackageEnvelope? = null): ModelCheckReport =
-        invalid(ErrorCode.RULE_PACKAGE_REJECTED, failure.path, envelope)
-
-    private fun invalid(code: ErrorCode, path: String, envelope: PackageEnvelope?): ModelCheckReport =
+    /** Bericht mit jedem Verstoß, ohne Doppel, geordnet nach `ruleId`, Feldpfad und Code (SPEC-387 Nr. 10 c)). */
+    private fun invalid(violations: ModelViolations, envelope: PackageEnvelope?): ModelCheckReport =
         ModelCheckReport(
-            listOf(ModelContentError(code, ruleId(path, envelope), path)),
+            violations.all.map { ModelContentError(it.code, ruleId(it.path, envelope), it.path) }.distinct()
+                .sortedWith(CONTENT_ERROR_ORDER),
             emptyList(), RightsRelevant(emptyList(), emptyList(), emptyList()),
         )
 
@@ -244,5 +260,16 @@ class TenantModelPolicy(
         const val MAX_DURATION_MILLIS = 1_000L
         val MAX_DURATION = TimeUnit.MILLISECONDS.toNanos(MAX_DURATION_MILLIS)
         val RULE_PATH = Regex("""^\$\.policyModel\.rules\[(\d+)]""")
+
+        /** Text nach der Bytefolge in UTF-8, ein fehlender Wert vor jedem vorhandenen (SPEC-387 Nr. 10 c)). */
+        val TEXT_ORDER = Comparator<String?> { left, right ->
+            when {
+                left == null || right == null -> compareValues(left != null, right != null)
+                else -> Arrays.compareUnsigned(left.toByteArray(Charsets.UTF_8), right.toByteArray(Charsets.UTF_8))
+            }
+        }
+        val CONTENT_ERROR_ORDER: Comparator<ModelContentError> =
+            compareBy<ModelContentError, String?>(TEXT_ORDER) { it.ruleId }
+                .thenBy(TEXT_ORDER) { it.fieldPath }.thenBy(TEXT_ORDER) { it.code.name }
     }
 }

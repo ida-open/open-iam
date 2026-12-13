@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -43,259 +44,401 @@ internal class ModelCaseReader(
     private val type: (String, String) -> SchemaSnapshot,
     private val relations: ModelRelations,
 ) {
-    fun read(field: ModelField): ModelCase {
+    /** Prüffall; jeder Verstoß geht an die Verstöße des Felds, und mit einem Verstoß darin ist er `null`. */
+    fun read(field: ModelField): ModelCase? {
         field.only("caseId", "state", "call", "request", "expected")
-        val id = field.required("caseId").text()
-        if (id.isBlank()) malformed("${field.path}.caseId", "leere Fallkennung")
-        val state = field.required("state")
+        val violations = field.violations
+        val id = field.field("caseId") { caseId ->
+            caseId.text().also { if (it.isBlank()) malformed(caseId.path, "leere Fallkennung") }
+        }
+        val state = violations.attempt { field.required("state").also { it.children() } }?.let(::state)
+        val request = violations.attempt { field.required("request").also { it.children() } }
+        request?.only("principal", "process", "action", "resource", "attributeId", "relationTypeId", "targetRef")
+        val subject = request?.let { requestSubject(it, state) }
+        val resource = request?.let { resource(it, state) }
+        val action = request?.field("action") { action -> action.text().also { checkAction(action, resource) } }
+        val expected = field.field("expected") { expected ->
+            TestExpectation.entries.firstOrNull { it.name == expected.text() }
+                ?: malformed(expected.path, "unbekannte erwartete Entscheidung")
+        }
+        val call = field.held("call") { call(it, id.orEmpty()) }
+        if (!violations.clean(field.path) || id == null || state == null || subject == null || action == null ||
+            expected == null || call == null
+        ) return null
+        val target = resource?.resource ?: return null
+        return ModelCase(id, subject, call.value, action, target, ModelCaseState(state.objects, state.edges), expected)
+    }
+
+    /** Ausgangslage; `objectKeys` und `identityKeys` sind `null`, wenn eine Kennung keinen Wert hat. */
+    private class CaseState(
+        val objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+        val objectKeys: Set<Pair<String, UUID>>?,
+        val identityKeys: Set<UUID>?,
+        val principals: Map<Pair<String, String>, Subject>,
+        val edges: List<CaseEdge>,
+    )
+
+    private fun state(state: ModelField): CaseState {
         state.only("identities", "principals", "objects", "relations", "roles", "records")
-        state.optional("records")?.let {
-            if (it.list().isNotEmpty()) malformed(it.path, "Datensätze im Profil unzulässig")
+        val violations = state.violations
+        violations.attempt {
+            val records = state.required("records")
+            if (records.list().isNotEmpty()) malformed(records.path, "Datensätze im Profil unzulässig")
         }
         val identities = identities(state)
-        val objects = objects(state).toMutableMap()
-        for ((key, identity) in identities) {
-            if (objects.put("identity" to key, identity.attributes) != null) malformed(state.path, "doppelte Identität")
-        }
-        val roles = roles(state, identities.keys)
-        val request = field.required("request")
-        request.only("principal", "process", "action", "resource", "attributeId", "relationTypeId", "targetRef")
-        val subject = requestSubject(request, state, identities, roles)
-        val resource = resource(request, objects)
-        val action = request.required("action")
-        checkAction(action, resource)
-        val expected = field.required("expected")
-        val outcome = TestExpectation.entries.firstOrNull { it.name == expected.text() }
-            ?: malformed(expected.path, "unbekannte erwartete Entscheidung")
-        val fixture = ModelCaseState(objects, edges(state, objects))
-        val call = field.optional("call")?.let { call(it, id) }
-        return ModelCase(id, subject, call, action.text(), resource, fixture, outcome)
+        val objects = objects(state)
+        if (identities.keys.any { ("identity" to it) in objects.keys }) violations.add(REJECTED, state.path)
+        val all = LinkedHashMap(objects.values)
+        for ((key, identity) in identities.values) all["identity" to key] = identity.attributes
+        val objectKeys = if (objects.complete && identities.complete) {
+            objects.keys + identities.keys.map { "identity" to it }
+        } else null
+        val identityKeys = if (identities.complete) identities.keys else null
+        val roles = roles(state, identityKeys)
+        val principals = principals(state, identities.values, identityKeys, roles)
+        return CaseState(all, objectKeys, identityKeys, principals, edges(state, objectKeys))
     }
 
-    private fun objects(state: ModelField): Map<Pair<String, UUID>, Map<String, ObjectValue>> {
-        val objects = LinkedHashMap<Pair<String, UUID>, Map<String, ObjectValue>>()
-        for (entry in state.optional("objects")?.list().orEmpty()) {
+    /**
+     * Einträge einer Liste der Ausgangslage: [keys] jede Kennung mit Wert, [values] je Eintrag ohne Verstoß den Inhalt,
+     * [complete], wenn jede Kennung einen Wert hat.
+     */
+    private class Entries<K, V>(val keys: Set<K>, val values: Map<K, V>, val complete: Boolean)
+
+    /**
+     * Liest die Pflichtliste [key]; [entry] liefert je Eintrag die Kennung (ohne Wert `null`) und den Inhalt. Eine
+     * doppelte Kennung nennt den späteren Eintrag.
+     */
+    private fun <K : Any, V : Any> entries(
+        state: ModelField, key: String, entry: (ModelField) -> Pair<K?, V?>,
+    ): Entries<K, V> {
+        val violations = state.violations
+        val items = violations.attempt { state.required(key).list() }
+            ?: return Entries(emptySet(), emptyMap(), false)
+        val keys = LinkedHashSet<K>()
+        val values = LinkedHashMap<K, V>()
+        var complete = true
+        for (item in items) {
+            val read = violations.attempt { entry(item) }
+            val id = read?.first
+            if (id == null) {
+                complete = false
+            } else if (!keys.add(id)) {
+                violations.add(REJECTED, item.path)
+            } else read.second?.let { values[id] = it }
+        }
+        return Entries(keys, values, complete)
+    }
+
+    private fun identities(state: ModelField): Entries<UUID, CaseIdentity> =
+        entries(state, "identities") { entry ->
+            entry.only("identityId", "kind", "active", "attributes")
+            val id = entry.field("identityId", ::uuid)
+            val kind = entry.field("kind") { kind ->
+                IdentityKind.entries.firstOrNull { it.name == kind.text() } ?: malformed(kind.path, "Identitätsart")
+            }
+            val active = entry.field("active") { it.boolean() }
+            val attributes = entry.field("attributes") { attributes(it, type("identity", entry.path)) }
+            val identity = if (id != null && kind != null && active != null && attributes != null) {
+                CaseIdentity(CallerIdentity(id.toString(), kind, active), attributes)
+            } else null
+            id to identity
+        }
+
+    private fun objects(state: ModelField): Entries<Pair<String, UUID>, Map<String, ObjectValue>> =
+        entries(state, "objects") { entry ->
             entry.only("typeId", "objectId", "attributes", "undetermined")
-            val snapshot = type(entry.required("typeId").text(), "${entry.path}.typeId")
-            val id = uuid(entry.required("objectId"))
-            val values = attributes(entry.required("attributes"), snapshot).toMutableMap()
-            entry.optional("undetermined")?.list()?.forEach {
-                val name = property(snapshot, it.text(), it.path).attributeId
-                if (values.put(name, UndeterminedValue) != null) malformed(it.path, "konkreter und unbestimmter Wert")
+            val snapshot = entry.field("typeId") { type(it.text(), it.path) }
+            val id = entry.field("objectId", ::uuid)
+            val values = entry.field("attributes") { attributes ->
+                if (snapshot == null) attributes.children().let { null } else attributes(attributes, snapshot)
+            }?.toMutableMap()
+            val undetermined = entry.field("undetermined") { list ->
+                list.list().mapNotNull { item ->
+                    item.checked {
+                        val name = snapshot?.let { type -> property(type, it.text(), it.path).attributeId } ?: it.text()
+                        if (values != null && values.put(name, UndeterminedValue) != null) {
+                            malformed(it.path, "konkreter und unbestimmter Wert")
+                        }
+                        name
+                    }
+                }
             }
-            if (objects.put(snapshot.typeId to id, values) != null) malformed(entry.path, "doppeltes Objekt")
+            val key = if (snapshot != null && id != null) snapshot.typeId to id else null
+            key to values?.takeIf { undetermined != null }
         }
-        return objects
-    }
 
-    private fun identities(state: ModelField): Map<UUID, CaseIdentity> = unique(state.optional("identities")) { entry ->
-        entry.only("identityId", "kind", "active", "attributes")
-        val id = uuid(entry.required("identityId"))
-        val kind = entry.required("kind")
-        val type = IdentityKind.entries.firstOrNull { it.name == kind.text() } ?: malformed(kind.path, "Identitätsart")
-        val active = entry.required("active").boolean()
-        id to CaseIdentity(CallerIdentity(id.toString(), type, active),
-            attributes(entry.required("attributes"), this.type("identity", entry.path)))
-    }
-
-    private fun roles(state: ModelField, identities: Set<UUID>): List<CaseRole> =
-        unique(state.optional("roles")) { entry ->
+    private fun roles(state: ModelField, identities: Set<UUID>?): List<CaseRole> =
+        entries(state, "roles") { entry ->
             entry.only("roleId", "permissions", "owners", "assignedTo")
-            val id = uuid(entry.required("roleId"))
-            val permissionList = entry.required("permissions").list().map { permission ->
-                permissionName(permission) to permission.path
+            val id = entry.field("roleId", ::uuid)
+            val permissions = entry.field("permissions") { list ->
+                val names = list.list().mapNotNull { permission -> permission.checked { permissionName(it) to it } }
+                val distinct = mutableSetOf<String>()
+                for ((name, item) in names) if (!distinct.add(name)) entry.violations.add(REJECTED, item.path)
+                distinct
             }
-            val distinct = mutableSetOf<String>()
-            for ((name, path) in permissionList) if (!distinct.add(name)) malformed(path, "doppelte Berechtigung")
-            entry.optional("owners")?.list()?.forEach { owner ->
-                owner.only("issuer", "principalId", "dormant")
-                owner.required("issuer").text()
-                owner.required("principalId").text()
-                owner.optional("dormant")?.boolean()
+            entry.field("owners") { list -> list.list().forEach { owner -> owner.checked(::owner) } }
+            val assignedTo = entry.field("assignedTo") { list ->
+                list.list().mapNotNull { member ->
+                    member.checked {
+                        uuid(it).also { identity ->
+                            if (identities != null && identity !in identities) {
+                                malformed(it.path, "unbekannte Identität")
+                            }
+                        }
+                    }
+                }.toSet()
             }
-            val assignedTo = entry.required("assignedTo").list().map { member ->
-                uuid(member).also { if (it !in identities) malformed(member.path, "unbekannte Identität") }
-            }.toSet()
-            id to CaseRole(RoleGrant(id.toString(), id.toString(), distinct), assignedTo)
-        }.values.toList()
+            val role = if (id != null && permissions != null && assignedTo != null) {
+                CaseRole(RoleGrant(id.toString(), id.toString(), permissions), assignedTo)
+            } else null
+            id to role
+        }.values.values.toList()
 
-    private fun requestSubject(
-        request: ModelField, state: ModelField, identities: Map<UUID, CaseIdentity>, roles: List<CaseRole>,
-    ): Subject {
+    private fun owner(owner: ModelField) {
+        owner.only("issuer", "principalId", "dormant")
+        owner.field("issuer") { it.text() }
+        owner.field("principalId") { it.text() }
+        owner.held("dormant") { it.boolean() }
+    }
+
+    private fun principals(
+        state: ModelField, identities: Map<UUID, CaseIdentity>, identityKeys: Set<UUID>?, roles: List<CaseRole>,
+    ): Map<Pair<String, String>, Subject> = entries(state, "principals") { entry ->
+        entry.only("issuer", "principalId", "principalType", "identityId", "systemRoles")
+        val issuer = entry.field("issuer") { it.text() }
+        val principalId = entry.field("principalId") { it.text() }
+        val principalType = entry.held("principalType") { it.text() }
+        val identityId = entry.held("identityId") { field ->
+            uuid(field).also {
+                if (identityKeys != null && it !in identityKeys) malformed(field.path, "unbekannte Identität")
+            }
+        }
+        val systemRoles = entry.field("systemRoles") { list ->
+            list.list().mapNotNull { role ->
+                role.checked {
+                    SystemRole.entries.firstOrNull { known -> known.roleId == it.text() }
+                        ?: malformed(it.path, "unbekannte Systemrolle")
+                }
+            }.toSet()
+        }
+        val key = if (issuer != null && principalId != null) issuer to principalId else null
+        val subject = if (key != null && principalType != null && identityId != null && systemRoles != null) {
+            val linked = identityId.value
+            Subject(Principal(key.first, key.second, principalType.value), systemRoles,
+                linked?.let { identities[it]?.identity }, roles.filter { linked in it.assignedTo }.map { it.grant })
+        } else null
+        key to subject
+    }.values
+
+    private fun requestSubject(request: ModelField, state: CaseState?): Subject? {
         val principal = request.optional("principal")
         val process = request.optional("process")
-        if ((principal == null) == (process == null)) malformed(request.path, "genau ein Principal oder Prozess")
-        return if (principal != null) subject(principal, state, identities, roles)
-            else Subject(null, emptySet(), process = checkNotNull(process).process())
+        if ((principal == null) == (process == null)) request.violated()
+        val asker = principal?.checked { field ->
+            field.only("issuer", "principalId")
+            val issuer = field.field("issuer") { it.text() }
+            val principalId = field.field("principalId") { it.text() }
+            if (issuer == null || principalId == null) null
+            else state?.principals?.get(issuer to principalId)
+                ?: Subject(Principal(issuer, principalId, null), emptySet())
+        }
+        val flow = process?.checked { field -> field.process()?.let { Subject(null, emptySet(), process = it) } }
+        return if (principal != null && process != null) null else asker ?: flow
     }
 
-    private fun subject(
-        field: ModelField, state: ModelField, identities: Map<UUID, CaseIdentity>, roles: List<CaseRole>,
-    ): Subject {
-        val key = principalKey(field.also { it.only("issuer", "principalId") })
-        val principals = unique(state.optional("principals")) { entry ->
-            entry.only("issuer", "principalId", "principalType", "identityId", "systemRoles")
-            val candidate = principalKey(entry)
-            val identityId = entry.optional("identityId")?.let(::uuid)
-            val identity = identityId?.let {
-                identities[it]?.identity ?: malformed("${entry.path}.identityId", "unbekannte Identität")
-            }
-            val systemRoles = entry.optional("systemRoles")?.list().orEmpty().map { role ->
-                SystemRole.entries.firstOrNull { it.roleId == role.text() }
-                    ?: malformed(role.path, "unbekannte Systemrolle")
-            }.toSet()
-            candidate to Subject(Principal(candidate.first, candidate.second, entry.optional("principalType")?.text()),
-                systemRoles, identity, roles.filter { identityId in it.assignedTo }.map { it.grant })
-        }
-        return principals[key] ?: Subject(Principal(key.first, key.second, null), emptySet())
-    }
+    /** Ressource der Anfrage; [resource] ist `null` ohne Wert, [shape] trägt, was die Aktion liest. */
+    private class RequestResource(val resource: Resource?, val shape: Shape?)
 
-    private fun principalKey(field: ModelField) =
-        field.required("issuer").text() to field.required("principalId").text()
+    /** Art der Ressource und ob die Anfrage `attributeId` bzw. `relationTypeId` nennt. */
+    private class Shape(val kind: ResourceKind, val attribute: Boolean, val relation: Boolean)
 
-    private fun <K, V> unique(field: ModelField?, entry: (ModelField) -> Pair<K, V>): Map<K, V> {
-        val items = LinkedHashMap<K, V>()
-        for (item in field?.list().orEmpty()) {
-            val (key, value) = entry(item)
-            if (items.put(key, value) != null) malformed(item.path, "doppelte Kennung")
-        }
-        return items
-    }
-
-    private fun edges(state: ModelField, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>): List<CaseEdge> =
-        state.optional("relations")?.list().orEmpty().mapIndexed { index, edge ->
-            edge.only("relationTypeId", "sourceId", "targetId", "dormant")
-            val type = edge.required("relationTypeId")
-            val (sourceType, targetType) = relations.declared(type)
-            val sourceField = edge.required("sourceId")
-            val source = uuid(sourceField)
-            val targetField = edge.required("targetId")
-            val target = uuid(targetField)
-            if ((sourceType to source) !in objects) malformed(sourceField.path, "unbekanntes Relationsende")
-            if ((targetType to target) !in objects) malformed(targetField.path, "unbekanntes Relationsende")
-            CaseEdge(UUID(0, index + 1L), type.text(), source, target, edge.optional("dormant")?.boolean() ?: false)
-        }.also { edges ->
-            if (edges.map { Triple(it.type, it.source, it.target) }.toSet().size != edges.size) {
-                malformed(state.path, "doppelte Relation")
-            }
-        }
-
-    private fun resource(request: ModelField, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>): Resource {
-        val field = request.required("resource")
+    private fun resource(request: ModelField, state: CaseState?): RequestResource {
+        val violations = request.violations
+        val field = violations.attempt { request.required("resource").also { it.children() } }
+            ?: return RequestResource(null, null)
         field.only("kind", "typeId", "objectId", "proposed", "proposedRelations")
-        val kindField = field.required("kind")
-        val kind = ResourceKind.entries.firstOrNull { it.name == kindField.text() && it != ResourceKind.RECORD }
-            ?: malformed(kindField.path, "Ressource im Profil unzulässig")
-        val typed = field.optional("typeId")
-        val snapshot = typed?.let { type(it.text(), it.path) }
+        val kind = field.field("kind") { kind ->
+            ResourceKind.entries.firstOrNull { it.name == kind.text() && it != ResourceKind.RECORD }
+                ?: malformed(kind.path, "Ressource im Profil unzulässig")
+        }
+        val type = field.held("typeId") { type(it.text(), it.path) }
         val objectField = field.optional("objectId")
-        val objectId = objectField?.let(::uuid)
-        val proposed = field.optional("proposed")
-        val attribute = request.optional("attributeId")
-        if ((snapshot == null) != (kind == ResourceKind.TENANT)) malformed(field.path, "unpassender Typbezug")
-        if ((objectId != null) != (kind == ResourceKind.OBJECT)) {
-            malformed("${field.path}.objectId", "unpassender Objektbezug")
+        val objectId = objectField?.checked(::uuid)
+        if (kind != null && (field.optional("typeId") == null) != (kind == ResourceKind.TENANT)) {
+            field.violated()
         }
-        requireObject(objectField, snapshot, objectId, objects)
-        if (proposed != null && kind != ResourceKind.NEW) malformed(proposed.path, "Vorschlag nur bei NEW")
-        val attrId = attribute?.let {
-            property(snapshot ?: malformed(it.path, "Ressource führt keine Attribute"), it.text(), it.path).attributeId
+        if (kind != null && (objectField != null) != (kind == ResourceKind.OBJECT)) {
+            violations.add(REJECTED, "${field.path}.objectId")
         }
-        val (relationId, targetId) = relationQuestion(request, snapshot, objects)
-        val proposedRelations = proposedRelations(field, kind, snapshot?.typeId, objects)
-        return Resource(kind, snapshot?.typeId, objectId,
-            proposed = proposed?.let { attributes(it, checkNotNull(snapshot)) }, proposedRelations = proposedRelations,
-            attributeId = attrId, relationTypeId = relationId, targetId = targetId)
-    }
-
-    private fun requireObject(
-        field: ModelField?, snapshot: SchemaSnapshot?, id: UUID?,
-        objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
-    ) {
-        if (field != null && (snapshot?.typeId to id) !in objects) malformed(field.path, "unbekanntes Objekt")
+        val objects = state?.objectKeys
+        if (objectField != null && objectId != null && type != null && objects != null &&
+            (type.value?.typeId to objectId) !in objects
+        ) violations.add(REJECTED, objectField.path)
+        val proposed = field.optional("proposed")?.let { proposed ->
+            if (kind != null && kind != ResourceKind.NEW) {
+                violations.add(REJECTED, proposed.path)
+                null
+            } else proposed.checked { attributes -> type?.value?.let { attributes(attributes, it) } }
+        }
+        val attribute = request.held("attributeId") { attribute ->
+            when {
+                type == null -> attribute.text()
+                else -> property(type.value ?: malformed(attribute.path, "Ressource führt keine Attribute"),
+                    attribute.text(), attribute.path).attributeId
+            }
+        }
+        val (relation, targetId) = relationQuestion(request, type, objects)
+        val proposedRelations = proposedRelations(field, kind, type, objects)
+        val shape = if (kind != null && attribute != null && relation != null) {
+            Shape(kind, attribute.value != null, relation.value != null)
+        } else null
+        val complete = kind != null && type != null && violations.clean(field.path)
+        val resource = if (complete && attribute != null && relation != null) {
+            Resource(kind, type.value?.typeId, objectId, proposed = proposed,
+                proposedRelations = proposedRelations, attributeId = attribute.value, relationTypeId = relation.value,
+                targetId = targetId)
+        } else null
+        return RequestResource(resource, shape)
     }
 
     private fun relationQuestion(
-        request: ModelField, snapshot: SchemaSnapshot?, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
-    ): Pair<String?, UUID?> {
-        val relation = request.optional("relationTypeId")
-        val target = request.optional("targetRef")
-        if ((relation != null) != (target != null)) {
-            malformed(request.path, "Relation und Ziel werden gemeinsam genannt")
+        request: ModelField, type: Held<SchemaSnapshot?>?, objects: Set<Pair<String, UUID>>?,
+    ): Pair<Held<String?>?, UUID?> {
+        val violations = request.violations
+        val relationField = request.optional("relationTypeId")
+        val targetField = request.optional("targetRef")
+        if ((relationField != null) != (targetField != null)) {
+            request.violated()
         }
-        val relationId = relation?.let { relations.outgoing(it, snapshot?.typeId) }
-        val targetId = target?.let(::uuid)
-        if (target != null && (relations.targetTypes[relationId] to targetId) !in objects) {
-            malformed(target.path, "unbekanntes Relationsziel")
+        val relation = request.held("relationTypeId") {
+            if (type == null) it.text() else relations.outgoing(it, type.value?.typeId)
         }
-        return relationId to targetId
+        val targetId = targetField?.checked(::uuid)
+        val relationId = relation?.value
+        if (targetField != null && targetId != null && relationId != null && type != null && objects != null &&
+            (relations.targetTypes[relationId] to targetId) !in objects
+        ) violations.add(REJECTED, targetField.path)
+        return relation to targetId
     }
 
     private fun proposedRelations(
-        resource: ModelField, kind: ResourceKind, type: String?,
-        objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+        resource: ModelField, kind: ResourceKind?, type: Held<SchemaSnapshot?>?, objects: Set<Pair<String, UUID>>?,
     ): List<ProposedRelation>? = resource.optional("proposedRelations")?.let { field ->
-        if (kind != ResourceKind.NEW) malformed(field.path, "Vorschlag nur bei NEW")
-        field.list().map { entry ->
-            entry.only("relationTypeId", "targetId")
-            val relationId = relations.outgoing(entry.required("relationTypeId"), type)
-            val target = entry.required("targetId")
-            val targetId = uuid(target)
-            if ((relations.targetTypes[relationId] to targetId) !in objects) {
-                malformed(target.path, "unbekanntes Relationsziel")
-            }
-            ProposedRelation(relationId, targetId)
+        if (kind != null && kind != ResourceKind.NEW) {
+            field.violations.add(REJECTED, field.path)
+            return null
+        }
+        field.checked { list ->
+            list.list().mapNotNull { entry -> entry.checked { proposedRelation(it, type, objects) } }
         }
     }
 
-    private fun checkAction(field: ModelField, resource: Resource) {
+    private fun proposedRelation(
+        entry: ModelField, type: Held<SchemaSnapshot?>?, objects: Set<Pair<String, UUID>>?,
+    ): ProposedRelation? {
+        entry.only("relationTypeId", "targetId")
+        val relationId = entry.field("relationTypeId") {
+            if (type == null) it.text() else relations.outgoing(it, type.value?.typeId)
+        }
+        val target = entry.optional("targetId")
+        val targetId = entry.field("targetId", ::uuid)
+        if (target != null && targetId != null && relationId != null && type != null && objects != null &&
+            (relations.targetTypes[relationId] to targetId) !in objects
+        ) entry.violations.add(REJECTED, target.path)
+        return if (relationId != null && targetId != null) ProposedRelation(relationId, targetId) else null
+    }
+
+    /** Die Aktion passt zur Ressource; ohne Wert von `kind`, `attributeId` oder `relationTypeId` entfällt sie. */
+    private fun checkAction(field: ModelField, resource: RequestResource?) {
+        val shape = resource?.shape ?: return
         val action = field.text()
         val valid = when {
-            resource.kind == ResourceKind.TENANT -> action in ModelPackageReader.TENANT_ACTIONS
-            resource.attributeId != null -> action in ModelPackageReader.ATTRIBUTE_ACTIONS
-            resource.relationTypeId != null -> action in ModelPackageReader.RELATION_ACTIONS
+            shape.kind == ResourceKind.TENANT -> action in ModelPackageReader.TENANT_ACTIONS
+            shape.attribute -> action in ModelPackageReader.ATTRIBUTE_ACTIONS
+            shape.relation -> action in ModelPackageReader.RELATION_ACTIONS
             else -> action in ModelPackageReader.OBJECT_ACTIONS &&
                 action !in ModelPackageReader.ATTRIBUTE_ACTIONS && action !in ModelPackageReader.RELATION_ACTIONS
         }
         if (!valid) malformed(field.path, "Aktion und Ressource passen nicht")
     }
 
-    private fun attributes(field: ModelField, type: SchemaSnapshot): Map<String, ObjectValue> =
-        field.children().mapValues { (id, value) ->
-            val property = property(type, id, value.path)
-            val parsed = when (property.dataType) {
-                DataType.TEXT -> TypedValue.Text(value.text())
-                DataType.INTEGER -> NumericExpressions.integerLiteral(value.text(), value.path)
-                DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
-                DataType.LIST -> when (property.elementType) {
-                    DataType.INTEGER -> ObjectValue.IntegerList(value.list().map {
-                        NumericExpressions.integerLiteral(it.text(), it.path).value
-                    })
-                    DataType.DECIMAL -> ObjectValue.DecimalList(value.list().map {
-                        NumericExpressions.decimalLiteral(it.text(), it.path).value
-                    })
-                    else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
-                }
-                DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
-                DataType.BOOLEAN -> when (value.text()) {
-                    "true" -> TypedValue.Bool(true)
-                    "false" -> TypedValue.Bool(false)
-                    else -> malformed(value.path, "kein BOOLEAN")
-                }
-                else -> malformed(value.path, "Werttyp im Profil unzulässig")
-            }
-            if (!property.acceptsNumericConstraints(parsed)) {
-                malformed(value.path, "Attributgrenze im Prüffall verletzt")
-            }
-            parsed
+    private fun edges(state: ModelField, objects: Set<Pair<String, UUID>>?): List<CaseEdge> {
+        val violations = state.violations
+        val items = violations.attempt { state.required("relations").list() }.orEmpty()
+        val edges = items.mapIndexedNotNull { index, item -> violations.attempt { edge(item, index, objects) } }
+        if (edges.map { Triple(it.type, it.source, it.target) }.toSet().size != edges.size) {
+            violations.add(REJECTED, state.path)
         }
-
-    private fun call(field: ModelField, id: String): Call {
-        field.only("time", "permissions")
-        val time = field.required("time")
-        val instant = RulePackageReader.policyDateTime(time.text(), time.path).value
-        return Call(instant, field.required("permissions").list().map { it.text() }.toSet(), id)
+        return edges
     }
+
+    /**
+     * Beziehung der Ausgangslage mit der Kennung `UUID(0, Index + 1)`; ein Ende, das [objects] nicht führt, ist ein
+     * Verstoß an `sourceId` bzw. `targetId`, ohne Wert von Relationsart, Ende oder [objects] entfällt die Prüfung.
+     */
+    private fun edge(edge: ModelField, index: Int, objects: Set<Pair<String, UUID>>?): CaseEdge? {
+        edge.only("relationTypeId", "sourceId", "targetId", "dormant")
+        val violations = edge.violations
+        val type = edge.field("relationTypeId") { it.text() to relations.declared(it) }
+        val source = edge.field("sourceId", ::uuid)
+        val target = edge.field("targetId", ::uuid)
+        val dormant = edge.held("dormant") { it.boolean() }
+        if (type != null && objects != null) {
+            val (sourceType, targetType) = type.second
+            if (source != null && (sourceType to source) !in objects) violations.add(REJECTED, "${edge.path}.sourceId")
+            if (target != null && (targetType to target) !in objects) violations.add(REJECTED, "${edge.path}.targetId")
+        }
+        if (type == null || source == null || target == null) return null
+        return CaseEdge(UUID(0, index + 1L), type.first, source, target, dormant?.value ?: false)
+    }
+
+    /** Werte je Attribut; jeder Wert und jeder Listeneintrag ist eine eigene Prüfung. */
+    private fun attributes(field: ModelField, type: SchemaSnapshot): Map<String, ObjectValue> =
+        field.children().mapNotNull { (id, value) ->
+            value.checked { value(it, property(type, id, it.path)) }?.let { id to it }
+        }.toMap()
+
+    private fun value(value: ModelField, property: PropertyDefinition): ObjectValue {
+        val parsed = when (property.dataType) {
+            DataType.TEXT -> TypedValue.Text(value.text())
+            DataType.INTEGER -> NumericExpressions.integerLiteral(value.text(), value.path)
+            DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
+            DataType.LIST -> when (property.elementType) {
+                DataType.INTEGER -> ObjectValue.IntegerList(value.list().mapNotNull { item ->
+                    item.checked { NumericExpressions.integerLiteral(it.text(), it.path).value }
+                })
+                DataType.DECIMAL -> ObjectValue.DecimalList(value.list().mapNotNull { item ->
+                    item.checked { NumericExpressions.decimalLiteral(it.text(), it.path).value }
+                })
+                else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
+            }
+            DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
+            DataType.BOOLEAN -> when (value.text()) {
+                "true" -> TypedValue.Bool(true)
+                "false" -> TypedValue.Bool(false)
+                else -> malformed(value.path, "kein BOOLEAN")
+            }
+            else -> malformed(value.path, "Werttyp im Profil unzulässig")
+        }
+        if (value.violations.clean(value.path) && !property.acceptsNumericConstraints(parsed)) {
+            malformed(value.path, "Attributgrenze im Prüffall verletzt")
+        }
+        return parsed
+    }
+
+    private fun call(field: ModelField, id: String): Call? {
+        field.only("time", "permissions")
+        val instant = field.field("time") { RulePackageReader.policyDateTime(it.text(), it.path).value }
+        val permissions = field.field("permissions") { list ->
+            list.list().mapNotNull { permission -> permission.checked { it.text() } }.toSet()
+        }
+        return if (instant != null && permissions != null) Call(instant, permissions, id) else null
+    }
+
+    /** Eine Bedingung über mehrere Felder dieses Objekts ist ein Verstoß an ihm (SPEC-387 Nr. 9 b) (1)). */
+    private fun ModelField.violated() = violations.add(REJECTED, path)
 
     private fun uuid(field: ModelField): UUID {
         val text = field.text()

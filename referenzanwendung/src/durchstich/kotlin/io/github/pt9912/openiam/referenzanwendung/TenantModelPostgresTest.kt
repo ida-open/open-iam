@@ -536,7 +536,10 @@ class TenantModelPostgresTest {
                 "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
                 "resource" to resource,
             ) + if (attribute == null) emptyMap() else mapOf("attributeId" to attribute)
-            val body = mapOf("caseId" to id, "expected" to expected, "state" to mapOf("objects" to listOf(obj)), "request" to request)
+            val body = mapOf("caseId" to id, "expected" to expected, "request" to request,
+                "state" to mapOf("identities" to emptyList<Any>(), "principals" to emptyList<Any>(),
+                    "objects" to listOf(obj), "relations" to emptyList<Any>(), "roles" to emptyList<Any>(),
+                    "records" to emptyList<Any>()))
             return if (!call) body else body + ("call" to mapOf("time" to "2099-01-01T00:00:00Z", "permissions" to permissions))
         }
     }

@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.principal
 import io.github.pt9912.openiam.blf.policy.ModelFixture.readRule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rejected
+import io.github.pt9912.openiam.blf.policy.ModelFixture.violation
 import io.github.pt9912.openiam.blf.policy.ModelFixture.request
 import io.github.pt9912.openiam.blf.policy.ModelFixture.role
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
@@ -310,28 +311,29 @@ class ModelCaseReadTest {
      * Jedes Feld eines Prüffalls, das die Struktur in SPEC-384 Nr. 4 ohne `?` führt und der Leser als Pflicht liest,
      * fehlt einzeln und ist ein Verstoß, dessen Feldpfad das fehlende Feld nennt, auch einen Behälter (SPEC-387 Nr. 9 b)
      * (1)): Fall, Identität, Principal, Objekt, Beziehung, Rolle, Verantwortlicher, `call`, Anfrage mit `principal` oder
-     * `process`, Ressource und vorgeschlagene Beziehung.
-     * Grenze: Die Listen der Ausgangslage, `undetermined` eines Objekts, `systemRoles` eines Principals und `owners`
-     * einer Rolle fehlen in keinem Fall, weil der Code sie gegen die Struktur optional liest (Abweichung im Plan, §6).
+     * `process`, Ressource und vorgeschlagene Beziehung, jede Liste der Ausgangslage, `undetermined` eines Objekts,
+     * `systemRoles` eines Principals und `owners` einer Rolle (SPEC-384 Nr. 4). Der Bericht nennt allein das fehlende
+     * Feld (SPEC-387 Nr. 9 b) (4)).
      */
     @Test
     fun `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen`() {
         fun missing(path: String, report: ModelCheckReport) =
             runCatching { report.rejected(path) }.onFailure { throw AssertionError(path, it) }
         for (key in case().keys) missing("$CASE.$key", withCases(case() - key))
+        for (key in state().keys) missing("$STATE.$key", withState(state() - key))
         for (key in identity().keys) {
             missing("$STATE.identities[0].$key", withState(state(identities = listOf(identity() - key))))
         }
-        for (key in listOf("issuer", "principalId")) {
+        for (key in listOf("issuer", "principalId", "systemRoles")) {
             missing("$STATE.principals[0].$key", withState(state(principals = listOf(principal() - key))))
         }
         val document = obj("document", DOCUMENT)
-        for (key in listOf("typeId", "objectId", "attributes")) {
+        for (key in listOf("typeId", "objectId", "attributes", "undetermined")) {
             missing("$STATE.objects[1].$key", withState(state(objects = listOf(obj("org_unit", UNIT), document - key))))
         }
         val link = edge("document_unit", DOCUMENT, UNIT)
         for (key in link.keys) missing("$STATE.relations[0].$key", withState(state(relations = listOf(link - key))))
-        for (key in listOf("roleId", "permissions", "assignedTo")) {
+        for (key in listOf("roleId", "permissions", "owners", "assignedTo")) {
             missing("$STATE.roles[0].$key", withState(state(roles = listOf(role() - key))))
         }
         val owner = mapOf("issuer" to ISSUER, "principalId" to "p")
@@ -421,7 +423,7 @@ class ModelCaseReadTest {
         relation(edge("document_unit", PARENT, UNIT)).rejected("$link.sourceId")
         relation(edge("document_unit", DOCUMENT, PARENT)).rejected("$link.targetId")
         relation(edge("document_unit", UNIT, UNIT)).rejected("$link.sourceId")
-        relation(edge("document_unit", PARENT, PARENT)).rejected("$link.sourceId")
+        relation(edge("document_unit", PARENT, PARENT)).rejected(violation("$link.sourceId"), violation("$link.targetId"))
         withState(state(principals = listOf(principal(OTHER_IDENTITY)))).rejected("$STATE.principals[0].identityId")
         withState(state(principals = listOf(principal(systemRoles = listOf("admin")))))
             .rejected("$STATE.principals[0].systemRoles[0]")
@@ -451,7 +453,7 @@ class ModelCaseReadTest {
         withRequest(relate + mapOf("relationTypeId" to "document_unit", "targetRef" to DOCUMENT.toString()))
             .rejected("$REQUEST.targetRef")
         withRequest(relate + ("relationTypeId" to "document_unit")).rejected(REQUEST)
-        withRequest(relate + ("targetRef" to unit)).rejected(REQUEST)
+        withRequest(relate + ("targetRef" to unit)).rejected(violation(REQUEST), violation("$REQUEST.action"))
         val tenant = request("schema.read", mapOf("kind" to "TENANT"))
         withRequest(tenant + mapOf("relationTypeId" to "nope", "targetRef" to unit)).rejected("$REQUEST.relationTypeId")
         withRequest(tenant + ("attributeId" to "name")).rejected("$REQUEST.attributeId")

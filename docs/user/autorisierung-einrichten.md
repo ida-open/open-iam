@@ -504,12 +504,13 @@ Ein Prüffall steht in `testCases` des Modells und läuft allein auf seiner eige
 | Teil von `state` | Felder |
 |---|---|
 | `identities` | `identityId`, `kind` (`PERSON`, `SERVICE`), `active`, `attributes` |
-| `principals` | `issuer`, `principalId`, wahlweise `principalType`, `identityId`, `systemRoles` |
+| `principals` | `issuer`, `principalId`, `systemRoles`, wahlweise `principalType`, `identityId` |
 | `objects` | `typeId`, `objectId`, `attributes`, `undetermined` |
 | `relations` | `relationTypeId`, `sourceId`, `targetId`, wahlweise `dormant` |
 | `roles` | `roleId`, `permissions`, `owners`, `assignedTo` |
 | `records` | `recordKind`, `recordId`, wahlweise `fields`, `links` |
 
+Jeder der sechs Teile von `state` steht im Fall, auch als leere Liste.
 Kennungen sind UUIDs; Werte stehen in der Textform ihres Typs
 ([Regelpakete](regelpakete.md#nachschlagen-typen-und-textform-der-werte)).
 Ein Principal, den `principals` nicht führt, hat weder Identität noch Systemrolle. Ein Fall besteht nur bei genau dem
@@ -533,6 +534,11 @@ eine doppelte Kennung ihr späteres Vorkommen. Eine Bedingung über mehrere Feld
 `process`, nennt das Objekt, ein Typfehler im Ausdruck den Knoten, an dem die Prüfung scheitert, bei einer
 Rechenfunktion das Argument. Liegt der Verstoß in einer Regel, deren `ruleId` eine Zeichenkette ist, nennt er diese
 `ruleId`, sonst keine.
+
+Der Bericht nennt jeden Verstoß, geordnet nach `ruleId` (ohne `ruleId` zuerst), Feldpfad und Fehlerkennung, aber keinen
+Folgeverstoß: Unter einem fehlenden, unbekannten oder falsch geformten Feld prüft er nichts, und eine Prüfung, die ein
+Feld mit Verstoß liest, entfällt. Ist die Datei kein lesbares JSON, steht allein dieser Verstoß im Bericht; ist der
+Kopf verletzt, stehen allein dessen Verstöße darin.
 
 ## Nachschlagen: Operationen der Berechtigungsabfragen
 
