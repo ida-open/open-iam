@@ -84,14 +84,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
       `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Review entfällt: Der Gegenstand liegt bei `slice-429`; sein Plan führt das Review (§7, Zeile `Gegenstand:`).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -153,7 +152,7 @@ Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
 allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
 ([slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
-[slice-430](../open/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
+[slice-430](../done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
 er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
 Folge-Slice des Architects ihn löst.
@@ -216,12 +215,20 @@ dasteht.
 - Die Zuordnung zu Szenarien ist ein Urteil: Ein falsches Szenario lässt `make e2e-report` ein bestandenes Szenario
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
   Katalog-Kennung gegen die Szenario-Zeile der Spezifikation.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Viele Fälle des Bestands können ohne Szenario bleiben, weil der Durchstich Verhalten prüft, das der Katalog nicht
   als Szenario führt. Das ist kein Fehler des Slice, sondern eine benannte Spec-Lücke mit Träger (Architect); §7 zählt
   sie je Datei.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
   der teuerste Teil des Slice.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 
 ## 7. Closure-Notiz
 
@@ -237,7 +244,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand:** übernommen von
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md)
+  — Zusammenlegung vom 2026-12-13: zwei Gruppen mit 33 E2E-Dateien und 128 Fällen, eine Closure mit beiden E2E-Targets.
+  Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts geliefert, die Liefer-Punkte der DoD bleiben leer.
+- **Was ging anders als geplant:** Der Schnitt nach Lieferpunkten ergab einen Slice mit einem Lieferpunkt; er trüge
+  den vollen Prozess (Claim, Review, Verifikation, Closure, mehrere `make gates`) für wenige Dateien.
+- **Steering-Loop-Eintrag:** Ein Nachtag- oder Test-Slice schneidet sich nach Dateien und Fällen, nicht nach
+  Lieferpunkten — liegt in `.claude/commands/plan-welle.md` §In diesem Repo · seit wave-011-testabdeckung.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung folgt dem
+  Auftrag des Nutzers vom 2026-12-13, kein Befund.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** jedes mit Ausgang *entfallen* in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

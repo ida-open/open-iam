@@ -21,12 +21,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Typregistratur über einem Testtypmodul: Laden, Datentypen und Ergänzungen (SPEC-253, SPEC-254, SPEC-255 Nr. 1). */
+/** Typregistratur über einem Testtypmodul: Laden, Datentypen und Ergänzungen. */
 class TypeRegistryTest {
     private val registry = TypeRegistry.register(listOf(ScalarsModule()))
 
     private fun property(id: String) = registry.snapshot("scalars")!!.propertyDefinitions.single { it.attributeId == id }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `die Snapshots stehen aufsteigend nach typeId, jeder mit Version der Form sha256`() {
         assertEquals(
@@ -38,6 +39,10 @@ class TypeRegistryTest {
         assertNull(registry.snapshot("unknown"))
     }
 
+    /**
+     * @spec SPEC-254
+     * @spec SPEC-253 Nr. 2
+     */
     @Test
     fun `jeder Datentyp nach SPEC-254 ergibt seinen Datentyp, ein Pflichtattribut ist nicht nullbar`() {
         val expected = mapOf(
@@ -55,6 +60,7 @@ class TypeRegistryTest {
         }
     }
 
+    /** @spec SPEC-255 Nr. 1 und Nr. 2 */
     @Test
     fun `eine Liste führt ihren Elementtyp, ein ENUM seine Werte in der Reihenfolge der Deklaration`() {
         assertEquals(DataType.TEXT, property("names").elementType)
@@ -67,6 +73,10 @@ class TypeRegistryTest {
             .all { it.enumValues == null })
     }
 
+    /**
+     * @spec SPEC-253 Nr. 3
+     * @spec SPEC-255 Nr. 1
+     */
     @Test
     fun `jede Ergänzung steht im Snapshot, die Voreinstellungen von Size nicht`() {
         val actual = registry.snapshot("supplements")!!.propertyDefinitions
@@ -93,6 +103,10 @@ class TypeRegistryTest {
         )
     }
 
+    /**
+     * @spec SPEC-253 Nr. 2
+     * @spec SPEC-255 Nr. 1
+     */
     @Test
     fun `eine Relation führt Ziel und Kardinalität, ohne Obergrenze steht kein max`() {
         assertEquals(
@@ -107,6 +121,7 @@ class TypeRegistryTest {
         assertEquals(emptyList<RelationDefinition>(), registry.snapshot("scalars")!!.relationDefinitions)
     }
 
+    /** @spec SPEC-253 Nr. 2 */
     @Test
     fun `eine attributeId in der Schreibweise der Typartefakte (SPEC-253 Nr 10) wird angenommen`() {
         assertEquals(
@@ -115,6 +130,7 @@ class TypeRegistryTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 2 */
     @Test
     fun `ein Typ in Java - Record mit Required, primitivem und nullbarem Feld`() {
         assertEquals(
@@ -128,6 +144,7 @@ class TypeRegistryTest {
         )
     }
 
+    /** @spec SPEC-002 */
     @Test
     fun `Snapshots und Listen sind unveränderlich`() {
         assertImmutable(registry.snapshots)
@@ -137,6 +154,7 @@ class TypeRegistryTest {
         assertTrue(registry.snapshot("cardinalities")!!.relationDefinitions.isNotEmpty())
     }
 
+    /** @spec SPEC-253 Nr. 4 */
     @Test
     fun `die Typregistratur lädt die Typmodule über ServiceLoader aus dem Klassenpfad`() {
         val directory = Files.createTempDirectory("typmodule")
@@ -146,6 +164,11 @@ class TypeRegistryTest {
         assertEquals(registry.snapshots, TypeRegistry.load(loader).snapshots)
     }
 
+    /**
+     * Der Fehlercode eines nicht ladbaren Providers gilt so im Code; die Spezifikation nennt den Fehler der Deklaration.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `ein Provider, der sich nicht laden lässt, scheitert wie ein Fehler der Deklaration`() {
         val directory = Files.createTempDirectory("typmodule")
@@ -158,6 +181,12 @@ class TypeRegistryTest {
         assertTrue(failure.message!!.startsWith("TypeModuleProvider: "), failure.message)
     }
 
+    /**
+     * Der Fehlercode eines Providers, dessen Typliste sich nicht lesen lässt, gilt so im Code; die Spezifikation nennt
+     * den Fehler der Deklaration.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `ein Provider, dessen Liste sich nicht lesen lässt, scheitert als Ganzes`() {
         val broken = object : TypeModuleProvider {

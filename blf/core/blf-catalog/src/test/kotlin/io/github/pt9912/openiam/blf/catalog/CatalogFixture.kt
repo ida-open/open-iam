@@ -101,7 +101,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
 
     /**
      * Ohne `descending` in Einfügereihenfolge. Mit `descending` absteigend nach einem Schlüssel aus einer Ganzzahl, wie
-     * die Tabelle der Allowlist ihn führt (SPEC-446 Nr. 3 f)); einen anderen Schlüssel ordnet diese Abfrage nicht.
+     * die Tabelle der Allowlist ihn führt; einen anderen Schlüssel ordnet diese Abfrage nicht.
      */
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }

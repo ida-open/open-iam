@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Kanonische Form, Version und Reihenfolge-Unabhängigkeit der Ableitung (SPEC-255 Nr. 1 und Nr. 2, SPEC-253 Nr. 4 d)). */
+/** Kanonische Form, Version und Reihenfolge-Unabhängigkeit der Ableitung. */
 class SnapshotFormTest {
     private fun registry(vararg classes: Class<*>) = TypeRegistry.register(
         listOf(
@@ -35,6 +35,7 @@ class SnapshotFormTest {
         ),
     )
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `die kanonische Form ist JSON ohne Leerraum mit sortierten Schlüsseln und ohne version`() {
         val golden = registry(Golden::class.java).snapshot("golden")!!
@@ -42,6 +43,7 @@ class SnapshotFormTest {
         assertFalse(SnapshotForm.canonical(golden).contains("version"))
     }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `die Version ist sha256 und die 64 Hexziffern von SHA-256 über die kanonische Form`() {
         val golden = registry(Golden::class.java).snapshot("golden")!!
@@ -51,6 +53,7 @@ class SnapshotFormTest {
         assertEquals(golden.version, SnapshotForm.versionOf(golden.copy(version = "irgendwas")))
     }
 
+    /** @spec SPEC-255 Nr. 1 */
     @Test
     fun `registrierte Elementtypen unterscheiden die Snapshots bei stabilen Bestandsvektoren`() {
         val text = checkNotNull(registry(TextListType::class.java).snapshot("listenbestand"))
@@ -76,6 +79,7 @@ class SnapshotFormTest {
     @ObjectType("listenbestand")
     private data class DecimalListType(@Decimal(4, 2) val values: List<BigDecimal>?)
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `zwei Läufe ergeben dieselben Bytes und dieselbe Version`() {
         val first = TypeRegistry.register(listOf(ScalarsModule()))
@@ -87,6 +91,10 @@ class SnapshotFormTest {
         assertEquals(first.snapshots.map { it.version }, second.snapshots.map { it.version })
     }
 
+    /**
+     * @spec SPEC-253 Nr. 4 d)
+     * @spec SPEC-255 Nr. 2
+     */
     @Test
     fun `die Reihenfolge der Konstruktorfelder, Annotationen und Relationen geht nicht in die Version ein`() {
         val a = registry(OrderedA::class.java).snapshot("ordered")!!
@@ -97,6 +105,7 @@ class SnapshotFormTest {
         assertEquals(listOf("r_a", "r_b"), a.relationDefinitions.map { it.relationId })
     }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `eine andere Reihenfolge der Konstanten eines ENUM ergibt eine andere Version`() {
         val a = registry(EnumOrderA::class.java).snapshot("enum_order")!!
@@ -106,6 +115,7 @@ class SnapshotFormTest {
         assertNotEquals(a.version, b.version)
     }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `die Form sortiert Attribute und Relationen, auch wenn der Snapshot es nicht ist`() {
         val sorted = SchemaSnapshot(
@@ -120,6 +130,7 @@ class SnapshotFormTest {
         assertEquals(SnapshotForm.versionOf(sorted), SnapshotForm.versionOf(unsorted))
     }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `derive sortiert und die Listen sind unveränderlich`() {
         val derived = SnapshotForm.derive(
@@ -145,6 +156,7 @@ class SnapshotFormTest {
         assertDeeplyImmutable(derived)
     }
 
+    /** @spec SPEC-255 Nr. 1 */
     @Test
     fun `decimal steht mit precision und scale in der Form, ein Maximum der Relation nur, wenn es gesetzt ist`() {
         val snapshot = SchemaSnapshot(
@@ -162,6 +174,7 @@ class SnapshotFormTest {
         )
     }
 
+    /** @spec SPEC-255 Nr. 2 */
     @Test
     fun `eine andere precision oder scale ergibt eine andere Version`() {
         fun version(precision: Int, scale: Int) = SnapshotForm.derive(

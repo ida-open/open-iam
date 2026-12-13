@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Erweiterung eines Framework-Typs und ihre Zusammenführung (SPEC-253 Nr. 8 und Nr. 9). */
+/** Erweiterung eines Framework-Typs und ihre Zusammenführung. */
 class TypeExtensionTest {
     private val extended = TypeRegistry.register(listOf(FrameworkModule(), ApplicationModule()))
 
@@ -30,6 +30,7 @@ class TypeExtensionTest {
             rejection
         }
 
+    /** @spec SPEC-253 Nr. 9 */
     @Test
     fun `der erweiterte Typ ergibt einen Snapshot mit den Attributen des Frameworks und den Erweiterungen`() {
         assertEquals(listOf("identity", "role"), extended.snapshots.map { it.typeId })
@@ -48,12 +49,14 @@ class TypeExtensionTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 9 */
     @Test
     fun `der Snapshot trägt keinen Hinweis auf die Herkunft, dieselbe Deklaration in einer Klasse hat dieselbe Version`() {
         val flat = TypeRegistry.register(listOf(FlatModule()))
         assertEquals(flat.snapshot("identity"), extended.snapshot("identity"))
     }
 
+    /** @spec SPEC-253 Nr. 9 */
     @Test
     fun `die Erweiterungen gehen in die Version ein, die Reihenfolge der Module und Klassen nicht`() {
         val plain = TypeRegistry.register(listOf(FrameworkModule()))
@@ -64,6 +67,7 @@ class TypeExtensionTest {
         assertNotEquals(onlyPhone.snapshot("identity")!!.version, extended.snapshot("identity")!!.version)
     }
 
+    /** @spec SPEC-253 Nr. 8 c) */
     @Test
     fun `eine Erweiterung ohne Präfix, als Pflicht, doppelt, überschreibend oder ohne Ziel ist ungültig`() {
         val cases = listOf(
@@ -88,6 +92,7 @@ class TypeExtensionTest {
         assertEquals(emptyList<String>(), deviations)
     }
 
+    /** @spec SPEC-253 Nr. 8 d) */
     @Test
     fun `ein Typ, den das Framework nicht mehr freigibt, lässt die Erweiterung scheitern`() {
         val failure = failure(AppPlain::class.java, DepartmentExtension::class.java)
