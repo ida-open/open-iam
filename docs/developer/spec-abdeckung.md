@@ -156,6 +156,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 1 | 0 | 0 | 0 |
 | `LKP-CT-01` | 0 | 1 | 0 | 0 |
 | `LKP-CT-02` | 0 | 1 | 0 | 0 |
 | `LKP-CT-03` | 0 | 1 | 0 | 0 |
@@ -297,6 +298,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `POL-CT-17` | 0 | 1 | 0 | 0 |
 | `POL-CT-18` | 0 | 1 | 0 | 0 |
 | `POL-CT-19` | 0 | 1 | 0 | 0 |
+| `POL-E2E-019` | 1 | 0 | 0 | 0 |
 | `POR-SC-01` | 0 | 1 | 0 | 0 |
 | `POR-SC-02` | 0 | 1 | 0 | 0 |
 | `POR-SC-03` | 0 | 1 | 0 | 0 |
@@ -462,6 +464,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
 | `SPEC-095` | 5 | 0 | 0 | 0 |
+| `SPEC-384` | 10 | 0 | 0 | 0 |
+| `SPEC-385` | 1 | 0 | 0 | 0 |
 | `SPEC-441` | 0 | 0 | 6 | 0 |
 | `SPEC-460` | 0 | 0 | 0 | 1 |
 | `SPV-CT-01` | 0 | 1 | 0 | 0 |
@@ -1062,8 +1066,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-381` |
 | `SPEC-382` |
 | `SPEC-383` |
-| `SPEC-384` |
-| `SPEC-385` |
 | `SPEC-386` |
 | `SPEC-387` |
 | `SPEC-388` |

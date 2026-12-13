@@ -72,9 +72,12 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
   Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),
   [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
-  [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und
-  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md); Messort sind die Dauern, die die Closures der Slices
-  nennen.
+  [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md),
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) und
+  [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Trigger „Ergebnisse der E2E
+  lesbar“, eingetreten mit `make e2e-report` aus `slice-390`; offen, ob die Berichte „ohne Testumgebung lesbar“ sind,
+  da sie erst nach einem Lauf mit Docker unter `build/` entstehen); Messort sind die Dauern, die die Closures der
+  Slices nennen.
 - Closure-Notiz in `wave-012-teststufen-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -104,7 +107,7 @@ vergessen wird.
 | [slice-401](done/slice-401-steuerbare-uhr-im-testkit.md) | Steuerbare Uhr im Testkit | L | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0106](../adr/0106-steuerbare-uhr-im-testkit.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-405](done/slice-405-umzugsbilanz-als-gate.md) | Umzugsbilanz als Gate | M | [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-389](done/slice-389-durchstich-in-die-e2e-targets-ueberfuehren.md) | Durchstich in die E2E-Targets überführen | L | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-390](in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-390](done/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) | E2E-Bericht und Abdeckungsmatrix erzeugen | M | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-392](done/slice-392-logik-von-engine-und-prozess-aus-dem-durchstich-ziehen.md) | Logik von Engine und Prozess aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-393](done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) | Logik von Security und Katalog aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-394](done/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md) | Logik von Identity und Access aus dem Durchstich ziehen | M | [LH-QA-22](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
