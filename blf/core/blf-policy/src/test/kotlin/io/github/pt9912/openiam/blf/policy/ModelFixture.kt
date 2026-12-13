@@ -8,8 +8,10 @@ import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RangeDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -35,6 +37,7 @@ internal object ModelFixture {
     val UNIT: UUID = UUID.fromString("00000000-0000-4000-8000-000000000021")
     val PARENT: UUID = UUID.fromString("00000000-0000-4000-8000-000000000022")
     val ROLE: UUID = UUID.fromString("00000000-0000-4000-8000-000000000031")
+    val MEASURE: UUID = UUID.fromString("00000000-0000-4000-8000-000000000041")
 
     private val tenant = TenantId("t1")
     private val scope = TransactionScope.Tenant(tenant)
@@ -74,6 +77,21 @@ internal object ModelFixture {
             ),
         ),
         SchemaSnapshot("role", "", listOf(textAttr("name")), emptyList()),
+        SchemaSnapshot(
+            "measure", "",
+            listOf(
+                PropertyDefinition("score", DataType.INTEGER, range = RangeDefinition("0", "10")),
+                PropertyDefinition(
+                    "weight", DataType.DECIMAL, range = RangeDefinition("-1.5", "1.5"), decimal = DecimalDefinition(4, 2),
+                ),
+                PropertyDefinition("slots", DataType.LIST, DataType.INTEGER, size = SizeDefinition(1, 2)),
+                PropertyDefinition(
+                    "parts", DataType.LIST, DataType.DECIMAL, size = SizeDefinition(null, 1), decimal = DecimalDefinition(3, 1),
+                ),
+                PropertyDefinition("title", DataType.TEXT, size = SizeDefinition(null, 3)),
+            ),
+            emptyList(),
+        ),
         SchemaSnapshot(
             "account", "", listOf(textAttr("name")), listOf(RelationDefinition("account_of", "identity", 0, 1)),
         ),

@@ -523,6 +523,22 @@ Kennungen sind UUIDs; Werte stehen in der Textform ihres Typs
 Ein Principal, den `principals` nicht führt, hat weder Identität noch Systemrolle. Ein Fall besteht nur bei genau dem
 erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Stand ab (`RULE_PACKAGE_REJECTED`).
 
+Ebenso weisen ab: eine leere `caseId`, eine allein aus Leerraum oder eine gleich der eines früheren Falls; in `resource`
+ein `typeId` bei `TENANT` oder ein fehlendes bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE`, ein fehlendes
+`objectId` bei `OBJECT` oder eines bei `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`, `proposed` oder
+`proposedRelations` bei `OBJECT`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`; eine unbekannte `action` und eine, die
+nicht zur Anfrage passt. Bei `TENANT` passt keine, die nicht mandantenweit gilt. Bei den übrigen Arten außer `RECORD`
+passt mit `attributeId` keine, die kein Attribut nennt, und `pseudonym.query` allein bei `ALL_OF_TYPE`; ohne
+`attributeId` mit `relationTypeId` allein `relation.create` und `relation.delete`; ohne beide keine, die allein
+mandantenweit, für einen Datensatz, für die Installation, für ein Attribut oder für eine Relation gilt. Für `RECORD`
+legt dieser Absatz zu `resource` und `action` nichts fest. Weiter weisen ab: ein Wert außerhalb von `@Range` oder
+`@Decimal` seines Attributs, bei einer Liste von Dezimalzahlen auch ein Element außerhalb von `@Decimal`, und bei einer
+Liste eine Zahl der Elemente außerhalb von `@Size` (die Länge eines Textes bleibt ungeprüft); eine Identität oder Rolle
+mit der Kennung einer früheren, ein Principal mit `issuer` und `principalId` eines früheren, ein Objekt mit `typeId` und
+`objectId` eines früheren, ein Objekt des Typs `identity` mit der Kennung einer Identität, eine Beziehung mit Art,
+Quelle und Ziel einer früheren; ein Eintrag in `undetermined` für ein Attribut, das `attributes` führt oder ein
+früherer Eintrag schon nennt.
+
 ## Nachschlagen: Fehlerkennungen der Freigabe
 
 | Fehlerkennung | Ursache | Abhilfe |

@@ -153,7 +153,7 @@ class ModellKatalogTest {
     /**
      * Prüffälle mit `10000.00` oder `0.001` in `amount` und in `amounts`, beide registriert mit
      * `@Decimal(precision = 6, scale = 2)`: `checkCandidate` nennt genau einen Inhaltsfehler mit dem Feldpfad des
-     * Werts, und `submit` ist `RULE_PACKAGE_REJECTED`.
+     * Werts, in der Liste des Elements, und `submit` ist `RULE_PACKAGE_REJECTED`.
      */
     @Test
     fun `signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein`() {
@@ -161,8 +161,8 @@ class ModellKatalogTest {
         val invalid = listOf(
             Beispiele.numericModel(deniedAmount = "10000.00") to "amount",
             Beispiele.numericModel(deniedAmount = "0.001") to "amount",
-            Beispiele.numericModel(deniedAmounts = listOf("10000.00")) to "amounts",
-            Beispiele.numericModel(deniedAmounts = listOf("0.001")) to "amounts",
+            Beispiele.numericModel(deniedAmounts = listOf("10000.00")) to "amounts[0]",
+            Beispiele.numericModel(deniedAmounts = listOf("0.001")) to "amounts[0]",
         )
         for ((bytes, attribute) in invalid) {
             val path = "$.policyModel.testCases[1].state.objects[0].attributes.$attribute"
