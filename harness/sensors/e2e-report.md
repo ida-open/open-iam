@@ -12,7 +12,9 @@
   `junit/` daneben, die die E2E-Targets ablegen ([Ausgabe](durchstich.md#ausgabe-und-ausgänge));
 - die Überschriften `LH-FA-<NN>` des Lastenhefts als Zeilen der Matrix und die Spalte „Referenzanwendung“ von
   [`SPEC-280`](../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) für die Ausnahmen;
-- `HEAD` des Repositorys.
+- `HEAD` des Repositorys. Der Arbeitsbaum ist ohne Änderungen gegen `HEAD` (`git status`; `build/` ist ignoriert), und
+  die Fallliste ist nicht älter als der Commit `HEAD`. Damit gelten Lastenheft, Spezifikation, Liste der Läufe und die
+  Tags, aus denen die Fallliste entstand, für den Commit, den Matrix und Berichte nennen.
 
 Es schreibt `build/e2e-report/`: `matrix.md`, `bericht.json` mit `functionCoverage` nach
 [`SPEC-283`](../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 4 und je Lauf
@@ -47,11 +49,14 @@ Referenzanwendung.
 
 ## Befunde und Exit
 
-- **Exit 2 vor dem Schreiben**, eine Zeile auf stderr, `build/e2e-report/` bleibt unverändert: eine Eingabe fehlt;
-  kein Abschnitt `SPEC-280` oder keine Zeile `LH-FA` darin; ein erwarteter Lauf ohne Nachweis, ohne Zeile `exit`, mit
-  anderem Commit als `HEAD`, auf einem Stand mit Änderungen, mit Feldern, die nicht zur Liste passen, ohne JUnit-Zeile
-  oder mit Exit ungleich 0 ohne Zeile außer `PASS`; eine Komposition außer `embedded` und `distributed`; ein
-  unlesbarer JUnit-Bericht.
+- **Exit 2 vor dem Schreiben**, eine Zeile auf stderr, `build/e2e-report/` bleibt unverändert: eine unbekannte Option
+  oder `--wurzel` ohne Verzeichnis; eine Eingabe fehlt oder die Fallliste ist leer; kein Commit, ein Arbeitsbaum mit
+  Änderungen gegen `HEAD`, eine Fallliste älter als `HEAD`; ein Lastenheft ohne `LH-FA`, kein Abschnitt `SPEC-280`
+  oder keine Zeile `LH-FA` darin; eine Liste ohne Lauf oder mit einer Zeile ohne genau Komposition, Target und Task;
+  eine Komposition außer `embedded` und `distributed`; ein erwarteter Lauf ohne Nachweis, mit einem fehlenden oder
+  doppelten Feld, ohne Zeile `exit`, mit Feldern, die nicht zur Liste passen, mit anderem Commit als `HEAD`, auf einem
+  Stand mit Änderungen, ohne JUnit-Zeile oder mit Exit ungleich 0 ohne Zeile außer `PASS`; ein unlesbarer
+  JUnit-Bericht; ein scheiterndes Werkzeug.
 - **Exit 2 nach dem Schreiben** bei einem Befund `fehler` (JUnit-Zeile `error`).
 - **Exit 1** bei einem anderen Befund, **Exit 0** ohne Befund; in beiden Fällen mit Matrix und Berichten.
 
@@ -77,6 +82,8 @@ ist `fehlend`, fast jede JUnit-Zeile `ohne-szenario`. Das ist der Stand, kein Br
 
 Auf dem Stand, der geprüft wird, ohne Änderungen im Arbeitsbaum: jedes E2E-Target der Liste, danach
 `make e2e-report`. Ein Commit zwischen den Läufen und dem Bericht ergibt Exit 2; dann laufen die E2E-Targets neu.
+Ebenso endet der Bericht mit Exit 2, wenn `make spec-abdeckung` davor die Matrix der Festlegungen anders schreibt, als
+sie im Commit steht; dann gehört sie vor die Läufe committet.
 
 ## Grenze — was ein Eintrag nicht abdeckt
 
@@ -97,6 +104,9 @@ Auf dem Stand, der geprüft wird, ohne Änderungen im Arbeitsbaum: jedes E2E-Tar
 6. **Zuordnung über Namen** — Zwei Klassen gleichen Namens im E2E-Quellsatz oder ein Name, den JUnit anders bildet
    als die Erkennung der Fälle, ergeben `nicht-ausgefuehrt` und `ohne-szenario` statt eines Ergebnisses.
 7. **Ablage** — `build/e2e-report/` liegt nicht im Repository; den Beleg einer Closure nennt ihre Notiz mit Commit.
+8. **Zeit der Fallliste** — An `HEAD` bindet die Fallliste allein ihre Zeit. Eine Fallliste, die nach dem Commit aus
+   einem geänderten und danach zurückgesetzten Baum entstand, erkennt das Werkzeug nicht; `make e2e-report` schreibt
+   sie unmittelbar davor neu.
 
 ## Beispiele
 
@@ -109,10 +119,21 @@ Gegenproben von [LH-QA-21](../../spec/lastenheft.md#lh-qa-21--reproduzierbare-en
 `szenario_entfernt` (Gegenprobe 1), `lauf_fehlt` (Gegenprobe 3 für einen Lauf der Basiskomposition) und als Mutation
 `zeile-erste-fehlt` (Gegenprobe 2: Der Erzeuger lässt die erste Zeile aus, der Lauf meldet genau `zeile-fehlt` für sie).
 
-Danach fährt der Selbsttest die Mutationen der Liste `MUTATIONEN` in
-[`e2e-report-selbsttest.sh`](../../tools/repo/e2e-report-selbsttest.sh); jede muss mindestens ein Beispiel rot machen,
-eine, deren Muster nicht im Werkzeug steht, bricht mit Exit 2 ab. Er hält zudem jedes Target der Liste der Läufe gegen
-`repo.mk` und jeden Task gegen `referenzanwendung/build.gradle.kts`.
+Jeder Exit-2-Zweig vor dem Schreiben hat ein Beispiel, außer dem scheiternden Werkzeug; die Fehler des Aufrufs prüft
+der Selbsttest mit drei Aufrufen ohne Baum. Ein Beispiel, das den Baum ändert, committet die Änderung, außer es soll den
+Arbeitsbaum mit Änderungen zeigen; jeder Commit ist auf 2001 datiert.
+
+Die Beispiele des Laufnachweises fahren [`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) in einem eigenen gestellten
+git-Repository mit `tools/harness/working-tree-hash.sh` und einem Gradle-Wrapper, ohne Gradle: Auf einem Stand ohne
+Änderungen stimmt `lauf.tsv` genau (`HEAD`, `sha256:` vor dem Hash des Stands, `sauber` ja, Distribution), Ablage und
+JUnit-Berichte eines früheren Laufs sind weg, `ende` kopiert genau den neuen Bericht und hängt die Zeile `exit` an; mit
+einer geänderten und mit einer neuen Datei steht `sauber` nein mit dem Hash dieses Stands; `ende` ohne `lauf.tsv` endet
+mit Exit 2 und legt keine an.
+
+Danach fährt der Selbsttest die Mutationen der Listen `MUTATIONEN` (gegen `e2e-report.sh`) und `MUTATIONEN_LAUF` (gegen
+`e2e-lauf.sh`) in [`e2e-report-selbsttest.sh`](../../tools/repo/e2e-report-selbsttest.sh); jede muss mindestens ein
+Beispiel bzw. den Laufnachweis rot machen, eine, deren Muster nicht im Skript steht, bricht mit Exit 2 ab. Er hält
+zudem jedes Target der Liste der Läufe gegen `repo.mk` und jeden Task gegen `referenzanwendung/build.gradle.kts`.
 
 ## Sperren
 

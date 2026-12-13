@@ -2,9 +2,11 @@
 # e2e-report-selbsttest.sh — das Gate `make e2e-report-selbsttest`: die Gegenproben von make e2e-report an gestellten
 # Laeufen (ADR-0102 Fitness Function „Abdeckungsmatrix“; LH-QA-21, SPEC-283 Nr. 4, SPEC-089).
 # Aufruf: e2e-report-selbsttest.sh
-# Aufbau: Je Beispiel aus tools/repo/e2e-report/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git mit
-# einem Commit, ohne Konfiguration des Rechners); tools/repo/e2e-report.sh laeuft darin mit --wurzel. Gelesen wird
-# allein der gestellte Baum; kein Docker, kein Netz, kein Gradle, kein Stempel.
+# Aufbau: Je Beispiel aus tools/repo/e2e-report/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git ohne
+# Konfiguration des Rechners, jeder Commit auf 2001 datiert); die Aenderungen eines Beispiels werden committet, ausser
+# es ruft `aenderungen`. tools/repo/e2e-report.sh laeuft darin mit --wurzel. Die Beispiele des Laufnachweises fahren
+# tools/repo/e2e-lauf.sh in einem eigenen gestellten Repository. Gelesen wird allein der gestellte Baum; kein Docker,
+# kein Netz, kein Gradle, kein Stempel.
 # Zusage: Exit 0 genau dann, wenn
 #   - jedes Beispiel mit seinem Exit endet, die Zeilen `befund …` auf stdout genau die Menge seines Solls sind, jede
 #     genannte Zeile in Ausgabe bzw. Matrix steht, bei Exit 2 ohne `geschrieben` kein
@@ -14,8 +16,11 @@
 #     byte-gleich schreibt;
 #   - jedes Target der Liste tools/repo/e2e-report/laeufe.tsv in repo.mk steht und jeder Task in
 #     referenzanwendung/build.gradle.kts;
-#   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht, und die
-#     Mutation zeile-erste-fehlt im Basisbaum genau den Befund `zeile-fehlt` fuer LH-FA-01 ergibt.
+#   - die drei Aufrufe mit fehlerhafter Option mit Exit 2 und ihrer Zeile enden;
+#   - die Beispiele des Laufnachweises (Funktion laufnachweis) ihr Soll treffen;
+#   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht, die
+#     Mutation zeile-erste-fehlt im Basisbaum genau den Befund `zeile-fehlt` fuer LH-FA-01 ergibt, und jede Mutation
+#     der Liste MUTATIONEN_LAUF den Text von e2e-lauf.sh aendert und den Laufnachweis rot macht.
 # Exit 1 sonst. Exit 2 bei einem Abbruch vor dem Ende des Laufs, etwa einem gescheiterten Aufbau oder einer Mutation,
 # deren Muster im Werkzeug nicht steht.
 set -euo pipefail
@@ -29,6 +34,8 @@ trap 'rc=$?; rm -rf "$WEG"; [ "$ende" -eq 1 ] && exit "$rc"; echo "e2e-report-se
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
+# Jeder Commit der gestellten Baeume ist auf 2001 datiert; eine Fallliste von heute ist damit nicht aelter als HEAD.
+export GIT_AUTHOR_DATE='2001-01-01T00:00:00+0000' GIT_COMMITTER_DATE='2001-01-01T00:00:00+0000'
 
 # Mutationen des Werkzeugs: je Zeile `<Name>|<sed-Ausdruck>`; jede muss mindestens ein Beispiel rot machen.
 MUTATIONEN='failure-uebersehen|s/if (st != "ERROR") st = "FAIL"/st = st/
@@ -60,7 +67,42 @@ fehler-ohne-exit-2|s/"\$arbeit\/befunde" || exit 2$/"$arbeit\/befunde" || exit 1
 befund-ohne-exit|s/\[ "\$befunde" -eq 0 \] || exit 1/true/
 faelle-ungeprueft|s/\[ -f "\$faelle" \] \&\& \[ -s "\$faelle" \] || die/true || die/
 abschnitt-ungeprueft|s/END { if (!gefunden) exit 3 }/END { }/
-zeile-erste-fehlt|s/for (i = 1; i <= na; i++) {$/for (i = 2; i <= na; i++) {/'
+zeile-erste-fehlt|s/for (i = 1; i <= na; i++) {$/for (i = 2; i <= na; i++) {/
+feld-pflicht-weg|s/feld "\$f" >\/dev\/null || die/true || die/
+feld-ohne-toolversion|s/runId commit artifactDigest sauber toolVersion; do/runId commit artifactDigest sauber; do/
+feld-doppelt-ok|s/exit (n == 1 ? 0 : 3)/exit (n >= 1 ? 0 : 3)/
+spez-fehlt-ok|s/for f in "\$lastenheft" "\$spezifikation" "\$liste"; do/for f in "$lastenheft" "$liste"; do/
+lh-ohne-fa-ok|s/\[ -s "\$arbeit\/zeilen" \] || die/true || die/
+ausnahmen-leer-ok|s/\[ -s "\$arbeit\/ausnahmen" \] || die/true || die/
+exit-rot-nur-fail|s/\$6 != "PASS" { f = 1 }/$6 == "FAIL" { f = 1 }/
+skipped-vor-fail|s/rang\["SKIPPED"\] = 2; rang\["FAIL"\] = 3/rang["SKIPPED"] = 3; rang["FAIL"] = 2/
+error-hinter-fail|s/rang\["FAIL"\] = 3; rang\["ERROR"\] = 4/rang["FAIL"] = 4; rang["ERROR"] = 3/
+faelle-leer-ok|s/\[ -f "\$faelle" \] \&\& \[ -s "\$faelle" \] || die/[ -f "$faelle" ] || die/
+faelle-alt-ok|s/+%s)" -ge "\$zeit" \] || die/+%s)" -ge 0 ] || die/
+kein-commit-ok|s/kopf="\$(git rev-parse HEAD 2>\/dev\/null)" || die/kopf="$(git rev-parse HEAD 2>\/dev\/null)" || kopf=x || die/
+aenderungen-ungeprueft|s/\[ -z "\$stand" \] || die/true || die/
+liste-leer-ok|s/\[ -s "\$arbeit\/liste" \] || die/true || die/
+task-leer-ok|s/\[ -n "\$task" \] \&\& \[ -z "\$rest" \]/[ -z "$rest" ]/
+spalte-zu-viel-ok|s/\[ -n "\$task" \] \&\& \[ -z "\$rest" \]/[ -n "$task" ]/
+lauf-name-ungeprueft|s/\[ "\$(feld lauf)" = "\$task" \] \&\& //
+runtime-ungeprueft|s/ \&\& \[ "\$(feld runtime)" = "\$komposition" \]//
+name-ungeprueft|s/if (nm == "" || kl == "") { fehler = 1; exit }/if (0) { fehler = 1; exit }/'
+
+# Mutationen von tools/repo/e2e-lauf.sh: je Zeile `<Name>|<sed-Ausdruck>`; jede muss die Beispiele des Laufnachweises
+# rot machen.
+MUTATIONEN_LAUF='sauber-vertauscht|s/\[ -z "\$status" \] || sauber=nein/[ -n "$status" ] || sauber=nein/
+sauber-immer-ja|s/\[ -z "\$status" \] || sauber=nein/true/
+sauber-immer-nein|s/^\tsauber=ja$/\tsauber=nein/
+commit-nicht-head|s/rev-parse HEAD)"/rev-parse HEAD^{tree})"/
+digest-fest|s/"\$commit" "\$digest" "\$sauber"/"$commit" 0 "$sauber"/
+digest-ohne-praefix|s/artifactDigest\\tsha256:%s/artifactDigest\\t%s/
+toolversion-fest|s/"\$werkzeug" >>/gradle >>/
+exit-zeile-fehlt|s/^printf .exit\\t%s\\n. "\$code" >>/true >>/
+exit-fest|s/^printf .exit\\t%s\\n. "\$code"/printf "exit\\t0\\n"/
+alte-berichte-bleiben|s/rm -rf "\$ablage" "\$junit"/rm -rf "$ablage"/
+alte-ablage-bleibt|s/rm -rf "\$ablage" "\$junit"/rm -rf "$junit"/
+kopie-fehlt|s/-exec cp {} "\$ablage\/junit\/" \\;/-print/
+ende-ohne-beginn|s/\[ -f "\$ablage\/lauf.tsv" \] || die/true || die/'
 
 # Helfer der Beispiele.
 datei() { mkdir -p "$(dirname "$1")"; cat >"$1"; }
@@ -70,6 +112,20 @@ befund() { printf '%s\n' "$1" >>"$SOLL/befunde"; }
 zeile() { printf '%s\n' "$1" >>"$SOLL/zeilen"; }
 matrix() { printf '%s\n' "$1" >>"$SOLL/matrix"; }
 voll() { cat >"$SOLL/voll"; }
+aenderungen() { : >"$SOLL/aenderungen"; }
+# festschreiben: committet die Aenderungen eines Beispiels (ohne `aenderungen`) und setzt den Commit der Laufnachweise,
+# die auf den alten HEAD zeigen, auf den neuen.
+festschreiben() {
+	local alt neu
+	[ -d .git ] && [ ! -e "$SOLL/aenderungen" ] || return 0
+	[ -n "$(git status --porcelain)" ] || return 0
+	alt="$(git rev-parse HEAD)"
+	git add -A
+	git -c user.name=probe -c user.email=probe@example.invalid commit -q -m beispiel
+	neu="$(git rev-parse HEAD)"
+	[ -d build/e2e ] || return 0
+	find build/e2e -name lauf.tsv -type f -exec sed -i "s/^commit\t$alt\$/commit\t$neu/" {} +
+}
 # lauf <komposition> <target> <task>: Laufnachweis mit Exit 0 auf HEAD.
 lauf() {
 	mkdir -p "build/e2e/$1/$3/junit"
@@ -168,10 +224,10 @@ pruefe() {
 	mkdir -p "$dir/baum" "$dir/soll"
 	SOLL="$dir/soll"
 	: >"$SOLL/befunde"
-	(cd "$dir/baum" && basis && "b_$name") >/dev/null 2>&1 || return 3
+	(cd "$dir/baum" && basis && "b_$name" && festschreiben) >/dev/null 2>&1 || return 3
 	SOLL_EXIT="$(cat "$SOLL/exit" 2>/dev/null || true)"
 	[ -n "$SOLL_EXIT" ] || return 3
-	kopf="$(git -C "$dir/baum" rev-parse HEAD)"
+	kopf="$(git -C "$dir/baum" rev-parse HEAD 2>/dev/null || true)"
 	out="$dir/ausgabe"
 	(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >"$out" 2>&1 || rc=$?
 	melde() { fehl=1; [ "$still" = 1 ] || echo "e2e-report-selbsttest: $name: $*"; }
@@ -264,6 +320,115 @@ while IFS='|' read -r name ausdruck; do
 		fi
 	fi
 done <<<"$MUTATIONEN"
+
+# Aufruf: --wurzel ohne Wert, mit einem Pfad ohne Verzeichnis und eine unbekannte Option enden mit Exit 2 und der
+# genannten Zeile.
+for aufruf in '--wurzel|--wurzel ohne Wert' "--wurzel $WEG/nicht-da|ist kein Verzeichnis" '--andere|unbekannte Option'; do
+	rc=0
+	read -r -a argumente <<<"${aufruf%%|*}"
+	out="$(bash "$WERKZEUG" "${argumente[@]}" 2>&1)" || rc=$?
+	if [ "$rc" != 2 ] || ! grep -qF -- "${aufruf#*|}" <<<"$out"; then
+		echo "e2e-report-selbsttest: Aufruf ${aufruf%%|*}: Exit $rc, Soll 2 mit ${aufruf#*|}"
+		rot=1
+	fi
+done
+
+# laufnachweis <skript> <still>: die Beispiele von tools/repo/e2e-lauf.sh in einem gestellten git-Repository mit dem
+# Skript, tools/harness/working-tree-hash.sh und einem Gradle-Wrapper; Exit 0, wenn jedes sein Soll trifft.
+#   sauber: beginn auf einem Stand ohne Aenderungen schreibt lauf.tsv genau mit HEAD, `sha256:` vor der Ausgabe von
+#     working-tree-hash.sh, sauber ja und der Distribution des Wrappers, entfernt die Ablage und die JUnit-Berichte
+#     eines frueheren Laufs; ende kopiert genau die neuen Berichte und haengt `exit 3` an.
+#   geaendert, neu: eine geaenderte und eine nicht verfolgte Datei ergeben je sauber nein und den Hash dieses Stands.
+#   ohne_beginn: ende in einer Ablage ohne lauf.tsv endet mit Exit 2 und legt keine an.
+laufnachweis() {
+	local skript="$1" still="$2" d fehl=0 rc soll f
+	d="$WEG/lauf"
+	rm -rf "$d"
+	mkdir -p "$d/tools/repo" "$d/tools/harness" "$d/gradle/wrapper"
+	melde_lauf() { fehl=1; [ "$still" = 1 ] || echo "e2e-report-selbsttest: Laufnachweis: $*"; }
+	(
+		cd "$d"
+		git init -q --template= .
+		cp "$skript" tools/repo/e2e-lauf.sh
+		cp "$root/tools/harness/working-tree-hash.sh" tools/harness/working-tree-hash.sh
+		printf 'distributionUrl=https\\://example.invalid/distributions/gradle-9.9.3-bin.zip\n' \
+			>gradle/wrapper/gradle-wrapper.properties
+		printf 'build/\nreferenzanwendung/build/\n' >.gitignore
+		printf 'eins\n' >README
+		git add -A
+		git -c user.name=probe -c user.email=probe@example.invalid commit -q -m basis
+	) >/dev/null 2>&1 || return 3
+	# soll_lauf <runId> <sauber>: das Soll von lauf.tsv nach beginn auf dem aktuellen Stand.
+	soll_lauf() {
+		printf 'lauf\ttA\ntarget\te2e-a\nruntime\tembedded\nrunId\t%s\ncommit\t%s\nartifactDigest\tsha256:%s\n' "$1" \
+			"$(git -C "$d" rev-parse HEAD)" "$(cd "$d" && bash tools/harness/working-tree-hash.sh)"
+		printf 'sauber\t%s\ntoolVersion\tgradle-9.9.3-bin\n' "$2"
+	}
+	beginn() { (cd "$d" && bash tools/repo/e2e-lauf.sh beginn embedded e2e-a tA "$1") >/dev/null 2>&1; }
+	ablage="$d/build/e2e/embedded/tA"
+	ergebnisse="$d/referenzanwendung/build/test-results/tA"
+
+	# sauber
+	mkdir -p "$ablage/junit" "$ergebnisse"
+	printf 'alt\n' >"$ablage/junit/TEST-uralt.xml"
+	printf 'alt\n' >"$ergebnisse/TEST-alt.xml"
+	rc=0; beginn r1 || rc=$?
+	[ "$rc" = 0 ] || melde_lauf "sauber: beginn Exit $rc"
+	soll="$(soll_lauf r1 ja)"
+	[ "$(cat "$ablage/lauf.tsv" 2>/dev/null)" = "$soll" ] ||
+		melde_lauf "sauber: lauf.tsv weicht ab:$(printf '\n%s' "$(cat "$ablage/lauf.tsv" 2>/dev/null)")"
+	[ ! -e "$ergebnisse" ] || melde_lauf "sauber: die JUnit-Berichte des frueheren Laufs bleiben"
+	[ -d "$ablage/junit" ] && [ -z "$(ls -A "$ablage/junit")" ] || melde_lauf "sauber: junit/ ist nicht leer"
+	mkdir -p "$ergebnisse"
+	printf '<testsuite/>\n' >"$ergebnisse/TEST-neu.xml"
+	rc=0; (cd "$d" && bash tools/repo/e2e-lauf.sh ende embedded tA 3) >/dev/null 2>&1 || rc=$?
+	[ "$rc" = 0 ] || melde_lauf "sauber: ende Exit $rc"
+	[ "$(cat "$ablage/lauf.tsv")" = "$soll"$'\n'"exit	3" ] || melde_lauf "sauber: nach ende fehlt genau die Zeile exit 3"
+	[ "$(ls -A "$ablage/junit")" = TEST-neu.xml ] && cmp -s "$ablage/junit/TEST-neu.xml" "$ergebnisse/TEST-neu.xml" ||
+		melde_lauf "sauber: junit/ hat nicht genau den neuen Bericht"
+
+	# geaendert, neu
+	for f in geaendert neu; do
+		if [ "$f" = geaendert ]; then printf 'zwei\n' >>"$d/README"; else printf 'x\n' >"$d/NEU"; fi
+		rc=0; beginn "r-$f" || rc=$?
+		soll="$(soll_lauf "r-$f" nein)"
+		[ "$rc" = 0 ] && [ "$(cat "$ablage/lauf.tsv" 2>/dev/null)" = "$soll" ] ||
+			melde_lauf "$f: Exit $rc, lauf.tsv:$(printf '\n%s' "$(cat "$ablage/lauf.tsv" 2>/dev/null)")"
+		git -C "$d" checkout -q -- README
+	done
+
+	# ohne_beginn: die Ablage steht, lauf.tsv fehlt
+	rm -f "$ablage/lauf.tsv"
+	rc=0; (cd "$d" && bash tools/repo/e2e-lauf.sh ende embedded tA 0) >/dev/null 2>&1 || rc=$?
+	[ "$rc" = 2 ] && [ ! -e "$ablage/lauf.tsv" ] || melde_lauf "ohne_beginn: Exit $rc"
+
+	[ "$still" = 1 ] || [ "$fehl" -eq 1 ] || echo "e2e-report-selbsttest: Laufnachweis ok"
+	return "$fehl"
+}
+
+rc=0
+laufnachweis "$root/tools/repo/e2e-lauf.sh" 0 || rc=$?
+[ "$rc" -le 1 ] || exit 2
+[ "$rc" -eq 0 ] || rot=1
+while IFS='|' read -r name ausdruck; do
+	[ -n "$name" ] || continue
+	anzahl=$((anzahl + 1))
+	mutant="$WEG/mutant-lauf-$name.sh"
+	sed -e "$ausdruck" "$root/tools/repo/e2e-lauf.sh" >"$mutant"
+	if cmp -s "$mutant" "$root/tools/repo/e2e-lauf.sh"; then
+		echo "e2e-report-selbsttest: Mutation $name greift nicht, ihr Muster steht nicht in e2e-lauf.sh" >&2
+		exit 2
+	fi
+	rc=0
+	laufnachweis "$mutant" 1 || rc=$?
+	[ "$rc" -le 1 ] || exit 2
+	if [ "$rc" -eq 1 ]; then
+		echo "e2e-report-selbsttest: Mutation $name rot im Laufnachweis"
+	else
+		echo "e2e-report-selbsttest: Mutation $name macht den Laufnachweis nicht rot"
+		rot=1
+	fi
+done <<<"$MUTATIONEN_LAUF"
 
 ende=1
 if [ "$rot" -eq 0 ]; then

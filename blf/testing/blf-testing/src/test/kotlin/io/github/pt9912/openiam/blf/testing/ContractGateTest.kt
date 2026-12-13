@@ -111,7 +111,7 @@ class ContractGateTest {
      * `POL-CT-05`, dem Gegenfall der eigenen Umsetzung des Policy-Ports.
      *
      * @spec POL-E2E-019 Vertragsfall OWN-ADAPTER-04
-     * @spec LH-FA-50 Negative Vertrag des Ports
+     * @spec LH-FA-50 Vertragsfall OWN-ADAPTER-04
      */
     @Test
     fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {

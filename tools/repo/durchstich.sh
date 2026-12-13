@@ -2,7 +2,8 @@
 # durchstich.sh — Laufskript von make e2e-embedded: startet PostgreSQL aus referenzanwendung/compose.yaml und faehrt die
 # Faelle des Quellsatzes durchstich ohne die Tags keycloak und ganzer-weg dagegen.
 # Zusage: Projektname je Lauf (openiam-durchstich-<pid>-<zufall>), Port vom Host vergeben; zwei Klone stoeren einander
-# nicht. Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Exit-Code ist der von gradle.sh.
+# nicht. Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Exit-Code ist der von gradle.sh;
+# scheitert e2e-lauf.sh vor oder nach gradle.sh, ist er 2.
 # Laufnachweis: tools/repo/e2e-lauf.sh legt ihn vor dem Start unter build/e2e/embedded/durchstichTest/ an (runId ist der
 # Projektname) und schliesst ihn nach gradle.sh mit dessen Exit und den JUnit-Berichten; bricht der Lauf vorher ab, fehlt
 # die Zeile exit.

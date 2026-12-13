@@ -6,6 +6,8 @@
 #   zeile <text>             <text> steht in der Ausgabe (stdout und stderr)
 #   matrix <zeile>           <zeile> ist eine Zeile von matrix.md
 #   voll                     matrix.md ist genau stdin; bericht.json und berichte/ sind genau ihr Soll (unten)
+#   aenderungen              der Baum bleibt mit seinen Aenderungen; sonst committet der Selbsttest sie und setzt den
+#                            Commit der Laufnachweise, die auf den alten HEAD zeigen, auf den neuen
 # Bei Exit 2 vor dem Schreiben entsteht kein build/e2e-report/; mit `geschrieben` entsteht er auch bei Exit 2.
 # Basisbaum: Lastenheft LH-FA-01, LH-FA-02, LH-FA-03, LH-FA-26, LH-QA-01; SPEC-280 mit LH-FA-01 und LH-FA-02 (Szenario),
 # LH-FA-03 „— (Gate)“, LH-FA-26 „ausgenommen“; Laeufe embedded/e2e-a/taskA und embedded/e2e-b/taskB. Fallliste:
@@ -248,4 +250,140 @@ b_lastenheft_fehlt() {
 	rm spec/lastenheft.md
 	soll 2
 	zeile 'spec/lastenheft.md fehlt'
+}
+
+b_spezifikation_fehlt() {
+	rm spec/specification.md
+	soll 2
+	zeile 'spec/specification.md fehlt'
+}
+
+b_faelle_leer() {
+	: >build/spec-abdeckung/faelle.tsv
+	soll 2
+	zeile 'build/spec-abdeckung/faelle.tsv fehlt — make spec-abdeckung'
+}
+
+# Die Fallliste entstand vor dem Commit HEAD (der Selbsttest datiert jeden Commit auf 2001).
+b_faelle_alt() {
+	touch -t 200001010000 build/spec-abdeckung/faelle.tsv
+	soll 2
+	zeile 'build/spec-abdeckung/faelle.tsv ist aelter als HEAD — make spec-abdeckung'
+}
+
+b_kein_commit() {
+	rm -rf .git
+	soll 2
+	zeile 'kein Commit in'
+}
+
+# Ein Tag nach den Laeufen gesetzt und nicht committet: der Bericht gilt nicht fuer HEAD.
+b_aenderungen() {
+	aenderungen
+	datei a/src/durchstich/p/NeuTest.kt <<-'KT'
+		/** @spec E2E-009 */
+	KT
+	soll 2
+	zeile 'der Arbeitsbaum hat Aenderungen gegen HEAD'
+}
+
+b_lastenheft_ohne_fa() {
+	printf '# Lastenheft\n\n#### LH-QA-01 — Qualität\n' >spec/lastenheft.md
+	soll 2
+	zeile 'spec/lastenheft.md nennt keine LH-FA'
+}
+
+# Der Abschnitt SPEC-280 ohne Zeile LH-FA; die Zeile des folgenden Abschnitts zaehlt nicht.
+b_spec_280_ohne_zeile() {
+	awk '/^### SPEC-281/ { danach = 1 } danach || !/^\| \[LH-FA-/' spec/specification.md >x && mv x spec/specification.md
+	soll 2
+	zeile 'der Abschnitt SPEC-280 hat keine Zeile LH-FA'
+}
+
+b_liste_leer() {
+	printf '# Laeufe\n' >tools/repo/e2e-report/laeufe.tsv
+	soll 2
+	zeile 'tools/repo/e2e-report/laeufe.tsv nennt keinen Lauf'
+}
+
+b_liste_ohne_task() {
+	printf 'embedded\te2e-c\n' >>tools/repo/e2e-report/laeufe.tsv
+	soll 2
+	zeile 'Zeile ohne Komposition, Target und Task'
+}
+
+b_liste_spalte_zu_viel() {
+	printf 'embedded\te2e-c\ttaskC\tx\n' >>tools/repo/e2e-report/laeufe.tsv
+	soll 2
+	zeile 'Zeile ohne Komposition, Target und Task'
+}
+
+# Je Feld von lauf.tsv ein Beispiel ohne das Feld.
+for _feld in lauf target runtime runId commit artifactDigest sauber toolVersion; do
+	eval "b_feld_fehlt_$_feld() {
+		grep -v '^$_feld	' build/e2e/embedded/taskB/lauf.tsv >x && mv x build/e2e/embedded/taskB/lauf.tsv
+		soll 2
+		zeile 'build/e2e/embedded/taskB/lauf.tsv: Feld $_feld fehlt oder steht doppelt'
+	}"
+done
+unset _feld
+
+b_feld_doppelt() {
+	printf 'runId\tnoch-einer\n' >>build/e2e/embedded/taskB/lauf.tsv
+	soll 2
+	zeile 'build/e2e/embedded/taskB/lauf.tsv: Feld runId fehlt oder steht doppelt'
+}
+
+b_lauf_name_passt_nicht() {
+	sed -i 's/^lauf\ttaskA$/lauf\ttaskX/' build/e2e/embedded/taskA/lauf.tsv
+	soll 2
+	zeile 'build/e2e/embedded/taskA/lauf.tsv passt nicht zu'
+}
+
+b_runtime_passt_nicht() {
+	sed -i 's/^runtime\tembedded$/runtime\tdistributed/' build/e2e/embedded/taskA/lauf.tsv
+	soll 2
+	zeile 'build/e2e/embedded/taskA/lauf.tsv passt nicht zu'
+}
+
+b_junit_ohne_klasse() {
+	printf '%s\n' '<testsuite name="p.GammaTest">' '<testcase name="g()" time="0"/>' '</testsuite>' \
+		>build/e2e/embedded/taskB/junit/TEST-p.GammaTest.xml
+	soll 2
+	zeile 'TEST-p.GammaTest.xml ist kein lesbarer JUnit-Bericht'
+}
+
+# Exit ungleich 0 mit einem roten Fall ausser FAIL: der Lauf zaehlt, der Fall ist der Befund.
+b_exit_mit_skipped() {
+	sed -i 's/^exit\t0$/exit\t1/' build/e2e/embedded/taskA/lauf.tsv
+	junit taskA p.AlphaTest 'eins()|SKIPPED' 'drei()|PASS'
+	soll 1
+	befund 'befund nicht-bestanden: embedded taskA AlphaTest "eins" SKIPPED'
+	befund 'befund fehlend: LH-FA-01 embedded'
+}
+
+b_exit_mit_error() {
+	sed -i 's/^exit\t0$/exit\t1/' build/e2e/embedded/taskA/lauf.tsv
+	junit taskA p.AlphaTest 'eins()|ERROR' 'drei()|PASS'
+	soll 2
+	geschrieben
+	befund 'befund fehler: embedded taskA AlphaTest "eins" ERROR'
+	befund 'befund fehlend: LH-FA-01 embedded'
+}
+
+# Rangfolge ERROR, FAIL, SKIPPED, PASS: das schlechtere Ergebnis zuerst, das bessere danach.
+b_rang_fail_vor_skipped() {
+	junit taskB p.BetaTest 'zwei(Path)[1]|FAIL' 'zwei(Path)[2]|SKIPPED'
+	soll 1
+	befund 'befund nicht-bestanden: embedded taskB BetaTest "zwei" FAIL'
+	befund 'befund fehlend: LH-FA-02 embedded'
+	matrix '| LH-FA-02 | fehlend; E2E-002 (FAIL) | POL-E2E-019 Vertragsfall OWN-ADAPTER-04 (Unit, PASS) |'
+}
+
+b_rang_error_vor_fail() {
+	junit taskB p.BetaTest 'zwei(Path)[1]|ERROR' 'zwei(Path)[2]|FAIL'
+	soll 2
+	geschrieben
+	befund 'befund fehler: embedded taskB BetaTest "zwei" ERROR'
+	befund 'befund fehlend: LH-FA-02 embedded'
 }

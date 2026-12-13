@@ -5,12 +5,13 @@
 # Ablage: build/e2e/<komposition>/<task>/lauf.tsv und darunter junit/ mit den JUnit-Berichten des Gradle-Tasks <task>
 # der Referenzanwendung (referenzanwendung/build/test-results/<task>/).
 # Zusage: `beginn` entfernt die Ablage des Laufs und die JUnit-Berichte des Tasks und schreibt lauf.tsv mit den Zeilen
-# `<feld>\t<wert>`: lauf, target, runtime (die Komposition), runId, commit (HEAD), artifactDigest (sha256 des Hashes
-# von tools/harness/working-tree-hash.sh), sauber (`ja`, wenn git status ohne Eintrag ist, sonst `nein`) und
+# `<feld>\t<wert>`: lauf, target, runtime (die Komposition), runId, commit (HEAD), artifactDigest (`sha256:` vor der
+# Ausgabe von tools/harness/working-tree-hash.sh), sauber (`ja`, wenn git status ohne Eintrag ist, sonst `nein`) und
 # toolVersion (Name der Gradle-Distribution aus dem Wrapper). `ende` kopiert die JUnit-Berichte nach junit/ und haengt
 # die Zeile `exit\t<exit>` an; ein Lauf ohne diese Zeile ist abgebrochen. Exit 0, sonst 2.
 # Kopplung: die Aufrufer tools/repo/durchstich.sh und tools/repo/durchstich-keycloak.sh, der Leser
-# tools/repo/e2e-report.sh und die Liste der Laeufe tools/repo/e2e-report/laeufe.tsv.
+# tools/repo/e2e-report.sh, die Liste der Laeufe tools/repo/e2e-report/laeufe.tsv und Beispiele und Mutationen in
+# tools/repo/e2e-report-selbsttest.sh.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"

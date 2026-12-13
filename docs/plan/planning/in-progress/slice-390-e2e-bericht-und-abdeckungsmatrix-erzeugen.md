@@ -151,7 +151,8 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 - **Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3.** Der Fall „der
   Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen“ von `ContractGateTest` prüft, dass
   `OWN-ADAPTER-04` mit `POL-CT-05` rot wird. Er trägt `@spec POL-E2E-019 Vertragsfall OWN-ADAPTER-04` und
-  einen Tag mit [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und dem Kriterium `Negative`.
+  einen Tag mit [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ohne Kriterium, den Pfad als
+  Freitext.
   Die Matrix führt ihn dort in „andere Stufen“, nicht als Szenario,
   und erwartet keinen E2E-Bericht. `OWN-ADAPTER-04` selbst ist kein Tag: Seine Tabelle in `SPEC-299` Nr. 5 ist
   eingerückt, `make spec-abdeckung` erkennt die Kennung dort nicht als definiert.
@@ -184,7 +185,14 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 | „—“ mit Klasse; ohne Klasse | Ausnahme; `ohne-klasse`, Exit 1 | `SPEC-283` Nr. 3 b) |
 | „ausgenommen“ an [LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries); an anderer Kennung | Ausnahme; `ausnahme-unzulaessig`, Exit 1 | `SPEC-283` Nr. 3 c) |
 | Fall einer anderen Stufe mit `LH-FA-<NN>` | „andere Stufen“, nicht erfüllt | [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 |
-| Fallliste, Lastenheft, `SPEC-280` oder Liste der Läufe fehlt | Exit 2 | `SPEC-121` Nr. 4 |
+| Fallliste (fehlt oder leer), Lastenheft, Spezifikation, Abschnitt `SPEC-280` oder Liste der Läufe fehlt | Exit 2 | `SPEC-121` Nr. 4 |
+| Lastenheft ohne `LH-FA`; `SPEC-280` ohne Zeile `LH-FA`; Liste ohne Lauf, Zeile mit zwei oder vier Spalten | Exit 2 | `SPEC-121` Nr. 4 |
+| `lauf.tsv` ohne eines der acht Felder (je Feld ein Fall), ein Feld doppelt; `lauf` oder `runtime` passt nicht zur Liste | Exit 2 | `SPEC-089` |
+| JUnit-Zeile ohne `classname` | Exit 2 | `SPEC-089` |
+| Exit ≠ 0 mit Fall `skipped` bzw. `error` | gezählt: Exit 1 bzw. 2 | `SPEC-121` Nr. 2 und 4 |
+| Fall mit Zeilen `failure` vor `skipped`, `error` vor `failure` | `FAIL` bzw. `ERROR` | `SPEC-121` Nr. 2 |
+| Arbeitsbaum mit Änderungen gegen `HEAD`; Fallliste älter als `HEAD`; kein Commit | Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit zugeordnet“ |
+| Laufnachweis (`e2e-lauf.sh`) auf Stand ohne Änderungen; mit geänderter, mit neuer Datei; `ende` ohne `beginn` | genau `HEAD`, Hash des Stands, `sauber` ja bzw. nein, nur neue Berichte, Zeile `exit`; Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit/Artefakt-Digest zugeordnet“ |
 
 ### Kriterien des Bezugs gegen den Weg
 
@@ -252,8 +260,16 @@ dasteht.
 - Die Zuordnung JUnit-Zeile → Fall über Klassennamen und Methodennamen trägt nicht, wenn zwei Klassen gleichen Namens
   im E2E-Quellsatz liegen oder JUnit einen Namen anders bildet als die Erkennung der Fälle; dann erscheint ein Fall als
   `nicht-ausgefuehrt` und sein Ergebnis als `ohne-szenario`.
-- Der Laufnachweis bindet an `HEAD` und einen sauberen Stand; eine Closure, die zwischen E2E-Läufen und
+- Laufnachweis und Bericht binden an `HEAD` und einen Stand ohne Änderungen; eine Closure, die zwischen E2E-Läufen und
   `make e2e-report` committet, bekommt Exit 2 und muss die Läufe wiederholen.
+  Schreibt `make spec-abdeckung` vor dem Bericht `docs/developer/spec-abdeckung.md` neu und weicht sie vom Commit ab,
+  endet der Bericht ebenso mit Exit 2.
+- Mit diesem Slice tritt der Re-Evaluierungs-Trigger von
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ein: Ergebnisse der E2E
+  werden als Bericht nach
+  `SPEC-089` lesbar, während `make spec-abdeckung` E2E weiter als `nicht bewertet` führt (Nr. 3 c)). Übergeben an das
+  Trigger-Audit der Closure von wave-012; dort fällt auch, ob „ohne Testumgebung lesbar“ zutrifft, da die Berichte erst
+  nach einem Lauf mit Docker unter `build/` entstehen.
 
 ## 7. Closure-Notiz
 
@@ -270,6 +286,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+Übergabe an das Trigger-Audit der Closure von wave-012: Re-Evaluierungs-Trigger von
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) eingetreten (§6).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

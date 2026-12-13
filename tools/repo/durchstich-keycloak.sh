@@ -9,7 +9,7 @@
 # Keycloak-Image); keines davon liegt im Repo, der Test erhaelt Geheimnis, Datei und Zertifikat aus der Umgebung
 # (ADR-0063 Nr. 4). Den SecretProvider der Komposition speist die Datei, das Geheimnis allein die Kontrolle des Tests.
 # Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume, Datei und Zertifikat. Exit-Code ist der
-# von gradle.sh.
+# von gradle.sh; scheitert e2e-lauf.sh vor oder nach gradle.sh, ist er 2.
 # Laufnachweis: tools/repo/e2e-lauf.sh legt ihn vor dem Start unter build/e2e/embedded/<Task>/ an (Task keycloakTest bzw.
 # ganzerWegTest, runId ist der Projektname) und schliesst ihn nach gradle.sh mit dessen Exit und den JUnit-Berichten;
 # bricht der Lauf vorher ab, fehlt die Zeile exit.

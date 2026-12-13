@@ -8,7 +8,8 @@
 #   build/spec-abdeckung/faelle.tsv         Fallliste von make spec-abdeckung: Szenario und Anforderung je Fall
 #   tools/repo/e2e-report/laeufe.tsv        erwartete Laeufe: Komposition, Target, Gradle-Task
 #   build/e2e/<Komposition>/<Task>/         lauf.tsv und junit/*.xml je Lauf (tools/repo/e2e-lauf.sh)
-#   HEAD von git in <verz>
+#   HEAD von git in <verz>; der Arbeitsbaum ist ohne Aenderungen gegen HEAD (git status, build/ ausgenommen), und die
+#   Fallliste ist nicht aelter als der Commit HEAD. So gelten Lastenheft, Spezifikation, Liste und Tags fuer HEAD.
 # Geschrieben wird build/e2e-report/ mit matrix.md, bericht.json (functionCoverage) und berichte/<Komposition>-<Task>.json
 # (ein Objekt je JUnit-Zeile); bei Exit 2 vor dem Schreiben nichts, ein vorhandenes build/e2e-report/ bleibt dann stehen.
 # Fall der Fallliste: Art E2E. Szenario ist jede Kennung des Falls, die weder mit SPEC- noch mit LH- beginnt;
@@ -18,7 +19,8 @@
 # (ERROR, FAIL, SKIPPED, PASS). Ein Szenario besteht in einer Komposition, wenn jeder Fall mit ihm dort PASS ist.
 # Ausnahme einer Zeile: "—" mit einer der Klassen Gate, Lieferung, Prozess, Dokumentation in Klammern, oder
 # "ausgenommen" allein bei LH-FA-26 und LH-FA-27 (Kopplung: LH-QA-21 nennt diese zwei).
-# Zusage: Exit 2 vor dem Schreiben: fehlende Eingabe, kein Abschnitt SPEC-280 oder keine Zeile darin, ein erwarteter
+# Zusage: Exit 2 vor dem Schreiben: fehlende Eingabe, ein Arbeitsbaum mit Aenderungen, eine Fallliste aelter als HEAD,
+# kein Abschnitt SPEC-280 oder keine Zeile darin, ein erwarteter
 # Lauf ohne lauf.tsv, ohne Zeile exit, mit anderem Commit als HEAD, mit sauber ungleich ja, mit Feldern, die nicht zur
 # Liste passen, ohne JUnit-Zeile oder mit Exit ungleich 0 ohne Zeile ausser PASS, eine Komposition ausser embedded und
 # distributed, ein unlesbarer JUnit-Bericht, ein scheiterndes Werkzeug. Sonst schreibt der Lauf und endet mit Exit 2
@@ -26,8 +28,10 @@
 # `befund <grund>: <gegenstand>`: fehlend, nicht-bestanden, fehler, nicht-ausgefuehrt, ohne-szenario, doppelt,
 # ohne-klasse, ausnahme-unzulaessig, zeile-fehlt. fehlend und zeile-fehlt liest der Lauf aus dem geschriebenen
 # bericht.json gegen das Lastenheft.
-# Grenze: kein Lauf distributed, keine Paritaet, kein componentCoverage und kein Abgleich der Spalte von SPEC-280 gegen
-# die Kataloge; harness/sensors/e2e-report.md nennt die Traeger.
+# Grenze: Die Fallliste ist an HEAD nur ueber ihre Zeit gebunden; eine Fallliste, die nach dem Commit aus einem
+# geaenderten und danach zurueckgesetzten Baum entstand, erkennt der Lauf nicht. Kein Lauf distributed, keine
+# Paritaet, kein componentCoverage und kein Abgleich der Spalte von SPEC-280 gegen die Kataloge;
+# harness/sensors/e2e-report.md nennt die Traeger.
 # Kopplung: Feldnamen von lauf.tsv in tools/repo/e2e-lauf.sh, Spalten der Fallliste in tools/repo/spec-abdeckung.sh,
 # Beispiele und Mutationen in tools/repo/e2e-report-selbsttest.sh.
 set -euo pipefail
@@ -56,10 +60,14 @@ spezifikation=spec/specification.md
 faelle=build/spec-abdeckung/faelle.tsv
 liste=tools/repo/e2e-report/laeufe.tsv
 for f in "$lastenheft" "$spezifikation" "$liste"; do
-	[ -f "$f" ] && [ -r "$f" ] || die "$f fehlt"
+	[ -f "$f" ] || die "$f fehlt"
 done
 [ -f "$faelle" ] && [ -s "$faelle" ] || die "$faelle fehlt — make spec-abdeckung"
 kopf="$(git rev-parse HEAD 2>/dev/null)" || die "kein Commit in $wurzel"
+stand="$(git status --porcelain)" || die "git status scheitert"
+[ -z "$stand" ] || die "der Arbeitsbaum hat Aenderungen gegen HEAD $kopf — erst committen"
+zeit="$(git log -1 --format=%ct)" || die "die Zeit von HEAD ist nicht lesbar"
+[ "$(date -r "$faelle" +%s)" -ge "$zeit" ] || die "$faelle ist aelter als HEAD — make spec-abdeckung"
 
 # Zeilen und Ausnahmen: `A id` je Ueberschrift des Lastenhefts, `R id zelle` je Zeile des Abschnitts SPEC-280.
 awk '/^#+[ \t]+LH-FA-[0-9]+([ \t]|$)/ { id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id); print "A\t" id }' \
