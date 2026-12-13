@@ -39,7 +39,7 @@ Je Punkt ist entschieden, ob gebaut, festgelegt oder mit Träger offen gelassen 
 | E4 | festgelegt | `SPEC-357` Nr. 7 c): Wechsel allein der Begründung ist eine geänderte Erklärung; Wechsel von `targetId` oder Klasse ist Rücknahme und Abgabe. |
 | E5 | festgelegt | `SPEC-357` Nr. 5: Ist der Mandant nicht `ACTIVE`, gibt die Übernahme für Zielaufrufe keine Bindung heraus; danach gilt der Stand ohne erneute Übergabe allein, wenn der Instanz eine Übergabe gelang und seither keine mit `TENANT_*` oder `PERSISTENCE_UNAVAILABLE` endete und kein Restore folgte. |
 | E6 | festgelegt | `SPEC-357` Nr. 2: ein einzelnes Surrogat in einer der aufgezählten Angaben macht die Bindung ungültig. |
-| E7 a) | offen, Träger | Abweichung der Komposition von `SPEC-440` Nr. 6 g): Die Referenzanwendung bindet keinen `TargetRemovalParticipant`; Träger ist [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45 mit der Zeile `wave-005-iam` der [Roadmap](roadmap.md). |
+| E7 a) | offen, Träger | Abweichung der Komposition von `SPEC-440` Nr. 6 g): Die Referenzanwendung bindet keinen `TargetRemovalParticipant`; Träger ist [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45 mit der Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md). |
 | E7 b) | festgelegt | `SPEC-357` Nr. 2: Eine Quellbindung führt `referenceSecretRefs` nicht, auch nicht leer. |
 | E8 | festgelegt | `SPEC-357` Nr. 2 a): Die Freigabe der Belegungen nimmt eine Höchstzahl ab 1; darunter Programmfehler. |
 | E9 | festgelegt | `SPEC-357` Nr. 2: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer Kennung, die nichts nennt, ist ein Programmfehler der Komposition; unter jeder anderen, auch der eines ausgelieferten Connectors, entsteht die Übernahme. |
