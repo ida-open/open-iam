@@ -155,6 +155,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-08` | 0 | 1 | 0 | 0 |
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
+| `JAV-01` | 22 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
@@ -476,6 +477,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
 | `SPEC-081` | 2 | 0 | 0 | 0 |
 | `SPEC-095` | 7 | 0 | 0 | 0 |
+| `SPEC-104` | 5 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
 | `SPEC-135` | 11 | 0 | 0 | 0 |
 | `SPEC-137` | 59 | 0 | 0 | 0 |
@@ -487,6 +489,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-164` | 1 | 0 | 0 | 0 |
 | `SPEC-165` | 5 | 0 | 0 | 0 |
 | `SPEC-166` | 23 | 0 | 0 | 0 |
+| `SPEC-181` | 1 | 0 | 0 | 0 |
 | `SPEC-210` | 15 | 0 | 0 | 0 |
 | `SPEC-220` | 27 | 0 | 0 | 0 |
 | `SPEC-224` | 1 | 0 | 0 | 0 |
@@ -495,8 +498,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-267` | 17 | 0 | 0 | 0 |
 | `SPEC-293` | 5 | 0 | 0 | 0 |
 | `SPEC-299` | 5 | 0 | 0 | 0 |
+| `SPEC-300` | 1 | 0 | 0 | 0 |
+| `SPEC-301` | 1 | 0 | 0 | 0 |
 | `SPEC-304` | 1 | 0 | 0 | 0 |
 | `SPEC-308` | 2 | 0 | 0 | 0 |
+| `SPEC-314` | 1 | 0 | 0 | 0 |
 | `SPEC-337` | 6 | 0 | 0 | 0 |
 | `SPEC-338` | 3 | 0 | 0 | 0 |
 | `SPEC-339` | 1 | 0 | 0 | 0 |
@@ -517,7 +523,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-386` | 2 | 0 | 0 | 0 |
 | `SPEC-387` | 36 | 0 | 0 | 0 |
 | `SPEC-388` | 7 | 0 | 0 | 0 |
-| `SPEC-441` | 8 | 0 | 6 | 0 |
+| `SPEC-441` | 9 | 0 | 6 | 0 |
 | `SPEC-450` | 31 | 0 | 0 | 0 |
 | `SPEC-451` | 11 | 0 | 0 | 0 |
 | `SPEC-452` | 8 | 0 | 0 | 0 |
@@ -860,7 +866,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-101` |
 | `SPEC-102` |
 | `SPEC-103` |
-| `SPEC-104` |
 | `SPEC-105` |
 | `SPEC-106` |
 | `SPEC-107` |
@@ -926,7 +931,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-178` |
 | `SPEC-179` |
 | `SPEC-180` |
-| `SPEC-181` |
 | `SPEC-182` |
 | `SPEC-183` |
 | `SPEC-184` |
@@ -1018,8 +1022,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-292` |
 | `SPEC-297` |
 | `SPEC-298` |
-| `SPEC-300` |
-| `SPEC-301` |
 | `SPEC-302` |
 | `SPEC-303` |
 | `SPEC-305` |
@@ -1030,7 +1032,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-311` |
 | `SPEC-312` |
 | `SPEC-313` |
-| `SPEC-314` |
 | `SPEC-315` |
 | `SPEC-316` |
 | `SPEC-317` |
