@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/e2e-report/beispiele.sh`, `repo.mk` | neu, update | `make e2e-report` nach `make spec-abdeckung`, Selbsttest in `GATE_CHECKS` |
 | `ContractGateTest` (`blf-testing`, Unit) | update | nur KDoc: Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 (unten) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel neu erzeugt, weil der Tag die Fallliste und den Hash von `blf-testing` ändert |
-| `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/durchstich.md` | update, neu | Zeilen, Vertrag, Grenze, Ablage der Läufe |
+| `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/durchstich.md`, `docs/developer/bauen-und-testen.md` | update, neu | Zeilen, Vertrag, Grenze, Ablage der Läufe |
 
 Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPEC-399`, `SPEC-542` Anm. 10 Nr. 1 und 7,
 `SPEC-545` Anm. 12.
