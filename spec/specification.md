@@ -2952,11 +2952,13 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Kleinbuchstaben. `tenantId` und `keyId` sind die Zeichenketten des Prüfpunkts. Alle Zeichenketten
      entsprechen I-JSON nach RFC 8785. Gültiger Unicode wird unverändert kodiert. Eine unzulässige
      Zeichenkette wird vor der UTF-8-Kodierung abgewiesen. Beim Prüfen eines lesbaren Prüfpunkts
-     mit einer solchen Zeichenkette lautet der Befund `CHECKPOINT_SIGNATURE_INVALID`.
+     mit einer solchen Zeichenkette lautet der Befund `CHECKPOINT_SIGNATURE_INVALID`. Unzulässig ist
+     auch ein `headHash` oder `anchorHash` außerhalb der Form dieses Absatzes.
      `signedAt`, `gap.from` und `gap.to` stehen in UTC als RFC-3339-Zeichenketten mit genau neun
-     Nachkommastellen und Suffix `Z`. Die Bytes decken die volle gespeicherte Zeitpräzision. Die
-     Anzeige von `signedAt` folgt weiterhin SPEC-268. `AuditKeyProvider.sign` erhält genau diese Bytes
-     (SPEC-458).
+     Nachkommastellen und Suffix `Z`. Ein Zeitpunkt, dessen Jahr vor 0000 oder nach 9999 liegt, hat diese
+     Darstellung nicht und ist beim Prüfen ebenso `CHECKPOINT_SIGNATURE_INVALID`. Die Bytes decken die volle
+     gespeicherte Zeitpräzision. Die Anzeige von `signedAt` folgt weiterhin SPEC-268. `AuditKeyProvider.sign` erhält
+     genau diese Bytes (SPEC-458).
    - d) Erzeugung: Kettenkopf sperren, Kopf lesen, signieren, Prüfpunkt speichern und das Ereignis `AUDIT_CHECKPOINT`
      anfügen; die Erzeugung eines Prüfpunkts ist damit selbst eine Audit-Aktion.
    - e) Das Framework meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribute `tenant_id`
@@ -3006,6 +3008,16 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      lückenlose `sequence`; Prüfpunkte, deren Kopf bereits durch das Aufbewahrungsverfahren entfernt ist, werden nur
      auf Signatur und `sequence` geprüft. Sie läuft für einen Mandanten in `DELETED` unverändert, solange seine Kette
      besteht.
+     - (1) **Kopf und Position eines Prüfpunkts:** Als vom Aufbewahrungsverfahren entfernt nimmt die Kopfprüfung
+       allein den fehlenden Kopf eines Prüfpunkts hin, dem kein Prüfpunkt mit gültiger Signatur und passendem Kopf an
+       seiner Position (c)) vorangeht und der nicht der jüngste lesbare ist; einen strukturell beschädigten (e)) zählt
+       sie nicht. Fehlt der Kopf eines anderen Prüfpunkts, ist das `CHECKPOINT_HEAD_MISMATCH`. Ebenso ist es ein
+       Prüfpunkt, dessen Kopf vor dem eines solchen älteren Prüfpunkts liegt; derselbe Kopf wie der des älteren ist
+       kein Befund.
+     - (2) **Kettenkopf:** Nennt er ein anderes Ereignis als das letzte vorhandene oder für dieses einen anderen Hash
+       als dessen `eventHash`, ist das eine Entfernung oder Einfügung am Ende der Kette, `CHAIN_BROKEN`. Ist das letzte
+       vorhandene Ereignis strukturell beschädigt (e)), ist sein Hash nicht bekannt: Die Prüfung vergleicht den
+       Kettenkopf dann allein über die `auditId`.
    - c) `unprotectedFromAuditId` nennt das erste Ereignis nach dem jüngsten Prüfpunkt mit gültiger Signatur und
      passendem Kopf an seiner Position in der Kette (das nicht geschützte Fenster, THR-003). Ohne einen solchen
      Prüfpunkt beginnt das Fenster beim ersten vorhandenen Ereignis. Enthält das Fenster kein Ereignis, fehlt das Feld.
@@ -3015,11 +3027,18 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `CHECKPOINT_SIGNATURE_INVALID`, `CHECKPOINT_KEY_UNKNOWN`, `CHECKPOINT_SEQUENCE_GAP` (Lücke ohne Ausweis nach Nr. 5)
      und `CHECKPOINT_NEWEST_MISSING` (`lastKnownSequence` ist größer als die jüngste vorhandene `sequence`, und kein
      Ausweis nach Nr. 5 erklärt es; ohne `lastKnownSequence` bleibt das Löschen des jüngsten Prüfpunkts und der
-     Ereignisse danach unerkannt, THR-003). Ist ein eingelesenes Ereignis strukturell beschädigt, ergibt das
-     `HASH_MISMATCH` mit seiner `auditId`. Ein strukturell beschädigter Prüfpunkt ergibt
-     `CHECKPOINT_SIGNATURE_INVALID` mit seiner `sequence`. Die Diagnose enthält die Stelle, keine Audit-Nutzinhalte.
+     Ereignisse danach unerkannt, THR-003). Ist ein eingelesenes Ereignis strukturell beschädigt oder lässt sich der
+     `eventHash` eines lesbaren aus seinem Inhalt nicht bilden, ergibt das `HASH_MISMATCH` mit seiner `auditId`. Ein
+     Ereignis eines anderen Mandanten, in der Kette der Installation eines ohne deren `installationId`, ist eine
+     Einfügung: `CHAIN_BROKEN` mit seiner `auditId`. Ein strukturell beschädigter Prüfpunkt ergibt
+     `CHECKPOINT_SIGNATURE_INVALID` mit seiner `sequence` und zählt mit ihr als vorhanden, auch als jüngster für
+     `CHECKPOINT_NEWEST_MISSING`. Die Diagnose enthält die Stelle, keine Audit-Nutzinhalte: bei einem Befund an einem
+     Prüfpunkt dessen `sequence`, bei einem an einem Ereignis dessen `auditId`.
    - f) `NOTICE`: `RESTORE_GAP` (eine nach Nr. 5 ausgewiesene Lücke), `CHECKPOINT_OVERDUE` (Abstand zweier Prüfpunkte
-     über dem Intervall; Fenster) und `KEY_COMPROMISED_WINDOW` (Nr. 6).
+     über dem Intervall; Fenster) und `KEY_COMPROMISED_WINDOW` (Nr. 6). Bei einem Mandanten in `DELETED` endet der
+     Abstand spätestens mit dem Übergang nach `DELETED` (`since` des Mandantensatzes, SPEC-301 Nr. 5 c)), nach dem
+     kein Prüfpunkt im Intervall mehr entsteht (Nr. 3): Liegt der Übergang zwischen beiden Prüfpunkten, reicht das
+     Fenster vom älteren bis zum Übergang; liegt er vor beiden, ist der Abstand kein Befund.
    - g) Eine ausgeführte Prüfung ohne Befund liefert `OK`. Jeder Befund ergibt `FINDINGS`, auch bei ausschließlich
      `NOTICE`. Exit-Code des Gates nach SPEC-121 Nr. 4: 0 bei ausgeführter Prüfung ohne `MANIPULATION`,
      1 bei mindestens einem Befund
@@ -3030,7 +3049,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      fehlt, auch wenn der Bestand eines anderen Mandanten sie führt. Führt der Bestand des Mandanten dieselbe `keyId`
      mit anderem Schlüssel, ist die Signatur des Prüfpunkts ungültig (`CHECKPOINT_SIGNATURE_INVALID`). Ein Prüfpunkt,
      den der Schlüssel eines anderen Mandanten signiert hat, wird so in jedem Fall als `MANIPULATION` des Mandanten
-     ausgewiesen, in dessen Kette er steht.
+     ausgewiesen, in dessen Kette er steht. Führt der geladene Bestand des Mandanten dieselbe `keyId` mehr als einmal,
+     gegen Nr. 6, ist die Signatur jedes Prüfpunkts mit dieser `keyId` ungültig (`CHECKPOINT_SIGNATURE_INVALID`).
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
    Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7) je `restoreId` einmal
@@ -3057,7 +3077,9 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      bis g)).
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
    - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
-     der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`; ein Ereignis außerhalb
+     der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`. Ein `gap`, dessen
+     `from` nach `to` liegt, erklärt keinen Sprung, und ein Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)) ist
+     `CHECKPOINT_SEQUENCE_GAP`. Ein Ereignis außerhalb
      von `gap.from` bis `gap.to`, das fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von
      Audit-Ereignissen bis zum Recovery Point Objective ist damit zulässig und ausgewiesen.
 6. **Schlüssel:** Besetzung, Rotation, Widerruf, Kompromittierungsmeldung und Vernichtung der Signaturschlüssel
@@ -5658,7 +5680,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-190` | `SCALING_MIN_SPEEDUP` | 1,6 bei zwei Workern gegenüber einem Worker (80 % Effizienz); Median aus 5 Läufen; 10.000 Recalculation-Jobs; mit aktiver Audit-Kette | Mindest-Beschleunigung der Skalierungsmessung (SPEC-203); gilt nur für parallelisierbare Aufträge ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) |
 | `SPEC-191` | `AUDIT_ONLINE_RETENTION` | 12 Monate; je Installation verlängerbar, nie unter 12 Monaten: ein kürzerer Wert wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Aufbewahrung eines Audit-Ereignisses im Online-Speicher, danach Überführung ins Archiv (SPEC-123); der geltende Wert wirkt auf jedes noch nicht überführte Ereignis |
 | `SPEC-192` | `AUDIT_ARCHIVE_RETENTION` | Die regulatorische Frist ab Erfassung des Ereignisses, mindestens `AUDIT_ONLINE_RETENTION` und damit nie unter 12 Monaten, je Installation benannt und für jeden Mandanten gültig (SPEC-300 Nr. 9 c)); ohne Angabe entfernt das Aufbewahrungsverfahren nichts aus dem Archiv; ein Wert unter `AUDIT_ONLINE_RETENTION` wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Aufbewahrung im Archiv, danach Entfernung durch das Aufbewahrungsverfahren (SPEC-123) |
-| `SPEC-193` | `AUDIT_CHAIN_SIGNING_INTERVAL` | 24 h; konfigurierbar bis höchstens 24 h, ein größerer Wert wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Abstand, in dem ein Prüfpunkt mit signiertem Kettenkopf der Audit-Hash-Kette entsteht, zusätzlich zu jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore (SPEC-222); die Obergrenze folgt aus „mindestens täglich“ in [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
+| `SPEC-193` | `AUDIT_CHAIN_SIGNING_INTERVAL` | 24 h; konfigurierbar über null bis höchstens 24 h, ein Wert von null oder darunter oder über 24 h wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen; die Prüfoperation (SPEC-222 Nr. 4) prüft den Wert, mit dem sie eingerichtet wird, und entsteht mit einem abgewiesenen nicht | Abstand, in dem ein Prüfpunkt mit signiertem Kettenkopf der Audit-Hash-Kette entsteht, zusätzlich zu jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore (SPEC-222); die Obergrenze folgt aus „mindestens täglich“ in [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | `SPEC-194` | `EXCEPTION_MAX_DURATION` | 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Ausnahme zu einem Befund mittlerer Schwere (SPEC-195) 30 Tage, einmal um höchstens 30 Tage verlängerbar | Höchste Gültigkeit einer Ausnahme oder Risikoakzeptanz (SPEC-056, SPEC-071, SPEC-202) |
 | `SPEC-195` | `VULN_BLOCK_THRESHOLD` | Anm. 3 | Freigabeschwelle der Schwachstellenprüfung (SPEC-070, SPEC-073) |
 | `SPEC-196` | `LICENSE_POLICY` | Erlaubt: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, EPL-2.0, MPL-2.0; verboten: AGPL, SSPL, GPL ohne Classpath-Ausnahme; jede andere Lizenz wird zur manuellen Klärung markiert | Lizenzpolitik der Lizenzprüfung (SPEC-070, SPEC-073). Geltungsbereich: die Bestandteile jedes veröffentlichten Artefakts und jedes Images, das der Build des Projekts erzeugt (das Projekt veröffentlicht keine Container-Images), und die Referenzanwendung mit den Werkzeugen ihres Migrationsschritts (SPEC-282, SPEC-283 Nr. 1); für ein Werkzeug, das der Build nur aufruft und das in keinem ausgelieferten Artefakt liegt (der Generator der Referenzanwendung), zählt dessen eigene Lizenz, nicht die seiner Bestandteile. Nicht blockierend, auch ohne manuelle Klärung, ist die Lizenz einer Testinstanz, die nur im Testlauf als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem veröffentlichten Artefakt und keinem Image des Builds liegt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben (veröffentlicht oder mitgeliefert) wird; der Lizenzbericht weist sie mit ihrer Lizenz aus. Das gilt auch in den Läufen der Referenzanwendung; ihre Abhängigkeiten, Werkzeuge und ihr Identity Provider (SPEC-335) bleiben im Geltungsbereich. Ebenso nicht blockierend, auch ohne manuelle Klärung, sind in einem Image des Builds die Betriebssystempakete eines per Digest gepinnten Basis-Images, die der Build unverändert lässt: Pakete der Paketverwaltung der Distribution, deren Name und Version denen im Basis-Image gleichen; der Lizenzbericht weist sie mit ihrer Lizenz aus. Vom Build hinzugefügte oder geänderte Pakete und alles außerhalb der Paketverwaltung, etwa die Laufzeitumgebung der JVM, bleiben im Geltungsbereich |
@@ -6030,7 +6052,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `CONNECTOR_CONFIGURATION_INVALID` | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) | Die Konfiguration eines Connectors oder eines Ziels (SPEC-453) oder eine Abbildung (SPEC-452) ist ungültig (etwa ein langlebiger statischer Schlüssel, SPEC-146 Nr. 7), oder die Zielliste nennt ein Ziel mit wirksamer Abbildung nicht (SPEC-453 Nr. 2), oder eine Änderung des Ziels ist nach SPEC-408 Nr. 5 e) oder f) nicht zulässig | Konfiguration abgewiesen, keine Verbindung, kein Auftrag; Bootstrap-Fehler |
 | `RECALCULATION_ATTEMPTS_EXHAUSTED` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Versuchszahl eines Recalculation-Auftrags erreicht `MAX_RECALC_ATTEMPTS` (SPEC-007) | Keine weitere automatische Verarbeitung; Auftrag in Quarantäne (SPEC-119 Nr. 1) |
 | `EVALUATION_TIMEOUT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Die Laufzeitgrenze `maxDuration` einer Auswertung ist überschritten (Schutz der Anwendung, SPEC-043) | Sicherer Abbruch, kein Commit; nicht Teil des Paritätsvergleichs |
-| `AUDIT_CONFIGURATION_INVALID` | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Die Konfiguration der Audit-Aufbewahrung oder der Prüfpunkte ist ungültig: `AUDIT_CHAIN_SIGNING_INTERVAL` über 24 h (SPEC-193) `AUDIT_ONLINE_RETENTION` unter 12 Monaten (SPEC-191) oder `AUDIT_ARCHIVE_RETENTION` unter `AUDIT_ONLINE_RETENTION` (SPEC-192) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
+| `AUDIT_CONFIGURATION_INVALID` | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Die Konfiguration der Audit-Aufbewahrung oder der Prüfpunkte ist ungültig: `AUDIT_CHAIN_SIGNING_INTERVAL` von null oder darunter oder über 24 h (SPEC-193) `AUDIT_ONLINE_RETENTION` unter 12 Monaten (SPEC-191) oder `AUDIT_ARCHIVE_RETENTION` unter `AUDIT_ONLINE_RETENTION` (SPEC-192) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
 | `PROVISIONING_RESUME_REJECTED` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Wiederaufnahme eines Auftrags, der die Rechtegrenze oder den Geltungsbereich verletzt (`PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`), eines überholten Auftrags (SPEC-119 Nr. 3, SPEC-225 Nr. 3) oder einer entfallenen Zuordnung (SPEC-365 Nr. 5) | Wiederaufnahme abgelehnt, Auftrag bleibt `QUARANTINED`; zulässig sind Verwerfen und ein neuer Auftrag |
 | `RECALCULATION_JOB_STATE_INVALID` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Wiederaufnahme oder Verwerfen eines Neuberechnungsauftrags, der nicht `QUARANTINED` ist (SPEC-489 Nr. 3) | Abgewiesen, Auftrag unverändert |
 | `PROVISIONING_ORDER_STATE_INVALID` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) d) | Wiederaufnahme oder Verwerfen eines Auftrags, der nicht `QUARANTINED` ist, bzw. Neustellen eines Auftrags ohne die Voraussetzungen (SPEC-483 Nr. 5) | Abgewiesen, Auftrag unverändert |
@@ -21062,13 +21084,24 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      `destroyedAt` wird nicht mehr als aktiviert erfasst. Eine Sicht, der etwas Erfasstes fehlt, etwa die einer Instanz
      mit älterem Bestand, die einen abgelösten Schlüssel als aktiven nennt, ändert nichts. Der
      erfasste aktive `MAC`-Schlüssel ist der mit dem jüngsten `activatedAt`, der erfasste aktive `VAULT`-Schlüssel der
-     der Zeile nach Nr. 7; ein abgelöster wird so nicht wieder aktiv.
+     der Zeile nach Nr. 7; ein abgelöster wird so nicht wieder aktiv. `keyId` und `purpose` eines erfassten Schlüssels
+     ändern sich nicht. Eine Fortschreibung erfasst die erste Aktivierung nur, wenn der fortgeschriebene Stand weder
+     `retiredAt`, `revokedAt`, `compromisedFrom` noch `destroyedAt` trägt, auch keines, das sie zugleich erfasst.
    - c) **Genau einmal:** Von gleichzeitigen Abgleichen eines Mandanten wirkt je Änderung einer (Compare-and-Set auf
      `version`, ein Datensatz je `keyId`); die Transaktion des anderen hat keine Wirkung. Jede Änderung wird in der
      Transaktion, die den Stand fortschreibt und die Läufe nach SPEC-241 anlegt, als Ereignis `PSEUDONYM_KEY_CHANGE`
      erfasst (`objectRef { kind = PSEUDONYM_KEY, id = keyId }`, `outcome = EXECUTED`, `reasonCode` = die Art der
      Änderung `INTRODUCED`, `RETIRED`, `REVOKED`, `COMPROMISED` oder `DESTROYED`, SPEC-123); die Aktivierung allein ist
-     kein Ereignis. Es trägt nie Schlüsselmaterial.
+     kein Ereignis. Es trägt nie Schlüsselmaterial. Der erste Datensatz eines Schlüssels trägt `version` 1, jede
+     Fortschreibung genau eins mehr als der Stand, auf den sie sich bezieht; jede andere `version` ist abgewiesen, auch
+     dieselbe. Der erfasste Bestand weist ebenso eine Fortschreibung ab, deren Stand vom erwarteten abweicht, die
+     `keyId` oder `purpose` ändert, einen erfassten Wert nach b) entfernt oder überschreibt, `compromisedFrom` später
+     setzt oder die erste Aktivierung zugleich mit einer Marke erfasst. Eine abgewiesene Fortschreibung ändert keinen
+     Datensatz; in welcher Form der Bestand die Abweisung meldet, legt diese Spezifikation nicht fest. Das Ereignis und
+     die Läufe dieses Absatzes hält der Abgleich selbst; der erfasste Bestand prüft sie nicht.
+   - d) **Geltungsraum:** Erfasster Stand und Zeile nach Nr. 7 gehören je einem Mandanten und werden allein in einer
+     Transaktion im Geltungsraum `TENANT` dieses Mandanten gelesen und geschrieben. Jeder andere Geltungsraum, auch
+     `INSTALLATION`, ist der Fehler nach SPEC-441 Nr. 2 g) (`ScopeViolation`); Stand und Zeile bleiben unverändert.
 5. **Verfügbarkeit:** Ist `activeKeyId` nicht bestimmbar (auch wenn der Provider einen Schlüssel mit `retiredAt`,
    `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt), fehlt einer Operation, die
    Formen oder Suchschlüssel bildet, in `keys` ein Schlüssel, den das Framework als gebraucht führt (ohne `destroyedAt`,
@@ -21077,6 +21110,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und der
    Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
    des von `activeKeyId` genannten Schlüssels stammt `retiredAt` aus derselben Provider-Sicht wie `activeKeyId`.
+   Für den `VAULT`-Schlüssel nach Nr. 7 ist `activeKeyId` auch nicht bestimmbar, wenn sie eine `keyId` außerhalb der
+   Form nach Nr. 3 nennt oder einen Schlüssel, den `keys` nicht oder mit anderem Zweck führt; dieselbe Provider-Sicht
+   heißt dort: `activeKeyId` nennt vor und nach dem Lesen von `keys` denselben Schlüssel, nennt sie danach einen
+   anderen, ist sie nicht bestimmbar.
    Für neue Objektmutationen wählen die folgenden Regeln die benötigten Schlüssel:
    - a) Setzt die Mutation einen pseudonymisierten Wert, braucht sie den aktiven `MAC`-Schlüssel für dessen
      Befehlsinhalt (SPEC-443 Nr. 3). Für Formen und Suchschlüssel benötigt sie die lesbaren `MAC`-Schlüssel
@@ -21097,22 +21134,33 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Zeile `PseudonymSealState { tenantId, keyId, validFrom }` hält (`blf_pseudonym_seal_state`).
    - a) Jede Transaktion, die einen Klartext im Tresor ablegt, einen vorhandenen Eintrag dafür wiederverwendet oder neu
      siegelt, sperrt die Zeile geteilt bis zum Commit, bevor sie eine Operation am Tresor ausführt, und liest sie unter
-     der Sperre. Sie fährt allein fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile nennt und dessen erfasster
-     Stand (Nr. 4) weder `retiredAt`, `revokedAt`, `compromisedFrom` noch `destroyedAt` trägt; sonst
+     der Sperre. Sie fährt allein fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile nennt, mit `keyId` und
+     `validFrom` der Zeile, und dessen erfasster Stand (Nr. 4), soweit vorhanden, den Zweck `VAULT` und weder
+     `retiredAt`, `revokedAt`, `compromisedFrom` noch `destroyedAt` trägt; sonst
      `PSEUDONYMIZATION_UNAVAILABLE`, ohne Teilzustand. Das gilt für jede Instanz, auch für eine mit einem neueren, noch
      nicht erfassten Schlüssel. Eine Version, die den Wert unverändert fortführt, siegelt nichts und braucht die Zeile
      nicht.
    - b) Fehlt die Zeile, legt die Transaktion sie mit ihrem aktiven `VAULT`-Schlüssel an; von zwei gleichzeitigen
-     gelingt eine, die andere wird einmal wiederholt wie bei einem doppelten Suchschlüssel (SPEC-237 Nr. 4).
+     gelingt eine, die andere wird einmal wiederholt wie bei einem doppelten Suchschlüssel (SPEC-237 Nr. 4). Die andere
+     endet ohne Teilzustand mit `TransactionFailed` der Art `CONFLICT` (SPEC-441 Nr. 2 d)), auch wenn sie die Zeile
+     bis zum Anlegen fehlend las; der Anwendungsfall der Mutation wiederholt sie genau einmal, als engere Regel nach
+     SPEC-441 Nr. 2 e), und endet, scheitert auch die Wiederholung, mit `PSEUDONYMIZATION_UNAVAILABLE`. Die
+     Wiederholung prüft die gefundene Zeile nach a).
    - c) Trägt ein wiederverwendeter Eintrag einen anderen `sealKeyId`, siegelt dieselbe Transaktion ihn aus dem Klartext
      der Mutation unter dem Schlüssel der Zeile neu (`reseal`, Suchschlüssel nach SPEC-241 Nr. 2 b)); das ist keine
      Rückführung.
    - d) Eine vorhandene Zeile ändert allein der Abgleich (Nr. 4), unter ausschließlicher Sperre und nur auf den
      Schlüssel, den seine Sicht als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasstes
      `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt`; in derselben Transaktion legt er die Läufe
-     `REKEY_VAULT` an. Fehlt sie, legt er sie an. So ist jede Transaktion, die unter dem bisherigen Schlüssel gesiegelt
-     hat, festgeschrieben, bevor die Läufe beginnen, eine wartende liest den neuen, und keine spätere siegelt unter dem
-     bisherigen.
+     `REKEY_VAULT` an. Fehlt sie, legt er sie an. Der erfasste Bestand weist einen Wechsel der Zeile ab, wenn sie von
+     der erwarteten abweicht oder das Ziel keinen erfassten Stand hat, die `keyId` der Zeile, kein späteres `validFrom`
+     oder einen erfassten Stand mit anderem Zweck als `VAULT` oder mit Marke trägt; das Anlegen der fehlenden Zeile auf
+     einen Schlüssel, dessen erfasster Stand einen anderen Zweck als `VAULT` trägt, ebenso. Eine abgewiesene Änderung
+     lässt die Zeile, wie sie ist. Ob das Ziel der aktive Schlüssel der Sicht ist und ob die Läufe entstehen, hält der
+     Abgleich selbst; der erfasste Bestand prüft es nicht. Den erfassten Stand eines
+     `VAULT`-Schlüssels schreibt der Abgleich unter derselben ausschließlichen Sperre der Zeile fort. So ist jede
+     Transaktion, die unter dem bisherigen Schlüssel gesiegelt hat, festgeschrieben, bevor die Läufe beginnen, eine
+     wartende liest den neuen, und keine spätere siegelt unter dem bisherigen.
    - e) Die wartende ausschließliche Sperre des Abgleichs hat Vorrang vor später angeforderten geteilten (SPEC-446
      Nr. 3 d)): Unter fortlaufenden Schreibern wartet der Abgleich allein auf die Transaktionen, die die Zeile beim
      Anfordern schon halten, und jede spätere wartet auf ihn. Eine Transaktion, die die
@@ -23532,3 +23580,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
 | 2026-12-13 | Bericht der Modellprüfung je Verstoß: weiterprüfen nach dem ersten, Form der Datei als einziger Verstoß, jeder Verstoß des Kopfs vor dem Abgleich, kein Folgeverstoß (keine Prüfung unter einem fehlenden, unzulässigen oder artfremden Feld, keine Prüfung, die den Wert eines Felds mit Verstoß liest), was jede Prüfung liest, ohne Relationsart entfällt der Verweis von `targetRef`, ein Feld mit entfallener Prüfung hat keinen Wert (SPEC-387 Nr. 9 b) (4)) |
+| 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
+| 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
