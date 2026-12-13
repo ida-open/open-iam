@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-security/src/test/` | neu | Fälle zu Prüfung und Kodierung (interne Klassen, ohne Port) |
 | `blf/testing/blf-testing/src/test/` | neu | Fälle zu Übernahme, Zugang, Belegungen und Restore über den gebundenen Doubles ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
-| `docs/plan/planning/open/` | neu | [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E10 (unten) |
+| `docs/plan/planning/open/` | neu | [slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) trägt die Abweichungen und Spec-Lücken E1 bis E10 (unten) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -213,7 +213,7 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
   verlangt sie nicht (E13). Legt slice-408 die Folge anders fest, sind diese Fälle anzupassen; ihr KDoc nennt die
   Lesart als Zusage. Jede übrige Zelle prüft eine Folge, die ihre Spec-Stelle nennt.
 - Ausnahmen ohne Fall, Träger ist
-  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md):
+  [slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md):
   - E1 Abweichung: Das Budget der Wiederholung ist ohne Angabe 3, `SPEC-445` nennt 5; die Komposition übergibt keines.
   - E2 Abweichung: Ein Budget unter 1 endet mit `IllegalArgumentException`, `SPEC-445` nennt
     `INSTALLATION_CONFIGURATION_INVALID`.
@@ -300,7 +300,7 @@ vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`,
 | M49 | C `removals` | Quellbindung als entferntes Ziel | rot: R1 und `OBP-SC-*` |
 
 Ohne Mutation, weil ohne Fall mit Träger
-[slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und
+[slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und
 unter 1
 (E1, E2), Form des Endpunkts (E3), Übergang einer Erklärung mit anderem Schlüssel (E4), Zugang im gesperrten Mandanten
 (E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8), vorbehaltene Profilkennung
@@ -351,7 +351,7 @@ dasteht.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** — das Budget der Wiederholung weicht von `SPEC-445` ab (E1, E2 in §3); kein
   Fall schreibt das Ist fest, Träger
-  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md). Das Modul erreicht das
+  [slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md). Das Modul erreicht das
   Ziel
   trotzdem.
 
@@ -385,7 +385,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   außerhalb von `location`); nach der Nacharbeit fand die Verifikation dieselbe Klasse an K2 und V7 (V-1).
 - **Steering-Loop-Eintrag (benannte Spec-Lücken):** `SPEC-357` legt für E3 bis E13 in §3 keine Folge fest, darunter
   die drei Lesarten, die Fälle halten: V9 (E6), V7 (E12) und K2 (E13). Träger ist
-  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md); er führt V7, V9 und K2
+  [slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md); er führt V7, V9 und K2
   als
   Fälle, die mit der Festlegung anzupassen sind (V-1, Weg b): Text, am Code ändert sich nichts). Die beiden
   Finding-Klassen sind neu im Register: `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (F-2, V-1) und
