@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 
 /**
- * Verbote des Connectors, die kein Ziel zurücknimmt: ein Konto eines Programms entsteht nie (SPEC-220 Nr. 8 c), LH-FA-25
- * f)), die Standard-Rolle des Realms wird nie zugeordnet (SPEC-220 Nr. 6 a)), und eine Weiterleitung endet mit dem
- * Grund-Code der Spezifikation, ohne dass der Connector ihr folgt (SPEC-141 Nr. 5). Der Server steht in [TargetTestBase].
+ * Verbote des Connectors, die kein Ziel zurücknimmt: ein Konto eines Programms entsteht nie, die Standard-Rolle des
+ * Realms wird nie zugeordnet, und eine Weiterleitung endet mit dem Grund-Code der Spezifikation, ohne dass der
+ * Connector ihr folgt. Der Server steht in [TargetTestBase].
  */
 class KeycloakTargetVerbotTest : TargetTestBase() {
     private val create = "POST /admin/realms/ziel/users"
@@ -39,6 +39,10 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertEquals(reasonCode, failure.reasonCode)
     }
 
+    /**
+     * @spec SPEC-220 Nr. 8 c) Schreibweise nach Nr. 8 a)
+     * @spec LH-FA-25 f) nie einen Service-Account anlegen
+     */
     @Test
     fun `ein Abgleichswert mit service-account- wird in apply vor jedem Aufruf abgewiesen, in beliebiger Schreibweise`() {
         listOf("service-account-robot", "Service-Account-Robot", "SERVICE-ACCOUNT-x").forEach { username ->
@@ -54,6 +58,10 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         }
     }
 
+    /**
+     * @spec SPEC-220 Nr. 8 c)
+     * @spec LH-FA-25 f) nie einen Service-Account anlegen
+     */
     @Test
     fun `der Vorab-Abgleich liest ohne Treffer, danach endet apply ohne Anlage`() {
         answer(search("service-account-robot"), 200, "[]")
@@ -66,6 +74,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertEquals(listOf(search("service-account-robot")), calls)
     }
 
+    /** @spec SPEC-220 Nr. 8 c) allein der Namensanfang verbietet die Anlage */
     @Test
     fun `ein Abgleichswert, der nicht mit service-account- beginnt, wird angelegt`() {
         listOf("service-accounts@example.org", "ada@service-account-x.org", "xservice-account-1", "service-account").forEach { username ->
@@ -101,11 +110,13 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertTrue(calls.none { it.contains("available") }, "keine Rolle als zuweisbar gesucht: $calls")
     }
 
+    /** @spec SPEC-220 Nr. 6 a) */
     @Test
     fun `die Standard-Rolle des Realms wird nie zugeordnet, auch wenn die Positivliste sie nennt`() {
         assertNeverAssigned(withStandard, "default-roles-ziel")
     }
 
+    /** @spec SPEC-220 Nr. 6 a) nie zugeordnet, ohne den Code PRIVILEGE_EXCEEDED der Festlegung */
     @Test
     fun `die Standard-Rolle des Realms wird nie zugeordnet, auch außerhalb der Positivliste und in anderer Schreibweise`() {
         assertNeverAssigned(ref, "Default-Roles-Ziel")
@@ -119,6 +130,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         return failure
     }
 
+    /** @spec SPEC-141 Nr. 5 */
     @Test
     fun `eine Weiterleitung auf einen anderen Server endet dauerhaft mit SCOPE_VIOLATION, ohne ihr zu folgen`() {
         listOf(301, 302, 303, 307, 308).forEach { status ->
@@ -129,6 +141,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertPermanent("SCOPE_VIOLATION", readRedirect(302, "https://other.invalid/admin"))
     }
 
+    /** @spec SPEC-141 Nr. 5 anderer Server */
     @Test
     fun `ein Ort, den URI nicht als Server liest, ist ein anderer Server`() {
         listOf(
@@ -140,24 +153,28 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         ).forEach { assertPermanent("SCOPE_VIOLATION", readRedirect(302, it)) }
     }
 
+    /** @spec SPEC-141 Nr. 5 */
     @Test
     fun `ein anderer Server hat Vorrang vor der niedrigeren Transportsicherheit`() {
         assertPermanent("SCOPE_VIOLATION", readRedirect(302, "http://other.invalid:$port/x"))
         assertPermanent("SCOPE_VIOLATION", readRedirect(302, "ftp://other.invalid/x"))
     }
 
+    /** @spec SPEC-141 Nr. 5 konfigurierter Zielserver */
     @Test
     fun `https ohne Port meint den Standardport, der nicht der Port der Bindung ist`() {
         assertPermanent("SCOPE_VIOLATION", readRedirect(302, "https://127.0.0.1/x"))
         assertPermanent("SCOPE_VIOLATION", readRedirect(302, "https://127.0.0.1:/x"))
     }
 
+    /** @spec SPEC-141 Nr. 5 */
     @Test
     fun `eine Weiterleitung auf niedrigere Transportsicherheit endet dauerhaft mit TRANSPORT_NOT_SECURED`() {
         assertPermanent("TRANSPORT_NOT_SECURED", readRedirect(302, "http://127.0.0.1:$port/admin"))
         assertPermanent("TRANSPORT_NOT_SECURED", readRedirect(302, "http://127.0.0.1/admin"))
     }
 
+    /** @spec SPEC-139 nicht klassifizierbare Antwort ist OPERATION_REJECTED, ohne das Nichtfolgen am selben Server */
     @Test
     fun `eine Weiterleitung am selben Server wird nicht verfolgt und endet mit OPERATION_REJECTED`() {
         listOf(
@@ -170,6 +187,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         ).forEach { assertPermanent("OPERATION_REJECTED", readRedirect(302, it)) }
     }
 
+    /** @spec SPEC-139 nicht klassifizierbare Antwort ist OPERATION_REJECTED */
     @Test
     fun `ein Ort ohne Autorität und eine Antwort ohne Location enden mit OPERATION_REJECTED`() {
         listOf("ht!tp://127.0.0.1/x", "https:///x", "javascript:alert(1)").forEach { assertPermanent("OPERATION_REJECTED", readRedirect(302, it)) }
@@ -178,6 +196,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertPermanent("OPERATION_REJECTED", connector.readState(ref, obj()).failure)
     }
 
+    /** @spec SPEC-141 Nr. 5 */
     @Test
     fun `eine Weiterleitung auf eine schreibende Anfrage ist dauerhaft abgewiesen, nicht von unbekanntem Ausgang`() {
         redirect(create, 307, "https://other.invalid/admin/realms/ziel/users")
@@ -189,6 +208,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertEquals(listOf(create), calls)
     }
 
+    /** @spec SPEC-141 Nr. 5 Zugangsdaten gehen nie an einen anderen Server */
     @Test
     fun `eine Weiterleitung des Token-Endpunkts auf einen anderen Server sendet das Geheimnis nicht weiter`() {
         tokenRedirect = "https://other.invalid/realms/ziel/protocol/openid-connect/token"

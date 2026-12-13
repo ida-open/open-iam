@@ -8,9 +8,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `open-iam-testing` führt keinen eigenen Ablauf der Fälle (SPEC-299 Nr. 2 e)): Die übersetzten Klassen des Moduls
+ * `open-iam-testing` führt keinen eigenen Ablauf der Fälle: Die übersetzten Klassen des Moduls
  * tragen weder eine Funktion `runCases`, `runIamCases` oder `oracle` noch eine Klasse `ContractCase` oder `IamCase`.
  * Eine zweite Fassung färbt den Test rot, in jeder Datei und unter jedem Dateinamen.
+ *
+ * @spec SPEC-299 Nr. 2 e)
  */
 class OneRunnerTest {
     private val functions = listOf("runCases", "runIamCases", "oracle")

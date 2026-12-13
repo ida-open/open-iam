@@ -5,16 +5,21 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Gleichheit zweier Zuordnungen nach den Vergleichsregeln des Ziels (SPEC-138 Nr. 7, SPEC-452 Nr. 2 e)). */
+/** Gleichheit zweier Zuordnungen nach den Vergleichsregeln des Ziels. */
 class KeycloakTargetVergleichTest : TargetTestBase() {
     private fun same(a: TargetGrant, b: TargetGrant) = connector.sameGrant(a, b)
 
+    /** @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, die Festlegung legt sie für Keycloak nicht fest */
     @Test
     fun `Rollennamen gelten ohne Groß-Kleinschreibung, in beiden Arten`() {
         assertTrue(same(TargetGrant("REALM_ROLE", "Viewer"), TargetGrant("REALM_ROLE", "viewer")))
         assertTrue(same(TargetGrant("CLIENT_ROLE", "Viewer", "app"), TargetGrant("CLIENT_ROLE", "viewer", "app")))
     }
 
+    /**
+     * @spec SPEC-138 Nr. 7 Art und Client, ohne die Schreibweise des Clients
+     * @spec SPEC-452 Nr. 2 e)
+     */
     @Test
     fun `Art und Client unterscheiden gleichnamige Zuordnungen`() {
         assertFalse(same(TargetGrant("REALM_ROLE", "ops"), TargetGrant("CLIENT_ROLE", "ops", "app")))
@@ -22,6 +27,7 @@ class KeycloakTargetVergleichTest : TargetTestBase() {
         assertFalse(same(TargetGrant("CLIENT_ROLE", "ops", "app"), TargetGrant("CLIENT_ROLE", "ops", "App")))
     }
 
+    /** @spec SPEC-452 Nr. 2 e) Gruppe nach Pfad, die Schreibweise legt die Festlegung nicht fest */
     @Test
     fun `der Pfad einer Gruppe gilt genau`() {
         assertTrue(same(TargetGrant("GROUP", "/team/a"), TargetGrant("GROUP", "/team/a")))

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
-/** `TGT-CT-14`, sechster Fall: Das Ergebnis von `apply` nennt die abgewiesenen Entzüge (SPEC-450 Nr. 2 h)); der Server steht in [TargetTestBase]. */
+/** Das Ergebnis von `apply` nennt die abgewiesenen Entzüge; der Server steht in [TargetTestBase]. */
 class KeycloakTargetRejectedTest : TargetTestBase() {
     private val realmViewer = TargetGrant("REALM_ROLE", "viewer")
     private val realmEditor = TargetGrant("REALM_ROLE", "editor")
@@ -44,7 +44,12 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         return connector.apply(ProvisioningCommand("cmd", "corr", kinds, goal), Session())
     }
 
-    /** Ein Ziel weist einen Entzug ab und nimmt einen anderen an: Das Ergebnis nennt den abgewiesenen mit `kind`, `name` und `reasonCode`. */
+    /**
+     * Ein Ziel weist einen Entzug ab und nimmt einen anderen an: Das Ergebnis nennt den abgewiesenen mit `kind`, `name` und `reasonCode`.
+     *
+     * @spec TGT-CT-14 sechster Fall
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `TGT-CT-14 weist das Ziel einen Entzug ab und nimmt einen anderen an, nennt das Ergebnis den abgewiesenen`() {
         holding(enabled = false)
@@ -57,7 +62,12 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)), result.rejectedRevocations)
     }
 
-    /** Jeder abgewiesene Entzug trägt den `reasonCode` seiner Antwort, in der Reihenfolge der Entzüge: Deaktivieren, Realm-Rollen, Gruppen. */
+    /**
+     * Jeder abgewiesene Entzug trägt den `reasonCode` seiner Antwort, in der Reihenfolge der Entzüge: Deaktivieren, Realm-Rollen, Gruppen.
+     *
+     * @spec TGT-CT-14 sechster Fall
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `TGT-CT-14 trägt jeder abgewiesene Entzug den reasonCode seiner Antwort, in der Reihenfolge der Entzüge`() {
         holding()
@@ -77,7 +87,12 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         )
     }
 
-    /** Die Entzüge der Realm-Rollen gehen in einem Aufruf: Weist das Ziel ihn ab, steht jede seiner Rollen in der Liste. */
+    /**
+     * Die Entzüge der Realm-Rollen gehen in einem Aufruf: Weist das Ziel ihn ab, steht jede seiner Rollen in der Liste.
+     *
+     * @spec TGT-CT-14 sechster Fall
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `TGT-CT-14 weist das Ziel den gemeinsamen Aufruf der Realm-Rollen ab, nennt das Ergebnis jede Rolle`() {
         holding(realm = "[$editorRow,$viewerRow]", enabled = false)
@@ -95,7 +110,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         )
     }
 
-    /** Ein vorübergehend ausgegangener Entzug ist keine Abweisung und steht nicht in der Liste. */
+    /**
+     * Ein vorübergehend ausgegangener Entzug ist keine Abweisung und steht nicht in der Liste.
+     *
+     * @spec SPEC-450 Nr. 2 h) allein dauerhaft abgewiesene Entzüge
+     */
     @Test
     fun `TGT-CT-14 geht ein Entzug vorübergehend aus, steht allein der abgewiesene in der Liste`() {
         holding(enabled = false)
@@ -108,7 +127,12 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS", teamA)), result.rejectedRevocations)
     }
 
-    /** Ein Ziel ohne abgewiesenen Entzug liefert die leere Liste, nicht `null`: bei Annahme und bei einem Fehler an anderer Stelle. */
+    /**
+     * Ein Ziel ohne abgewiesenen Entzug liefert die leere Liste, nicht `null`: bei Annahme und bei einem Fehler an anderer Stelle.
+     *
+     * @spec TGT-CT-14 sechster Fall
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `TGT-CT-14 ohne abgewiesenen Entzug nennt das Ergebnis die leere Liste`() {
         holding(enabled = false)
@@ -131,6 +155,8 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
     /**
      * Kann ein Ziel den `reasonCode` eines abgewiesenen Entzugs nicht nennen, liefert es `null` für die ganze Liste; der Connector
      * nennt ihn stets, die Sammlung prüft den Fall unmittelbar.
+     *
+     * @spec SPEC-450 Nr. 2 h) ohne reasonCode null
      */
     @Test
     fun `TGT-CT-14 nennt eine Abweisung keinen reasonCode, ist die ganze Liste null`() {
@@ -142,7 +168,12 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertNull(named.rejected())
     }
 
-    /** Nennt ein abgewiesener `REVOKE` seine Zuordnung nicht, liefert das Ziel `null` für die ganze Liste (SPEC-450 Nr. 2 h)). */
+    /**
+     * Nennt ein abgewiesener `REVOKE` seine Zuordnung nicht, liefert das Ziel `null` für die ganze Liste.
+     *
+     * @spec TGT-CT-14 sechster Fall
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `TGT-CT-14 nennt ein abgewiesener REVOKE kein grant, ist die ganze Liste null`() {
         val collected = Collected()
@@ -153,7 +184,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertNull(collected.rejected())
     }
 
-    /** Ohne Verbindung oder Anmeldung bricht `apply` ab: Das ist keine Abweisung eines Entzugs. */
+    /**
+     * Ohne Verbindung oder Anmeldung bricht `apply` ab: Das ist keine Abweisung eines Entzugs.
+     *
+     * @spec SPEC-137 Nr. 11 d) keine Anmeldung
+     */
     @Test
     fun `TGT-CT-14 bricht eine fehlende Anmeldung den Aufruf ab, ist sie keine Abweisung`() {
         val collected = Collected()
@@ -187,6 +222,8 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
      * `apply` und `readState` nennen denselben Entzug unter demselben Namen: Das Deaktivieren, die Realm-Rolle, die Client-Rolle und
      * die Gruppe, in der Schreibweise des Ziels (Großbuchstaben). Das Ziel weist jeden Aufruf ab; was `apply` als abgewiesen nennt, ist das, was
      * das Lesen als Entzug zeigt; nur dann gilt ein abgewiesener Entzug nicht als ausstehend.
+     *
+     * @spec SPEC-138 Nr. 7 gleiches Maß für Differenz und abgewiesenen Entzug
      */
     @Test
     fun `TGT-CT-14 nennen apply und das Lesen jeden Entzug unter demselben Namen`() {
@@ -214,7 +251,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertNull(observed.single { it.kind == DifferenceKind.DEACTIVATE }.grant, "das Deaktivieren trägt keine Zuordnung")
     }
 
-    /** Der Pfad `ALREADY_PRESENT` und der Pfad `STOPPED` vor jedem Entzug nennen die Liste, angegeben und leer. */
+    /**
+     * Der Pfad `ALREADY_PRESENT` und der Pfad `STOPPED` vor jedem Entzug nennen die Liste, angegeben und leer.
+     *
+     * @spec SPEC-450 Nr. 2 h) leere Liste auch angegeben
+     */
     @Test
     fun `TGT-CT-14 nennen die Pfade ALREADY_PRESENT und STOPPED die leere Liste`() {
         val creating = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE, assignments = emptyList())
@@ -229,7 +270,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(emptyList<RejectedRevocation>(), stopped.rejectedRevocations)
     }
 
-    /** Eine Weiterleitung auf `http` ist `TRANSPORT_NOT_SECURED`, keine Abweisung: `apply` bricht ab und nennt keinen abgewiesenen Entzug. */
+    /**
+     * Eine Weiterleitung auf `http` ist `TRANSPORT_NOT_SECURED`, keine Abweisung: `apply` bricht ab und nennt keinen abgewiesenen Entzug.
+     *
+     * @spec SPEC-137 Nr. 11 d) TRANSPORT_NOT_SECURED
+     */
     @Test
     fun `TGT-CT-14 bricht eine Weiterleitung auf http beim Deaktivieren den Aufruf ab, ist sie keine Abweisung`() {
         holding()
@@ -244,7 +289,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(listOf(deactivate), calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") }, "kein weiterer Entzug nach dem Abbruch")
     }
 
-    /** `ASSIGN` einer Client-Rolle nennt `grant` mit dem Client als `qualifier` (SPEC-450 Nr. 5). */
+    /**
+     * `ASSIGN` einer Client-Rolle nennt `grant` mit dem Client als `qualifier`.
+     *
+     * @spec SPEC-450 Nr. 5
+     */
     @Test
     fun `TGT-CT-14 nennt das Lesen bei ASSIGN einer Client-Rolle den Client im grant`() {
         answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
@@ -260,7 +309,11 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(opsClient, assign.grant)
     }
 
-    /** `readState` führt bei `ASSIGN` und `REVOKE` die Zuordnung in `grant`, bei `ACTIVATE` fehlt es (SPEC-450 Nr. 5). */
+    /**
+     * `readState` führt bei `ASSIGN` und `REVOKE` die Zuordnung in `grant`, bei `ACTIVATE` fehlt es.
+     *
+     * @spec SPEC-450 Nr. 5
+     */
     @Test
     fun `TGT-CT-14 führt das Lesen bei ASSIGN und REVOKE den grant, bei ACTIVATE keinen`() {
         holding(enabled = false)

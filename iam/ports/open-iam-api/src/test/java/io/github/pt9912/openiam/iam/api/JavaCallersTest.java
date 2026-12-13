@@ -28,17 +28,17 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Fall {@code JAV-01} (SPEC-104): Ein Java-Aufrufer ruft jede Operation der Ports von {@code open-iam-api} und
+ * Ein Java-Aufrufer ruft jede Operation der Ports von {@code open-iam-api} und
  * {@code OperatorBindingPort} über einen aufzeichnenden Proxy auf und bildet die Parameter mit {@code new} und
  * {@code Set.of}, darunter {@code new TenantId("t1")} und {@code new PermittedTenants.Only(...)}. Eine Operation, die
  * ein Aufrufer nur mit Kotlin-Mitteln erreicht ({@code suspend}, eine {@code @JvmInline} Value Class), übersetzt hier
  * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
  * Test hält außerdem, dass keine Operation der unten gelisteten Ports und Verträge eine Voreinstellung trägt und dass
- * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)). Eine Operation zählt mit Name und
+ * {@code SourcePort} allein aus drei Teilen besteht. Eine Operation zählt mit Name und
  * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die dreizehn Ports von Zugriff, Governance und
  * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision},
  * {@code MatchAttributeDirectory}, {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}. Höchstens elf
- * Operationen (SPEC-181) prüft der Test allein für diese dreizehn Ports. Nicht in der Probe: {@code IdentitySource},
+ * Operationen prüft der Test allein für diese dreizehn Ports. Nicht in der Probe: {@code IdentitySource},
  * {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
@@ -71,6 +71,7 @@ class JavaCallersTest {
         return names;
     }
 
+    /** @spec JAV-01 */
     @Test
     void tenantAdministrationPort() {
         Set<String> calls = new HashSet<>();
@@ -83,6 +84,7 @@ class JavaCallersTest {
         assertEquals(declared(TenantAdministrationPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void identityPort() {
         Set<String> calls = new HashSet<>();
@@ -95,6 +97,7 @@ class JavaCallersTest {
         assertEquals(declared(IdentityPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void organisationPort() {
         Set<String> calls = new HashSet<>();
@@ -111,6 +114,7 @@ class JavaCallersTest {
         assertEquals(declared(OrganisationPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void identityLifecyclePort() {
         Set<String> calls = new HashSet<>();
@@ -121,6 +125,7 @@ class JavaCallersTest {
         assertEquals(declared(IdentityLifecyclePort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void dormancyPort() {
         Set<String> calls = new HashSet<>();
@@ -130,6 +135,7 @@ class JavaCallersTest {
         assertEquals(declared(DormancyPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void principalLinkPort() {
         Set<String> calls = new HashSet<>();
@@ -146,6 +152,7 @@ class JavaCallersTest {
         assertEquals(declared(PrincipalLinkPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void principalBootstrapPort() {
         Set<String> calls = new HashSet<>();
@@ -155,6 +162,7 @@ class JavaCallersTest {
         assertEquals(declared(PrincipalBootstrapPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void operatorBindingPort() {
         Set<String> calls = new HashSet<>();
@@ -165,6 +173,7 @@ class JavaCallersTest {
         assertEquals(declared(OperatorBindingPort.class), calls);
     }
 
+    /** @spec SPEC-300 Nr. 2 b) TenantId mit Wertgleichheit, ohne die Finalität der Klasse */
     @Test
     void tenantIdIsAClassWithValueEquality() {
         assertEquals(new TenantId("t1"), new TenantId("t1"));
@@ -175,6 +184,7 @@ class JavaCallersTest {
         assertNotEquals(new TenantId("t1").hashCode(), new TenantId("t2").hashCode());
     }
 
+    /** @spec JAV-01 */
     @Test
     void sourcePort() {
         Set<String> calls = new HashSet<>();
@@ -206,6 +216,7 @@ class JavaCallersTest {
     private static final Actor ACTOR = new Actor("iss", "pid");
     private static final List<ApprovalStage> STAGES = List.of(new ApprovalStage(ApprovalStageKind.OWNERS, 1, null));
 
+    /** @spec JAV-01 */
     @Test
     void roleCatalogPort() {
         Set<String> calls = new HashSet<>();
@@ -221,6 +232,7 @@ class JavaCallersTest {
         assertEquals(declared(RoleCatalogPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void roleAssignmentPort() {
         Set<String> calls = new HashSet<>();
@@ -231,6 +243,7 @@ class JavaCallersTest {
         assertEquals(declared(RoleAssignmentPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void accessOfferPort() {
         Set<String> calls = new HashSet<>();
@@ -245,6 +258,7 @@ class JavaCallersTest {
         assertEquals(declared(AccessOfferPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void accessGrantPort() {
         Set<String> calls = new HashSet<>();
@@ -253,6 +267,7 @@ class JavaCallersTest {
         assertEquals(declared(AccessGrantPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void accessRequestPort() {
         Set<String> calls = new HashSet<>();
@@ -272,6 +287,7 @@ class JavaCallersTest {
         assertEquals(declared(AccessRequestPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void sodExceptionPort() {
         Set<String> calls = new HashSet<>();
@@ -281,6 +297,7 @@ class JavaCallersTest {
         assertEquals(declared(SodExceptionPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void recertificationPort() {
         Set<String> calls = new HashSet<>();
@@ -297,6 +314,7 @@ class JavaCallersTest {
         assertEquals(declared(RecertificationPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void deputyPort() {
         Set<String> calls = new HashSet<>();
@@ -308,6 +326,7 @@ class JavaCallersTest {
         assertEquals(declared(DeputyPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void accessReportPort() {
         Set<String> calls = new HashSet<>();
@@ -319,6 +338,7 @@ class JavaCallersTest {
         assertEquals(declared(AccessReportPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void provisioningOrderPort() {
         Set<String> calls = new HashSet<>();
@@ -332,6 +352,7 @@ class JavaCallersTest {
         assertEquals(declared(ProvisioningOrderPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void inventoryPort() {
         Set<String> calls = new HashSet<>();
@@ -347,6 +368,7 @@ class JavaCallersTest {
         assertEquals(declared(InventoryPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void targetMappingPort() {
         Set<String> calls = new HashSet<>();
@@ -363,6 +385,7 @@ class JavaCallersTest {
         assertEquals(declared(TargetMappingPort.class), calls);
     }
 
+    /** @spec JAV-01 */
     @Test
     void targetAdoptionPort() {
         Set<String> calls = new HashSet<>();
@@ -379,6 +402,7 @@ class JavaCallersTest {
         assertEquals(declared(TargetAdoptionPort.class), calls);
     }
 
+    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
     @Test
     void dormancyRecorder() {
         Set<String> calls = new HashSet<>();
@@ -388,6 +412,7 @@ class JavaCallersTest {
         assertEquals(declared(DormancyRecorder.class), calls);
     }
 
+    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
     @Test
     void assignmentRevision() {
         Set<String> calls = new HashSet<>();
@@ -396,6 +421,7 @@ class JavaCallersTest {
         assertEquals(declared(AssignmentRevision.class), calls);
     }
 
+    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
     @Test
     void multiUserTargetPermissions() {
         Set<String> calls = new HashSet<>();
@@ -405,6 +431,7 @@ class JavaCallersTest {
         assertEquals(declared(MultiUserTargetPermissions.class), calls);
     }
 
+    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
     @Test
     void unapprovedAssignments() {
         Set<String> calls = new HashSet<>();
@@ -413,6 +440,7 @@ class JavaCallersTest {
         assertEquals(declared(UnapprovedAssignments.class), calls);
     }
 
+    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
     @Test
     void matchAttributeDirectory() {
         Set<String> calls = new HashSet<>();
@@ -426,6 +454,7 @@ class JavaCallersTest {
             RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
             InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class);
 
+    /** @spec SPEC-181 höchstens elf Operationen, für die dreizehn Ports ohne ihre Teile */
     @Test
     void keinPortTraegtMehrAlsElfOperationen() {
         for (Class<?> port : NEW_PORTS) {
@@ -444,6 +473,10 @@ class JavaCallersTest {
             AssignmentRevision.class, MatchAttributeDirectory.class, MultiUserTargetPermissions.class,
             UnapprovedAssignments.class);
 
+    /**
+     * @spec SPEC-301 Nr. 8 ohne Voreinstellung eines Parameters
+     * @spec SPEC-314 Nr. 8 ohne Voreinstellung eines Parameters
+     */
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
         for (Class<?> port : PORTS) {
@@ -461,6 +494,7 @@ class JavaCallersTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 10 b) Vereinigung der Teile, ohne Namen und Reihenfolge der Operationen */
     @Test
     void sourcePortBestehtAusDreiTeilenOhneEigeneOperation() {
         assertEquals(0, SourcePort.class.getDeclaredMethods().length);

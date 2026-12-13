@@ -14,9 +14,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Fähigkeitskennzeichen von `provisioning-target` (SPEC-450 Nr. 10): `uniqueMatchKey` verlangt in `TGT-CT-01` genau
+ * Fähigkeitskennzeichen von `provisioning-target`: `uniqueMatchKey` verlangt in `TGT-CT-01` genau
  * einen Treffer ohne `failure`, `targetDerivedReasonCode` im sechsten Fall von `TGT-CT-14` einen nicht leeren
  * `reasonCode` des Ziels statt dem der Fixture. Ohne Kennzeichen gelten die Fälle wie für das Double.
+ *
+ * @spec SPEC-450 Nr. 10 Fähigkeiten des Ziels im Aufbau der Fälle
  */
 class ProvisioningTargetCapabilityTest {
     /** Hülle um das Double, die das Ergebnis von `readState` bzw. `apply` umformt. */
@@ -37,6 +39,7 @@ class ProvisioningTargetCapabilityTest {
         MemoryContracts.target(uniqueMatchKey = true, targetDerivedReasonCode = true).assertPassed()
     }
 
+    /** @spec TGT-CT-01 mit uniqueMatchKey */
     @Test
     fun `mit uniqueMatchKey faerbt ein zweiter Treffer bei zwei Objekten im Ziel TGT-CT-01 rot`() {
         val report = MemoryContracts.target(uniqueMatchKey = true, wrap = { inner, fixture ->
@@ -52,6 +55,7 @@ class ProvisioningTargetCapabilityTest {
         assertEquals(setOf("TGT-CT-01"), report.red())
     }
 
+    /** @spec TGT-CT-01 mit uniqueMatchKey */
     @Test
     fun `mit uniqueMatchKey faerbt ein Treffer mit failure bei zwei Objekten im Ziel TGT-CT-01 rot`() {
         val report = MemoryContracts.target(uniqueMatchKey = true, wrap = { inner, fixture ->
@@ -64,11 +68,13 @@ class ProvisioningTargetCapabilityTest {
         assertEquals(setOf("TGT-CT-01"), report.red())
     }
 
+    /** @spec TGT-CT-01 ohne uniqueMatchKey */
     @Test
     fun `ohne uniqueMatchKey bleibt der Fall mit zwei Treffern und rot bei AMBIGUOUS`() {
         assertEquals(setOf("TGT-CT-01"), MemoryContracts.target(TargetDefect.READ_AMBIGUOUS_WITH_FAILURE).red())
     }
 
+    /** @spec TGT-CT-14 sechster Fall, mit targetDerivedReasonCode */
     @Test
     fun `mit targetDerivedReasonCode besteht ein eigener reasonCode des Ziels, ohne nicht`() {
         val own = { inner: ProvisioningTarget, _: TargetFixture ->
@@ -81,6 +87,7 @@ class ProvisioningTargetCapabilityTest {
         assertEquals(setOf("TGT-CT-14"), MemoryContracts.target(wrap = own).red())
     }
 
+    /** @spec TGT-CT-14 sechster Fall, mit targetDerivedReasonCode */
     @Test
     fun `mit targetDerivedReasonCode faerbt ein leerer reasonCode TGT-CT-14 rot`() {
         val report = MemoryContracts.target(TargetDefect.REJECTED_WITHOUT_REASON, targetDerivedReasonCode = true)
@@ -88,6 +95,7 @@ class ProvisioningTargetCapabilityTest {
         assertEquals(setOf("TGT-CT-14"), report.red())
     }
 
+    /** @spec TGT-CT-14 sechster Fall, mit targetDerivedReasonCode */
     @Test
     fun `mit targetDerivedReasonCode faerbt eine Abweisung ohne grant TGT-CT-14 rot`() {
         val report = MemoryContracts.target(TargetDefect.REJECTED_WITHOUT_GRANT, targetDerivedReasonCode = true)

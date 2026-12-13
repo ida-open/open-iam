@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.util.UUID
 
-/** Arten der Zuordnung nach SPEC-452 Nr. 3 und der Entzug nach einem Fehler (SPEC-137 Nr. 11 c)); der Server steht in [TargetTestBase]. */
+/** Arten der Zuordnung und der Entzug nach einem Fehler; der Server steht in [TargetTestBase]. */
 class KeycloakTargetKindsTest : TargetTestBase() {
-    // Arten der Zuordnung nach SPEC-452 Nr. 3: Client-Rolle (Rollenname; Client) und Gruppe (Pfad).
+    // Arten der Zuordnung: Client-Rolle (Rollenname; Client) und Gruppe (Pfad).
 
     private val viewerOfApp = TargetGrant("CLIENT_ROLE", "viewer", "app")
     private val viewerOfOther = TargetGrant("CLIENT_ROLE", "viewer", "other")
@@ -63,6 +63,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     private val appRole = """[{"id":"r-v","name":"viewer"}]"""
     private val teamARow = """[{"id":"g-1","path":"/team/a"}]"""
 
+    /**
+     * @spec SPEC-452 Nr. 3 Art und Name der Zuordnung
+     * @spec SPEC-138 Nr. 7 gleichnamige Zuordnungen verschiedener Art
+     */
     @Test
     fun `Lesen führt Client-Rollen und Gruppen, verglichen wird die Art, nicht der Name`() {
         stage(client = appRole, groups = """[{"id":"g-1","path":"/team/a"},{"id":"g-9","path":"/fremd"}]""")
@@ -77,6 +81,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         )
     }
 
+    /**
+     * @spec SPEC-452 Nr. 3 Client als qualifier
+     * @spec SPEC-138 Nr. 7 verschiedene Clients
+     */
     @Test
     fun `Client-Rollen gleichen Namens zweier Clients sind verschieden`() {
         stage(client = appRole)
@@ -86,6 +94,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(listOf(DifferenceKind.REVOKE to "viewer", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
     }
 
+    /** @spec SPEC-452 Nr. 3 Gruppe nach Pfad */
     @Test
     fun `eine Gruppe wird nach dem Pfad verglichen, entzogen oder zugeordnet`() {
         stage(groups = teamARow)
@@ -100,6 +109,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(connector.readState(kinds, want(teamA)).matches.single().differences.isEmpty())
     }
 
+    /** @spec SPEC-452 Nr. 3 Gruppe nach Pfad, ohne die Schreibweise, die die Festlegung nicht nennt */
     @Test
     fun `der Gruppenpfad gilt genau, eine Gruppe, die sich nur in der Schreibweise unterscheidet, bleibt unberührt`() {
         stage(groups = """[{"id":"g-7","path":"/Team/A"}]""")
@@ -111,6 +121,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(connector.readState(kinds, want()).matches.single().differences.isEmpty(), "ohne Vorgabe bleibt die fremde Schreibweise")
     }
 
+    /**
+     * @spec SPEC-220 Nr. 2 Client suchen, Rolle auflösen, Zuordnung hinzufügen
+     * @spec SPEC-452 Nr. 3 Client-Rolle
+     */
     @Test
     fun `die Zuordnung einer Client-Rolle sucht den Client, löst die Rolle auf und ordnet sie zu`() {
         stage()
@@ -131,6 +145,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals("""[{"id":"r-v","name":"viewer"}]""", bodies.last())
     }
 
+    /**
+     * @spec SPEC-220 Nr. 2 Rollen-Zuordnung entfernen
+     * @spec SPEC-452 Nr. 3 Client-Rolle
+     */
     @Test
     fun `der Entzug einer Client-Rolle trifft den Client der Rolle, danach zeigt das Lesen sie nicht mehr`() {
         stage(client = appRole)
@@ -146,6 +164,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(after.assignments.none { it.kind == "CLIENT_ROLE" })
     }
 
+    /** @spec SPEC-220 Nr. 2 Gruppenzugehörigkeit entfernen und hinzufügen */
     @Test
     fun `der Entzug einer Gruppe ruft DELETE mit ihrer Kennung, die Zuordnung PUT, nachdem der Pfad aufgelöst ist`() {
         stage(groups = teamARow)
@@ -161,6 +180,11 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(listOf("GET /admin/realms/ziel/group-by-path/team/b", "PUT $u1/groups/g-2"), calls.takeLast(2))
     }
 
+    /**
+     * @spec SPEC-135 404 auf Rolle oder Gruppe der Abbildung
+     * @spec SPEC-220 Nr. 2 Rolle in keinem von beiden
+     * @spec LH-FA-25 Negative nicht vorhandene Rolle oder Gruppe
+     */
     @Test
     fun `eine Gruppe oder Client-Rolle, die das Ziel nicht führt, wird nicht zugeordnet, TARGET_DEFINITION_MISSING`() {
         stage()
@@ -175,6 +199,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("PUT") || it.startsWith("POST") }, calls.toString())
     }
 
+    /**
+     * @spec SPEC-450 Nr. 6 f)
+     * @spec SPEC-137 Nr. 11 b)
+     */
     @Test
     fun `alle Entzüge gehen vor jeder Zuordnung, gleich in welcher Art`() {
         stage(realm = """[{"id":"r-e","name":"editor"}]""", client = appRole, groups = teamARow)
@@ -201,6 +229,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     private val unknownKind = TargetGrant("MANAGED_POLICY", "p")
     private val withUnknown = kinds.copy(mapping = kinds.mapping.copy(positiveList = kinds.mapping.positiveList + unknownKind))
 
+    /**
+     * @spec SPEC-135 Zuordnung ohne bekannte Art
+     * @spec SPEC-220 Nr. 5 b)
+     */
     @Test
     fun `eine Art, die das Ziel nicht kennt, endet nie verifiziert, ohne Entzug schon beim Lesen`() {
         stage()
@@ -215,6 +247,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") }, "auch das, was bekannt ist, wird nicht zugeordnet")
     }
 
+    /** @spec SPEC-220 Nr. 5 b) */
     @Test
     fun `neben einer unbekannten Art geht der Entzug raus, das Lesen danach scheitert mit MAPPING_VIOLATION`() {
         stage(realm = """[{"id":"r-e","name":"editor"}]""")
@@ -234,6 +267,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals("MAPPING_VIOLATION", after.failure!!.reasonCode, "nie verifiziert")
     }
 
+    /** @spec SPEC-135 Art oder Form außerhalb von SPEC-452 Nr. 3 */
     @Test
     fun `eine Client-Rolle ohne Client und eine Gruppe ohne Pfad sind keine bekannte Art`() {
         val malformed = listOf(TargetGrant("CLIENT_ROLE", "viewer"), TargetGrant("GROUP", "team"), TargetGrant("GROUP", "/a", "q"), TargetGrant("REALM_ROLE", "viewer", "q"))
@@ -244,6 +278,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         }
     }
 
+    /** @spec SPEC-220 Nr. 10 b) */
     @Test
     fun `ein genannter Client, den das Ziel nicht führt, hält das Lesen an, TARGET_DEFINITION_MISSING`() {
         stage(app = false)
@@ -254,6 +289,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(read.matches.isEmpty(), "kein Zustand gilt als gelesen")
     }
 
+    /**
+     * @spec SPEC-220 Nr. 10 b)
+     * @spec SPEC-220 Nr. 5 b)
+     */
     @Test
     fun `fehlt ein Client, gehen die Entzüge ohne ihn raus, das Lesen danach scheitert mit TARGET_DEFINITION_MISSING`() {
         stage(realm = """[{"id":"r-e","name":"editor"}]""", app = false, enabled = true)
@@ -282,6 +321,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         return result.outcome to (result.failure?.reasonCode ?: result.failure?.errorClass?.name)
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 c) (2)
+     * @spec SPEC-220 Nr. 5 c)
+     */
     @Test
     fun `ging das Deaktivieren mit unbekanntem Ausgang aus, geht der Entzug im selben Aufruf raus, ohne neues Recht`() {
         assertEquals(Outcome.FAILED to "OUTCOME_UNKNOWN", disabling(put = 500))
@@ -290,6 +333,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") })
     }
 
+    /** @spec SPEC-137 Nr. 11 c) (2) über beforeWrite */
     @Test
     fun `nach einem fehlgeschlagenen Deaktivieren geht der Entzug nur, wenn beforeWrite es zulässt`() {
         assertEquals(Outcome.STOPPED to null, disabling(put = 500, session = Session(stopAt = 1)))
@@ -297,11 +341,16 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("DELETE") }, calls.toString())
     }
 
+    /** @spec SPEC-137 Nr. 11 c) (3) */
     @Test
     fun `eine Abweisung zuerst und ein Entzug mit unbekanntem Ausgang danach ergeben den Fehler, der wiederholt`() {
         assertEquals(Outcome.FAILED to "OUTCOME_UNKNOWN", disabling(put = 403, delete = 500))
     }
 
+    /**
+     * @spec SPEC-220 Nr. 5 c)
+     * @spec SPEC-137 Nr. 11 c) (2)
+     */
     @Test
     fun `bei 429 gehen die übrigen Entzüge dennoch raus, der Auftrag bleibt offen`() {
         assertEquals(Outcome.FAILED to "RETRYABLE", disabling(put = 429))
@@ -310,6 +359,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") })
     }
 
+    /** @spec SPEC-137 Nr. 11 c) (3) */
     @Test
     fun `eine Abweisung des Deaktivierens gilt nicht, wenn danach das Lesen vorübergehend scheitert, die Wiederholung entzieht`() {
         answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
@@ -325,6 +375,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(1, calls.count { it == "DELETE $u1/groups/g-1" }, "die Wiederholung sendet den Entzug")
     }
 
+    /**
+     * @spec SPEC-220 Nr. 5 a)
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `scheitert ein Entzug, gehen die nach ihm sortierten dennoch raus, das Ergebnis ist die erste Abweisung`() {
         stage(realm = """[{"id":"r-e","name":"editor"}]""", client = appRole, groups = teamARow)
@@ -341,6 +395,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         )
     }
 
+    /** @spec SPEC-138 Nr. 7 gleichnamige Zuordnungen verschiedener Art */
     @Test
     fun `eine Realm-Rolle und eine Gruppe mit demselben Namen sind verschieden`() {
         val slashRole = TargetGrant("REALM_ROLE", "/team/a")
@@ -355,6 +410,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         )
     }
 
+    /** @spec SPEC-450 Nr. 6 schreibt allein die Differenz */
     @Test
     fun `ist das Konto schon deaktiviert und die Gruppe entzogen, folgt kein Schreiben`() {
         stage(groups = "[]", enabled = false)
@@ -399,6 +455,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
      * TGT-CT-14, erster Fall: Das Deaktivieren geht vorübergehend aus (429, ohne Zielwirkung). Beide Entzüge gehen dennoch
      * raus, keine neue Zuordnung; die Wiederholung sendet das Deaktivieren und, weil nun alle Entzüge stehen, die Zuordnung,
      * keinen Entzug ein zweites Mal.
+     *
+     * @spec TGT-CT-14 erster Fall
      */
     @Test
     fun `TGT-CT-14 geht das Deaktivieren vorübergehend aus, gehen beide Entzüge raus, die Wiederholung sendet keinen zweimal`() {
@@ -426,6 +484,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
      * TGT-CT-14, zweiter Fall: Das Deaktivieren geht mit unbekanntem Ausgang und Zielwirkung aus (Antwort verloren, die
      * Zeitgrenze läuft ab). Beide Entzüge gehen raus; die Wiederholung liest zuerst, sendet das Deaktivieren nicht noch
      * einmal und keinen der Entzüge.
+     *
+     * @spec TGT-CT-14 zweiter Fall
      */
     @Test
     fun `TGT-CT-14 ging das Deaktivieren mit Wirkung in die Zeitgrenze, gehen beide Entzüge raus, die Wiederholung sendet es nicht noch einmal`() {
@@ -470,19 +530,31 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(listOf(revokeRealm, revokeGroup), writes(), "kein Deaktivieren, keine neue Zuordnung")
     }
 
-    /** TGT-CT-14, dritter Fall, erste Reihenfolge: Der Entzug der Rolle geht vorübergehend aus, der der Gruppe wird abgewiesen. */
+    /**
+     * TGT-CT-14, dritter Fall, erste Reihenfolge: Der Entzug der Rolle geht vorübergehend aus, der der Gruppe wird abgewiesen.
+     *
+     * @spec TGT-CT-14 dritter Fall, erste Reihenfolge
+     */
     @Test
     fun `TGT-CT-14 geht erst ein Entzug vorübergehend aus und wird danach einer abgewiesen, ist das Ergebnis der vorübergehende Fehler`() {
         transientAndRejected(realm = 429, group = 403, again = 204 to 403, retried = "INSUFFICIENT_RIGHTS")
     }
 
-    /** TGT-CT-14, dritter Fall, zweite Reihenfolge: Der Entzug der Rolle wird abgewiesen, der der Gruppe geht vorübergehend aus. */
+    /**
+     * TGT-CT-14, dritter Fall, zweite Reihenfolge: Der Entzug der Rolle wird abgewiesen, der der Gruppe geht vorübergehend aus.
+     *
+     * @spec TGT-CT-14 dritter Fall, zweite Reihenfolge
+     */
     @Test
     fun `TGT-CT-14 wird erst ein Entzug abgewiesen und geht danach einer vorübergehend aus, ist das Ergebnis der vorübergehende Fehler`() {
         transientAndRejected(realm = 403, group = 429, again = 403 to 204, retried = "INSUFFICIENT_RIGHTS")
     }
 
-    /** TGT-CT-14, dritter Fall, ohne vorübergehenden Fehler: Das Ergebnis ist die erste Abweisung, in beiden Reihenfolgen. */
+    /**
+     * TGT-CT-14, dritter Fall, ohne vorübergehenden Fehler: Das Ergebnis ist die erste Abweisung, in beiden Reihenfolgen.
+     *
+     * @spec TGT-CT-14 dritter Fall, ohne vorübergehenden Fehler
+     */
     @Test
     fun `TGT-CT-14 ohne vorübergehenden Fehler ist das Ergebnis die erste Abweisung`() {
         holding()
@@ -502,6 +574,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-14, vierter Fall: Nach dem Fehler liefert `beforeWrite` `STOP`; kein schreibender Aufruf folgt, `apply` endet
      * mit `STOPPED`. Die Wiederholung sendet, was fehlt: die Entzüge und die Zuordnung, das wirksame Deaktivieren nicht.
+     *
+     * @spec TGT-CT-14 vierter Fall
      */
     @Test
     fun `TGT-CT-14 liefert beforeWrite nach dem Fehler STOP, folgt kein schreibender Aufruf, die Wiederholung sendet den Rest`() {
@@ -527,6 +601,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
      * TGT-CT-14, fünfter Fall: Das Deaktivieren ist abgewiesen, danach scheitert das Lesen der Zuordnungen vorübergehend.
      * Das Ergebnis ist der vorübergehende Fehler, kein Entzug ist gesendet; die Wiederholung sendet beide Entzüge und endet
      * mit der Abweisung des Deaktivierens.
+     *
+     * @spec TGT-CT-14 fünfter Fall
      */
     @Test
     fun `TGT-CT-14 scheitert das Lesen nach dem abgewiesenen Deaktivieren vorübergehend, ist das der Fehler, die Wiederholung sendet die Entzüge`() {
@@ -560,7 +636,9 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, erster Fall, nicht vorhandene Definition: `apply` mit zwei Entzügen und der Zuordnung einer Rolle, die das
      * Ziel nicht führt. Beide Entzüge gehen vor jedem Aufruf der Zuordnung raus und das Ziel nimmt sie an, die Zuordnung wird
-     * nie gesendet. Abgewiesener Wert: `notApplicable`, das Ziel führt keine Attribute (`KeycloakTarget`, Grenze).
+     * nie gesendet. Die Rolle fehlt, ein abgewiesener Wert kommt im Fall nicht vor.
+     *
+     * @spec TGT-CT-12 erster Fall, nicht vorhandene Definition
      */
     @Test
     fun `TGT-CT-12 geht neben zwei Entzügen eine Zuordnung ohne Definition raus, stehen beide Entzüge davor`() {
@@ -579,6 +657,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, erster Fall, fehlende Fähigkeit: neben zwei Entzügen eine Zuordnung in einer Art, die das Ziel nicht kennt.
      * Beide Entzüge gehen raus, kein Aufruf der Zuordnung; das Lesen danach scheitert mit `MAPPING_VIOLATION`.
+     *
+     * @spec TGT-CT-12 erster Fall, fehlende Fähigkeit
      */
     @Test
     fun `TGT-CT-12 geht neben zwei Entzügen eine Zuordnung in unbekannter Art raus, stehen beide Entzüge davor, nie verifiziert`() {
@@ -599,6 +679,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, erster Fall, Timeout: Der Aufruf der Zuordnung läuft in die Zeitgrenze. Beide Entzüge gingen vorher raus; der
      * Ausgang ist unbekannt.
+     *
+     * @spec TGT-CT-12 erster Fall, Timeout
      */
     @Test
     fun `TGT-CT-12 läuft neben zwei Entzügen die Zuordnung in die Zeitgrenze, standen beide Entzüge davor`() {
@@ -618,7 +700,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
      * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
-     * Abweisung. Dritter bis achter Fall: `notApplicable`, das Ziel führt kein freischaltbares Feld.
+     * Abweisung. Die Vorgabe nennt kein freigeschaltetes Feld (`emailVerified` bleibt ungenannt); dessen Nichtschreiben
+     * prüft der Fall nicht.
+     *
+     * @spec TGT-CT-12 zweiter Fall, ohne das freigeschaltete Feld
      */
     @Test
     fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {

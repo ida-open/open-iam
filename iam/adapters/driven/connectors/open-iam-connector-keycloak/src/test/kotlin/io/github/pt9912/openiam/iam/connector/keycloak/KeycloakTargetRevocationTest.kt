@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Rückrufprüfung des Trust-Managers nach SPEC-267 Nr. 7 a) und SPEC-293, gegen die Test-PKI ([TestPki]) mit OCSP-Responder
+ * Rückrufprüfung des Trust-Managers, gegen die Test-PKI ([TestPki]) mit OCSP-Responder
  * und Sperrliste je Aussteller. Der Server sendet das Blatt und die Zwischenzertifikate; der Connector erhält allein die
  * Wurzel als Vertrauensanker. Eine abgewiesene Verbindung erreicht den Server nicht: Er zählt jede Anfrage, die ihn
  * erreicht, und damit jedes Geheimnis, das gesendet ist.
@@ -48,11 +48,13 @@ class KeycloakTargetRevocationTest {
         pki.close()
     }
 
+    /** @spec SPEC-267 Nr. 7 a) */
     @Test
     fun `eine gültige Kette mit Status in OCSP und Sperrliste wird angenommen`() {
         assertAccepted(pki.leaf(intermediate))
     }
 
+    /** @spec SPEC-267 Nr. 7 a) sonst die Sperrliste */
     @Test
     fun `eine gültige Kette wird allein mit der Sperrliste angenommen, wenn der OCSP-Responder ausfällt`() {
         intermediate.ocsp = TestPki.Ocsp.ERROR
@@ -60,6 +62,7 @@ class KeycloakTargetRevocationTest {
         assertAccepted(pki.leaf(intermediate))
     }
 
+    /** @spec SPEC-267 Nr. 7 a) sonst OCSP */
     @Test
     fun `eine gültige Kette wird allein mit OCSP angenommen, wenn es keine Sperrliste gibt`() {
         intermediate.crl = false
@@ -67,6 +70,7 @@ class KeycloakTargetRevocationTest {
         assertAccepted(pki.leaf(intermediate))
     }
 
+    /** @spec SPEC-267 Nr. 7 a) */
     @Test
     fun `ein zurückgerufenes Blatt weist OCSP ab`() {
         val leaf = pki.leaf(intermediate)
@@ -76,6 +80,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${intermediate.index} ${leaf.certificate.serialNumber}: revoked")
     }
 
+    /** @spec SPEC-267 Nr. 7 a) */
     @Test
     fun `ein zurückgerufenes Blatt weist die Sperrliste ab`() {
         val leaf = pki.leaf(intermediate)
@@ -85,6 +90,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${intermediate.index}: Fehler", "crl ${intermediate.index} ${leaf.certificate.serialNumber}: revoked")
     }
 
+    /** @spec SPEC-267 Nr. 7 Rückrufstatus jedes Zertifikats im Pfad */
     @Test
     fun `ein zurückgerufenes Zwischenzertifikat weist die Kette ab, auch wenn das Blatt gültig ist`() {
         val leaf = pki.leaf(intermediate)
@@ -93,6 +99,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${pki.root.index} ${intermediate.certificate.serialNumber}: revoked")
     }
 
+    /** @spec SPEC-267 Nr. 7 a) Status nicht ermittelbar */
     @Test
     fun `ein Blatt ohne Verteilpunkt hat keinen ermittelbaren Status und wird abgewiesen`() {
         val leaf = pki.leaf(intermediate, TestPki.Points(ocsp = false, crl = false))
@@ -101,6 +108,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${pki.root.index} ${intermediate.certificate.serialNumber}: good")
     }
 
+    /** @spec SPEC-267 Nr. 7 a) Status nicht ermittelbar */
     @Test
     fun `ein Zwischenzertifikat ohne Verteilpunkt hat keinen ermittelbaren Status und weist die Kette ab`() {
         val bare = pki.intermediate("Zwischenstelle ohne Verteilpunkt", points = TestPki.Points(ocsp = false, crl = false))
@@ -108,6 +116,7 @@ class KeycloakTargetRevocationTest {
         assertTrue(pki.answered.none { it.startsWith("ocsp ${pki.root.index} ") || it.startsWith("crl ${pki.root.index} ") }, "${pki.answered}")
     }
 
+    /** @spec SPEC-267 Nr. 7 a) Status nicht ermittelbar */
     @Test
     fun `ein Blatt, dessen Statusdienste nicht antworten, wird abgewiesen`() {
         intermediate.ocsp = TestPki.Ocsp.ERROR
@@ -116,6 +125,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${intermediate.index}: Fehler", "crl ${intermediate.index}: fehlt")
     }
 
+    /** @spec SPEC-267 Nr. 7 a) Status nicht ermittelbar */
     @Test
     fun `ein Blatt, dessen OCSP-Antwort den Status nicht kennt und das keine Sperrliste hat, wird abgewiesen`() {
         intermediate.ocsp = TestPki.Ocsp.UNKNOWN
@@ -125,6 +135,7 @@ class KeycloakTargetRevocationTest {
         assertAnswered("ocsp ${intermediate.index} ${leaf.certificate.serialNumber}: unknown", "crl ${intermediate.index}: fehlt")
     }
 
+    /** @spec SPEC-293 Voreinstellung REQUIRE */
     @Test
     fun `die Voreinstellung ist REQUIRE, auch ausdrücklich gesetzt weist der Connector das zurückgerufene Blatt ab`() {
         val leaf = pki.leaf(intermediate)
@@ -133,6 +144,7 @@ class KeycloakTargetRevocationTest {
         assertRejected(leaf, RevocationCheck.REQUIRE)
     }
 
+    /** @spec SPEC-293 OFF prüft den Rückrufstatus nicht */
     @Test
     fun `mit OFF nimmt der Connector ein zurückgerufenes Blatt an und prüft den Status nicht`() {
         val leaf = pki.leaf(intermediate)
@@ -142,6 +154,7 @@ class KeycloakTargetRevocationTest {
         assertAccepted(bare, RevocationCheck.OFF)
     }
 
+    /** @spec SPEC-293 OFF, die übrige Prüfung gilt unverändert */
     @Test
     fun `mit OFF weist der Connector ein zurückgerufenes Blatt mit falschem Namen weiter ab`() {
         val leaf = pki.leaf(intermediate, address = "10.1.2.3")
@@ -149,11 +162,13 @@ class KeycloakTargetRevocationTest {
         assertRejected(leaf, RevocationCheck.OFF)
     }
 
+    /** @spec SPEC-293 OFF, die übrige Prüfung gilt unverändert */
     @Test
     fun `mit OFF weist der Connector ein abgelaufenes Zertifikat weiter ab`() {
         assertRejected(pki.leaf(intermediate, expired = true), RevocationCheck.OFF)
     }
 
+    /** @spec SPEC-293 OFF, die übrige Prüfung gilt unverändert */
     @Test
     fun `mit OFF weist der Connector eine Kette ab, die nicht zum Anker führt`() {
         TestPki().use { foreign ->
@@ -190,6 +205,7 @@ class KeycloakTargetRevocationTest {
         assertEquals(0, requests.get())
     }
 
+    /** @spec SPEC-267 Nr. 7 a) Status nicht ermittelbar */
     @Test
     fun `ein Statusdienst, der länger braucht als die Plattform wartet, ist TRANSPORT_NOT_SECURED`() {
         val started = System.nanoTime()
@@ -210,6 +226,7 @@ class KeycloakTargetRevocationTest {
         assertEquals(RevocationCheck.OFF, KeycloakTarget(secrets, empty, revocation = RevocationCheck.OFF).revocation)
     }
 
+    /** @spec SPEC-267 Nr. 7 Vertrauensanker der Plattform */
     @Test
     fun `ohne Anker gelten alle der Plattform auch bei der Rückrufprüfung`() {
         val output = run(PlatformProbe::class.java)
