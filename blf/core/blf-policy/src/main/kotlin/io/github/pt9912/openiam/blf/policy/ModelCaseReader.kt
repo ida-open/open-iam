@@ -300,10 +300,10 @@ internal class ModelCaseReader(
         return kind to type
     }
 
-    /** `attributeId` der Anfrage; ein Attribut des Typs der Ressource. */
+    /** `attributeId` der Anfrage; ein Attribut des Typs der Ressource, ohne Wert von `typeId` ohne Wert. */
     private fun attributeQuestion(request: ModelField, type: Held<SchemaSnapshot?>?): Held<String?>? =
         request.held("attributeId") { attribute ->
-            if (type == null) attribute.text()
+            if (type == null) attribute.text().let { null }
             else property(type.value ?: malformed(attribute.path, "Ressource führt keine Attribute"),
                 attribute.text(), attribute.path).attributeId
         }
@@ -343,7 +343,7 @@ internal class ModelCaseReader(
             request.violated()
         }
         val relation = request.held("relationTypeId") {
-            if (type == null) it.text() else relations.outgoing(it, type.value?.typeId)
+            if (type == null) it.text().let { null } else relations.outgoing(it, type.value?.typeId)
         }
         val targetId = targetField?.checked(::uuid)
         val relationId = relation?.value
@@ -370,7 +370,7 @@ internal class ModelCaseReader(
     ): ProposedRelation? {
         entry.only("relationTypeId", "targetId")
         val relationId = entry.field("relationTypeId") {
-            if (type == null) it.text() else relations.outgoing(it, type.value?.typeId)
+            if (type == null) it.text().let { null } else relations.outgoing(it, type.value?.typeId)
         }
         val target = entry.optional("targetId")
         val targetId = entry.field("targetId", ::uuid)
@@ -397,11 +397,14 @@ internal class ModelCaseReader(
     private fun edges(state: ModelField, objects: Set<Pair<String, UUID>>?): List<CaseEdge> {
         val violations = state.violations
         val items = violations.attempt { state.required("relations").list() }.orEmpty()
-        val edges = items.mapIndexedNotNull { index, item -> violations.attempt { edge(item, index, objects) } }
-        if (edges.map { Triple(it.type, it.source, it.target) }.toSet().size != edges.size) {
-            violations.add(REJECTED, state.path)
+        val edges = items.mapIndexedNotNull { index, item ->
+            violations.attempt { edge(item, index, objects) }?.let { item to it }
         }
-        return edges
+        val compared = edges.filter { (item, _) ->
+            objects != null && ENDS.all { violations.clean("${item.path}.$it") }
+        }.map { (_, edge) -> Triple(edge.type, edge.source, edge.target) }
+        if (compared.toSet().size != compared.size) violations.add(REJECTED, state.path)
+        return edges.map { it.second }
     }
 
     /**
@@ -485,4 +488,9 @@ internal class ModelCaseReader(
     private data class CaseIdentity(val identity: CallerIdentity, val attributes: Map<String, ObjectValue>)
 
     private data class CaseRole(val grant: RoleGrant, val assignedTo: Set<UUID>)
+
+    private companion object {
+        /** Felder, die ein Doppel zweier Beziehungen vergleicht (SPEC-387 Nr. 9 b) (4)). */
+        val ENDS = listOf("relationTypeId", "sourceId", "targetId")
+    }
 }

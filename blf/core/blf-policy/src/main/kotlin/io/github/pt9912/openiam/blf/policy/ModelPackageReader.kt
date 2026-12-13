@@ -115,18 +115,22 @@ internal class ModelPackageReader(
             permission?.value, path?.value.orEmpty(), relationTypes?.value, target?.value, process?.value)
     }
 
-    private fun rulePath(field: ModelField, resource: RuleResource?): List<ModelPathStep> {
+    /** Weg der Regel; ohne Wert von `resource` hat er keinen Wert. */
+    private fun rulePath(field: ModelField, resource: RuleResource?): List<ModelPathStep>? {
         if (resource != null && resource.type == null) malformed(field.path, "Pfad bei TENANT")
-        return relations.path(field, resource?.let { setOfNotNull(it.type?.typeId) })
+        val path = relations.path(field, resource?.let { setOfNotNull(it.type?.typeId) })
+        return path.takeIf { resource != null }
     }
 
-    private fun relationTypes(selection: ModelField, actions: Set<String>?, resource: RuleResource?): Set<String> {
-        if (actions != null && !RELATION_ACTIONS.containsAll(actions)) {
+    /** `relationTypes`; ohne Wert von `resource` oder `actions` entfällt die Relationsfrage, und es hat keinen Wert. */
+    private fun relationTypes(selection: ModelField, actions: Set<String>?, resource: RuleResource?): Set<String>? {
+        if (resource != null && actions != null && !RELATION_ACTIONS.containsAll(actions)) {
             malformed(selection.path, "Relationsfrage erwartet")
         }
-        return selection.list().mapNotNull { entry ->
+        val entries = selection.list().mapNotNull { entry ->
             entry.checked { if (resource == null) it.text() else relations.outgoing(it, resource.type?.typeId) }
         }.toSet()
+        return entries.takeIf { resource != null && actions != null }
     }
 
     /** Was eine Regel mit `process` liest (SPEC-387 Nr. 9 b) (4)); `null` ohne Wert. */
@@ -163,6 +167,7 @@ internal class ModelPackageReader(
         val resource: RuleResource?, val targetKnown: Boolean = true, val target: SchemaSnapshot? = null,
     )
 
+    /** Bedingung; entfällt ihre Typprüfung, weil eine Quelle keinen Wert hat, hat sie keinen Wert. */
     private fun condition(field: ModelField, sources: Sources): Expr? {
         val violations = field.violations
         val expression = RulePackageReader.readPolicyExpression(field.value, field.path) {
@@ -170,7 +175,7 @@ internal class ModelPackageReader(
         } ?: return null
         val type = expressionType(expression, sources, field.path, violations)
         if (type != null && type != ExpressionType.BOOLEAN) malformed(field.path, "Bedingung ist nicht boolesch")
-        return expression
+        return expression.takeIf { type != null }
     }
 
     private fun ruleTarget(
@@ -180,26 +185,34 @@ internal class ModelPackageReader(
         val violations = rule.violations
         val field = rule.optional("target")
         if (field == null) {
-            val missing = prohibited == false && actions != null && actions.any { it in RELATION_ACTIONS }
+            if (resource == null || actions == null || prohibited == null) return null
+            val missing = !prohibited && actions.any { it in RELATION_ACTIONS }
             if (missing) violations.add(ErrorCode.POLICY_RELATION_TARGET_MISSING, "${rule.path}.target")
             return if (missing) null else Held(null)
         }
         return violations.value(field.path) {
-            if (actions != null && !RELATION_ACTIONS.containsAll(actions)) {
+            val any = field.value == JsonValue.Str("ANY")
+            if (!any) field.only("typeId", "path", "condition")
+            if (resource != null && actions != null && !RELATION_ACTIONS.containsAll(actions)) {
                 malformed(field.path, "Relationsfrage erwartet")
             }
-            if (field.value == JsonValue.Str("ANY")) Held(null)
-            else Held(restrictedTarget(field, resource, relationTypes, prohibited))
+            when {
+                resource == null -> null
+                any -> Held(null).takeIf { actions != null }
+                else -> restrictedTarget(field, resource, relationTypes, prohibited)?.takeIf { actions != null }
+                    ?.let { Held(it) }
+            }
         }
     }
 
+    /**
+     * Eingeschränktes Ziel; es hat keinen Wert, wenn eine seiner Prüfungen entfällt, weil `relationTypes`, `effect`,
+     * sein Weg oder seine Bedingung keinen Wert hat.
+     */
     private fun restrictedTarget(
-        field: ModelField, resource: RuleResource?, relationTypes: Held<Set<String>?>?, prohibited: Boolean?,
-    ): ModelTarget {
-        field.only("typeId", "path", "condition")
-        val possible = if (resource != null && relationTypes != null) {
-            relations.targets(resource.type?.typeId, relationTypes.value)
-        } else null
+        field: ModelField, resource: RuleResource, relationTypes: Held<Set<String>?>?, prohibited: Boolean?,
+    ): ModelTarget? {
+        val possible = relationTypes?.let { relations.targets(resource.type?.typeId, it.value) }
         val typeField = field.optional("typeId")
         val type = typeField?.checked { type(it.text(), it.path) }
         if (type != null && possible != null && type.typeId !in possible) {
@@ -215,11 +228,14 @@ internal class ModelPackageReader(
             condition(it, Sources(resource, candidates != null, candidates?.singleOrNull()?.let(snapshot)))
         }
         val pathEmpty = (pathField?.value as? JsonValue.Arr)?.items?.isEmpty() ?: (pathField == null)
-        if (typeField == null && conditionField == null && pathEmpty) {
+        val empty = typeField == null && conditionField == null && pathEmpty
+        if (empty) {
             if (prohibited == false) throw MissingRelationTarget(field.path)
             if (prohibited == true) malformed(field.path, "leeres Ziel")
         }
-        return ModelTarget(type?.typeId, path.orEmpty(), condition)
+        val complete = possible != null && (pathField == null || path != null) &&
+            (conditionField == null || condition != null) && !(empty && prohibited == null)
+        return ModelTarget(type?.typeId, path.orEmpty(), condition).takeIf { complete }
     }
 
     /** Ressource einer Regel: [type] ist `null` bei `TENANT`. */
@@ -247,7 +263,8 @@ internal class ModelPackageReader(
         return list.toSet()
     }
 
-    private fun attributes(field: ModelField, actions: Set<String>?, resource: RuleResource?): Set<String> {
+    /** `attributes`; ohne Wert von `resource` oder `actions` entfällt die Attributfrage, und es hat keinen Wert. */
+    private fun attributes(field: ModelField, actions: Set<String>?, resource: RuleResource?): Set<String>? {
         if (actions != null && resource != null && (resource.type == null || !ATTRIBUTE_ACTIONS.containsAll(actions))) {
             malformed(field.path, "Attributfrage erwartet")
         }
@@ -256,7 +273,7 @@ internal class ModelPackageReader(
                 val type = resource?.let { it.type ?: malformed(id.path, "unbekanntes Attribut") }
                 if (type == null) id.text() else property(type, id.text(), id.path).attributeId
             }
-        }.toSet()
+        }.toSet().takeIf { resource != null && actions != null }
     }
 
     /** Typ des Ausdrucks [expr]; `null`, wenn ein Verstoß darin liegt oder eine gelesene Quelle keinen Wert hat. */

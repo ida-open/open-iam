@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.ModelCheckReport
+import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
@@ -179,8 +181,8 @@ class ModelViolationReportTest {
 
     /**
      * Ein unbekannter Typ der Ressource nimmt `resource` den Wert: ein unbekanntes Attribut, ein Schritt, der nicht am
-     * Typ beginnt, und `attr` mit der Quelle `resource` sind kein Verstoß, und eine Aktion, die zu einer Art von Ressource passt, ist kein Verstoß (SPEC-387 Nr. 9 b)
-     * (4) dritter Punkt).
+     * Typ beginnt, und `attr` mit der Quelle `resource` sind kein Verstoß, ebenso eine Aktion, die zu einer Art von
+     * Ressource passt (SPEC-387 Nr. 9 b) (4) dritter Punkt).
      */
     @Test
     fun `ohne Wert der Ressource entfallen die Pruefungen die sie lesen`() {
@@ -267,5 +269,155 @@ class ModelViolationReportTest {
     @Test
     fun `ohne Wert des Effekts entfaellt die Pruefung des fehlenden Ziels`() {
         withRule(rule("bad", "relation.create", effect = "MAYBE")).rejected(violation("$RULE.effect", "bad"))
+    }
+
+    private fun expect(cases: Map<String, Pair<() -> ModelCheckReport, List<ModelContentError>>>) {
+        for ((name, case) in cases) {
+            val (report, expected) = case
+            runCatching { report().rejected(*expected.toTypedArray()) }.onFailure { throw AssertionError(name, it) }
+        }
+    }
+
+    private fun process(rule: Map<String, Any>) =
+        rule + ("process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"))
+
+    /**
+     * Jede Lese-Regel einer Regel aus (4) dritter Punkt und der Typprüfung des obersten Knotens: Ohne Wert des
+     * gelesenen Felds entfällt die Prüfung, der Bericht nennt allein den Verstoß, der den Wert nimmt (SPEC-387 Nr. 9 b)
+     * (4)). Ein Feld, dessen Prüfung entfällt, hat keinen Wert; was es liest, entfällt ebenso.
+     */
+    @Test
+    fun `jede Lese-Regel einer Regel schliesst ihren Folgeverstoss aus`() {
+        val unknown = typed("nope")
+        val write = "attribute.write"
+        fun bad(
+            vararg extra: Pair<String, Any>, actions: Array<String> = arrayOf("object.read"),
+            resource: Any = typed("document"), effect: String = "ALLOWANCE",
+        ) = rule("bad", *actions, resource = resource, effect = effect) + extra.toMap()
+        val relation = arrayOf("relation.create")
+        expect(mapOf(
+            "attributes liest actions" to
+                ({ withRule(bad("attributes" to listOf("name"), actions = arrayOf("nope"))) } to
+                    listOf(violation("$RULE.actions[0]", "bad"))),
+            "relationTypes liest resource" to
+                ({ withRule(bad("relationTypes" to listOf("document_unit"), resource = unknown)) } to
+                    listOf(violation("$RULE.resource.typeId", "bad"))),
+            "relationTypes liest actions" to
+                ({ withRule(bad("relationTypes" to listOf("document_unit"), actions = arrayOf("nope"))) } to
+                    listOf(violation("$RULE.actions[0]", "bad"))),
+            "Eintrag von relationTypes liest resource" to
+                ({ withRule(bad("relationTypes" to listOf("nope"), "target" to "ANY", actions = relation,
+                    resource = unknown)) } to listOf(violation("$RULE.resource.typeId", "bad"))),
+            "target liest resource" to
+                ({ withRule(bad("target" to mapOf("typeId" to "nope"), resource = unknown)) } to
+                    listOf(violation("$RULE.resource.typeId", "bad"))),
+            "target liest actions" to
+                ({ withRule(bad("target" to "ANY", actions = arrayOf("nope"))) } to
+                    listOf(violation("$RULE.actions[0]", "bad"))),
+            "fehlendes target liest resource" to
+                ({ withRule(bad(actions = relation, resource = unknown)) } to
+                    listOf(violation("$RULE.resource.typeId", "bad"))),
+            "fehlendes target liest actions" to
+                ({ withRule(bad(actions = arrayOf("relation.create", "nope"))) } to
+                    listOf(violation("$RULE.actions[1]", "bad"))),
+            "leeres target liest effect" to
+                ({ withRule(bad("target" to emptyMap<String, Any>(), actions = relation, effect = "MAYBE")) } to
+                    listOf(violation("$RULE.effect", "bad"))),
+            "typeId von target liest relationTypes" to
+                ({ withRule(bad("relationTypes" to listOf("nope"), "target" to mapOf("typeId" to "role"),
+                    actions = relation)) } to listOf(violation("$RULE.relationTypes[0]", "bad"))),
+            "path von target liest relationTypes" to
+                ({ withRule(bad("relationTypes" to listOf("nope"),
+                    "target" to mapOf("path" to listOf(step("document_owner"))), actions = relation)) } to
+                    listOf(violation("$RULE.relationTypes[0]", "bad"))),
+            "target.* liest relationTypes" to
+                ({ withRule(bad("relationTypes" to listOf("nope"),
+                    "target" to mapOf("condition" to op("eq", attr("target", "nope"), text("x"))),
+                    actions = relation)) } to
+                    listOf(violation("$RULE.relationTypes[0]", "bad"))),
+            "path liest resource" to
+                ({ withRule(bad("path" to listOf(step("org_unit_parent")), resource = unknown)) } to
+                    listOf(violation("$RULE.resource.typeId", "bad"))),
+            "process liest resource" to
+                ({ withRule(process(bad(actions = arrayOf(write), resource = unknown))) } to
+                    listOf(violation("$RULE.resource.typeId", "bad"))),
+            "process liest actions" to
+                ({ withRule(process(bad(actions = arrayOf("nope")))) } to listOf(violation("$RULE.actions[0]", "bad"))),
+            "process liest permission" to
+                ({ withRule(process(bad("permission" to "a b", actions = arrayOf(write)))) } to
+                    listOf(violation("$RULE.permission", "bad"))),
+            "process liest path" to
+                ({ withRule(process(bad("path" to listOf(step("nope")), actions = arrayOf(write)))) } to
+                    listOf(violation("$RULE.path[0].relation", "bad"))),
+            "process liest condition" to
+                ({ withRule(process(bad("condition" to op("eq", attr("subject", "nope"), text("x")),
+                    actions = arrayOf(write)))) } to listOf(violation("$RULE.condition.args[0]", "bad"))),
+            "process liest target" to
+                ({ withRule(process(bad("target" to mapOf("path" to listOf(step("nope"))), actions = relation))) } to
+                    listOf(violation("$RULE.target.path[0].relation", "bad"))),
+            "attributeId eines geschuetzten Attributs liest typeId" to
+                ({ check(model(protected = listOf(mapOf("typeId" to "nope", "attributeId" to "nope",
+                    "onDenied" to "HIDE")))) } to listOf(violation("$.policyModel.protectedAttributes[0].typeId"))),
+            "boolesches Ergebnis liest den obersten Knoten" to
+                ({ withRule(bad("condition" to op("add", attr("resource", "nope"), integer("1")))) } to
+                    listOf(violation("$RULE.condition.args[0]", "bad"))),
+        ))
+    }
+
+    /**
+     * Jede Lese-Regel eines Prüffalls aus (4) fünfter und sechster Punkt: Doppel, Verweise, `attributes` und
+     * `undetermined`, die Felder der Ressource und `action` (SPEC-387 Nr. 9 b) (4)). Ein Feld, dessen Prüfung entfällt,
+     * hat keinen Wert: `relationTypeId` der Anfrage ohne Typ der Ressource nimmt `targetRef` und `action` die Prüfung.
+     */
+    @Test
+    fun `jede Lese-Regel eines Prueffalls schliesst ihren Folgeverstoss aus`() {
+        val unit = obj("org_unit", UNIT)
+        val resource = "$REQUEST.resource"
+        val create = listOf(readRule(), rule("create", "object.create"))
+        fun asking(request: Map<String, Any>, rules: List<Map<String, Any>> = listOf(readRule())) =
+            check(model(rules = rules, cases = listOf(case(request = request))))
+        val thing = mapOf("kind" to "THING", "typeId" to "document", "objectId" to DOCUMENT.toString(),
+            "proposed" to mapOf("rank" to "2"))
+        expect(mapOf(
+            "Doppel von Objekten liest typeId" to
+                ({ withState(state(objects = listOf(obj("nope", DOCUMENT), obj("nope", DOCUMENT), unit))) } to
+                    listOf(violation("$STATE.objects[0].typeId"), violation("$STATE.objects[1].typeId"))),
+            "Doppel von Beziehungen liest die Enden" to
+                ({ withState(state(relations = List(2) { edge("document_unit", PARENT, UNIT) })) } to
+                    listOf(violation("$STATE.relations[0].sourceId"), violation("$STATE.relations[1].sourceId"))),
+            "attributes und undetermined lesen typeId" to
+                ({ withState(state(objects = listOf(obj("nope", DOCUMENT, mapOf("x" to "1"), listOf("y")), unit))) } to
+                    listOf(violation("$STATE.objects[0].typeId"))),
+            "undetermined liest attributes" to
+                ({ withState(state(objects = listOf(obj("document", DOCUMENT, mapOf("rank" to "x"), listOf("rank")),
+                    unit))) } to listOf(violation("$STATE.objects[0].attributes.rank"))),
+            "objectId liest typeId" to
+                ({ asking(request(resource = objectResource("nope"))) } to listOf(violation("$resource.typeId"))),
+            "targetRef liest relationTypeId" to
+                ({ asking(request("relation.create") +
+                    mapOf("relationTypeId" to "nope", "targetRef" to PARENT.toString())) } to
+                    listOf(violation("$REQUEST.relationTypeId"))),
+            "targetId einer vorgeschlagenen Beziehung liest relationTypeId" to
+                ({ asking(request("object.create", mapOf("kind" to "NEW", "typeId" to "document", "proposedRelations" to
+                    listOf(mapOf("relationTypeId" to "nope", "targetId" to PARENT.toString())))), create) } to
+                    listOf(violation("$resource.proposedRelations[0].relationTypeId"))),
+            "Felder der Ressource und action lesen kind" to
+                ({ asking(request("attribute.read", thing)) } to listOf(violation("$resource.kind"))),
+            "proposed liest typeId" to
+                ({ asking(request("object.create", mapOf("kind" to "NEW", "typeId" to "nope",
+                    "proposed" to mapOf("rank" to "x"))), create) } to listOf(violation("$resource.typeId"))),
+            "attributeId liest typeId" to
+                ({ asking(request("attribute.read", objectResource("nope")) + ("attributeId" to "nope")) } to
+                    listOf(violation("$resource.typeId"))),
+            "action liest attributeId" to
+                ({ asking(request() + ("attributeId" to "nope")) } to listOf(violation("$REQUEST.attributeId"))),
+            "action liest relationTypeId" to
+                ({ asking(request() + mapOf("relationTypeId" to "nope", "targetRef" to UNIT.toString())) } to
+                    listOf(violation("$REQUEST.relationTypeId"))),
+            "relationTypeId ohne Typ der Ressource hat keinen Wert" to
+                ({ asking(request(resource = objectResource("nope")) +
+                    mapOf("relationTypeId" to "foo", "targetRef" to UNIT.toString())) } to
+                    listOf(violation("$resource.typeId"))),
+        ))
     }
 }

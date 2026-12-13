@@ -536,9 +536,10 @@ Rechenfunktion das Argument. Liegt der Verstoß in einer Regel, deren `ruleId` e
 `ruleId`, sonst keine.
 
 Der Bericht nennt jeden Verstoß, geordnet nach `ruleId` (ohne `ruleId` zuerst), Feldpfad und Fehlerkennung, aber keinen
-Folgeverstoß: Unter einem fehlenden, unbekannten oder falsch geformten Feld prüft er nichts, und eine Prüfung, die ein
-Feld mit Verstoß liest, entfällt. Ist die Datei kein lesbares JSON, steht allein dieser Verstoß im Bericht; ist der
-Kopf verletzt, stehen allein dessen Verstöße darin.
+Folgeverstoß: Unter einem Feld, das fehlt, unbekannt ist, an seiner Stelle nicht stehen darf oder nicht die verlangte
+Art hat, prüft er nichts, und eine Prüfung, die ein Feld mit Verstoß liest, entfällt. Verletzt die Datei ihre Form, ist
+sie also kein lesbares JSON, trägt sie einen doppelten Schlüssel, eine JSON-Zahl oder `null`, steht allein
+dieser Verstoß im Bericht; ist der Kopf verletzt, stehen allein dessen Verstöße darin.
 
 ## Nachschlagen: Operationen der Berechtigungsabfragen
 
