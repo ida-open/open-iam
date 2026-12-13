@@ -108,14 +108,17 @@ Fall tragen keine Zeile, ihre Kennungen entfallen nach Plan §7):
     Kennungen im Kommentar: keine;
     erwartete Festlegungen: keine (kein Fall hat eine Kennung im Kommentar)
   - `catalog/TenantAllowlistTest.kt`, 31 Fälle;
-    Kennungen im Kommentar: `SPEC-302`, `SPEC-336` Nr. 1 bis 3 und 5, `SPEC-441` Nr. 2 e), `SPEC-463` Nr. 6 c), `SPEC-123` a), zwei `LH-FA`;
+    Kennungen im Kommentar: `SPEC-302`, `SPEC-336` Nr. 1 bis 3 und 5, `SPEC-441` Nr. 2 e),
+    `SPEC-463` Nr. 6 c), `SPEC-123` a), zwei Lastenheft-Kennungen;
     erwartete Festlegungen: `SPEC-336`, `SPEC-302`, `SPEC-441` Nr. 2 e), `SPEC-463` Nr. 6 c)
   - `catalog/UebernommeneAllowlistTest.kt`, 7 Fälle;
-    Kennungen im Kommentar: `SPEC-041` d) und e), `SPEC-185`, `SPEC-336` Nr. 4 und 5, `LH-FA-36`;
+    Kennungen im Kommentar: `SPEC-041` d) und e), `SPEC-185`, `SPEC-336` Nr. 4 und 5,
+    eine Lastenheft-Kennung;
     erwartete Festlegungen: `SPEC-041` d) und e), `SPEC-185`, `SPEC-336` Nr. 4 und 5
   - `catalog/snapshot/SchemaQueryTest.kt`, 12 Fälle;
     Kennungen im Kommentar: `SPEC-255` Nr. 5;
-    erwartete Festlegungen: `SPEC-255` Nr. 5, `SPEC-383`, `SPEC-300`, `SPEC-120`, `SPEC-042` h), `SPEC-441` Nr. 2 e), `SPEC-445`
+    erwartete Festlegungen: `SPEC-255` Nr. 5, `SPEC-383`, `SPEC-300`, `SPEC-120`,
+    `SPEC-042` h), `SPEC-441` Nr. 2 e), `SPEC-445`
   - `catalog/snapshot/SnapshotComparatorTest.kt`, 17 Fälle;
     Kennungen im Kommentar: `SPEC-255` Nr. 3;
     erwartete Festlegungen: `SPEC-255` Nr. 3
