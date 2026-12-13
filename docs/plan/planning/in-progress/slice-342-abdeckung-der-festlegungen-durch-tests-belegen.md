@@ -89,7 +89,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine ADR ist `Accepted` und beantwortet a) bis f) aus §1, je Frage mit mindestens drei verglichenen Wegen und
+- [x] Eine ADR ist `Accepted` und beantwortet a) bis f) aus §1, je Frage mit mindestens drei verglichenen Wegen und
       einer Fitness Function; die Spezifikation trägt Tag-Form, Matrix und Ausgänge des Erzeugers als `SPEC-<NNN>` mit
       Zeile in der Historie; der ADR-Index nennt die ADR.
 - [x] Erzeuger und Selbsttest sind nach der ADR gebaut, mit Zeile in `harness/README.md` §Sensors und Beschreibung
@@ -303,9 +303,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
-- **Offen vor `done/`:** die Annahme von
-  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) durch den Menschen (DoD 1, §5). Bis
-  dahin bleibt der Slice in `in-progress/`; dieser Inhalt ist der Stand vor der Annahme.
+- **Annahme:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ist seit
+  2026-12-13 `Accepted` (Annahme durch den Menschen, ohne Änderung an Nr. 1 bis 4).
 - **Was hat funktioniert:** Form, Erzeuger und Selbsttest nach
   [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), ohne Umbau der Stempel: Die
   Ergebnisse der Stufe Unit kommen aus der Herkunft des letzten `make test`, die Vertragsfälle aus ihrem Bericht.

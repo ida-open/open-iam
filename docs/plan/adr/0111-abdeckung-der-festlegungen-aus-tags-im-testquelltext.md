@@ -1,6 +1,6 @@
 # ADR-0111: Abdeckung der Festlegungen aus Tags im Testquelltext, als Werkzeug ohne strengen Modus
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-13
 
@@ -258,6 +258,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-13 | Proposed | slice-342, §3 „Abgleich vor dem Code“ |
+| 2026-12-13 | Accepted | Annahme durch den Menschen |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
