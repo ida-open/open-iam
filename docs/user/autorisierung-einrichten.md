@@ -523,6 +523,17 @@ Kennungen sind UUIDs; Werte stehen in der Textform ihres Typs
 Ein Principal, den `principals` nicht führt, hat weder Identität noch Systemrolle. Ein Fall besteht nur bei genau dem
 erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Stand ab (`RULE_PACKAGE_REJECTED`).
 
+Ebenso weisen ab: eine leere `caseId`, eine allein aus Leerraum oder eine gleich der eines früheren Falls; in `resource`
+ein fehlendes `typeId` bei einer Art außer `TENANT` oder eines bei `TENANT`, ein `objectId` außer bei `OBJECT` oder ein
+fehlendes bei `OBJECT`, `proposed` oder `proposedRelations` außer bei `NEW`; eine `action`, deren Ressource nicht zur
+Anfrage passt (bei `TENANT` mandantenweit, sonst mit `attributeId` ein Attribut, ohne `attributeId` mit `relationTypeId`
+eine Relation, ohne beide das Objekt); ein Wert außerhalb von `@Range` oder `@Decimal` seines Attributs, bei einer Liste
+auch ein Element außerhalb von `@Decimal` und eine Zahl der Elemente außerhalb von `@Size` (die Länge eines Textes
+bleibt ungeprüft); eine Identität oder Rolle mit der Kennung einer früheren, ein Principal mit `issuer` und
+`principalId` eines früheren, ein Objekt mit `typeId` und `objectId` eines früheren, ein Objekt des Typs `identity` mit
+der Kennung einer Identität, eine Beziehung mit Art, Quelle und Ziel einer früheren; ein Eintrag in `undetermined` für
+ein Attribut, das `attributes` führt oder ein früherer Eintrag schon nennt.
+
 ## Nachschlagen: Fehlerkennungen der Freigabe
 
 | Fehlerkennung | Ursache | Abhilfe |

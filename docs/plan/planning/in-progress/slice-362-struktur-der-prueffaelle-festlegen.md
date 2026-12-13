@@ -105,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/` (`ModelCaseReader`, `ModelPackageReader`) | update | Feldpfade nach (1), Doppel der Beziehungen nach (4), Element einer Liste |
 | `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`, `ModelFixture`) | update | Fälle zum Satz, Attribute mit Grenzen im Testaufbau |
 | `blf/testing/blf-testing/src/test/` (`ModellKatalogTest`) | update | Feldpfad des Elements einer Liste |
+| `docs/user/autorisierung-einrichten.md` (Form eines Prüffalls) | update | Doku folgt den neuen Verstößen |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Ausgang: Mutationstabelle in slice-343 §3. Heute weist der Code in jedem Punkt strenger ab oder entscheidet
@@ -195,6 +196,17 @@ C67 bis C71, C85, C86, Vorrang der Relation vor dem Attribut; C79 (Grenze ungepr
 ungeprüft, `@Size` auch neben einem Element mit Verstoß; Doppel in `entries` angenommen, Doppel von Identität und Rolle
 am Eintrag; C06 (Identität und Objekt angenommen), an `state`; C42 (doppelte Beziehung angenommen), an `state`, auch
 ohne Wert von `objects`, mit `dormant` verglichen; C13 und je eines seiner beiden Glieder.
+
+**Ergebnis der Mutationsproben** (Wegwerfbaum auf `d23a59779`, Grundlauf grün; je Probe `:blf-policy:test` mit
+`ModelCaseReadTest`, `ModelViolationReportTest` und `ModelPackageReadTest`, 6G): Alle 38 Proben enden mit Exit 1,
+jede rot an ihrem Fall — C02 bis C02d und P14 bis P14c an „caseId traegt ein Zeichen ausserhalb des Leerraums …“ (C02
+dazu an „ungueltige Kennungen sind kein Doppel“), C47 bis C47d, C49, C54b, C54c und C62 an „Felder der Ressource
+stehen je Art“, C67 bis C71, C69b, C85 und C86 an „Aktion passt zur Ressource der Anfrage“ (C67, C71 und C86 dazu an
+„Verweise der Anfrage auf nicht gefuehrte Objekte …“), C79 bis C79d an „Werte halten die Grenzen ihres Attributs“,
+D01, D02, C06, C06b und C42 bis C42d an „Ausgangslage nennt keinen Eintrag zweimal“, C13 bis C13b an „ein Wert ist
+nicht zugleich konkret und unbestimmt“. C42c (Doppel der Beziehungen auch ohne Wert von `objects`) ist die Probe M2,
+die [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) als N-2 nennt;
+die Zelle D7 hält sie. Der Wegwerfbaum ist entfernt.
 
 Gelesen wurden: `SPEC-384` Nr. 1 bis 5, `SPEC-382` Nr. 1 h), `SPEC-383` (Spalte Ressource, Nr. 2), `SPEC-460` Nr. 4,
 `SPEC-253` Nr. 3, `SPEC-254` Nr. 1 und 2, `SPEC-387` Nr. 9 b) (1) bis (4), `SPEC-542` Anm. 10 Nr. 7, `SPEC-545`
