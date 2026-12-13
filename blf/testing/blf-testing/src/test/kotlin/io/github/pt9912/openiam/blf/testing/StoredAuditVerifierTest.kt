@@ -345,6 +345,7 @@ class StoredAuditVerifierTest {
      * Ein leeres und ein fehlendes Feld der Governance ergeben dieselben Projektionsbytes.
      *
      * @spec SPEC-222 Nr. 4 b)
+     * @spec SPEC-314 Nr. 4 c)
      */
     @Test
     fun `beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes`() {
