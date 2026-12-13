@@ -75,8 +75,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Umsetzung nach der Entscheidung: `tools/repo/spec-abdeckung.sh` mit Selbsttest (`make
       spec-abdeckung-selbsttest`) und Sensor-Beschreibung (`harness/sensors/spec-abdeckung.md`, Grenze 2) tragen sie;
       jedes neue Ergebnis hat ein Beispiel mit gestelltem Baum, jede Mutation der Liste ein rotes Beispiel.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0, die Matrix liegt mit Commit vor und zeigt für Integration das
-      Ergebnis statt `nicht bewertet`, soweit die Entscheidung es trägt.
+- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0, die Matrix liegt mit Commit vor und zeigt für jede Art, für die
+      die Entscheidung ein Ergebnis festlegt, dieses statt `nicht bewertet`. Für Integration ist es ein Ergebnis je
+      Einheit aus dem Stempel (`PASS` gilt je Einheit, nicht je Fall; §3), nicht je Fall. Für E2E bleibt `nicht
+      bewertet`, solange die Entscheidung keine Quelle im Repo nennt: Die Laufnachweise unter `build/e2e/` liegen nicht
+      im Repo (§1).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -114,7 +117,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Nutzer oder der Architect hat die Aufnahme verlangt; mindestens ein
 Nachtag-Slice für Integration
 ([slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)) liegt in
-`done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`.
+`done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`,
+`tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
+[slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), und beide
+schärfen [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Wer
+zuerst startet, schließt zuerst; der zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

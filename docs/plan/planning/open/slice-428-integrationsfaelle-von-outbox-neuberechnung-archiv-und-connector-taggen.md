@@ -50,6 +50,9 @@ Tabelle der Abgrenzung nennt).
 
 - Keine neuen Fälle und keine geänderten Assertions — der Slice ändert nur Kommentare und KDoc
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); Lücken zeigt die Matrix.
+- Keine Tags in den Dateien ohne Fall (`OutboxZeilen.kt`, `ArchiveTestumgebung.kt`, `KeycloakTestumgebung.kt`,
+  `KeycloakZiel.kt`) — sie sind Hilfsdateien des Quellsatzes; ein Tag an einer Klasse ohne Fall gilt für keinen Fall und
+  das Werkzeug meldet ihn als Hinweis. Ihre Kennungen im Kommentar bleiben, wie sie sind.
 - Kein Tag für eine Kennung, die der Fall nicht prüft; `SPEC-542` (Rahmen der Stufe) ist keine Festlegung, die ein
   Fall prüft, wenn er allein den Rahmen nutzt — der Tag nennt, was der Fall belegt, nicht, womit er läuft.
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
@@ -68,9 +71,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3 trägt die Festlegungen, die er prüft, als `@spec`
-      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); wo kein Fall eine Festlegung prüft, steht das
-      mit Datei in §7.
+- [ ] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
+      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Vertragsfälle von
+      `PersistenzVertragsfaelleTest` tragen keinen Tag, weil der Bericht ihre Kennung liefert (`SPEC-545` Anm. 12 Nr. 2
+      b)), und ein Fall, der keine Festlegung prüft, trägt keinen Tag; §7 nennt beide mit Datei.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
       nach dem letzten Merge von `main` in den Zweig.
 - [ ] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
@@ -106,6 +110,32 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 |---|---|---|---|
 | Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../open/slice-341-postgresql-archiv-abdecken.md), [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt; drei Integrationseinheiten, ein Lauf `make integration-test` |
 
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
+genannten Dateien und die Hilfsdateien daneben in `src/integration` von `blf-persistence-postgresql`,
+`blf-archive-postgresql` und `open-iam-connector-keycloak` (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`,
+`@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
+Katalog-Kennungen im Text der Datei. Summe: 11 Dateien mit Fall (61 Fälle), davon 0 mit `@spec` (0 Fälle), 6 mit Kennung
+im Kommentar (37) und 5 ohne Kennung (24); 4 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von
+`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` | 8 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
+| `PostgresOutboxStoreIntegrationTest.kt` | 7 | 0 | — | am Start zu messen |
+| `PostgresRecalculationIntegrationTest.kt` | 6 | 0 | — | am Start zu messen |
+| `PortableRecalculationBlocksIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
+| `PostgresSchemaIntegrationTest.kt` | 1 | 0 | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | wie Spalte davor; Stelle am Start zu messen |
+| `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | am Start zu messen |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | am Start zu messen |
+| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | PERS-CT-16 SPEC-081 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `OutboxZeilen.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `ArchiveTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
+| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `KeycloakTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
+| `KeycloakZiel.kt` | 0 | — | SPEC-299 | kein Fall, kein Tag-Ziel |
+
 Kosten der Läufe: Der Eingang einer Integrationseinheit sind der Rahmen, die Verzeichnisse der Hülle und die Dateien
 der Compose-Datei ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); `tools/repo/stempel.sh`); der
 Quellsatz `src/integration` liegt im Projektverzeichnis. Ein Kommentar dort macht den Stempel der Einheiten des
@@ -125,6 +155,11 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
   Wortlaut. Satztabelle und Zustandsraum der DoD eines Test-Slice entfallen: Der Slice schreibt keinen Fall.
 - Ein Fall der Persistenz, der ein Vertragsfall (`PERS-CT-<NN>`, `VLT-CT-<NN>`) ist, braucht den Tag nicht: Der
   Bericht von `make contract-test` liefert die Kennung. Ein Tag mit derselben Kennung wiederholte sie.
+- Der Fall `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16` in `PersistenzVertragsfaelleTest`
+  prüft, dass der Bericht den Vertragsfall `PERS-CT-16` enthält; die Kennung ist als Katalog-Kennung nicht taggbar, weil
+  die Tabelle in `SPEC-441` eingerückt ist (Träger der Entscheidung:
+  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)).
+  Der Fall braucht den Tag nicht; ein Tag mit `SPEC-`-Kennung nennt nur, was er über die `ruleId` hinaus prüft.
 - Messung am Start: Zahl der Fälle und Kennungen je Datei mit `grep`; Stand der Messung 2026-12-13: siehe §1.
 
 ## 4. Trigger
