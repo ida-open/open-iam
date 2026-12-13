@@ -10,7 +10,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice schließt die Klasse, die
-[slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) an der Matrix
+[slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) an der Matrix
 des Modellberichts nach `SPEC-387` hinterlässt; die Welle trägt diesen Bericht.
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
@@ -39,7 +39,7 @@ desselben Eintrags, das sie nicht liest, einen Verstoß trägt. Das gilt für di
 den Prüffall (`ModelCaseReadingTest`), vollständig je Eintrag und je Feld, das ein Verweis liest.
 
 Herkunft: Review und Verifikation von
-[slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), F-5 und V-1.
+[slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), F-5 und V-1.
 Drei
 Mutationen überleben `:blf-policy:test`: `identityId` eines Principals prüft die Identität nur mit Wert von `issuer`
 (N4), `call` eines Prüffalls nur mit Wert von `caseId` (N6), `assignedTo` einer Rolle nur mit Wert von `permissions`
