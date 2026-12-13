@@ -118,41 +118,43 @@ Fälle sind die Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@
 die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 27 Dateien mit Fall (158 Fälle), davon 1 mit `@spec`
 (5 Fälle), 17 mit Kennung im Kommentar (97) und 9 ohne Kennung (56); 4 Hilfsdateien ohne Fall. Der Lauf misst am Start
 neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit
-nach.
+nach. Messung am Start (2026-12-13, `git ls-files` und `grep` über die drei Quellsätze): Dateiliste, 31 Dateien, und
+Fälle je Datei (158) stimmen mit der Tabelle überein; §1 und DoD bleiben. Die Spalte „erwartete Festlegungen“ nennt den
+Stand nach dem Umformen; der Lauf hat jede Stelle der Spezifikation vor dem Tag gelesen.
 
 | Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|---|
-| blf-api | `BuildNachweisTest.kt` | 2 | 0 | SPEC-199 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `AuditEventDraftTest.kt` | 13 | 0 | — | am Start zu messen |
-| blf-api | `AuditIdentityChangesTest.kt` | 13 | 0 | — | am Start zu messen |
-| blf-api | `AuditSourceAndTargetChangesTest.kt` | 14 | 0 | — | am Start zu messen |
-| blf-api | `AuditVerificationTest.kt` | 5 | 0 | SPEC-222 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `CauseSetTest.kt` | 10 | 0 | SPEC-402 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `CommandRejectedTest.kt` | 2 | 0 | SPEC-401 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `EntryTypesTest.kt` | 6 | 0 | SPEC-403 SPEC-428 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `ErrorCodeTest.kt` | 7 | 0 | SPEC-238 SPEC-292 SPEC-302 SPEC-346 SPEC-358 SPEC-501 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `PolicyQueryTypesTest.kt` | 8 | 0 | SPEC-387 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `ProcessAdvanceTest.kt` | 3 | 0 | SPEC-454 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `RecalculationJobTest.kt` | 2 | 0 | — | am Start zu messen |
-| blf-api | `ResourceTest.kt` | 2 | 0 | SPEC-382 SPEC-383 | wie Spalte davor; Stelle am Start zu messen |
-| blf-api | `SecretValueTest.kt` | 5 | 5 | SPEC-095 | Tags vorhanden; Rest am Start zu messen |
-| blf-api | `TypeDeclarationTest.kt` | 4 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
-| blf-persistence-postgresql | `BindTest.kt` | 2 | 0 | SPEC-001 | wie Spalte davor; Stelle am Start zu messen |
-| blf-persistence-postgresql | `CommandRecordJsonTest.kt` | 2 | 0 | — | am Start zu messen |
+| blf-api | `BuildNachweisTest.kt` | 2 | 0 | SPEC-199 | SPEC-199 an beiden Fällen |
+| blf-api | `AuditEventDraftTest.kt` | 13 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-api | `AuditIdentityChangesTest.kt` | 13 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-api | `AuditSourceAndTargetChangesTest.kt` | 14 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-api | `AuditVerificationTest.kt` | 5 | 0 | SPEC-222 | SPEC-222 Nr. 4 (4 Fälle), SPEC-482 Nr. 5 (1 Fall) |
+| blf-api | `CauseSetTest.kt` | 10 | 0 | SPEC-402 | SPEC-402 Nr. 2, 3 e), 5 an 6 Fällen; 4 Fälle ohne Tag |
+| blf-api | `CommandRejectedTest.kt` | 2 | 0 | SPEC-401 | SPEC-401 Nr. 3 e) an beiden Fällen |
+| blf-api | `EntryTypesTest.kt` | 6 | 0 | SPEC-403 SPEC-428 | SPEC-428 Nr. 1 und 6, SPEC-403 Nr. 3 an 5 Fällen; 1 Fall ohne Tag |
+| blf-api | `ErrorCodeTest.kt` | 7 | 0 | SPEC-238 SPEC-292 SPEC-302 SPEC-346 SPEC-358 SPEC-501 | SPEC-358, 302, 292, 238, 346, 501, 350 an 4 Fällen; 3 Fälle ohne Tag |
+| blf-api | `PolicyQueryTypesTest.kt` | 8 | 0 | SPEC-387 | SPEC-387 Nr. 1, 9 an allen 8 Fällen |
+| blf-api | `ProcessAdvanceTest.kt` | 3 | 0 | SPEC-454 | SPEC-454 Nr. 1 an allen 3 Fällen |
+| blf-api | `RecalculationJobTest.kt` | 2 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-api | `ResourceTest.kt` | 2 | 0 | SPEC-382 SPEC-383 | SPEC-382 Nr. 1 h), SPEC-383 |
+| blf-api | `SecretValueTest.kt` | 5 | 5 | SPEC-095 | Tags vorhanden; unverändert (1 Fall ohne Tag) |
+| blf-api | `TypeDeclarationTest.kt` | 4 | 0 | SPEC-253 | SPEC-253 Nr. 12 und Nr. 4 an allen 4 Fällen |
+| blf-persistence-postgresql | `BindTest.kt` | 2 | 0 | SPEC-001 | kein Tag: SPEC-001 sagt das Binden nicht; Ist-Satz |
+| blf-persistence-postgresql | `CommandRecordJsonTest.kt` | 2 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-persistence-postgresql | `DdlFixtureQuellen.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| blf-persistence-postgresql | `DdlFixtureTest.kt` | 7 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `DdlFixtureTest.kt` | 7 | 0 | SPEC-542 | SPEC-542 Anm. 10 Nr. 8 a) an der Klasse |
 | blf-persistence-postgresql | `Kettenglieder.kt` | 0 | — | SPEC-123 | kein Fall, kein Tag-Ziel |
-| blf-persistence-postgresql | `PersistenceSettingsTest.kt` | 3 | 0 | — | am Start zu messen |
-| blf-persistence-postgresql | `PostgresAuditLogTest.kt` | 7 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| blf-persistence-postgresql | `PostgresConnectionPoolTest.kt` | 19 | 0 | SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| blf-persistence-postgresql | `PostgresPolicyBudgetTest.kt` | 2 | 0 | — | am Start zu messen |
-| blf-persistence-postgresql | `PostgresSchemaTest.kt` | 8 | 0 | SPEC-254 SPEC-256 SPEC-470 | wie Spalte davor; Stelle am Start zu messen |
-| blf-persistence-postgresql | `PostgresUnitOfWorkTest.kt` | 4 | 0 | — | am Start zu messen |
-| blf-persistence-postgresql | `PostgresVaultSetupTest.kt` | 3 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `PersistenceSettingsTest.kt` | 3 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-persistence-postgresql | `PostgresAuditLogTest.kt` | 7 | 0 | SPEC-123 SPEC-441 | SPEC-441 Nr. 7, SPEC-123 an 6 Fällen; 1 Fall ohne Tag |
+| blf-persistence-postgresql | `PostgresConnectionPoolTest.kt` | 19 | 0 | SPEC-441 | SPEC-441 Nr. 2 h) an 11 Fällen; 8 Fälle ohne Tag |
+| blf-persistence-postgresql | `PostgresPolicyBudgetTest.kt` | 2 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-persistence-postgresql | `PostgresSchemaTest.kt` | 8 | 0 | SPEC-254 SPEC-256 SPEC-470 | SPEC-256, 470, 446, 253 an 6 Fällen; 2 Fälle ohne Tag |
+| blf-persistence-postgresql | `PostgresUnitOfWorkTest.kt` | 4 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
+| blf-persistence-postgresql | `PostgresVaultSetupTest.kt` | 3 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-persistence-postgresql | `Principalpaar.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | blf-persistence-postgresql | `Provisionierungsauftrag.kt` | 0 | — | SPEC-451 | kein Fall, kein Tag-Ziel |
-| blf-persistence-postgresql | `RecordErasureTest.kt` | 3 | 0 | SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
-| blf-archive-postgresql | `ArchiveSchemaFixtureTest.kt` | 2 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `RecordErasureTest.kt` | 3 | 0 | SPEC-446 | SPEC-446 Nr. 3 i) an 2 Fällen; 1 Fall ohne Tag |
+| blf-archive-postgresql | `ArchiveSchemaFixtureTest.kt` | 2 | 0 | SPEC-542 | SPEC-542 Anm. 10 Nr. 8 a) an der Klasse |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
