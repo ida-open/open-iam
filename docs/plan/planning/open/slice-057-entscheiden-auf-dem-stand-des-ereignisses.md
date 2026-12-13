@@ -79,6 +79,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
       `make e2e-embedded` sowie `make keycloak-e2e-embedded` nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -106,6 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine` und Prozessanbindung | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen |
 | `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 Der Prozess liest die Herkunft über den Vertrag aus
 [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
@@ -116,6 +123,13 @@ K-1 und K-2 prüfen die tatsächlich gelesenen Positionen sowie die Wegbedingung
 gilt vor der Kandidatenauswertung. Nur der gewählte Befehl erzeugt eine Fachwirkung.
 Die Kandidatenauswertung verwendet den Vertrag aus SPEC-457 Nr. 5. Der bestehende Aufruf und der
 JVM-Vertrag von `StepInputs` bleiben für bisherige Aufrufer erhalten.
+
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 

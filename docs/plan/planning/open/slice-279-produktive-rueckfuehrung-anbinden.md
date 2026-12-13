@@ -60,6 +60,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort.
 - [ ] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
       Schlüssel und Ausfall der Auflösung. Der folgende Szenario-Slice kann den realen Port anbinden.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten
@@ -87,6 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
 | PostgreSQL-Durchstich | erweitern | Gezielte Fälle aus `PSEUDO-E2E-006` und `SEC-24` |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - `request` erzeugt `REQUESTED`; ein zulässiges `APPROVE` setzt eine neue Frist ab der Freigabe. Die andere
   Person wird nach dem vorhandenen Vertrag zur Principal-Zuordnung geprüft. `REJECT` folgt seiner eigenen
@@ -95,6 +102,12 @@ Aussagen-Berührung steht hier gar nicht.
   Signalisierter Verlust von Schlüssel oder Eintrag bleibt vom technischen Ausfall unterscheidbar. Fehlerpfade
   behalten den Freigabezustand mit Ausnahme von `EXPIRED`. Benutze den bestehenden Auditvertrag und liefere Werte
   ausschließlich nach erfolgreichem Commit. Die Antwort von `execute` ist außerhalb des Command-Ledgers.
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 

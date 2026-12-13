@@ -102,6 +102,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       oder der Teil-Vermerk von `006.19` bleibt mit der Begründung aus der Prüfung. Dazu die Mittel aus `slice-219`
       (`setTenantState`, `deleteObject`, `advance` und `commandIdRetention` des Laufports) und die Prüfaufträge
       `G-219-1` (Leserecht je Objekt, Fall in `006.22`) und `G-219-2` (keine Freigabe nach abgewiesenem `request`).
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -128,7 +134,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports um die Kern-Anteile (Ereignis, Scanner, 501 Objekte, `REKEY_VAULT`, `SEC-24`) |
 | `blf/testing/blf-testing/src/test` | update | Fixture mit Leserecht je Attribut und mit Freigabe für ein anderes Objekt oder Attribut |
 | Primärer PostgreSQL-Durchstich | update | Zustandsnachweis für `PSEUDO-E2E-006.24` an `blf_reidentification_grant` |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 

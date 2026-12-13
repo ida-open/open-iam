@@ -127,7 +127,7 @@ Sensor-Beschreibung.
   - Die Abschnitte der Sensor-Beschreibung stimmen mit dem Skript überein: Tag, Art und Ergebnis, Matrix, Grenze
     Nr. 1 bis 5, Exit-Tabelle und Beispiele. Das umfasst Freitext des Falls bei doppelter Kennung, `@Disabled` an der
     Klasse, Hinweise und den Block *Festlegungen eines Werkzeugs* aus der ersten Tabelle nach `## 7.`.
-- **Folge-Slice:** `docs/plan/planning/open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md` liegt in
+- **Folge-Slice:** `docs/plan/planning/done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md` liegt in
   `open/`.
   - §4 nennt als Start: slice-342 in `done/`, die ADR `Accepted`, Werkzeug und Selbsttest auf `main`, kein
     konkurrierender Slice im selben Modul.
@@ -170,7 +170,7 @@ Mal auf. Deshalb benenne ich die Klasse: **ein Zweig von Exit 2 oder der Ausgabe
 
 Verlangt ist ihre vollständige Abdeckung, nicht eine Einzelkorrektur. Jeder Abbruch im `awk` des Berichts und die
 Maskierung bekommen je ein Beispiel und je eine Mutation in der Liste. Das kann an der Closure oder in
-[slice-410](../plan/planning/open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) geschehen. Die
+[slice-410](../plan/planning/done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) geschehen. Die
 Matrix des Bestands trifft keiner der beiden Zweige. Deshalb blockiert V-2 nicht.
 
 ### V-3 — Läufe an der Closure

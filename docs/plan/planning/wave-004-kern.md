@@ -364,6 +364,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
+- Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
+  prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
+  und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
+  spec-abdeckung` — als Haken der DoD in jedem noch nicht gestarteten Plan. Den Bestand der angefassten Dateien taggt
+  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht der Slice, der Fälle
+  schreibt.
 
 ## 6. Out-of-Scope für diese Welle
 
