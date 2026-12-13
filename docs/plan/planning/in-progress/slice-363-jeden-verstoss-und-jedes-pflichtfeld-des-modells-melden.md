@@ -142,15 +142,16 @@ zusätzlichem Verstoß wird damit rot, ebenso ein fehlender und eine andere Ordn
 | K3 | Ressource ohne Wert, Aktion keiner Art | Aktion und `resource` | (4) dritter Punkt |
 | K4 | Schritt mit unbekannter Relation, Weg endet sonst nicht bei `identity` | allein `….path[0].relation` | (4) vierter Punkt |
 | K5 | Argument mit Verstoß unter `and` | allein das Argument | (4) vierter Punkt |
-| K6 | doppelte `ruleId`, eine davon ungültig | allein die ungültige | (4) fünfter Punkt |
+| K6 | zwei leere `caseId` (bei `ruleId` fiele der Doppel auf den Pfad des Verstoßes selbst) | allein die beiden `caseId` | (4) fünfter Punkt |
 | K7 | Objekt mit unbekanntem Typ, auf das Ressource und Beziehung zeigen | allein `typeId` des Objekts | (4) sechster Punkt |
 | K8 | Beziehung mit unbekannter Relationsart und nicht geführten Enden | allein `relationTypeId` | (4) sechster Punkt |
 | K9 | `assignedTo` bei Identität mit ungültiger `identityId` | allein die `identityId` | (4) sechster Punkt |
 | K10 | Effekt ungültig bei Relationsregel ohne `target` | allein `effect` | (4) dritter Punkt |
+| K11 | zwei Bedingungen über die Felder der Anfrage verletzt | `Q` einmal | (4), Nr. 10 c) |
 | P1 | je Feld aus §1 fehlend: `testCases`; `identities`, `principals`, `objects`, `relations`, `roles`, `records`; `undetermined`; `systemRoles`; `owners` | allein das fehlende Feld | `SPEC-384` Nr. 1, Nr. 4; (1) |
 
 Abgleich und Pfadform aus slice-360 (P0 bis P7, F1 bis F8, R1 bis R4) bleiben; ihre Fälle laufen mit dem neuen Helfer.
-J1 bis J6, J8, J9 und K1 bis K10 stehen in `ModelViolationReportTest`, J7 in `ModelCaseReadTest`, P1 in den Fällen der
+J1 bis J6, J8, J9 und K1 bis K11 stehen in `ModelViolationReportTest`, J7 in `ModelCaseReadTest`, P1 in den Fällen der
 Pflichtfelder von `ModelPackageReadTest` (`testCases`) und `ModelCaseReadTest` (übrige).
 
 **Fälle mit geänderter Erwartung** (Ist vor dem Code gegen (4); was der Lauf darüber hinaus findet, kommt vor dem Commit
@@ -191,6 +192,16 @@ hält P1 für `testCases`.
 Abhängigkeit entfernt (K2 bis K10), die Prüfung unter einem Feld nach dem ersten Punkt von (4) nicht ausgelassen (K1),
 Ordnung nach Nr. 10 c) entfernt, Doppel nicht entfernt, Kopf beim ersten Verstoß beendet (J5), sammelnde Form des
 Ausdrucks durch die bisherige ersetzt (J4).
+
+**Rücksprung aus `make gates`** (6→4): `solid-check` fand `MAX_CYCLOMATIC_COMPLEXITY` an `ModelCaseReader.read`,
+`resource` und dem Wert eines Attributs sowie an `expr` in `RulePackage.kt`; die Funktionen sind geteilt, ohne
+Verhaltensänderung (engster Sensor grün).
+
+**Ergebnis der Mutationsproben** (Wegwerfbaum auf `99e0219cc`, Grundlauf grün): Alle 28 Proben enden mit Exit 1, jede
+mit dem roten Fall ihrer Zelle — „nur der erste“ (zwölf Fälle), `testCases`, je Liste der Ausgangslage, `undetermined`,
+`systemRoles` und `owners` (Fälle der Pflichtfelder), K1 bis K5, K7 bis K10, Ordnung (J1, J9, K3), Doppel (K11), Kopf
+(J5), Ausdruck (J4) und Doppel an `caseId` (K6). Die Probe am Doppel der `ruleId` wird allein über „ein Verstoss ohne
+ruleId als Zeichenkette nennt keine Regel“ rot; ein Fall in `ModelViolationReportTest` kann sie nicht sehen (K6).
 
 ## 4. Trigger
 
