@@ -573,6 +573,20 @@ class ModelPackageReadTest {
     }
 
     /**
+     * Ohne `target.typeId` beginnt `target.path` an einem Zieltyp der Regel: Bei `document` ohne `relationTypes` sind
+     * das `org_unit` und `identity`, nicht `document`; ein Weg, der bei `document` beginnt, ist ein Verstoß an der
+     * Relation seines ersten Schritts und sonst keiner.
+     *
+     * @spec SPEC-384 Nr. 2 f)
+     */
+    @Test
+    fun `Weg des Ziels ohne Zieltyp beginnt an einem Zieltyp der Regel`() {
+        val steps = listOf(step("document_unit"), step("identity_unit", "REVERSE"))
+        withRule(rule("rel", "relation.create") + ("target" to mapOf("path" to steps)))
+            .rejected("$RULE.target.path[0].relation", "rel")
+    }
+
+    /**
      * Ohne `target.typeId` verlangt `target.<attributeId>` genau einen Zieltyp der Regel: Bei `org_unit` (allein
      * `org_unit_parent`) und bei `document` mit `relationTypes` `document_owner` wird die Bedingung angenommen, bei
      * `document` ohne `relationTypes` (`org_unit` und `identity`) ist sie ein Verstoß am Knoten des `attr`
