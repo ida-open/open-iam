@@ -87,21 +87,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 1 bis 3 je Punkt aus §1 eine Zusage oder ausdrücklich die
+- [x] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 1 bis 3 je Punkt aus §1 eine Zusage oder ausdrücklich die
       Freiheit fest, für `onDenied` zusammen mit `SPEC-385` Nr. 7 a), mit Zeile in der Historie; eine ADR nur, wenn der
       Weg Architektur-Wirkung hat, dann mit `SPEC-384` in `Schärft:`.
-- [ ] Leser und Fälle folgen dem Satz: je Punkt ein Fall zu
+- [x] Leser und Fälle folgen dem Satz: je Punkt ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit `RULE_PACKAGE_REJECTED` oder Annahme;
       die Proben P12, P21, P50, P64, P65, P115, R02 und R17 aus slice-343 §3 werden rot oder sind mit dem Satz
       äquivalent; jedes Glied einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -255,7 +255,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Wird eine heute abgewiesene Form zulässig, nimmt der Leser Modelle an, die er bisher abwies; die Fälle aus
-  slice-343 zu dieser Abweisung ändern sich mit.
+  slice-343 zu dieser Abweisung ändern sich mit. **Ausgang: entfallen** — kein Punkt wurde frei, jeder Satz folgt der
+  Abweisung des Lesers (Entscheidung in §3); die Fälle aus slice-343 blieben bis auf den Feldpfad der drei Verstöße nach
+  (1) gleich (Verifikation, DoD).
 
 ## 7. Closure-Notiz
 
@@ -271,7 +273,74 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Entscheidung des Architects als Tabelle je Punkt aus §1 mit Satz und Code ließ keinen
+  Punkt frei und nahm dem Leser keine Abweisung; die Matrix O1 bis K3 und die 28 Proben vor dem Review machten jedes
+  geplante Glied rot. Keine ADR war nötig.
+- **Was ging anders als geplant:** Der Satz zum nicht eindeutigen Zieltyp hat zwei Glieder, die Matrix führte nur das
+  zweite (U1 bis U3); das erste („ohne `typeId` beginnt `path` an einem der Zieltypen“) blieb bis zur Verifikation ohne
+  Zelle (V-1). Zwei neue Sätze sagten mehr, als ihr Träger hält (F-2, F-3), und K3 hielt eine Liste fest, die kein
+  vertragsgemäßer Compiler liefert (F-1).
+- **Doku-Update:** `SPEC-384` Nr. 1, 2 b), 2 f), 3 und 5, `SPEC-385` Nr. 7 a), `SPEC-387` Nr. 9 b) (1) mit Zeile in der
+  Historie; `docs/user/autorisierung-einrichten.md` folgt den neuen Sätzen.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-361-review.md), nicht blockierend, ohne Nachschau.
+  - F-1 (LOW): behoben, K3 nennt allein geordnete Berichte; Proben in `RulePackageCatalog` erneut rot auf `d689e8f50`.
+  - F-2 und F-3 (LOW, als Klasse über alle neuen Sätze): behoben, `SPEC-384` Nr. 5 „soweit der Eintrag sie hat“, die
+    Nutzerdoku begrenzt „mindestens einen Schritt“ auf `path` der Regel.
+  - F-4 (LOW): behoben, die Testquelle spricht nicht mehr von „`onDenied` des Modells“; der umbenannte Fall steht in
+    „Fall → Ziel“.
+  - F-5 (INFO): behoben, `SPEC-384` Nr. 1 nennt die Stütze der Lesart in
+    [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b).
+  - F-6 (INFO): ohne Aktion.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-361-verifikation.md), DoD bis auf V-1 und die
+  Closure-Pflichten erfüllt, nicht blockierend.
+  - V-1 (LOW): behoben, Zelle T4 und Fall „Weg des Ziels ohne Zieltyp beginnt an einem Zieltyp der Regel“ in
+    `feb7c079d`, Probe V1 rot in §3 (`fa49ac998`).
+  - V-2 (INFO): angenommen ohne Änderung; „eines Typs des Modells“ weicht nur nach der strengeren Seite ab.
+  - V-3 (INFO): angenommen; V2 und V3 bleiben ohne Lücke an der Zusage grün.
+  - V-4 (INFO): Die drei Stempel `integration-*` im Diff schrieb `make integration-test`, nicht `make gates`; an dieser
+    Closure schrieb ihn `make integration-test` nach dem Merge von `main` erneut (Belege unten).
+- **Risiko aus §6:** entfallen (Ausgang dort).
+- **Übergaben mit Träger:** die Lese-Regeln nach `SPEC-387` Nr. 9 b) (4) für die neuen Verstöße (§1) an
+  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), das die Klasse
+  vollständig schließt und die Passung von `target.typeId` in V-3 nennt; die doppelte `caseId` (P14) an
+  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), das P14 und `testCases[<Index>].caseId` nennt.
+  Der Code der Abweisung bei mehreren Verstößen, den slice-363 hierher übergab, steht in `SPEC-384` Nr. 5 mit K1 bis K3.
+- **Belege mit Commit:** `git merge main` in `fa55425d4`, ohne Konflikt. Der Diff gegen `main` ändert keinen Auslöser
+  nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/`, kein Skript eines E2E-Targets, nichts am
+  Rahmen); nach [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) entfallen die
+  E2E-Läufe. Die Läufe nacheinander, je mit `systemd-run`-Deckel und `timeout`:
+  - `make stempel-check` (8G) auf `fa55425d4`: Exit 0, `make test` mit 34 von 48 Einheiten übernommen; es nannte die
+    drei Stempel `integration-*` nach dem Merge als ungültig.
+  - `make contract-test` (8G) auf `fa55425d4`: Exit 0, 556 Fälle `PASS`, 0 `FAIL`.
+  - `make integration-test` (8G) auf `fa55425d4`: Exit 0, 5 Einheiten `PASS` — die drei Integrationseinheiten
+    gelaufen, `ddl-blf-archive-postgresql` übernommen, `ddl-blf-persistence-postgresql` als Stichprobe; Stempel in
+    `296e78c07`.
+  - `make gates` (12G) auf `296e78c07`: Exit 0, darin `make stempel-check` „Selbstprobe und Stempel gueltig“ ohne
+    Integrations- oder Generator-Einheit mit ungültigem Stempel, `make coverage-check` 0 Module unter der Untergrenze,
+    `make umzugsbilanz` 0 Befunde.
+  - `make docs-check-host` (4G) auf dem Stand dieser Notiz: Exit 0.
+- **Lerneintrag (geschärfte Regel, benannt, nicht verkörpert):** Ein Slice, der Sätze der Spezifikation schreibt und
+  ihnen Fälle folgen lässt, führt neben der Matrix die Satztabelle der Planner-Regel seit slice-331 auch für die
+  eigenen neuen Sätze: je Glied eines Satzes (durch „und“ verbundene Aussagen getrennt) eine Zelle oder eine Probe. Die
+  Matrix war nach Punkten aus §1 geschnitten, nicht nach Gliedern; so blieb ein Glied bis V-1 ohne Zelle. Die Regel
+  bleibt Lesestoff, bis `BEO-ALL/tragende-stelle-ohne-fall` an der Closure von wave-004 den geplanten zweiten Zielort
+  bekommt.
+- **Neuer Fund, nicht aus dem Diff:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer des
+  Testdoubles mehr“ war in einem `make gates` des Implementers rot (`[0, 0, 1, 0]`), der nächste Lauf auf demselben
+  Stand grün. Zweiter Fund nach slice-401; Träger
+  [slice-414](../open/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
+- **Beobachtungs-Register:** `evidence/slice-361.md` ergänzt in
+  - [`BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)
+    (F-2, F-3); drei Belege, über der Schwelle, gelesen an der Closure von wave-004;
+  - [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md) (V-1);
+  - [`BEO-ALL/flackernder-fall-unter-last`](../observations/BEO-ALL/flackernder-fall-unter-last/observation.md) (Fund
+    oben, verkörpert; der Fall selbst hat mit slice-414 seinen Träger);
+  - [`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/observation.md)
+    (F-1).
+
+  F-4 und F-5 (Wortlaut und Stütze der Lesart zu `onDenied`) passen zu keiner Beobachtung des Registers so, dass sie
+  denselben Fehler zählen; sie bleiben ohne Eintrag.
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
