@@ -228,9 +228,9 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: Ein Quellprofil unter einer vorbehaltenen Kennung oder einer, die leer ist oder allein aus Leerraum
-     * besteht, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht;
-     * unter einer anderen Kennung entsteht sie.
+     * SPEC-357 Nr. 2: Ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die leer ist oder
+     * allein aus Leerraum besteht, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme
+     * entsteht nicht; unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors.
      */
     @Test
     fun `Quellprofil unter vorbehaltener oder nichts nennender Kennung verhindert den Aufbau`() {
@@ -241,7 +241,7 @@ class OperatorBindingOperationsTest {
                 val fehler = assertThrows<RuntimeException> { port(profiles = mapOf(kennung to profil)) }
                 assertFalse(fehler is BlfException, kennung)
             }
-        } + listOf("eigen", "CSV", "\u0085").map { kennung ->
+        } + listOf("eigen", "CSV", "\u0085", "keycloak", "vault").map { kennung ->
             { assertDoesNotThrow { port(profiles = mapOf(kennung to profil)) } }
         })
     }
@@ -346,8 +346,9 @@ class OperatorBindingOperationsTest {
 
     /**
      * SPEC-357 Nr. 5 mit SPEC-301 Nr. 6 a): Solange der Mandant nicht `ACTIVE` ist, gibt die Übernahme für einen
-     * Zielaufruf keine Zielbindung heraus; der Stand bleibt und gilt ohne erneute Übergabe, sobald er wieder `ACTIVE`
-     * ist.
+     * Zielaufruf keine Zielbindung heraus. Gelang der Instanz eine Übergabe und endete seither keine mit
+     * `TENANT_SUSPENDED` oder `TENANT_UNKNOWN`, gibt sie den Stand ohne erneute Übergabe heraus, sobald der Mandant
+     * wieder `ACTIVE` ist.
      */
     @Test
     fun `nicht aktiver Mandant erhaelt keine Zielbindung bis er wieder ACTIVE ist`() {
@@ -366,6 +367,29 @@ class OperatorBindingOperationsTest {
         assertNull(zugang())
         assertEquals(1, events(A).size)
         assertEquals(listOf(ziel), port.adopted(A))
+    }
+
+    /**
+     * SPEC-357 Nr. 5: Endet während der Sperre eine Übergabe mit `TENANT_SUSPENDED`, gibt die Instanz nach der Rückkehr
+     * zu `ACTIVE` keine Zielbindung heraus, bis ihr eine Übergabe gelingt; eine neu gestartete Instanz ebenso.
+     */
+    @Test
+    fun `Uebergabe waehrend der Sperre verlangt nach ACTIVE eine erneute Uebergabe`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel), emptyList(), null)
+        zustand(A, TenantState.SUSPENDED)
+        assertCode(ErrorCode.TENANT_SUSPENDED) { port.apply(A, listOf(ziel), emptyList(), null) }
+        zustand(A, TenantState.ACTIVE)
+        assertNull(port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        val neu = port()
+        assertNull(neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        port.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        assertNull(neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        neu.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(ziel, neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        assertEquals(1, events(A).size)
     }
 
     /**
