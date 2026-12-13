@@ -274,11 +274,16 @@ Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfa
 | D9 | Objekt `identity` mit der `identityId` der Identität neben einem Objekt mit unbekanntem Typ; neben einer Identität mit ungültiger Kennung | V am ersten Eintrag und `S.objects[…]` | e) (5); (4) |
 | D10 | Beziehungen: eine mit ungültiger `sourceId`, `e`, `e` | V `S.relations[0].sourceId`, `S.relations[2]` | e) (5); (4) |
 
-Mutationen der Nacharbeit (Wegwerfbaum, 6G): R1 (U+2029 kein Leerraum), R1b (U+000B bis U+000D und U+001C kein
-Leerraum), R2 (Identität gegen Objekt allein bei `objects.complete`), R2b (allein bei `identities.complete`), R3
-(Doppel in `entries` allein, solange jede Kennung einen Wert hatte), R4 (Doppel der Beziehungen allein, solange jede
-frühere verglichen wurde), A6a (`pseudonym.query` passt mit `attributeId`), A6b (ohne beide passt jede Aktion außer
-denen von `TENANT`), A6c (`tenant.manage` passt bei `TENANT`).
+Mutationen der Nacharbeit (Wegwerfbaum auf `a2bbb8e97`, je Probe `:blf-policy:test` mit `ModelCaseReadTest`,
+`ModelViolationReportTest` und `ModelPackageReadTest`, 6G; Grundlauf grün): R1 (U+2029 kein Leerraum), R1b bis R1e
+(je eines von U+000B, U+000C, U+000D, U+001C kein Leerraum) rot an „caseId traegt ein Zeichen ausserhalb des
+Leerraums …“; R2 (Identität gegen Objekt allein bei `objects.complete`), R2b (allein bei `identities.complete`), R3
+(Doppel in `entries` allein, solange jede Kennung einen Wert hatte), R4 (Doppel der Beziehungen allein, wenn jede
+Beziehung einen Wert hat) rot an „Doppel bleibt neben einer Kennung ohne Wert“; A6a (`pseudonym.query` passt mit
+`attributeId`), A6b (ohne beide passt jede Aktion außer denen von `TENANT`), A6c (`tenant.manage` passt bei
+`TENANT`), A6d (bei `TENANT` passt jede Aktion außerhalb der Objekt-Aktionen), A6e und A6f (unbekannte Aktion passt mit
+`attributeId` bzw. `relationTypeId`), A6g bis A6i (`role.assign`, `tenant.manage`, `calculated.*` passen ohne beide)
+rot an „Aktion passt zur Ressource der Anfrage“. Alle 19 Proben enden mit Exit 1. Der Wegwerfbaum ist entfernt.
 
 ## 4. Trigger
 
