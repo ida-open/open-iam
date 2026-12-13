@@ -107,9 +107,12 @@ class SchemaQueryTest {
     }
 
     /**
-     * Dass die Frage mandantenweit unter geteilter Sperre geschieht, gilt so im Code; Nr. 5 nennt allein `schema.read`.
+     * Beide Operationen verlangen `schema.read` mit der Ressource `T` (mandantenweit) und sperren den Mandantensatz
+     * geteilt.
      *
      * @spec SPEC-255 Nr. 5
+     * @spec SPEC-383
+     * @spec SPEC-300 Nr. 3 e)
      */
     @Test
     fun `beide Operationen fragen schema read mandantenweit unter geteilter Sperre des Mandantensatzes`() {
@@ -140,9 +143,11 @@ class SchemaQueryTest {
     }
 
     /**
-     * Dass diese Prüfung vor Mandantenkontext und Datenhaltung steht, gilt so im Code; Nr. 5 nennt allein den Code.
+     * Vor der Initialisierung weist jeder Aufruf mit `NOT_INITIALIZED` ab, vor jeder anderen Prüfung und ohne
+     * Transaktion.
      *
      * @spec SPEC-255 Nr. 5
+     * @spec SPEC-120
      */
     @Test
     fun `vor der Initialisierung ist NOT_INITIALIZED die erste Prüfung, vor Mandantenkontext und Datenhaltung`() {
@@ -156,9 +161,14 @@ class SchemaQueryTest {
     }
 
     /**
-     * Dass keine Transaktion entsteht, gilt so im Code; Nr. 5 nennt allein die Codes.
+     * Ein fehlender Mandant ergibt `TENANT_CONTEXT_MISSING`, eine Korrelationskennung falscher Form
+     * `SCHEMA_VALIDATION_FAILED`, jeweils ohne Transaktion. Eine `tenantId` ohne gültige Form (`a b`, leer) ergibt
+     * `TENANT_UNKNOWN` ohne Transaktion; Nr. 3 b) nennt allein den unbekannten Mandanten, dessen Satz in der
+     * Transaktion gelesen wird, und lässt offen, ob dies für eine solche Kennung gilt.
      *
      * @spec SPEC-255 Nr. 5
+     * @spec SPEC-300 Nr. 3
+     * @spec SPEC-042 h)
      */
     @Test
     fun `ohne Mandant oder mit ungültiger Kennung entsteht keine Transaktion`() {
@@ -169,6 +179,7 @@ class SchemaQueryTest {
         assertEquals(0, executions)
     }
 
+    /** @spec SPEC-042 h) */
     @Test
     fun `der Schemaport nutzt die installierte Kennungsform vor dem Lesezugriff`() {
         val tokenQuery = SchemaQuery(unitOfWork, authorization, { current }, audit, counters, correlationIds = CorrelationIdForm("36"))
@@ -179,9 +190,12 @@ class SchemaQueryTest {
     }
 
     /**
-     * Die Zahl der Ausführungen gilt so im Code; Nr. 5 nennt allein den Code `PERSISTENCE_UNAVAILABLE`.
+     * Ein Konflikt führt `work` höchstens `TRANSACTION_MAX_ATTEMPTS` (5) mal aus, danach ist das Ergebnis
+     * `PERSISTENCE_UNAVAILABLE`; bei `UNAVAILABLE` und `OUTCOME_UNKNOWN` ist es das nach einer Ausführung.
      *
      * @spec SPEC-255 Nr. 5
+     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-445
      */
     @Test
     fun `ein Konflikt der Transaktion führt zu höchstens fünf Ausführungen, UNAVAILABLE zu einer`() {

@@ -56,7 +56,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** Fencing des Prozesskerns über `leaseVersion`, mit Datensätzen im Speicher. */
+/** Prozesskern mit Datensätzen im Speicher: Anlage, Übernahme mit Lease, Schritte, Wiederholung und Abweisung. */
 class ProcessKernelTest {
     private val tenant = TenantId("t1")
     private var now = Instant.parse("2026-12-01T10:00:00Z")

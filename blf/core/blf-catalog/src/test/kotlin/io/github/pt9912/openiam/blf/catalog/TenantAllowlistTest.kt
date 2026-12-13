@@ -232,7 +232,7 @@ class TenantAllowlistTest {
     }
 
     /**
-     * Mit AGENTS.md §3.9: `y` eines Ed25519-Punkts ist kleiner als p. `y = p + 1` ist die zweite Kodierung
+     * Nach AGENTS.md §3.9 ist `y` eines Ed25519-Punkts kleiner als p. `y = p + 1` ist die zweite Kodierung
      * des neutralen Punkts, `y = p` die zweite Kodierung eines Punkts der Ordnung 4; beide machen die Liste ungültig,
      * bevor Schlüssel verglichen werden.
      *
@@ -398,7 +398,7 @@ class TenantAllowlistTest {
     }
 
     /**
-     * EC auf der benannten Kurve P-256, `publicKey` in kanonischer Form, mit AGENTS.md §3.9: Die
+     * Nach AGENTS.md §3.9 gilt für EC auf der benannten Kurve P-256 mit `publicKey` in kanonischer Form: Die
      * Koordinaten eines Punkts sind Elemente des Körpers, also kleiner als p. Derselbe Punkt mit `x` bzw. `y` um p
      * erhöht ist eine zweite Kodierung desselben Werts und macht die Liste ungültig, allein wie unter einer zweiten
      * `keyId` mit anderem Principal; die Kodierung mit Koordinaten unter p ist gültig.

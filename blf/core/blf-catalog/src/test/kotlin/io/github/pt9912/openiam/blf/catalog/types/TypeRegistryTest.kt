@@ -182,7 +182,8 @@ class TypeRegistryTest {
     }
 
     /**
-     * Der Fehlercode eines nicht ladbaren Providers gilt so im Code; die Spezifikation nennt den Fehler der Deklaration.
+     * Der Fehlercode eines Providers, dessen Typliste sich nicht lesen lässt, gilt so im Code; die Spezifikation nennt
+     * den Fehler der Deklaration.
      *
      * @spec SPEC-253 Nr. 4 f)
      */

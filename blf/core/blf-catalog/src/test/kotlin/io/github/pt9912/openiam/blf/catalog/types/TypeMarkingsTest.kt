@@ -57,7 +57,7 @@ class TypeMarkingsTest {
         assertEquals(RelationMarking(false, false, true), unmarked.markings.relation("role", "role_assignment"))
     }
 
-    /** @spec SPEC-253 Nr. 12 d) */
+    /** @spec SPEC-440 Nr. 6 i) */
     @Test
     fun `Löschdeklarationen enthalten eingehende Arten fremder und gleicher Quelltypen samt Markierungen`() {
         val catalog = StaticCatalog(registry.snapshots, registry)
@@ -76,6 +76,7 @@ class TypeMarkingsTest {
         assertTrue(plain.incomingRelations.isEmpty())
     }
 
+    /** @spec SPEC-440 Nr. 6 i) */
     @Test
     fun `ein veröffentlichter Teilausschnitt behält die vollständige Rückwärtssicht seiner Registry`() {
         val snapshots = listOf(checkNotNull(registry.snapshot("identity")))
