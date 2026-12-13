@@ -68,22 +68,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Die Testquellen von `open-iam-connector-keycloak`, `open-iam-api` und `open-iam-testing` (mit dem
+- [x] Umformen: Die Testquellen von `open-iam-connector-keycloak`, `open-iam-api` und `open-iam-testing` (mit dem
       Verbraucher-Projekt unter `iam/testing/open-iam-testing/verbraucher`) nennen keine Kennung aus Lastenheft oder
       Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; jede Ausnahme (Kennung ohne Prüfung, Fall ohne
       Kennung) steht mit Datei in §7.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
 - [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -167,6 +167,19 @@ dasteht.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`): Ein
   Merge-Konflikt dort wird nie von Hand gelöst, die Matrix wird neu erzeugt.
 
+**Ausgänge (an der Closure):**
+
+- Klassen-Tag über gemischte Fälle: nicht eingetreten in den gelesenen Klassen; die Tags sitzen an den Fällen, wo sie
+  Verschiedenes prüfen (`KeycloakTargetKindsTest`, `SourcePortTypesTest`). Eine verwandte Form trat ein: ein Tag nennt
+  mehr, als der Fall prüft (F-1, F-3, F-15); Träger
+  [slice-441](../open/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
+  und [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md).
+- Eingang vieler Einheiten: eingetreten für 14 von 48 Test-Einheiten (sieben Projekte je in `jdk21` und `jdk25`) und
+  für `integration-open-iam-connector-keycloak-jdk21`; Messung in §7.
+- Matrix nach dem Merge veraltet: eingetreten; der Merge von `main` (slice-334) führte zu einem Konflikt in
+  `docs/developer/spec-abdeckung.md`, nicht von Hand gelöst: die Matrix wurde mit `make spec-abdeckung` neu erzeugt.
+
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -181,7 +194,143 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand und Ergebnis:** Die Testquellen von `open-iam-connector-keycloak`, `open-iam-api` und
+  `open-iam-testing` nennen ihre Kennungen in Tag-Form, wo der Fall sie prüft. Der Diff vom Anspruchs-Commit
+  (`0cd436d17`) bis zum Kopf vor der Rückführung (`3fe238a8f`) ändert allein Kommentare und KDoc (Vergleich der
+  Quellen ohne Kommentare und Leerraum: 13 von 13 Quelldateien gleich, `make umzugsbilanz` 2229 gegen 2229 Fälle, 0
+  Befunde; die Verifikation fuhr beides selbst). Kein Fall ist umbenannt, keine Assertion geändert.
+- **Zahlen (`git diff --stat` Basis gegen Kopf, ohne `stempel/`):** 17 Dateien, 928 Einfügungen, 81 Löschungen; davon
+  14 Testquellen mit 424 Einfügungen und 50 Löschungen (`git diff --shortstat -- iam`), die Matrix und zwei
+  Review-Reports. Fälle mit Tag je Modul, vorher (Basis) → nachher (Kopf), gezählt als Methoden mit `@Test`,
+  `@TestFactory` oder `@ParameterizedTest` und Zeilen der Fallliste:
+
+  | Modul | Fälle in den berührten Dateien | mit Tag vorher | mit Tag nachher |
+  |---|---|---|---|
+  | `open-iam-connector-keycloak` (7 Dateien) | 115 | 0 | 111 |
+  | `open-iam-api`, `FieldKeyTest`, `SourcePortTypesTest` | 25 | 0 | 24 |
+  | `open-iam-api`, `JavaCallersTest.java` | 31 | 0 | 31 |
+  | `open-iam-testing` (3 Dateien) | 13 | 0 | 13 |
+  | Verbraucher-Projekt (`Vertragsprobe.kt`) | 1 | 0 | 0 (der Tag zählt nicht) |
+
+  Dazu `ViolationTests.kt` mit 45 Fällen im Bestand von §1, unverändert. Matrix auf dem Kopf vor dem Merge: 549 Fälle
+  mit Kennung über alle Module (518 vor dem Tag von `JavaCallersTest`, laut Implementer).
+- **Kosten der Stempel:** 22 Stempeldateien im Diff: sieben Projekte (`open-iam-access`, `-api`,
+  `-connector-keycloak`, `-identity`, `-provisioning`, `-testing`, `referenzanwendung`) je in `jdk21`, `jdk21.abdeckung`
+  und `jdk25`, dazu `integration-open-iam-connector-keycloak-jdk21`. Das sind 14 von 48 Test-Einheiten; `make gates`
+  etwa 7 Minuten, `make test` etwa 2 Minuten 14 Sekunden, die Integrationseinheit des Connectors 2 Minuten 37 Sekunden
+  (Angaben des Implementers).
+- **Rückführung von `main` (nach dem Review, vor der Closure):** `git merge main` (slice-334 und slice-423 auf `main`),
+  Merge-Commit `4ac5881b3`. Konflikt allein in `docs/developer/spec-abdeckung.md`; die Matrix wurde nicht von Hand
+  gelöst, sondern mit `make spec-abdeckung` neu erzeugt. Die Stempel von `test-referenzanwendung-jdk21`,
+  `…abdeckung` und `…-jdk25` mischte der Merge-Treiber; `make test` (Exit 0, 44 von 48 Einheiten übernommen,
+  `test-referenzanwendung-jdk21` und `-jdk25` gelaufen) schrieb sie neu. `make stempel-check` Exit 0: keine
+  Integrations- oder Generator-Einheit ohne gültigen Stempel
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` war nicht nötig und
+  wurde nicht gefahren. `make spec-abdeckung` Exit 0: 631 Fälle mit Kennung, 608 Festlegungen ohne Nachweis, 0
+  Befunde, ein Hinweis (Verbraucher-Projekt, F-7). Stempel und Matrix: Commit `a2b897e34`.
+- **E2E:** kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only main...HEAD` (Slice-Diff) und der Diff des
+  Merges nennen nichts unter `referenzanwendung/` außer dem Stempel (`stempel/test-referenzanwendung-*`), kein
+  E2E-Skript, nicht den Rahmen. Kein E2E-Target gefahren.
+- **Ausnahmen (DoD 1), Kennungen ohne Tag, gegen die Quellen der Basis `0cd436d17` gehalten** (Kennung der Basis, die im
+  Kopf nirgends in der Datei steht; zwei Kennungen des Reviews stehen im Kopf weiter und gehören nicht in die Liste,
+  V-2):
+  - `SourcePortTypesTest`:
+    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
+    (Klassen-KDoc der Basis) — der Fall prüft die Typen und Felder des Ports, nicht die Übernahme aus führenden
+    Quellen. `SPEC-356` Nr. 3 e) (Kommentar des Falls `SourceConfigurationContent`, Basis) — der Fall prüft `null` für
+    nicht genannte Felder, keine Voreinstellung (F-8). `SPEC-359` Nr. 10 c) (Kommentar zu `names()`, Basis) — der Satz
+    sagt, die Spezifikation nenne für die Mengen keine Ordnung; das ist Schweigen, keine Zusage.
+  - `ContractGateTest`: `SPEC-304`, `SPEC-450`, `SPEC-500`, `SPEC-501` (Kommentar zu `expectedFixtures`, Basis) — das
+    Literal der Fixture-Kennungen trägt keine dieser Stellen; die Fälle tragen `SPEC-299` Nr. 2 und Nr. 2 c) und
+    `SPEC-081`. Dass `SPEC-450` Nr. 10 mehr Fälle nennt, als das Literal führt: slice-440 Nr. 6.
+  - Aus Klassen-KDoc entfallen, am Fall als Tag erhalten (kein Verlust): `KeycloakTargetVerbotTest` mit `SPEC-220`
+    Nr. 8 c) und Nr. 6 a), `SPEC-141` Nr. 5 und
+    [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f).
+  - `REF-CT-01` und `SRC-CT-03` stehen unverändert als Code-Literale in `ContractGateTest` und `Vertragsprobe.kt`;
+    sie sind nicht entfallen und gehören nicht in die Liste.
+- **Ausnahmen (DoD 1), Fälle ohne Tag, je Datei:**
+  - `KeycloakTargetRevocationTest`: 4 von 21 — „ein Zertifikat, das selbst Vertrauensanker ist, wird ohne Verteilpunkt
+    angenommen“, „ein Statusdienst, der nach der Zeitgrenze des Verbindungsaufbaus antwortet, endet vorübergehend“,
+    „… nach der Zeitgrenze des Aufrufs …“ und „ein Anker-Speicher ohne Zertifikat lässt den Konstruktor bei REQUIRE …“
+    (c16 bis c18 und c20 der Zählung des Implementers). Grund: Kommentar und KDoc der Basis nennen keine Kennung; die
+    Zuordnung wäre ein neues Urteil gegen den Wortlaut (§1, dritter Ausschluss).
+  - `FieldKeyTest`: 1 von 16 — „`equals` bleibt der genaue Vergleich der Werte“; derselbe Grund.
+  - `ViolationTests.kt`: 45 Fälle, Datei unverändert; kein Kommentar nennt eine Kennung einer Festlegung (die Namen
+    nennen Ports und Verletzungen, im Rumpf stehen Fixture-Kennungen als Literale); derselbe Grund.
+  - `Vertragsprobe.kt` (Verbraucher-Projekt): 1 Fall, der Tag steht, zählt aber nicht, weil das Projekt `verbraucher`
+    keine Zeile in der Herkunft hat; Träger [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+  - Hilfs-, Katalog- und Double-Dateien ohne Fälle (`AccessCatalog`, `ApprovalCatalog`, `GateCatalog`,
+    `MemoryContracts`, `ViolationSupport`, `memory/*`): keine Fälle, kein Tag.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-424-review.md) mit zwei Runden; Hauptreview F-1 bis F-11
+  (F-1, F-3, F-8, F-9 nachgearbeitet), Nachschau 2 F-12 bis F-17 (0 HIGH, 0 MEDIUM, nicht blockierend). Es folgt keine
+  weitere Runde; alles Offene hat einen Träger:
+  - F-2 (sieben Abweichungen zwischen Fall und Festlegung, ohne Entscheidung), F-10 (`expectedFixtures` gegen neun von
+    fünfzehn Fällen) und F-14 (`SPEC-441` Nr. 10 b) gegen `SPEC-366` Nr. 10): Träger
+    [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+    (Nr. 1 bis 7), dort auch die Frage zu „Vertrag“ in `SPEC-104` (Nr. 8).
+  - F-12, F-13, F-15, F-16 (Ränder von `JavaCallersTest`): Träger
+    [slice-441](../open/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
+  - F-6 (`OWN-ADAPTER-06` in eingerückter Tabelle) und F-7 (Verbraucher-Projekt ohne Herkunftszeile): Träger
+    [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+  - F-4 (entfallene Kennungen): hier erfüllt, Liste oben. F-5: hier erfüllt, `JavaCallersTest.java` ist in Tag-Form
+    (Commit `1200c0285`). F-11 (Kosten): hier erfüllt. F-17 (die Matrix zählt Tag-Zeilen, nicht Festlegungen): ohne
+    Träger, Grenze des Werkzeugs nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+    Nr. 6, kein Mangel des Slice.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-424-verifikation.md), konform mit Auflagen; 37
+  Fälle gelesen, 33 ohne Vorbehalt tragend, 4 knapp oder teilweise, 0 nicht tragend. Ausgang der Auflagen:
+  - V-1 (MEDIUM, `JavaCallersTest.java` fehlt in der Tag-Form): erfüllt, Commit `1200c0285` (31 von 31 Fällen mit Tag);
+    der Plan führt die Datei als Gegenstand, keine Ausnahme nötig. V-2 (LOW, §7 leer): erfüllt, Listen oben. V-3
+    (LOW, `make gates` und Integrationslauf): `make gates` und `make stempel-check` auf dem Stand, der nach `main`
+    geht, siehe Belege; die Integrationseinheit blieb gültig und lief nicht neu. V-8 (INFO, Rückführung): erfüllt,
+    Merge-Commit `4ac5881b3`. V-9 (INFO, andere Zahl der übernommenen Einheiten): kein Widerspruch, die Stichprobe
+    rotiert nach dem Hash des Arbeitsbaums; ohne Träger.
+  - V-4 (LOW, Tag der Rollennamen zeigt die Abweichung nicht), V-5 (INFO, drei Tags tragen knapp) und V-6 (INFO,
+    zwei Stellennummern für dieselbe Gleichheit): Träger slice-441 (Stellen 5 bis 7). V-7 (INFO, Verbraucher-Projekt):
+    Träger slice-442.
+- **Was hat funktioniert:** Der Vergleich der Quellen ohne Kommentare und Leerraum (13 von 13 gleich) und `make
+  umzugsbilanz` belegten „nur Kommentare“ ohne Lektüre jeder Zeile. Die Stichproben von Review und Verifikation lasen
+  die Tags gegen den Wortlaut; die Befunde kamen aus dieser Lektüre, nicht aus dem Werkzeug
+  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6).
+- **Was ging anders als geplant:** (a) Das Review fand sieben Fälle, deren Rumpf das Ist festschreibt, wo die Festlegung
+  anders sagt oder schweigt; die Tags nennen sie als Freitext, die Entscheidung trägt slice-440. (b) F-5/V-1: Der Review
+  hielt `JavaCallersTest.java` für eine Ausnahme, die der Plan nicht führt; der Verifier fand sie im Gegenstand von §1
+  (14 Testdateien, 229 Fälle) und im `src/test` des Moduls — eine Ausnahme, die der Plan nicht kennt, war keine. (c)
+  F-6: `OWN-ADAPTER-06` steht in der ersten Spalte einer eingerückten Tabelle und lässt sich nicht als Tag führen; die
+  Umlenkung auf `SPEC-299` Nr. 5 schreibt dem falschen Gegenstand zu. (d) Das Werkzeug zählt den Tag des
+  Verbraucher-Projekts nie und meldet es als Hinweis in jedem Lauf (F-7).
+- **Doku-Update:** keiner. Der Diff ändert Kommentare, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
+- **Folge-Slices dieser Closure** (alle in `open/`, in den Wellen geführt; geprüft):
+  [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+  (wave-004-kern, Architect: sieben Abweichungen und die Frage zu „Vertrag“),
+  [slice-441](../open/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
+  (wave-011-testabdeckung, Test-Slice: Ränder der Tags),
+  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  (wave-011-testabdeckung, Architect: Werkzeugrand und Herkunft).
+- **Steering-Loop-Eintrag (Lerneintrag):** Fünfte, sechste und siebte Regel für einen Test-Slice, der Kommentare in
+  Tag-Form bringt, `liegt in` `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regeln 5 bis 7 des Eintrags „seit
+  slice-424“) · seit slice-424: (5) Ein Review, der einen Gegenstand dem Folge-Slice zuweist, nennt die Stelle im Plan
+  (§1 oder §3), die ihn ausschließt; fehlt sie, gehört er in den Slice (V-1: ein Review, der den Plan nicht liest,
+  schiebt Gegenstand ab). (6) Die Liste der entfallenen Kennungen entsteht gegen die Quellen der Basis, je Datei und
+  mit Grund, nicht aus dem Eindruck des Reviews (V-2: zwei von sieben standen weiter im Code); ein Tag, den das
+  Werkzeug nicht annimmt (eingerückte Tabelle, Projekt ohne Herkunft), geht nicht als Umlenkung auf eine Nachbarkennung
+  in den Tag, sondern als Träger (F-6, F-7). (7) Ein Fall, dessen Rumpf das Ist festschreibt, wo die Festlegung
+  schweigt oder anders sagt, trägt den Tag der Festlegung nur für den Teil, den er prüft, und nennt die Abweichung im
+  KDoc mit Nummer des Trägers; eine Kennung genau einmal je Tag-Zeile (F-3). Durchsetzung: Review und Verifikation;
+  Auflösungs-Trigger: Closure der Welle `wave-011-testabdeckung`.
+- **Beobachtungs-Register:** Evidence `slice-424.md` in
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (jetzt 5 Dateien),
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (jetzt 3 Dateien: erreicht die Schwelle, die Wellen-Closure von
+  `wave-011-testabdeckung` liest sie),
+  `BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung` (jetzt 2 Dateien, Gegenfall: Kennung in eingerückter Tabelle), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (jetzt 10 Dateien)
+  und die neue Beobachtung
+  `BEO-ALL/review-weist-gegenstand-dem-folge-slice-zu-den-der-plan-nennt` (1 Datei). Der Hinweis
+  des Werkzeugs, der das Verbraucher-Projekt als „zählt nicht“ nennt, ohne dass der Tag etwas belegt (F-7), hat keine
+  eigene Beobachtung; sein Träger ist slice-442.
+- **Belege (Läufe auf dem Stand nach dem Merge von `main`, Commit `a2b897e34`):** `make test` Exit 0 (44 von 48
+  stempelbaren Einheiten übernommen); `make stempel-check` Exit 0, „Selbstprobe und Stempel gueltig“; `make
+  spec-abdeckung` Exit 0 (631 Fälle mit Kennung, 608 Festlegungen ohne Nachweis, 0 Befunde). Vor dem Merge fuhr die
+  Verifikation `make umzugsbilanz` (0 Befunde), `make solid-check` (Exit 0) und `make stempel-check` (Exit 0) selbst.
+  `make gates` auf dem Stand nach dem Move: siehe Nachtrag unten.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

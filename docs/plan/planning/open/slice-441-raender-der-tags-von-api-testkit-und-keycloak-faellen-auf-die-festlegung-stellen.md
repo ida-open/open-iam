@@ -1,0 +1,216 @@
+# Slice slice-441: Ränder der Tags von API-, Testkit- und Keycloak-Fällen auf die Festlegung stellen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+schließt die Klasse, die slice-424 in der Nachschau hinterlässt.
+
+**Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5 ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
+
+**Berührte Spec-Stellen:** `SPEC-104` · `SPEC-181` · `SPEC-300` Nr. 2 b) · `SPEC-301` Nr. 1 a) und Nr. 8 ·
+`SPEC-314` Nr. 8 · `SPEC-341` Nr. 10 · `SPEC-365` Nr. 3 c) · `SPEC-450` Nr. 10 · `SPEC-138` Nr. 7 · `SPEC-452`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner, Closure von
+[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).
+**Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründung je Punkt.
+
+**Ziel:** Jeder Fall und jeder Tag, den die Nachschau 2 und die Verifikation von slice-424 als Rand meldeten, nennt
+nur noch, was die Spezifikation trägt: Ein Fall prüft das Ist nur dort, wo eine Stelle es festlegt; ein Tag nennt nicht
+mehr, als der Fall prüft. Herkunft: Review von slice-424 (Nachschau 2: F-12, F-13, F-15, F-16) und Verifikation (V-4,
+V-5, V-6). Die Fälle liegen in `JavaCallersTest.java` (`open-iam-api`), `KeycloakTargetVergleichTest`,
+`KeycloakTargetKindsTest`, `KeycloakTargetOwnershipTest` und `KeycloakTargetTest` (Connector). Die Stellen:
+
+1. **`keineOperationTraegtEineVoreinstellung`** (F-12): 29 Typen, Tag `SPEC-301` Nr. 8 und `SPEC-314` Nr. 8.
+   „Ohne Voreinstellung eines Parameters“ steht im Wortlaut nur dort (`TenantAdministrationPort`; die neun Ports von
+   `SPEC-314` Nr. 1) und in `SPEC-341` Nr. 10 (vier Driving Ports von Identität, Organisation, Ruhe, Lebenszyklus);
+   die dritte Stelle fehlt im Tag. Für `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` samt drei Teilen,
+   `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort` und die fünf Verträge nennt keine
+   Stelle die Voreinstellung (`SPEC-349` Nr. 7 und `SPEC-366` Nr. 10 verlangen nur den Sicherheitskontext als ersten
+   Parameter). Die Schleife schreibt dort das Ist fest.
+2. **`keinPortTraegtMehrAlsElfOperationen`** (F-13): Tag `SPEC-181` „höchstens elf“, der Fall bestätigt mit
+   `assertEquals(10, declared(AccessRequestPort.class).size())` eine Zahl, die `SPEC-181` nicht festlegt; ein elfter
+   Eintrag im Block (zulässig nach `SPEC-181`) färbt den Fall rot. Der Freitext „für die dreizehn Ports ohne ihre
+   Teile“ liest sich, als hätten diese Ports Teile; die dreizehn sind die Auswahl des Falls, nicht eine Menge aus
+   `SPEC-181` (die Schwelle gilt je Interface).
+3. **Die fünf Verträge unter `SPEC-104`** (F-15): Tag „Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von
+   `JAV-01`“; `JAV-01` nennt keinen der fünf, `SPEC-104` sagt die Java-Nutzung Ports zu (`SPEC-341` Nr. 1: „Keine
+   Driving Ports sind die Verträge“) und von einem Vertrag nur: kein Typ in der Signatur ist eine `@JvmInline` Value
+   Class, keine Operation `suspend`. Der Freitext nennt die größere Zusage, die Fälle belegen Übersetzung und Gleichheit
+   der aufgezeichneten Menge. **Der Slice hängt hier an der Antwort des Architects zu „Vertrag“ in `SPEC-104`**
+   ([slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+   Nr. 8): Ohne sie stellt der Slice den Tag auf die kleinere Zusage.
+4. **`tenantIdIsAClassWithValueEquality`** (F-16): `isValid("a b")` ist der Bezeichner nach `SPEC-301` Nr. 1 a) und
+   trägt keinen Tag; `assertNotEquals` der Hashwerte von `t1` und `t2` fordert mehr, als Wertgleichheit verlangt; der
+   Satz „ein `null` aus Java ist ein Programmfehler“ bleibt ungeprüft.
+5. **Tag der Rollennamen** (V-4): `KeycloakTargetVergleichTest` „Rollennamen gelten ohne Groß-Kleinschreibung“ trägt
+   `SPEC-138` Nr. 7 „Groß-/Kleinschreibung von Rollennamen, soweit das Ziel sie vorsieht“ und zeigt nicht, dass
+   `SPEC-220` Nr. 3 für Keycloak nur den Benutzernamen nennt, anders als seine zwei Geschwister.
+6. **Drei Tags tragen knapp** (V-5): (a) `@spec TGT-CT-12 zweiter Fall, …` zählt in der Matrix für den ganzen zweiten
+   Fall, der Teil „Feld ungeschrieben“ ist nicht geprüft; (b) „jede Anlage wählt ein anderes Kennzeichen“ (`SPEC-365`
+   Nr. 3 c) Zufallswert): Verschiedenheit zweier Werte ist notwendig, nicht hinreichend für „Zufallswert“; den Teil
+   „128 Bit“ prüft ein Nachbarfall; (c) der Tag am Fall „Realm master ist kein Ziel“ lautet „kein Ziel und keine
+   Verbindung, ohne den Code MAPPING_VIOLATION“ und lässt sich gegenteilig lesen.
+7. **Zwei Stellennummern für dieselbe Gleichheit** (V-6): `SPEC-452` Nr. 3 an den beiden Pfad-Fällen in
+   `KeycloakTargetKindsTest`, `SPEC-452` Nr. 2 e) am Pfad-Fall in `KeycloakTargetVergleichTest`; Nr. 3 nennt `GROUP`
+   mit dem Pfad, Nr. 2 e) regelt die Gleichheit.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Festlegung in der Spezifikation und keine Entscheidung über Abweichungen zwischen Fall und Festlegung
+  (Standard-Rolle, Mehrdeutigkeit, Realm `master`, Schreibweise, Fallkatalog) — das ist
+  [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
+  dieser Slice stellt nur Fälle und Tags auf das, was heute gilt oder nach slice-440 gilt.
+- Keine Änderung von `src/main` — ein Fall, der nur mit geändertem Code grün wird, ist ein Befund für slice-440.
+- Kein Werkzeugrand von `make spec-abdeckung` und keine Herkunft des Verbraucher-Projekts — das trägt
+  [slice-442](slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+- Keine Fälle für Festlegungen ohne Nachweis — die Matrix zeigt sie, die Fall-Slices der Module tragen sie.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Klasse gelesen: §3 trägt vor dem ersten Eingriff den Zustandsraum und die Satztabelle. Zustandsraum je Stelle
+      aus §1 (Wortlaut der Spezifikation): Typ des Ports (Driving Port mit Stelle · Driving Port ohne Stelle · Vertrag
+      · Port mit Teilen) gegen die Aussage des Falls (Voreinstellung · Anzahl · Übersetzung); Tag (nennt Zusage der
+      Stelle · nennt mehr) gegen Rumpf (prüft · prüft nicht). Satztabelle: jeder Satz von `SPEC-301` Nr. 1 a) und
+      Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10, `SPEC-181`, `SPEC-104` und `SPEC-300` Nr. 2 b) mit Zelle und Fall,
+      Probe mit Träger oder Ausnahme mit Grund.
+- [ ] Fälle und Tags: Jede Stelle aus §1 ist umgestellt (der Fall prüft die Stelle, die ihn trägt, der Tag nennt sie,
+      der Freitext nennt die Grenze) oder steht mit Grund in §7; der Fall mit `isValid("a b")` trägt seinen Tag, der
+      Hash-Vergleich ist auf Wertgleichheit gestellt oder entfällt in der Umzugsbilanz mit Entscheidung; jede
+      Stellennummer ist gegen den Wortlaut gelesen. Die Fälle werden unter der Mutation „Wert der Zahl, Menge oder
+      Voreinstellung im Hauptcode geändert, der Wortlaut hält“ nicht rot und unter „Verletzung der Stelle“ rot.
+- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
+      nach dem letzten Merge von `main` in den Zweig; `make umzugsbilanz` meldet keinen Wegfall ohne Eintrag.
+- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+      bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/ports/open-iam-api/src/test/java/io/github/pt9912/openiam/iam/api/JavaCallersTest.java` | update | Stellen 1 bis 4 aus §1: Menge der Typen, Zahl, Tag der Verträge, Bezeichner |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetVergleichTest`, `KeycloakTargetKindsTest`, `KeycloakTargetOwnershipTest`, `KeycloakTargetTest`) | update | Stellen 5 bis 7 aus §1: Tags und Freitext |
+| `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest je Stelle den Wortlaut und den Rumpf des Falls
+und schreibt Zustandsraum und Satztabelle. (2) Der Architect wählt je Stelle den Ausgang (`trägt` · `umgestellt` ·
+`entfällt mit Entscheidung`) und, falls slice-440 noch nicht entschieden hat, die Lesart der Verträge. (3) Erst dann
+entstehen Änderungen.
+
+**Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Je Stelle Mutation und erwartete Farbe: ein Port
+mit Voreinstellung eines Parameters, für den eine Stelle sie ausschließt (rot); ein Port mit Voreinstellung, für den
+keine Stelle sie ausschließt (grün); ein elfter Eintrag im Block eines Ports (grün), ein zwölfter (rot); ein Vertrag
+mit `suspend`-Operation (rot). Wegwerfbaum des committeten Stands (`AGENTS.md` §6), jeder Lauf unter
+`systemd-run --user --scope -q -p MemoryMax=8G` mit `timeout`, nach `free -g` und `pgrep -ax make`.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`open` → `next` → `in-progress`):
+[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)
+liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert `JavaCallersTest.java` oder
+Testdateien von `open-iam-connector-keycloak` in großem Umfang (bei Konflikt mit
+[slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+läuft zuerst dessen Closure, weil beide `KeycloakTargetVergleichTest` und `JavaCallersTest` berühren).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Satztabelle hat mehr als rund 30 Zeilen mit Ausgang `umgestellt`; dann teilt
+  der Planner nach Testdatei.
+- `in-progress` → `open` (blockiert): Der Architect hat „Vertrag“ in `SPEC-104` in slice-440 nicht beantwortet und
+  Stelle 3 braucht die Antwort; dann steht Stelle 3 als Nummer in slice-440 und die übrigen Stellen laufen weiter.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein Fall, der das Ist festschrieb, entfällt oder wechselt die Menge; dann ändert sich der Eingang der Einheiten von
+  `open-iam-api` und `open-iam-connector-keycloak`, und `make gates` fährt sie.
+- Eine Stelle bleibt ohne Festlegung, weil sie die Entscheidung in slice-440 braucht; sie steht dann als Nummer dort,
+  nicht als Ausnahme hier.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 gesichtet. Treffer:
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` — Stellen 1, 2, 4, 6 a) bis c);
+`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` — Stellen 3, 5, 7.
+
+Alle berührten Sub-Areas GF.
