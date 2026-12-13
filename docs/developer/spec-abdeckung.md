@@ -156,7 +156,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
-| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 62 | 0 | 0 | 0 |
+| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
 | [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 2 | 0 | 0 | 0 |
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 2 | 0 | 0 | 0 |
@@ -378,6 +378,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `PRC-CT-04` | 0 | 1 | 0 | 0 |
 | `PRC-CT-05` | 0 | 1 | 0 | 0 |
 | `PRC-CT-06` | 0 | 1 | 0 | 0 |
+| `PROV-E2E-019` | 8 | 0 | 0 | 0 |
+| `PROV-E2E-022` | 17 | 0 | 0 | 0 |
 | `PSEUDO-E2E-006.1` | 0 | 1 | 0 | 0 |
 | `PSEUDO-E2E-006.10` | 0 | 1 | 0 | 0 |
 | `PSEUDO-E2E-006.11` | 0 | 1 | 0 | 0 |
@@ -494,7 +496,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-348` | 16 | 0 | 0 | 0 |
 | `SPEC-356` | 3 | 0 | 0 | 0 |
 | `SPEC-357` | 4 | 0 | 0 | 0 |
-| `SPEC-365` | 21 | 0 | 0 | 0 |
+| `SPEC-365` | 22 | 0 | 0 | 0 |
 | `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 17 | 0 | 0 | 0 |
 | `SPEC-385` | 1 | 0 | 0 | 0 |
