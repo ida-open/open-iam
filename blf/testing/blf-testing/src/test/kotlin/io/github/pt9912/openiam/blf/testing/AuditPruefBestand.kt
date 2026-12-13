@@ -285,15 +285,17 @@ internal fun TransactionScope.tenantOrNull(): TenantId? = (this as? TransactionS
 /**
  * Prüfport über dem gebundenen Double: reicht `keys` und `sign` an [inner] weiter und spielt allein Fehler ein. Für
  * einen Geltungsraum in [missing] endet `keys` mit einer Ausnahme (Bestand nicht geladen); ein Schlüssel, dessen
- * `tenantId` und `keyId` in [hidden] stehen, fehlt in der Antwort.
+ * `tenantId` und `keyId` in [hidden] stehen, fehlt in der Antwort, einer in [doubled] steht darin zweimal.
  */
 internal class PruefSchluesselSicht(private val inner: AuditKeyProvider) : AuditKeyProvider by inner {
     val missing = mutableSetOf<TransactionScope>()
     val hidden = mutableSetOf<Pair<TenantId?, String>>()
+    val doubled = mutableSetOf<Pair<TenantId?, String>>()
 
     override fun keys(scope: TransactionScope): List<AuditSigningKey> {
         check(scope !in missing) { "Schlüsselbestand nicht geladen" }
         return inner.keys(scope).filterNot { (it.tenantId to it.keyId) in hidden }
+            .flatMap { if ((it.tenantId to it.keyId) in doubled) listOf(it, it) else listOf(it) }
     }
 }
 

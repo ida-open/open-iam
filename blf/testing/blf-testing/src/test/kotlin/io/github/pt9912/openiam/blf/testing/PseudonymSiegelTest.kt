@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -159,15 +161,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 b): Von zwei gleichzeitigen Erstbindungen gelingt eine, die andere wird einmal wiederholt wie
-     * bei einem doppelten Suchschlüssel (`SPEC-237` Nr. 4): ohne Teilzustand zurückgerollt, und die Wiederholung
-     * findet die Zeile. Lesart: Die Bindung beendet den Versuch der anderen mit `TransactionFailed` der Art
-     * `CONFLICT`, auf den der Anwendungsfall `work` neu ausführt (`SPEC-441` Nr. 2 d) und e)); die Grenze auf eine
-     * Wiederholung und `PSEUDONYMIZATION_UNAVAILABLE` danach trägt der Anwendungsfall, nicht die Bindung. Das gilt, ob
-     * die andere die Zeile ohne Sperre fehlend las oder auch unter ausschließlicher Sperre bis zum Anlegen. Die
-     * Wiederholung prüft die gefundene Zeile nach Nr. 7 a): Nennt der Provider der anderen ihren Schlüssel, bindet sie
-     * die Zeile; nennt er einen anderen, endet sie mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Zeile bleibt die der
-     * ersten.
+     * `SPEC-236` Nr. 7 b): Von zwei gleichzeitigen Erstbindungen gelingt eine; die andere endet ohne Teilzustand mit
+     * `TransactionFailed` der Art `CONFLICT`, auch wenn sie die Zeile bis zum Anlegen fehlend las, hier ohne Sperre
+     * oder auch unter ausschließlicher Sperre. Ihre Wiederholung, die der Anwendungsfall der Mutation ausführt, prüft
+     * die gefundene Zeile nach a): Nennt der Provider der anderen ihren Schlüssel, bindet sie die Zeile; nennt er einen
+     * anderen, endet sie mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Zeile bleibt die der ersten.
      */
     @Test
     fun `die Verliererin einer Erstbindung endet mit CONFLICT, und ihre Wiederholung findet die Zeile`() {
@@ -254,11 +252,204 @@ class PseudonymSiegelTest {
         assertEquals(otherSeal, seal(other))
     }
 
+    /**
+     * `SPEC-236` Nr. 5: Nennt `activeKeyId(VAULT)` einen Schlüssel, den `keys` mit Zweck `MAC` führt, ist sie nicht
+     * bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile. Nr. 7 a): Trägt der erfasste Stand des Schlüssels
+     * der Zeile den Zweck `MAC`, endet die Bindung ebenso. Nr. 7 d): Ein als `MAC` erfasster Schlüssel wird nie
+     * Schlüssel der Zeile, weder beim Anlegen noch beim Wechsel; die Zeile bleibt.
+     */
+    @Test
+    fun `ein Schlüssel anderen Zwecks wird weder gebunden noch Schlüssel der Zeile`() {
+        val viewed = TenantId("seal-purpose-view")
+        val keys = provider(viewed, PseudonymSealState(KEY, firstAt))
+        assertUnavailable(viewed, PseudonymSealBinding(store, ZweckSicht(keys, KEY)))
+        assertNull(seal(viewed))
+
+        val recorded = TenantId("seal-purpose-recorded")
+        val seal = PseudonymSealState(KEY, firstAt)
+        val binding = PseudonymSealBinding(store, provider(recorded, seal))
+        assertEquals(seal, bind(recorded, binding))
+        record(recorded, PseudonymKeyRecord(KEY, KeyPurpose.MAC, version = 1))
+        assertUnavailable(recorded, binding)
+
+        val switched = TenantId("seal-purpose-switch")
+        val first = PseudonymSealState("vault-first", firstAt)
+        assertEquals(first, bind(switched, PseudonymSealBinding(store, provider(switched, first))))
+        record(switched, PseudonymKeyRecord("mac-later", KeyPurpose.MAC, version = 1))
+        refused(switched, "Wechsel") { tx ->
+            store.compareAndSetSeal(tx, switched, first, PseudonymSealState("mac-later", laterAt))
+        }
+        assertEquals(first, seal(switched))
+
+        val created = TenantId("seal-purpose-create")
+        record(created, PseudonymKeyRecord("mac-first", KeyPurpose.MAC, version = 1))
+        refused(created, "Anlegen") { tx ->
+            store.compareAndSetSeal(tx, created, null, PseudonymSealState("mac-first", firstAt))
+        }
+        assertNull(seal(created))
+    }
+
+    /**
+     * `SPEC-236` Nr. 5: Für den `VAULT`-Schlüssel heißt dieselbe Provider-Sicht, dass `activeKeyId` vor und nach dem
+     * Lesen von `keys` denselben Schlüssel nennt. Aktiviert der Betreiber zwischen beiden einen späteren, ist sie nicht
+     * bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile. Danach bindet die Instanz den späteren.
+     */
+    @Test
+    fun `nennt activeKeyId nach dem Lesen von keys einen anderen Schlüssel, ist die Bindung nicht möglich`() {
+        val tenant = TenantId("seal-same-view")
+        val keys = provider(tenant, PseudonymSealState("vault-first", firstAt))
+        val later = PseudonymSealState("vault-later", laterAt)
+        val sicht = AktivierungsSicht(keys) { keys.introduce(tenant, later.keyId, KeyPurpose.VAULT, 256, laterAt) }
+        val binding = PseudonymSealBinding(store, sicht)
+        assertUnavailable(tenant, binding)
+        assertNull(seal(tenant))
+        assertEquals(later, bind(tenant, binding))
+    }
+
+    /**
+     * `SPEC-236` Nr. 3 und Nr. 5: Eine aktive `keyId` außerhalb der Form `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen ist nicht
+     * bestimmbar: Mit 65 Zeichen oder einem Leerzeichen endet die Bindung mit `PSEUDONYMIZATION_UNAVAILABLE` ohne
+     * Zeile; mit 64 Zeichen bindet sie.
+     */
+    @Test
+    fun `eine aktive keyId außerhalb der Form ist nicht bestimmbar, eine mit 64 Zeichen bindet`() {
+        for ((keyId, binds) in listOf("a".repeat(64) to true, "a".repeat(65) to false, "vault key" to false)) {
+            val tenant = TenantId("seal-form-${keyId.length}-${keyId.contains(' ')}")
+            val seal = PseudonymSealState(keyId, firstAt)
+            val binding = PseudonymSealBinding(store, provider(tenant, seal))
+            if (binds) {
+                assertEquals(seal, bind(tenant, binding))
+            } else {
+                assertUnavailable(tenant, binding)
+                assertNull(seal(tenant), keyId)
+            }
+        }
+    }
+
+    /**
+     * `SPEC-236` Nr. 7 a): Die Bindung fährt allein fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile mit deren
+     * `keyId` und `validFrom` nennt. Nennt der Provider dieselbe `keyId` mit späterem `validFrom`, endet sie mit
+     * `PSEUDONYMIZATION_UNAVAILABLE`, und die Zeile bleibt.
+     */
+    @Test
+    fun `nennt der Provider die keyId der Zeile mit anderem validFrom, ist die Bindung nicht möglich`() {
+        val tenant = TenantId("seal-valid-from")
+        val seal = PseudonymSealState(KEY, firstAt)
+        assertEquals(seal, bind(tenant, PseudonymSealBinding(store, provider(tenant, seal))))
+        assertUnavailable(tenant, PseudonymSealBinding(store, provider(tenant, seal.copy(validFrom = laterAt))))
+        assertEquals(seal, seal(tenant))
+    }
+
+    /**
+     * `SPEC-236` Nr. 7 d): Der Abgleich ändert eine vorhandene Zeile allein auf eine andere `keyId` mit erfasstem
+     * Stand. Ein Schlüssel ohne erfassten Stand und dieselbe `keyId` mit späterem `validFrom` sind abgewiesen, die
+     * Zeile bleibt; Nr. 4 c): die Abweisung ändert nichts.
+     */
+    @Test
+    fun `der Abgleich ersetzt die Zeile weder durch einen Schlüssel ohne erfassten Stand noch durch dieselbe keyId`() {
+        val tenant = TenantId("seal-switch-target")
+        val first = PseudonymSealState("vault-first", firstAt)
+        assertEquals(first, bind(tenant, PseudonymSealBinding(store, provider(tenant, first))))
+        refused(tenant, "ohne erfassten Stand") { tx ->
+            store.compareAndSetSeal(tx, tenant, first, PseudonymSealState("vault-unrecorded", laterAt))
+        }
+        assertEquals(first, seal(tenant))
+        record(tenant, PseudonymKeyRecord(first.keyId, KeyPurpose.VAULT, activatedAt = firstAt, version = 1))
+        refused(tenant, "dieselbe keyId") { tx ->
+            store.compareAndSetSeal(tx, tenant, first, first.copy(validFrom = laterAt))
+        }
+        assertEquals(first, seal(tenant))
+    }
+
+    /**
+     * `SPEC-236` Nr. 7 d): Den erfassten Stand eines `VAULT`-Schlüssels schreibt der Abgleich unter ausschließlicher
+     * Sperre der Zeile fort, beim ersten Datensatz wie bei der Fortschreibung; der eines `MAC`-Schlüssels liest die
+     * Zeile nicht.
+     */
+    @Test
+    fun `das Fortschreiben eines VAULT-Schlüssels sperrt die Siegelzeile ausschließlich, eines MAC-Schlüssels nicht`() {
+        val tenant = TenantId("seal-key-lock")
+        val first = PseudonymSealState("vault-first", firstAt)
+        assertEquals(first, bind(tenant, PseudonymSealBinding(store, provider(tenant, first))))
+        val vault = PseudonymKeyRecord(first.keyId, KeyPurpose.VAULT, activatedAt = firstAt, version = 1)
+        val mac = PseudonymKeyRecord("mac-first", KeyPurpose.MAC, activatedAt = firstAt, version = 1)
+        for ((name, expected, next) in listOf(
+            Triple("VAULT anlegen", null, vault),
+            Triple("VAULT fortschreiben", vault, vault.copy(retiredAt = laterAt, version = 2)),
+        )) {
+            sicht.sealLocks.clear()
+            assertTrue(keyWrite(tenant, expected, next), name)
+            assertEquals(listOf(LockMode.EXCLUSIVE), sicht.sealLocks, name)
+        }
+        for ((name, expected, next) in listOf(
+            Triple("MAC anlegen", null, mac),
+            Triple("MAC fortschreiben", mac, mac.copy(retiredAt = laterAt, version = 2)),
+        )) {
+            sicht.sealLocks.clear()
+            assertTrue(keyWrite(tenant, expected, next), name)
+            assertEquals(emptyList<LockMode>(), sicht.sealLocks, name)
+        }
+    }
+
+    /**
+     * `SPEC-236` Nr. 4 d) mit LH-FA-36: Erfasster Stand und Siegelzeile werden allein im Geltungsraum `TENANT` ihres
+     * Mandanten gelesen und geschrieben; im Geltungsraum `INSTALLATION` ist jede Operation und die Bindung
+     * `ScopeViolation`, und nichts ändert sich.
+     */
+    @Test
+    fun `im Geltungsraum INSTALLATION sind erfasster Stand und Siegelzeile unerreichbar`() {
+        val tenant = TenantId("seal-installation")
+        val seal = PseudonymSealState(KEY, firstAt)
+        val binding = PseudonymSealBinding(store, provider(tenant, seal))
+        assertEquals(seal, bind(tenant, binding))
+        val recorded = PseudonymKeyRecord(KEY, KeyPurpose.VAULT, activatedAt = firstAt, version = 1)
+        record(tenant, recorded)
+        val next = PseudonymSealState("vault-next", laterAt)
+        welt.unit.execute(TransactionScope.Installation) { tx ->
+            assertThrows<ScopeViolation> { store.readSeal(tx, tenant) }
+            assertThrows<ScopeViolation> { store.compareAndSetSeal(tx, tenant, seal, next) }
+            assertThrows<ScopeViolation> { store.readKey(tx, tenant, KEY) }
+            assertThrows<ScopeViolation> { store.readKeys(tx, tenant) }
+            assertThrows<ScopeViolation> { store.read(tx, tenant) }
+            assertThrows<ScopeViolation> {
+                store.compareAndSetKey(tx, tenant, recorded, recorded.copy(retiredAt = laterAt, version = 2))
+            }
+            assertThrows<ScopeViolation> { binding.acquire(tx, tenant) }
+        }
+        assertEquals(seal, seal(tenant))
+        assertEquals(recorded, welt.unit.execute(TransactionScope.Tenant(tenant)) { store.readKey(it, tenant, KEY) })
+    }
+
     private fun bind(tenant: TenantId, binding: PseudonymSealBinding): PseudonymSealState =
         welt.unit.execute(TransactionScope.Tenant(tenant)) { tx -> binding.acquire(tx, tenant) }
 
     private fun seal(tenant: TenantId): PseudonymSealState? =
         welt.unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.readSeal(tx, tenant) }
+
+    private fun keyWrite(tenant: TenantId, expected: PseudonymKeyRecord?, next: PseudonymKeyRecord): Boolean =
+        welt.unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.compareAndSetKey(tx, tenant, expected, next) }
+
+    /**
+     * Reicht jeden Aufruf an [inner] weiter und spielt allein einen Fehler des Providers ein: `keys` führt den
+     * Schlüssel [keyId] mit Zweck `MAC`.
+     */
+    private class ZweckSicht(private val inner: PseudonymKeyProvider, private val keyId: String) :
+        PseudonymKeyProvider by inner {
+        override fun keys(tenantId: TenantId): List<PseudonymKeyState> =
+            inner.keys(tenantId).map { if (it.keyId == keyId) it.copy(purpose = KeyPurpose.MAC) else it }
+    }
+
+    /**
+     * Reicht jeden Aufruf an [inner] weiter; nach dem ersten Lesen von `keys` führt sie einmal [operator] aus, wie ein
+     * Betreiber, der zwischen zwei Aufrufen einen Schlüssel einführt.
+     */
+    private class AktivierungsSicht(private val inner: PseudonymKeyProvider, private var operator: (() -> Unit)?) :
+        PseudonymKeyProvider by inner {
+        override fun keys(tenantId: TenantId): List<PseudonymKeyState> = inner.keys(tenantId).also {
+            operator?.invoke()
+            operator = null
+        }
+    }
 
     private fun record(tenant: TenantId, recorded: PseudonymKeyRecord) = assertTrue(
         welt.unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.compareAndSetKey(tx, tenant, null, recorded) },
@@ -269,7 +460,10 @@ class PseudonymSiegelTest {
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, failure.code)
     }
 
-    /** Ohne Erfolg: `false` oder eine Ausnahme der Vorbedingung; die Form der Abweisung legt `SPEC-236` nicht fest. */
+    /**
+     * Ohne Erfolg: `false` oder eine Ausnahme der Vorbedingung; `SPEC-236` Nr. 4 c) legt die Form der Abweisung nicht
+     * fest.
+     */
     private fun refused(tenant: TenantId, name: String, attempt: (Transaction) -> Boolean) {
         val result = try {
             welt.unit.execute(TransactionScope.Tenant(tenant)) { tx -> attempt(tx) }
