@@ -66,21 +66,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Die Testquellen von `open-iam-provisioning` und `open-iam-provisioning-types` nennen keine Kennung aus
+- [x] Umformen: Die Testquellen von `open-iam-provisioning` und `open-iam-provisioning-types` nennen keine Kennung aus
       Lastenheft oder Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; jede Ausnahme (Kennung ohne
       Prüfung, Fall ohne Kennung) steht mit Datei in §7.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -163,6 +163,12 @@ dasteht.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`): Ein
   Merge-Konflikt dort wird nie von Hand gelöst, die Matrix wird neu erzeugt.
 
+**Ausgänge (an der Closure):**
+
+- Klassen-Tag über gemischte Fälle: eingetreten (F-3, `ProvisioningTest`, zwei Fälle); der Tag sitzt an den 40 Fällen.
+- Eingang vieler Einheiten: eingetreten für sechs von 48 Einheiten; Messung in §7.
+- Matrix nach dem Merge veraltet: eingetreten (V-3); die Matrix wurde nach dem Merge neu erzeugt, kein Konflikt dort.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -177,7 +183,103 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Der Vergleich der Quellen ohne Kommentare und Leerraum (Basis gegen Kopf, 18 von 18
+  Dateien gleich) und `make umzugsbilanz` (2193 gegen 2193 Fälle) belegten „nur Kommentare“ ohne Lektüre jeder
+  Zeile. Die Stichproben von Review (72 Fälle, 65 trugen, die sieben anderen sind F-1 und F-3) und Verifikation
+  (38 Fälle, keiner nicht tragend) lasen die Tags gegen den Wortlaut; die drei Folgen des Umformens (F-1, F-2, F-3)
+  kamen aus dieser Lektüre, nicht aus einem Sensor.
+- **Was ging anders als geplant:** Das Review fand fünf Fälle, deren Tag `SPEC-253` Nr. 10 c) einen Zustand
+  zuschreibt, den Code und Fall nicht haben (F-1: `RECONCILING` gegen `RETRYABLE`); die Tags nennen jetzt nur den
+  belegten Teil, die Abweichung trägt
+  [slice-435](../open/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md) (Architect). F-2:
+  `PROV-E2E-019` und `PROV-E2E-022` stehen in der ersten Spalte der Pflichtfall-Tabelle und sind Tag-Kennungen, nicht
+  „nicht definiert“. F-3: Der Klassen-Tag auf `ProvisioningTest` galt für 42 Fälle, zwei prüften ihn nicht.
+- **Doku-Update:** keiner. Der Diff ändert Kommentare, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-423-review.md) mit einer Nachschau; nicht mehr blockierend.
+  - F-1 (MEDIUM), F-2 (MEDIUM): behoben; F-3, F-4, F-6, F-7, F-8: geschlossen; F-5 (LOW): hier erfüllt, Liste unten.
+  - F-1 und F-6 haben Träger: slice-435 und
+    [slice-436](../open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md) (Grenze „Feld ohne
+    Felder“ beim ausstehenden Entzug). Beide liegen in `open/` und stehen in
+    [wave-004-kern](../wave-004-kern.md); geprüft.
+  - Drei INFO (Fälle am Rand des Orakels von `PROV-E2E-022`, ein Fall, der `PROV-E2E-019` tragen könnte, zwei Sätze
+    in slice-435): ohne Träger, weil keine Zusage fehlt; die Sätze in slice-435 schärft der Planner beim Start.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-423-verifikation.md), konform mit Auflagen.
+  - V-1 (LOW): hier erfüllt (Liste der Ausnahmen unten). V-2 (LOW): `make gates` auf dem gemergten Stand, siehe
+    Belege. V-3 (MEDIUM): `main` zusammengeführt, Stempel und Matrix neu geschrieben, siehe Belege.
+  - V-4 bis V-6 (INFO): drei Tags tragen knapp oder mittelbar, kein Tag der beiden Module trägt ein Kriterium (eine
+    Zahl in der Matrix, etwa bei [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung), liest sich
+    stärker, als sie belegt), falsche Tags bleiben unbemerkt (Grenze nach
+    [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6). Ohne Träger: Grenze des
+    Werkzeugs, kein Mangel des Slice.
+- **Zahlen:** 19 Testdateien mit 265 Fällen, 241 Fälle tragen einen Tag (351 Tag-Zeilen), 24 nicht. `make
+  spec-abdeckung` auf dem gemergten Stand: 370 Fälle mit Kennung über alle Module, 0 Befunde.
+- **Ausnahmen (DoD 1):** Kennungen, die ohne Tag aus den Quellen entfielen, je Datei; gegen die Quellen der Basis
+  gehalten (Klassen-KDoc der Basis gegen Tags und Kommentare des Kopfs).
+  - `KontoEigentumTest`: [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k) — die Fälle prüfen
+    die „geltend“-Bedingungen des `account` (`SEC-103`), nicht den Eigentumsnachweis der Anlage.
+  - `MandantenbindungTest`:
+    [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-453` Nr. 1
+    und Nr. 2 — kein Fall prüft eine Eindeutigkeit der `targetId`; die Fälle halten das Gegenteil der Vorgabe in Nr. 2
+    (zwei Mandanten, dieselbe `targetId`). Dazu `SPEC-139`: als Klassifikation genannt, nicht als Gegenstand eines
+    Falls.
+  - `FehlerwegeKontoTest`: `SPEC-308` Nr. 1 a), `SPEC-137` Nr. 11 (Klassen-KDoc der Basis); dazu `SPEC-365` Nr. 3 a),
+    das das Klassen-KDoc ebenfalls nannte, während die Fälle Nr. 3 c) und Nr. 3 mit Nr. 2 e) tragen.
+  - `IamBackgroundWorkPortTest`: `SPEC-357` Nr. 5 (Klassen-KDoc der Basis); dazu `SPEC-486` Nr. 4, das das KDoc
+    ebenfalls nannte, während die Fälle Nr. 1 und Nr. 3 sowie `SPEC-531` Nr. 4 tragen.
+  - `RejectedRevocationsTest`: `SPEC-139` stand im KDoc eines Falls als Klassifikation `CONNECTOR_RETRYABLE`, nicht
+    als Gegenstand.
+  - `RevocationOutcomeTest` und `RejectedRevocationsTest`: 11 Fälle von `PROV-E2E-022` tragen die Kennung im
+    Fallnamen, nicht im Tag (6 und 5), weil kein Satz des Orakels sie trägt; sie prüfen die Wertung dahinter (Review,
+    Nachschau zu F-2).
+  - `AuditTest`: „scheitert der Compare-and-Set, weil ein anderer Worker die Lease hat, entsteht kein Ereignis“ trägt
+    keinen Tag; Kandidat für den Architect (Fencing, `SPEC-119` Nr. 3).
+  - Fälle ohne Tag, 24 (Quelle `build/spec-abdeckung/faelle.tsv`, Zahl der `@Test` je Datei gegen die getaggten
+    Fälle): `FehlerwegeKontoTest` 7, `SollzustandTest` 4, `KontoEigentumTest` 2, `ProvisioningTest` 2 (Zeitgrenzen und
+    Gruppengröße), `TargetObjectJsonTest` 2 (nicht Teil des Plans, unberührt), je 1 in `AuditTest`,
+    `IamBackgroundWorkPortTest`, `MandantenbindungTest`, `OrderStateMachineTest`, `ProviderAusfallTest`,
+    `RevocationsTest`, `StandardRolleAusserhalbPositivlisteTest`; 0 in den übrigen. Kennungen an Hilfen
+    (`Doubles.kt`, `ProvisioningFixture.kt`) bleiben als Kommentar stehen; sie sind kein Fall.
+- **Kosten der Stempel (Messung für die weiteren Nachtag-Slices):** Der Eingang von `open-iam-provisioning` und
+  `-types` liegt allein im Klassenpfad von `referenzanwendung`; gefahren wurden 6 von 48 Einheiten
+  (`test-open-iam-provisioning-jdk21/25`, `test-referenzanwendung-jdk21/25`, die zwei `.abdeckung`-Dateien der
+  jdk21-Läufe), 9 Stempeldateien im Diff; keine Integrations- oder Generator-Einheit, `make integration-test` war nicht
+  nötig. `make gates` etwa 370 s, `make spec-abdeckung` etwa 100 s. Der Wert gilt für Module am Rand des Graphen; ein
+  Modul, das viele Projekte im Klassenpfad nennen, fährt mehr. slice-410 §6 führt das Risiko als „weiter offen, dort“;
+  der Wert steht hier, nicht dort (done/).
+- **Belege mit Commit:** `git merge main` auf `00fb9c872` mit `main` bei `005fb25a5`: ein Inhaltskonflikt in
+  `wave-004-kern.md` (die Zeilen zu slice-433 von `main`, slice-435 und slice-436 des Zweigs, beide behalten, jede
+  einmal); sechs Stempel mischten konfliktfrei und waren ungültig. Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Der
+  Diff gegen `main` berührt nichts unter `referenzanwendung/`, kein E2E-Skript und nicht den Rahmen nach `SPEC-513`
+  Anm. 6; die E2E-Targets laufen nicht. Läufe nach dem Merge, nacheinander, je mit `systemd-run`-Deckel:
+  - `make stempel-check` (8G): Exit 0, schrieb die sechs Stempel neu (`test-open-iam-provisioning-jdk21/25`,
+    `test-referenzanwendung-jdk21/25`, beide `.abdeckung`), keine Integrations- oder Generator-Einheit ohne Stempel.
+  - `make spec-abdeckung` (8G): Exit 0, 370 Fälle mit Kennung, 0 Befunde, Matrix neu erzeugt und committet.
+  - `make gates` (12G) auf dem Stand nach dem Move: Nachweis `gates-passed.head` am Kopf des Zweigs.
+- **Lerneintrag (benannte Grenze des Werkzeugs, geschärfte Lesart für Nachtag-Slices):** Beim Nachtaggen eines Moduls
+  trägt allein die Lektüre die Zuordnung Tag → Festlegung; `make spec-abdeckung` erkennt einen falschen Tag nicht (drei
+  von drei Mutationen der Verifikation blieben Exit 0). Drei Quellen falscher oder fehlender Tags kehrten in diesem
+  Slice wieder: der Klassen-Tag über Fälle gemischten Gegenstands (F-3), der Tag, der einen Zustand behauptet, den der
+  Fall nicht hat (F-1), und die Katalog-Kennung aus der ersten Spalte einer Tabelle, die als „nicht definiert“
+  galt (F-2). Für die nächsten Nachtag-Slices (slice-418, 419, 420, 424 und die weiteren) heißt das: den Klassen-Tag
+  nur setzen, wenn jeder Fall der Klasse den Gegenstand prüft, sonst an den Fall; eine Kennung, die in der ersten
+  Spalte einer Tabelle der Spezifikation steht, ist eine Tag-Kennung; die Stichprobe des Reviews bleibt die einzige
+  Sicherung. Die Regel ist benannt, noch nicht verkörpert; die Entscheidung über einen strengeren Modus ist der erste
+  Re-Evaluierungs-Trigger der ADR und folgt der Closure des letzten Nachtag-Slice.
+- **Beobachtungs-Register:**
+  - neu `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
+    ([Eintrag](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/observation.md)), Beleg
+    `evidence/slice-423.md` (F-3, V-6); ein Beleg, unter der Schwelle. `BEO-ALL/kriteriums-tag-an-einem-baustein-fall`
+    passt nicht: Die Tags der beiden Module tragen kein Kriterium; `BEO-ALL/test-belegt-nicht-was-sein-name-sagt`
+    passt nicht: Es geht um den Tag, nicht um den Namen.
+  - neu `BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung`
+    ([Eintrag](../observations/BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung/observation.md)), Beleg
+    `evidence/slice-423.md` (F-2); ein Beleg, unter der Schwelle.
+  - F-1 (Tag nennt einen Zustand, den Code und Fall nicht haben) hat Träger slice-435; kein Beleg in
+    `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger` oder `BEO-ALL/tragende-stelle-ohne-fall`: Der Fall
+    trägt, die Spezifikation widerspricht dem Code, und das Register führt den Widerspruch nicht.
+  - Kosten der Stempel: keine Beobachtung, eine Messung (oben).
+  Keine der Beobachtungen erreicht die Schwelle; kein Lese-Schritt fällt an.
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

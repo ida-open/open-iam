@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Übergänge nach SPEC-119 Nr. 3 und die Grenzen nach SPEC-164 bis SPEC-166 und SPEC-210. */
+/** Übergänge und Grenzen der Zustandsmaschine eines Provisionierungsauftrags. */
 class OrderStateMachineTest {
     private val now = Instant.parse("2026-12-01T10:00:00Z")
     private val order = ProvisioningOrder(
@@ -52,6 +52,10 @@ class OrderStateMachineTest {
         version = 1,
     )
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-164
+     */
     @Test
     fun `Übernahme setzt Lease und Fencing-Version`() {
         val claimed = OrderStateMachine.claim(order, now)
@@ -62,6 +66,10 @@ class OrderStateMachineTest {
         assertEquals(2, claimed.version)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-210
+     */
     @Test
     fun `unbekannter Ausgang und abgelaufene Lease lesen zuerst`() {
         val unknown = OrderStateMachine.claim(order.copy(state = OrderState.RETRYABLE, outcomeUnknown = true), now)
@@ -72,6 +80,9 @@ class OrderStateMachineTest {
         assertEquals(1, expired.readRetries, "Lease-Ablauf ohne gesendeten Aufruf zählt lesend")
     }
 
+    /**
+     * @spec SPEC-451 Nr. 5
+     */
     @Test
     fun `nicht fällig ist ein Auftrag vor nextRunAt und in jedem Endzustand`() {
         assertFalse(OrderStateMachine.isDue(order.copy(nextRunAt = now.plusMillis(1)), now))
@@ -81,6 +92,10 @@ class OrderStateMachineTest {
         assertTrue(OrderStateMachine.isDue(order, now))
     }
 
+    /**
+     * @spec SPEC-166
+     * @spec SPEC-210
+     */
     @Test
     fun `lesender Fehler wartet mit Backoff und endet nach der Grenze in der Quarantäne`() {
         var current = order
@@ -98,6 +113,9 @@ class OrderStateMachineTest {
         assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, exhausted.lastReasonCode)
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `Backoff hat die Höchstwartezeit 300 s`() {
         assertEquals(Duration.ofSeconds(300), ProvisioningLimits.backoff(9, NO_JITTER))
@@ -113,6 +131,9 @@ class OrderStateMachineTest {
         return Duration.between(now, failed.nextRunAt)
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter über dem Backoff bestimmt die Frist des lesenden Fehlers, darunter der Backoff`() {
         assertEquals(secs(30), waitAfterRead(2, secs(30)), "r 30 s über dem Backoff 4 s")
@@ -123,6 +144,9 @@ class OrderStateMachineTest {
         assertEquals(secs(4), waitAfterRead(2, secs(-5)), "ein negatives r verkürzt den Backoff nicht")
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter über der Höchstwartezeit ergibt genau die Höchstwartezeit, ohne Jitter auf r`() {
         assertEquals(secs(300), waitAfterRead(2, secs(301)))
@@ -132,12 +156,18 @@ class OrderStateMachineTest {
         assertEquals(secs(300), ProvisioningLimits.wait(9, secs(1), NO_JITTER), "Backoff über der Höchstwartezeit wird gedeckelt")
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter wird in Millisekunden genau gelesen`() {
         assertEquals(Duration.ofMillis(7_500), waitAfterRead(1, Duration.ofMillis(7_500)))
         assertEquals(secs(2), waitAfterRead(1, Duration.ofMillis(1_999)))
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter gilt für den lesenden Fehler mit unbekanntem Ausgang ohne gesendeten Aufruf`() {
         val failed = OrderStateMachine.applyFailed(order, ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN, retryAfter = secs(40)), writeSent = false, now, NO_JITTER)
@@ -145,6 +175,9 @@ class OrderStateMachineTest {
         assertEquals(1, failed.readRetries)
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter gilt nach einem gesendeten Aufruf für temporären Fehler und unbekannten Ausgang`() {
         val started = order.copy(attempts = 2, outcomeUnknown = true)
@@ -159,6 +192,9 @@ class OrderStateMachineTest {
         assertEquals(now.plusSeconds(50), unknown.nextRunAt)
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter gilt für den nicht lesbaren Istzustand nach ACCEPTED`() {
         val acted = order.copy(attempts = 2)
@@ -168,6 +204,10 @@ class OrderStateMachineTest {
         assertEquals(now, OrderStateMachine.mismatch(acted, readable = true, now, NO_JITTER, secs(60)).nextRunAt, "lesbar: sofort, r gehört dem Fehler")
     }
 
+    /**
+     * @spec SPEC-210
+     * @spec SPEC-138 Nr. 5
+     */
     @Test
     fun `ein nicht lesbarer Istzustand zählt als lesende Wiederholung, im Sichtbarkeitsfenster wie außerhalb`() {
         val open = order.copy(attempts = 2, readRetries = 3, outcomeUnknown = true, visibleUntil = now.plusSeconds(300), leaseUntil = now.plusSeconds(100))
@@ -189,6 +229,9 @@ class OrderStateMachineTest {
         assertEquals(now.plusSeconds(60), closed.nextRunAt)
     }
 
+    /**
+     * @spec SPEC-210
+     */
     @Test
     fun `die lesenden Wiederholungen eines nicht lesbaren Istzustands enden nach der Grenze in der Quarantäne`() {
         val before = order.copy(attempts = 1, outcomeUnknown = true, readRetries = ProvisioningLimits.MAX_READ_RETRIES - 1)
@@ -206,6 +249,9 @@ class OrderStateMachineTest {
         assertEquals(ProvisioningLimits.MAX_READ_RETRIES, readable.readRetries)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     */
     @Test
     fun `retryAfter ändert weder Versuchs- noch Lesezähler`() {
         val withR = OrderStateMachine.readFailed(order, retryable(secs(120)), now, NO_JITTER)
@@ -213,6 +259,10 @@ class OrderStateMachineTest {
         assertEquals(without.copy(nextRunAt = withR.nextRunAt), withR)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-165
+     */
     @Test
     fun `unbekannter Ausgang nach einem Schreiben führt nach RECONCILING, die Versuche begrenzen`() {
         val started = OrderStateMachine.writeStarted(OrderStateMachine.claim(order, now))
@@ -229,6 +279,9 @@ class OrderStateMachineTest {
         assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, exhausted.lastReasonCode)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     */
     @Test
     fun `ein Fehler ohne gesendeten Aufruf zählt nicht als Versuch`() {
         val failed = OrderStateMachine.applyFailed(order, ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN), writeSent = false, now, NO_JITTER)
@@ -238,6 +291,10 @@ class OrderStateMachineTest {
         assertEquals(0, failed.attempts)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-139
+     */
     @Test
     fun `dauerhafter Fehler und Mehrdeutigkeit gehen ohne Wiederholung in die Quarantäne`() {
         val permanent = OrderStateMachine.applyFailed(order, ConnectorFailure(ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS"), true, now, NO_JITTER)
@@ -250,6 +307,10 @@ class OrderStateMachineTest {
         assertNull(ambiguous.lastErrorCode)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-165
+     */
     @Test
     fun `abweichender Istzustand nach dem letzten Versuch ist VERIFICATION_MISMATCH`() {
         val again = OrderStateMachine.mismatch(order.copy(attempts = 1), readable = true, now, NO_JITTER)
@@ -261,6 +322,9 @@ class OrderStateMachineTest {
         assertEquals(OrderStateMachine.VERIFICATION_MISMATCH, last.lastReasonCode)
     }
 
+    /**
+     * @spec SPEC-451 Nr. 7
+     */
     @Test
     fun `Auftrag und Zielvorgabe überstehen den Datensatz unverändert`() {
         val full = order.copy(
@@ -273,6 +337,9 @@ class OrderStateMachineTest {
         assertEquals(full, back)
     }
 
+    /**
+     * @spec SPEC-138 Nr. 5
+     */
     @Test
     fun `der nächste Lauf im Sichtbarkeitsfenster liest nach dem Backoff, spätestens am Ende des Fensters`() {
         val backoff = ProvisioningLimits.backoff(1, NO_JITTER)
@@ -287,6 +354,9 @@ class OrderStateMachineTest {
     private val lower = FixedRandom(0.0)
     private val upper = FixedRandom(1.0)
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `der Jitter liegt im Band ±20 % um den Backoff, am unteren Rand, in der Mitte und am oberen Rand`() {
         assertEquals(Duration.ofMillis(1_600), ProvisioningLimits.backoff(1, lower))
@@ -297,6 +367,9 @@ class OrderStateMachineTest {
         assertEquals(Duration.ofMillis(9_600), ProvisioningLimits.backoff(3, upper))
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `die Höchstwartezeit gilt nach dem Jitter, auch wenn der Backoff darunter liegt`() {
         assertEquals(secs(300), ProvisioningLimits.backoff(8, upper), "256 s mit +20 % wären 307,2 s")
@@ -307,6 +380,9 @@ class OrderStateMachineTest {
         assertEquals(secs(300), ProvisioningLimits.wait(40, secs(1), upper))
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `retryAfter bekommt keinen Jitter, auch nicht mit der Quelle am Rand`() {
         assertEquals(secs(30), ProvisioningLimits.wait(2, secs(30), lower))
@@ -315,6 +391,9 @@ class OrderStateMachineTest {
         assertEquals(Duration.ofMillis(4_800), ProvisioningLimits.wait(2, secs(1), upper), "r unter dem Band: der gejitterte Backoff")
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `liegt retryAfter im Jitter-Band, ist die Wartezeit das Maximum aus gejittertem Backoff und r`() {
         // Backoff 32 s, Band 25,6 s bis 38,4 s
@@ -324,6 +403,9 @@ class OrderStateMachineTest {
         assertEquals(secs(32), ProvisioningLimits.wait(5, secs(30), NO_JITTER), "r unter dem Backoff in der Mitte")
     }
 
+    /**
+     * @spec SPEC-166
+     */
     @Test
     fun `die Quelle wirkt auf jede Wartezeit der Zustandsmaschine`() {
         val started = OrderStateMachine.writeStarted(order)
@@ -336,6 +418,10 @@ class OrderStateMachineTest {
         assertEquals(now.plusMillis(2_400), OrderStateMachine.mismatch(acted, readable = false, now, upper).nextRunAt)
     }
 
+    /**
+     * @spec SPEC-166
+     * @spec SPEC-138 Nr. 5
+     */
     @Test
     fun `im Sichtbarkeitsfenster läuft der Jitter mit, und das Ende des Fensters bleibt der Deckel`() {
         val open = order.copy(visibleUntil = now.plusSeconds(300))

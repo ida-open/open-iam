@@ -144,6 +144,8 @@ vergessen wird.
 | [slice-411](done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
 | [slice-433](open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) | Nachbarfelder der Lese-Regeln des Modellberichts | SPEC-387 |
+| [slice-435](open/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md) | Zustand nach gescheitertem Schreiben des Kontos | SPEC-253 |
+| [slice-436](open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md) | Grenze „Feld ohne Felder“ beim ausstehenden Entzug | SPEC-137 |
 
 ### Anschlussbedingungen aus der Roadmap
 

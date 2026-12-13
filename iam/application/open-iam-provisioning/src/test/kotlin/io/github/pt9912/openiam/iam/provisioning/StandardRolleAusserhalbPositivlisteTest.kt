@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Standard-Rolle außerhalb der Positivliste (SPEC-137 Nr. 8, SPEC-220 Nr. 6 a)): Das Ziel beantwortet sie wie der
+ * Die Standard-Rolle außerhalb der Positivliste: Das Ziel beantwortet sie wie der
  * Keycloak-Connector mit `MAPPING_VIOLATION` ([FakeTarget.violatingGrant]); der Auftrag endet nach den verlangten Entzügen
  * mit `PRIVILEGE_EXCEEDED`, und das Ziel sieht sie weder beim Lesen noch bei `apply`.
  */
@@ -34,6 +34,10 @@ class StandardRolleAusserhalbPositivlisteTest : ProvisioningFixture() {
         managedGrants(true, roles, emptySet(), state, listOf(standard))
     }
 
+    /**
+     * @spec SPEC-137 Nr. 8
+     * @spec SPEC-220 Nr. 6 a)
+     */
     @Test
     fun `ohne Treffer endet der Auftrag mit PRIVILEGE_EXCEEDED, ohne dass das Ziel die Standard-Rolle sieht`() {
         order(emptySet())
@@ -48,6 +52,10 @@ class StandardRolleAusserhalbPositivlisteTest : ProvisioningFixture() {
         assertNeverSeen()
     }
 
+    /**
+     * @spec SPEC-137 Nr. 8
+     * @spec SPEC-220 Nr. 6 a)
+     */
     @Test
     fun `mit Treffer ohne ausstehenden Entzug endet der Auftrag ohne Aufruf von apply`() {
         order(setOf("default-roles-ziel"))
@@ -60,6 +68,10 @@ class StandardRolleAusserhalbPositivlisteTest : ProvisioningFixture() {
         assertNeverSeen()
     }
 
+    /**
+     * @spec SPEC-137 Nr. 8
+     * @spec SPEC-220 Nr. 6 a)
+     */
     @Test
     fun `mit Treffer und ausstehendem Entzug wird entzogen, apply sieht die Standard-Rolle nie`() {
         order(setOf("default-roles-ziel", "editor"))
@@ -84,6 +96,10 @@ class StandardRolleAusserhalbPositivlisteTest : ProvisioningFixture() {
         assertTrue(target.read.all { it.assignments == null }, "das Ziel erhielt keine Angabe zu Zuordnungen")
     }
 
+    /**
+     * @spec SPEC-137 Nr. 8
+     * @spec SPEC-220 Nr. 6 a)
+     */
     @Test
     fun `mit Treffer und verlangtem Deaktivieren wird deaktiviert, der Auftrag gilt nicht als erfolgreich`() {
         order(setOf("default-roles-ziel"), TargetObjectState.DISABLED)

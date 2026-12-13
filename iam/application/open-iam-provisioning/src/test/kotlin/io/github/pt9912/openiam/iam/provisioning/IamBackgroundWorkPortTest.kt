@@ -24,13 +24,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Contract-Szenarien des Driving Ports `IamBackgroundWorkPort` für die Arbeit von `open-iam-provisioning`
- * (SPEC-531 Nr. 4, SPEC-486 Nr. 4): Bereich `TENANT` und `ALL_TENANTS` mit einem gesperrten, einem in Löschung und einem
- * gelöschten Mandanten, ein Mandant mit Ausfall, zwei Aufrufe derselben Arbeit, `INSTALLATION` und jede Arbeit eines
- * anderen IAM-Moduls. Die vier eigenen Arbeiten von `open-iam-provisioning`, die noch niemand baut, hält kein Fall fest
- * (Träger `wave-005-iam`). Ein Auftrag, den ein Lauf
- * berührt, verlässt `PENDING`; ein Auftrag im ruhenden Mandanten bleibt dort. Die Aufträge der Mandanten ohne Bindung
- * enden ohne Zielwirkung `RETRYABLE` (SPEC-357 Nr. 5); die Fälle zählen, wessen Auftrag der Aufruf anfasst.
+ * Contract-Szenarien des Driving Ports `IamBackgroundWorkPort` für die Arbeit von `open-iam-provisioning`: Bereich
+ * `TENANT` und `ALL_TENANTS` mit einem gesperrten, einem in Löschung und einem gelöschten Mandanten, ein Mandant mit
+ * Ausfall, zwei Aufrufe derselben Arbeit, `INSTALLATION` und jede Arbeit eines anderen IAM-Moduls. Die vier eigenen
+ * Arbeiten von `open-iam-provisioning`, die noch niemand baut, hält kein Fall fest (Träger `wave-005-iam`). Ein Auftrag,
+ * den ein Lauf berührt, verlässt `PENDING`; ein Auftrag im ruhenden Mandanten bleibt dort. Die Aufträge der Mandanten
+ * ohne Bindung enden ohne Zielwirkung `RETRYABLE`; die Fälle zählen, wessen Auftrag der Aufruf anfasst.
  */
 class IamBackgroundWorkPortTest : ProvisioningFixture() {
     private val active = TenantId("t-2")
@@ -93,6 +92,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     private fun states(tenantId: TenantId) = records.all(tenantId, ProvisioningRecords.ORDER_TABLE)
         .map { ProvisioningRecords.order(tenantId, it).state }
 
+    /**
+     * @spec SPEC-531 Nr. 1
+     */
     @Test
     fun `TENANT bearbeitet die fälligen Aufträge dieses Mandanten und keine eines anderen`() {
         seed(tenant)
@@ -105,6 +107,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(active))
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `ohne Fälliges ist processed 0`() {
         assertEquals(
@@ -113,6 +119,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         )
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `Grenze - unter der Gruppe ist more falsch, über der Gruppe wahr und der Rest bleibt fällig`() {
         seed(tenant)
@@ -129,6 +139,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(1, states(active).count { it == OrderState.PENDING })
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1
+     */
     @Test
     fun `bei genau einer Gruppe Fälligem ist more wahr, der nächste Aufruf bearbeitet nichts und meldet more falsch`() {
         seed(tenant)
@@ -145,6 +158,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         )
     }
 
+    /**
+     * @spec SPEC-486 Nr. 3
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `ein gesperrter Mandant und einer in Löschung sind kein Fehler, processed ist 0 und der Auftrag bleibt`() {
         listOf(suspended, erasing).forEach { ruhend ->
@@ -157,6 +174,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         }
     }
 
+    /**
+     * @spec SPEC-486 Nr. 3
+     */
     @Test
     fun `ein unbekannter und ein gelöschter Mandant sind TENANT_UNKNOWN`() {
         seed(deleted)
@@ -170,6 +190,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(deleted))
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 a)
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `ALL_TENANTS bearbeitet jeden aktiven Mandanten, nicht den gesperrten, nicht den in Löschung, nicht den gelöschten`() {
         listOf(tenant, active, suspended, erasing, deleted).forEach { seed(it) }
@@ -184,6 +208,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(deleted))
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 a)
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `ALL_TENANTS vermischt die Daten der Mandanten nicht, more ist wahr, wenn ein Mandant mehr hat`() {
         seed(tenant)
@@ -197,6 +225,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(0, states(active).count { it == OrderState.PENDING })
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 b)
+     */
     @Test
     fun `scheitert ein Mandant mit PERSISTENCE_UNAVAILABLE, bearbeitet ALL_TENANTS die übrigen und endet mit diesem Code`() {
         registry.insert(installation, Tenant(unavailable, TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -212,6 +243,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertTrue(states(active).none { it == OrderState.PENDING })
     }
 
+    /**
+     * @spec SPEC-486 Nr. 3
+     */
     @Test
     fun `scheitert das Lesen der Mandanten, ist ALL_TENANTS PERSISTENCE_UNAVAILABLE`() {
         seed(tenant)
@@ -236,6 +270,10 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code)
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1
+     * @spec SPEC-531 Nr. 4
+     */
     @Test
     fun `zwei gleichzeitige Aufrufe derselben Arbeit wirken je Auftrag einmal`() {
         assign()
@@ -255,6 +293,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.VERIFIED), states(tenant))
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 a)
+     */
     @Test
     fun `ein gelöschter Mandant mit Ausfall lässt ALL_TENANTS nicht scheitern, es öffnet für ihn keine Transaktion`() {
         registry.insert(object : Transaction {
@@ -267,6 +308,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(WorkResult(1, more = false), result)
     }
 
+    /**
+     * @spec SPEC-486 Nr. 3
+     */
     @Test
     fun `scheitert die Übernahme der Aufträge eines Mandanten, ist TENANT PERSISTENCE_UNAVAILABLE`() {
         val failure = assertThrows<BlfException> {
@@ -276,6 +320,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
     }
 
+    /**
+     * @spec SPEC-531 Nr. 3
+     */
     @Test
     fun `INSTALLATION ist SCHEMA_VALIDATION_FAILED, ohne dass ein Auftrag berührt wird`() {
         seed(tenant)
@@ -288,6 +335,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(tenant))
     }
 
+    /**
+     * @spec SPEC-531 Nr. 3 und Nr. 4
+     */
     @Test
     fun `jede Arbeit eines anderen IAM-Moduls ist SCHEMA_VALIDATION_FAILED in jedem Bereich, ohne dass ein Auftrag berührt wird`() {
         seed(tenant)
@@ -306,6 +356,9 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(tenant))
     }
 
+    /**
+     * @spec SPEC-531
+     */
     @Test
     fun `der Port nennt die fünfzehn Arbeiten nach SPEC-531`() {
         assertEquals(15, IamBackgroundWork.entries.size)

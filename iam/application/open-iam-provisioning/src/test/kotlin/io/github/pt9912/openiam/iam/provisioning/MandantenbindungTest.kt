@@ -24,11 +24,10 @@ import java.time.Duration
 import java.util.UUID
 
 /**
- * Ein gebundenes Ziel gilt allein in seinem Mandanten (SPEC-453 Nr. 1, LH-FA-05 i), LH-FA-36): Zwei Mandanten führen
- * dieselbe `targetId` und dieselbe Referenz auf Zugangsdaten, jeder mit einem eigenen Ziel-Double und eigener Bindung.
- * In einer Installation ist eine doppelte `targetId` nach SPEC-453 Nr. 2 ungültig; die Fälle halten, dass die Bindung
- * selbst den Mandanten trennt. Ein Auftrag, dessen Mandant das Ziel nicht bindet, ist ohne Zielwirkung `RETRYABLE`
- * (SPEC-357 Nr. 5, SPEC-139, SPEC-210), und der Worker läuft mit den übrigen Mandanten weiter.
+ * Ein gebundenes Ziel gilt allein in seinem Mandanten: Zwei Mandanten führen dieselbe `targetId` und dieselbe Referenz
+ * auf Zugangsdaten, jeder mit einem eigenen Ziel-Double und eigener Bindung. Die Fälle halten, dass die Bindung
+ * selbst den Mandanten trennt. Ein Auftrag, dessen Mandant das Ziel nicht bindet, ist ohne Zielwirkung `RETRYABLE`,
+ * und der Worker läuft mit den übrigen Mandanten weiter.
  */
 class MandantenbindungTest : ProvisioningFixture() {
     private val other = TenantId("t-2")
@@ -64,6 +63,9 @@ class MandantenbindungTest : ProvisioningFixture() {
     private fun workerOf(vararg bindings: ProvisioningTargetBinding) =
         ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, activeTenants(tenant, other), random = NO_JITTER))
 
+    /**
+     * @spec LH-FA-05 i)
+     */
     @Test
     fun `die Meldung eines Mandanten ohne Bindung des Ziels ergibt weder Paar noch Auftrag`() {
         val recorder = recorderOf(ownBinding)
@@ -75,6 +77,10 @@ class MandantenbindungTest : ProvisioningFixture() {
         assertTrue(target.refs.isEmpty() && otherTarget.refs.isEmpty())
     }
 
+    /**
+     * @spec LH-FA-05 i)
+     * @spec SPEC-357 Nr. 5
+     */
     @Test
     fun `jeder Auftrag erreicht allein das Ziel seines Mandanten, mit dessen Mandant und Zugang`() {
         val recorder = recorderOf(ownBinding, otherBinding)
@@ -127,16 +133,28 @@ class MandantenbindungTest : ProvisioningFixture() {
         assertTrue(target.refs.all { it.tenantId == tenant } && otherTarget.refs.isEmpty(), "kein Aufruf für den Mandanten ohne Bindung")
     }
 
+    /**
+     * @spec SPEC-357 Nr. 5
+     * @spec SPEC-210
+     */
     @Test
     fun `ein Auftrag eines Mandanten ohne Bindung ist RETRYABLE ohne Zielwirkung, der gebundene Mandant dahinter wird bedient`() {
         assertOwnTenantServedAndPoisonRetryable(before)
     }
 
+    /**
+     * @spec SPEC-357 Nr. 5
+     * @spec SPEC-210
+     */
     @Test
     fun `ein Auftrag eines Mandanten ohne Bindung ist RETRYABLE ohne Zielwirkung, der gebundene Mandant davor wird bedient`() {
         assertOwnTenantServedAndPoisonRetryable(other)
     }
 
+    /**
+     * @spec SPEC-357 Nr. 5
+     * @spec SPEC-210
+     */
     @Test
     fun `fehlt die Bindung bis zur Höchstzahl lesender Wiederholungen, endet der Auftrag mit RETRIES_EXHAUSTED`() {
         storePoison()
@@ -152,6 +170,9 @@ class MandantenbindungTest : ProvisioningFixture() {
         assertEquals(0, poison().attempts)
     }
 
+    /**
+     * @spec SPEC-486 Nr. 1 a)
+     */
     @Test
     fun `der Worker ruft PROVISIONING_ORDER mit ALL_TENANTS, ohne Kennung eines Mandanten`() {
         val calls = mutableListOf<Pair<IamBackgroundWork, WorkScope>>()
