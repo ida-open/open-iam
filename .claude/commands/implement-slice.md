@@ -135,6 +135,10 @@ emittierten Durchsetzungsschicht):
     Legt Code eine Eigenschaft des Builds oder der Gates fest, die über den Slice hinaus wirkt (Prozessmodell, Caches,
     Parallelität, Werkzeugaufruf), hält der Lauf vor dem Code an und meldet sie für eine ADR; er legt sie nicht im Code
     fest, auch nicht mit einem Kommentar als Begründung. · seit slice-396 — Durchsetzung: Review; permanent.
+    Weicht der Weg von einer `Accepted`-ADR ab oder hängt er an einer Entscheidung, die erst eine `Proposed`-ADR trifft,
+    entsteht der Code an dieser Stelle nach ihrer Annahme; bis dahin hält der Lauf dort an und legt die Abweichung dem
+    Menschen vor. Lässt der Mensch den Code vorher zu, steht das in §6 des Plans mit dem Ausgang bei abweichender
+    Annahme. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
@@ -156,6 +160,13 @@ ist eine Lifecycle-Rücksprungkante (11).
     **In diesem Repo:** Die Datei-Tabelle in §3 folgt dem gebauten Stand: Ein Modul, das der Lauf nicht ändert,
     fällt heraus, eines, das eine Korrektur dazubaut, kommt hinein — vor der Übergabe an Review und Verifikation.
     · seit wave-010-durchstich
+    Ein Fall oder eine Datei, die eine Nacharbeit dazubaut, steht in §3 im selben Commit wie der Code oder davor; schließt
+    §1 sie aus, trägt §1 im selben Commit die Ausnahme mit Grund. · seit wave-012-teststufen — Durchsetzung: Review und
+    Verifikation; permanent.
+    Ändert eine Entscheidung den Ausgang des Plans für eine Menge (offene Befunde, Fälle, Träger), zieht derselbe Commit
+    jede Stelle des Plans nach, die die alte Menge nennt — DoD, §1, Rückführungen, §6, §7 —; der Lauf sucht dafür den
+    alten Wortlaut im ganzen Plan, und ein Beleg zeigt auf die Stelle, die den Satz nach der Änderung trägt.
+    · seit wave-012-teststufen — Durchsetzung: Review und Verifikation; permanent.
 18. Die Pre-completion-Checkliste laufen: die DoD Punkt für Punkt **behaupten** und die
     **Sensor-Belege** anhängen — `make gates` **und die Nicht-Gate-Sensoren, die den Slice
     betreffen** (die dein Repo führt — z. B. ein Mutations-Sensor, wenn Wächter neu/geändert sind;
@@ -179,6 +190,12 @@ ist eine Lifecycle-Rücksprungkante (11).
     Markdown-Datei); `make stempel-check` nennt dann keine Einheit ohne gültigen Stempel. Fehlt einer, fährt der Lauf
     `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Durchsetzung: Review und
     Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384
+    Schreibt ein Lauf eine Messdatei unter `stempel/` neu, während der Stempel ihrer Einheit gleich bleibt (gleicher
+    Eingang, `PASS`), stellt er die committete Messdatei mit `git checkout -- <datei>` wieder her, statt sie zu
+    committen; eine geänderte Messdatei gehört allein zu einem geänderten Eingang ihrer Einheit. Vor den E2E-Läufen und
+    `make e2e-report` steht der Arbeitsbaum so ohne Änderung. · seit wave-012-teststufen — Durchsetzung: Review und
+    Verifikation; Auflösungs-Trigger: Eine Einheit misst bei gleichem Eingang gleich, oder
+    [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) wird abgelöst.
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
@@ -201,6 +218,20 @@ ist eine Lifecycle-Rücksprungkante (11).
     (Eindeutigkeit, Fristen, Zustandsfolgen), ist kein Fall. Durchsetzung: Review und Verifikation (der Verifier
     rechnet den Aufbau nach, er liest ihn nicht nur); Auflösungs-Trigger: permanent. · seit slice-030, Satz zum
     Aufbau seit slice-122
+    Legt die zitierte Stelle die Folge nicht fest, die ein neuer Fall verlangt (Abweisung einer Form, gespeicherte Form,
+    Ausnahme statt Fehlercode), nennt sein KDoc sie nicht als Zusage: Der Fall prüft nur, was die Stelle sagt, oder die
+    Folge steht als Lesart mit Träger (Slice mit Kennung) in §3 und im KDoc. · seit wave-012-teststufen — Durchsetzung:
+    Review und Verifikation; permanent.
+    Baut oder ändert der Lauf eine Umsetzung eines Ports, liest er jede Zusage, die die Spezifikation von jeder
+    Umsetzung dieses Ports verlangt, gegen die Umsetzung: Sie hält die Zusage mit einem Vertragsfall, der unter ihrem
+    Bruch rot wird, oder ihr KDoc nennt sie als Grenze mit Träger (Slice mit Kennung). Eine Grenze, die nur Modell,
+    Bedingungen oder Lesesicht nennt, deckt eine ausgelassene Zusage nicht. · seit wave-012-teststufen — Durchsetzung:
+    Review und Verifikation; permanent.
+    Ein Fall gegen einen Port, für den das Testkit Vertragsfälle führt, nutzt das gebundene Double aus den Test-Fixtures
+    des Testkits ([ADR-0108](../../docs/plan/adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md));
+    ein eigener Fake eines solchen Ports fährt die Vertragsfälle des Testkits. · seit wave-012-teststufen —
+    Durchsetzung: Review; Auflösungs-Trigger: Ein Gate weist einen eigenen Fake eines Ports mit Vertragsfällen im
+    Testquellsatz ab.
     **Ein Satz in Doku, Kommentar oder Anleitung mit „allein“, „nur“, „immer“ oder „ohne“ wird gegen die tragende Stelle
     (Spec-Nummer, Code) auf jede Bedingung, jeden verbleibenden Vergleich und jede Abbruchbedingung gelesen und nennt die
     Bedingung im Satz:** wahr für den Fall vor Augen heißt nicht wahr für den anderen; steht derselbe Satz auf
@@ -248,6 +279,11 @@ ist eine Lifecycle-Rücksprungkante (11).
     ist, gehört sie in den Mutations-Sensor deines Repos (falls vorhanden); wo sie einmalig ist, in
     den Bericht. **Keine Antwort ist ein Befund**, kein Formfehler — die Klasse „Zusage greift
     weiter als Abdeckung" ist in der Praxis teuer erkauft.
+    **In diesem Repo:** Zu einem Befund „Tragende Stelle ohne Fall“ wird jeder Teil der Bedingung mutiert, nicht nur
+    der genannte: jedes Glied und jeder Vergleich, der Schlüssel, unter dem ein Zustand gilt (Mandant, Geltungsraum),
+    und die Wahl eines Verfahrens, dessen Prüfung eine Bibliothek leistet (Name der `KeyFactory`); der Bericht nennt je
+    Teil die Mutation und den Fall, der rot wurde. · seit wave-012-teststufen — Durchsetzung: Review und Verifikation;
+    permanent.
 20. **Jeden in diesem Lauf neu geschriebenen oder geänderten Kommentar gegen `AGENTS.md` §3.7
     prüfen** (Code, Konfiguration, Skripte). Die Probe: beschreibt der Satz den **Ist-Zustand**
     (indikativ, auflösbar), oder trägt er eine Slice-Nummer als Begründung, ein „(… , entschieden)"
@@ -256,6 +292,9 @@ ist eine Lifecycle-Rücksprungkante (11).
     auflösbares Feld in den dort genannten Formen (`LH-*`, `ADR-*`, `· seit wave-<Kennung>`, wellenlos
     `· seit slice-<Kennung>`) — alles andere ist Zustand, keine Chronik, und wird vor der Übergabe
     umformuliert statt mitgeschleift.
+    **In diesem Repo:** Nennt ein Kommentar eine Stelle der Spezifikation als Rang-Zeiger, wird seine Aussage gegen den
+    Wortlaut dieser Stelle gelesen: Sie sagt die Aussage, sonst zeigt der Zeiger auf die Stelle, die sie sagt, oder die
+    Aussage fällt weg. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
 
 Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontexten** (Modul 8).
 

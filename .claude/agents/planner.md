@@ -57,3 +57,10 @@ Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Ge
 nennt; nennt es eine, fährt sie `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 · seit slice-384 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder
 `Deprecated`.
+
+§3 eines Slice-Plans trägt vor `next → in-progress` die Datei-Tabelle; „der Implementer ergänzt“ ist kein Plan.
+· seit wave-012-teststufen — Durchsetzung: Review und Verifikation; permanent.
+
+Ein Start- oder Rückführungs-Trigger wird gegen die Pflichtteile der Vorlage und den Bestand gelesen: Eine Bedingung,
+die jeder Plan durch die Vorlage schon erfüllt oder die nie eintreten kann, ist kein Trigger; nennt er eine Messgröße,
+nennt er den Ort, an dem sie festgehalten wird. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
