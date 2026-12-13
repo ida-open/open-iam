@@ -49,6 +49,10 @@ Tabelle der Abgrenzung nennt).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine Tags in den sieben Dateien ohne Fall im Quellsatz `src/durchstich` (`CalculationGraphFixture.kt`,
+  `RecalculationPriorityFixture.kt`, `RegistryTextEqualityProbe.kt`, `RegistryTextUpgradePlanProbe.kt`,
+  `DeletionRuleProbe.kt`, `DerivedSchemaProbe.kt`, `ModelWritePermissionFixture.kt`) — sie sind Hilfsdateien; ein Tag an
+  einer Klasse ohne Fall gilt für keinen Fall und das Werkzeug meldet ihn als Hinweis.
 - Keine neuen Fälle und keine geänderten Assertions — der Slice ändert nur Kommentare und KDoc
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5). Ein Fall, den kein
   Szenario des Katalogs trägt, bleibt ohne Katalog-Kennung; §7 nennt ihn.
@@ -69,12 +73,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3 trägt `@spec` mit Anforderung (`LH-FA-<NN>` mit Kriterium) und der
-      Katalog-Kennung seines Szenarios ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); jeder Fall,
-      den kein Szenario trägt, steht mit Datei in §7.
-- [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit
-      vor; `make e2e-report` meldet für die Fälle dieses Slice keinen Befund `ohne-szenario` und keinen Befund
-      `nicht-ausgefuehrt`.
+- [ ] Tags: Jeder Fall der Dateien aus §3, den ein Szenario des Katalogs trägt, trägt `@spec` mit Anforderung
+      (`LH-FA-<NN>` mit Kriterium) und der Katalog-Kennung seines Szenarios
+      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); jeder andere Fall bleibt ohne Katalog-Kennung
+      und steht mit Datei in §7.
+- [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
+      `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
+      keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
 - [ ] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
@@ -102,19 +107,56 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
+genannten Dateien und die Hilfsdateien daneben in `referenzanwendung/src/durchstich` (`.kt` und `.java`); Fälle sind die
+Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`,
+`SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 19 Dateien mit Fall (67 Fälle), davon 1 mit `@spec` (2 Fälle), 4
+mit Kennung im Kommentar (27) und 14 ohne Kennung (38); 7 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt
+12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `DurchstichTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-249 | Szenario und Anforderung am Start zu messen |
+| `NeuberechnungTest.kt` | 11 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) SPEC-249 | Szenario und Anforderung am Start zu messen |
+| `CalculationMessagingDurchstichTest.kt` | 4 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RecalculationCatchupDurchstichTest.kt` | 4 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RecalculationPriorityPostgresTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RecalculationStandUpgradePostgresTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `ModelRecalculationPostgresTest.kt` | 8 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RuleActivationPostgresTest.kt` | 7 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RuleActivationProcessTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) REG-E2E-016 SPEC-460 | Tag mit `REG-E2E-016` und `LH-FA-03` vorhanden; Rest am Start zu messen |
+| `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | SPEC-256 | Szenario und Anforderung am Start zu messen |
+| `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `ObjectMutationLockDurchstichTest.kt` | 3 | 0 | SPEC-386 | Szenario und Anforderung am Start zu messen |
+| `ObjectVersionProvenancePostgresTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `ProvenanceUpgradeCatalogTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RegistryObjectPortDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RegistryLegacyDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `RegistryTextUpgradeDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `PostgresSchemaDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `CalculationGraphFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `RecalculationPriorityFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `RegistryTextEqualityProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `RegistryTextUpgradePlanProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `DeletionRuleProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `DerivedSchemaProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `ModelWritePermissionFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+
 Kosten der Läufe: Jede Datei unter `referenzanwendung/` ist ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7; die Closure
 fährt jedes bestehende E2E-Target nach Nr. 1 dort (`make help` nennt sie), nacheinander und nie zugleich mit einem
-anderen Slice ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)): `make
-e2e-embedded` und `make keycloak-e2e-embedded` auf dem Stand, der nach `main` geht (nach dem letzten Merge von `main`
-in den Zweig). Zur Größenordnung nennt die Closure von wave-012-teststufen 335 s und 175 s; Exit und Commit stehen in
-§7. Eine Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `test-referenzanwendung-jdk<z>`
+anderen Slice ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)): `make e2e-embedded`
+und `make keycloak-e2e-embedded` auf dem Stand, der nach `main` geht (nach dem letzten Merge von `main` in den Zweig).
+Zur Größenordnung nennt die Closure von wave-012-teststufen 335 s und 175 s; Exit und Commit stehen in §7. Eine
+Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `test-referenzanwendung-jdk<z>`
 (Verzeichnis des Projekts): `make test` fährt sie neu und `make gates` schreibt den Stempel. Nach den E2E-Läufen fährt
-der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er keinen Befund `ohne-szenario`;
-der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
+der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
+allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
 ([slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
 [slice-430](../open/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
-er mit Exit 1 wegen der Fälle der anderen Slices.
+er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
+Folge-Slice des Architects ihn löst.
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
   E2E-Stufe trägt `@spec LH-FA-<NN>` mit Kriterium und die Katalog-Kennung seines Szenarios (`<PRÄFIX>-E2E-<NNN>`,
@@ -161,8 +203,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 `make spec-abdeckung` endet ohne Befund der Form, die Matrix liegt mit Commit vor, `make e2e-report` meldet für die
-Fälle des Slice keinen Befund `ohne-szenario`, `make gates` ist grün, und die bestehenden E2E-Targets sind auf dem
-Stand grün, der nach `main` geht.
+Fälle des Slice den Befund `ohne-szenario` allein für die Fälle, die §7 nennt, `make gates` ist grün, und die
+bestehenden E2E-Targets sind auf dem Stand grün, der nach `main` geht.
 
 ## 6. Risiken und offene Punkte
 
