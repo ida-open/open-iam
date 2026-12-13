@@ -85,6 +85,79 @@ class AccessSourcesContractTest {
         assertEquals(setOf(open, later), planned.toSet())
         assertEquals(2, planned.size)
     }
+
+    /**
+     * `effective` liefert jede wirksame Zuweisung, auch wenn eine Identität mehr Zuweisungen hat, als eine Seite des
+     * Satzspeichers fasst.
+     *
+     * @spec SPEC-388 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (1)
+     */
+    @Test
+    fun `Rollenquelle liefert wirksame Zuweisungen über mehrere Seiten vollständig`() {
+        val (fixture, tenant, identity) = manyAssignments()
+
+        val effective = fixture.memory.write(tenant) { fixture.roles.effective(it, tenant, identity, fixture.time) }
+
+        assertEquals(MANY, effective.size)
+        assertEquals((1..MANY).map { "zuweisung-$it" }.toSet(), effective.map { it.assignmentId }.toSet())
+    }
+
+    /**
+     * `unended` liefert jede nicht beendete Zuweisung, auch über mehr als eine Seite des Satzspeichers.
+     *
+     * @spec SPEC-388 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (1)
+     */
+    @Test
+    fun `Rollenquelle liefert nicht beendete Zuweisungen über mehrere Seiten vollständig`() {
+        val (fixture, tenant, identity) = manyAssignments()
+
+        val unended = fixture.memory.write(tenant) { fixture.roles.unended(it, tenant, identity) }
+
+        assertEquals(MANY, unended.size)
+        assertEquals(
+            (1..MANY).map { "zuweisung-$it" }.toSet(),
+            unended.map { (it as RoleAssignmentCandidate.Assignment).assignmentId }.toSet(),
+        )
+    }
+
+    /**
+     * `planned` liefert jede Vormerkung, auch über mehr als eine Seite des Satzspeichers.
+     *
+     * @spec SPEC-388 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (2)
+     */
+    @Test
+    fun `Vormerkungsquelle liefert Vormerkungen über mehrere Seiten vollständig`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("seiten-vormerkungen")
+        val identity = UUID.randomUUID()
+        val relations = (1..MANY).map { RelationRef("access", identity, UUID.randomUUID()) }
+        relations.forEach { fixture.reserve(tenant, identity, it) }
+
+        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null) }
+
+        assertEquals(relations.toSet(), planned.toSet())
+        assertEquals(MANY, planned.size)
+    }
+
+    private fun manyAssignments(): Triple<AccessContractFixture, TenantId, UUID> {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("seiten-rollen")
+        val identity = UUID.randomUUID()
+        val role = UUID.randomUUID().toString()
+        fixture.addIdentity(tenant, identity)
+        fixture.defineRole(tenant, role, setOf("read"))
+        (1..MANY).forEach {
+            fixture.assign(tenant, identity, role, "zuweisung-$it", fixture.time.minusSeconds(60), null)
+        }
+        return Triple(fixture, tenant, identity)
+    }
+
+    private companion object {
+        const val MANY = ACCESS_PAGE_SIZE + 1
+    }
 }
 
 /** Bestand der Kataloge in den Tabellen von Access; Antragsbeiträge liefert [AccessContractRequests]. */

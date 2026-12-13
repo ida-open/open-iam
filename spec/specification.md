@@ -4532,6 +4532,31 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      Zielobjekts. Ein Wert in `proposed` zu einem pseudonymisierten Attribut zählt wie eines in `proposedProtected`.
    - d) Eine unbekannte Typ-, Attribut- oder Relationskennung, ein Wert falschen Typs und ein Verweis auf ein nicht
      geführtes Objekt gehören zu den Verstößen nach Nr. 3.
+   - e) **Struktur:** Zu den Verstößen nach Nr. 3 gehören außerdem, mit dem Feldpfad nach SPEC-387 Nr. 9 b) (1):
+     - (1) eine `caseId` ohne ein Zeichen außerhalb des Leerraums und eine `caseId`, die ein früherer Fall zeichengleich
+       trägt. Leerraum sind die Zeichen der Unicode-Kategorien `Zs`, `Zl` und `Zp` und U+0009 bis U+000D und U+001C
+       bis U+001F.
+     - (2) in der Ressource ein `typeId` bei `TENANT` und ein fehlendes bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und
+       `ANY_OF_TYPE`, ein fehlendes `objectId` bei `OBJECT` und eines bei `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und
+       `TENANT` sowie `proposed` oder `proposedRelations` bei `OBJECT`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`.
+     - (3) eine `action` außerhalb von SPEC-383 und eine, deren Ressource dort nicht zur Anfrage passt: bei `TENANT`
+       eine ohne die Ressource `T`. Bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE` ist es mit `attributeId` eine
+       ohne die Ressource `O` mit `attributeId` und `pseudonym.query` außer bei `ALL_OF_TYPE`, ohne `attributeId` mit
+       `relationTypeId` eine andere als `relation.create` und `relation.delete`, ohne beide eine, deren Ressource
+       allein `T`, `R(art)`, die Installation, `O` mit `attributeId` oder das Quellobjekt mit `relationTypeId` und
+       `targetId` ist. Ob eine Aktion, deren Ressource ein Objekt einer bestimmten Art ist (etwa `O` Identität), allein
+       bei einem Typ dieser Art passt, legt (3) nicht fest. Für die Art `RECORD` legen (2) und (3) nichts fest.
+     - (4) ein Wert in `attributes` oder `proposed` außerhalb der Grenzen seines Attributs (SPEC-253 Nr. 3, SPEC-254
+       Nr. 2): eine Zahl außerhalb von `@Range`, ein `DECIMAL` oder ein Element einer `LIST<DECIMAL>` außerhalb von
+       `@Decimal` und eine Liste, deren Zahl der Elemente außerhalb von `@Size` liegt. Der Feldpfad nennt beim Element
+       das Element, sonst das Attribut. Hat ein Element einen Verstoß, entfällt die Prüfung der Zahl (SPEC-387 Nr. 9 b)
+       (4)). Die Länge eines Textes (`@Size` an `TEXT`) gehört nicht dazu.
+     - (5) eine zweite Identität mit derselben `identityId`, eine zweite Rolle mit derselben `roleId`, ein zweiter
+       Principal mit demselben `issuer` und `principalId`, ein zweites Objekt mit demselben `typeId` und `objectId`, ein
+       Objekt des Typs `identity` mit der `identityId` einer Identität (a)) und eine zweite Beziehung mit derselben
+       `relationTypeId`, `sourceId` und `targetId`.
+     - (6) ein Eintrag in `undetermined`, der ein Attribut nennt, das `attributes` desselben Objekts führt oder ein
+       früherer Eintrag von `undetermined` nennt; der Feldpfad nennt diesen Eintrag.
 
    Ein Fall besteht bei genau dem erwarteten Ergebnis; `FAILED` besteht nie. Ein Modell ohne Fall oder mit einem
    scheiternden wird nicht aktiviert (`POLICY_MODEL_TESTS_FAILED` mit den `caseId`).
@@ -4972,12 +4997,16 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          bzw. den Listeneintrag, der ihn trägt (`$.policyModel.protectedAttributes[0].typeId`, `….actions[1]`). Ebenso
          nennt ein Verweis auf ein nicht geführtes Objekt (SPEC-384 Nr. 4 d)) das Feld mit der Kennung: `sourceId` bzw.
          `targetId` einer Beziehung, `identityId` eines Principals, den Eintrag in `assignedTo`, `objectId` der
-         Ressource, `targetRef` und `targetId` einer vorgeschlagenen Beziehung. Fehlt `objectId` bei der Art `OBJECT`,
-         nennt der Pfad `objectId`.
+         Ressource, `targetRef` und `targetId` einer vorgeschlagenen Beziehung. Fehlt `objectId` bei der Art `OBJECT`
+         oder `typeId` bei `OBJECT`, `NEW`, `ALL_OF_TYPE` oder `ANY_OF_TYPE`, nennt der Pfad dieses Feld.
        - Ein Doppel nennt das spätere Vorkommen: das Feld, das die doppelte Kennung trägt
          (`$.policyModel.rules[2].ruleId`), bzw. den Listeneintrag, der selbst der doppelte Wert ist
          (`….permissions[2]`, `….actions[2]`). Ein Eintrag von `protectedAttributes` mit demselben `typeId` und
          `attributeId` wie ein früherer nennt sich selbst (`$.policyModel.protectedAttributes[1]`).
+         Ebenso nennt sich ein Eintrag eines Prüffalls selbst, der einem früheren derselben Liste in `issuer` und
+         `principalId` (`principals`), in `typeId` und `objectId` (`objects`) bzw. in `relationTypeId`, `sourceId` und
+         `targetId` (`relations`) gleicht (`….state.relations[1]`), und ein Eintrag in `objects` des Typs `identity`
+         mit der `identityId` einer Identität (SPEC-384 Nr. 4 e) (5)).
        - Eine Bedingung über mehrere Felder eines Objekts, die keines allein verletzt, nennt dieses Objekt: `request`,
          wenn es nicht genau eines von `principal` und `process` nennt oder `relationTypeId` ohne `targetRef` bzw.
          `targetRef` ohne `relationTypeId`.
@@ -5792,7 +5821,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
 | `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`, gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
-| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 0, blf-catalog 90, blf-engine 80, blf-model 85, blf-persistence-postgresql 20, blf-policy 95, blf-process 65, blf-rules 85, blf-security 95, blf-testing testkit, open-iam-access 55, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 65, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 0, blf-catalog 90, blf-engine 80, blf-model 85, blf-persistence-postgresql 20, blf-policy 95, blf-process 65, blf-rules 85, blf-security 95, blf-testing testkit, open-iam-access 90, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -23698,6 +23727,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist, und wann sie danach ohne erneute Übergabe gilt; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |
 | 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |
 | 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied`, ein Eintrag für jedes Attribut eines Typs ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |
+| 2026-12-13 | Struktur der Prüffälle des Berechtigungsmodells: `caseId` nicht leer und ohne Doppel, Felder der Ressource je Art und Aktion passend zur Anfrage ohne Festlegung für `RECORD`, Grenzen der Attribute ohne die Länge eines Textes, Doppel der Ausgangslage, Wert nicht konkret und unbestimmt zugleich; Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` (SPEC-384 Nr. 4 e), SPEC-387 Nr. 9 b) (1)) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 65 (SPEC-539) |
 | 2026-12-13 | Zugang der Engine zu den Vermerken: portabler Zugang, wenn der Speicher ihn bietet; ohne ihn `POLICY_UNAVAILABLE` beim Schreiben eines Ausgangswerts außerhalb von `TypedValue`, keine neue Zusage an Adapter (SPEC-441 Nr. 6 i)) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 80 (SPEC-539) |
+| 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 95, `open-iam-access` 90 (SPEC-539) |

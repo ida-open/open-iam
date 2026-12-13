@@ -563,7 +563,7 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit gleicher Kennung,
   ein Wert zugleich konkret und unbestimmt. Träger:
   [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
-  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md) (übrige).
+  [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) (übrige).
 - Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer Zielbedingung;
   leerer `path` einer Regel. Träger: [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
 - Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell. Träger:
@@ -571,7 +571,7 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 - Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei `OBJECT`,
   `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen eines
   Attributs (Skala, Präzision) für Werte des Prüffalls. Träger:
-  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
+  [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md).
 - `PackageRef` oder Inhalt, der nicht zum Stand in `checkedEnvelope` passt: Der Bericht dafür ist nicht festgelegt.
   Träger: [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
 
@@ -667,7 +667,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   trägt.
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
   `open-iam-access` und `open-iam-identity` heben
-  [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
+  [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
   [slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md).
 - **Spec-Lücken nach `580d6447f`** (Auflage A-6; „doppelte Berechtigung einer Rolle“ ist keine Lücke mehr, „`typeId`
   genau bei `OBJECT` und `NEW`“ bleibt eine): Form des Feldpfads, `ruleId` außerhalb einer Regel und bei doppelter
@@ -680,7 +680,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt
-  → [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
+  → [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md).
 - **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale
   und
@@ -722,7 +722,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
 - **Folge-Slices:** [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md),
   [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md),
-  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md),
+  [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md),
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) und

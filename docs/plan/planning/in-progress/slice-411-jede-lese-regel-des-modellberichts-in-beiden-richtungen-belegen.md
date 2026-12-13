@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) (4), alle sechs Punkte, und Nr. 10 c).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-411`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-13.
 
@@ -43,7 +43,10 @@ Herkunft: Nachschau des Reviews und Verifikation von
   Schritt in `target.path`, ein unbekannter `target.typeId`. Bei der Regel selbst laufen dieselben Prüfungen. Der
   Bericht verschweigt damit Verstöße, die (4) verlangt; die Abweisung bleibt.
 - **N-2** (MEDIUM): Kein Fall belegt, dass das Doppel der Beziehungen eines Prüffalls ohne Wert von `objects` entfällt
-  (`ModelCaseReader`, Mutation M2 der Nachschau und V-M13 der Verifikation überleben).
+  (`ModelCaseReader`, Mutation M2 der Nachschau und V-M13 der Verifikation überleben). Hier nicht mehr zu bauen:
+  [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) belegt ihn mit der Zelle D7 (Probe C42c)
+  und die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; beide zählen für die Auflage der
+  Nachschau wie die Fälle aus slice-363 und stehen in der Satztabelle beim Fall.
 - **V-2** (LOW): `docs/user/autorisierung-einrichten.md` fasst die Folgeverstöße enger als (4): Sie nennt nicht, dass
   ein Feld, dessen eigene Prüfung entfallen ist, keinen Wert hat, und nicht die Regel unter einem Knoten mit
   unbekannter Funktion.
@@ -62,7 +65,8 @@ entstehen Matrix und Fälle zu N-1, sonst hält ein Fall eine der beiden Lesarte
 
 **Auflage der Nachschau:** Die Klasse wird vollständig geschlossen, nicht N-1 und N-2 einzeln. Jede Lese-Regel aus (4)
 — dritter bis sechster Punkt, dazu die Regel des ersten Punkts für Felder und Knoten ohne Prüfung darunter — bekommt
-einen Fall in jeder Richtung; was slice-363 schon belegt (K1 bis K11, J7, „jede Lese-Regel …“), zählt mit und wird in
+einen Fall in jeder Richtung; was slice-363 schon belegt (K1 bis K11, J7, „jede Lese-Regel …“) und slice-362 (D7 bis
+D10), zählt mit und wird in
 der Satztabelle beim Fall genannt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -91,7 +95,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       den Zustandsraum — je Lese-Regel aus (4) die Stände „gelesenes Feld mit Wert“ und „ohne Wert“, je Stand eine
       Prüfung, die es liest, und eine, die es nicht liest — und die Satztabelle: jeder Satz von (4) mit Zelle und Fall
       oder Ausnahme mit Grund. Je Lese-Regel ist die Mutation in beiden Richtungen rot (Abhängigkeit entfernt;
-      Abhängigkeit über die Regel hinaus ausgedehnt), darunter M2 der Nachschau (N-2), in einem eigenen Arbeitsbaum
+      Abhängigkeit über die Regel hinaus ausgedehnt), in einem eigenen Arbeitsbaum
       (`AGENTS.md` §6).
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b);
@@ -115,12 +119,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | Lesart zu V-3 |
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`, ggf. `ModelCaseReader`) | update | N-1 |
-| `blf/core/blf-policy/src/test/` (`ModelViolationReportTest`, `ModelCaseReadTest`) | update | Fälle beider Richtungen, N-2 |
+| `blf/core/blf-policy/src/test/` (`ModelViolationReportTest`, `ModelCaseReadTest`) | update | Fälle beider Richtungen (N-2 liegt bei slice-362) |
 | `docs/user/autorisierung-einrichten.md` | update | V-2 |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
 Ausgangspunkte im Code (Stand slice-363): `ModelPackageReader.kt` · `resource == null || actions == null -> {` (N-1)
-und `ModelCaseReader.kt` · `objects != null && ENDS.all { violations.clean("${item.path}.$it") }` (N-2).
+(N-2 ist an `ModelCaseReader.kt` · `objects != null && ENDS.all { violations.clean("${item.path}.$it") }` durch
+slice-362 belegt).
 
 Matrix, Satztabelle und Liste der Fälle mit geänderter Erwartung schreibt der Implementer hier vor dem ersten Fall,
 nach der Festlegung zu V-3.
@@ -157,6 +162,9 @@ dasteht.
 
 - Die Lesart zu V-3 ändert die Erwartung bestehender Fälle aus slice-363 (K2, K4, „jede Lese-Regel …“); jeder steht vor
   dem Commit der Fälle in der Liste der geänderten Erwartungen.
+- N-2 trägt [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der
+  Probe C42c, die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; §1 und §2 sind abgeglichen,
+  die Erwartung der Fälle ändert sich nicht.
 - Die Fälle beider Richtungen vervielfachen die Fälle von `ModelViolationReportTest`; die Komplexitätsschwelle von
   `solid-check` kann Helfer verlangen.
 

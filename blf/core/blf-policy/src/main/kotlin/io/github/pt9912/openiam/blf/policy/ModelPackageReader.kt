@@ -60,9 +60,7 @@ internal class ModelPackageReader(
         val fields = violations.attempt { model.required("testCases").list() }.orEmpty()
         val reader = ModelCaseReader(::type, relations)
         val cases = fields.map { violations.attempt { reader.read(it) } }
-        val ids = fields.mapNotNull { case -> case.child("caseId")?.takeIf { violations.clean(it.path) } }
-            .map { it.text() }
-        if (ids.toSet().size != ids.size) violations.add(REJECTED, model.path)
+        duplicates(fields.mapNotNull { case -> case.child("caseId")?.takeIf { violations.clean(it.path) } })
         return cases
     }
 
