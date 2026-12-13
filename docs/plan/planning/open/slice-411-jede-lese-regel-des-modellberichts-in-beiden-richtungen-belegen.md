@@ -44,7 +44,7 @@ Herkunft: Nachschau des Reviews und Verifikation von
   Bericht verschweigt damit Verstöße, die (4) verlangt; die Abweisung bleibt.
 - **N-2** (MEDIUM): Kein Fall belegt, dass das Doppel der Beziehungen eines Prüffalls ohne Wert von `objects` entfällt
   (`ModelCaseReader`, Mutation M2 der Nachschau und V-M13 der Verifikation überleben). Hier nicht mehr zu bauen:
-  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md) belegt ihn mit der Zelle D7 (Probe C42c)
+  [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) belegt ihn mit der Zelle D7 (Probe C42c)
   und die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; beide zählen für die Auflage der
   Nachschau wie die Fälle aus slice-363 und stehen in der Satztabelle beim Fall.
 - **V-2** (LOW): `docs/user/autorisierung-einrichten.md` fasst die Folgeverstöße enger als (4): Sie nennt nicht, dass
@@ -162,7 +162,7 @@ dasteht.
 
 - Die Lesart zu V-3 ändert die Erwartung bestehender Fälle aus slice-363 (K2, K4, „jede Lese-Regel …“); jeder steht vor
   dem Commit der Fälle in der Liste der geänderten Erwartungen.
-- N-2 trägt [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der
+- N-2 trägt [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der
   Probe C42c, die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; §1 und §2 sind abgeglichen,
   die Erwartung der Fälle ändert sich nicht.
 - Die Fälle beider Richtungen vervielfachen die Fälle von `ModelViolationReportTest`; die Komplexitätsschwelle von

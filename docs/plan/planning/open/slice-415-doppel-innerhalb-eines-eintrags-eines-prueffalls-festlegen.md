@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `systemRoles` eines Principals, ein Verantwortlicher zweimal in `owners`, eine Berechtigung zweimal in `permissions`
 von `call` und eine vorgeschlagene Beziehung zweimal in `proposedRelations`.
 
-Herkunft: [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
+Herkunft: [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
 Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zusammen bzw. liest `owners` allein auf
 die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
 Rolle trägt schon `SPEC-308` Nr. 1 a).
