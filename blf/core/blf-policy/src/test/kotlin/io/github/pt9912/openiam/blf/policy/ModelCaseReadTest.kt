@@ -574,8 +574,8 @@ class ModelCaseReadTest {
      * Ein Wert hält die Grenzen seines Attributs (SPEC-384 Nr. 4 e) (4), SPEC-253 Nr. 3, SPEC-254 Nr. 2): `@Range` mit
      * eingeschlossenen Grenzen an `INTEGER` und `DECIMAL`, `@Decimal` am Wert und am Element einer `LIST<DECIMAL>`,
      * `@Size` als Zahl der Elemente einer Liste, auch in `proposed`. Der Feldpfad nennt das Element bzw. das Attribut;
-     * neben einem Element mit Verstoß entfällt die Zahl (SPEC-387 Nr. 9 b) (4)). Die Länge eines Textes prüft der Fall
-     * nicht.
+     * neben einem Element mit Verstoß entfällt die Zahl (SPEC-387 Nr. 9 b) (4)). Ein Text über `@Size` ist kein
+     * Verstoß.
      *
      * @spec SPEC-384 Nr. 4 e) (4)
      * @spec LH-FA-50 e)

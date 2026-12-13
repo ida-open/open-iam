@@ -292,8 +292,8 @@ internal class ModelCaseReader(
     }
 
     /**
-     * `kind` und `typeId` der Ressource; `typeId` steht genau dann, wenn sie nicht `TENANT` ist, sonst ist es ein
-     * Verstoß an `typeId`, das danach keinen Wert hat.
+     * `kind` und `typeId` der Ressource. Hat `kind` einen Wert, steht `typeId` genau dann, wenn sie nicht `TENANT`
+     * ist; ein Verstoß dagegen liegt an `typeId`, das danach keinen Wert hat.
      */
     private fun kindAndType(field: ModelField): Pair<ResourceKind?, Held<SchemaSnapshot?>?> {
         val kind = field.field("kind") { kind ->
