@@ -16,10 +16,10 @@ gestempelten Test-Task), [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md
 [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) (Testumgebung außerhalb von `make gates`),
 [ADR-0109](0109-umzugsbilanz-als-gate.md) (Erkennung der Fälle über Text, Muster)
 
-**Schärft:** [`spec/specification.md` §7](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) — ein
-neuer Eintrag mit eigener `SPEC`-Kennung für `make spec-abdeckung` und `make spec-abdeckung-selbsttest` (Kennung bei
-Anlage): Tag-Form, Eingänge, Matrix, Fallliste und Exit. Diese ADR ändert keine Spec-Datei; die Schärfung landet nach
-ihrer Annahme.
+**Schärft:** `SPEC-545` Anm. 12 in
+[`spec/specification.md` §7](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) für
+`make spec-abdeckung` und `make spec-abdeckung-selbsttest`: Tag-Form, Eingänge, Matrix, Fallliste und Exit. Die
+Schärfung steht im Zweig dieser ADR und gilt mit ihrer Annahme.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR) und §Kernidee (Modul 4).
@@ -96,8 +96,9 @@ Slice** (a: A1, b: B1, c: C1, d: D2, e: E3, f: F1).
    - b) **Ausgaben:** die Matrix als `spec-abdeckung.md` unter `docs/developer/` und die Fallliste
      `build/spec-abdeckung/faelle.tsv`, je Fall und Kennung eine Zeile: Datei, Klasse, Fall, Quellsatz, Art, Kennung,
      Kriterium, Freitext, Ergebnis. Beide sind bei gleichem Eingang byte-gleich; die Matrix trägt kein Datum.
-   - c) **Matrix:** eine Tabelle je Festlegung (`SPEC`, `LH-FA` je Kriterium, `LH-QA`) mit den Spalten der Arten nach
-     Nr. 3, danach fünf Blöcke. *Ohne Nachweis:* Festlegungen ohne jeden Fall. *Allein außerhalb von `make test`:*
+   - c) **Matrix:** eine Tabelle mit einer Zeile je Kennung, die ein Fall oder der Bericht der Vertragsfälle nennt
+     (`LH-FA` je Kriterium), mit den Spalten der Arten nach Nr. 3, danach fünf Blöcke. *Ohne Nachweis:* jede
+     Festlegung (`SPEC`, `LH-FA` je Kriterium, `LH-QA`) ohne jeden Fall. *Allein außerhalb von `make test`:*
      Festlegungen, die allein Integration oder E2E nennen. *Festlegungen eines Werkzeugs:* die Kennungen der Tabelle
      in §7 der Spezifikation, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*. *Getaggt, nicht bestanden.*
      *Befunde* nach Nr. 4. Katalog-Kennungen und `LH-RB` erscheinen allein, wenn ein Fall oder der Bericht der

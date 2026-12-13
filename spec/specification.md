@@ -8742,13 +8742,16 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
      Quellsatz, Art, Kennung, Kriterium, Freitext und Ergebnis, durch Tabulator getrennt; die Vertragsfälle mit `-`
      für Datei, Klasse und Fall.
-   - b) **Matrix** `spec-abdeckung.md` unter `docs/developer/`: eine Tabelle je Festlegung (`SPEC-<NNN>`,
-     `LH-FA-<NN>` je Kriterium, `LH-QA-<NN>`) mit der Zahl bestandener Fälle je Art Unit und Contract und der Zahl
-     getaggter Fälle je Art Integration und E2E. Danach die Blöcke *Ohne Nachweis* (Festlegungen ohne jeden Fall),
-     *Allein außerhalb von `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der
-     Tabelle dieses Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht
-     bestanden* und *Befunde*. Katalog-Kennungen und `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach
-     Nr. 2 b) sie nennt. Eine Kennung des Lastenhefts trägt einen Link auf ihre Überschrift dort.
+   - b) **Matrix** `spec-abdeckung.md` unter `docs/developer/`: eine Tabelle mit einer Zeile je Kennung, die ein Fall
+     oder ein Bericht nach Nr. 2 b) nennt, bei `LH-FA-<NN>` je Kriterium und ohne Kriterium in einer eigenen Zeile, mit
+     der Zahl bestandener Fälle je Art Unit und Contract und der Zahl getaggter Fälle je Art Integration und E2E.
+     Danach die Blöcke *Ohne Nachweis* (jede Festlegung, also `SPEC-<NNN>`, `LH-FA-<NN>` je Kriterium und
+     `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
+     `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der Tabelle dieses
+     Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht bestanden* und
+     *Befunde*. Jede Festlegung steht damit genau einmal in Tabelle oder Block. Katalog-Kennungen, Verfeinerungen und
+     `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach Nr. 2 b) sie nennt. Eine Kennung des Lastenhefts
+     trägt einen Link auf ihre Überschrift dort.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
    gibt es nicht. Exit 1 sind die Befunde: `@spec` ohne Kennung, eine Kennung, die nach Nr. 1 a) nicht definiert ist,
    und ein Tag in einem KDoc, das vor keiner Klasse und keinem Fall steht. Exit 2 sind eine fehlende Herkunft, auch
@@ -8764,7 +8767,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden. Ein
    Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen. Integration und E2E haben kein
    Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits; kein Gate hält sie gleich mit dem
-   Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht.
+   Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
+   erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -23551,3 +23555,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
 | 2026-12-13 | Abdeckung der Festlegungen: Tag `@spec` im KDoc von Klasse oder Fall, Art und Ergebnis aus Herkunft und Bericht der Vertragsfälle, Fallliste und Matrix, Exit ohne strengen Modus, Selbsttest mit Mutationen in `make gates` (SPEC-545 Anm. 12) |
+| 2026-12-13 | Matrix der Abdeckung: Zeile je genannter Kennung, *Ohne Nachweis* mit `LH-FA` je Kriterium (SPEC-545 Anm. 12 Nr. 3 b)), Erkennung am Text als Grenze (Nr. 6) |
