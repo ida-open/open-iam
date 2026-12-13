@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 11
+* Version: 12
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -165,6 +165,10 @@ ArchUnit-Pendant, das du nicht kennst").
   wave-002-ports
 - Eine gezielte unabhängige Nachschau prüft die fachliche Korrektur eines MEDIUM- oder HIGH-Befunds am korrigierten
   Diff vor der Verifier-Übergabe. Ihr Bericht nennt den Ausgang je Finding. · seit wave-002-ports
+- Ändert ein Diff eine Regel dazu, wer eine Verarbeitung ausgelöst hat oder wem sie zugutekommt (Urheber, eigene
+  Gunsten), liest das Review jeden Weg, der die Regel nutzt — Antrag, Angebot, Entzug, Relation, später zugestelltes
+  Ereignis —, auf Umgehung und auf Aussperrung eines gewöhnlichen Ablaufs; ein Weg ohne Fall oder benannte Grenze ist
+  ein Befund. · seit wave-012-teststufen
 
 ## Was dieser Skill NICHT macht
 

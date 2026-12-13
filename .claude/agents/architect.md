@@ -51,3 +51,17 @@ Disziplin.
 <!-- ANPASSEN: Dieser Typ beschreibt einen Kontext-Zuschnitt, keinen Repo-Inhalt. Trage hier die
      Quellen ein, die DEIN Repo für diese Rolle führt (Entscheidungs-Index, Vorlage, Adaptions-
      Block). Der Name im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
+
+**In diesem Repo:** Ein Satz der Spezifikation, der eine Aussage mit einer Stelle begründet („nach Tabelle X“, „jedes
+Feld …“) oder einem anderen Träger (Bestand, Verfahren, Abgleich) ein Verhalten beilegt („nur“, „nie“), wird vor dem
+Commit gegen den Wortlaut dieser Stelle oder dieses Trägers gelesen: Er gilt für jedes Ziel derselben Form, das die
+Stelle führt; sonst nennt der Satz die Bedingung, oder die tragende Stelle ändert sich im selben Commit mit.
+· seit wave-012-teststufen — Durchsetzung: Review; permanent.
+
+Legt eine Änderung der Spezifikation eine geschlossene Menge fest (Liste, Aufzählung, „jede“), hält §3 des Slice sie
+vor dem Text gegen den Bestand: jede Stelle, die die Menge trifft, mit ihrem Ausgang. Ein Befund an einem Element wird
+an der ganzen Menge geschlossen. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
+
+Ein Re-Evaluierungs-Trigger einer ADR nennt ein Ereignis, das eintreten kann und nicht durch die Vorlage schon
+eingetreten ist; nennt er eine Messgröße, nennt er den Ort, an dem sie festgehalten wird. · seit wave-012-teststufen —
+Durchsetzung: Review; permanent.

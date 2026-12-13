@@ -54,8 +54,8 @@ Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähn
 werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
 dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
-- [slice-320](done/slice-320-testabdeckung-als-gate-festlegen.md) liegt in `done/`: `make coverage-check` steht in
-  `make gates`, die Untergrenzen der Einführung stehen in `SPEC-539`.
+- [slice-320](done/wave-012-teststufen/slice-320-testabdeckung-als-gate-festlegen.md) liegt in `done/`:
+  `make coverage-check` steht in `make gates`, die Untergrenzen der Einführung stehen in `SPEC-539`.
 - [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) und
   [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md) stehen auf `Accepted`.
 
@@ -147,7 +147,8 @@ einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
 
 `slice-407` ist kein Modul-Slice, sondern ein Fall-Slice nach §5: Die Zusage der Zustandsfilter in `SPEC-388` Nr. 1 e)
 hat im Katalog des Testkits keinen Fall, eine eigene Umsetzung ohne Filter besteht ihn (Lerneintrag der Closure von
-[slice-394](done/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md)). Er steht hier und nicht in
+[slice-394](done/wave-012-teststufen/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md)). Er steht
+hier und nicht in
 `wave-012-teststufen`, weil er keinen Fall zwischen Stufen verschiebt, und nicht in `wave-004-kern` wie die Träger aus
 slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu einer bestehenden Zusage, der Hauptcode
 bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der

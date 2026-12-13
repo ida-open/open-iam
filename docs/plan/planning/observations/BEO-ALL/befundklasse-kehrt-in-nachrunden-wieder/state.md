@@ -1,6 +1,9 @@
-**Stand:** offen
+**Stand:** verkörpert — `.claude/agents/{planner,implementer,reviewer,verifier}.md` „In diesem Repo“ · seit slice-330
+(vor der Schwelle, Entscheid des Operators): Die DoD eines Test-Slice nennt den Zustandsraum, §3 trägt die Matrix vor
+dem ersten Fall, ein Befund wird an der ganzen Klasse geschlossen, ab der dritten Nachrunde entscheidet der Mensch.
+Dazu `.claude/agents/architect.md` „In diesem Repo“, Regel zur geschlossenen Menge einer Spec-Änderung
+· seit wave-012-teststufen (Beleg slice-382, die Regeln seit slice-330 gelten nur für Test-Slices).
 
-**Vor der Schwelle verkörpert** (Entscheid des Operators während `slice-330`): Die DoD eines Test-Slice nennt den
-Zustandsraum, §3 trägt die Matrix vor dem ersten Fall, ein Befund wird an der ganzen Klasse geschlossen, und ab der
-dritten Nachrunde entscheidet der Mensch — liegt in `.claude/agents/{planner,implementer,reviewer,verifier}.md`
-· seit slice-330. Der Ausgang nach der Regel des Registers folgt ab 3×.
+**Kein Sensor:** Welcher Zustandsraum aus dem Wortlaut einer Spec-Stelle folgt, ist ein Urteil; die Regeln beenden die
+Folge der Runden (slice-360, slice-363 und slice-403 schlossen an der ganzen Klasse oder mit Übergabe), sie verhindern
+die erste Wiederkehr nicht.

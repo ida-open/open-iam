@@ -1,0 +1,157 @@
+# Slice slice-415: Doppel innerhalb eines Eintrags eines Prüffalls festlegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 4 e) · `SPEC-387` Nr. 9 b) (1).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Implementer von slice-362, als Träger einer Lücke). **Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `SPEC-384` Nr. 4 e) legt fest, was ein Doppel innerhalb eines Eintrags eines Prüffalls bedeutet, und
+`ModelCaseReader` folgt dem Satz: eine Identität zweimal in `assignedTo` einer Rolle, eine Systemrolle zweimal in
+`systemRoles` eines Principals, ein Verantwortlicher zweimal in `owners`, eine Berechtigung zweimal in `permissions`
+von `call` und eine vorgeschlagene Beziehung zweimal in `proposedRelations`.
+
+Herkunft: [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
+Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zusammen bzw. liest `owners` allein auf
+die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
+Rolle trägt schon `SPEC-308` Nr. 1 a).
+
+Zuerst ein **Architect-Durchgang** über die fünf Listen (Zusage oder ausdrücklich die Freiheit je Liste), danach
+folgen Leser und Fälle dem Satz.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Doppel zwischen Einträgen der Ausgangslage — `SPEC-384` Nr. 4 e) (5) legt sie fest.
+- Keine Wirkung von `owners` auf die Auswertung — der Slice betrifft allein, ob ein Doppel ein Verstoß ist.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 e) je Liste aus §1 eine Zusage oder ausdrücklich die
+      Freiheit fest, mit Zeile in der Historie.
+- [ ] Leser und Fälle folgen dem Satz: je Liste ein Fall zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und je Glied eine rote Mutation in
+      einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+      bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-384` Nr. 4 e), Historie) | update | Entscheidung des Architects |
+| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
+| `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`) | update | Fälle zum Satz |
+| `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
+
+Matrix der Stände und Mutationsliste schreibt der Implementer hier vor dem ersten Fall.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): slice-362 liegt in `done/`, und kein Slice, der `blf-policy` ändert, liegt in
+`in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `open` (blockiert): Ein Punkt braucht eine Änderung des Lastenhefts.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine Zusage, die ein Doppel abweist, kann Prüffälle ausgelieferter Modelle ungültig machen; der Plan sucht vor dem
+  Code nach Modellen im Repo, die solche Fälle tragen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt die Spezifikation und
+`blf-policy`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 gesichtet. Treffer:
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren;
+`BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (verkörpert) — Erwartungen aus dem Satz, nicht aus dem Ist.
+
+Alle berührten Sub-Areas GF.

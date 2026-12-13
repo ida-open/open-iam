@@ -207,10 +207,9 @@ die Drift seit dem Schreiben des Plans.
   kommen aus `ai-harness-init` und schreiben eine Sicht aus den Stufen-Deklarationen eines Shell-Skripts. Das Werkzeug
   schreibt das Fragment neu; ein eigenes Target gleichen Namens in `repo.mk` scheidet aus. b) braucht einen anderen
   Namen oder die Belegung der Variablen des Fragments.
-- [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf diesen Slice und nimmt
-  dessen
-  Kennzeichnung der Fälle für die Matrix Anforderung → Szenario. a) legt darum eine Form fest, die auch ein
-  E2E-Szenario tragen kann; sonst greift dort die Rückführung nach `open/`.
+- [slice-390](../done/wave-012-teststufen/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf diesen
+  Slice und nimmt dessen Kennzeichnung der Fälle für die Matrix Anforderung → Szenario. a) legt darum eine Form fest,
+  die auch ein E2E-Szenario tragen kann; sonst greift dort die Rückführung nach `open/`.
 - Lesarten und Lücken der Modul-Slices tragen
   [slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) und
   [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md).
@@ -240,8 +239,8 @@ Unterpunkt ist Freitext, ein Tag an der Klasse gilt für jeden ihrer Fälle. Das
 Selbsttest und Probe. Nach der Annahme schreibt der Architect den `SPEC`-Eintrag in §7; erst dann beginnt der Code.
 
 **Geänderte Reihenfolge (Planner, Closure):** Anm. 12 und der Code entstanden mit der ADR im Zustand `Proposed`, nicht
-nach ihrer Annahme. Grund: [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf
-die
+nach ihrer Annahme. Grund:
+[slice-390](../done/wave-012-teststufen/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf die
 Form der Tags. `Schärft:` der ADR sagt „gilt mit ihrer Annahme“; die Annahme bleibt Bedingung der Closure (DoD 1, §5).
 Ändert der Mensch bei der Annahme Nr. 1 bis 4, zieht ein Lauf Spezifikation, Werkzeug, Selbsttest und Matrix nach,
 bevor dieser Slice nach `done/` geht.
@@ -318,8 +317,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `make gates`.
 - **Was ging anders als geplant:** Die Reihenfolge. §3 sagte „erst dann beginnt der Code“ nach der Annahme; Anm. 12 und
   Code entstanden mit der ADR im Zustand `Proposed`, weil
-  [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) auf die Form der Tags wartet (§3
-  „Geänderte Reihenfolge“, Verifikation V-4). Folge: Ändert die Annahme Nr. 1 bis 4, wird nachgezogen.
+  [slice-390](../done/wave-012-teststufen/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) auf die Form der Tags
+  wartet (§3 „Geänderte Reihenfolge“, Verifikation V-4). Folge: Ändert die Annahme Nr. 1 bis 4, wird nachgezogen.
 - **Doku-Update:** `docs/developer/bauen-und-testen.md` (Targets, Abschnitt „Festlegungen am Testfall“),
   `harness/README.md` §Sensors, `harness/sensors/spec-abdeckung.md`.
 - **Review:** [Review](../../../reviews/2026-12-13-slice-342-review.md), merge-blockierend wegen F-1 bis F-4 (MEDIUM),

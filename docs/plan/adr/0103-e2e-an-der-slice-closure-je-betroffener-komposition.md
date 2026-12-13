@@ -60,8 +60,9 @@ Wir wählen **D — eine geschlossene Tabelle Pfad → Komposition in der Spezif
    zuordnet, macht **alle** Kompositionen betroffen; das gilt auch für die Skripte der Targets und den Rahmen, solange
    die Tabelle sie nicht zuordnet. Dateien der Ausnahme der Slice-Closure (Doku, Markdown) zählen nicht mit.
 2. **Slice-Closure, E2E (ersetzt ADR-0102 Nr. 4 b) letzter Satz):** Ändert der Diff einen Auslöser, laufen die
-   E2E-Targets, die eine betroffene Komposition fahren, auf dem Stand der Verifikation, nie gestempelt, Beleg Exit 0
-   mit Commit. Kein anderes E2E-Target ist an der Slice-Closure Pflicht.
+   E2E-Targets, die eine betroffene Komposition fahren, auf dem Stand, der nach `main` geht, nach Nr. 1 von
+   [ADR-0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md), nie gestempelt, Beleg Exit 0 mit Commit
+   nach deren Nr. 2. Kein anderes E2E-Target ist an der Slice-Closure Pflicht.
 3. **Übergang (ersetzt den Punkt „Jeder andere Slice mit Code“ für den genannten Diff):** Liegt der Code eines Diffs
    allein unter `referenzanwendung/`, in umgestellten Adaptern und im Core, laufen die Durchstich-Targets, die eine
    betroffene Komposition fahren. Jeder andere Slice mit Code fährt weiter alle drei Durchstiche nach
@@ -123,6 +124,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-11 | Proposed | — |
+| 2026-12-13 | Proposed; Nr. 2 nennt den Stand nach Nr. 1 und den Beleg nach Nr. 2 von [ADR-0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) statt „auf dem Stand der Verifikation“ | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

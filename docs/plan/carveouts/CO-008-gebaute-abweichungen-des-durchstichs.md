@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-13.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -205,3 +205,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-09 | R-21 aufgelöst. Die Fälle bestätigen die Abweisung fremder Arbeitsarten nach SPEC-486 Nr. 3. R-1, R-19 und R-20 führen ihre weiteren Pfade in der Tabelle. | [Verifikation von Slice 062](../../reviews/2026-12-09-slice-062-verifikation.md) |
 | 2026-12-13 | R-45 und R-46 aufgenommen: Die Referenzkomposition bindet keinen `TargetRemovalParticipant` (Träger `wave-005-iam`); fünf Klassen weisen ein Budget unter 1 mit `require` ab (Träger `wave-004-kern`) | [Review von `slice-408`](../../reviews/2026-12-13-slice-408-review.md) F-3, F-5 |
 | 2026-12-13 | R-45 und R-46 in die Aufzählung der Roadmap-Auslöser unter „Auflösungs-Trigger“ aufgenommen | [Verifikation von `slice-408`](../../reviews/2026-12-13-slice-408-verifikation.md) V-1 |
+| 2026-12-13 | Weiter aktiv. Die Slices der Teststufen-Welle verlegen Fälle und ändern an den Code-Stellen der Tabelle allein ein KDoc in `KeycloakTarget.kt` (Name des E2E-Targets); kein Folge-Slice eines offenen Punkts liegt neu in `done/`. R-45 und R-46 sind am selben Tag aufgenommen, ihre Trigger nicht eingetreten. | [Audit der Teststufen-Welle](../planning/done/wave-012-teststufen-results.md#trigger-audit) |

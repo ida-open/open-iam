@@ -44,8 +44,8 @@ und die heute kein Fall aus `make test` prüft, haben je einen Unit-Test: `SPEC-
 
 **Ist beim Neuschnitt (2026-12-12, `e05e25732`):** `blf-security` 95,5 % (971 von 1017 Zeilen, Untergrenze 90) im
 Bericht von `make coverage-check`. Das Ziel von 80 % aus dem ersten Schnitt ist erreicht: Seit
-[slice-393](../done/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) und
-[slice-402](../done/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) fahren
+[slice-393](../done/wave-012-teststufen/slice-393-logik-von-security-und-katalog-aus-dem-durchstich-ziehen.md) und
+[slice-402](../done/wave-012-teststufen/slice-402-logik-von-betreiberbindung-siegel-und-katalog-aus-dem-durchstich-ziehen.md) fahren
 `StoredAuditVerifierTest`, `AuditIssuerKeyRecordTest` und `PseudonymKeyStoreTest` in `make test` von `blf-testing`,
 und ihre Messdatei zählt für `blf-security`. Der Gegenstand bleibt trotzdem: Die Messdateien unter `stempel/`, je
 Quelldatei mit JaCoCo ausgewertet, zeigen in den sieben Klassen des Gegenstands 19 ungedeckte Zeilen und fehlende Zweige
