@@ -90,28 +90,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Lesart: (4) legt fest, ob „bekannt“ und „passt zum Typ“ eine Prüfung oder zwei sind (V-3), und Nr. 10 c)
+- [x] Lesart: (4) legt fest, ob „bekannt“ und „passt zum Typ“ eine Prüfung oder zwei sind (V-3), und Nr. 10 c)
       entscheidet über den optionalen `fieldPath` (entschieden: Zusage jeder Umsetzung), mit Zeile in der Historie; die
       Nutzerdoku nennt den Wert eines Felds nach entfallener Prüfung und die Regel unter einem Knoten mit unbekannter
       Funktion (V-2).
-- [ ] Code: Unter einem Feld ohne Wert läuft jede Prüfung, die es nicht liest; unter `target` ohne Wert von `resource`
+- [x] Code: Unter einem Feld ohne Wert läuft jede Prüfung, die es nicht liest; unter `target` ohne Wert von `resource`
       melden `condition`, `path` und `typeId` ihre Verstöße, soweit sie nach der Lesart `resource` nicht lesen (N-1);
       die Typprüfung eines Ausdrucks läuft in den Teilen ohne Verstoß der Form weiter (N-3).
-- [ ] Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): §3 trägt vor dem ersten Fall
+- [x] Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): §3 trägt vor dem ersten Fall
       den Zustandsraum — je Lese-Regel aus (4) die Stände „gelesenes Feld mit Wert“ und „ohne Wert“, je Stand eine
       Prüfung, die es liest, und eine, die es nicht liest — und die Satztabelle: jeder Satz von (4) mit Zelle und Fall
       oder Ausnahme mit Grund. Je Lese-Regel ist die Mutation in beiden Richtungen rot (Abhängigkeit entfernt;
       Abhängigkeit über die Regel hinaus ausgedehnt), in einem eigenen Arbeitsbaum
       (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b);
       `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -126,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Nr. 10 c), Historie) | update | Lesart zu V-3, Freiheit des `fieldPath` |
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`) | update | N-1: `target` ohne Wert von `resource`; N-3 |
 | `blf/domain/blf-model/src/main/` (`RulePackageReader`) | update | N-3: `readPolicyExpressionParts` |
-| `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelCaseReadingTest`, `ModelReadings`) | neu | Fälle beider Richtungen je Lese-Regel |
+| `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelCaseReadingTest`, `ModelDuplicateReadingTest`, `ModelReadings`) | neu | Fälle beider Richtungen je Lese-Regel; die Doppel D01 bis D04 |
 | `blf/core/blf-policy/src/test/` (`ModelViolationReportTest`) | update | Erwartung „target liest resource“ (N-1) |
 | `blf/testing/blf-model-tests/src/test/` (`PolicyExpressionPartsTest`) | neu | Teile eines Ausdrucks (N-3) |
 | `docs/user/autorisierung-einrichten.md` | update | V-2 |
@@ -238,15 +238,15 @@ Bedingung hat sieben Teile (Ressource ohne Objekttyp, Aktion außerhalb der Proz
 | unter einem fehlenden, unzulässigen, unbekannten oder falsch geformten Feld nichts; Knoten mit unzulässiger Funktion, jenseits der Tiefe | K1, K5 (`VR`); Geschwister laufen weiter: `RR` „neben einem Feld mit Verstoss“; Tiefe: `ModelConditionNestingTest` |
 | ein Feld mit Verstoß hat keinen Wert; fehlendes Wahlfeld hat den Wert „fehlt“; entfallene Prüfung nimmt dem Feld den Wert; jede andere läuft | alle Zellen R und C; „fehlt“: R23 bis R29 (Wahlfelder `permission`, `path`, `condition`, `target` fehlen im Stand „mit Wert, liest nicht“) |
 | Aktionen lesen `resource`; Aktion keiner Art bleibt Verstoß | R01, K3 (`VR`) |
-| `attributes`, `relationTypes`, `target` lesen `resource`, `actions`; Einträge `resource`; `path`, `attr` lesen `resource` | R02 bis R08, R19, R20 |
+| `attributes`, `relationTypes`, `target` lesen `resource`, `actions`; Einträge `resource`; `path`, `attr` lesen `resource` | R02 bis R08, R19, R20; `path` liest `actions` nicht: R34 |
 | `target` fehlen, leer: `effect` | R09 bis R13, K10 (`VR`) |
 | `typeId` passt: `relationTypes`, `resource`; `path` ohne `typeId`, `target.*` | R14 bis R18 |
-| unter `target` ohne Wert von `resource` oder `actions` laufen die Prüfungen, die beide nicht lesen | R07, R08, R15, R17, R18 (N-1) |
+| unter `target` ohne Wert von `resource` oder `actions` laufen die Prüfungen, die beide nicht lesen | R07, R08, R15, R17, R18, R33 (N-1); `target` mit `path` falscher Art ist nicht leer: R35 |
 | `process` liest sechs Felder | R23 bis R29 |
 | `attributeId` liest `typeId` | R32 |
 | Schritt liest Typ am Beginn und die Schritte davor; Ende bei `identity` | R19, R16, R21, R22 |
-| Typprüfung eines Knotens liest die Argumente; boolesches Ergebnis den obersten Knoten; Teile daneben | R30, R31, R20 (N-3) |
-| Doppel liest die Werte, die es vergleicht | C07, C08, D7 bis D10 |
+| Typprüfung eines Knotens liest die Argumente; boolesches Ergebnis den obersten Knoten; Teile daneben | R30, R31, R20 (N-3); Teile unter einem Knoten mit Verstoß an sich: R36 |
+| Doppel liest die Werte, die es vergleicht | C07, C08, D01 bis D04 (dieser Slice), D7 bis D10 (slice-362) |
 | Verweis liest `typeId`, `objectId`, `identityId` und `relationTypeId` | C01 bis C06, C09, C10, C23, C24 |
 | `attributes`, `undetermined` lesen `typeId`; `undetermined` liest `attributes` | C11 bis C13 |
 | Anfrage: Felder der Ressource lesen `kind`; Felder der Anfrage lesen den Typ; `action` liest `kind`, `attributeId`, `relationTypeId` | C14 bis C22, C25 bis C27 |
@@ -346,13 +346,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Lesart zu V-3 ändert die Erwartung bestehender Fälle aus slice-363 (K2, K4, „jede Lese-Regel …“); jeder steht vor
-  dem Commit der Fälle in der Liste der geänderten Erwartungen.
-- N-2 trägt [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der
-  Probe C42c, die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; §1 und §2 sind abgeglichen,
-  die Erwartung der Fälle ändert sich nicht.
+- Die Lesart zu V-3 ändert die Erwartung bestehender Fälle aus slice-363 (K2, K4, „jede Lese-Regel …“). Ausgang:
+  **eingetreten**, im Slice behoben: Allein der Fall „target liest resource“ änderte seine Erwartung (`role` statt
+  `nope`), er steht in §3 unter „Fälle mit geänderter Erwartung“; K2, K4 und die übrigen behielten sie. Kein Rest.
+- N-2 trägt [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der Probe C42c,
+  die
+  Gegenrichtung der Doppel mit D8 bis D10. Ausgang: **entfallen** — §1 und §2 sind abgeglichen, die Erwartung der Fälle
+  ändert sich nicht.
 - Die Fälle beider Richtungen vervielfachen die Fälle von `ModelViolationReportTest`; die Komplexitätsschwelle von
-  `solid-check` kann Helfer verlangen.
+  `solid-check` kann Helfer verlangen. Ausgang: **eingetreten**, im Slice behoben: `08b3dc2c0` zerlegte Fälle und das
+  Ziel-Lesen unter die Schwellen; `make gates` ist grün, kein Rest.
+- Der Fall „Gegenseite ohne die Eingabe, die sie freistellen soll“ am Prüffall (F-5, V-1): `identityId` ohne Wert von
+  `issuer` (N4), `call` ohne Wert von `caseId` (N6), `assignedTo` nur mit Wert von `permissions` (M4) haben keinen
+  Fall. Ausgang: **weiter offen**, Träger
+  [slice-433](../open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) (fünfter Stand
+  „mit Wert, liest, und frei“ in `assertReadings`, vollständig für Regeln und Prüffall).
+- Nr. 10 c): `ModelContentError.fieldPath` bleibt nullbar (F-4). Ausgang: **akzeptiert** vom Architect (§3 „Feldpfad“):
+  Die Zusage steht in der Spezifikation, der Typ ändert die Signatur des Ports und gewinnt nichts, das kein Fall hält.
+- Der dritte Schlüssel der Ordnung (`code`) hat keinen Fall (I-2, V-4). Ausgang: **entfallen** als Risiko des Slices:
+  Der Compiler stellt beide Codes nie an denselben Feldpfad derselben Regel, und die Stelle liegt außerhalb des Diffs
+  (§3 „Benannt statt gebaut“); die Grenze bleibt dort genannt.
 
 ## 7. Closure-Notiz
 
@@ -368,7 +381,73 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Lesart zu V-3 und der Feldpfad standen vor den Fällen in Spezifikation und Historie,
+  kein
+  Fall hielt eine ungewählte Lesart. Die Matrix aus Zustandsraum, Zellen und Satztabelle vor dem ersten Fall und der
+  Helfer `assertReadings`, der die ganze Liste vergleicht, machten die Mutationen je Lese-Regel in beiden Richtungen
+  rot; die Mutationen M1 bis M3 der Verifikation aus fremden Klassen waren rot.
+- **Was ging anders als geplant:** Der Implementer fand N-3 (der Leser einer Bedingung endete mit einem Verstoß der Form
+  vor der Typprüfung) und behob ihn mit N-1. Das Review fand F-1 bis F-3, alle Gegenseiten einer Lese-Regel (Ziel-
+  Bedingung, `path` einer Regel, Teile unter einem Knoten), die Nachschau F-5 und die Verifikation V-1 dieselbe Klasse
+  am
+  Prüffall. Die Matrix führte je Lese-Regel den Stand „ohne Wert, liest nicht“, nie die Nachbarbeziehung „mit Wert,
+  liest, neben einem Verstoß am Nachbarfeld“; die Entscheidung nach der Nachschau: der Rest wird Folge-Slice.
+- **Doku-Update:** `SPEC-387` Nr. 9 b) (4) (Lesart „bekannt“ gegen „passt“) und Nr. 10 c) (Feldpfad als Zusage jeder
+  Umsetzung), je mit einer Zeile in der Historie; `docs/user/autorisierung-einrichten.md` nennt den Wert eines Felds
+  nach
+  entfallener Prüfung und die Regel unter einem Knoten mit unbekannter Funktion (V-2 der Herkunft).
+- **Review:** [Review](../../../reviews/2026-12-13-slice-411-review.md) mit einer Nachschau.
+  - F-1 bis F-3 (MEDIUM): behoben mit Fällen R33 bis R36 und D01 bis D04, Mutationen U1 bis U9 rot.
+  - F-4 (Spezifikation, Feldpfad): vom Architect entschieden, `52ba12a20`; der nullbare Typ `fieldPath?` bleibt als
+    akzeptierter Rest (§6).
+  - I-1 und I-2 (INFO): geschlossen; I-2, der Schlüssel `code`, ist Grenze in §3.
+  - F-5 (MEDIUM, nicht blockierend nach der einen Nachschau): Träger
+    [slice-433](../open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md).
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-411-verifikation.md), die Liefer-Punkte der DoD
+  erfüllt, nichts blockiert.
+  - V-1 (MEDIUM, nicht blockierend): erweitert F-5 um M4; Träger slice-433 (fünfter Stand für Regeln und Prüffall).
+  - V-2 (LOW): an dieser Closure behoben, Satztabelle und Datei-Tabelle in §3 führen R33 bis R36 und D01 bis D04 und
+    `ModelDuplicateReadingTest`.
+  - V-3 (INFO): „Teile daneben“ in (4) und der Nutzerdoku enger als der Code, kein Verstoß; V-4 (INFO): der Schlüssel
+    `code` ohne Fall, wie I-2. Beide ohne Träger, weil keine Zusage fehlt.
+- **Benannt statt gebaut, mit Träger:** Fälle der Gegenseite am Prüffall und an den Regeln in slice-433; der Code der
+  Abweisung durch `RulePackageCatalog` in slice-361; Aktionen in slice-365; Doppel innerhalb eines Eintrags in
+  slice-415.
+- **Belege mit Commit:** Ein `git merge main` auf `19718a972`, `1e03f84e7`, ohne Konflikt; der Merge bringt Pläne,
+  `harness/sensors/e2e-report.md` und Code außerhalb von `blf-model` und `blf-policy`. Kein Auslöser nach `SPEC-542`
+  Anm. 10 Nr. 7: Der Diff gegen `main` berührt nichts unter `referenzanwendung/`, kein E2E-Skript und nicht den Rahmen
+  nach
+  `SPEC-513` Anm. 6; die E2E-Targets laufen nicht. Läufe nach dem Merge, nacheinander, je mit `systemd-run`-Deckel:
+  - `make stempel-check` (8G): schrieb die ungültigen Stempel von `make test` neu und nannte drei Integrationseinheiten
+    ohne gültigen Stempel (`blf-archive-postgresql`, `blf-persistence-postgresql`, `open-iam-connector-keycloak`).
+  - `make contract-test` (8G): Exit 0, 556 Fälle `PASS`.
+  - `make integration-test` (8G): Exit 0, 5 Einheiten `PASS`.
+  - `make stempel-check` (8G) danach: Exit 0, „Selbstprobe und Stempel gueltig“, keine Einheit ohne gültigen Stempel.
+  - `make gates` (12G) auf dem Stand nach dem Move: Nachweis `gates-passed.head` am Kopf des Zweigs.
+- **Lerneintrag (benannte Lücke im Zustandsraum, geschärfte Regel in slice-433):** Die Klasse „Gegenseite einer
+  Lese-Regel
+  ohne die Eingabe, die sie freistellen soll“ kam in Nachrunden wieder (F-1 bis F-3, dann F-5, V-1 und M4), weil die
+  Matrix je Lese-Regel nur „ohne Wert, liest nicht“ führte, nicht jede Nachbarbeziehung. Für jede Regel „ein Feld liest
+  ein anderes“ nennt der Zustandsraum künftig einen fünften Stand „mit Wert, liest, und frei“ (die lesende Prüfung läuft
+  neben einem Verstoß an einem Nachbarfeld, das sie nicht liest). Die Regel ist benannt, noch nicht verkörpert: Träger
+  slice-433, dessen Closure sie in `.claude/agents/planner.md` „In diesem Repo“ aufnimmt, wenn der Stand
+  trägt.
+- **Beobachtungs-Register:**
+  - neu `BEO-ALL/leser-laesst-mehr-entfallen-als-die-lese-regel-nennt`
+    ([Eintrag](../observations/BEO-ALL/leser-laesst-mehr-entfallen-als-die-lese-regel-nennt/observation.md)), Belege
+    `evidence/slice-363.md` (N-1) und `evidence/slice-411.md` (N-3); zwei Belege, unter der Schwelle. N-1 zählt für
+    slice-363 schon in `BEO-ALL/korrektur-erzeugt-neue-luecke`; dort ist es die Korrektur, hier der Leser.
+    `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` passt nicht: Der Plan führte keine Festlegung als „folgt dem Code“.
+  - `evidence/slice-411.md` ergänzt in
+    [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/observation.md)
+    (F-1 bis F-3, F-5, V-1),
+    [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)
+    (U1, U4, U8, N4, N6, M4) und
+    [`BEO-ALL/plan-tabelle-neben-dem-code`](../observations/BEO-ALL/plan-tabelle-neben-dem-code/observation.md)
+    (V-2). `BEO-ALL/praezisierung-laesst-lesart-offen` bekommt keinen Beleg: Die Lesart stand vor den Fällen fest.
+  Die drei Einträge sind schon verkörpert und über der Schwelle; kein Lese-Schritt fällt an.
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
+
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
