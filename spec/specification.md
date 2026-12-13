@@ -4490,8 +4490,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    leerem `target` gehören dazu, ebenso nach Nr. 1 eine `ruleId` oder `definitionId` außerhalb ihrer Form, ein leeres
    `actions`, eine doppelte Aktion, ein doppeltes geschütztes Attribut und ein Eintrag ohne `onDenied`, nach Nr. 2 b)
    ein leerer `path` einer Regel und nach Nr. 2 f) ein `typeId` des `target`, der kein Zieltyp der Regel ist, und
-   `target.<attributeId>` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat. Fehlt einer Erlaubnis für `relation.*` das `target` oder ist es
-   leer, ist es `POLICY_RELATION_TARGET_MISSING` mit den `ruleId`.
+   `target.<attributeId>` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat. Fehlt einer
+   Erlaubnis für `relation.*` das `target` oder ist es leer, ist es `POLICY_RELATION_TARGET_MISSING` mit den `ruleId`.
 4. **Prüffälle:** Jeder bringt seine Ausgangslage mit und läuft allein auf ihr, mit derselben Auswertung und denselben
    Grenzen (SPEC-385), ohne Datenhaltung:
 

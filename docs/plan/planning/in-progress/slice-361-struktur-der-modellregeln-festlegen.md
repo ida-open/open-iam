@@ -194,7 +194,11 @@ schuetzt …“, das Übergehen des Eintrags an „Verbot neben benannter Erlaub
 `RulePackageCatalog` an beiden Fällen der Übergabe und Aktivierung. R02 an `document` allein bliebe gleichwertig
 (der leere Weg endet nicht bei `identity`, derselbe Feldpfad); die Zelle W1 führt deshalb auch `identity`.
 
-Nach dem Review (F-1, F-4) nennt K3 allein geordnete Berichte, und ein Fall heißt nach `SPEC-385` Nr. 7 a) um:
+Nach dem Review (F-1, F-4) nennt K3 allein geordnete Berichte, und ein Fall heißt nach `SPEC-385` Nr. 7 a) um. Die
+drei Proben in `RulePackageCatalog` laufen im Wegwerfbaum auf `d689e8f50` erneut (Grundlauf grün): `lastOrNull` und
+beide Vorränge enden mit Exit 1, rot an beiden Fällen der Übergabe und Aktivierung. Ein Katalog, der selbst nach
+`SPEC-387` Nr. 10 c) ordnet, erfüllt den Satz und bleibt grün. Das Übergehen des Eintrags bei `explicit` ist rot an
+„beim Lesen gilt onDenied des Eintrags …“ und am umbenannten Fall.
 
 ### Fall → Ziel
 
