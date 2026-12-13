@@ -57,7 +57,8 @@ oder hält die Freiheit ausdrücklich fest.
 
 **Bündelung:** Alle Punkte liegen in der Struktur einer Regel (Nr. 1 bis 3) und in den Lesern `ModelPackageReader` und
 `ModelRelations`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Prüffälle (Nr. 4) trägt
-[slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen Leser
+[slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen
+Leser
 haben.
 
 Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
@@ -69,7 +70,8 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
-  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die bestehenden Sätze an;
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die bestehenden
+  Sätze an;
   hier geht es um offene Sätze.
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Struktur.
 

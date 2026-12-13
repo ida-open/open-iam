@@ -659,7 +659,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart
   der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
-  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3
+  von
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
   von [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
@@ -674,7 +675,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel
   und
   leerer `path`, Form von `ruleId` und `definitionId`, doppeltes geschütztes Attribut, leere und doppelte Aktionen →
-  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource,
+  `objectId`
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).

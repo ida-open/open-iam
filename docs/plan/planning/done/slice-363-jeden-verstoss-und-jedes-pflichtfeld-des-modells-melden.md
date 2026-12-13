@@ -325,7 +325,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Stempel in `6a8af01cf`.
   - V-2 (LOW) und V-3 (INFO): Träger slice-411; V-3 legt der Architect dort vor den Fällen zu N-1 fest.
 - **Benannt statt gebaut, mit Träger:** der Code der Abweisung durch `RulePackageCatalog` bei mehreren Verstößen in
-  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md); Nr. 10 c) und der optionale `fieldPath` in
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md); Nr. 10 c) und der optionale `fieldPath`
+  in
   slice-411.
 - **Belege mit Commit:** Dreimal `git merge main`, Konflikte nur in der Historie der Spezifikation, beide Seiten
   behalten: `872c3559a` (slice-409, Claim von slice-408), `a57a6c6e9` (slice-342; ändert

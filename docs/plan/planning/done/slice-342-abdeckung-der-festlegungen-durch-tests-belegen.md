@@ -207,7 +207,8 @@ die Drift seit dem Schreiben des Plans.
   kommen aus `ai-harness-init` und schreiben eine Sicht aus den Stufen-Deklarationen eines Shell-Skripts. Das Werkzeug
   schreibt das Fragment neu; ein eigenes Target gleichen Namens in `repo.mk` scheidet aus. b) braucht einen anderen
   Namen oder die Belegung der Variablen des Fragments.
-- [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf diesen Slice und nimmt dessen
+- [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf diesen Slice und nimmt
+  dessen
   Kennzeichnung der Fälle für die Matrix Anforderung → Szenario. a) legt darum eine Form fest, die auch ein
   E2E-Szenario tragen kann; sonst greift dort die Rückführung nach `open/`.
 - Lesarten und Lücken der Modul-Slices tragen
@@ -239,7 +240,8 @@ Unterpunkt ist Freitext, ein Tag an der Klasse gilt für jeden ihrer Fälle. Das
 Selbsttest und Probe. Nach der Annahme schreibt der Architect den `SPEC`-Eintrag in §7; erst dann beginnt der Code.
 
 **Geänderte Reihenfolge (Planner, Closure):** Anm. 12 und der Code entstanden mit der ADR im Zustand `Proposed`, nicht
-nach ihrer Annahme. Grund: [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf die
+nach ihrer Annahme. Grund: [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf
+die
 Form der Tags. `Schärft:` der ADR sagt „gilt mit ihrer Annahme“; die Annahme bleibt Bedingung der Closure (DoD 1, §5).
 Ändert der Mensch bei der Annahme Nr. 1 bis 4, zieht ein Lauf Spezifikation, Werkzeug, Selbsttest und Matrix nach,
 bevor dieser Slice nach `done/` geht.
