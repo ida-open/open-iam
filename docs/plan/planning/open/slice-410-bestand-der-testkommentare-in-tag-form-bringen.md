@@ -19,7 +19,8 @@ Nr. 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelte
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Architect, Folge-Slice aus slice-342). **Datum:** 2026-12-13.
+**Autor:** Claude (Architect, Folge-Slice aus slice-342). **Datum:** 2026-12-13. Geteilt am 2026-12-13 durch den
+Planner (§7).
 
 ---
 
@@ -149,7 +150,17 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand:** übernommen von `slice-418`, `slice-419`, `slice-420`, `slice-421`, `slice-422`, `slice-423`,
+  `slice-424`, `slice-425` (Quellsatz `src/test`), `slice-426`, `slice-427`, `slice-428` (Quellsatz `src/integration`)
+  und `slice-429`, `slice-430`, `slice-431` (Quellsatz `src/durchstich`). Der Plan wurde geteilt, weil ein Lauf weder
+  die Läufe noch das Review für rund 200 Unit-Dateien, 32 Integrationsdateien und 44 E2E-Dateien trägt (Rückführung
+  nach Modulgruppen in §4), und weil `slice-334` und `slice-411` Testdateien ihrer Module ändern; die Gruppen
+  `blf-engine` und `blf-policy` warten dort auf deren Closure. Die E2E-Fälle verlangen eine Zuordnung zu den Szenarien
+  des Katalogs, die dieser Plan nicht vorsah. Das Ergebnis der Arten Integration und E2E in der Matrix trägt
+  `slice-432`.
+- **Risiken aus §6:** Beide gehen mit dem Gegenstand an die Slices, deren §6 sie führt — der Tag an der Klasse und
+  der geänderte Eingang vieler Einheiten (Ausgang je Slice: weiter offen, dort).
+- **Beobachtungs-Register (`../observations/`):** kein Beleg; die Teilung ist eine Planänderung, kein Befund.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
