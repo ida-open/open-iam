@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.FindingSeverity
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.memory.AuditDefect
 import java.security.interfaces.ECPublicKey
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -29,13 +31,13 @@ import org.junit.jupiter.api.Test
 
 /**
  * Grenzen und Rangfolge der Prüfoperation von `StoredAuditVerifier` (`SPEC-222` Nr. 2 bis 6, `SPEC-193`) über der Kette
- * im Speicher ([AuditPruefBestand]). Legt die Stelle das Ergebnis nicht wörtlich fest, nennt das KDoc des Falls die
- * Lesart, auf der seine Erwartung steht.
+ * im Speicher ([AuditPruefBestand]).
  */
 class AuditPruefoperationTest {
     /**
      * `SPEC-193`: das Intervall ist bis höchstens 24 h konfigurierbar, ein größerer Wert ist
-     * `AUDIT_CONFIGURATION_INVALID`. Lesart: Die Konfigurationsprüfung der Prüfoperation ist die Konstruktion.
+     * `AUDIT_CONFIGURATION_INVALID`; die Prüfoperation prüft den Wert, mit dem sie eingerichtet wird, und entsteht mit
+     * einem abgewiesenen nicht.
      */
     @Test
     fun `ein Signaturintervall von genau 24 h gilt, eine Nanosekunde darüber ist AUDIT_CONFIGURATION_INVALID`() {
@@ -101,8 +103,9 @@ class AuditPruefoperationTest {
     }
 
     /**
-     * `SPEC-222` Nr. 4 b) und e), Lesart: Ein Kettenkopf, der ein anderes als das letzte vorhandene Glied nennt oder
-     * für es einen anderen Hash, ist eine Entfernung oder Einfügung am Ende der Kette und ergibt genau `CHAIN_BROKEN`.
+     * `SPEC-222` Nr. 4 b) (2): Ein Kettenkopf, der ein anderes Ereignis als das letzte vorhandene nennt oder für dieses
+     * einen anderen Hash als dessen `eventHash`, ist eine Entfernung oder Einfügung am Ende der Kette, genau
+     * `CHAIN_BROKEN`.
      */
     @Test
     fun `Kettenkopf mit abweichender auditId oder abweichendem Hash ergibt CHAIN_BROKEN`() {
@@ -132,10 +135,8 @@ class AuditPruefoperationTest {
     }
 
     /**
-     * `SPEC-222` Nr. 4 b): Jeder Prüfpunkt mit vorhandenem Kopf wird gegen seine Position geprüft. Lesart: Ein
-     * Prüfpunkt, dessen Kopf vor dem des älteren geschützten liegt, ergibt `CHECKPOINT_HEAD_MISMATCH`, der einzige Code
-     * der Kopfprüfung in der geschlossenen Menge (Nr. 4 d)), und die Stelle des Befunds (Nr. 4 e)) ist seine
-     * `sequence`.
+     * `SPEC-222` Nr. 4 b) (1): Ein Prüfpunkt, dessen Kopf vor dem eines älteren mit gültiger Signatur und passendem
+     * Kopf an seiner Position liegt, ist `CHECKPOINT_HEAD_MISMATCH`; Nr. 4 e): die Stelle ist seine `sequence`.
      */
     @Test
     fun `ein Prüfpunkt vor der Position des älteren ist CHECKPOINT_HEAD_MISMATCH an seiner Sequenz`() {
@@ -155,9 +156,9 @@ class AuditPruefoperationTest {
 
     /**
      * `SPEC-222` Nr. 2 c): Beim Prüfen eines lesbaren Prüfpunkts mit einer unzulässigen Zeichenkette lautet der Befund
-     * `CHECKPOINT_SIGNATURE_INVALID`; hier eine `keyId` mit einzelnem Surrogat. Lesart: Unzulässig sind auch
-     * `anchorHash` und `headHash` außerhalb von 64 Hexziffern in Kleinbuchstaben, die derselbe Absatz festlegt; die
-     * Stelle des Befunds (Nr. 4 e)) ist seine `sequence`.
+     * `CHECKPOINT_SIGNATURE_INVALID`; hier eine `keyId` mit einzelnem Surrogat. Unzulässig ist auch ein `headHash` oder
+     * `anchorHash` außerhalb der Form des Absatzes, 64 Hexziffern in Kleinbuchstaben; Nr. 4 e): die Stelle ist die
+     * `sequence` des Prüfpunkts.
      */
     @Test
     fun `unzulässige keyId, anchorHash und headHash ergeben CHECKPOINT_SIGNATURE_INVALID an der Sequenz`() {
@@ -208,9 +209,9 @@ class AuditPruefoperationTest {
 
     /**
      * `SPEC-222` Nr. 2 c) und Nr. 4 h) mit LH-FA-36: Ein Prüfpunkt mit `tenantId` eines anderen Mandanten in der Kette
-     * von A, signiert mit dem Schlüssel von A, ist genau ein Befund `MANIPULATION` von A; Lesart: die Stelle des
-     * Befunds (Nr. 4 e)) ist seine `sequence`. Nr. 4 e), Lesart: Ein Ereignis eines anderen Mandanten mit
-     * nachgezogenem Hash in der Kette von A ist eine Einfügung, genau ein Befund `MANIPULATION` an seiner `auditId`.
+     * von A, signiert mit dem Schlüssel von A, ist genau ein Befund `MANIPULATION` von A an seiner `sequence`
+     * (Nr. 4 e)). Nr. 4 e): Ein Ereignis eines anderen Mandanten in der Kette von A, hier mit nachgezogenem Hash, ist
+     * eine Einfügung, genau `CHAIN_BROKEN` an seiner `auditId`.
      */
     @Test
     fun `Prüfpunkt und Ereignis eines anderen Mandanten in der Kette sind je eine MANIPULATION des Mandanten`() {
@@ -232,10 +233,7 @@ class AuditPruefoperationTest {
         assertEquals(VerificationResult.OK, db.verifier().verifyChain(evented.tenantId, null).result)
         db.forge(evented, inserted) { it.copy(tenantId = foreign) }
         val eventReport = db.verifier().verifyChain(evented.tenantId, null)
-        assertEquals(
-            listOf(FindingSeverity.MANIPULATION to inserted),
-            eventReport.findings.map { it.severity to it.auditId },
-        )
+        assertEquals(listOf(FindingCode.CHAIN_BROKEN to inserted), eventReport.findings.map { it.code to it.auditId })
     }
 
     /**
@@ -345,6 +343,250 @@ class AuditPruefoperationTest {
         assertEquals(
             listOf(FindingCode.RESTORE_GAP to FindingSeverity.NOTICE),
             report.findings.map { it.code to it.severity },
+        )
+    }
+
+    /**
+     * `SPEC-193`: Das Intervall ist über null konfigurierbar; ein Wert von null oder darunter ist
+     * `AUDIT_CONFIGURATION_INVALID`, und die Prüfoperation entsteht damit nicht. Eine Nanosekunde gilt.
+     */
+    @Test
+    fun `ein Signaturintervall von null oder darunter ist AUDIT_CONFIGURATION_INVALID, eine Nanosekunde gilt`() {
+        val db = AuditPruefBestand()
+        db.tenant(tenant, TenantState.ACTIVE)
+        for (invalid in listOf(Duration.ZERO, Duration.ofNanos(-1))) {
+            val failure = assertThrows(BlfException::class.java) { db.verifier(signingInterval = invalid) }
+            assertEquals(ErrorCode.AUDIT_CONFIGURATION_INVALID, failure.code, "$invalid")
+        }
+        val smallest = db.verifier(signingInterval = Duration.ofNanos(1))
+        assertEquals(VerificationResult.OK, smallest.verifyChain(tenant, null).result)
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 f): Bei einem Mandanten in `DELETED` endet der Abstand spätestens mit dem Übergang nach
+     * `DELETED` (`since` des Mandantensatzes). Liegt der Übergang zwischen zwei Prüfpunkten im Abstand von 10 h,
+     * misst die Prüfung vom älteren bis zum Übergang: gleich dem Intervall von 1 h kein Befund, eine Nanosekunde
+     * darüber genau `CHECKPOINT_OVERDUE` mit dem Fenster vom älteren Prüfpunkt bis zum Übergang. Liegt der Übergang
+     * vor beiden, ist der Abstand kein Befund.
+     */
+    @Test
+    fun `nach einer Löschung zwischen zwei Prüfpunkten endet das Fenster von CHECKPOINT_OVERDUE mit der Löschung`() {
+        val interval = Duration.ofHours(1)
+        val db = AuditPruefBestand()
+        val start = pruefZeit.minus(Duration.ofHours(20))
+        for ((name, offset, overdue) in listOf(
+            Triple("equal", interval, false),
+            Triple("above", interval.plusNanos(1), true),
+            Triple("before", Duration.ofSeconds(-2), false),
+        )) {
+            val id = TenantId("deleted-between-$name")
+            val tested = TransactionScope.Tenant(id)
+            val firstAt = start.plusSeconds(1)
+            val deletedAt = firstAt.plus(offset)
+            db.tenant(id, TenantState.DELETED, since = deletedAt)
+            db.append(db.draft(tested, 1, start), start)
+            val first = db.appendCheckpoint(tested, firstAt)
+            val second = db.appendCheckpoint(tested, firstAt.plus(Duration.ofHours(10)))
+            val report = db.verifier(signingInterval = interval).verifyChain(id, second.sequence)
+            val expected = if (overdue) {
+                listOf(Triple(FindingCode.CHECKPOINT_OVERDUE, first.signedAt, deletedAt))
+            } else {
+                emptyList()
+            }
+            assertEquals(expected, report.findings.map { Triple(it.code, it.windowFrom, it.windowTo) }, name)
+        }
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 b) (2) und e): Ist das letzte vorhandene Ereignis strukturell beschädigt, ist sein Hash
+     * nicht bekannt, und die Prüfung vergleicht den Kettenkopf allein über die `auditId`: Nennt der Kopf dieses
+     * Ereignis, steht allein `HASH_MISMATCH` an ihm; nennt er eine andere `auditId`, kommt `CHAIN_BROKEN` hinzu.
+     */
+    @Test
+    fun `ist das letzte Ereignis beschädigt, prüft die Prüfung den Kettenkopf allein über die auditId`() {
+        val db = AuditPruefBestand()
+        val tested = prepared(db, "damaged-last")
+        val last = db.append(db.draft(tested, 2), pruefZeit).event
+        db.damageRecord(last.draft.auditId)
+        assertEquals(
+            listOf(FindingCode.HASH_MISMATCH to last.draft.auditId),
+            db.verifier().verifyChain(tested.tenantId, null).findings.map { it.code to it.auditId },
+        )
+        db.setHead(tested, AuditHead(UUID(7, 7), last.eventHash))
+        assertEquals(
+            listOf(FindingCode.HASH_MISMATCH to last.draft.auditId, FindingCode.CHAIN_BROKEN to UUID(7, 7)),
+            db.verifier().verifyChain(tested.tenantId, null).findings.map { it.code to it.auditId },
+        )
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 b) (1): Das Aufbewahrungsverfahren entfernt nur den Kopf eines Prüfpunkts, dem kein
+     * Prüfpunkt mit gültiger Signatur und passendem Kopf an seiner Position vorangeht und der nicht der jüngste ist.
+     * Fehlt der Kopf eines Prüfpunkts nach einem solchen oder der des jüngsten, ist das `CHECKPOINT_HEAD_MISMATCH` an
+     * seiner `sequence`; fehlt er beim ältesten vor einem geschützten, ist das kein Befund. Derselbe Kopf wie der des
+     * älteren ist kein Befund. Jüngster ist der jüngste lesbare: Ist der Prüfpunkt nach dem ohne Kopf strukturell
+     * beschädigt, ist der ohne Kopf der jüngste, und es kommt `CHECKPOINT_HEAD_MISMATCH` an ihm hinzu.
+     */
+    @Test
+    fun `ein fehlender Kopf nach einem geschützten Prüfpunkt oder beim jüngsten ist CHECKPOINT_HEAD_MISMATCH`() {
+        val db = AuditPruefBestand()
+        val missing = AuditHead(UUID(9, 9), "ab".repeat(32))
+        val headMismatch = FindingCode.CHECKPOINT_HEAD_MISMATCH
+        val cases = listOf<Triple<String, (List<AuditHead>) -> List<AuditHead>, List<Pair<FindingCode, Long?>>>>(
+            Triple("after-protected", { listOf(it[0], missing, it[2]) }, listOf(headMismatch to 2L)),
+            Triple("latest", { listOf(missing) }, listOf(headMismatch to 1L)),
+            Triple("oldest", { listOf(missing, it[2]) }, emptyList()),
+            Triple("same-head", { listOf(it[1], it[1]) }, emptyList()),
+        )
+        for ((name, heads, expected) in cases) {
+            val tested = prepared(db, "head-$name")
+            db.append(db.draft(tested, 2), pruefZeit)
+            db.append(db.draft(tested, 3), pruefZeit)
+            val present = db.chain(tested).map { AuditHead(it.event.draft.auditId, it.event.eventHash) }
+            val signer = db.signer(tested)
+            heads(present).forEachIndexed { index, head ->
+                db.save(tested, db.checkpoint(tested, index + 1L, pruefZeit.plusSeconds(index + 1L), signer, head))
+            }
+            assertEquals(expected, db.verifier().verifyChain(tested.tenantId, null).pairs(), name)
+        }
+        val damagedDb = AuditPruefBestand()
+        val tested = prepared(damagedDb, "head-damaged-latest")
+        damagedDb.append(damagedDb.draft(tested, 2), pruefZeit)
+        val present = damagedDb.chain(tested).last().event.let { AuditHead(it.draft.auditId, it.eventHash) }
+        val signer = damagedDb.signer(tested)
+        damagedDb.save(tested, damagedDb.checkpoint(tested, 1, pruefZeit.plusSeconds(1), signer, missing))
+        damagedDb.save(tested, damagedDb.checkpoint(tested, 2, pruefZeit.plusSeconds(2), signer, present))
+        assertEquals(VerificationResult.OK, damagedDb.verifier().verifyChain(tested.tenantId, null).result)
+        damagedDb.damageCheckpoint(2)
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID to 2L, headMismatch to 1L),
+            damagedDb.verifier().verifyChain(tested.tenantId, null).pairs(),
+        )
+    }
+
+    /**
+     * `SPEC-222` Nr. 2 c): Ein `signedAt` oder `gap.to`, dessen Jahr vor 0000 oder nach 9999 liegt, hat keine
+     * RFC-3339-Darstellung mit neun Nachkommastellen und ist beim Prüfen `CHECKPOINT_SIGNATURE_INVALID` an der
+     * `sequence`; der erste Zeitpunkt des Jahres 0000 und der letzte des Jahres 9999 sind kein Befund. Nr. 5: Ein
+     * Ausweis mit ungültiger Signatur erklärt den Sprung nicht, dazu `CHECKPOINT_SEQUENCE_GAP` an derselben Stelle.
+     */
+    @Test
+    fun `eine Zeit außerhalb der Jahre 0000 bis 9999 ist CHECKPOINT_SIGNATURE_INVALID`() {
+        val db = AuditPruefBestand()
+        listOf(
+            "+10000-01-01T00:00:00Z" to listOf(SIGNATURE_INVALID_AT_1),
+            "-0001-12-31T23:59:59.999999999Z" to listOf(SIGNATURE_INVALID_AT_1),
+            "0000-01-01T00:00:00Z" to emptyList(),
+            "9999-12-31T23:59:59.999999999Z" to emptyList(),
+        ).forEachIndexed { index, (at, expected) ->
+            val tested = prepared(db, "time-$index")
+            db.save(tested, db.checkpoint(tested, 1, Instant.parse(at), db.signer(tested)))
+            assertEquals(expected, db.verifier().verifyChain(tested.tenantId, 1).pairs(), at)
+        }
+        val gapped = prepared(db, "time-gap")
+        db.appendCheckpoint(gapped, pruefZeit.plusSeconds(1))
+        val headTime = db.chain(gapped).last().event.draft.occurredAt
+        val gap = AuditGap(2, 2, headTime, Instant.parse("+10000-01-01T00:00:00Z"))
+        db.save(gapped, db.checkpoint(gapped, 3, pruefZeit.plusSeconds(2), db.signer(gapped), gap = gap))
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID to 3L, FindingCode.CHECKPOINT_SEQUENCE_GAP to 3L),
+            db.verifier().verifyChain(gapped.tenantId, 3).pairs(),
+        )
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 e): Lässt sich der `eventHash` eines lesbaren Ereignisses aus seinem Inhalt nicht bilden,
+     * ergibt das `HASH_MISMATCH` an seiner `auditId`. Das letzte Glied trägt in `governance` eine Liste, die nach dem
+     * Schreiben mit nachgezogenem Hash einen Wert außerhalb von JSON erhält; die Datenhaltung liefert es lesbar.
+     */
+    @Test
+    fun `ein lesbares Ereignis ohne bildbaren Hash ist HASH_MISMATCH`() {
+        val db = AuditPruefBestand()
+        val tested = prepared(db, "unhashable")
+        val id = db.append(db.draft(tested, 2), pruefZeit).event.draft.auditId
+        val values = mutableListOf<Any>("value")
+        db.forge(tested, id) { it.copy(governance = Governance("t", before = mapOf("values" to values))) }
+        assertEquals(VerificationResult.OK, db.verifier().verifyChain(tested.tenantId, null).result)
+        values += 1.5
+        assertEquals(
+            listOf(FindingCode.HASH_MISMATCH to id),
+            db.verifier().verifyChain(tested.tenantId, null).findings.map { it.code to it.auditId },
+        )
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 e): Ein strukturell beschädigter Prüfpunkt zählt mit seiner `sequence` als vorhanden, auch als
+     * jüngster für `CHECKPOINT_NEWEST_MISSING`: Eine `lastKnownSequence` gleich seiner ist kein weiterer Befund, eine
+     * darüber ergibt `CHECKPOINT_NEWEST_MISSING`.
+     */
+    @Test
+    fun `ein beschädigter jüngster Prüfpunkt zählt mit seiner Sequenz für CHECKPOINT_NEWEST_MISSING`() {
+        val db = AuditPruefBestand()
+        db.tenant(tenant, TenantState.ACTIVE)
+        db.append(db.draft(scope, 1), pruefZeit)
+        db.appendCheckpoint(scope, pruefZeit.plusSeconds(1))
+        val damaged = db.appendCheckpoint(scope, pruefZeit.plusSeconds(2))
+        db.damageCheckpoint(damaged.sequence)
+        val invalid = FindingCode.CHECKPOINT_SIGNATURE_INVALID to damaged.sequence
+        assertEquals(listOf(invalid), db.verifier().verifyChain(tenant, damaged.sequence).pairs())
+        assertEquals(
+            listOf(invalid, FindingCode.CHECKPOINT_NEWEST_MISSING to damaged.sequence + 1),
+            db.verifier().verifyChain(tenant, damaged.sequence + 1).pairs(),
+        )
+    }
+
+    /**
+     * `SPEC-222` Nr. 4 h): Führt der geladene Bestand des Mandanten dieselbe `keyId` zweimal, ist die Signatur des
+     * Prüfpunkts mit ihr `CHECKPOINT_SIGNATURE_INVALID`. Nr. 5: Ein `gap`, dessen `from` eine Nanosekunde nach `to`
+     * liegt, erklärt den Sprung nicht (`CHECKPOINT_SEQUENCE_GAP`), mit `from` gleich `to` ist er `RESTORE_GAP`; ein
+     * Prüfpunkt mit `sequence` −1 oder 0 ist `CHECKPOINT_SEQUENCE_GAP`, die 1 danach nicht, auch wenn der mit 0
+     * strukturell beschädigt ist.
+     */
+    @Test
+    fun `doppelte keyId, Ausweis mit from nach to und sequence bis 0 sind je ein Befund`() {
+        val db = AuditPruefBestand()
+        val doubled = prepared(db, "doubled-key")
+        val signer = db.signer(doubled)
+        db.save(doubled, db.checkpoint(doubled, 1, pruefZeit.plusSeconds(1), signer))
+        assertEquals(VerificationResult.OK, db.verifier().verifyChain(doubled.tenantId, 1).result)
+        db.keys.doubled += doubled.tenantId to signer.keyId
+        assertEquals(listOf(SIGNATURE_INVALID_AT_1), db.verifier().verifyChain(doubled.tenantId, 1).pairs())
+
+        val to = pruefZeit.plusSeconds(3)
+        for ((name, from, expected) in listOf(
+            Triple("reversed", to.plusNanos(1), FindingCode.CHECKPOINT_SEQUENCE_GAP),
+            Triple("instant", to, FindingCode.RESTORE_GAP),
+        )) {
+            val tested = prepared(db, "gap-$name")
+            db.appendCheckpoint(tested, pruefZeit.plusSeconds(1))
+            val gap = AuditGap(2, 4, from, to)
+            db.save(tested, db.checkpoint(tested, 5, pruefZeit.plusSeconds(4), db.signer(tested), gap = gap))
+            assertEquals(listOf(expected), db.verifier().verifyChain(tested.tenantId, 5).codes(), name)
+        }
+
+        val numbered = prepared(db, "sequence-zero")
+        listOf(-1L, 0L, 1L).forEach {
+            db.save(numbered, db.checkpoint(numbered, it, pruefZeit.plusSeconds(it + 2), db.signer(numbered)))
+        }
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SEQUENCE_GAP to -1L, FindingCode.CHECKPOINT_SEQUENCE_GAP to 0L),
+            db.verifier().verifyChain(numbered.tenantId, null).pairs(),
+        )
+
+        val damagedDb = AuditPruefBestand()
+        val damaged = prepared(damagedDb, "sequence-zero-damaged")
+        val damagedSigner = damagedDb.signer(damaged)
+        listOf(-1L, 0L, 1L).forEach {
+            damagedDb.save(damaged, damagedDb.checkpoint(damaged, it, pruefZeit.plusSeconds(it + 2), damagedSigner))
+        }
+        damagedDb.damageCheckpoint(0)
+        assertEquals(
+            listOf(
+                FindingCode.CHECKPOINT_SEQUENCE_GAP to -1L,
+                FindingCode.CHECKPOINT_SIGNATURE_INVALID to 0L,
+                FindingCode.CHECKPOINT_SEQUENCE_GAP to 0L,
+            ),
+            damagedDb.verifier().verifyChain(damaged.tenantId, null).pairs(),
         )
     }
 
