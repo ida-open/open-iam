@@ -173,6 +173,9 @@ Voreinstellung). Die Zahlen aus §1 und die Klassenliste darüber sind damit üb
 `open-iam-identity` 385 von 390 Zeilen (98,7 %), Zweige 335 von 386, Untergrenze nach der Regel 95;
 `open-iam-access` 295 von 313 Zeilen (94,2 %), Zweige 127 von 160, Untergrenze nach der Regel 90. Beide Werte stehen
 in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`.
+Nach der Nacharbeit zum Review: `open-iam-identity` 384 von 390 Zeilen (98,5 %, die Zeile zu
+`PSEUDONYMIZATION_UNAVAILABLE` trägt kein Fall mehr, K G13), Zweige 335 von 386; `open-iam-access` 295 von 313
+Zeilen (94,2 %), Zweige 128 von 160. Beide Untergrenzen halten.
 
 **Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`
 mit der Schemaressource des Moduls, `MemoryRelationStore`, `MemoryObjectStore`), über `IdentityWelt` bzw.
@@ -378,6 +381,7 @@ Je nicht gedeckter Zeile oder nicht genommenem Zweig der berührten Klassen in d
 | `IdentityMutationParticipant` | Relation ohne Katalogeintrag; Identität ohne Datensatz des Lebenszyklus | A: T15 |
 | `IdentityMutationParticipant` | Relation ohne Zugang der Relationsports | K G10 |
 | `IdentityMutationParticipant` | Konstanten des Begleitobjekts | A: kein Zweig, Zeile ohne Verhalten |
+| `IdentityMutationGuard` | pseudonymisierter Wert ohne geprüfte Gleichheit | K G13 |
 | `IdentityMutationGuard` | weder Vorher noch Nachher | A: ein `PlannedObjectChange` hat wenigstens eine Seite |
 | `AccessReadStore` | Rollenkennung in nicht kanonischer Schreibweise | K G6 |
 | `RecordEffectiveRoles`, `RecordPlannedAccess` | Erzeugung ohne Antragsverwaltung | K G12 |
