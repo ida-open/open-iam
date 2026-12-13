@@ -20,7 +20,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Auswertung eines Ausdrucks an einem Objekt nach SPEC-460 Nr. 3, 6, 8 und 10. */
+/**
+ * Auswertung eines Ausdrucks an einem Objekt: Literale, Quellen von `attr`, Textfunktionen, fehlende und
+ * unbestimmte Werte.
+ *
+ * @spec SPEC-460 Nr. 6
+ */
 class EvaluatorTest {
     private val id = UUID.fromString("ABCDEF01-0000-0000-0000-000000000001")
     private val resource = ObjectInstance(
@@ -28,7 +33,7 @@ class EvaluatorTest {
         mapOf(
             "title" to TypedValue.Text("  Titel  "), "flag" to TypedValue.Bool(true),
             "tags" to ObjectValue.TextList(listOf("a")), "none" to ObjectValue.TextList(emptyList()),
-            "ints" to ObjectValue.IntegerList(listOf(1)), "decs" to ObjectValue.DecimalList(emptyList()),
+            "ints" to ObjectValue.IntegerList(listOf(1)), "decs" to ObjectValue.DecimalList(emptyList()), "noints" to ObjectValue.IntegerList(emptyList()),
             "open" to UndeterminedValue,
         ),
     )
@@ -40,7 +45,11 @@ class EvaluatorTest {
     private fun call(op: String, vararg args: Expr) = Expr.Call(op, args.toList())
     private fun eval(expr: Expr) = Evaluator.evaluate(expr, resource, emptyMap(), emptySet(), ExpressionBudget())
 
-    /** SPEC-460 Nr. 4: Literale haben genau ihren Wert, auch ein Zeitpunkt. */
+    /**
+     * Ein Literal vom Typ `DATETIME` wertet zu seinem Wert aus.
+     *
+     * @spec SPEC-460 Nr. 4
+     */
     @Test
     fun `ein Zeitpunktliteral wertet zu seinem Wert aus`() {
         val value = ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00Z"))
@@ -48,24 +57,40 @@ class EvaluatorTest {
         assertEquals(TypedValue.Text("x"), eval(text("x")))
     }
 
-    /** SPEC-460 Nr. 3 a): `$id` ist die Kennung als Text in Kleinschreibung. */
+    /**
+     * `$id` ist die Objektkennung als Text in Kleinschreibung; ein nicht gesetztes Attribut fehlt.
+     *
+     * @spec SPEC-460 Nr. 3 a)
+     * @spec SPEC-460 Nr. 10
+     */
     @Test
     fun `die Objektkennung ist Text in Kleinschreibung`() {
         assertEquals(TypedValue.Text("abcdef01-0000-0000-0000-000000000001"), eval(attr(Expr.Attr.ID)))
         assertNull(eval(attr("fehlt")))
     }
 
-    /** SPEC-460 Nr. 10 a): Ohne Kurzschluss, aber `if` wählt allein den Zweig, den die Bedingung nennt. */
+    /**
+     * `if` wählt den Zweig der Bedingung; ausgewertet wird jedes Argument ohne Kurzschluss, und fehlt eines, fehlt das
+     * Ergebnis.
+     *
+     * @spec SPEC-460 Nr. 10 a)
+     * @spec SPEC-460 Nr. 10 b)
+     */
     @Test
     fun `if waehlt den Zweig der Bedingung und liefert bei jedem fehlenden Argument keinen Wert`() {
         assertEquals(TypedValue.Text("ja"), eval(call("if", bool(true), text("ja"), text("nein"))))
         assertEquals(TypedValue.Text("nein"), eval(call("if", bool(false), text("ja"), text("nein"))))
         assertNull(eval(call("if", attr("fehlt"), text("ja"), text("nein"))))
         assertNull(eval(call("if", bool(true), attr("fehlt"), text("nein"))))
+        assertNull(eval(call("if", bool(true), text("ja"), attr("fehlt"))))
         assertNull(eval(call("if", bool(false), text("ja"), attr("fehlt"))))
     }
 
-    /** SPEC-460 Nr. 10 c): `coalesce` liefert das erste vorhandene Argument, sonst keinen Wert. */
+    /**
+     * `coalesce` liefert das erste nicht fehlende Argument, sonst keinen Wert.
+     *
+     * @spec SPEC-460 Nr. 10 c)
+     */
     @Test
     fun `coalesce liefert das erste vorhandene Argument`() {
         assertEquals(TypedValue.Text("b"), eval(call("coalesce", attr("fehlt"), text("b"), text("c"))))
@@ -73,7 +98,12 @@ class EvaluatorTest {
         assertNull(eval(call("coalesce", attr("fehlt"), attr("fehlt2"))))
     }
 
-    /** SPEC-460 Nr. 10 b): `isNull` und `exists` sind die Ausnahmen; eine leere Sammlung gilt als nicht vorhanden. */
+    /**
+     * `isNull` ist wahr, wenn das Argument fehlt; `exists` ist wahr, wenn der `attr`-Knoten einen Wert oder mindestens
+     * ein Element liefert; eine leere Sammlung ist ein Wert.
+     *
+     * @spec SPEC-460 Nr. 10 c)
+     */
     @Test
     fun `isNull und exists unterscheiden fehlende Werte und leere Sammlungen`() {
         assertEquals(TypedValue.Bool(true), eval(call("isNull", attr("fehlt"))))
@@ -82,19 +112,30 @@ class EvaluatorTest {
         assertEquals(TypedValue.Bool(false), eval(call("exists", attr("fehlt"))))
         assertEquals(TypedValue.Bool(false), eval(call("exists", attr("none"))))
         assertEquals(TypedValue.Bool(false), eval(call("exists", attr("decs"))))
+        assertEquals(TypedValue.Bool(false), eval(call("exists", attr("noints"))))
         assertEquals(TypedValue.Bool(true), eval(call("exists", attr("tags"))))
         assertEquals(TypedValue.Bool(true), eval(call("exists", attr("ints"))))
         assertEquals(TypedValue.Bool(true), eval(call("exists", attr("title"))))
     }
 
-    /** SPEC-460 Nr. 10: Ein fehlendes Argument einer anderen Funktion macht das Ergebnis fehlend. */
+    /**
+     * Fehlt ein Argument einer anderen Funktion, fehlt das Ergebnis.
+     *
+     * @spec SPEC-460 Nr. 10 a)
+     */
     @Test
     fun `eine Funktion mit einem fehlenden Argument liefert keinen Wert`() {
         assertNull(eval(call("concat", text("a"), attr("fehlt"))))
         assertNull(eval(call("eq", attr("fehlt"), text("a"))))
     }
 
-    /** SPEC-403: Ein unbestimmter Eingabewert macht jedes Ergebnis unbestimmt, auch bei `if` und `coalesce`. */
+    /**
+     * Ein Ausdruck, dessen Baum ein unbestimmtes Attribut nennt, ist unbestimmt, ohne Kurzschluss und auch bei `if`,
+     * `coalesce` und `isNull`.
+     *
+     * @spec SPEC-340 Nr. 7
+     * @spec SPEC-460 Nr. 10 d)
+     */
     @Test
     fun `ein unbestimmter Wert bleibt in jedem Aufruf unbestimmt`() {
         assertEquals(UndeterminedValue, eval(call("concat", text("a"), attr("open"))))
@@ -103,7 +144,12 @@ class EvaluatorTest {
         assertEquals(UndeterminedValue, eval(call("isNull", attr("open"))))
     }
 
-    /** SPEC-460 Nr. 8: `trim` entfernt `White_Space` beidseitig, `lower` und `upper` bilden ohne Gebietsschema ab. */
+    /**
+     * `trim` entfernt Zeichen mit der Unicode-Eigenschaft `White_Space` an beiden Enden, `lower` und `upper` bilden
+     * ohne Gebietsschema ab; ein Zeichen ist ein Codepunkt.
+     *
+     * @spec SPEC-460 Nr. 8
+     */
     @Test
     fun `trim, lower und upper arbeiten ohne Gebietsschema`() {
         assertEquals(TypedValue.Text("Titel"), eval(call("trim", attr("title"))))
@@ -114,7 +160,41 @@ class EvaluatorTest {
         assertEquals(TypedValue.Text("STRASSE"), eval(call("upper", text("Straße"))))
     }
 
-    /** SPEC-460 Nr. 6: `and`, `or`, `not` und `eq`, `ne` über Wahrheitswerte und Text. */
+    /**
+     * `trim` entfernt genau die Zeichen mit der Unicode-Eigenschaft `White_Space` an beiden Enden und keine ihrer
+     * Nachbarn; `lower` und `upper` hängen nicht vom Gebietsschema der Laufzeit ab.
+     *
+     * @spec SPEC-460 Nr. 8
+     */
+    @Test
+    fun `trim entfernt jedes White_Space-Zeichen und kein Nachbarzeichen, lower und upper ignorieren das Gebietsschema`() {
+        val whiteSpace = (0x09..0x0D) + listOf(0x20, 0x85, 0xA0, 0x1680) + (0x2000..0x200A) +
+            listOf(0x2028, 0x2029, 0x202F, 0x205F, 0x3000)
+        for (code in whiteSpace) {
+            val c = String(Character.toChars(code))
+            assertEquals(TypedValue.Text("x"), eval(call("trim", text(c + "x" + c))), "U+%04X".format(code))
+        }
+        val others = listOf(0x08, 0x0E, 0x1F, 0x21, 0x84, 0x86, 0xA1, 0x180E, 0x1681, 0x1FFF, 0x200B, 0x2027,
+            0x202A, 0x202E, 0x2030, 0x205E, 0x2060, 0x2FFF, 0x3001)
+        for (code in others) {
+            val c = String(Character.toChars(code))
+            assertEquals(TypedValue.Text(c + "x" + c), eval(call("trim", text(c + "x" + c))), "U+%04X".format(code))
+        }
+        val saved = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+            assertEquals(TypedValue.Text("i"), eval(call("lower", text("I"))))
+            assertEquals(TypedValue.Text("I"), eval(call("upper", text("i"))))
+        } finally {
+            java.util.Locale.setDefault(saved)
+        }
+    }
+
+    /**
+     * `and`, `or`, `not`, `eq`, `ne` und die Ordnung liefern ihre Wahrheitswerte.
+     *
+     * @spec SPEC-460 Nr. 6
+     */
     @Test
     fun `logische Funktionen und Gleichheit liefern ihre Wahrheitswerte`() {
         assertEquals(TypedValue.Bool(false), eval(call("and", bool(true), bool(false))))
@@ -140,30 +220,17 @@ class EvaluatorTest {
     private fun path(expr: Expr, resolved: ResolvedRelationPath, uuid: Set<String> = emptySet()) =
         Evaluator.evaluate(expr, resource, related(resolved), uuid, ExpressionBudget())
 
-    /** SPEC-460 Nr. 3 c): Ein nicht vorbereiteter Pfad ist ein Konfigurationsfehler, keine fehlende Beziehung. */
+    /**
+     * Hat jede Relation des Pfads `max` 1, ist das Ergebnis der Wert des Ziels; ohne Ziel fehlt er.
+     *
+     * @spec SPEC-460 Nr. 3 c)
+     * @spec SPEC-460 Nr. 10
+     */
     @Test
-    fun `ein nicht vorbereiteter Relationspfad ist PORT_NOT_CONFIGURED`() {
-        assertEquals(
-            ErrorCode.PORT_NOT_CONFIGURED,
-            assertThrows<BlfException> { eval(attr("v", "rel")) }.code,
-        )
-    }
-
-    /** SPEC-460 Nr. 3 c): Der Fehler der Auflösung eines Pfades wird beim Lesen geworfen. */
-    @Test
-    fun `der Fehler eines aufgeloesten Pfades wird beim Lesen geworfen`() {
-        val failure = BlfException(ErrorCode.EVALUATION_BUDGET_EXCEEDED, "x")
-        val thrown = assertThrows<BlfException> { path(attr("v", "rel"), ResolvedRelationPath(emptyList(), 0, failure)) }
-        assertEquals(failure, thrown)
-    }
-
-    /** SPEC-460 Nr. 3 c): Hat jede Relation `max` 1, ist das Ergebnis ein Wert; ohne genau ein Ziel fehlt er. */
-    @Test
-    fun `ein Pfad ohne Sammlung liefert den Wert genau eines Ziels, sonst keinen`() {
+    fun `ein Pfad ohne Sammlung liefert den Wert seines Ziels, ohne Ziel keinen`() {
         val one = target("v" to TypedValue.Text("x"))
         assertEquals(TypedValue.Text("x"), path(attr("v", "rel"), ResolvedRelationPath(listOf(one), 3)))
         assertNull(path(attr("v", "rel"), ResolvedRelationPath(emptyList(), 0)))
-        assertNull(path(attr("v", "rel"), ResolvedRelationPath(listOf(one, one), 6)))
         assertNull(path(attr("w", "rel"), ResolvedRelationPath(listOf(one), 3)))
         assertEquals(
             TypedValue.Text(one.id.toString()),
@@ -171,7 +238,12 @@ class EvaluatorTest {
         )
     }
 
-    /** SPEC-460 Nr. 3 c): Eine Sammlung von Text ist nach den UTF-8-Bytes sortiert, nicht nach UTF-16-Einheiten. */
+    /**
+     * Die Elemente einer Textsammlung stehen aufsteigend nach der Bytefolge der kanonischen Textform (UTF-8), nicht
+     * nach UTF-16-Einheiten; ein erreichtes Objekt ohne den Wert trägt kein Element bei.
+     *
+     * @spec SPEC-460 Nr. 3 c)
+     */
     @Test
     fun `eine Textsammlung ordnet nach den Bytes der UTF-8-Form`() {
         val bmp = target("v" to TypedValue.Text("￿"))
@@ -183,7 +255,11 @@ class EvaluatorTest {
         assertEquals(ObjectValue.TextList(listOf("b", "￿", "𐀀")), result)
     }
 
-    /** SPEC-460 Nr. 3 c): Zahlen einer Sammlung sind aufsteigend sortiert. */
+    /**
+     * `INTEGER` und `DECIMAL` einer Sammlung stehen numerisch aufsteigend.
+     *
+     * @spec SPEC-460 Nr. 3 c)
+     */
     @Test
     fun `eine Zahlensammlung ordnet aufsteigend`() {
         val ints = ResolvedRelationPath(
@@ -200,29 +276,20 @@ class EvaluatorTest {
         )
     }
 
-    /** SPEC-460 Nr. 3 c): Ein unbestimmtes Element macht die Sammlung unbestimmt; eine Sammlung ist kein Skalar. */
+    /**
+     * Ein unbestimmtes Element macht die Sammlung unbestimmt; ein Listenattribut des Objekts bleibt als Liste lesbar.
+     *
+     * @spec SPEC-340 Nr. 7
+     * @spec SPEC-460 Nr. 10 d)
+     */
     @Test
-    fun `eine Sammlung mit unbestimmtem Element ist unbestimmt und eine Sammlung ist kein Skalarwert`() {
+    fun `eine Sammlung mit unbestimmtem Element ist unbestimmt`() {
         val resolved = ResolvedRelationPath(
             listOf(target("v" to TypedValue.Text("a")), target("v" to UndeterminedValue)), 4,
             collectionEnd = snapshot(DataType.TEXT),
         )
         assertEquals(UndeterminedValue, path(attr("v", "rel"), resolved))
         assertEquals(ObjectValue.TextList(listOf("a")), eval(attr("tags")))
-        assertEquals(
-            ErrorCode.EVALUATION_ERROR,
-            assertThrows<BlfException> { Evaluator.evaluate(attr("tags"), resource) }.code,
-        )
-        assertEquals(TypedValue.Text("x"), Evaluator.evaluate(text("x"), resource))
     }
 
-    /** SPEC-460 Nr. 3 c): Ein Attribut, das der Zieltyp nicht hat, und ein Elementtyp ohne Listenform sind Fehler. */
-    @Test
-    fun `eine Sammlung eines unbekannten Attributs oder ohne portable Listenform ist ein Auswertungsfehler`() {
-        val element = target("v" to TypedValue.Bool(true))
-        val unknown = ResolvedRelationPath(listOf(element), 1, collectionEnd = snapshot(DataType.TEXT))
-        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { path(attr("w", "rel"), unknown) }.code)
-        val boolean = ResolvedRelationPath(listOf(element), 1, collectionEnd = snapshot(DataType.BOOLEAN))
-        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { path(attr("v", "rel"), boolean) }.code)
-    }
 }

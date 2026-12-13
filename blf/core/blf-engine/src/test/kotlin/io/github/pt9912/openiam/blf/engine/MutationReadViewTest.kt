@@ -23,10 +23,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Vorher- und Nachhersicht einer vorgesehenen Änderung über der Lesesicht des Mandanten (SPEC-388 Nr. 1 b), Nr. 7):
- * Die Sicht liest allein ihren Geltungsraum (Nr. 1, `ScopeViolation`), `page` und `relations` liefern aufsteigend nach
- * der vorzeichenlosen Folge der 16 Bytes der Kennung (SPEC-441 Nr. 4 e)), `count` ist gleich der Zahl der gelieferten
- * Beziehungen (`PDS-CT-02`), und Listen sind vollständig, soweit die Operation keine Grenze nennt.
+ * Vorher- und Nachhersicht einer vorgesehenen Änderung als Überlagerung der Lesesicht des Mandanten: Eine Anlage
+ * hat keinen Vorherstand, eine Löschung keinen Nachherstand; `page` und `relations` liefern aufsteigend nach der
+ * vorzeichenlosen Folge der 16 Bytes der Kennung, `count` ist gleich der Zahl der gelieferten Beziehungen.
+ *
+ * @spec SPEC-388 Nr. 1 b)
  */
 class MutationReadViewTest {
     private val tenant = TenantId("a")
@@ -91,7 +92,13 @@ class MutationReadViewTest {
 
     private fun ids(list: List<ObjectInstance>) = list.map { it.id }
 
-    /** SPEC-388 Nr. 1: Ein Widerspruch zwischen Geltungsraum der Sicht und Mandant der Operation ist `ScopeViolation`. */
+    /**
+     * Eine Lesesicht, deren Geltungsraum nicht der Mandant der Operation ist, wird abgewiesen: Objekte und Beziehungen
+     * eines anderen Mandanten oder der Installation stehen nie in der Sicht.
+     *
+     * @spec SPEC-388 Nr. 4
+     * @spec LH-FA-36
+     */
     @Test
     fun `eine Sicht eines anderen Geltungsraums ist ScopeViolation`() {
         val empty = PlannedChange(emptyList(), emptyList())
@@ -101,7 +108,13 @@ class MutationReadViewTest {
         }
     }
 
-    /** SPEC-388 Nr. 1: Eine abweichende Mandantenkennung in einer übergebenen Instanz wirft `ScopeViolation`. */
+    /**
+     * Ein Objekt eines anderen Mandanten in der vorgesehenen Änderung, als Vorher- wie als Nachherstand, wird mit
+     * `ScopeViolation` abgewiesen.
+     *
+     * @spec SPEC-388 Nr. 4
+     * @spec LH-FA-36
+     */
     @Test
     fun `ein Objekt eines anderen Mandanten im Delta ist ScopeViolation, vorher wie nachher`() {
         val foreignBefore = PlannedChange(listOf(PlannedObjectChange(obj(low, owner = other), null)), emptyList())
@@ -112,22 +125,12 @@ class MutationReadViewTest {
         }
     }
 
-    @Test
-    fun `ein Delta mit wechselnder Kennung oder Typ des Objekts ist ein Programmfehler`() {
-        val otherId = PlannedChange(listOf(PlannedObjectChange(obj(low), obj(mid))), emptyList())
-        val otherType = PlannedChange(listOf(PlannedObjectChange(obj(low), obj(low, typeId = "andere"))), emptyList())
-        for (planned in listOf(otherId, otherType)) assertThrows<IllegalStateException> { view(source(), planned, true) }
-        val twice = PlannedChange(listOf(PlannedObjectChange(null, obj(low)), PlannedObjectChange(obj(low), obj(low))),
-            emptyList())
-        assertThrows<IllegalStateException> { view(source(), twice, true) }
-        val twiceRelation = PlannedChange(emptyList(), listOf(
-            PlannedRelationChange(ref(mid), null, RelationState(false)),
-            PlannedRelationChange(ref(mid), RelationState(false), null),
-        ))
-        assertThrows<IllegalStateException> { view(source(), twiceRelation, true) }
-    }
-
-    /** SPEC-388 Nr. 1 b): Anlage hat keinen Vorherstand, Löschung keinen Nachherstand, Änderung beide. */
+    /**
+     * Anlage: kein Vorherstand; Löschung: kein Nachherstand; Änderung: beide; unberührte Objekte kommen aus dem
+     * Lesestand.
+     *
+     * @spec SPEC-388 Nr. 1 b)
+     */
     @Test
     fun `find liefert vorher den Vorherstand und nachher den Nachherstand, sonst den Lesestand`() {
         val stored = obj(low, text = "alt")
@@ -152,7 +155,13 @@ class MutationReadViewTest {
         assertNull(after.find("andere", low))
     }
 
-    /** PDS-CT-01: aufsteigend nach der Kennung, jedes genau einmal, über mehrere Seiten. */
+    /**
+     * Die Seiten der Nachhersicht enthalten Anlagen und geänderte Stände, aber keine gelöschten Objekte, aufsteigend
+     * nach der Kennung und jedes genau einmal.
+     *
+     * @spec SPEC-388 Nr. 1 b)
+     * @spec PDS-CT-01
+     */
     @Test
     fun `page nachher fuegt Anlagen ein, ersetzt Aenderungen und laesst Loeschungen weg`() {
         val a = obj(low)
@@ -172,7 +181,28 @@ class MutationReadViewTest {
         assertEquals(emptyList<ObjectInstance>(), view(src, planned, true).page("andere", null, 2))
     }
 
-    /** Die Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes (SPEC-441 Nr. 4 e)): `ffff…` steht hinter `7fff…`. */
+    /**
+     * Eine Seite liefert höchstens `limit` Objekte, auch wenn die Quelle nach dem Wegfall gelöschter Objekte mehr als
+     * eine Seite brauchte; die Folge bleibt aufsteigend und ohne Lücke.
+     *
+     * @spec SPEC-388 Nr. 1 b)
+     * @spec PDS-CT-01
+     */
+    @Test
+    fun `page nachher liefert hoechstens limit Objekte, wenn geloeschte Objekte mehrere Quellseiten fuellen`() {
+        val stored = (1..200).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it))) }
+        val planned = PlannedChange(stored.take(60).map { PlannedObjectChange(it, null) }, emptyList())
+        val page = view(source(stored), planned, true).page("note", null, 100)
+        assertEquals(ids(stored.subList(60, 160)), ids(page))
+    }
+
+    /**
+     * Die Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes: `ffff...` steht hinter `7fff...`; ein gelöschtes
+     * Objekt fehlt, und über die Seitengrenze erscheint jedes Objekt genau einmal.
+     *
+     * @spec SPEC-441 Nr. 4 e)
+     * @spec PDS-CT-01
+     */
     @Test
     fun `page ordnet Kennungen vorzeichenlos und liefert jedes Objekt genau einmal ueber die Seitengrenze`() {
         val stored = (0 until 5).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it * 0x30000000L))) }
@@ -187,7 +217,13 @@ class MutationReadViewTest {
         assertTrue(src.objectPages >= 3)
     }
 
-    /** Listen sind vollständig (SPEC-388 Nr. 1): bei 101 Beziehungen und Seitengröße 100 liefert die zweite Seite eine. */
+    /**
+     * Seiten ohne Lücke und Doppelte: bei 101 Beziehungen und Seitengröße 100 liefert die zweite Seite die eine
+     * Beziehung darüber, auch die in der Änderung neu angelegte.
+     *
+     * @spec PDS-CT-02
+     * @spec SPEC-388 Nr. 1 b)
+     */
     @Test
     fun `relations nachher liefert bei 101 Eintraegen und Seitengroesse 100 zwei Seiten ohne Luecke`() {
         val stored = (1..100).map { relation(UUID(it.toLong(), 0)) }
@@ -206,6 +242,13 @@ class MutationReadViewTest {
         assertEquals(100, view(src, planned, false).relations("link", node, RelationEnd.SOURCE, null, 101).size)
     }
 
+    /**
+     * Eine Änderung des Ruhens ersetzt den Eintrag der Sicht, eine Löschung entfernt ihn; Art und Ende (Quelle, Ziel)
+     * trennen die Beziehungen.
+     *
+     * @spec SPEC-388 Nr. 1 b)
+     * @spec PDS-CT-03
+     */
     @Test
     fun `relations nachher ersetzt eine Aenderung des Ruhens, entfernt eine Loeschung und trennt Art und Ende`() {
         val resting = relation(mid)
@@ -232,7 +275,11 @@ class MutationReadViewTest {
             .relations("link", UUID(8, 8), RelationEnd.SOURCE, null, 10))
     }
 
-    /** `after` einer Seite nennt die Kennung des letzten gelesenen Eintrags, die Seite beginnt dahinter. */
+    /**
+     * Die Seite hinter dem `after` einer Seite liefert auch die neu angelegten Beziehungen hinter ihm und keine davor.
+     *
+     * @spec PDS-CT-02
+     */
     @Test
     fun `relations hinter einem Cursor liefert auch die neu angelegten Beziehungen hinter ihm`() {
         val planned = PlannedChange(emptyList(), listOf(
@@ -248,7 +295,12 @@ class MutationReadViewTest {
             view(src, planned, true).relations("link", node, RelationEnd.SOURCE, all.last().relation.relationId, 10))
     }
 
-    /** PDS-CT-02: `count` ist gleich der Zahl der gelieferten Beziehungen, vorher wie nachher. */
+    /**
+     * `count` ist gleich der Zahl der gelieferten Beziehungen, vorher wie nachher: Anlagen zählen, Löschungen fallen
+     * weg, eine Änderung des Ruhens ändert die Zahl nicht.
+     *
+     * @spec PDS-CT-02
+     */
     @Test
     fun `count nachher addiert Anlagen, zieht Loeschungen ab und zaehlt eine Aenderung des Ruhens nicht`() {
         val stored = listOf(relation(low), relation(mid), relation(high), relation(UUID(9, 9), type = "andere"))
@@ -271,21 +323,4 @@ class MutationReadViewTest {
         assertEquals(0, view(src, planned, true).count("link", UUID(3, 3), RelationEnd.TARGET))
     }
 
-    /** SPEC-388 Nr. 7: Ein Lesefehler wirft eine Ausnahme; eine Seite über der Grenze oder hinter dem Cursor ist einer. */
-    @Test
-    fun `eine Quelle mit zu langer oder nicht aufsteigender Seite ist ein Programmfehler`() {
-        val planned = PlannedChange(emptyList(), emptyList())
-        val tooLong = object : PolicyReadView by source() {
-            override fun page(typeId: String, after: UUID?, limit: Int) = listOf(obj(low), obj(mid))
-            override fun relations(
-                relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
-            ) = listOf(ViewRelation(relation(low), false), ViewRelation(relation(mid), false))
-        }
-        assertThrows<IllegalStateException> { view(tooLong, planned, true).page("note", null, 1) }
-        assertThrows<IllegalStateException> { view(tooLong, planned, true).relations("link", node, RelationEnd.SOURCE, null, 1) }
-        val backwards = object : PolicyReadView by source() {
-            override fun page(typeId: String, after: UUID?, limit: Int) = listOf(obj(low))
-        }
-        assertThrows<IllegalStateException> { view(backwards, planned, true).page("note", low, 5) }
-    }
 }

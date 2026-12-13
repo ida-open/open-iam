@@ -19,9 +19,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Attributfragen des Objektports bei aktivem Modell (SPEC-440 Nr. 5): `get` fragt `object.read` und je Attribut
- * `attribute.read`, und `HIDE` lässt das Attribut weg (SPEC-126); `create` fragt je gesetztem Attribut
- * `attribute.write` mit `NEW` (SPEC-385 Nr. 7).
+ * Attributfragen des Objektports bei aktivem Modell: `get` fragt `object.read` und je Attribut `attribute.read`,
+ * `create` je gesetztem Attribut `attribute.write` mit `NEW`.
+ *
+ * @spec SPEC-440 Nr. 4 a)
  */
 class ObjectAttributeChecksTest {
     private val tenant = TenantId("a")
@@ -66,7 +67,12 @@ class ObjectAttributeChecksTest {
 
     private fun created() = checked.create(context, ObjectCreation("c-1", "identity", values)).objectId
 
-    /** SPEC-385 Nr. 7: Je gesetztem Attribut eine Frage `attribute.write` mit `NEW`, nach der Kennung geordnet. */
+    /**
+     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`, nach der Kennung
+     * geordnet; ohne aktives Modell fragt es kein Attribut.
+     *
+     * @spec SPEC-385 Nr. 7
+     */
     @Test
     fun `create fragt je gesetztem Attribut attribute_write in Reihenfolge der Kennung`() {
         created()
@@ -78,7 +84,12 @@ class ObjectAttributeChecksTest {
         assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.write" })
     }
 
-    /** SPEC-440 Nr. 5, SPEC-126: `HIDE` lässt ein Attribut weg, die übrigen und das Objekt bleiben. */
+    /**
+     * `HIDE` lässt das Attribut in der Antwort weg, die übrigen werden geliefert.
+     *
+     * @spec SPEC-126
+     * @spec SPEC-440 Nr. 4 a)
+     */
     @Test
     fun `get laesst ein Attribut mit HIDE weg und fragt jedes in Reihenfolge der Kennung`() {
         val id = created()
@@ -96,7 +107,11 @@ class ObjectAttributeChecksTest {
         assertEquals(3, checked.get(context, "identity", id).properties.size)
     }
 
-    /** SPEC-440 Nr. 5: Ohne aktives Modell fragt `get` kein Attribut und zeigt alle. */
+    /**
+     * Ohne aktives Modell fragt `get` kein Attribut und lässt nichts weg.
+     *
+     * @spec SPEC-440 Nr. 4 a)
+     */
     @Test
     fun `get ohne Attributpruefung fragt kein Attribut und laesst nichts weg`() {
         val id = created()

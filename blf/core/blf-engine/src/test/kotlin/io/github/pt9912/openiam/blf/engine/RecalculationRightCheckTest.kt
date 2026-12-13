@@ -24,7 +24,6 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import java.time.Instant
@@ -216,7 +215,12 @@ class RecalculationRightCheckTest {
     private fun checked(decision: RecalculationRightCheck.Decision) =
         decision.causes.actors.associate { it.principalId to it.checked }
 
-    /** SPEC-388 Nr. 1 a): Geprüft ist genau der Eintrag, dessen Position `evaluatedActorIndexes` nennt. */
+    /**
+     * Geprüft ist genau der Urheber, dessen Position die Prüfung nennt; die Urheber vereinigen die der Eingaben.
+     *
+     * @spec SPEC-388 Nr. 1 a)
+     * @spec SPEC-402 Nr. 1
+     */
     @Test
     fun `ein bestandenes Rueckschreiben markiert genau die geprueften Urheber`() {
         open[1] = open[1].copy(causes = other)
@@ -232,7 +236,11 @@ class RecalculationRightCheckTest {
             decision.causes.origins)
     }
 
-    /** LH-FA-03.a: Wiederholung ist idempotent; ein Ergebnis gleich dem Gespeicherten schreibt nichts. */
+    /**
+     * Ein Ergebnis gleich dem gespeicherten Stand liefert keine Änderung (`changed` falsch).
+     *
+     * @spec SPEC-440 Nr. 6 a)
+     */
     @Test
     fun `ein Ergebnis gleich dem gespeicherten Stand liefert keine Aenderung`() {
         val same = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("neu")))
@@ -240,7 +248,11 @@ class RecalculationRightCheckTest {
         assertEquals(TypedValue.Text("neu"), decide().changed?.properties?.get("summary"))
     }
 
-    /** SPEC-386 Nr. 9 a) (2): Ohne Vermerk zu einem anderen als dem relevanten Attribut bleibt jener unberührt. */
+    /**
+     * Ein Vermerk eines anderen als des berechneten Attributs bleibt unberührt.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @Test
     fun `ein Vermerk eines nicht relevanten Attributs bleibt unberuehrt`() {
         existing += block(attribute = "andere")
@@ -251,8 +263,10 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * SPEC-386 Nr. 9 a) (2) und (3): Ein Vermerk mit einem Ausgangswert, der von der Berechnung abweicht, und einer
-     * nicht neu geschriebenen Eingabe hält den Wert zurück: `UndeterminedValue`, Auftrag mit `OWN_ADVANTAGE_REJECTED`.
+     * Ist eine Eingabe des Vermerks nicht neu geschrieben und weicht die Berechnung von `baseline` ab, schreibt keine
+     * Berechnung den Wert: `UndeterminedValue`, Auftrag mit `OWN_ADVANTAGE_REJECTED`, Vermerk bleibt.
+     *
+     * @spec SPEC-386 Nr. 9 a)
      */
     @Test
     fun `ein bestehender Vermerk mit abweichendem Ausgangswert haelt den Wert als unbestimmt zurueck`() {
@@ -264,16 +278,11 @@ class RecalculationRightCheckTest {
         assertEquals(setOf(stored.properties["title"]), setOf(decision.changed?.properties?.get("title")))
     }
 
-    /** SPEC-386 Nr. 9 a) (2): Ohne Eingaben endet der Vermerk allein mit einer Berechnung, die `baseline` ergibt. */
-    @Test
-    fun `ein Vermerk ohne Eingaben haelt zurueck, solange die Berechnung vom Ausgangswert abweicht`() {
-        existing += block(inputs = emptyList())
-        val decision = decide()
-        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, decision.reason)
-        assertEquals(UndeterminedValue, decision.changed?.properties?.get("summary"))
-    }
-
-    /** SPEC-386 Nr. 9 a) (2): Eine einzige nicht neu geschriebene Eingabe genügt, um den Wert zurückzuhalten. */
+    /**
+     * Eine einzige nicht neu geschriebene Eingabe unter mehreren hält den Wert zurück.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @Test
     fun `ein Vermerk mit einer nicht neu geschriebenen Eingabe unter mehreren haelt zurueck`() {
         existing += block(inputs = listOf(titleInput.copy(rewritten = true), titleInput.copy(attributeId = "x")))
@@ -281,8 +290,23 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * SPEC-386 Nr. 9 a) (2): Ist jede Eingabe neu geschrieben und besteht die Berechnung, endet der Vermerk; die
-     * Transaktion entfernt ihn mit seiner `version`.
+     * Eine Eingabe steht im fortgeführten Vermerk genau einmal, auch wenn die Berechnung sie erneut liest.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
+    @Test
+    fun `ein fortgefuehrter Vermerk fuehrt dieselbe Eingabe genau einmal`() {
+        existing += block(inputs = listOf(titleInput.copy(rewritten = true), titleInput.copy(attributeId = "x")))
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        decide()
+        assertEquals(1, written.single().inputs.count { it.attributeId == "title" })
+    }
+
+    /**
+     * Ist jede Eingabe neu geschrieben und besteht die Berechnung, endet der Vermerk mit dem Rückschreiben; er wird
+     * mit seiner `version` entfernt.
+     *
+     * @spec SPEC-386 Nr. 9 a)
      */
     @Test
     fun `ein Vermerk, dessen Eingaben alle neu geschrieben sind, endet mit dem Rueckschreiben`() {
@@ -293,7 +317,11 @@ class RecalculationRightCheckTest {
         assertEquals(listOf("summary" to 3L), removed)
     }
 
-    /** SPEC-386 Nr. 9 a) (2): Der Vermerk endet mit einer Berechnung, die `baseline` ergibt. */
+    /**
+     * Der Vermerk endet mit einer Berechnung, die `baseline` ergibt.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @Test
     fun `ein Vermerk endet mit einer Berechnung gleich dem Ausgangswert`() {
         existing += block(baseline = TypedValue.Text("neu"))
@@ -303,26 +331,38 @@ class RecalculationRightCheckTest {
         assertEquals(emptyList<RecalculationBlock>(), written)
     }
 
-    /** SPEC-441 Nr. 2: Ein verlorenes Compare-and-Set beim Entfernen ist `CONFLICT` mit Rollback und Wiederholung. */
+    /**
+     * Entfernt der Speicher den Vermerk nicht (verlorenes Compare-and-Set), setzt die Berechnung nicht fort.
+     *
+     * @spec SPEC-441 Nr. 6
+     */
     @Test
-    fun `ein verlorenes Entfernen eines Vermerks ist CONFLICT`() {
+    fun `ein verlorenes Entfernen eines Vermerks bricht die Berechnung ab`() {
         existing += block(baseline = TypedValue.Text("neu"))
         removeGranted = false
-        assertEquals(TransactionFailed.Kind.CONFLICT, assertThrows(TransactionFailed::class.java) { decide() }.kind)
+        assertThrows(RuntimeException::class.java) { decide() }
+        assertEquals(emptyList<Pair<String, Long>>(), removed.drop(1))
     }
 
-    /** SPEC-441 Nr. 2: Ein verlorenes Compare-and-Set beim Schreiben eines Vermerks ist `CONFLICT`. */
+    /**
+     * Ein verlorenes Compare-and-Set des Vermerks überschreibt ihn nicht: Urheber und Eingaben einer gleichzeitigen
+     * Änderung gehen nicht verloren.
+     *
+     * @spec SPEC-441 Nr. 6 d)
+     */
     @Test
-    fun `ein verlorenes Schreiben eines Vermerks ist CONFLICT`() {
+    fun `ein verlorenes Schreiben eines Vermerks bricht die Berechnung ab und schreibt keinen Vermerk`() {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         putGranted = false
-        assertEquals(TransactionFailed.Kind.CONFLICT, assertThrows(TransactionFailed::class.java) { decide() }.kind)
+        assertThrows(RuntimeException::class.java) { decide() }
         assertEquals(emptyList<RecalculationBlock>(), written)
     }
 
     /**
-     * SPEC-386 Nr. 9 a) (3): Bei `OWN_ADVANTAGE_REJECTED` und `POLICY_LIMIT_EXCEEDED` entsteht ein Vermerk mit
-     * `UndeterminedValue` im Ergebnis, bei `POLICY_UNAVAILABLE` und jedem anderen Code schreibt die Berechnung nichts.
+     * Bei `OWN_ADVANTAGE_REJECTED` und `POLICY_LIMIT_EXCEEDED` erhält das Attribut `UndeterminedValue` und einen
+     * Vermerk; bei `POLICY_UNAVAILABLE` schreibt die Berechnung nichts.
+     *
+     * @spec SPEC-386 Nr. 9 a)
      */
     @Test
     fun `eine Abweisung schreibt den Vermerk nur bei Vorteil und Grenze, jede andere wirft`() {
@@ -335,14 +375,19 @@ class RecalculationRightCheckTest {
             assertEquals(1, written.size)
         }
         written.clear()
-        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.ACCESS_DENIED)) {
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE)) {
             verdict = RightsCheck.Reject(code)
             assertEquals(code, assertThrows(BlfException::class.java) { decide() }.code)
         }
         assertEquals(emptyList<RecalculationBlock>(), written)
     }
 
-    /** SPEC-386 Nr. 4 f): Der Vergleich liest die Eingaben der Pfadbeziehungen, die die Berechnung las. */
+    /**
+     * Der Vergleich zählt die offenen Urheber einer Beziehung des Pfads, die die Berechnung las, und keine einer nicht
+     * gelesenen.
+     *
+     * @spec SPEC-386 Nr. 8
+     */
     @Test
     fun `offene Urheber einer gelesenen Pfadbeziehung zaehlen, die einer nicht gelesenen nicht`() {
         val target = UUID.randomUUID()
@@ -355,7 +400,11 @@ class RecalculationRightCheckTest {
         assertEquals(listOf("anleger"), seenActors.last().map { it.principalId })
     }
 
-    /** SPEC-386 Nr. 8 e): Die Eingabe eines Objekts am Pfad zählt, wenn die Berechnung ihr Attribut las. */
+    /**
+     * Der Vergleich zählt die offenen Urheber eines Attributs am Pfad nur, wenn die Berechnung es las.
+     *
+     * @spec SPEC-386 Nr. 8
+     */
     @Test
     fun `offene Urheber eines Pfadobjekts zaehlen allein fuer ein gelesenes Attribut`() {
         val node = UUID.randomUUID()
@@ -369,7 +418,26 @@ class RecalculationRightCheckTest {
         assertEquals(listOf("anleger"), seenActors.last().map { it.principalId })
     }
 
-    /** SPEC-402 Nr. 3: Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`, auch `unknown`. */
+    /**
+     * Der Vergleich zählt die offene Anlage-Ursache eines anderen Objekts am Pfad nicht, auch wenn die Berechnung das
+     * Objekt las; allein die des berechneten Objekts zählt.
+     *
+     * @spec SPEC-386 Nr. 8
+     */
+    @Test
+    fun `die offene Anlage eines anderen Pfadobjekts zaehlt nicht`() {
+        val node = UUID.randomUUID()
+        open += creation.copy(objectId = node, causes = other)
+        decide(pathObjects = setOf(ReadObject("note", node)), readAttributes = setOf(objectId to "title", node to "x"))
+        assertEquals(listOf("anleger"), seenActors.last().map { it.principalId })
+    }
+
+    /**
+     * Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`: Herkunft, Handelnde und
+     * unbekannte Urheber.
+     *
+     * @spec SPEC-402 Nr. 3
+     */
     @Test
     fun `die Urheber vereinigen Herkunft, Handelnde und unbekannte Urheber der Eingaben`() {
         assertEquals(false, decide().causes.unknown)

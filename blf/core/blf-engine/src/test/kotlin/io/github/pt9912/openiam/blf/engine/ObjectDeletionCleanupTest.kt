@@ -22,10 +22,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Löschen eines Objekts nach [LH-FA-02] Boundary und Negative: Die Löschung gibt je Version des Objekts jedes Token
- * seiner pseudonymisierten Attribute im Tresor frei und räumt die Daten der Neuberechnung des Objekts auf (SPEC-125 d),
- * SPEC-240 Nr. 1). Eine Form, die keinen Verweis nennen kann, oder ein nicht erreichbarer Tresor weist die Löschung mit
- * `PSEUDONYMIZATION_UNAVAILABLE` ab (SPEC-236 Nr. 8); eine fremde Kennung ist ein Fehler des Aufrufers (SPEC-388 Nr. 1).
+ * Löschen eines Objekts: Die Löschung gibt je Version des Objekts jedes Token seiner pseudonymisierten Attribute
+ * im Tresor frei und räumt die Daten der Neuberechnung des Objekts auf; ein nicht erreichbarer Tresor weist die
+ * Löschung ab.
+ *
+ * @spec SPEC-125 d)
+ * @spec SPEC-240 Nr. 1
  */
 class ObjectDeletionCleanupTest {
     private val tenant = TenantId("a")
@@ -77,7 +79,13 @@ class ObjectDeletionCleanupTest {
 
     private fun code(block: () -> Unit) = assertThrows<AuditableObjectWriteRejection> { block() }.code
 
-    /** SPEC-240 Nr. 1: je gespeicherter Version ein `release`; dasselbe Token zweier Versionen zählt zweimal. */
+    /**
+     * Je gespeicherter Version ein `release` je Token; dasselbe Token zweier Versionen zählt zweimal, der
+     * Tresoreintrag sinkt je Version um 1.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-240 Nr. 1
+     */
     @Test
     fun `die Loeschung gibt je Version jedes Token frei und ein Token zweier Versionen zweimal`() {
         versions = listOf(
@@ -92,7 +100,13 @@ class ObjectDeletionCleanupTest {
         assertTrue(released.all { it.first == "identity" })
     }
 
-    /** SPEC-235 Nr. 3: Die deterministische Form `D1.` trägt keinen Tresorverweis. */
+    /**
+     * Die deterministische Form `D1.` trägt kein Token; ohne Token braucht die Löschung keinen Tresor und räumt die
+     * offenen Urheber trotzdem auf.
+     *
+     * @spec SPEC-235 Nr. 3
+     * @spec SPEC-240 Nr. 1
+     */
     @Test
     fun `eine deterministische Form traegt keinen Verweis und eine Loeschung ohne Verweis braucht keinen Tresor`() {
         versions = listOf(version(1, "email" to "D1.abc"))
@@ -101,15 +115,12 @@ class ObjectDeletionCleanupTest {
         assertEquals(1, openCausesRemoved)
     }
 
-    @Test
-    fun `eine Form ohne gueltiges Token weist die Loeschung ab und gibt nichts frei`() {
-        for (form in listOf("T1.zu-kurz", "T1.${"A".repeat(42)}B", "X9.abc", "abc")) {
-            versions = listOf(version(1, "email" to "T1.$tokenA", "phone" to form))
-            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { remove() }, form)
-        }
-        assertEquals(emptyList<Any>(), released)
-    }
-
+    /**
+     * Ein Token ohne erreichbaren Tresor weist die Löschung mit `PSEUDONYMIZATION_UNAVAILABLE` ab (fail-closed); die
+     * Daten der Neuberechnung bleiben unberührt.
+     *
+     * @spec SPEC-235 Nr. 4
+     */
     @Test
     fun `ein Verweis ohne Tresor weist die Loeschung ab`() {
         versions = listOf(version(1, "email" to "T1.$tokenA"))
@@ -117,7 +128,13 @@ class ObjectDeletionCleanupTest {
         assertEquals(0, openCausesRemoved)
     }
 
-    /** SPEC-236 Nr. 8: Ein Ausfall ohne definierten Ausnahmetyp und `UNAVAILABLE` sind `PSEUDONYMIZATION_UNAVAILABLE`. */
+    /**
+     * Ein Ausfall ohne festgelegten Ausnahmetyp und `UNAVAILABLE` sind `PSEUDONYMIZATION_UNAVAILABLE`; Konflikt,
+     * unbekannter Ausgang und ein fremder Geltungsraum bleiben unverändert (Wiederholung nach SPEC-441 Nr. 2 e)).
+     *
+     * @spec SPEC-236 Nr. 8
+     * @spec SPEC-441 Nr. 2 e)
+     */
     @Test
     fun `der Ausfall des Tresors ist PSEUDONYMIZATION_UNAVAILABLE und ein Konflikt oder fremder Mandant bleibt er selbst`() {
         versions = listOf(version(1, "email" to "T1.$tokenA"))
@@ -136,7 +153,13 @@ class ObjectDeletionCleanupTest {
         assertTrue(assertThrows<ScopeViolation> { remove() } === scope)
     }
 
-    /** SPEC-388 Nr. 1: Eine abweichende Mandantenkennung ist `ScopeViolation` vor jedem Datenzugriff. */
+    /**
+     * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion, am Objekt oder an seiner Version, ist
+     * `ScopeViolation` und gibt nichts frei.
+     *
+     * @spec SPEC-441 Nr. 3 f)
+     * @spec LH-FA-36
+     */
     @Test
     fun `eine fremde Mandantenkennung ist ScopeViolation vor dem Lesen der Versionen`() {
         versions = listOf(version(1, "email" to "T1.$tokenA"))
@@ -148,15 +171,13 @@ class ObjectDeletionCleanupTest {
         assertEquals(0, openCausesRemoved)
     }
 
-    @Test
-    fun `eine Version mit anderer Kennung oder anderem Typ ist ein Programmfehler`() {
-        versions = listOf(version(1, id = UUID.randomUUID()))
-        assertThrows<IllegalStateException> { remove() }
-        versions = listOf(version(1).copy(typeId = "andere"))
-        assertThrows<IllegalStateException> { remove() }
-    }
-
-    /** SPEC-125 d): Die Löschung entfernt die Vermerke der Neuberechnung und die offenen Urheber des Objekts. */
+    /**
+     * Die Löschung entfernt die Vermerke der Neuberechnung und die offenen Urheber des Objekts, auch ohne
+     * Tresorverweis.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-125 d)
+     */
     @Test
     fun `die Loeschung raeumt die offenen Urheber der Neuberechnung auch ohne Tresorverweis`() {
         versions = emptyList()

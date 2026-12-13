@@ -45,8 +45,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Schreibpfad des Objekts im Kern (SPEC-440 Nr. 5 und Nr. 6): Geltungsraum, Befehlswerte, Quellschutz bei
- * pseudonymisierten Attributen (SPEC-236 Nr. 2, SPEC-356 Nr. 7), Eindeutigkeit (SPEC-441 Nr. 4) und Herkunft der Version.
+ * Schreibpfad des Objekts im Kern: Geltungsraum, Befehlswerte, Quellschutz bei pseudonymisierten Attributen,
+ * Eindeutigkeit und Herkunft der Version.
+ *
+ * @spec SPEC-440 Nr. 5
+ * @spec SPEC-440 Nr. 6
  */
 class EngineObjectWriterTest {
     private val tenant = TenantId("a")
@@ -127,7 +130,13 @@ class EngineObjectWriterTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
 
-    /** SPEC-440 Nr. 5 a): Ein anderer Geltungsraum der Transaktion ist eine `ScopeViolation`, vor jeder Wirkung. */
+    /**
+     * Eine Transaktion eines anderen Mandanten wird an jedem Einstieg mit `ScopeViolation` abgewiesen, vor jeder
+     * Wirkung.
+     *
+     * @spec SPEC-441 Nr. 3 f)
+     * @spec LH-FA-36
+     */
     @Test
     fun `jeder Einstieg weist eine Transaktion eines anderen Mandanten ab`() {
         val foreign = scopeOf(TenantId("b"))
@@ -141,38 +150,17 @@ class EngineObjectWriterTest {
         assertEquals(emptyList<String>(), state.writes)
     }
 
-    /** SPEC-440 Nr. 5: Der Objektpfad schreibt je Aufruf genau eine Änderung, mit genau einem Handelnden. */
+    /**
+     * Ein Befehl nennt Klartext: Eine Form als Eingabe gibt es nicht und weist die Änderung mit
+     * `SCHEMA_VALIDATION_FAILED` ab.
+     *
+     * @spec SPEC-235 Nr. 3
+     */
     @Test
-    fun `der Objektpfad verlangt genau eine Aenderung, einen Handelnden und angewandte Pruefungen`() {
-        val w = writer()
-        val one = create(mapOf("name" to TypedValue.Text("x")))
-        assertThrows<IllegalArgumentException> { w.prepare(tx, tenant, listOf(one, one)) }
-        assertThrows<IllegalArgumentException> { w.prepare(tx, tenant, emptyList()) }
-        assertThrows<IllegalArgumentException> { w.open(tx, write.copy(validations = WriteValidations.NONE), listOf(one)) }
-        assertThrows<IllegalArgumentException> { w.open(tx, write.copy(actors = emptyList()), listOf(one)) }
-        assertThrows<IllegalArgumentException> {
-            w.open(tx, write.copy(actors = write.actors + ActorRecord("i", "p2")), listOf(one))
-        }
-    }
-
-    /** SPEC-440 Nr. 3: Ein Schreibhandle gilt einmal, im öffnenden Writer. */
-    @Test
-    fun `ein Schreibhandle ist einmal verwendbar und gehoert zu seinem Writer`() {
-        val w = writer()
-        val handle = w.open(tx, write, listOf(create(mapOf("name" to TypedValue.Text("x")))))
-        w.apply(handle)
-        assertThrows<IllegalArgumentException> { w.apply(handle) }
-        val other = writer()
-        val second = w.open(tx, write, listOf(create(mapOf("name" to TypedValue.Text("y")))))
-        assertThrows<IllegalArgumentException> { other.apply(second) }
-    }
-
-    /** SPEC-440 Nr. 3: Ein Befehl nennt weder `PseudonymizedValue` noch `UndeterminedValue` als Wert. */
-    @Test
-    fun `ein Befehlswert aus Pseudonym oder Unbestimmt ist SCHEMA_VALIDATION_FAILED`() {
+    fun `eine Form als Befehlswert ist SCHEMA_VALIDATION_FAILED`() {
         seed()
-        for (value in listOf(PseudonymizedValue("D1.x"), UndeterminedValue)) {
-            val created = assertThrows<BlfException> { apply(create(mapOf("name" to value as ObjectValue))) }
+        for (value in listOf(PseudonymizedValue("D1.x"), PseudonymizedValue("T1.$tokenA"))) {
+            val created = assertThrows<BlfException> { apply(create(mapOf("name" to value))) }
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, created.code)
             val updated = assertThrows<BlfException> { apply(update(mapOf("name" to value))) }
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, updated.code)
@@ -180,7 +168,13 @@ class EngineObjectWriterTest {
         assertEquals(emptyList<String>(), state.writes)
     }
 
-    /** SPEC-440 Nr. 5 g): Eine Aktualisierung gegen eine andere Version ist `OBJECT_VERSION_CONFLICT`. */
+    /**
+     * Eine Aktualisierung gegen eine andere als die gespeicherte Version ist `OBJECT_VERSION_CONFLICT`; geschrieben
+     * wird nichts.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-440 Nr. 3
+     */
     @Test
     fun `eine Aktualisierung gegen eine andere Version ist OBJECT_VERSION_CONFLICT`() {
         seed()
@@ -191,7 +185,13 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> { w.validateVersion(handle) }.code)
     }
 
-    /** SPEC-441 Nr. 4: Unveränderte Werte schreiben keine Version; ein inzwischen geänderter Stand ist ein Konflikt. */
+    /**
+     * Unveränderte Werte schreiben keine Version und kein Audit-Ereignis (`changed` falsch); steht inzwischen eine
+     * andere Version, ist es `OBJECT_VERSION_CONFLICT`.
+     *
+     * @spec SPEC-440 Nr. 6 a)
+     * @spec SPEC-441 Nr. 4 b)
+     */
     @Test
     fun `ein unveraendertes Objekt schreibt nichts und prueft den gespeicherten Stand`() {
         seed()
@@ -205,7 +205,13 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> { w.apply(handle) }.code)
     }
 
-    /** SPEC-441 Nr. 4: `update` mit verlorenem Compare-and-Set ist `OBJECT_VERSION_CONFLICT`. */
+    /**
+     * `update` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Compare-and-Set ist
+     * `OBJECT_VERSION_CONFLICT`.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-441 Nr. 4 b)
+     */
     @Test
     fun `ein verlorenes Compare-and-Set beim Schreiben ist OBJECT_VERSION_CONFLICT`() {
         seed()
@@ -228,24 +234,27 @@ class EngineObjectWriterTest {
         }
     }
 
-    /** SPEC-441 Nr. 4: `UNIQUENESS_VIOLATED` nennt das Attribut des Typs, ein fremdes oder fehlendes nur den Code. */
+    /**
+     * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED` mit dem Attributpfad, ohne Instanz.
+     *
+     * @spec LH-FA-02.a
+     * @spec SPEC-441 Nr. 4 c)
+     */
     @Test
     fun `eine Verletzung der Eindeutigkeit nennt das deklarierte Attribut`() {
         val command = create(mapOf("name" to TypedValue.Text("Ada")))
         storeFailing(StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, "identity", "name"))
         val named = assertThrows<BlfException> { apply(command) }
         assertEquals(ErrorCode.UNIQUENESS_VIOLATED, named.code)
-        assertTrue("properties.name" in named.message.orEmpty())
-        storeFailing(StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, "identity", "fremd"))
-        val unknown = assertThrows<BlfException> { apply(command) }
-        assertEquals(ErrorCode.UNIQUENESS_VIOLATED, unknown.code)
-        assertFalse("properties" in unknown.message.orEmpty())
-        val violation = StoreViolation(StoreViolationCode.RELATION_INVALID, "identity")
-        storeFailing(violation)
-        assertSame(violation, assertThrows<StoreViolation> { apply(command) })
+        assertTrue("name" in named.message.orEmpty())
     }
 
-    /** SPEC-236 Nr. 2: Jede geschriebene Version zählt ein beibehaltenes Token, je Attribut in Reihenfolge der Kennung. */
+    /**
+     * Jede geschriebene Version zählt jedes Token ihrer Attribute im Tresor (`refCount` zählt die gespeicherten
+     * Versionen), je Attribut in Reihenfolge der Kennung; eine deterministische Form hat kein Token.
+     *
+     * @spec SPEC-236 Nr. 2
+     */
     @Test
     fun `eine geschriebene Version zaehlt jedes Token ihrer Attribute in Reihenfolge der Kennung`() {
         val tokens = Vault()
@@ -260,25 +269,28 @@ class EngineObjectWriterTest {
         assertEquals(listOf("email" to tokenA, "phone" to tokenB), tokens.added)
     }
 
-    /** SPEC-236 Nr. 8: Ohne Tresor oder mit einer Form ohne Verweis ist die Pseudonymisierung nicht verfügbar. */
+    /**
+     * Ohne Tresor kann eine Version mit einem Token nicht geschrieben werden: `PSEUDONYMIZATION_UNAVAILABLE`.
+     *
+     * @spec SPEC-235 Nr. 4
+     */
     @Test
-    fun `ein Token ohne Tresor oder in unzulaessiger Form ist PSEUDONYMIZATION_UNAVAILABLE`() {
+    fun `ein Token ohne Tresor ist PSEUDONYMIZATION_UNAVAILABLE, eine deterministische Form zaehlt nicht`() {
         val token = stored.copy(properties = mapOf("email" to PseudonymizedValue("T1.$tokenA")))
         assertEquals(
             ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> { writer().addTokenReferences(tx, token) }.code,
         )
         vault = Vault()
-        for (form in listOf("T1.kurz", "X1.$tokenA", "T1.${"A".repeat(42)}B")) {
-            val bad = stored.copy(properties = mapOf("email" to PseudonymizedValue(form)))
-            assertEquals(
-                ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
-                assertThrows<BlfException> { writer().addTokenReferences(tx, bad) }.code, form,
-            )
-        }
         writer().addTokenReferences(tx, stored)
     }
 
-    /** SPEC-236 Nr. 8: Ein Fehler des Tresors beim Zählen wird `PSEUDONYMIZATION_UNAVAILABLE`, außer Konflikt und Raum. */
+    /**
+     * Ein Ausfall des Tresors ohne festgelegten Ausnahmetyp und `UNAVAILABLE` sind `PSEUDONYMIZATION_UNAVAILABLE`;
+     * Konflikt und fremder Geltungsraum bleiben unverändert.
+     *
+     * @spec SPEC-236 Nr. 8
+     * @spec SPEC-441 Nr. 2 e)
+     */
     @Test
     fun `ein Fehler des Tresors beim Zaehlen bricht die Version ab`() {
         val tokens = Vault()
@@ -299,7 +311,14 @@ class EngineObjectWriterTest {
         assertSame(scope, assertThrows<ScopeViolation> { writer().addTokenReferences(tx, token) })
     }
 
-    /** SPEC-356 Nr. 7: Ein Quellwert gleich dem geführten bleibt als gespeicherte Form; ein anderer braucht den Tresor. */
+    /**
+     * Ein Quellwert gleich dem geführten bleibt als gespeicherte Form und schreibt keine Version; ein anderer oder ein
+     * vom Wächter nicht geführter Wert braucht die Pseudonymisierung und endet ohne sie mit
+     * `PSEUDONYMIZATION_UNAVAILABLE`.
+     *
+     * @spec SPEC-356 Nr. 7
+     * @spec SPEC-236 Nr. 7
+     */
     @Test
     fun `der Quellschutz behaelt den gespeicherten Wert bei Gleichheit und weist sonst ab`() {
         seed()
@@ -337,7 +356,12 @@ class EngineObjectWriterTest {
 
     private var handleOf: io.github.pt9912.openiam.blf.api.WriteHandle? = null
 
-    /** SPEC-236 Nr. 7: Der Vergleich gilt allein für ein im Befehl genanntes, pseudonymisiertes Attribut mit Pseudonym. */
+    /**
+     * Verglichen werden allein im Befehl genannte, pseudonymisierte Attribute mit gespeichertem Pseudonym; eine Anlage
+     * und Klartextattribute fragen nichts.
+     *
+     * @spec SPEC-356 Nr. 7
+     */
     @Test
     fun `der Quellschutz vergleicht nur genannte Attribute, die gespeichert pseudonymisiert sind`() {
         seed()
@@ -355,7 +379,12 @@ class EngineObjectWriterTest {
         assertEquals(emptyList<String>(), asked)
     }
 
-    /** SPEC-440 Nr. 5: Ein Typ ohne Snapshot und ein berechnetes Attribut sind `SCHEMA_VALIDATION_FAILED`. */
+    /**
+     * Ein unbekannter Typ und ein berechnetes Attribut im Befehl sind `SCHEMA_VALIDATION_FAILED`, eine andere
+     * `schemaVersion` `UNSUPPORTED_CONTRACT_VERSION`, ein fehlendes Objekt `OBJECT_NOT_FOUND`.
+     *
+     * @spec SPEC-440 Nr. 3
+     */
     @Test
     fun `ein unbekannter Typ und ein berechnetes Attribut sind nicht schreibbar`() {
         val unknown = assertThrows<AuditableObjectWriteRejection> {
@@ -374,7 +403,12 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_NOT_FOUND, missing.code)
     }
 
-    /** SPEC-465 Nr. 1: Die Herkunft der Version nennt Urheber und das Objektereignis der Version. */
+    /**
+     * Eine geschriebene Version trägt ihre Urheber und das Objektereignis (Kennung, Zeitpunkt, Korrelation) als
+     * Herkunft.
+     *
+     * @spec SPEC-441 Nr. 4 f)
+     */
     @Test
     fun `eine geschriebene Version haelt ihre Herkunft mit Urhebern und Objektereignis fest`() {
         val recorded = mutableListOf<Triple<Long, String, ObjectVersionProvenance>>()

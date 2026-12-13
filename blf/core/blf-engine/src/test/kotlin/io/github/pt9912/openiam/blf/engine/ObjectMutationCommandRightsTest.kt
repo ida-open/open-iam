@@ -64,7 +64,6 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -470,8 +469,11 @@ internal class ObjectMutationCommandRightsTest {
 
     /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
     /**
-     * SPEC-441 Nr. 4: Ein `delete` des Speichers, das die erwartete Version nicht mehr findet, ist
-     * `OBJECT_VERSION_CONFLICT`; die Transaktion schreibt weder Objekt noch Ereignis noch Befehlssatz.
+     * `delete` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Löschen ist
+     * `OBJECT_VERSION_CONFLICT`, ohne Objekt-, Ereignis- und Befehlswirkung.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-441 Nr. 4 b)
      */
     @Test
     fun `ein verlorenes Loeschen der Objektzeile ist OBJECT_VERSION_CONFLICT ohne Wirkung`() {
@@ -486,17 +488,17 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * SPEC-441 Nr. 4: `OBJECT_REFERENCED` des Speichers wird `OBJECT_REFERENCED`; jede andere Verletzung bleibt
-     * unverändert die des Speichers.
+     * Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen bestehen: `OBJECT_REFERENCED` des Speichers
+     * wird `OBJECT_REFERENCED`, das Objekt bleibt.
+     *
+     * @spec LH-FA-02 Negative
+     * @spec SPEC-441 Nr. 4 c)
      */
     @Test
-    fun `eine Verletzung beim Loeschen der Objektzeile ist OBJECT_REFERENCED, jede andere bleibt`() {
+    fun `eine Verletzung OBJECT_REFERENCED beim Loeschen der Objektzeile ist OBJECT_REFERENCED`() {
         prepared()
         deleteFailure = StoreViolation(StoreViolationCode.OBJECT_REFERENCED, "note")
         assertEquals(ErrorCode.OBJECT_REFERENCED, assertThrows<BlfException> { deleteNote() }.code)
-        val other = StoreViolation(StoreViolationCode.RELATION_INVALID, "note")
-        deleteFailure = other
-        assertSame(other, assertThrows<StoreViolation> { deleteNote() })
         assertTrue(Triple(tenant, "note", n.id) in state.objects)
     }
 

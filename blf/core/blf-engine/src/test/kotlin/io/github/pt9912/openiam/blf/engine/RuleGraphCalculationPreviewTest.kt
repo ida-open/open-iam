@@ -116,8 +116,10 @@ class RuleGraphCalculationPreviewTest {
     private val created = ObjectInstance(tenant, createdId, "team", "", 1, emptyMap())
 
     /**
-     * SPEC-388 Nr. 1 d): `null` bedeutet abwesender Wert, vorher bei Anlage. Das Objekt fehlt in der Vorher- und
-     * steht in der Nachhersicht; die Beziehung der Anlage zu `first` gibt dem Wert den Eintrag 3.
+     * Das Objekt fehlt in der Vorher- und steht in der Nachhersicht: `before` ist abwesend, `after` der berechnete
+     * Wert; die Beziehung der Anlage zu `first` gibt dem Wert den Eintrag 3.
+     *
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `eine geplante Anlage hat keinen Vorherwert und den berechneten Nachherwert`() {
@@ -128,7 +130,11 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(PreviewedValue(points.copy(objectId = createdId), value, value, false), entry)
     }
 
-    /** SPEC-388 Nr. 1 d): `null` bedeutet abwesender Wert, nachher bei Löschung; das Objekt steht nur vorher. */
+    /**
+     * Das Objekt steht nur in der Vorhersicht: `before` ist der berechnete Wert, `after` ist abwesend.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     */
     @Test
     fun `eine geplante Loeschung hat den Vorherwert und keinen Nachherwert`() {
         val change = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
@@ -138,8 +144,10 @@ class RuleGraphCalculationPreviewTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 d): Eine Referenz auf ein Objekt, das in keiner der beiden Sichten steht, ist `MissingInput`;
-     * eine geplante Anlage und eine Löschung gelten nicht als fehlende Referenz.
+     * Eine Referenz auf ein Objekt, das in keiner der beiden Sichten steht, ist `MissingInput`, auch neben einer
+     * Anlage und neben einer Löschung.
+     *
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `ein Objekt, das in keiner Sicht steht, ist MissingInput, neben einer Anlage`() {
@@ -151,8 +159,11 @@ class RuleGraphCalculationPreviewTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 d) und SPEC-172: Eine Anlage ohne Beziehung prüft keine Beziehung und wertet einen Ausdrucksknoten
-     * (`attr`) einmal aus, nachher; vorher fehlt das Objekt. Der Aufwand ist 1, zwei Schritte über der Grenze nicht.
+     * Eine Anlage ohne Beziehung prüft keine Beziehung und wertet einen Ausdrucksknoten einmal aus, nachher; der
+     * Aufwand ist 1, eine Grenze von 0 ergibt `LimitExceeded`.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-172
      */
     @Test
     fun `eine Anlage ohne Beziehung kostet genau einen Ausdrucksknoten`() {
@@ -163,9 +174,10 @@ class RuleGraphCalculationPreviewTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 d): Wird bei der ersten Auswertung eine ruhende Beziehung erreicht, zählt auch die zweite
-     * Auswertung ohne sie, und `withoutDormant` trägt ihre Werte; ohne ruhende Beziehung sind beide Paare gleich und
-     * die Werte zählen einmal.
+     * Wird bei der ersten Auswertung eine ruhende Beziehung erreicht, zählt auch die zweite Auswertung ohne sie und
+     * `withoutDormant` trägt ihre Werte; sonst sind beide Paare gleich und die Werte zählen einmal.
+     *
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `eine erreichte ruhende Beziehung trennt die Paare und zaehlt die zweite Auswertung mit`() {
@@ -183,6 +195,20 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(withDormant.effort, values(atLimit).effort)
         val below = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort - 1))
         assertEquals(PreviewResult.LimitExceeded, below)
+    }
+
+    /**
+     * Entsteht das Ruhen erst durch die Änderung, trennt das Nachherpaar die Werte, das Vorherpaar bleibt gleich.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     */
+    @Test
+    fun `ein Ruhen erst im Nachherstand trennt allein die Nachherwerte`() {
+        val rest = PlannedRelationChange(RelationRef("member", teamId, secondId), RelationState(false), RelationState(true))
+        val entry = values(preview.preview(tx, tenant, raised.copy(relations = listOf(rest)), selection)).entries.single()
+        val before = ObjectValue.IntegerList(listOf(3, 5))
+        assertEquals(PreviewValues(before, ObjectValue.IntegerList(listOf(5, 7))), entry.all)
+        assertEquals(PreviewValues(before, ObjectValue.IntegerList(listOf(7))), entry.withoutDormant)
     }
 
     private fun values(result: PreviewResult) =

@@ -1,0 +1,160 @@
+# Slice slice-418: Reaktionen der Objektpfade der Engine in der Spezifikation festlegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** keine; die Aufnahme entscheidet der Planner.
+
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+
+**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-386` Nr. 9 a) · `SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) ·
+`SPEC-441` Nr. 4 und Nr. 6 d).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Implementer, aus slice-334 §3 „Zeilen und Zweige ohne Fall“). **Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Spezifikation legt fest, was die Engine an elf Stellen ihrer Objektpfade tut, an denen sie heute schweigt;
+je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim Belegen von
+slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
+
+1. **Aufwand der Vorschau:** `SPEC-172` zählt jede geprüfte Beziehung und jeden ausgewerteten Ausdrucksknoten; die
+   Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`, Lesen über den Pfad). Eine Vorschau mit
+   zwei Beziehungen kostet so 14 statt 10, eine Anlage mit einer Beziehung 3 statt 2.
+2. **Ungültige Form im Tresorverweis** beim Löschen: Eine Form, die weder `D1.` noch `T1.` mit gültigem Token ist,
+   endet heute mit `PSEUDONYMIZATION_UNAVAILABLE`; `SPEC-235` Nr. 3 nennt die Formen, nicht die Reaktion auf eine
+   andere.
+3. **Vertragswidrige Eingaben der Lesesicht** (`SPEC-388` Nr. 1: jede Kennung höchstens einmal, Vorher und Nachher
+   behalten Typ und Kennung; `SPEC-441` Nr. 4 e): Seiten höchstens `limit`, aufsteigend): Die Engine bricht mit einem
+   Programmfehler ab; die Spezifikation nennt keine Reaktion.
+4. **Verlorenes Compare-and-Set eines Vermerks** der Neuberechnung (`SPEC-441` Nr. 6 d): `false`): Die Spezifikation
+   nennt die Reaktion der Engine nicht.
+5. **Weitere `StoreViolation`-Codes** beim Schreiben und Löschen eines Objekts (etwa `RELATION_INVALID` bei `delete`):
+   `SPEC-441` Nr. 4 c) nennt `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`.
+6. **Andere Ablehnungscodes der Rechteprüfung der Neuberechnung** als `OWN_ADVANTAGE_REJECTED`,
+   `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` (etwa `ACCESS_DENIED`): `SPEC-386` Nr. 9 a) (3) nennt nur diese.
+7. **Sperre des Objekts beim Aktualisieren** (`forUpdate`): `SPEC-440` Nr. 5 g) verlangt Existenz und erwartete
+   Version, keine Sperre.
+8. **Urheber bei einem bestehenden Vermerk:** Die Prüfung nimmt die `causes` der behaltenen Vermerke zu den Handelnden
+   hinzu; `SPEC-386` Nr. 9 a) (2) sagt „mit den offenen Urhebern ohne die bisherigen `causes`“.
+9. **Eingabe eines berechneten Attributs ohne Rechteprüfung:** Ohne Prüfung des Aufrufers endet die Änderung mit
+   `POLICY_UNAVAILABLE`; die Spezifikation nennt den Fall nicht.
+10. **Fehler eines aufgelösten Relationspfads** beim Lesen im `Evaluator`: Die Engine wirft ihn weiter; die
+    Spezifikation nennt die Reaktion nicht.
+11. **Vorbedingungen des Schreibpfads:** genau eine Änderung, genau ein Handelnder, `validations` gleich `APPLY`; die
+    Spezifikation nennt `APPLY`, nicht die Reaktion auf die anderen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — dieser Slice entscheidet die
+  Spezifikation; wo sie das Ist bestätigt, bleibt der Code.
+- Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
+  Begründung in slice-334 §3.
+- Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Je Stelle aus §1 steht die Reaktion in der Spezifikation, oder §7 nennt sie als benannte Grenze mit Ausgang.
+- [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-172`, `SPEC-235`, `SPEC-386`, `SPEC-388`, `SPEC-440`, `SPEC-441`, Historie) | update | Reaktionen der Stellen aus §1 |
+| `blf/core/blf-engine/src/test/` | update | Fälle zu den festgelegten Reaktionen |
+| `blf/core/blf-engine/src/main/` | update (bedingt) | wo die Festlegung das Ist ändert |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`open` → `next`): Der Planner nimmt den Slice in eine Welle auf.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine Festlegung ändert das Ist einer Stelle (etwa den Aufwand der Vorschau); dann ändern sich Fälle, die ihn
+  ausgeben, und ein Lauf mit Testumgebung kann betroffen sein.
+- Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 gesichtet. Treffer: keiner.
+
+Alle berührten Sub-Areas GF.
