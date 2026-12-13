@@ -87,8 +87,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eines Werts mit den Ständen vorhanden und fehlend in der Vorher- und in der Nachhersicht, je Paar ein Fall:
       beide vorhanden ergibt Werte, nur nachher (geplante Anlage) `before = null`, nur vorher (Löschung)
       `after = null`, keines `MissingInput`; die Probe V1 der Verifikation von slice-326 (`&&` zu `||`) ist rot. Der
-      Aufwand ist aus `SPEC-172` gerechnet (jede geprüfte Beziehung, jeder ausgewertete Ausdrucksknoten; ohne und
-      mit erreichter ruhender Beziehung, die die zweite Auswertung mitzählt), nicht aus einem Lauf übernommen; die
+      Aufwand ist aus `SPEC-388` Nr. 1 d) (jede geprüfte Beziehung) und `SPEC-172` (jeder ausgewertete
+      Ausdrucksknoten) gerechnet (ohne und mit erreichter ruhender Beziehung, die die zweite Auswertung mitzählt),
+      nicht aus einem Lauf übernommen; die
       Probe V2 (Ausdrucksknoten zählen nicht) ist rot.
 - [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes

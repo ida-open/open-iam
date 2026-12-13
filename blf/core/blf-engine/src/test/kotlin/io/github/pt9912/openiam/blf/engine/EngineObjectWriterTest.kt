@@ -135,7 +135,7 @@ class EngineObjectWriterTest {
      * Eine Transaktion eines anderen Mandanten wird an jedem Einstieg mit `ScopeViolation` abgewiesen, vor jeder
      * Wirkung.
      *
-     * @spec SPEC-441 Nr. 3 f)
+     * @spec SPEC-441 Nr. 2 g)
      * @spec LH-FA-36
      */
     @Test
@@ -293,7 +293,7 @@ class EngineObjectWriterTest {
      * fremder Geltungsraum bleibt `ScopeViolation`.
      *
      * @spec SPEC-236 Nr. 2
-     * @spec SPEC-441 Nr. 3 f)
+     * @spec SPEC-441 Nr. 2 g)
      */
     @Test
     fun `ein gescheitertes Zaehlen im Tresor bricht die Version ab`() {

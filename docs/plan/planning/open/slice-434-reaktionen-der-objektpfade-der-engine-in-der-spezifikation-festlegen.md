@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim
 Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
 
-1. **Aufwand der Vorschau:** `SPEC-172` zählt jede geprüfte Beziehung und jeden ausgewerteten Ausdrucksknoten; die
-   Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`, Lesen über den Pfad). Eine Vorschau mit
+1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
+   ausgewerteten Ausdrucksknoten; die Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`, Lesen über den Pfad). Eine Vorschau mit
    zwei Beziehungen kostet so 14 statt 10, eine Anlage mit einer Beziehung 3 statt 2.
 2. **Ungültige Form im Tresorverweis** beim Löschen: Eine Form, die weder `D1.` noch `T1.` mit gültigem Token ist,
    endet heute mit `PSEUDONYMIZATION_UNAVAILABLE`; `SPEC-235` Nr. 3 nennt die Formen, nicht die Reaktion auf eine

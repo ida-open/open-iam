@@ -225,7 +225,8 @@ class RecalculationRightCheckTest {
         decision.causes.actors.associate { it.principalId to it.checked }
 
     /**
-     * Geprüft ist genau der Urheber, dessen Position die Prüfung nennt; die Urheber vereinigen die der Eingaben.
+     * Geprüft ist genau der Urheber, dessen Position die Prüfung nennt. Die vereinigten Urheber prüft der Fall allein
+     * an `origins`, die Handelnden stehen in `checked`.
      *
      * @spec SPEC-388 Nr. 1 a)
      * @spec SPEC-402 Nr. 1
@@ -373,7 +374,8 @@ class RecalculationRightCheckTest {
 
     /**
      * Bei `OWN_ADVANTAGE_REJECTED` und `POLICY_LIMIT_EXCEEDED` erhält das Attribut `UndeterminedValue` und einen
-     * Vermerk; bei `POLICY_UNAVAILABLE` meldet sie den Code und schreibt nichts. Andere Codes prüft der Fall nicht.
+     * Vermerk; bei `POLICY_UNAVAILABLE` meldet sie den Code und schreibt nichts. Der Fall läuft über genau einen
+     * weiteren Code, `POLICY_UNAVAILABLE`; weitere Codes prüft er nicht, und der Name sagt nicht, dass sie werfen.
      *
      * @spec SPEC-386 Nr. 9 a)
      */
@@ -446,8 +448,8 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`: Herkunft, Handelnde und
-     * unbekannte Urheber.
+     * Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`: Der Fall prüft die Herkunft und
+     * die unbekannten Urheber (`unknown`); die Handelnden prüft er nicht.
      *
      * @spec SPEC-402 Nr. 3
      */

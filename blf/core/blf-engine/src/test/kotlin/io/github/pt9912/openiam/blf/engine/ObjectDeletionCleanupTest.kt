@@ -135,7 +135,7 @@ class ObjectDeletionCleanupTest {
      * Geltungsraum bleibt `ScopeViolation`.
      *
      * @spec SPEC-240 Nr. 1
-     * @spec SPEC-441 Nr. 3 f)
+     * @spec SPEC-441 Nr. 2 g)
      */
     @Test
     fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {
@@ -159,7 +159,7 @@ class ObjectDeletionCleanupTest {
      * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion, am Objekt oder an seiner Version, ist
      * `ScopeViolation` und gibt nichts frei.
      *
-     * @spec SPEC-441 Nr. 3 f)
+     * @spec SPEC-441 Nr. 2 g)
      * @spec LH-FA-36
      */
     @Test
