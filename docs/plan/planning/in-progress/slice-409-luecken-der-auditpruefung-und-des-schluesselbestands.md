@@ -252,7 +252,65 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün. E2E-Targets l
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** Jeder Punkt E1 bis E19 und L1 bis L8 hat einen Satz in `SPEC-193`, `SPEC-222` oder
+  `SPEC-236` und einen Fall (T1 bis T17) oder einen vorhandenen Fall, dessen KDoc den Satz nennt; der Hauptcode blieb
+  unverändert. Die Matrix stand vor dem ersten Fall (`9db90d72c` vor `531da4dd1`), und jede tragende Bedingung hat eine
+  rote Mutation; die in slice-344 grünen M43, M47, M63 und M64 sind hier als M-E17, M-E16b, M-E13 und M-E12a rot.
+  `blf-security` steht bei 97,3 % der Zeilen, die Untergrenze 95 bleibt nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+- **Was ging anders als geplant:** Dreimal sagte ein präzisierender Satz einem anderen Träger mehr zu, als dieser trägt:
+  zweimal dem Bestand in `SPEC-236` Nr. 4 c) und Nr. 7 d) (F-1, MEDIUM, merge-blockierend) und nach der Nacharbeit dem
+  Aufbewahrungsverfahren in `SPEC-222` Nr. 4 b) (1) (N-1, V-1). F-1 wurde in der Nacharbeit auf die Abweisungen des
+  Bestands zurückgeschnitten, V-1 an dieser Closure als Regel der Kopfprüfung gefasst (`cfaa2397f`). §5 nannte
+  Durchstiche, obwohl der Diff keinen Auslöser hat (V-2); berichtigt.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-409-review.md) samt Nachschau, nachgearbeitet in `d370a5acf`,
+  `2abbf3f89`, `43a4f2731` und `e50d48809`.
+  - F-1 (MEDIUM, Zusage des Bestands ohne Prüfform): behoben, Nr. 4 c) und Nr. 7 d) zählen allein die Abweisungen von
+    `compareAndSetKey`, `checkProgress` und `compareAndSetSeal` auf; Ereignis, Sicht, `REKEY_VAULT` und der erste
+    Datensatz anderen Zwecks stehen in der DoD von
+    [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+  - F-2 (LOW, beschädigter jüngster Prüfpunkt in der Kopfprüfung): behoben, neue Zelle in T4; die Folge N-1 ist V-1.
+  - F-3 (LOW, Enthaltensein statt Befundmenge in T5): behoben, M-F3 rot.
+  - F-4 (LOW, T6 hängt am Aliasing des Doubles): als Testnaht in §3 geführt.
+  - F-5 (LOW, Satz in Nr. 5 weiter als seine Fälle): behoben, er gilt allein für den `VAULT`-Schlüssel.
+  - I-1 (Welle): behoben. I-2: Ausgang in §6. I-3: behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-409-verifikation.md), DoD bis zur Closure erfüllt,
+  kein blockierender Befund.
+  - V-1 (LOW): behoben in `cfaa2397f`. `SPEC-222` Nr. 4 b) (1) sagt jetzt, welchen fehlenden Kopf die Kopfprüfung als
+    vom Aufbewahrungsverfahren entfernt hinnimmt, und schreibt dem Verfahren nichts über `SPEC-123` c) hinaus zu; Fall
+    und Code unverändert. Historienzeile ohne ADR und Slice.
+  - V-2 (LOW): §5 und DoD nennen keine E2E-Läufe mehr; die Closure fährt keine, `SPEC-542` Anm. 10 Nr. 6 b).
+  - V-3 (INFO): Ausgang in §6, entfallen.
+  - V-4 (INFO): Evidence im Register (unten); im Lauf der Closure kippte kein Bit, `stempel/` blieb unverändert.
+- **Benannt statt gebaut, mit Träger:** der Abgleich mit dem ersten Erfassen eines Schlüssels (E14) in
+  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md); die Grenze auf eine Wiederholung der
+  unterlegenen Erstbindung und `PSEUDONYMIZATION_UNAVAILABLE` danach (E18, L8) in
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), je mit Fall in der DoD.
+- **Belege mit Commit:** `git merge main` ohne Änderung, `main` (`f667c39ad`) ist Basis des Zweigs. Auf `cfaa2397f`
+  nacheinander: `make docs-check-host` (4G) Exit 0; `make gates` (12G) Exit 0 in 127 s (contract-test 556 Fälle
+  `PASS`, `blf-security` 97,3 % bei Untergrenze 95, umzugsbilanz bilanzpflichtig 0, Stichprobe
+  `test-blf-api-jdk21` und `fixtures-umzugsbilanz` `PASS`); `make contract-test` (8G) Exit 0 in 21 s (556 Fälle
+  `PASS`, übernommen); `make stempel-check` (8G) Exit 0 in 34 s, „Selbstprobe und Stempel gueltig“, keine
+  Integrations- oder Generator-Einheit ohne gültigen Stempel, daher kein `make integration-test`
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Kein Lauf änderte `stempel/`. Keine
+  E2E-Targets, kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+- **Risiken aus §6:** E2 berührt `SPEC-301` Nr. 5: **entfallen**, Beleg in §6.
+- **Lerneintrag (geschärfte Regel, benannt, nicht verkörpert):** Ein Satz der Spezifikation, der beim Präzisieren
+  einem anderen Träger ein Verhalten beilegt („entfernt nur“, „weist ab“, „hält“), wird vor dem Commit gegen die Stelle
+  gelesen, die diesen Träger festlegt; trägt sie es nicht, wird er als Regel des präzisierten Prüfers gefasst oder mit
+  Fall an den Träger übergeben. Im Review dieses Slice ist die Klasse dreimal aufgetreten, im Register einmal gezählt.
+- **Beobachtungs-Register:**
+  - `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`
+    ([Eintrag](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)) neu
+    angelegt, Beleg `evidence/slice-409.md`; ein Beleg, unter der Schwelle. Nahe bei
+    `BEO-ALL/spec-zeile-sagt-mehr-als-ihre-tragende-stelle`, dort begründet eine Zeile mit einer Stelle.
+  - `evidence/slice-409.md` in `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing`
+    ([Eintrag](../observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/observation.md)) ergänzt
+    (`MemoryProcessEngine`, `blf-testing-jdk21`); vier Belege, über der Schwelle, der Ausgang gehört in den Lese-Schritt
+    der Closure von wave-011.
+- **Drei Paarungen:** prüft die Closure von wave-011.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
