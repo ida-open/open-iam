@@ -5049,15 +5049,23 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          Objekt und an jedem Eintrag derselben Liste. Was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
          Punkte; jede andere liest allein das Feld, an dem sie steht, und die Felder darunter.
        - In einer Regel lesen die Aktionen `resource`; ohne deren Wert ist eine Aktion nur ein Verstoß, wenn sie zu
-         keiner Art von Ressource passt. `attributes`, `relationTypes` und `target` lesen `resource` und `actions`,
-         ihre Einträge allein `resource`; `path` und jedes `attr` mit der Quelle `resource` lesen `resource`. Ob
-         `target` fehlen oder leer sein darf, liest außerdem `effect`; ob sein `typeId` zur Relation passt, liest
-         außerdem `relationTypes`, ebenso ohne `typeId` der Typ, an dem sein `path` beginnt, und der Typ von
-         `target.*`. `process` liest `resource`, `actions`, `permission`, `path`, `condition` und `target`.
-         `attributeId` eines geschützten Attributs liest dessen `typeId`.
-       - In einem Weg liest ein Schritt den Typ, an dem der Weg beginnt, und die Schritte vor ihm; das Ende bei
-         `identity` liest alle Schritte. In einem Ausdruck liest die Typprüfung eines Knotens die Typen seiner
-         Argumente, die Prüfung auf ein boolesches Ergebnis den Typ des obersten Knotens.
+         keiner Art von Ressource passt. Ob `attributes`, `relationTypes` und `target` bei diesen Aktionen stehen
+         dürfen, liest `resource` und `actions`, ihre Einträge allein `resource`; `path` und jedes `attr` mit der
+         Quelle `resource` lesen `resource`. Ob `target` fehlen darf, liest außerdem `effect`, ob es leer sein darf,
+         `resource` und `effect`; ob sein `typeId` zur Relation passt, liest `relationTypes` und `resource`, ebenso
+         ohne `typeId` der Typ, an dem sein `path` beginnt, und der Typ von `target.*`. Alles andere unter `target`
+         liest `resource` und `actions` nicht und läuft ohne deren Wert: ob `typeId` ein bekannter Typ ist, jeder
+         Schritt von `path` für sich und jede Prüfung von `condition`, die keine Quelle `resource` und keinen Typ
+         von `target.*` liest. `process` liest `resource`, `actions`, `permission`, `path`, `condition` und
+         `target`. `attributeId` eines geschützten Attributs liest dessen `typeId`.
+       - In einem Weg sind zwei Prüfungen getrennt, beide am Feld `relation` des Schritts: dass die Relation bekannt
+         und im Profil zulässig ist, liest nichts; dass der Schritt am Typ ansetzt, liest den Typ, an dem der Weg
+         beginnt, und die Schritte vor ihm. Das Ende bei `identity` liest alle Schritte. Bei `typeId` von `target`
+         gilt dasselbe: Dass er ein bekannter Typ ist, liest nichts. Ein Eintrag von `relationTypes`, `relationTypeId`
+         der Anfrage und `relationTypeId` einer vorgeschlagenen Beziehung sind dagegen je eine Prüfung, dass die
+         Relation zum Typ der Ressource gehört, und lesen diesen Typ. In einem Ausdruck liest die Typprüfung eines
+         Knotens die Typen seiner Argumente, die Prüfung auf ein boolesches Ergebnis den Typ des obersten Knotens; ein
+         Verstoß der Form an einem Knoten nimmt ihm und jedem Knoten darüber den Typ, den Teilen daneben nicht.
        - Ein Doppel liest die Werte, die es vergleicht: ein Doppel von Objekten deren `typeId` und `objectId`, von
          Beziehungen deren `relationTypeId`, `sourceId` und `targetId`.
        - In einem Prüffall liest ein Verweis auf ein geführtes Objekt (SPEC-384 Nr. 4 d)) `typeId` und `objectId`
@@ -5114,6 +5122,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
       `rightsRelevant`, nicht diese Liste. Sie steht aufsteigend nach `ruleId`, bei gleicher `ruleId` nach `fieldPath`,
       dann nach `code`; Text vergleicht die Bytefolge in UTF-8, ein fehlendes `ruleId` bzw. `fieldPath` steht vor jedem
       vorhandenen, ein gleicher Eintrag steht einmal.
+      Ein `fieldPath` darf dem Typ nach fehlen (`fieldPath?`); `PolicyModelCompiler.check` und `checkCandidate` nennen
+      zu jedem Verstoß einen (Nr. 9 b) (1)), und eine Umsetzung ohne Modellprüfung darf einen Verstoß ohne Feldpfad
+      führen, den diese Ordnung vor jeden mit Feldpfad stellt.
     - d) **Prüffälle bei Inhaltsfehlern (Lesart der Spezifikation):** Die Prüffälle laufen mit derselben Auswertung
       (SPEC-384 Nr. 4), und ein Modell mit Inhaltsfehler ist nicht auswertbar (SPEC-385 Nr. 6). Hat `contentErrors`
       einen Eintrag, ist `testResults` leer.
@@ -23727,3 +23738,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Struktur der Prüffälle des Berechtigungsmodells: `caseId` nicht leer und ohne Doppel, Felder der Ressource je Art und Aktion passend zur Anfrage ohne Festlegung für `RECORD`, Grenzen der Attribute ohne die Länge eines Textes, Doppel der Ausgangslage, Wert nicht konkret und unbestimmt zugleich; Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` (SPEC-384 Nr. 4 e), SPEC-387 Nr. 9 b) (1)) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 65 (SPEC-539) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 95, `open-iam-access` 90 (SPEC-539) |
+| 2026-12-13 | Lesen von Relationen im Bericht je Verstoß: bekannt und Passung am Typ sind bei einem Schritt von `path` und bei `target.typeId` zwei Prüfungen, bei einem Eintrag von `relationTypes` und bei `relationTypeId` der Anfrage und einer vorgeschlagenen Beziehung eine; unter `target` laufen ohne Wert von `resource` oder `actions` die Prüfungen, die beide nicht lesen; die Typprüfung eines Ausdrucks läuft in den Teilen ohne Verstoß der Form weiter; ein Verstoß ohne `fieldPath` bleibt dem Typ erlaubt (SPEC-387 Nr. 9 b) (4), Nr. 10 c)) |

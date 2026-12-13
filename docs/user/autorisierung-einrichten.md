@@ -560,7 +560,13 @@ Rechenfunktion das Argument. Liegt der Verstoß in einer Regel, deren `ruleId` e
 
 Der Bericht nennt jeden Verstoß, geordnet nach `ruleId` (ohne `ruleId` zuerst), Feldpfad und Fehlerkennung, aber keinen
 Folgeverstoß: Unter einem Feld, das fehlt, unbekannt ist, an seiner Stelle nicht stehen darf oder nicht die verlangte
-Art hat, prüft er nichts, und eine Prüfung, die ein Feld mit Verstoß liest, entfällt. Verletzt die Datei ihre Form, ist
+Art hat, prüft er nichts, ebenso unter einem Knoten eines Ausdrucks mit unbekannter oder unzulässiger Funktion. Ein Feld,
+an dem oder unter dem ein Verstoß liegt, hat keinen Wert; eine Prüfung, die den Wert eines solchen Felds liest, entfällt,
+und das Feld, an dem sie steht, hat dann ebenfalls keinen Wert. Jede andere Prüfung läuft weiter, auch an demselben
+Objekt und an jedem Eintrag derselben Liste: Ist etwa der Typ der Ressource einer Regel unbekannt, entfallen die
+Prüfung ihrer Attribute und die des Anschlusses von `path` an den Typ, nicht aber die eines unbekannten Typs oder
+Schritts unter `target` und einer unzulässigen Funktion in dessen Bedingung. Liegt in einem Ausdruck ein Verstoß an
+einem Knoten, prüft der Bericht die Typen der Teile daneben weiter. Verletzt die Datei ihre Form, ist
 sie also kein lesbares JSON, trägt sie einen doppelten Schlüssel, eine JSON-Zahl oder `null`, steht allein
 dieser Verstoß im Bericht; ist der Kopf verletzt, stehen allein dessen Verstöße darin.
 
