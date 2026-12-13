@@ -155,7 +155,7 @@ Jeder Satz bestätigt das Verhalten der Umsetzung; „Stelle“ ist der Ort des 
 | E12, L5 | `SPEC-236` Nr. 4 c) | `version` 1, je Fortschreibung genau eins mehr | neu T9; L5: vorhandener Fall |
 | E9 | `SPEC-236` Nr. 4 c) | abgewiesen: nichts geändert; Form keine Festlegung | KDoc der vorhandenen Fälle |
 | E14 | `SPEC-236` Nr. 4 b) | Kennung und Zweck bleiben; keine Aktivierung bei Marke im fortgeschriebenen Stand | neu T10 |
-| E15 | `SPEC-236` Nr. 4 | Stand und Zeile allein im Geltungsraum `TENANT` ihres Mandanten | neu T11 |
+| E15 | `SPEC-236` Nr. 4 d) | Stand und Zeile allein im Geltungsraum `TENANT` ihres Mandanten | neu T11 |
 | E7, E10, E11 | `SPEC-236` Nr. 5 | nicht bestimmbar: Form, anderer Zweck, nicht in `keys`; für `VAULT` zwei gleiche Antworten | neu T12, T13, T14 |
 | E7, E19 | `SPEC-236` Nr. 7 a) | Schlüssel der Zeile mit `validFrom`; erfasster Stand mit Zweck `VAULT` | neu T12, T15 |
 | E18, L8 | `SPEC-236` Nr. 7 b) | unterlegene endet mit `CONFLICT`; eine Wiederholung durch den Anwendungsfall | vorhandener Fall; Rest slice-317 |
@@ -172,16 +172,60 @@ Jeder Satz bestätigt das Verhalten der Umsetzung; „Stelle“ ist der Ort des 
 | T5 | `signedAt` im Jahr 10000, −1; 0000-01-01, 9999-12-31T23:59:59.999999999Z; `gap.to` im Jahr 10000 | `CHECKPOINT_SIGNATURE_INVALID`; kein Befund; `CHECKPOINT_SIGNATURE_INVALID` an der `sequence` | Nr. 2 c) |
 | T6 | lesbares Ereignis, dessen Inhalt keinen Hash ergibt | genau `HASH_MISMATCH` an ihm | Nr. 4 e) |
 | T7 | jüngster Prüfpunkt beschädigt, `lastKnownSequence` gleich und eins darüber | allein `CHECKPOINT_SIGNATURE_INVALID`; dazu `CHECKPOINT_NEWEST_MISSING` | Nr. 4 e) |
-| T8 | `keyId` doppelt im Bestand; `gap.from` 1 ns nach und gleich `gap.to`; Prüfpunkte −1, 0, 1 | `CHECKPOINT_SIGNATURE_INVALID`; `CHECKPOINT_SEQUENCE_GAP` bzw. `RESTORE_GAP`; `CHECKPOINT_SEQUENCE_GAP` an −1 und 0 | Nr. 4 h), Nr. 5 |
+| T8 | `keyId` doppelt im Bestand; `gap.from` 1 ns nach und gleich `gap.to`; Prüfpunkte −1, 0, 1, auch mit beschädigtem 0 | `CHECKPOINT_SIGNATURE_INVALID`; `CHECKPOINT_SEQUENCE_GAP` bzw. `RESTORE_GAP`; `CHECKPOINT_SEQUENCE_GAP` an −1 und 0, beim beschädigten dazu `CHECKPOINT_SIGNATURE_INVALID` an 0 | Nr. 4 h), Nr. 5 |
 | T9 | Anlegen mit `version` 0 und 2; Fortschreibung um zwei | abgewiesen, nichts angelegt bzw. geändert | `SPEC-236` Nr. 4 c) |
 | T10 | Fortschreibung mit anderem Zweck; auf eine andere `keyId` gleichen Inhalts; Aktivierung zugleich mit je einer der vier Marken | abgewiesen, beide Datensätze unverändert | Nr. 4 b) |
-| T11 | Lesen und Schreiben von Stand und Zeile, Bindung im Geltungsraum `INSTALLATION` | `ScopeViolation`, nichts geändert | Nr. 4 |
+| T11 | Lesen und Schreiben von Stand und Zeile, Bindung im Geltungsraum `INSTALLATION` | `ScopeViolation`, nichts geändert | Nr. 4 d) |
 | T12 | Provider nennt für `VAULT` einen Schlüssel, den `keys` mit Zweck `MAC` führt; erfasster Stand des Schlüssels der Zeile mit Zweck `MAC`; Abgleich auf einen als `MAC` erfassten | `PSEUDONYMIZATION_UNAVAILABLE` ohne Zeile; ebenso; abgewiesen | Nr. 5, Nr. 7 a), d) |
 | T13 | zwischen `keys` und zweitem `activeKeyId` aktiviert der Betreiber einen späteren Schlüssel | `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile; danach bindet die Instanz den späteren | Nr. 5 |
 | T14 | aktive `keyId` mit 64 und 65 Zeichen, mit Leerzeichen | bindet; `PSEUDONYMIZATION_UNAVAILABLE`; ebenso | Nr. 3, Nr. 5 |
 | T15 | Provider nennt die `keyId` der Zeile mit anderem `validFrom` | `PSEUDONYMIZATION_UNAVAILABLE` | Nr. 7 a) |
 | T16 | Abgleich auf einen Schlüssel ohne erfassten Stand; auf dieselbe `keyId` mit späterem `validFrom` | abgewiesen, Zeile bleibt | Nr. 7 d) |
 | T17 | Fortschreiben eines `VAULT`- und eines `MAC`-Schlüssels | Siegelzeile `EXCLUSIVE` gelesen; Siegelzeile nicht gelesen | Nr. 7 d) |
+
+#### Mutationen
+
+Je Mutation ein Lauf von `:blf-testing:test` mit der Testklasse im Wegwerf-Arbeitsbaum des committeten Stands; die
+Quelle liegt unter `blf/core/blf-security/src/main/kotlin/…/security/`. „Rot“ nennt den Fall, der fiel.
+
+| Mutation | Stelle | Änderung | Ergebnis |
+|---|---|---|---|
+| M-E1a | `StoredAuditVerifier` | Glied `signingInterval <= Duration.ZERO` entfernt | rot: T1 |
+| M-E1b | ebenda | `<=` zu `<` | rot: T1 |
+| M-E2a | `AuditCheckpointChecks.checkOverdue` | Ende ohne Löschzeit | rot: T2 |
+| M-E2b | ebenda | `minOf` zu `maxOf` | rot: T2 und der Fall „aktiv und gelöscht“ |
+| M-E3 | `AuditRecordChecks.finish` | Hash immer verglichen | rot: T3 |
+| M-E4a | `AuditRecordChecks.protectedHead` | Glied `lastPosition > 0` entfernt | rot: T4 |
+| M-E4b | ebenda | Glied `entry === latest` entfernt | rot: T4 |
+| M-E4c | ebenda | `<` zu `<=` | rot: T4, T8 |
+| M-E5a | `AuditCheckpointSignatures` | Prüfung der Länge 30 entfernt | rot: T5 |
+| M-E5b | `AuditRecordChecks.eventHashMatches` | nicht bildbarer Hash gilt als passend | rot: T6 |
+| M-E6a | `AuditCheckpointChecks.checkSequence` | Glied `gap.from <= gap.to` entfernt | rot: T8 |
+| M-E6b | `AuditCheckpointChecks.nextSequence` | Glied `sequence > 0` entfernt | rot: T8 mit beschädigtem 0; ohne diese Zelle grün, weil `checkSequence` lesbare Prüfpunkte selbst prüft |
+| M-E6c | `AuditCheckpointChecks.checkSignature` | `singleOrNull` zu `firstOrNull` | rot: T8 |
+| M-E16 | `AuditCheckpointChecks.check` | beschädigter Prüfpunkt setzt die Sequenz nicht | rot: T7 und der Fall „ohne Sprung“ |
+| M-L4 | `AuditRecordChecks.acceptReadable` | Glied `!inScope` entfernt | rot: Fall der fremden Kette |
+| M-E7a | `PseudonymSealBinding.providerActive` | Zweck-Glied entfernt | rot: T12 |
+| M-E7b | `PseudonymSealBinding.providerSeal` | Zweck-Glied entfernt | rot: T12 |
+| M-E7c | `RecordPseudonymKeyStore.compareAndSetSeal` | Zweck-Glied entfernt | rot: T12 |
+| M-E10 | `PseudonymSealBinding.providerActive` | zweiter Aufruf von `activeKeyId` entfernt | rot: T13 |
+| M-E11a | ebenda | `validKeyId` entfernt | rot: T14 |
+| M-E11b | `validKeyId` | Form mit Leerzeichen und 65 Zeichen | rot: T14 |
+| M-E12a | `RecordPseudonymKeyStore.compareAndSetKey` | `version == 1` beim Anlegen entfernt | rot: T9 |
+| M-E12b | `RecordPseudonymKeyStore.checkProgress` | genau eins zu größer | rot: T9 |
+| M-E13 | `RecordPseudonymKeyStore.compareAndSetKey` | Sperre der Zeile entfernt | rot: T17 |
+| M-E13b | ebenda | Sperre auch beim `MAC`-Schlüssel | rot: T17 |
+| M-E14a | `RecordPseudonymKeyStore.checkProgress` | Glied der `keyId` entfernt | rot: T10 |
+| M-E14b | ebenda | Glied des Zwecks entfernt | rot: T10 |
+| M-E14c | ebenda | `next.canBeActive` zu `old.canBeActive` | rot: T10 |
+| M-E15 | `requireKeyScope` | `INSTALLATION` zugelassen | rot: T11 |
+| M-E16b | `RecordPseudonymKeyStore.compareAndSetSeal` | Abweisung ohne erfassten Stand entfernt | rot: T16 |
+| M-E17 | ebenda | Glied der anderen `keyId` entfernt | rot: T16 |
+| M-E19 | `PseudonymSealBinding.acquire` | nur die `keyId` verglichen | rot: T15 |
+
+Die vorhandenen Fälle zu L1, L2, L3, L5 und L8 ändern allein ihr KDoc; ihre Zusicherung und die Mutationen dazu
+stehen in [slice-344](../done/slice-344-auditpruefung-und-schluesselbestand-belegen.md) §3. Der Fall zu L4 sichert jetzt
+den Code zu (M-L4). Die dort grünen Mutationen M43, M47, M63 und M64 sind hier M-E17, M-E16b, M-E13 und M-E12a, rot.
 
 ## 4. Trigger
 
