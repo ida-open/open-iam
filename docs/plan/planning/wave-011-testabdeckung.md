@@ -337,6 +337,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Messbefehl am Stand, der nach `main` geht (`build/spec-abdeckung/faelle.tsv`, `git diff`), nicht aus einer
   Aufzählung: Der Review nannte „neun“ Fälle und zählte sieben auf; Review 157, Verifikation 159 und der Kopf 167 Fälle
   mit Tag. · seit slice-418 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
+- Ein Nachtag-Slice trägt eine weitere Regel (Lerneintrag von
+  [slice-420](in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md): Die Befunde F-1 bis F-8 des
+  Reviews kehrten nach der Nacharbeit als V-1 bis V-5 der Verifikation wieder): (11) Eine Nacharbeit zu einem Befund
+  an einem Tag liest danach jeden Tag desselben Falls und jeden Klassen-Tag der Datei gegen den Rumpf und ergänzt, wo
+  der Rumpf mehr als eine Festlegung prüft, den Tag für den Teil, den die korrigierte Stelle nicht trägt, statt den
+  alten zu ersetzen; ein Tag, den der Basistext lieferte, gilt dabei nicht als gelesen. Ein Fall, dessen Rumpf zwei
+  Festlegungen prüft, trägt zwei Tags (V-1: der Fall-Tag entfiel, der Klassen-Tag zählte den Fall weiter; V-3:
+  `SPEC-384` ersetzte `SPEC-041`; V-4: der Rumpf verifiziert die Kette und hält die Projektionsbytes fest, ein
+  Tag). · seit slice-420 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

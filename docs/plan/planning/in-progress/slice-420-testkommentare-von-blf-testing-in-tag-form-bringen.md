@@ -77,13 +77,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       dem letzten Merge von `main` in den Zweig.
 - [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -241,6 +241,197 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Stand der Closure:** Der Slice bleibt in `in-progress/`, bis die Auflage V-4 (unten) erfüllt ist: ein Fall trägt
+  einen Tag zu wenig (`@spec SPEC-314 Nr. 4 c)` an „beide gespeicherten Governance-Rohformen …“,
+  `StoredAuditVerifierTest`), ein Kommentar, den der Planner nicht schreibt. Danach laufen `make test`, `make
+  spec-abdeckung` und `make gates` neu; die Zahlen unten ändern sich um einen Fall mit Tag (191 → 192) und eine Zeile
+  der Matrix. Alles andere der Closure steht.
+- **Gegenstand und Ergebnis:** Die Testquellen von `blf-testing` nennen ihre Kennungen in Tag-Form, wo der Fall sie
+  prüft. Der Diff von der Basis (`fbd559d84`, Anspruchs-Commit) bis zum Kopf des Implementers (`f06dd72fd`) ändert in
+  `blf/testing/blf-testing` allein Kommentare und KDoc: Vergleich der Quellen ohne Kommentare und Leerraum 40 von 40
+  Dateien gleich (eigenes Skript des Planners, String-bewusst für Raw-Strings und `${…}`-Vorlagen; an einer
+  eingefügten Zeile Code und an einem geänderten Zeichen in einem Literal mutationsgeprüft, beide erkannt), `make
+  umzugsbilanz` 2309 gegen 2309 Fälle, 0 Befunde (auf dem Stand nach dem Merge von `main`). Kein Fall ist umbenannt,
+  keine Assertion geändert, keine Datei neu, gelöscht oder umbenannt; Review und Verifikation fanden dasselbe.
+- **Zahlen:** Quelle der Dateien und Fälle: `@Test` und `@TestFactory` der Basis, `git grep -cE
+  '^\s*@(Test|TestFactory)\b' fbd559d84 -- blf/testing/blf-testing/src/test blf/testing/blf-testing/verbraucher`:
+  262 (52 Dateien mit 261 Fällen unter `src/test`, dazu das Verbraucher-Projekt mit 1 Fall). Fälle mit Tag nachher
+  aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung` auf diesem Stand (`awk -F'\t' '$1 ~
+  /blf\/testing\/blf-testing\/(src\/test|verbraucher)/ {k=$1"\t"$3; if ($6!="-" && !(k in s)) {s[k]=1; n++}} END {print
+  n}' build/spec-abdeckung/faelle.tsv`): 191 (11 unter sechs Klassen-Tags, 180 am Fall); vorher aus `git show
+  fbd559d84:<Datei>` der zwei Dateien mit `@spec` (`ContractGateTest`, `ModellKatalogTest`): 3 Fälle (19 Fälle in
+  den zwei Dateien). Je Datei zählt die Fälle ohne Tag das Skript `@Test`/`@TestFactory` gegen die Fallliste; die
+  Summe stimmt mit dem Messbefehl (261 − 191 = 70).
+
+  | Modul | Dateien mit Fällen | Fälle | mit Tag vorher | mit Tag nachher | ohne Tag |
+  |---|---|---|---|---|---|
+  | `blf-testing` (`src/test`) | 52 | 261 | 3 | 191 | 70 |
+  | Verbraucher-Projekt | 1 | 1 | 0 | 0 | 1 |
+
+  Dateien mit Kennung im Kommentar der Basis: 38 (195 Fälle); ohne Kennung: 12 (47 Fälle). Diff Basis → Kopf in
+  `blf/testing/blf-testing`: 40 Dateien, 618 Einfügungen, 159 Löschungen (`git diff --shortstat fbd559d84 f06dd72fd --
+  blf/testing/blf-testing`); der Verbraucher-Fall ist unverändert. Matrix nach dem Merge von `main` (`364ee9991`) und
+  neu erzeugt: 986 Fälle mit Kennung, 577 Festlegungen ohne Nachweis, 0 Befunde (ein Hinweis zum Verbraucher-Projekt
+  unter `iam/`, nicht aus diesem Slice).
+- **Rückführung von `main`:** Merge-Commit `364ee9991` (Eltern `f06dd72fd` und `main` auf `232675949`, dem Stand mit
+  dem Merge von slice-418 und dem Anspruch von slice-419). Der Konflikt in `docs/developer/spec-abdeckung.md` war
+  vorläufig mit der eigenen Seite aufgelöst; die Matrix ist danach mit `make spec-abdeckung` neu erzeugt, nicht von
+  Hand (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`). `make test` schrieb die drei Stempel der Einheit
+  `blf-testing` neu (`test-blf-testing-jdk21`, `….abdeckung`, `-jdk25`; `gelaufen` für jdk21 und jdk25), die übrigen 44
+  Einheiten wurden übernommen.
+- **Kosten der Stempel:** Im Diff gegen `main` stehen 18 Stempeldateien: fünf Projekte (`blf-testing`,
+  `open-iam-access`, `open-iam-connector-keycloak`, `open-iam-identity`, `open-iam-testing`) je in `jdk21`,
+  `jdk21.abdeckung` und `jdk25` (zehn von 48 Test-Einheiten) und drei Integrationseinheiten
+  (`blf-archive-postgresql`, `blf-persistence-postgresql`, `open-iam-connector-keycloak`). `make
+  stempel-check` Exit 0 („Selbstprobe und Stempel gueltig“, 46 von 48 Einheiten übernommen, 2 Stichprobe), keine
+  Integrations- oder Generator-Einheit ohne gültigen Stempel
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` war darum
+  nicht nötig und wurde nicht gefahren.
+- **E2E:** kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only main HEAD` nennt allein
+  `blf/testing/blf-testing/src/test`, `stempel/`, die Matrix, Pläne und Reports; nichts unter `referenzanwendung/`,
+  kein E2E-Skript, nicht den Rahmen. Kein E2E-Target gefahren.
+- **Ausnahmen (DoD 1), Kennungen, die der Kommentar der Basis nannte und die der Kopf in der Datei nicht mehr
+  nennt** (Vergleich der Kennungen und Stellen je Datei, Basis gegen Kopf, Backticks ignoriert; Review und
+  Verifikation kamen zum selben Ergebnis; was als Tag am Fall steht, ist nicht entfallen):
+  - `ContractGateTest`: `SPEC-441` Nr. 9, `SPEC-304` Nr. 1, `SPEC-500` standen im KDoc von `expectedFixtures` („die
+    Fixture-Kennungen je Port, die dieses Testkit führt“), einem Hilfsstück ohne Fall; kein Satz der drei Stellen trägt
+    den Katalog des Testkits als Festlegung eines Falls. Der Fall „die beobachteten Portkataloge behalten ihre
+    Fixture-Kennungen“ bleibt ohne Tag, Träger slice-447.
+  - `ProcessWorkTest`: `SPEC-457` im Klassen-KDoc („… und Schritte (SPEC-454, SPEC-457)“); kein Fall der Datei prüft
+    sie, die drei Fälle tragen `SPEC-454` Nr. 4 und Nr. 7, `SPEC-462` Nr. 6 e), `SPEC-486` Nr. 1 b).
+  - `RecalculationBlockBaselineTest`: `SPEC-001` („jede Wertform nach SPEC-001“, Beschreibung der Eingangswerte der
+    Matrix, keine Festlegung, die ein Fall prüft); die Fälle tragen `SPEC-386` Nr. 9 a), `SPEC-388` Nr. 1 d).
+  - Tags der Zwischenstände, die nicht mehr stehen: `SPEC-440` Nr. 5 k) an `EmbeddedRelationCommandTest` (die
+    Rechteprüfung der Befehle; der Fall prüft l) und m), Review F-8); `SPEC-480` Nr. 6 f) (1) mit „Vertragsfälle
+    IKR-SC-01 und IKR-SC-02“ in `AuditIssuerKeyRecordTest` steht jetzt als `Nr. 6 f)` mit der Angabe „am Ende von
+    f)“ (V-6 b)).
+    `SPEC-041` g) (4) in `ModellKatalogTest` stand zwischenzeitlich nicht (V-3) und steht wieder, neben `SPEC-384`
+    Nr. 6 c).
+  - Alle übrigen Kennungen der Basis stehen als Tag oder, wo die Basis eine ganze Kennung nannte, mit Nummer:
+    `SPEC-041`, `SPEC-336`, `SPEC-357`, `SPEC-387`, `SPEC-402`, `SPEC-482`, `SPEC-486`,
+    [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (je mit der
+    Stelle, die der Wortlaut trägt).
+- **Ausnahmen (DoD 1), Fälle ohne Tag, je Datei (Summe 70 = 261 − 191):**
+  - 47 Fälle in zwölf Dateien, deren Kommentar der Basis (auch das Klassen-KDoc) keine Kennung nannte; die Zuordnung
+    wäre ein neues Urteil gegen den Wortlaut (§1, dritter Ausschluss): `ObjectPortMutationBoundaryTest` 16 von 16,
+    `EngineContractsTest` 8 von 8, `ManualContractClockTest` 5 von 5, `MemoryDoublesTest` 5 von 5,
+    `NumericRecalculationTest` 3 von 3, `AuditDrivingViolationTest` 2 von 2, `ObjectCommandBoundaryTest` 2 von 2,
+    `RelationPathRecalculationTest` 2 von 2, je 1 von 1 in `LocalRelationSchedulingTest`, `ModuleScopeViolationTest`,
+    `ObjectPortKernelContractTest` und `TypedOnlyStoreContractTest`. Träger
+    [slice-447](../open/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
+  - 23 Fälle in Dateien mit Kennung: 13 Selbstprüfungen der Verletzungstests („jede eingespielte Verletzung ist in
+    einem Port verbaut“, „der Port einer Verletzung folgt dem Präfix ihres Namens“ in `AuditViolationTest`,
+    `ContractViolationTest`, `DrivingViolationTest` 2, `EngineContractViolationTest`, `EntryViolationTest` 2,
+    `ObjectPortViolationTest` 2, `PolicyQueryAnswerViolationTest`, `PolicyQueryViolationTest`, `PolicyViolationTest`,
+    `PseudonymViolationTest`); sie prüfen das Gerüst der Probe, ein Satz der Spezifikation trägt sie nicht (Review,
+    Verifikation), slice-447 liest sie nochmals gegen `SPEC-299` Nr. 2. Dazu `ContractGateTest` 3 („die beobachteten
+    Portkataloge …“, „eine doppelte Modulvertragskennung …“, „ein Adapter mit Prüfung des Geltungsraums …“),
+    `ObjectPortDeletionReplayTest` „Rollback der Löschung“ (`SPEC-443` Nr. 7 nennt das Löschen mit Erfolg),
+    `BrokerMessageIntakeTest` „gleichzeitige Brokerprüfungen“ und `KennungOrderTest` (Kontrollfall): Träger slice-447.
+    Vier Fälle schreiben das Ist fest, wo die Festlegung schweigt (Abweichungen 1 bis 3 des Reviews):
+    `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject …“, `OperatorBindingAdoptionTest` „unbekannte
+    Quellprofile …“, `TenantAllowlistCatalogTest` zwei Fälle zur Zahl der Lesungen: Träger
+    [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) (Nr. 1
+    bis 3); die KDocs nennen das Ist ohne Nummer des Trägers, die Entscheidung dort löst sie auf oder ergänzt sie.
+  - Das Verbraucher-Projekt (`Vertragsprobe.kt`, 1 Fall) bleibt ohne Tag; die Herkunft der Verbraucher-Projekte
+    entscheidet slice-442.
+  - Mit Tag, aber als Ist: `ContractReportTest` „ein Fall mit Ausnahme des Adapters ist FAIL …“ trägt `SPEC-087`; der
+    Satz nennt `Error` → `ERROR` und die verletzte Aussage → `FAIL`, nicht die gewöhnliche Ausnahme → `FAIL` (V-5 a):
+    Der Tag zählt für `SPEC-087`, was der Satz nicht sagt. Träger slice-446 (Nr. 4).
+- **Planänderungen während des Laufs (Wortlaut davor, Grund):**
+  1. §1, F-7, V-7: davor stand „… 42 mit Kennung im Kommentar (215 Fälle) und acht Dateien ohne Kennung (27 Fälle)“;
+     danach „38 mit Kennung im Kommentar (195 Fälle) und zwölf Dateien ohne Kennung (47 Fälle)“. Grund: Die Messung am
+     Start zählte mit `grep` über die Quellen und verfehlte vier Dateien ohne Kennung; die Zählung gegen die Basis
+     (`git ls-files`, `git grep`) fand 12 und 47, die Summe 261 stimmte beide Male (Lerneintrag, Regel 10).
+  2. §3: davor stand allein die Sammelzeile „Testquellen (`src/test`) von `blf-testing` … | update | Tag-Form nach Nr. 1
+     und 5 der ADR; nur KDoc und Kommentare“. Danach trägt §3 je Datei „Datei, Fälle, Festlegungen (Tags)“, gemessen
+     auf dem Kopf (die Zeilen stimmen mit den Tags im Quelltext überein, Vergleich des Planners). Grund: Die Regel,
+     dass ein Tag-Slice Zahlen und Dateiliste vor dem ersten Tag misst, kam mit `3715130c8` auf `main`, nach dem Start
+     dieses Slice; wie bei slice-418 zog der Implementer die Zeilen nach der Verifikation nach.
+  3. §1, vierter Satz des Ziels: unverändert, aber die Auslegung des dritten Ausschlusses folgt Regel 8 (Klassen-KDoc
+     der Basis zählt zum Kommentar der Basis); die zwei Klassen mit Kennung im Klassen-KDoc, deren Fälle verschieden
+     prüfen (`OperatorBindingAdoptionTest`, `ModelRecalculationTest`), tragen den Tag am Fall (V-1, V-2).
+- **Review:** [Review](../../../reviews/2026-12-13-slice-420-review.md) (F-1 bis F-10, 0 HIGH, 2 MEDIUM, 6 LOW,
+  2 INFO), eine Runde Nacharbeit zu F-1 bis F-6 und F-8 (Kopf `18dd67f27`). Ausgang je Befund:
+  - F-1 (MEDIUM, `SPEC-443` Nr. 7 am Altbestand-Fall): im Slice geschlossen (Tag entfernt, KDoc nennt Festlegung und
+    Ist); die Abweichung trägt slice-446 (Nr. 1).
+  - F-2 (MEDIUM, `SPEC-357` Nr. 2 am Fall des unbekannten Quellprofils): im Slice geschlossen (Tag am Fall entfernt,
+    KDoc korrigiert, Klassen-Tag auf Fall-Tags umgestellt, V-1); die Abweichung trägt slice-446 (Nr. 2).
+  - F-3 (LOW, Zahl der Lesungen ohne Träger-Nummer): im Slice geschlossen (beide Sätze nennen `SPEC-336` Nr. 4 und die
+    fehlende Zahl, der Tag am Fall entfällt); Träger der Abweichung slice-446 (Nr. 3).
+  - F-4 (`SPEC-041` g) (4)), F-5 (`SPEC-480` Nr. 6 f) (1)), F-6 (fünf Zuordnungen, davon vier nachgetragen, der
+    FAIL-Fall in V-5) und F-8 (`SPEC-440` Nr. 5 k)): im Slice geschlossen, siehe die Zeilen zu V-3, V-5 und V-6.
+  - F-7 (LOW, Zahl im Plan): §1 berichtigt, siehe Planänderung 1. F-9 (INFO, Hinweis zum Verbraucher-Projekt): der
+    Hinweis nennt `iam/testing/open-iam-testing/verbraucher`, aus slice-424; der Fall unter `blf/` bleibt ohne Tag,
+    die Herkunft entscheidet slice-442. F-10 (INFO, Kosmetik zu `PseudonymSchluesselstandTest` und `ModellKatalogTest`):
+    gelesen, der Satz zur Form der Abweisung stammt unverändert aus der Basis; keine Änderung, kein Träger.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-420-verifikation.md), konform mit Auflagen
+  (V-1 bis V-10, 0 HIGH, 1 MEDIUM, 6 LOW, 3 INFO); 40 gelesene Fälle, rund 30 überflogene, alle 101 Tags gegen die
+  Spezifikation aufgelöst, keiner widerspricht der Festlegung. Ausgang der Auflagen:
+  - V-1 (MEDIUM, Klassen-Tag `SPEC-357`), V-2 (LOW, Klassen-Tag `SPEC-386` Nr. 4 e)), V-3 (LOW, `SPEC-384` Nr. 6 c)
+    ersetzte g) (4)), V-5 (LOW, drei Fälle ohne Tag): im Slice geschlossen (Kopf `f06dd72fd`): Tags an den Fällen,
+    `SPEC-441` Nr. 6 i) an den zwei Vermerk-Fällen, `SPEC-041` g) (4) wieder neben `SPEC-384` Nr. 6 c), `SPEC-087` am
+    FAIL-Fall von `ContractReportTest`, die Selbstprüfung „fehlende Fehlersteuerung“ und „die Modulvertragsfälle tragen
+    keinen Teil-Vermerk“ mit `SPEC-299` Nr. 2 c).
+  - **V-4 (LOW, `StoredAuditVerifierTest` „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“
+    mit `SPEC-222` Nr. 4 b)): Auflage, offen.** Gelesen: Der Rumpf verifiziert die Kette mit beiden Rohformen (`OK`,
+    `verifyChain`) und hält die Projektionsbytes fest (derselbe SHA-256 mit und ohne leere `permissions`-Liste).
+    `SPEC-222` Nr. 4 b) („verifiziert die Hashes … bis zum Kettenkopf“) trägt den ersten Teil, der Tag bleibt.
+    Die Bytes legt `SPEC-314` Nr. 4 c) fest: „In der Hashprojektion (SPEC-123) fehlen leere Objekte und Listen als
+    Feldwerte einschließlich der Schlüssel. Das gilt auch für eine leere `permissions`-Liste“. Der Fall trägt beide
+    Stellen; im Quelltext steht allein der erste Tag (`grep SPEC-314` in `blf/testing/blf-testing` ist leer, die
+    Fallliste nennt für den Fall `SPEC-222` Nr. 4 b)). Auflage an den Implementer: `@spec SPEC-314 Nr. 4 c)` an den Fall
+    setzen, `SPEC-222` Nr. 4 b) belassen (ein Kommentar, kein Code; Regel 5 und 11), danach `make test`, `make
+    spec-abdeckung` und `make gates` neu fahren und die Stempel und die Matrix committen.
+  - V-6 (INFO): (a) Tag der Verwahrung ohne Bestätigung auf `SPEC-236` Nr. 1 b) gesetzt, (b) Tag `SPEC-480` Nr. 6 f) mit
+    der Angabe „am Ende von f)“: im Slice geschlossen. V-7 (LOW, Zahlen im Plan): Planänderung 1. V-8 (LOW, Gate-Beleg):
+    siehe Belege. V-9 (INFO, Rückführung): hier erledigt (Merge, Matrix, Stempel); beim Merge nach `main` weiter
+    offen, wenn slice-419 zuvor nach `main` geht (Matrix und Stempel von `blf-testing` neu). V-10 (INFO, §7): hier
+    erfüllt.
+- **Risiken aus §6, Ausgang:** (1) Klassen-Tag über Fälle mit verschiedenen Festlegungen: eingetreten in zwei Klassen
+  (`OperatorBindingAdoptionTest`, `ModelRecalculationTest`; V-1, V-2), im Slice auf Fall-Tags umgestellt; sechs
+  Klassen-Tags (11 Fälle) tragen für jeden ihrer Fälle (Verifikation). (2) Eingang vieler Einheiten: eingetreten,
+  zehn von 48 Test-Einheiten und drei Integrationsstempel, siehe „Kosten der Stempel“. (3) Matrix nach dem Merge
+  veraltet: eingetreten beim Merge von slice-418 (Konflikt, Matrix neu erzeugt); beim Merge nach `main` weiter offen,
+  vorhandene Beobachtung `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
+- **Was hat funktioniert:** Der Vergleich der Quellen ohne Kommentare, im Skript mit Raw-Strings und `${…}`-Vorlagen
+  (an einer Datei, an der `git diff -U0` des Implementers scheiterte), belegte „nur Kommentare“ ohne Lektüre jeder
+  Zeile, zusammen mit `make umzugsbilanz` (2309 gegen 2309). Die Liste der entfallenen Kennungen gegen die Basis, je
+  Datei, fand die fünf Stellen, die der Eindruck nicht trug (Regel 6). Review und Verifikation lasen die Tags gegen den
+  Wortlaut; die Befunde kamen aus dieser Lektüre, nicht aus dem Werkzeug
+  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6).
+- **Was ging anders als geplant:** (a) Die Nacharbeit zu F-2 und F-4 schloss die gemeldete Stelle und ließ die Klasse
+  offen: Der Fall-Tag verschwand, der Klassen-Tag blieb (V-1); der Tag wurde ersetzt, nicht ergänzt (V-3); der Rumpf
+  mit zwei Festlegungen bekam einen Tag (V-4). Die Befunde F-1 bis F-8 kehrten als V-1 bis V-5 wieder
+  (`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`). (b) Der Plan zählte 42/215 und 8/27 statt 38/195 und 12/47 (F-7,
+  V-7). (c) Die Zahl der Fälle mit Tag war 180 im Review und ist 191 auf dem Kopf; Regel 10 gilt hier weiter: eine Zahl
+  entsteht aus dem benannten Messbefehl am Stand, der nach `main` geht.
+- **Doku-Update:** keiner. Der Diff ändert Kommentare, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
+- **Folge-Slices dieser Closure** (alle in `open/`, in den Wellen geführt; wenige Träger, keiner je Befund):
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+  (wave-004-kern, Architect: vier Stellen, `SPEC-443` Nr. 7, `SPEC-357` Nr. 2 zusammen mit slice-412, `SPEC-336` Nr. 4,
+  `SPEC-087`; Abweichungen 1 bis 3, V-5) und
+  [slice-447](../open/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md) (wave-011-testabdeckung,
+  Test-Slice: 66 Bestandsfälle ohne Tag, 47 ohne Kennung und 19 in Dateien mit Kennung). Slice-445 nimmt `blf-testing`
+  nicht auf: sein Plan, seine Dateitabelle und seine Kandidatenliste führen vier andere Module, und 85 plus 66 Fälle
+  verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in diesem Fall die Teilung nach Modulen vor. Die Welle
+  führt beide in §4 (wave-011) bzw. in der Tabelle der Träger (wave-004-kern).
+- **Steering-Loop-Eintrag (Lerneintrag):** Elfte Regel für einen Nachtag-Slice, `liegt in`
+  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regel 11 des Eintrags „seit slice-420“) · seit slice-420:
+  (11) Eine Nacharbeit zu einem Befund an einem Tag liest danach jeden Tag desselben Falls und jeden Klassen-Tag der
+  Datei gegen den Rumpf und ergänzt, wo der Rumpf mehr als eine Festlegung prüft, den Tag für den Teil, den die
+  korrigierte Stelle nicht trägt, statt den alten zu ersetzen; ein Tag, den der Basistext lieferte, gilt dabei nicht
+  als gelesen (V-1, V-3, V-4). Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure der Welle
+  `wave-011-testabdeckung`. Keine weitere Regel: Die Klasse „Klassen-Tag über gemischte Fälle“ tragen Regel 3 und 9, die
+  Zahlen im Plan Regel 10, die Zuordnung am Review Regel 5.
+- **Beobachtungs-Register:** Evidence `slice-420.md` in `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (jetzt 5 Dateien,
+  die Wellen-Closure liest ihn), `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (jetzt 7 Dateien),
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (jetzt 12 Dateien),
+  `BEO-ALL/bestandsfall-ohne-kennung-bleibt-ohne-nachweis` (jetzt 2 Dateien, Träger slice-447) und
+  `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` (jetzt 2 Dateien). Keine Evidence zu
+  `BEO-ALL/klassenkommentar-mit-kennung-bindet-seine-faelle`: Regel 8 hielt, kein Fall verlor beim Umformen den
+  Nachweis ohne Entscheidung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
