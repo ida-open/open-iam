@@ -58,7 +58,7 @@ oder hält die Freiheit ausdrücklich fest.
 
 **Bündelung:** Alle Punkte liegen in der Struktur einer Regel (Nr. 1 bis 3) und in den Lesern `ModelPackageReader` und
 `ModelRelations`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Prüffälle (Nr. 4) trägt
-[slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen
+[slice-362](../next/slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen
 Leser
 haben.
 
@@ -66,7 +66,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Prüffälle — [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+- Keine Prüffälle — [slice-362](../next/slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Bericht eines Verstoßes (Form des Feldpfads, `ruleId`) —
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
@@ -303,7 +303,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Übergaben mit Träger:** die Lese-Regeln nach `SPEC-387` Nr. 9 b) (4) für die neuen Verstöße (§1) an
   [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), das die Klasse
   vollständig schließt und die Passung von `target.typeId` in V-3 nennt; die doppelte `caseId` (P14) an
-  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), das P14 und `testCases[<Index>].caseId` nennt.
+  [slice-362](../next/slice-362-struktur-der-prueffaelle-festlegen.md), das P14 und `testCases[<Index>].caseId` nennt.
   Der Code der Abweisung bei mehreren Verstößen, den slice-363 hierher übergab, steht in `SPEC-384` Nr. 5 mit K1 bis K3.
 - **Belege mit Commit:** `git merge main` in `fa55425d4`, ohne Konflikt. Der Diff gegen `main` ändert keinen Auslöser
   nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/`, kein Skript eines E2E-Targets, nichts am

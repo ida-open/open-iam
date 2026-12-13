@@ -64,9 +64,9 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 - Keine Struktur der Regeln — [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
 - Keine Datensätze (`records`, `recordKind`) im Prüffall —
-  [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
 - Keine Wahrheitswerte und Wertformen nach `SPEC-460` Nr. 4 — die Abweichung trägt
-  [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Prüffälle.
 
 ## 2. Definition of Done
