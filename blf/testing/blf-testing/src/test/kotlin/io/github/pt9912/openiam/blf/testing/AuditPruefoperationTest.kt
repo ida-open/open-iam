@@ -523,7 +523,8 @@ class AuditPruefoperationTest {
      * `SPEC-222` Nr. 4 h): Führt der geladene Bestand des Mandanten dieselbe `keyId` zweimal, ist die Signatur des
      * Prüfpunkts mit ihr `CHECKPOINT_SIGNATURE_INVALID`. Nr. 5: Ein `gap`, dessen `from` eine Nanosekunde nach `to`
      * liegt, erklärt den Sprung nicht (`CHECKPOINT_SEQUENCE_GAP`), mit `from` gleich `to` ist er `RESTORE_GAP`; ein
-     * Prüfpunkt mit `sequence` −1 oder 0 ist `CHECKPOINT_SEQUENCE_GAP`, die 1 danach nicht.
+     * Prüfpunkt mit `sequence` −1 oder 0 ist `CHECKPOINT_SEQUENCE_GAP`, die 1 danach nicht, auch wenn der mit 0
+     * strukturell beschädigt ist.
      */
     @Test
     fun `doppelte keyId, Ausweis mit from nach to und sequence bis 0 sind je ein Befund`() {
@@ -554,6 +555,22 @@ class AuditPruefoperationTest {
         assertEquals(
             listOf(FindingCode.CHECKPOINT_SEQUENCE_GAP to -1L, FindingCode.CHECKPOINT_SEQUENCE_GAP to 0L),
             db.verifier().verifyChain(numbered.tenantId, null).pairs(),
+        )
+
+        val damagedDb = AuditPruefBestand()
+        val damaged = prepared(damagedDb, "sequence-zero-damaged")
+        val damagedSigner = damagedDb.signer(damaged)
+        listOf(-1L, 0L, 1L).forEach {
+            damagedDb.save(damaged, damagedDb.checkpoint(damaged, it, pruefZeit.plusSeconds(it + 2), damagedSigner))
+        }
+        damagedDb.damageCheckpoint(0)
+        assertEquals(
+            listOf(
+                FindingCode.CHECKPOINT_SEQUENCE_GAP to -1L,
+                FindingCode.CHECKPOINT_SIGNATURE_INVALID to 0L,
+                FindingCode.CHECKPOINT_SEQUENCE_GAP to 0L,
+            ),
+            damagedDb.verifier().verifyChain(damaged.tenantId, null).pairs(),
         )
     }
 
