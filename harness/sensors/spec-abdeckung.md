@@ -1,0 +1,122 @@
+# `make spec-abdeckung` — zeigt je Festlegung, welche Testfälle sie mit `@spec` nennen und ob sie bestanden
+
+## Vertrag
+
+`make spec-abdeckung` ist ein Werkzeug, kein Gate. Es fährt vorher `make test` und liest danach ohne Gradle, Docker
+und Netz: die Tags `@spec` im Testquelltext, Lastenheft und Spezifikation, die Herkunft der Test-Einheiten
+(`build/stempel/abdeckung/herkunft`) und die Berichte der Vertragsfälle unter `build/reports/contract-test/`. Es
+schreibt die Fallliste `build/spec-abdeckung/faelle.tsv` und die Matrix
+[`docs/developer/spec-abdeckung.md`](../../docs/developer/spec-abdeckung.md), beide ohne Datum, Rechner und Commit.
+Tag-Form, Art, Ergebnis, Ausgaben und Exit legt
+[`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 fest; Exit-Codes nach
+[`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Entscheidung
+[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+
+`make spec-abdeckung-selbsttest` steht in `make gates` und prüft das Werkzeug allein an gestellten Bäumen (unten,
+[Beispiele](#beispiele)); es liest den Bestand nicht und wird von ihm nie rot.
+
+## Der Tag
+
+```kotlin
+/**
+ * Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters.
+ *
+ * @spec SPEC-441 Nr. 3
+ */
+class PostgresCounterStoreIntegrationTest {
+    /** @spec LH-FA-02 Negative */
+    @Test
+    fun `…`() {
+    }
+}
+```
+
+Eine Zeile eines KDoc oder Javadoc (`/** … */`), die nach `/**` bzw. `*` und Leerraum mit `@spec` beginnt, ist ein
+Tag. Das KDoc steht unmittelbar vor einer Klasse oder einem Fall; dazwischen stehen allein Annotationen, auch über
+mehrere Zeilen, keine Leerzeile und kein Kommentar. Das erste Wort ist die Kennung: `SPEC-<NNN>`, eine Kennung des
+Lastenhefts, eine Verfeinerung `LH-FA-<NN>.<a>` oder eine Katalog-Kennung aus der ersten Spalte einer Tabelle der
+Spezifikation (`REG-E2E-016`). Nach `LH-FA-<NN>` ist ein folgendes `Happy`, `Boundary` oder `Negative` das Kriterium;
+der Rest ist Freitext (`Nr. 3`) und steht allein in der Fallliste. Ein Tag der Klasse gilt für jeden ihrer Fälle;
+nennen Klasse und Fall dieselbe Kennung mit demselben Kriterium, zählt sie einmal, mit dem Freitext des Falls. Eine
+Kennung in einem Zeilen- oder Blockkommentar, im Rumpf oder im Namen ist kein Tag.
+
+Fall und umgebende Klasse liefert die Erkennung von `make umzugsbilanz`
+([Sensor](umzugsbilanz.md)); `tools/repo/spec-abdeckung.sh` liest ihr Programm aus `tools/repo/umzugsbilanz.sh`.
+
+## Art und Ergebnis
+
+| Quellsatz | Art | Ergebnis in der Fallliste |
+|---|---|---|
+| `src/test` | Unit | das der Einheit `test-<Projekt>-jdk<z>` in der Herkunft, gleich ob gelaufen oder übernommen; bei `PASS` für einen Fall mit `@Disabled` (am Fall oder an der Klasse) `nicht gelaufen` |
+| — (Bericht der Vertragsfälle) | Contract | `ergebnis` je Eintrag, Kennung ist die `ruleId`; ein Tag ist nicht nötig |
+| `src/integration` | Integration | `nicht bewertet` |
+| `src/durchstich` | E2E | `nicht bewertet` |
+
+Ein Tag in einem anderen Quellsatz und an einem Fall eines Projekts ohne Zeile in der Herkunft zählt nicht; der Lauf
+nennt ihn als Hinweis, ebenso einen Tag an einer Klasse ohne erkannten Fall.
+
+## Die Matrix
+
+Die Tabelle *Festlegungen mit Fällen* hat eine Zeile je Kennung, die ein Fall oder ein Vertragsfall nennt, bei
+`LH-FA-<NN>` je Kriterium: Unit und Contract zählen bestandene Fälle, Integration und E2E getaggte. Danach die Blöcke
+*Ohne Nachweis* (jede `SPEC-<NNN>`, `LH-FA-<NN>` und `LH-QA-<NN>`, die kein Fall nennt, außer denen der Tabelle in §7
+der Spezifikation), *Allein außerhalb von `make test`*, *Festlegungen eines Werkzeugs* (die Kennungen der Tabelle in
+§7, die kein Fall nennt), *Getaggt, nicht bestanden* und *Befunde*. Jede Festlegung steht damit genau einmal: in der
+Tabelle, unter *Ohne Nachweis* oder unter *Festlegungen eines Werkzeugs*. Eine Kennung des Lastenhefts verweist auf
+ihre Überschrift dort, eine Verfeinerung auf ihre Überschrift in der Spezifikation.
+
+Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setzt oder die Matrix liest, fährt
+`make spec-abdeckung` und committet die Matrix.
+
+## Grenze — was ein Eintrag nicht abdeckt
+
+1. **Bedeutung des Tags** — Ob ein Fall die Festlegung prüft, die sein Tag nennt, prüft das Werkzeug nicht; das hält
+   das Review gegen ihren Wortlaut. Ein Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen.
+   Permanent ([ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6).
+2. **Ergebnis je Einheit** — Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden, solange seine Einheit
+   `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Integration und E2E haben kein Ergebnis in
+   der Matrix. Heilbar mit einer Ablage je Fall neben dem Stempel (Re-Evaluierungs-Trigger der ADR).
+3. **Erkennung über Text** — Ein Ziel erkennt das Werkzeug zeilenweise: Klasse an `class`, `interface`, `object`,
+   `enum` oder `record` mit Namen, Fall an einer der drei Fall-Annotationen vor `fun` bzw. vor einer Java-Methode.
+   Ein KDoc vor einem `companion object` ohne Namen ist `ohne-ziel`. KDoc-Zeichen in Zeichenketten, auch in
+   mehrzeiligen, liest es wie Quelltext. Zwei Klassen gleichen einfachen Namens in derselben Datei teilen ihre Tags.
+4. **Anker** — Der Verweis auf eine Überschrift des Lastenhefts bildet den Anker nach: Kleinbuchstaben, `Ä`, `Ö`, `Ü`
+   klein, Satzzeichen außer `-` und `_` entfallen, Leerzeichen werden `-`. Andere Satzzeichen außerhalb von ASCII als
+   die Striche und Anführungszeichen bleiben stehen; einen falschen Anker meldet `make docs-check` an der Matrix.
+   Ebenso eine Matrix, deren Block *Befunde* eine Kennung des Lastenhefts nennt, die dort nicht definiert ist: Sie steht
+   ohne Verweis und ist für `make docs-check` eine Kennung ohne Link; eine Matrix mit Befund wird nicht committet.
+5. **Spezifikation** — Definiert ist, was als Überschrift oder in der ersten Spalte einer Tabelle steht, außerhalb
+   umzäunter Blöcke. Die Festlegungen eines Werkzeugs sind die der ersten Tabelle nach der Überschrift
+   `## 7. Festlegungen der Harness-Werkzeuge`; ändert sich diese Überschrift, stehen sie unter *Ohne Nachweis*.
+
+**Wie groß der Ausschnitt ist, sagt der Lauf:** Die letzte Zeile nennt die Zahl der Fälle mit Kennung, der
+Festlegungen ohne Nachweis und der Befunde.
+
+## Ausgabe und Ausgänge
+
+Je Befund eine Zeile `pfad:zeile: grund: kennung` auf stdout; Hinweise und die Summe beginnen mit `spec-abdeckung:`.
+Die Gründe sind `ohne-kennung` (`@spec` ohne Wort), `nicht-definiert` (die Kennung ist in Lastenheft und Spezifikation
+nicht definiert, auch mit angehängtem Satzzeichen) und `ohne-ziel` (das KDoc steht vor keiner Klasse und keinem Fall).
+
+| Exit | Bedeutung |
+|---|---|
+| 0 | Kein Befund; Festlegungen ohne Nachweis und Hinweise sind möglich |
+| 1 | Mindestens ein Befund; Fallliste und Matrix sind geschrieben, ohne die Tags der Befunde |
+| 2 | Lastenheft oder Spezifikation fehlt, die Herkunft fehlt (auch nach einem `make test` ohne `PASS`), die Herkunft der Vertragsfälle oder ein Bericht eines ihrer Module fehlt oder ist unlesbar, oder ein Werkzeug scheitert; geht Exit 1 vor, Fallliste und Matrix bleiben unberührt |
+
+## Beispiele
+
+`make spec-abdeckung-selbsttest` baut je Beispiel aus `tools/repo/spec-abdeckung/beispiele.sh` einen Baum in einem
+Wegwerfverzeichnis, mit Lastenheft, Spezifikation, Herkunft und Bericht der Vertragsfälle, und fährt das Werkzeug
+darin. Verglichen werden Exit, die Fallliste, die genaue Menge der Befundzeilen, genannte Zeilen von Ausgabe und Matrix
+und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf; bei Exit 2 darf weder Fallliste noch Matrix
+entstehen. Je Form des Tags, je Art und je Befund und Exit 2 gibt es ein Beispiel. Danach fährt der Selbsttest die
+Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
+muss mindestens ein Beispiel rot machen; eine, die keines rot macht, ist Exit 1, eine, deren Muster im Werkzeug nicht
+steht, Exit 2. Kein Stempel: Der Selbsttest fährt in jedem `make gates`.
+
+## Bindung
+
+[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md);
+[`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Erkennung der Fälle nach
+[`SPEC-544`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 11 Nr. 2.

@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0111 Nr. 2 d)).
+# Aufruf: spec-abdeckung-selbsttest.sh
+# Aufbau: Je Beispiel aus tools/repo/spec-abdeckung/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git
+# ohne Commit, ohne Konfiguration des Rechners); tools/repo/spec-abdeckung.sh laeuft darin mit --wurzel. Gelesen wird
+# allein der gestellte Baum, nie der Bestand; kein Docker, kein Netz, kein Gradle, kein Stempel.
+# Zusage: Exit 0 genau dann, wenn
+#   - jedes Beispiel mit seinem Exit endet, seine Fallliste ohne Kopf gleich seinem Soll ist (ohne Vertragsfaelle, wo
+#     das Beispiel sie nicht nennt), die Befundzeilen auf stdout genau die Menge seines Solls sind, jede genannte Zeile
+#     in Ausgabe bzw. Matrix steht und jede ausgeschlossene fehlt, bei Exit 2 weder Fallliste noch Matrix entsteht;
+#   - ein zweiter Lauf des Beispiels voll Fallliste und Matrix byte-gleich schreibt;
+#   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht.
+# Exit 1 sonst. Exit 2 bei einem Abbruch vor dem Ende des Laufs, etwa einem gescheiterten Aufbau oder einer Mutation,
+# deren Muster im Werkzeug nicht steht.
+set -euo pipefail
+export LC_ALL=C
+
+root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+WERKZEUG="$root/tools/repo/spec-abdeckung.sh"
+export SPEC_ABDECKUNG_UMZUGSBILANZ="$root/tools/repo/umzugsbilanz.sh"
+WEG="$(mktemp -d)"
+ende=0
+trap 'rc=$?; rm -rf "$WEG"; [ "$ende" -eq 1 ] && exit "$rc"; echo "spec-abdeckung-selbsttest: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
+
+# Mutationen des Werkzeugs: je Zeile `<Name>|<sed-Ausdruck>`; jede muss mindestens ein Beispiel rot machen.
+MUTATIONEN='klassen-tag-fehlt|/sammeln(fp\[i\] SUBSEP "K" SUBSEP fk\[i\])/d
+fall-tag-fehlt|/sammeln(fp\[i\] SUBSEP "C" SUBSEP fz\[i\])/d
+doppelte-kennung|/if (d in hat) continue/d
+kriterium-nach-jeder-kennung|s/if (k ~ \/^LH-FA-\[0-9\]+\$\/ \&\& (w\[2\]/if ((w[2]/
+disabled-uebersehen|/if (name == "Disabled") aDis = 1/d
+integration-als-unit|s/satz == "integration" ? "Integration"/satz == "integration" ? "Unit"/
+durchstich-ohne-art|s/satz == "durchstich" ? "E2E" : ""/satz == "durchstich" ? "" : ""/
+anderer-quellsatz-als-unit|s/satz == "durchstich" ? "E2E" : ""/satz == "durchstich" ? "E2E" : "Unit"/
+projekt-ohne-herkunft-zaehlt|s/if (!(projekt in einheit)) {/if (0) {/
+ergebnis-der-einheit-uebersehen|s/einheit\[n\] = \$3/einheit[n] = "PASS"/
+nicht-bestanden-zaehlt|s/if (\$9 == "PASS") n\[schl, \$5\]++/if (1) n[schl, $5]++/
+vertragsergebnis-uebersehen|s/(m == "" ? "-" : m), e$/(m == "" ? "-" : m), "PASS"/
+befund-ohne-exit|s/\[ "\$befunde" -eq 0 \] || exit 1/true/
+herkunft-ungeprueft|s/^\[ -f "\$herkunft" \] \&\& \[ -s "\$herkunft" \] || die/true || die/
+bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$bericht fehlt/true || die "$bericht fehlt/
+kopf-ungeprueft|s/if (\$0 !~ \/^\\{"gate":"contract-test",\/)/if (0)/
+code-span-als-katalog-uebersehen|/if (s ~ \/^`\[^`\]\*`\$\/) s = substr(s, 2, length(s) - 2)/d
+zaun-uebersehen|/zaun = !zaun; next/d
+werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/s/if (werkzeug == 2) printf "W\\t%s\\n", id//
+lh-rb-als-festlegung|s/\$1 == "L" \&\& \$2 !~ \/^LH-RB-\//$1 == "L"/
+katalog-uebersehen|s/printf "K\\t%s\\n", id$/id = id/
+verfeinerung-uebersehen|s/printf "V\\t%s\\t%s\\n", id, anker(\$0)/id = id/
+umlaut-im-anker|/gsub(\/\\303\\226\/, "\\303\\266", s)/d
+lastenheft-link-fehlt|/if (k in lh) return/d
+nicht-definiert-ohne-befund|s/if (!gueltig(\$6))/if (0)/
+ohne-kennung-ohne-befund|s/befund(z, "ohne-kennung", ""); return/return/
+leerzeile-vor-ziel|s/if (s == "") { if (offen) verwaist(); next }/if (s == "") next/
+blockkommentar-als-kdoc|s/if (substr(s, 1, 3) == "\/\*\*" \&\& substr(s, 1, 4) != "\/\*\*\/")/if (substr(s, 1, 2) == "\/*")/
+spec-mitten-in-der-zeile|s/if (s !~ \/^@spec(\[ \\t\]|\$)\/) return/if (s !~ \/@spec([ \\t]|$)\/) return/
+annotation-bricht-ab|s/if (substr(s, 1, 1) == "@") {/if (0) {/
+mehrzeilige-annotation|s/if (t > 0) { klammer = t; return "" }/if (t > 0) return ""/
+freitext-fehlt|s/kf\[kn\] = (r == "" ? "-" : r)/kf[kn] = "-"/
+allein-aussen-fehlt|s/if (f\[9\] == 0) z\["A"/if (0) z["A"/'
+
+# Helfer der Beispiele.
+datei() { mkdir -p "$(dirname "$1")"; cat >"$1"; }
+soll() { printf '%s\n' "$1" >"$SOLL/exit"; }
+faelle() { tr ';' '\t' >"$SOLL/faelle"; }
+mit_vertrag() { : >"$SOLL/vertrag"; }
+befund() { printf '%s\n' "$1" >>"$SOLL/befunde"; }
+zeile() { printf '%s\n' "$1" >>"$SOLL/zeilen"; }
+matrix() { printf '%s\n' "$1" >>"$SOLL/matrix"; }
+nicht_matrix() { printf '%s\n' "$1" >>"$SOLL/nicht"; }
+voll() { cat >"$SOLL/voll"; }
+
+# basis: der Basisbaum im aktuellen Verzeichnis.
+basis() {
+	git init -q --template= .
+	datei spec/lastenheft.md <<-'MD'
+		# Lastenheft
+
+		#### LH-FA-01 — Öffentliche API: Kern, Teil (A) und Cloud- und Ziel
+
+		#### LH-FA-02 — Zweite Anforderung
+
+		#### LH-QA-01 — Qualität
+
+		#### LH-RB-01 — Rand
+	MD
+	datei spec/specification.md <<-'MD'
+		# Spezifikation
+
+		## 1. Algorithmen
+
+		### LH-FA-01.a — Verfeinerung Eins
+
+		### SPEC-001 — Eins
+
+		| ID | Ablauf |
+		|---|---|
+		| `REG-E2E-016` | Szenario |
+		| SEC-01 | Prüffall |
+		| `SPEC-002` | Tabellenzeile |
+
+		```text
+		### SPEC-998 — im Zaun
+		| `SPEC-997` | im Zaun |
+		```
+
+		## 7. Festlegungen der Harness-Werkzeuge
+
+		| ID | Werkzeug | Prüfkriterium |
+		|---|---|---|
+		| `SPEC-003` | `make a` | eins |
+		| `SPEC-004` | `make b` | zwei |
+
+		### SPEC-005 — Fünf
+
+		| `SPEC-006` | nach der ersten Tabelle |
+	MD
+	mkdir -p build/stempel/abdeckung build/reports/contract-test/k
+	printf 'test-a-jdk21\tuebernommen\th1\tPASS\tstempel/test-a-jdk21.abdeckung\n' >build/stempel/abdeckung/herkunft
+	printf 'test-f-jdk21\tgelaufen\th2\tFAIL\tstempel/test-f-jdk21.abdeckung\n' >>build/stempel/abdeckung/herkunft
+	printf 'test-g-jdk25\tgelaufen\th3\tPASS\tstempel/test-g-jdk25.abdeckung\n' >>build/stempel/abdeckung/herkunft
+	printf 'k test-k-jdk21 uebernommen h4 PASS\n' >build/reports/contract-test/herkunft
+	datei build/reports/contract-test/k/contract-test.json <<-'JSON'
+		{"gate":"contract-test","status":"FAIL","befunde":[
+		{"ruleId":"K-CT-01","portId":"port-k","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
+		{"ruleId":"K-CT-02","portId":"port-k","modul":"memory","ergebnis":"FAIL","art":"FAIL","teil":null,"exceptionId":null}
+		]}
+	JSON
+	printf 'build/\n' >.gitignore
+}
+
+# pruefe <werkzeug> <beispiel> <still>: baut den Baum, faehrt das Werkzeug und vergleicht; Exit 0 bei Gleichheit.
+pruefe() {
+	local werkzeug="$1" name="$2" still="$3" dir out rc=0 fehl=0 ist
+	dir="$WEG/b/$name"
+	rm -rf "$dir"
+	mkdir -p "$dir/baum" "$dir/soll"
+	SOLL="$dir/soll"
+	: >"$SOLL/befunde"
+	(cd "$dir/baum" && basis && "b_$name") || return 3
+	SOLL_EXIT="$(cat "$SOLL/exit" 2>/dev/null || true)"
+	[ -n "$SOLL_EXIT" ] || return 3
+	MIT_VERTRAG=0
+	[ ! -e "$SOLL/vertrag" ] || MIT_VERTRAG=1
+	[ -s "$SOLL/faelle" ] || : >"$SOLL/faelle"
+	out="$dir/ausgabe"
+	(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >"$out" 2>&1 || rc=$?
+	melde() { fehl=1; [ "$still" = 1 ] || echo "spec-abdeckung-selbsttest: $name: $*"; }
+	[ "$rc" = "$SOLL_EXIT" ] || melde "Exit $rc, Soll $SOLL_EXIT"
+	local tsv="$dir/baum/build/spec-abdeckung/faelle.tsv" md="$dir/baum/docs/developer/spec-abdeckung.md"
+	if [ "$SOLL_EXIT" = 2 ]; then
+		[ ! -e "$tsv" ] && [ ! -e "$md" ] || melde "Fallliste oder Matrix trotz Exit 2"
+	else
+		if [ -f "$tsv" ]; then
+			ist="$(awk -F '\t' -v v="$MIT_VERTRAG" 'NR > 1 && (v == 1 || $5 != "Contract")' "$tsv")"
+			[ "$ist" = "$(cat "$SOLL/faelle")" ] || melde "Fallliste weicht ab:$(printf '\n%s' "$ist")"
+		else
+			melde "keine Fallliste"
+		fi
+		[ -f "$md" ] || melde "keine Matrix"
+	fi
+	ist="$(grep -E '^[^ ]+:[0-9]+: [a-z-]+: ' "$out" | sort || true)"
+	[ "$ist" = "$(sort "$SOLL/befunde")" ] || melde "Befunde weichen ab:$(printf '\n%s' "$ist")"
+	local z
+	if [ -f "$SOLL/zeilen" ]; then
+		while IFS= read -r z; do grep -qF -- "$z" "$out" || melde "fehlt in der Ausgabe: $z"; done <"$SOLL/zeilen"
+	fi
+	if [ -f "$SOLL/matrix" ]; then
+		while IFS= read -r z; do grep -qxF -- "$z" "$md" 2>/dev/null || melde "fehlt in der Matrix: $z"; done \
+			<"$SOLL/matrix"
+	fi
+	if [ -f "$SOLL/nicht" ]; then
+		while IFS= read -r z; do ! grep -qxF -- "$z" "$md" 2>/dev/null || melde "steht in der Matrix: $z"; done \
+			<"$SOLL/nicht"
+	fi
+	if [ -f "$SOLL/voll" ]; then
+		cmp -s "$SOLL/voll" "$md" || melde "Matrix weicht ab:$(diff "$SOLL/voll" "$md" | head -n 20 | sed 's/^/  /')"
+		cp "$tsv" "$dir/tsv1" 2>/dev/null && cp "$md" "$dir/md1" 2>/dev/null || true
+		(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >/dev/null 2>&1 || true
+		cmp -s "$tsv" "$dir/tsv1" && cmp -s "$md" "$dir/md1" || melde "zweiter Lauf nicht byte-gleich"
+	fi
+	[ "$still" = 1 ] || [ "$fehl" -eq 1 ] || echo "spec-abdeckung-selbsttest: $name ok"
+	return "$fehl"
+}
+
+# shellcheck source=tools/repo/spec-abdeckung/beispiele.sh
+. "$root/tools/repo/spec-abdeckung/beispiele.sh"
+beispiele="$(declare -F | awk '$3 ~ /^b_/ { print substr($3, 3) }')"
+[ -n "$beispiele" ] || { echo "spec-abdeckung-selbsttest: keine Beispiele" >&2; exit 2; }
+
+rot=0
+for b in $beispiele; do
+	rc=0
+	pruefe "$WERKZEUG" "$b" 0 || rc=$?
+	[ "$rc" -le 1 ] || exit 2
+	[ "$rc" -eq 0 ] || rot=1
+done
+
+anzahl=0
+while IFS='|' read -r name ausdruck; do
+	[ -n "$name" ] || continue
+	anzahl=$((anzahl + 1))
+	mutant="$WEG/mutant-$name.sh"
+	sed -e "$ausdruck" "$WERKZEUG" >"$mutant"
+	if cmp -s "$mutant" "$WERKZEUG"; then
+		echo "spec-abdeckung-selbsttest: Mutation $name greift nicht, ihr Muster steht nicht im Werkzeug" >&2
+		exit 2
+	fi
+	gefangen=""
+	for b in $beispiele; do
+		rc=0
+		pruefe "$mutant" "$b" 1 || rc=$?
+		[ "$rc" -le 1 ] || exit 2
+		if [ "$rc" -eq 1 ]; then gefangen="$b"; break; fi
+	done
+	if [ -n "$gefangen" ]; then
+		echo "spec-abdeckung-selbsttest: Mutation $name rot in $gefangen"
+	else
+		echo "spec-abdeckung-selbsttest: Mutation $name macht kein Beispiel rot"
+		rot=1
+	fi
+done <<<"$MUTATIONEN"
+
+ende=1
+if [ "$rot" -eq 0 ]; then
+	echo "spec-abdeckung-selbsttest: PASS; $(printf '%s\n' $beispiele | wc -l) Beispiele, $anzahl Mutationen"
+	exit 0
+fi
+echo "spec-abdeckung-selbsttest: FAIL"
+exit 1
