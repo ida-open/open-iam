@@ -52,7 +52,8 @@ Zuerst ein **Architect-Durchgang**, danach baut der Implementer die Fälle zum S
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht „je Verstoß“ — die Abweichung, dass der Bericht nur den ersten Verstoß nennt, trägt
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form eines
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form
+  eines
   einzelnen
   Verstoßes festgelegt, die er dann je Verstoß meldet.
 - Keine Änderung am Lastenheft — die Form des Berichts ist eine technische Festlegung.

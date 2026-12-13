@@ -21,7 +21,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 Die Welle misst die Tests an zwei Größen und schließt die Lücken, die beide zeigen. **Abdeckung der Festlegungen:** Jede
 Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat einen bestandenen Test, der sie nennt;
 Form, Erzeuger und Matrix entscheidet und baut
-[slice-342](in-progress/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
+[slice-342](in-progress/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul
+mit
 Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
 allein mit den Unit-Tests aus `make test`, die Läufe mit Testumgebung zählen nicht (Vorgabe des Operators vom
 2026-12-10, [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) aus

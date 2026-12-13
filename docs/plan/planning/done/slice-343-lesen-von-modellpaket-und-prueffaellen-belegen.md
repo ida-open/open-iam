@@ -656,12 +656,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:** - F-1, V-1: behoben, Fehlt-Fälle je Pflichtfeld und zwei Fälle zu `SPEC-384` Nr. 3; die
   Proben `F*`, `G*`, `E*`, V6 bis V7c und W1 bis W4 sind rot oder als Paar äquivalent. - F-2, F-3, F-5, F-8, F-9, V-2:
   behoben laut Nachschau bzw. Nachverifikation. - F-4: behoben, beide Punkte stehen unter den Abweichungen; Träger
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart der Fälle
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart
+  der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
-  von [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“ trägt.
+  von [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
+  trägt.
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
   `open-iam-access` und `open-iam-identity` heben
   [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
@@ -677,7 +679,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 - **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale und
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale
+  und
   Typen des Profils, pseudonymisierte Attribute, `BOOLEAN` im Prüffall →
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) · Aktionen, `recordKind` und `records`
   des Profils → [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) · Quellen `principal.*`

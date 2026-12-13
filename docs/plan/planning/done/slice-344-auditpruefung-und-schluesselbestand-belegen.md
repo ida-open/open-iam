@@ -204,7 +204,8 @@ und 3 über `canBeActive` und `requiredMac` mit.
   `StoredAuditVerifier` läuft er nur im Durchstich. Bindet der Lauf ihn über `AuditPruefBestand` an
   `StoredAuditVerifier`, zählen diese Fälle ohne zweite Formulierung; sonst schreibt er sie in
   `StoredAuditVerifierTest`. Die Wahl steht im Plan des Laufs vor dem ersten Fall.
-- **Matrix der Festlegungen:** [slice-342](../in-progress/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) liegt in
+- **Matrix der Festlegungen:** [slice-342](../in-progress/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md)
+liegt in
   `open/`; seine Matrix gibt es noch nicht. Die Zeilen oben stammen aus der Zeilenabdeckung und den Stellen der
   Spezifikation, die die Klassen umsetzen.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
@@ -267,7 +268,8 @@ Quellsatz `test` von `blf-testing`. **Testnähte:** keine. **Fall → Ziel:** ke
 #### Satztabelle
 
 Ausgang: **F** Zelle mit Fall, **V** vorhandener Fall, **K** Kandidat ohne Festlegung mit Träger
-[slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (E-Nummer), **A** Ausnahme mit
+[slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (E-Nummer), **A** Ausnahme
+mit
 Grund, **L** Fall auf einer Lesart (unten).
 
 | Stelle | Satz oder Teilsatz | Ausgang |
@@ -576,7 +578,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Aussage nicht · Mutationstabelle lässt Glieder einer Verknüpfung aus · Lesart im KDoc nicht gekennzeichnet · Zwei
   Ausgänge für einen Teilsatz · Kommentar sagt mehr als der Code.
 - **Benannte Spec-Lücken:** E1 bis E18 und die Lesarten L1 bis L8 aus §3, Träger
-  [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md); dazu `AuditRecordChecks`
+  [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md); dazu
+  `AuditRecordChecks`
   Zeile 108 ohne Fall (E5).
 - **Gate-Beleg:** `main` (`2281011b0`) in `f2013f12d` gemergt, Konflikt allein in der Historie von
   `spec/specification.md`, beide Seiten erhalten. `make gates` Exit 0 auf `31fa80dc1` (182 s), Test-Stempel in
