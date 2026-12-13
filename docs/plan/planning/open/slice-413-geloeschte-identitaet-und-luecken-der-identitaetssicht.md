@@ -17,7 +17,7 @@ Nr. 7 · `SPEC-386` Nr. 1 · `SPEC-440` Nr. 6.
 **Verantwortlich:** —
 
 **Autor:** Claude (Implementer, aus
-[slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) §3); E8 Claude (Planner, aus der
+[slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md) §3); E8 Claude (Planner, aus der
 Verifikation von slice-345, V-1). **Datum:** 2026-12-13.
 
 ---
