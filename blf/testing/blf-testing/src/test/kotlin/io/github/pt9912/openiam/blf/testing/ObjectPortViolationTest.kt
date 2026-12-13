@@ -225,6 +225,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_ONLY_STABLE, 19),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `fehlende Fehlersteuerung steht bei genau den abhängigen Szenarien`() {
         val report = ObjectCommandScenarios.run(ObjectPortMemoryContracts.ADAPTER) {

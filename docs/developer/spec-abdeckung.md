@@ -477,10 +477,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
-| `SPEC-041` | 8 | 0 | 0 | 0 |
+| `SPEC-041` | 9 | 0 | 0 | 0 |
 | `SPEC-042` | 8 | 0 | 0 | 0 |
 | `SPEC-081` | 11 | 0 | 0 | 0 |
-| `SPEC-087` | 1 | 0 | 0 | 0 |
+| `SPEC-087` | 2 | 0 | 0 | 0 |
 | `SPEC-095` | 7 | 0 | 0 | 0 |
 | `SPEC-104` | 5 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
@@ -507,13 +507,13 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-224` | 1 | 0 | 0 | 0 |
 | `SPEC-225` | 13 | 0 | 0 | 0 |
 | `SPEC-235` | 4 | 0 | 0 | 0 |
-| `SPEC-236` | 28 | 0 | 0 | 0 |
+| `SPEC-236` | 29 | 0 | 0 | 0 |
 | `SPEC-240` | 6 | 0 | 0 | 0 |
 | `SPEC-244` | 1 | 0 | 0 | 0 |
 | `SPEC-253` | 26 | 0 | 0 | 0 |
 | `SPEC-267` | 17 | 0 | 0 | 0 |
 | `SPEC-293` | 5 | 0 | 0 | 0 |
-| `SPEC-299` | 35 | 0 | 0 | 0 |
+| `SPEC-299` | 36 | 0 | 0 | 0 |
 | `SPEC-300` | 2 | 0 | 0 | 0 |
 | `SPEC-301` | 2 | 0 | 0 | 0 |
 | `SPEC-304` | 1 | 0 | 0 | 0 |
@@ -528,7 +528,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-346` | 21 | 0 | 0 | 0 |
 | `SPEC-348` | 16 | 0 | 0 | 0 |
 | `SPEC-356` | 9 | 0 | 0 | 0 |
-| `SPEC-357` | 25 | 0 | 0 | 0 |
+| `SPEC-357` | 24 | 0 | 0 | 0 |
 | `SPEC-359` | 5 | 0 | 0 | 0 |
 | `SPEC-360` | 2 | 0 | 0 | 0 |
 | `SPEC-362` | 2 | 0 | 0 | 0 |
@@ -537,7 +537,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 20 | 0 | 0 | 0 |
 | `SPEC-385` | 2 | 0 | 0 | 0 |
-| `SPEC-386` | 28 | 0 | 0 | 0 |
+| `SPEC-386` | 26 | 0 | 0 | 0 |
 | `SPEC-387` | 37 | 0 | 0 | 0 |
 | `SPEC-388` | 25 | 0 | 0 | 0 |
 | `SPEC-402` | 5 | 0 | 0 | 0 |
@@ -545,7 +545,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-428` | 2 | 0 | 0 | 0 |
 | `SPEC-429` | 2 | 0 | 0 | 0 |
 | `SPEC-440` | 27 | 0 | 0 | 0 |
-| `SPEC-441` | 38 | 0 | 6 | 0 |
+| `SPEC-441` | 40 | 0 | 6 | 0 |
 | `SPEC-443` | 1 | 0 | 0 | 0 |
 | `SPEC-445` | 4 | 0 | 0 | 0 |
 | `SPEC-446` | 4 | 0 | 0 | 0 |

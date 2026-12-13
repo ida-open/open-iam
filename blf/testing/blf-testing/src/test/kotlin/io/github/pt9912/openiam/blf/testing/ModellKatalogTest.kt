@@ -137,6 +137,7 @@ class ModellKatalogTest {
      * unbekannter Version `RULE_PACKAGE_INTEGRITY_FAILED`. Ein Nachweis mit ungültiger Fassung der Freigaberegel ist
      * `SCHEMA_VALIDATION_FAILED` mit einem Audit `RECEIVED` und seinem Digest; das aktive Modell bleibt.
      *
+     * @spec SPEC-041 g) (4)
      * @spec SPEC-384 Nr. 6 c)
      */
     @Test

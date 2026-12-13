@@ -515,7 +515,7 @@ class PseudonymViolationTest {
         assertEquals(listOf("PSEUDO-E2E-009.11"), renewed.failures.map { it.fixtureId })
     }
 
-    /** @spec SPEC-299 Nr. 2 c) */
+    /** @spec SPEC-236 Nr. 1 b) */
     @Test
     fun `eine Verwahrung ohne Bestaetigung der Vernichtung besteht die Faelle von PseudonymKeyProvider`() {
         PseudonymKeyContract.run("memory-immediate") {

@@ -42,8 +42,6 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Logik von `AdoptOperatorBindings` über der Datenhaltung im Speicher ([SatzWelt]): Stand, Claims und
  * Zustand in den Tabellen von `blf-security`, Rechtezähler im `CounterStore`, Ereignisse durch `ChainedAuditWriter`.
- *
- * @spec SPEC-357
  */
 class OperatorBindingAdoptionTest {
     private var welt = SatzWelt(INSTALLATION)
@@ -54,7 +52,11 @@ class OperatorBindingAdoptionTest {
         welt.tenant(B)
     }
 
-    /** Die Szenarien `OBP-SC-*` gegen die Übernahme mit verketteter Auditschrift, je Szenario ein frischer Aufbau. */
+    /**
+     * Die Szenarien `OBP-SC-*` gegen die Übernahme mit verketteter Auditschrift, je Szenario ein frischer Aufbau.
+     *
+     * @spec SPEC-357
+     */
     @Test
     fun `die Betreiberbindungs-Vertragsfaelle laufen gegen die Uebernahme ueber den Fakes und die verkettete Auditschrift`() {
         OperatorBindingScenarios.run("memory") {

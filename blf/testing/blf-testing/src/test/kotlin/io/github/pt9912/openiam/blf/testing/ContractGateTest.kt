@@ -142,6 +142,7 @@ class ContractGateTest {
         assertTrue(report.cases.map { it.portId }.toSet().containsAll(drivingIds))
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `die Modulvertragsfälle tragen keinen Teil-Vermerk`() {
         assertTrue(report.cases.none { it.portId in moduleIds && it.partial != null })

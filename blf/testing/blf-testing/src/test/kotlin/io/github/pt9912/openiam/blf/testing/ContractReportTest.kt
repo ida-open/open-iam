@@ -78,6 +78,12 @@ class ContractReportTest {
         assertTrue(xml.contains("<error message=\"Frist\"/>"), xml)
     }
 
+    /**
+     * Eine gewöhnliche Ausnahme des Adapters ist `FAIL`, ein `Error` nach `SPEC-087` `ERROR`; der Fall hält die
+     * Ausnahme als `FAIL` fest.
+     *
+     * @spec SPEC-087
+     */
     @Test
     fun `ein Fall mit Ausnahme des Adapters ist FAIL mit dem Namen der Ausnahme`() {
         val cases = listOf(ContractCase<Int>("X-01") { error("kaputt") }, ContractCase("X-02") {})

@@ -39,8 +39,6 @@ import org.junit.jupiter.api.Test
 /**
  * Erstbestimmung eines rechtewirksamen berechneten Attributs aus der Anlage im neutralen Profil ohne
  * Identitätszuordnungen, gegen die Doubles des Testkits.
- *
- * @spec SPEC-386 Nr. 4 e)
  */
 internal class ModelRecalculationTest {
     private val now = Instant.parse("2026-01-10T12:00:00Z")
@@ -93,24 +91,34 @@ internal class ModelRecalculationTest {
         return runnerOn(jobs).process(checkNotNull(world.state.jobs[TENANT to job.jobId]))
     }
 
+    /** @spec SPEC-386 Nr. 4 e) */
     @Test
     fun `die Erstbestimmung der Anlage gelingt ohne Vermerk`() {
         assertEquals(JobOutcome.COMPLETED, firstDetermination(world.jobs, blocked = false))
     }
 
-    /** Rot, wenn der Nachweis der Erstbestimmung einen Vermerk des Attributs über den portablen Zugang nicht sieht. */
+    /**
+     * Rot, wenn der Nachweis der Erstbestimmung einen Vermerk des Attributs über den portablen Zugang nicht sieht.
+     *
+     * @spec SPEC-441 Nr. 6 i)
+     */
     @Test
     fun `ein Vermerk des Attributs weist die Erstbestimmung ab`() {
         assertEquals(JobOutcome.RETRY, firstDetermination(world.jobs, blocked = true))
     }
 
-    /** Rot, wenn der Nachweis ohne portablen Zugang den Vermerk über den skalaren Zugang nicht sieht. */
+    /**
+     * Rot, wenn der Nachweis ohne portablen Zugang den Vermerk über den skalaren Zugang nicht sieht.
+     *
+     * @spec SPEC-441 Nr. 6 i)
+     */
     @Test
     fun `ein Vermerk des Attributs weist die Erstbestimmung ohne portablen Zugang ab`() {
         val jobs = TypedOnlyRecalculationStore(world.jobs)
         assertEquals(JobOutcome.RETRY, firstDetermination(jobs, blocked = true))
     }
 
+    /** @spec SPEC-386 Nr. 4 e) */
     @Test
     fun `identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht`() {
         val objects = listOf(create(1), create(2))

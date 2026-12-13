@@ -33,8 +33,8 @@ class AuditIssuerKeyRecordTest {
      * erste Seite hinaus, an einem fremden Parameter vorbei, und die Abweisung vor der Initialisierung.
      * `SPEC-480` Nr. 6 f) (1) nennt den Port und seine Lesegrenzen, nicht die Abweisung vor der Initialisierung.
      *
-     * @spec SPEC-480 Nr. 6 f) (1) Vertragsfälle IKR-SC-01 und IKR-SC-02
-     * @spec SPEC-480 Nr. 6 f) Online-Speicher und Archiv
+     * @spec SPEC-480 Nr. 6 f) Vertragsfälle IKR-SC-01 und IKR-SC-02 am Ende von f)
+     * @spec SPEC-480 Nr. 6 f) (1) liest allein die Kette des genannten Mandanten
      */
     @Test
     fun `Ausstellerleser besteht die Vertragsfälle über der Kette im Speicher, liest über Seiten und Archiv und weist vor der Initialisierung ab`() {

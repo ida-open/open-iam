@@ -36,8 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von
 `blf-testing` (mit dem Verbraucher-Projekt unter `blf/testing/blf-testing/verbraucher`) heute nennt, steht in der
 Tag-Form nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall
-sie prüft. Der Bestand liegt bei 52 Testdateien mit 261 Fällen, davon zwei Dateien mit 19 Fällen schon mit `@spec`, 42
-mit Kennung im Kommentar (215 Fälle) und acht Dateien ohne Kennung (27 Fälle); dazu das Verbraucher-Projekt mit einem
+sie prüft. Der Bestand liegt bei 52 Testdateien mit 261 Fällen, davon zwei Dateien mit 19 Fällen schon mit `@spec`, 38
+mit Kennung im Kommentar (195 Fälle) und zwölf Dateien ohne Kennung (47 Fälle); dazu das Verbraucher-Projekt mit einem
 Fall. Die Fälle des Vertragsberichts (`ruleId`) brauchen keinen Tag
 ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 b)); ein Tag an einem Fall
 der Tests des Testkits nennt, was der Fall des Testkits selbst prüft.
@@ -123,6 +123,65 @@ integration-test` mit Docker. Jedes Bestandsmodul ohne Docker-Bedarf bleibt bei 
   Zuordnung Tag → Festlegung gegen den Wortlaut.
 - Erkennung: Fall und Klasse liefert `tools/repo/umzugsbilanz.sh`; `make spec-abdeckung` nennt einen Tag an einer
   Klasse ohne Fall als Hinweis und einen Tag vor keinem Ziel als Befund `ohne-ziel`.
+Je Datei (Stand nach der Umformung; Fälle gezählt nach `@Test`, `@TestFactory`; die letzte Zeile ist das
+Verbraucher-Projekt):
+
+| Datei | Fälle | Festlegungen (Tags) |
+|---|---|---|
+| `AuditDrivingViolationTest.kt` | 2 | keine |
+| `AuditIssuerKeyRecordTest.kt` | 5 | `SPEC-445`, `SPEC-480 Nr. 6 f)`, `SPEC-480 Nr. 6 f) (1)`, `SPEC-480 Nr. 6 f) (2)` |
+| `AuditPruefoperationTest.kt` | 20 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b), `SPEC-193`, `SPEC-207`, `SPEC-222 Nr. 2 c)`, `SPEC-222 Nr. 3`, `SPEC-222 Nr. 4 b)`, `SPEC-222 Nr. 4 b) (1)`, `SPEC-222 Nr. 4 b) (2)`, `SPEC-222 Nr. 4 e)`, `SPEC-222 Nr. 4 f)`, `SPEC-222 Nr. 4 g)`, `SPEC-222 Nr. 4 h)`, `SPEC-222 Nr. 5`, `SPEC-222 Nr. 6 a)` |
+| `AuditViolationTest.kt` | 3 | `SPEC-299 Nr. 2 c)` |
+| `BackgroundWorkOwnershipTest.kt` | 4 | `SPEC-486 Nr. 4` |
+| `BrokerMessageIntakeTest.kt` | 4 | `SPEC-402 Nr. 3 e)`, `SPEC-402 Nr. 3 g)`, `SPEC-402 Nr. 3 h)`, `SPEC-429 Nr. 6`, `SPEC-429 Nr. 9 c)` |
+| `ContractGateTest.kt` | 11 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), `POL-E2E-019`, `SPEC-081`, `SPEC-299 Nr. 2 c)` |
+| `ContractReportTest.kt` | 9 | `SPEC-081`, `SPEC-087` |
+| `ContractViolationTest.kt` | 4 | `SPEC-299 Nr. 2 c)` |
+| `DrivingViolationTest.kt` | 4 | `SPEC-299 Nr. 2 c)` |
+| `EmbeddedRelationCommandTest.kt` | 1 | `SPEC-440 Nr. 5 l)`, `SPEC-440 Nr. 5 m)` |
+| `EngineContractViolationTest.kt` | 3 | `SPEC-299 Nr. 2 c)` |
+| `EngineContractsTest.kt` | 8 | keine |
+| `EntryViolationTest.kt` | 4 | `SPEC-299 Nr. 2 c)` |
+| `HelpersVisibilityTest.kt` | 1 | `SPEC-299 Nr. 2 e)` |
+| `KennungOrderTest.kt` | 3 | `SPEC-441 Nr. 4 e)`, `SPEC-484 Nr. 3` |
+| `LocalRelationSchedulingTest.kt` | 1 | keine |
+| `ManualContractClockTest.kt` | 5 | keine |
+| `MemoryDoublesTest.kt` | 5 | keine |
+| `ModelRecalculationTest.kt` | 4 | `SPEC-386 Nr. 4 e)`, `SPEC-441 Nr. 6 i)` |
+| `ModellKatalogTest.kt` | 8 | `SPEC-041 d)`, `SPEC-041 e)`, `SPEC-041 g) (4)`, `SPEC-041 i)`, `SPEC-384 Nr. 3`, `SPEC-384 Nr. 4 e)`, `SPEC-384 Nr. 5`, `SPEC-384 Nr. 6 c)`, `SPEC-387 Nr. 10 c)` |
+| `ModuleScopeViolationTest.kt` | 1 | keine |
+| `NumericRecalculationTest.kt` | 3 | keine |
+| `ObjectCommandBoundaryTest.kt` | 2 | keine |
+| `ObjectPortBlockDeletionTest.kt` | 2 | `SPEC-441 Nr. 6 i)` |
+| `ObjectPortDeletionReplayTest.kt` | 3 | `SPEC-443 Nr. 7` |
+| `ObjectPortKernelContractTest.kt` | 1 | keine |
+| `ObjectPortMutationBoundaryTest.kt` | 16 | keine |
+| `ObjectPortViolationTest.kt` | 5 | `SPEC-299 Nr. 2 c)` |
+| `OperatorBindingAdoptionTest.kt` | 3 | `SPEC-357`, `SPEC-357 Nr. 7` |
+| `OperatorBindingOperationsTest.kt` | 23 | `SPEC-300 Nr. 3 b)`, `SPEC-300 Nr. 3 d)`, `SPEC-301 Nr. 6 a)`, `SPEC-357 Nr. 2`, `SPEC-357 Nr. 2 a)`, `SPEC-357 Nr. 3`, `SPEC-357 Nr. 4`, `SPEC-357 Nr. 4 h)`, `SPEC-357 Nr. 5`, `SPEC-357 Nr. 6`, `SPEC-357 Nr. 7 c)`, `SPEC-366 Nr. 3 b)`, `SPEC-366 Nr. 8`, `SPEC-441 Nr. 2 e)`, `SPEC-441 Nr. 2 g)`, `SPEC-445` |
+| `PolicyQueryAnswerViolationTest.kt` | 3 | `SPEC-299 Nr. 2 c)` |
+| `PolicyQueryViolationTest.kt` | 3 | `SPEC-299 Nr. 2 c)` |
+| `PolicyViolationTest.kt` | 4 | `SPEC-299 Nr. 2 c)` |
+| `ProcessInstanceQueriesTest.kt` | 1 | `SPEC-491` |
+| `ProcessWorkTest.kt` | 3 | `SPEC-454 Nr. 4`, `SPEC-454 Nr. 7`, `SPEC-462 Nr. 6 e)`, `SPEC-486 Nr. 1 b)` |
+| `PseudonymKeyStoreTest.kt` | 2 | `SPEC-236 Nr. 4 c)`, `SPEC-236 Nr. 4 d)`, `SPEC-236 Nr. 5`, `SPEC-236 Nr. 7 a)`, `SPEC-236 Nr. 7 b)` |
+| `PseudonymSchluesselstandTest.kt` | 8 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b), `SPEC-236 Nr. 4 b)`, `SPEC-236 Nr. 4 c)`, `SPEC-236 Nr. 4 d)`, `SPEC-236 Nr. 5`, `SPEC-441 Nr. 2 g)` |
+| `PseudonymSiegelTest.kt` | 15 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b), `SPEC-236 Nr. 3`, `SPEC-236 Nr. 4 d)`, `SPEC-236 Nr. 5`, `SPEC-236 Nr. 7 a)`, `SPEC-236 Nr. 7 b)`, `SPEC-236 Nr. 7 d)`, `SPEC-244`, `SPEC-441 Nr. 2 g)` |
+| `PseudonymTypesTest.kt` | 3 | `SPEC-411 Nr. 1`, `SPEC-484` |
+| `PseudonymViolationTest.kt` | 5 | `SPEC-236 Nr. 1 b)`, `SPEC-299 Nr. 2 c)` |
+| `RecalculationAuthorsTest.kt` | 3 | `SPEC-386 Nr. 4 e)`, `SPEC-386 Nr. 8 b)` |
+| `RecalculationBlockBaselineTest.kt` | 7 | `SPEC-386 Nr. 9 a)`, `SPEC-386 Nr. 9 a) (2)`, `SPEC-388 Nr. 1 d)` |
+| `RecalculationCatchupTest.kt` | 2 | `SPEC-402 Nr. 3 c)`, `SPEC-486 Nr. 1` |
+| `RecordProbeTest.kt` | 6 | `SPEC-441 Nr. 9`, `SPEC-446 Nr. 2` |
+| `RelationPathRecalculationTest.kt` | 2 | keine |
+| `RestoreNoticeTest.kt` | 2 | `SPEC-428 Nr. 6` |
+| `RuleActivationRejectionTest.kt` | 1 | `SPEC-457 Nr. 3` |
+| `RulePackageRejectionTest.kt` | 2 | `SPEC-041 e)`, `SPEC-041 h)` |
+| `StoredAuditVerifierTest.kt` | 10 | `SPEC-222 Nr. 4`, `SPEC-222 Nr. 4 b)`, `SPEC-222 Nr. 4 c)`, `SPEC-222 Nr. 4 e)`, `SPEC-222 Nr. 4 f)`, `SPEC-222 Nr. 4 g)`, `SPEC-222 Nr. 4 h)`, `SPEC-222 Nr. 5 d)`, `SPEC-222 Nr. 6`, `SPEC-482 Nr. 7`, `SPEC-482 Nr. 9` |
+| `TenantAllowlistCatalogTest.kt` | 10 | `SPEC-041 d)`, `SPEC-041 e)`, `SPEC-336 Nr. 1`, `SPEC-336 Nr. 2`, `SPEC-336 Nr. 3`, `SPEC-336 Nr. 4`, `SPEC-336 Nr. 5` |
+| `TypedOnlyStoreContractTest.kt` | 1 | keine |
+| `Vertragsprobe.kt` | 1 | keine |
+
 - Messung am Start: Zahl der Dateien, Fälle und Kennungen je Modul, mit `grep` über die Quellen; trägt der Lauf sie
   nicht, teilt der Planner nach Modulen (§4).
 
