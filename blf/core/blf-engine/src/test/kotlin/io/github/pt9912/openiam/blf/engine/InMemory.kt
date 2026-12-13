@@ -218,8 +218,12 @@ class InMemoryOutbox(private val state: InMemoryState) : OutboxStore by UnusedOu
 class InMemoryAudit(private val state: InMemoryState) : AuditWriter {
     var failWith: RuntimeException? = null
 
+    /** Der Geltungsraum jedes Aufrufs von `append`, in der Reihenfolge der Aufrufe. */
+    val scopes = mutableListOf<TransactionScope>()
+
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
         failWith?.let { throw it }
+        scopes += scope
         state.audit += events
         state.writes += "audit"
     }

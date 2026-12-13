@@ -9,3 +9,7 @@ zugewiesen und ist mit der Closure von `wave-012-teststufen` vorgezogen.
 der sie fangen würde, ist eine Mutationsprobe als Werkzeug über die Klassen des Diffs (für die JVM etwa PIT), deren
 überlebende Mutanten einen Befund ergeben. Kein Werkzeug dafür ist gepinnt, und ein solches Gate verlangt eine ADR;
 die Entscheidung liegt beim Menschen (Closure-Notiz von `wave-012-teststufen`, Steering-Loop-Einträge).
+
+**Wirkung seit slice-334:** Die Liste tragender Stellen entsteht aus dem Code des Gegenstands, nicht aus den Fällen
+und nicht aus den Zeilen ohne Fall (`wave-011-testabdeckung` §5, Regel 1); Träger der Mandantenkennung der Engine:
+slice-438.

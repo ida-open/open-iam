@@ -100,7 +100,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-engine` | [slice-334](../in-progress/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (läuft), [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../open/slice-337-prozesskern-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-334; zweckmäßig nach slice-337 |
+| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (läuft), [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../open/slice-337-prozesskern-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-334; zweckmäßig nach slice-337 |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -130,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
-[slice-334](../in-progress/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `in-progress/`
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `in-progress/`
 und ändert die Testquellen von `blf-engine`; dieser Slice startet erst nach dessen Closure, zweckmäßig nach der des
 letzten Test-Slices der Engine (slice-337), damit er nur den Rest nimmt. Kein Slice in `in-progress/` ändert
 Testdateien eines Moduls dieser Gruppe in großem Umfang.

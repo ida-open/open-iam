@@ -7,3 +7,6 @@ Dazu `.claude/agents/architect.md` „In diesem Repo“, Regel zur geschlossenen
 **Kein Sensor:** Welcher Zustandsraum aus dem Wortlaut einer Spec-Stelle folgt, ist ein Urteil; die Regeln beenden die
 Folge der Runden (slice-360, slice-363 und slice-403 schlossen an der ganzen Klasse oder mit Übergabe), sie verhindern
 die erste Wiederkehr nicht.
+
+**Wirkung seit slice-334:** Ein Test-Slice schließt die Klasse über den Code des Gegenstands, die Mutationsläufe
+stehen im Plan (`wave-011-testabdeckung` §5, Regeln 1 bis 4); Reste der Klasse tragen slice-437 bis slice-439.

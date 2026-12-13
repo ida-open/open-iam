@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -20,6 +21,14 @@ import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
 import io.github.pt9912.openiam.blf.api.MutationCaller
 import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.KeyDestruction
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
@@ -49,10 +58,16 @@ import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -87,6 +102,7 @@ internal class ObjectMutationCommandRightsTest {
     private val owner = RegisteredRelation("note", RelationDefinition(OWNER, "person", 0, 1))
     private val note = SchemaSnapshot("note", "", listOf(
         PropertyDefinition("title", DataType.TEXT), PropertyDefinition("summary", DataType.TEXT, calculated = true),
+        PropertyDefinition("mail", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
     ), listOf(link.definition, owner.definition, peer.definition))
     private val person = SchemaSnapshot("person", "", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
     private val stub = StubCatalog(listOf(note, person))
@@ -169,6 +185,12 @@ internal class ObjectMutationCommandRightsTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
 
+    /**
+     * Steuert `ObjectStore.delete` des Doubles: `deleteGranted` falsch ist ein Löschen gegen eine andere Version
+     * (`false`, `SPEC-441` Nr. 4 b)), `deleteFailure` ist die Verletzung des Speichers (`SPEC-441` Nr. 4 c)).
+     */
+    private var deleteGranted = true
+    private var deleteFailure: RuntimeException? = null
     private val memory = InMemoryObjects(state)
     private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
@@ -186,6 +208,8 @@ internal class ObjectMutationCommandRightsTest {
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
         ): Boolean {
             phase("Schreiben")
+            deleteFailure?.let { throw it }
+            if (!deleteGranted) return false
             return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
         }
 
@@ -232,7 +256,11 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
     private var permit = true
-    private val guard = MutationGuard { _, _, _ ->
+
+    /** Die Änderungen, die der Guard vor der Wirkung zur Prüfung bekam (`SPEC-366` Nr. 1 a)). */
+    private val guarded = mutableListOf<MutationChange>()
+    private val guard = MutationGuard { _, _, change ->
+        guarded += change
         phase("MutationGuard")
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
@@ -244,10 +272,25 @@ internal class ObjectMutationCommandRightsTest {
         RuleStands(catalog, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
         relations = relationStore,
     )
+    /** Schlüsselverwahrung mit einem aktiven MAC-Schlüssel, die der Befehlsdigest geschützter Attribute braucht. */
+    private val keys = object : PseudonymKeyProvider {
+        override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose) = "key-1"
+        override fun keyState(tenantId: TenantId, keyId: String) =
+            PseudonymKeyState(keyId, KeyPurpose.MAC, 256, Instant.EPOCH)
+
+        override fun mac(tenantId: TenantId, keyId: String, input: ByteArray) = ByteArray(32)
+        override fun keys(tenantId: TenantId): List<PseudonymKeyState> = error("nicht gebraucht")
+        override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray) = error("nicht gebraucht")
+        override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray) = error("nicht gebraucht")
+        override fun randomBytes(n: Int) = error("nicht gebraucht")
+        override fun destroyKeys(tenantId: TenantId): KeyDestruction = error("nicht gebraucht")
+    }
+
     private fun component(recalculation: RecalculationScheduler? = null) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
         listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
         guards = listOf(guard), relations = relationStore, rightsMutation = rights,
+        pseudonymEquality = PseudonymValueEquality { _, _, _, _, _, _ -> true }, pseudonymKeys = keys,
     )
     private val port = component()
 
@@ -461,6 +504,39 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(AuditRightsChange(listOf("title"), emptyList()), state.audit.last().rightsChange)
     }
 
+    /**
+     * `delete` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Löschen ist
+     * `OBJECT_VERSION_CONFLICT`, ohne Objekt-, Ereignis- und Befehlswirkung.
+     *
+     * @spec LH-FA-02 Boundary
+     * @spec SPEC-441 Nr. 4 b)
+     */
+    @Test
+    fun `ein verlorenes Loeschen der Objektzeile ist OBJECT_VERSION_CONFLICT ohne Wirkung`() {
+        prepared()
+        deleteGranted = false
+        val objectsBefore = state.objects.toMap()
+        val outboxBefore = state.outbox.toList()
+        assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> { deleteNote() }.code)
+        assertEquals(objectsBefore, state.objects)
+        assertEquals(outboxBefore, state.outbox)
+        assertEquals(emptyMap<Any, Any>(), state.commands)
+    }
+
+    /**
+     * Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen bestehen: `OBJECT_REFERENCED` des Speichers
+     * wird `OBJECT_REFERENCED`, das Objekt bleibt.
+     *
+     * @spec SPEC-441 Nr. 4 c)
+     */
+    @Test
+    fun `eine Verletzung OBJECT_REFERENCED beim Loeschen der Objektzeile ist OBJECT_REFERENCED`() {
+        prepared()
+        deleteFailure = StoreViolation(StoreViolationCode.OBJECT_REFERENCED, "note")
+        assertEquals(ErrorCode.OBJECT_REFERENCED, assertThrows<BlfException> { deleteNote() }.code)
+        assertTrue(Triple(tenant, "note", n.id) in state.objects)
+    }
+
     /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
     @Test
     fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
@@ -486,6 +562,39 @@ internal class ObjectMutationCommandRightsTest {
             assertEquals(relationsBefore, relationRows)
             assertEquals("REJECTED", state.audit.last().outcome)
         }
+    }
+
+    /**
+     * Scheitert das Laden des aktiven Modells, weist die Operation mit `POLICY_UNAVAILABLE` ab, ohne zu schreiben. Das
+     * Audit trägt `RULE_PACKAGE_CHANGE` mit `REJECTED`, dem Code des Ladefehlers als `reasonCode`, dem Stand mit
+     * Übergang `LOADED` ohne Unterzeichner, dem Handelnden `system`/`catalog` und der Korrelationskennung des Aufrufs.
+     *
+     * @spec SPEC-041 i)
+     */
+    @Test
+    fun `ein abgewiesenes Laden des Modells weist die Operation ab und steht im Audit`() {
+        val failing = object : CatalogView by catalog {
+            override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent =
+                throw RejectedModelLoad(RejectedStand("policy", "1", "sha256:0"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        }
+        val neutral = ObjectComponent(
+            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
+            failing, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
+            guards = listOf(guard), relations = relationStore,
+        )
+        val objectsBefore = state.objects.toMap()
+        assertEquals(
+            ErrorCode.POLICY_UNAVAILABLE,
+            assertThrows<BlfException> { neutral.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) }.code,
+        )
+        assertEquals(objectsBefore, state.objects)
+        val event = state.audit.last()
+        assertEquals("RULE_PACKAGE_CHANGE", event.action)
+        assertEquals("REJECTED", event.outcome)
+        assertEquals("RULE_PACKAGE_INTEGRITY_FAILED", event.reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "1", "sha256:0"), event.ruleApproval)
+        assertEquals(Actor("system", "catalog"), event.actor)
+        assertEquals(caller.correlationId, event.correlationId)
     }
 
     /**
@@ -567,6 +676,31 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(created.objectId, planned.objects.single().after?.id)
         val relation = PlannedRelationChange(RelationRef(LINK, created.objectId, p.id), null, RelationState(false))
         assertEquals(listOf(relation), planned.relations)
+    }
+
+    /**
+     * Eine Aktualisierung mit eingebetteten Relationen gibt die Attribute, deren pseudonymisierter Wert gegen den
+     * gespeicherten verglichen wurde, mit dem Objekt an den Guard (Quellschutz); ohne verglichenes Attribut ist die
+     * Menge leer. Rot, wenn die Menge leer bleibt oder ein nicht verglichenes Attribut enthält.
+     *
+     * @spec SPEC-356 Nr. 7
+     */
+    @Test
+    fun `eine Aktualisierung mit Relationen gibt die verglichenen Pseudonyme an den Guard`() {
+        prepared()
+        objectCommands = true
+        val stored = ObjectInstance(
+            tenant, UUID(0, 5), "note", "", 1, mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.k1.YWJj")),
+        ).also { state.objects[Triple(tenant, "note", it.id)] = it }
+        val writer = caller.copy(permissions = caller.permissions + "object.update")
+        port.update(writer, ObjectUpdate("u-mail", "note", stored.id, 1, mapOf("mail" to TypedValue.Text("ada@example.org")),
+            addRelations = listOf(RelationAddition(LINK, q.id))))
+        val reference = MutationObjectReference("note", stored.id)
+        assertEquals(mapOf(reference to setOf("mail")), guarded.single().comparedPseudonymAttributes)
+        guarded.clear()
+        port.update(writer, ObjectUpdate("u-title", "note", stored.id, 1, mapOf("title" to TypedValue.Text("U")),
+            addRelations = listOf(RelationAddition(LINK, p.id))))
+        assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().comparedPseudonymAttributes)
     }
 
     /** Rot, wenn `createRelation` auch ohne Änderung prüft (SPEC-440 Nr. 2 e)). */

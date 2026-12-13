@@ -1,0 +1,224 @@
+# Slice slice-437: Reihenfolgen und Schritte der Objektpfade der Engine auf die Spezifikation stellen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+schließt die Klasse, die slice-334 hinterlässt.
+
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+
+**Berührte Spec-Stellen:** `SPEC-388` Nr. 3 · `SPEC-123` · `SPEC-440` Nr. 5 l) · `SPEC-441` Nr. 2 a).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner, Closure von slice-334). **Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Jeder Fall in den Testquellen von `blf-engine`, den slice-334 geschrieben hat, prüft eine Reihenfolge, eine
+Schrittfolge oder ein „nichts geschrieben“ nur dort, wo die Spezifikation es zusagt; wo sie schweigt, prüft er die
+Menge oder das Ergebnis, oder die Stelle steht als Reaktion in
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
+
+Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-1.
+Die Klasse „Fall hält das Ist fest, wo die Spezifikation schweigt“ kehrte nach F-2 bis F-4 in Varianten der
+Reihenfolge wieder; der Review fand die Stellen, an denen die Klasse zuerst auftrat, nicht die Klasse. Drei Stellen
+nannte die Verifikation:
+
+(a) **Ordnung von `rightsChange.attributeIds`:** `AuditRightsChange(listOf("owner", "summary"), …)` entsteht aus
+`setOf("summary", "owner")`, zwei Fälle in `ObjectWriteBackTest`; `SPEC-388` Nr. 3 und `SPEC-123` nennen keine
+Ordnung. (b) **Schrittfolge Objekt, Ereignis, Mitschreibende, Aufruferschritt, Audit:** `SPEC-440` Nr. 5 l) listet
+„Aufträge und offene Urheber“ vor den Ereignissen, der Fall legt den Aufruferschritt dahinter. (c) **„räumt nichts“
+und „weder Ereignis noch Audit“** nach einer Ausnahme (gescheiterte Freigabe beim Löschen, verlorenes Update): Der Wert
+hängt an der Reihenfolge der Schritte; die Transaktion rollt nach `SPEC-441` Nr. 2 a) alles zurück. Nr. 14 in slice-434
+deckt (a) bis (c) nicht ab (sie nennt die Fragen und Zählungen).
+
+Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (Basis `d5071dac2` gegen den
+Closure-Stand)
+nach der Klasse, nicht nur die drei Stellen: je Fall die Assertions, die eine Folge, eine Ordnung oder einen
+„nichts“-Zustand nach einer Ausnahme festhalten; je Stelle Wortlaut der Spezifikation und Lesart. Er stellt die Fälle
+auf das ein, was die Spezifikation trägt (etwa Vergleich als Menge, Ergebnis statt Schrittfolge, Rollback durch
+Ausnahme und Zustand des Speichers nach der Transaktion), oder trägt die Stelle in slice-434 ein; **die Wahl je Stelle
+trifft der Architect** vor dem ersten Eingriff, nicht der Implementer.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Reaktion der Engine in der Spezifikation festlegen — das ist die Arbeit von slice-434; dieser Slice ordnet die
+  Fälle der Klasse, er schreibt keine Festlegung.
+- Keine Änderung von `src/main` — ein Fall, der nur mit einer geänderten Reihenfolge im Code grün wird, ist ein Befund
+  für slice-434, nicht ein Anlass, den Code zu ändern.
+- Keine Fälle der Mandantenkennung ([slice-438](slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
+  keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
+  ([slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
+  mit eigenem Zustandsraum.
+- Keine Fälle anderer Module — der Gegenstand ist der Diff von slice-334 in `blf-engine`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Klasse gelesen, Satztabelle: §3 trägt vor dem ersten Eingriff die Tabelle aller Fälle mit Assertion auf Ordnung,
+      Schrittfolge oder „nichts geschrieben“ nach einer Ausnahme (Spalten: Fall, Stelle der Assertion, Art, Wortlaut der
+      Spezifikation mit Stelle, Lesart, Ausgang `trägt` · `umgestellt` · `slice-434 Nr. <n>`), vollständig über die
+      zehn Testdateien aus dem Diff von slice-334; dazu die Satztabelle der zitierten Stellen (`SPEC-388` Nr. 3,
+      `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a)): jeder Satz mit Zelle und Fall, Probe mit Träger oder
+      Ausnahme mit Grund.
+- [ ] Fälle: Jede Stelle mit Ausgang `umgestellt` prüft, was die Spezifikation trägt, und wird unter der Mutation
+      „Ordnung oder Schrittfolge im Code geändert, Menge und Ergebnis gleich“ nicht rot, unter der Mutation „Element
+      fehlt, Wirkung fehlt oder doppelt“ rot; jede Stelle mit Ausgang `slice-434` steht dort als Nummer mit vollem
+      Wortlaut der Stellen und trägt im Fall keine Assertion mehr auf die Folge. Die drei Stellen (a) bis (c) sind
+      darunter.
+- [ ] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen
+      den Wortlaut der Spezifikation gelesen (das Werkzeug prüft nur ihre Form und Existenz); `make spec-abdeckung` ist
+      gelaufen, die Matrix ist committet.
+- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
+      `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt.
+- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+      bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-engine/src/test/` (`ObjectWriteBackTest`, `ObjectDeletionCleanupTest` und die Testdateien mit Treffer aus der Tabelle unten) | update | Assertions auf Ordnung, Schrittfolge und „nichts geschrieben“ auf das Getragene einstellen |
+| `spec/specification.md` | nur wenn der Architect eine Stelle in slice-434 einträgt: dort, nicht hier | Der Slice schreibt keine Festlegung |
+| `docs/plan/planning/open/slice-434-*.md` | update, falls ein Ausgang `slice-434` | neue Nummer mit Wortlaut aller Stellen (nicht nur der ersten) |
+| `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
+| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest alle Fälle der zehn Dateien nach der Klasse und
+schreibt die Tabelle (Fall, Assertion, Art, Wortlaut, Lesart). Quelle der Fälle ist `git diff --name-only d5071dac2`
+über `blf/core/blf-engine/src/test/`, nicht die Erinnerung an die Stellen aus der Verifikation. (2) Der Architect wählt
+je Zeile den Ausgang. (3) Erst dann entstehen Änderungen. Eine Zeile ohne Ausgang ist ein Befund, kein Fall.
+
+**Zustandsraum der Probe je geänderter Stelle:** Stand der Folge (wie im Code · vertauscht · Element fehlt · Element
+doppelt) gegen die Erwartung (grün · rot): „wie im Code“ und „vertauscht“ sind grün, wo die Spezifikation keine Folge
+nennt; „fehlt“ und „doppelt“ sind rot. Wo sie eine Folge nennt (etwa `SPEC-388` Nr. 1: Vorher und Nachher aufsteigend
+nach Kennung, falls der Wortlaut es trägt), ist „vertauscht“ rot.
+
+**Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
+committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
+sie dort grün, läuft zusätzlich `:blf-testing:test`, und der Fall gehört dann in `blf-engine`, nicht dorthin
+verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit `timeout`, nach `free -g` und
+`pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
+Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
+
+Erste Mutationen, schon aus der Verifikation bekannt (Wegwerfbaum, eine je Lauf): `rightsChange` mit umgekehrter
+Ordnung der Kennungen; Mitschreibende nach dem Audit statt davor; Freigabe vor der Prüfung der Version statt danach;
+Audit trotz verlorenem Update geschrieben. Ihre erwartete Farbe steht in der Tabelle je Zeile, abgeleitet aus der
+Spezifikation, nicht aus einem Lauf.
+
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`open` → `next` → `in-progress`):
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
+Umfang (bei Konflikt mit [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+läuft zuerst die Zusammenführung der Nummern, weil beide `ObjectWriteBackTest` berühren).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Tabelle der Fälle mit Assertion auf Ordnung oder Folge hat mehr als rund 30
+  Zeilen mit Ausgang `umgestellt`; dann teilt der Planner nach Testdatei.
+- `in-progress` → `open` (blockiert): Der Architect kann eine Zeile nicht entscheiden, ohne dass die Spezifikation
+  die Reaktion nennt; dann entscheidet das slice-434 und die Zeile wartet dort.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Klasse hat weitere Varianten, die die Lesart „Ordnung, Folge, nichts geschrieben“ nicht fängt (etwa Zahlen von
+  Aufrufen eines Doubles, Voreinstellungen). — **Ausgang:** weiter offen, bis der Lauf es zeigt; jede gefundene Variante
+  wird in der Tabelle aus §3 zur Zeile und steht in §7 mit ihrer Art.
+- Die Umstellung auf Mengenvergleich macht einen Fall schwächer, als es die Spezifikation zulässt. — **Ausgang:**
+  die Mutationen „Element fehlt“ und „doppelt“ je Zeile belegen die Stärke; bleibt eine grün, bekommt die Zeile einen
+  Fall.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Testquellen von
+`blf-engine`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 gesichtet. Treffer:
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (Klasse dieses Slice),
+`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (verkörpert) — Befund an der ganzen Klasse schließen.
+
+Alle berührten Sub-Areas GF.
