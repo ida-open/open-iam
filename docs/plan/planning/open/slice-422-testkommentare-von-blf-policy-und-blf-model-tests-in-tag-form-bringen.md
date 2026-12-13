@@ -101,8 +101,8 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-policy` | [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (läuft), Slices aus wave-004-kern zur Policy (slice-364, slice-365, slice-366, slice-375 bis slice-378, slice-415) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-411 |
-| `blf-model-tests` | [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (läuft) | Fälle, die nach dessen Closure noch keinen Tag tragen | nach der Closure von slice-411 |
+| `blf-policy` | [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (läuft), Slices aus wave-004-kern zur Policy (slice-364, slice-365, slice-366, slice-375 bis slice-378, slice-415) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-411 |
+| `blf-model-tests` | [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (läuft) | Fälle, die nach dessen Closure noch keinen Tag tragen | nach der Closure von slice-411 |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -132,7 +132,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
-[slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) liegt in
+[slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) liegt in
 `in-progress/` und ändert die Testquellen von `blf-policy` und `blf-model-tests`; dieser Slice startet erst nach
 dessen Closure. Kein Slice in `in-progress/` ändert Testdateien eines Moduls dieser Gruppe in großem Umfang.
 

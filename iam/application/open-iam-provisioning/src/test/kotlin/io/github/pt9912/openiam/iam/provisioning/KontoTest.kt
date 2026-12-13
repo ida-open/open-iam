@@ -13,12 +13,16 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 
 /**
- * Das Konto als Objekt `account` mit `everManaged` am Paar (SPEC-253 Nr. 10 b) und c), SPEC-451 Nr. 4) und die
- * Zuordnungen des Sollzustands aus `permissions` der Rolle (SPEC-308 Nr. 1 a)).
+ * Das Konto als Objekt `account` mit `everManaged` am Paar und die Zuordnungen des Sollzustands aus `permissions` der
+ * Rolle.
  */
 class KontoTest : ProvisioningFixture() {
     private fun accounts() = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "account_of", identity, null, 10) }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-451 Nr. 4
+     */
     @Test
     fun `mit VERIFIED entsteht das Konto mit der Relation account_of, vorher nicht`() {
         assign()
@@ -35,6 +39,10 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(account.properties["external_id"], pair().externalId?.let(TypedValue::Text), "das Paar führt die Kennung")
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c) Konto und Übergang nach VERIFIED in einer Transaktion, ohne den Zustand nach dem Scheitern
+     * @spec SPEC-451 Nr. 4
+     */
     @Test
     fun `scheitert das Schreiben des Kontos, bleibt der Übergang nach VERIFIED nicht bestehen`() {
         assign()
@@ -47,6 +55,9 @@ class KontoTest : ProvisioningFixture() {
         assertFalse(pair().everManaged)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 b)
+     */
     @Test
     fun `je Ziel ein Konto, die Kennung des einen Ziels gilt nicht für das andere`() {
         val otherTarget = FakeTarget { clock.now }
@@ -74,6 +85,10 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(2, accounts().size, "zwei Konten der Identität")
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-451 Nr. 4
+     */
     @Test
     fun `ein Auftrag ohne VERIFIED legt kein Konto an`() {
         target.acceptWithoutEffect = true
@@ -86,6 +101,9 @@ class KontoTest : ProvisioningFixture() {
         assertFalse(pair().everManaged)
     }
 
+    /**
+     * @spec SPEC-451 Nr. 4
+     */
     @Test
     fun `ein späterer Auftrag liest die Kennung aus dem Konto, auch wenn das Paar keine führt`() {
         managed()
@@ -99,6 +117,9 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(1, target.users.size)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 b)
+     */
     @Test
     fun `höchstens ein Konto je Identität und Ziel`() {
         assign()
@@ -111,6 +132,9 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(1, accounts().size)
     }
 
+    /**
+     * @spec SPEC-308 Nr. 1 a)
+     */
     @Test
     fun `die Zuordnungen kommen aus permissions der Rolle`() {
         objects.put(
@@ -134,6 +158,9 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(emptySet<String>(), roles(), "ohne die Berechtigung kein Recht im Ziel")
     }
 
+    /**
+     * @spec SPEC-308 Nr. 1 a)
+     */
     @Test
     fun `eine Rolle ohne permissions oder eine unbekannte Rolle liefert keine Zuordnung`() {
         objects.put(ObjectInstance(tenant, role, "role", "", 1, emptyMap()))

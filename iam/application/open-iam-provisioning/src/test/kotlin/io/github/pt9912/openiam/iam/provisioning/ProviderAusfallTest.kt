@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Ein Ziel, dessen `SecretProvider` keinen Wert liefert, wirft aus `readState` oder `apply` (SPEC-095 f) (2)): Der
+ * Ein Ziel, dessen `SecretProvider` keinen Wert liefert, wirft aus `readState` oder `apply`: Der
  * Aufrufer endet den Versuch als `RETRYABLE`, nach einem gesendeten schreibenden Aufruf als `OUTCOME_UNKNOWN`
  * (ADR-0037 Nr. 9 a)), und das Log nennt die Klasse der Ausnahme, nie ihre Meldung.
  */
@@ -31,6 +31,9 @@ class ProviderAusfallTest : ProvisioningFixture() {
         assertEquals(null, entry.thrown)
     }
 
+    /**
+     * @spec SPEC-095 f) (2)
+     */
     @Test
     fun `scheitert der Provider beim Lesen, endet der Versuch RETRYABLE ohne schreibenden Aufruf`() {
         managed()
@@ -48,6 +51,9 @@ class ProviderAusfallTest : ProvisioningFixture() {
         assertLoggedWithoutText()
     }
 
+    /**
+     * @spec SPEC-095 f) (2)
+     */
     @Test
     fun `scheitert der Provider in apply vor dem ersten schreibenden Aufruf, endet der Versuch RETRYABLE`() {
         managed()

@@ -275,7 +275,7 @@ dasteht.
 - Aus slice-360 §6 übernommen: Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional,
   obwohl der Compiler nach (1) stets einen nennt; (4) ändert daran nichts, die Seeds in `PolicyQueryModelCases` bleiben.
   Ausgang: **weiter offen**, Träger
-  [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
+  [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
   (§1, erste Zeile
   der DoD).
 - Der Diff ändert Dateien unter `referenzanwendung/`; die Closure fährt die E2E-Targets (`SPEC-542` Anm. 10 Nr. 6 b)).
@@ -318,7 +318,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-4 (LOW): behoben in der Nutzerdoku.
   - F-5 (INFO): akzeptiert, Begründung in §6.
   - N-1 und N-2 (MEDIUM, nicht blockierend nach der einen Nachschau): Träger
-    [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md),
+    [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md),
     mit der Auflage
     der Nachschau, die Klasse vollständig abzudecken, jede Lese-Regel in beiden Richtungen mit Fall.
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-363-verifikation.md), DoD bis zur Closure erfüllt,

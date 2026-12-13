@@ -205,7 +205,7 @@ stehen je Art“, C67 bis C71, C69b, C85 und C86 an „Aktion passt zur Ressourc
 „Verweise der Anfrage auf nicht gefuehrte Objekte …“), C79 bis C79d an „Werte halten die Grenzen ihres Attributs“,
 D01, D02, C06, C06b und C42 bis C42d an „Ausgangslage nennt keinen Eintrag zweimal“, C13 bis C13b an „ein Wert ist
 nicht zugleich konkret und unbestimmt“. C42c (Doppel der Beziehungen auch ohne Wert von `objects`) ist die Probe M2,
-die [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
+die [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
 als N-2 nennt;
 die Zelle D7 hält sie. Der Wegwerfbaum ist entfernt.
 
@@ -236,7 +236,7 @@ Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfa
   nach.
 - F-2: Fälle D8 bis D10 für die Richtung, in der eine Kennung ohne Wert das Doppel nicht aufhebt.
 - F-3: K2 nennt U+2029, U+000B, U+000C, U+000D und U+001C.
-- I-1: [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
+- I-1: [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)
   §6 nennt, dass
   D7 die Probe N-2 trägt.
 
@@ -368,7 +368,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (`assignedTo`, `systemRoles`, `owners`, `permissions` von `call`, `proposedRelations`) an
   [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md); die Lese-Regeln des
   Berichts in beiden Richtungen an
-  [slice-411](../in-progress/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md),
+  [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md),
   das D7 bis D10 als
   belegt führt. Alle drei Dateien liegen in `open/`, und ihre Verweise auf diesen Slice stimmen (slice-365 §1, slice-415
   §1 und §4, slice-411 §1 und §6).

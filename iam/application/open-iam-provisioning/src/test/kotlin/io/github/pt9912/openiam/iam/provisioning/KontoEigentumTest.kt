@@ -18,11 +18,10 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 
 /**
- * Eigentum am Objekt `account` (LH-FA-05 k), SEC-103 (b) bis (i)): Der Auftrag führt die Kennung des Paars, das
- * `account` zählt nur als geltendes (SPEC-365 Nr. 3 d)), und ein anderes schreibt der nächste `VERIFIED` neu und
- * meldet `ACCOUNT_REPLACED` (SPEC-253 Nr. 10 c)). Je Bedingung von „geltend“ ein Fall: `everManaged` (g), `account_of`
- * (d), `externalId` (b), `stableId` (e); dazu die Gegenproben (h) und (i). Leser ohne Code im Modul (Bestandsaufnahme,
- * Löschen der Identität) haben hier keinen Fall.
+ * Eigentum am Objekt `account`: Der Auftrag führt die Kennung des Paars, das `account` zählt nur als geltendes, und
+ * ein anderes schreibt der nächste `VERIFIED` neu und meldet `ACCOUNT_REPLACED`. Je Bedingung von „geltend“
+ * ein Fall: `everManaged`, `account_of`, `externalId`, `stableId`; dazu die Gegenproben. Leser ohne Code im Modul
+ * (Bestandsaufnahme, Löschen der Identität) haben hier keinen Fall.
  */
 class KontoEigentumTest : ProvisioningFixture() {
     private val foreign = FakeTarget.User("fremd", "fremd@example.org", true, mutableSetOf("admin"))
@@ -52,6 +51,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(identity, accountRelations().single().targetId)
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `ein account ohne verwaltetes Paar führt den Auftrag nicht auf ein fremdes Objekt, der Auftrag legt sein eigenes an`() {
         target.users["fremd"] = foreign
@@ -69,6 +72,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size, "das fremde account ist ersetzt")
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-365 Nr. 2 e)
+     */
     @Test
     fun `ein account ohne verwaltetes Paar vor einem fremden Objekt mit gleichem Abgleichsmerkmal endet mit SCOPE_VIOLATION ohne Schreiben`() {
         target.users["fremd"] = foreign.copy(username = "ada@example.org")
@@ -85,6 +92,9 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(0, replaced().size, "ohne VERIFIED wird nichts geschrieben")
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 d)
+     */
     @Test
     fun `ein account eines verwalteten Paars liefert die Kennung weiter`() {
         managed()
@@ -97,6 +107,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, target.users.size)
     }
 
+    /**
+     * @spec SEC-103 (b)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (b) ein account mit fremder Kennung führt den Auftrag nicht, VERIFIED schreibt es auf die Kennung des Paars zurück`() {
         val user = own()
@@ -113,6 +128,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         )
     }
 
+    /**
+     * @spec SEC-103 (c)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (c) ein account mit nicht bestehender Kennung hindert die Sicherheitssperre nicht`() {
         val user = own()
@@ -130,6 +150,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
     }
 
+    /**
+     * @spec SEC-103 (d)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (d) ein account_of auf eine andere Identität hindert den Auftrag nicht, VERIFIED richtet es auf die Identität des Paars`() {
         val user = own()
@@ -143,6 +168,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
     }
 
+    /**
+     * @spec SEC-103 (d)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (d) ohne account_of ist das account nicht geltend, VERIFIED legt die Relation an`() {
         val user = own()
@@ -155,6 +185,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
     }
 
+    /**
+     * @spec SEC-103 (e)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (e) eine andere stableId macht das account nicht geltend, VERIFIED schreibt die des Paars`() {
         val user = own()
@@ -168,6 +203,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
     }
 
+    /**
+     * @spec SEC-103 (f)
+     * @spec SPEC-365 Nr. 3 d)
+     */
     @Test
     fun `SEC-103 (f) ein account ohne verwaltetes Paar macht der Auftrag nicht zum verwalteten, die Umbenennung adressiert dasselbe Objekt`() {
         target.users["fremd"] = foreign
@@ -201,6 +240,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size, "die Nachführung ersetzt nichts")
     }
 
+    /**
+     * @spec SEC-103 (g)
+     * @spec SPEC-365 Nr. 3 d)
+     */
     @Test
     fun `SEC-103 (g) ohne everManaged ist das account nicht geltend, auch bei gleicher Kennung, account_of und stableId`() {
         val user = FakeTarget.User("X3", "ada@example.org", true, mutableSetOf(), stableId = "S3")
@@ -219,6 +262,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
     }
 
+    /**
+     * @spec SEC-103 (h)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (h) ein geltendes account bleibt unverändert, ohne Ereignis und ohne neue Version`() {
         val user = own()
@@ -233,6 +281,11 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(listOf("K1", "S1", true), pair().let { listOf(it.externalId, it.stableId, it.everManaged) })
     }
 
+    /**
+     * @spec SEC-103 (i)
+     * @spec SPEC-365 Nr. 3 d)
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `SEC-103 (i) ein verschwundenes Konto führt Paar und account auf das neue Zielobjekt, ohne ACCOUNT_REPLACED`() {
         own()
@@ -253,6 +306,9 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(setOf("admin"), foreign.roles)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `ein Erweiterungsattribut des account bleibt bei der Neuschreibung, ein Attribut des Paars entfällt ohne Wert`() {
         own()
@@ -274,6 +330,9 @@ class KontoEigentumTest : ProvisioningFixture() {
         return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).verified(it, order) }
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `ohne externalId der Verifikation gilt die des Paars, ein Sollzustand DISABLED setzt state DISABLED`() {
         own()
@@ -303,6 +362,9 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, account()!!.version)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `ein geltendes account behält seinen state, wenn die Verifikation keinen trägt, ein ersetztes führt keinen`() {
         own()
@@ -323,6 +385,9 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(0, accountRelations().size)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c) ACCOUNT_REPLACED in der Transaktion des VERIFIED
+     */
     @Test
     fun `scheitert das Anfügen von ACCOUNT_REPLACED, bleiben account, Paar und Auftrag unverändert`() {
         target.users["fremd"] = foreign
