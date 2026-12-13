@@ -1,6 +1,6 @@
 # ADR-0112: Stand und Träger des E2E-Laufs an der Slice-Closure
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-13
 
@@ -128,6 +128,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-13 | Proposed | — |
+| 2026-12-13 | Accepted, Annahme durch den Menschen | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
