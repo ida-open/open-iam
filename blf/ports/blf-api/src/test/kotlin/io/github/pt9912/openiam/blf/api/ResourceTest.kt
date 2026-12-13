@@ -5,8 +5,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.UUID
 
-/** Welche Arten von `Resource` einen Typ führen (SPEC-382 Nr. 1 h), SPEC-383). */
+/** Welche Arten von `Resource` einen Typ führen. */
 class ResourceTest {
+    /**
+     * Dass eine Art ohne Typ mit `IllegalArgumentException` abgewiesen wird, gilt so im Code; die Spezifikation nennt
+     * sie nicht.
+     *
+     * @spec SPEC-382 Nr. 1 h)
+     */
     @Test
     fun `OBJECT, NEW, ALL_OF_TYPE und ANY_OF_TYPE fuehren einen Typ und fehlen ohne ihn`() {
         val typed = listOf(ResourceKind.OBJECT, ResourceKind.NEW, ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE)
@@ -16,6 +22,12 @@ class ResourceTest {
         }
     }
 
+    /**
+     * Dass `TENANT` und `RECORD` mit Typ oder Objekt mit `IllegalArgumentException` abgewiesen werden, gilt so im Code;
+     * die Spezifikation nennt es nicht.
+     *
+     * @spec SPEC-383
+     */
     @Test
     fun `TENANT und RECORD fuehren keinen Typ`() {
         assertEquals(ResourceKind.TENANT, Resource(ResourceKind.TENANT, null).kind)

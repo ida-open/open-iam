@@ -8,20 +8,23 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Form und Textform der Typen der Einstiegs-Ports (SPEC-428 Nr. 1 und Nr. 6, SPEC-403 Nr. 3). */
+/** Form und Textform der Typen der Einstiegs-Ports. */
 class EntryTypesTest {
     private fun notice(restoreId: String) = RestoreNotice(restoreId, Instant.EPOCH, emptyMap())
 
+    /** @spec SPEC-428 Nr. 6 */
     @Test
     fun `restoreId hat 1 bis 64 Zeichen aus Buchstaben, Ziffern, Unterstrich und Bindestrich`() {
         listOf("a", "Z", "0", "_", "-", "a".repeat(64), "A-b_9").forEach { assertEquals(it, notice(it).restoreId) }
     }
 
+    /** @spec SPEC-428 Nr. 6 */
     @Test
     fun `restoreId ohne Zeichen und mit 65 Zeichen ist abgewiesen`() {
         listOf("", "a".repeat(65)).forEach { assertThrows(IllegalArgumentException::class.java) { notice(it) } }
     }
 
+    /** @spec SPEC-428 Nr. 6 */
     @Test
     fun `restoreId mit einem Zeichen ausserhalb der Menge ist abgewiesen`() {
         listOf("a.b", "a b", "ä", "a/b", "a\n", "a:b").forEach {
@@ -29,6 +32,11 @@ class EntryTypesTest {
         }
     }
 
+    /**
+     * Dass `InitializationFailed` eine `BlfException` ist, gilt so im Code; die Spezifikation nennt die Felder.
+     *
+     * @spec SPEC-428 Nr. 1
+     */
     @Test
     fun `InitializationFailed ist eine BlfException und traegt Code und Gegenstand`() {
         val failure = InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "UnitOfWork")
@@ -39,6 +47,12 @@ class EntryTypesTest {
         assertEquals(null, failure.parameter)
     }
 
+    /**
+     * Die Textform der Vorschau nennt den Wert nicht; dass sie auch `previewDigest` nicht nennt, legt die
+     * Spezifikation nicht fest.
+     *
+     * @spec SPEC-403 Nr. 3
+     */
     @Test
     fun `die Textform der Vorschau nennt weder Wert noch previewDigest`() {
         val preview = UndeterminedPreview(
@@ -53,6 +67,7 @@ class EntryTypesTest {
         assertTrue(text.contains("score"), text)
     }
 
+    /** Die Textform dieser Typen legt die Spezifikation nicht fest; der Fall hält fest, dass sie keinen Wert nennt. */
     @Test
     fun `die Textform der Eingaben der Laufzeit nennt keinen Wert`() {
         val secret = TypedValue.Text("geheimer-wert-4711")

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** `CommandRejected` trägt `reasonCode` und `event?` (SPEC-401 Nr. 3 e)). */
+/** `CommandRejected` trägt `reasonCode` und `event?`. */
 class CommandRejectedTest {
     private val event = AuditEventDraft(
         tenantId = TenantId("t"),
@@ -21,6 +21,11 @@ class CommandRejectedTest {
         reasonCode = "OBJECT_NOT_FOUND",
     )
 
+    /**
+     * Dass die Meldung der Ausnahme der Code ist, gilt so im Code; die Spezifikation nennt sie nicht.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     */
     @Test
     fun `eine Abweisung ohne Ereignis traegt nur den Code`() {
         val rejected = CommandRejected("OBJECT_NOT_FOUND")
@@ -29,6 +34,7 @@ class CommandRejectedTest {
         assertNull(rejected.event)
     }
 
+    /** @spec SPEC-401 Nr. 3 e) */
     @Test
     fun `eine Abweisung mit Ereignis traegt es unveraendert`() {
         val rejected = CommandRejected("OBJECT_NOT_FOUND", event)

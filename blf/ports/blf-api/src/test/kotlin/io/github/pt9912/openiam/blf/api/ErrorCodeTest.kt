@@ -5,9 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Fehlercodes der Verweisfunktionen (SPEC-501), der führenden Quelle (SPEC-358 Nr. 1), des Mandantenkontexts
- * (SPEC-302), der Gleichheitsauswahl (SPEC-292, SPEC-238 Nr. 3) und der Zuordnung (SPEC-346 Nr. 3) stehen in der
- * Menge; ihre Namen sind der Wert nach außen.
+ * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl und der
+ * Zuordnung stehen in der Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -49,21 +48,34 @@ class ErrorCodeTest {
         iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-358 Nr. 1 */
     @Test
     fun `die Codes von SPEC-358 sind in der Menge und tragen ihren Namen`() {
         sourceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /**
+     * @spec SPEC-302
+     * @spec SPEC-292
+     * @spec SPEC-238 Nr. 3
+     */
     @Test
     fun `die Codes von SPEC-302 SPEC-292 und SPEC-238 sind in der Menge und tragen ihren Namen`() {
         queryCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-346 Nr. 3 */
     @Test
     fun `die Codes von SPEC-346 sind in der Menge und tragen ihren Namen`() {
         identityCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /**
+     * `PRINCIPAL_KEY_UNAVAILABLE` gehört zur Zuordnung der Principals, nicht zu den Verweisfunktionen.
+     *
+     * @spec SPEC-501
+     * @spec SPEC-350
+     */
     @Test
     fun `die Codes von SPEC-501 sind in der Menge und tragen ihren Namen`() {
         referenceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }

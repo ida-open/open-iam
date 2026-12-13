@@ -19,11 +19,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
-/** Die Ableitung bindet SPEC-254 und SPEC-256 an die kanonische Ausgabe und die Ressourcenprüfung nach SPEC-470. */
+/** Die Ableitung der Schemadatei: kanonische Ausgabe und Prüfung der Ressourcen. */
 class PostgresSchemaTest {
     @TempDir
     lateinit var root: Path
 
+    /** @spec SPEC-256 Nr. 6 und Nr. 10 b) */
     @Test
     fun `Kanonisierung ignoriert die Eingabereihenfolge und ein reines Umordnen einer Werteliste`() {
         resource("module", module)
@@ -49,6 +50,12 @@ class PostgresSchemaTest {
         }
     }
 
+    /**
+     * Der Check `ck_blf_installation_audit_singleton` gehört zum Grundschema des Adapters; die Spezifikation nennt ihn
+     * nicht.
+     *
+     * @spec SPEC-256 Nr. 2 bis Nr. 4, Nr. 9 und Nr. 10
+     */
     @Test
     fun `Schema enthält physische Typen und mandantengebundene Schlüssel`() {
         resource("module", module)
@@ -92,6 +99,13 @@ class PostgresSchemaTest {
         }
     }
 
+    /**
+     * Dass die Abweisung eine `IllegalArgumentException` ist und keine Datei entsteht, gilt so im Code.
+     *
+     * @spec SPEC-470 Nr. 1 bis Nr. 3
+     * @spec SPEC-256 Nr. 11
+     * @spec SPEC-446 Nr. 2
+     */
     @Test
     fun `ungültige Ressourcen und Kollisionen liefern keine Datei`() {
         val variants = listOf(
@@ -115,6 +129,7 @@ class PostgresSchemaTest {
         assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
     }
 
+    /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `SQL-CHECK in einer Ressource scheitert an allen Moduleinstiegen`() {
         val expression = module.replace(
@@ -142,12 +157,19 @@ class PostgresSchemaTest {
         }
     }
 
+    /**
+     * Die Abweisung bei der Ableitung gilt so im Code; die Spezifikation nennt die Form der Namen und die Abweisung bei
+     * der Registrierung.
+     *
+     * @spec SPEC-253 Nr. 2
+     */
     @Test
     fun `ENUM-Namen bleiben Werte aus dem registrierten Typ`() {
         val invalid = snapshot(listOf("ACTIVE", "O'CLOCK"))
         assertThrows(IllegalArgumentException::class.java) { derive(listOf(invalid, destination)) }
     }
 
+    /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `Modulressource kann die Audit-Tabelle des Grundschemas nicht beanspruchen`() {
         val collision = module.replace("iam_test_record", "blf_installation_audit_event")

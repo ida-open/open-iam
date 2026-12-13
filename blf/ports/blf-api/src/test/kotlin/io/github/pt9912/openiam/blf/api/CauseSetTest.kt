@@ -6,12 +6,13 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** `CauseSet` (SPEC-402 Nr. 1, 2, 5) und seine Textform in den Speichern. */
+/** `CauseSet` und seine Textform in den Speichern. */
 class CauseSetTest {
     private val actor = ActorRecord("https://idp", "p-1")
 
     private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
 
+    /** @spec SPEC-402 Nr. 5 */
     @Test
     fun `ohne origins oder mit leeren actors ohne DRIFT, OPERATION und unknown ist er nicht zu bilden`() {
         assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(emptySet(), setOf(actor)) })
@@ -21,6 +22,7 @@ class CauseSetTest {
         others.forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(setOf(it), emptySet()) }, it.name) }
     }
 
+    /** @spec SPEC-402 Nr. 5 */
     @Test
     fun `DRIFT, OPERATION und unknown lassen leere actors zu`() {
         CauseSet.of(setOf(CauseOrigin.DRIFT), emptySet())
@@ -28,11 +30,13 @@ class CauseSetTest {
         CauseSet.of(setOf(CauseOrigin.SCHEDULE), emptySet(), unknown = true)
     }
 
+    /** @spec SPEC-402 Nr. 2 */
     @Test
     fun `die Menge der Erzeuger ist abschliessend und umfasst einundzwanzig Arten`() {
         assertEquals(21, CauseOrigin.entries.size)
     }
 
+    /** Die Gleichheit zweier `CauseSet` folgt den Mengen; die Spezifikation legt sie nicht fest. */
     @Test
     fun `gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge`() {
         val first = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))
@@ -44,6 +48,7 @@ class CauseSetTest {
         assertNotEquals(first, CauseSet.of(first.origins, setOf(actor)))
     }
 
+    /** Die Textform der Speicher legt die Spezifikation nicht fest; der Fall hält die Rückgabe des Codec fest. */
     @Test
     fun `die Textform gibt jedes Feld unveraendert zurueck`() {
         val full = ActorRecord(
@@ -64,6 +69,7 @@ class CauseSetTest {
         assertEquals(all, CauseSetCodec.read(CauseSetCodec.write(all)))
     }
 
+    /** Die kanonische Textform der Speicher legt die Spezifikation nicht fest; der Fall hält sie fest. */
     @Test
     fun `die Textform ist kanonisch, unabhaengig von der Reihenfolge der Mengen`() {
         val one = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))
@@ -77,6 +83,12 @@ class CauseSetTest {
         assertEquals(true, CauseSetCodec.write(CauseSet.of(one.origins, one.actors, unknown = true)).endsWith(""","unknown":true}"""))
     }
 
+    /**
+     * Der Fall hält den Code für Texte fest, die kein gültiges `CauseSet` bilden; welche Texte der Codec liest, legt
+     * die Spezifikation nicht fest.
+     *
+     * @spec SPEC-402 Nr. 3 e)
+     */
     @Test
     fun `ein Text ohne gueltiges CauseSet ist CAUSES_MISSING`() {
         listOf(
@@ -89,6 +101,12 @@ class CauseSetTest {
         ).forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) }, it) }
     }
 
+    /**
+     * Der Fall hält den Code für Texte fest, die kein gültiges `CauseSet` bilden; dass fremde Schlüssel, Doppel und
+     * falsche Maskierung dazu zählen, legt die Spezifikation nicht fest.
+     *
+     * @spec SPEC-402 Nr. 3 e)
+     */
     @Test
     fun `ein Text mit fremdem Schluessel, doppeltem Eintrag oder falscher Maskierung ist CAUSES_MISSING`() {
         val actor = """{"issuer":"i","principalId":"p"}"""
@@ -107,6 +125,12 @@ class CauseSetTest {
         ).forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) }, it) }
     }
 
+    /**
+     * Der Fall hält den Code für einen Text fest, der kein gültiges `CauseSet` bildet; die Abweisung ohne
+     * `StackOverflowError` legt die Spezifikation nicht fest.
+     *
+     * @spec SPEC-402 Nr. 3 e)
+     */
     @Test
     fun `ein tief geschachtelter Text ist CAUSES_MISSING, kein StackOverflowError`() {
         val depth = 100_000
