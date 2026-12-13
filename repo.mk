@@ -183,6 +183,19 @@ umzugsbilanz-fixtures: ## Die Beispiele von umzugsbilanz als gestellte git-Repos
 
 GATE_CHECKS += umzugsbilanz umzugsbilanz-fixtures
 
+# Abdeckung der Festlegungen (SPEC-545 Anm. 12; ADR-0111). Das Werkzeug liest die Tags @spec im Testquelltext, Lastenheft
+# und Spezifikation und die Ablagen des letzten make test; der Selbsttest liest allein gestellte Baeume.
+.PHONY: spec-abdeckung spec-abdeckung-selbsttest
+
+spec-abdeckung: ## Fallliste und Matrix der Festlegungen aus den Tags @spec und den Ergebnissen von make test, Matrix in docs/developer — KEIN Gate
+	@bash tools/repo/spec-abdeckung.sh
+
+spec-abdeckung-selbsttest: ## Beispiele und Mutationen von spec-abdeckung an gestellten Baeumen, ohne Docker, Netz und Gradle — in gates
+	@bash tools/repo/spec-abdeckung-selbsttest.sh
+
+spec-abdeckung: | test
+GATE_CHECKS += spec-abdeckung-selbsttest
+
 # Abdeckung durch die Tests mit Testumgebung (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
 # make test und make contract-test die Integrationseinheiten und die E2E-Targets mit dem Agent von JaCoCo und
 # berichtet je Modul ohne Schwelle.

@@ -41,6 +41,8 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make e2e-embedded` | fährt die E2E der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
 | `make keycloak-e2e-embedded` | fährt die E2E gegen PostgreSQL und Keycloak aus Docker Compose in zwei Läufen: die Provisionierung (Tag `keycloak`), dann den ganzen Weg (Tag `ganzer-weg`); kein Gate | beim ersten Lauf |
 | `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
+| `make spec-abdeckung` | fährt `make test` und schreibt danach je Festlegung aus Lastenheft und Spezifikation, welche Fälle sie mit `@spec` nennen und ob sie bestanden ([Matrix](spec-abdeckung.md), Fallliste `build/spec-abdeckung/faelle.tsv`); Exit 1 bei einem Tag ohne Kennung, mit undefinierter Kennung oder ohne Klasse und Fall; kein Gate ([Sensor](../../harness/sensors/spec-abdeckung.md)) | nein |
+| `make spec-abdeckung-selbsttest` | prüft `make spec-abdeckung` an gestellten Bäumen und mit Mutationen seines Skripts, ohne den Bestand zu lesen; Teil von `make gates` | nein |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
@@ -450,6 +452,29 @@ kanonische Kodierung der fachlichen Ereignisse gehören zur jeweiligen Produktio
 bereits die zulässigen Feldformen für Organisation, Quellen, Bestandsaufnahme und Zielübergänge. Dazu gehören die
 UUID einer ruhenden Stellung, Quarantäne mit Laufgruppe und Fehlercode, die vollständigen Quellenlaufzähler und
 die jeweils zulässigen Zustände abgewiesener Zielübergänge.
+
+## Festlegungen am Testfall
+
+Ein Testfall nennt die Festlegung, die er prüft, mit einer Zeile `@spec <Kennung>` im KDoc der Klasse oder des Falls
+([`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 1). Die Kennung ist eine
+`SPEC-<NNN>`, eine Kennung des Lastenhefts, eine Verfeinerung oder eine Katalog-Kennung der Spezifikation; nach
+`LH-FA-<NN>` darf `Happy`, `Boundary` oder `Negative` folgen, der Rest der Zeile ist Freitext. Ein Tag der Klasse gilt
+für jeden ihrer Fälle. Zwischen KDoc und Klasse oder Fall stehen allein Annotationen. Ab der Annahme von
+[ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5) trägt ein neuer Fall seine
+Kennungen in dieser Form, ebenso ein Fall, dessen KDoc sich ohnehin ändert. Eine Kennung, die der
+Fall nicht prüft, bekommt keinen Tag; das hält das Review, nicht das Werkzeug.
+
+```kotlin
+/**
+ * Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters.
+ *
+ * @spec SPEC-441 Nr. 3
+ */
+class PostgresCounterStoreIntegrationTest {
+```
+
+`make spec-abdeckung` schreibt danach die [Matrix](spec-abdeckung.md); der Slice, der Tags setzt, committet sie mit.
+Form, Art, Ergebnis und Grenze stehen im [Sensor](../../harness/sensors/spec-abdeckung.md).
 
 ## IDE und direkter Aufruf von `gradlew`
 

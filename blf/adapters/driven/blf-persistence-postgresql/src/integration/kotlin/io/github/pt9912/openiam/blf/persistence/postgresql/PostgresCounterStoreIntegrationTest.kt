@@ -23,7 +23,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.extension.ExtendWith
 
-/** Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters nach SPEC-441 Nr. 3. */
+/**
+ * Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters.
+ *
+ * @spec SPEC-441 Nr. 3
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
 class PostgresCounterStoreIntegrationTest {
