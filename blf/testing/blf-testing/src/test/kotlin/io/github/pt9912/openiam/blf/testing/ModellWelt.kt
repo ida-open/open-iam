@@ -9,9 +9,11 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
 import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
@@ -48,7 +50,8 @@ import java.util.UUID
  * Objektport `ObjectComponent`. Autorisiert wird über `DefaultAuthorizationStep` mit `decideForAuthorization` der
  * Policy; einen Kontext mit Identität weist [OhneIdentitaet] ohne Audit mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit
  * Vertragsfällen kommen aus den Test-Fixtures; ein Anhängen an die Kette, das [scheitertAuditBei] trifft, scheitert
- * mit dessen Fehler. Jeder Fall bekommt mit [tenant] einen eigenen aktiven Mandanten.
+ * mit dessen Fehler. Jeder Fall bekommt mit [tenant] einen eigenen aktiven Mandanten. Der Katalog fragt den Compiler
+ * über einen Vertreter, dessen `check` mit [inhaltsfehlerBeiCheck] andere `contentErrors` nennt.
  */
 internal class ModellWelt {
     val now: Instant = Instant.parse("2099-01-01T00:00:00Z")
@@ -73,9 +76,18 @@ internal class ModellWelt {
     }
     private val authorization: AuthorizationStep =
         OhneIdentitaet(DefaultAuthorizationStep(welt.tenants, authorizingPolicy, policyData, clock))
+
+    /** Ist es gesetzt, nennt der Bericht von `check` an den Katalog diese `contentErrors`, sonst die des Compilers. */
+    var inhaltsfehlerBeiCheck: List<ModelContentError>? = null
+    private val compiler = object : PolicyModelCompiler by policy {
+        override fun check(tx: Transaction, scope: TransactionScope, packageRef: PackageRef) =
+            policy.check(tx, scope, packageRef)?.let { report ->
+                inhaltsfehlerBeiCheck?.let { report.copy(contentErrors = it) } ?: report
+            }
+    }
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unit, welt.records, authorization, audit, REGISTRY.snapshots, null, clock, KatalogWelt.INSTALLATION,
-        allowlist, welt.counters, modelCompiler = policy, registry = REGISTRY,
+        allowlist, welt.counters, modelCompiler = compiler, registry = REGISTRY,
     )
     val schemaQueries = SchemaQuery(unit, authorization, { REGISTRY }, audit, welt.counters)
     val objectPort = ObjectComponent(

@@ -1,4 +1,4 @@
-# Slice slice-361: Struktur der Modellregeln festlegen
+# Slice slice-362: Struktur der Prüffälle festlegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -14,10 +14,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 1 bis 3 (Struktur, Regel, Prüfung des Inhalts) und Nr. 5 ·
-`SPEC-385` Nr. 7 a).
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 4 (Prüffälle) · `SPEC-382` Nr. 1 h) · `SPEC-460` Nr. 4.
 
-**Verantwortlich:** Claude (Zweig `slice-361`).
+**Verantwortlich:** Claude (Zweig `slice-362`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -32,48 +31,43 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-384` Nr. 1 bis 3 legt fest, was die Struktur einer Regel des Modells heute offenlässt, und
-`ModelPackageReader` und `ModelRelations` folgen dem Satz: der Standardwert von `onDenied`; ein Zieltyp einer
-Relationsregel, der nicht zur Relation passt, und ein nicht eindeutiger Zieltyp einer Zielbedingung; ein leerer `path`
-einer Regel; die Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId`; ein doppeltes geschütztes
-Attribut, eine leere und eine doppelte Aktion.
+**Ziel:** `SPEC-384` Nr. 4 legt fest, was die Struktur eines Prüffalls heute offenlässt, und `ModelCaseReader` folgt dem
+Satz: ob `action` zur Ressource passen muss; `objectId` nur bei `OBJECT`; `typeId` genau bei `OBJECT` und `NEW`;
+`proposed` und `proposedRelations` nur bei `NEW`; die Grenzen eines Attributs (Skala, Präzision) für Werte eines
+Prüffalls; leere und doppelte `caseId`; doppelte Kennungen in `identities`, `roles`, `principals` und `relations`; ein
+doppeltes Objekt in `objects` (gleiche `typeId` und `objectId`); Identität und Objekt mit gleicher Kennung; ein Wert
+zugleich konkret und unbestimmt.
 
-Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
-A-2). Die Mutationen P12, P21, P50, P64, P65, P115, R02 und R17 in slice-343 §3 blieben grün, weil keine Zusage den Fall
-trägt. `onDenied` hat zwei Lesarten: Die Struktur in Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
-`HIDE`“; die Fälle von slice-343 folgen der Struktur (Code-Review F-6).
+Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 nach
+`580d6447f` (Verifikation A-2, A-6). Die Mutationen P14, C02, C42, C47, C47b, C49, C54b, C62, C67 bis C71, C79, C85 und
+C86 in slice-343 §3 blieben grün, weil keine Zusage den Fall trägt. Die doppelte Berechtigung einer Rolle gehört nicht
+dazu: Sie trägt `SPEC-308` Nr. 1 a), slice-343 hat den Fall (Nachverifikation, H-3).
 
 **Übernommen aus [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md)** §3 („Benannt statt
 gebaut“): Legt der Satz einen dieser Verstöße fest, nennt sein Fall den Feldpfad nach `SPEC-387` Nr. 9 b) (1), und der
-Leser folgt: beim doppelten geschützten Attribut den späteren Eintrag `protectedAttributes[<Index>]` (heute
-`$.policyModel`), bei der doppelten Aktion den späteren Eintrag `actions[<Index>]` (heute `actions`), beim Zieltyp, der
-nicht zur Relation passt, `target.typeId` (heute `target`).
+Leser folgt: bei der doppelten `caseId` `testCases[<Index>].caseId` des späteren Falls (heute `$.policyModel`), bei der
+doppelten Identität bzw. Rolle `identityId` bzw. `roleId` des späteren Eintrags (heute der Eintrag), beim doppelten
+Objekt `objectId` des späteren Eintrags oder, als Bedingung über `typeId` und `objectId`, den Eintrag, je nach
+Festlegung (heute der Eintrag `….state.objects[<Index>]`), bei der doppelten Beziehung den späteren Eintrag
+`relations[<Index>]` und bei Identität und Objekt mit gleicher Kennung das Feld der Kennung (heute beide `state`), bei
+`typeId`, das nicht zur Art der Ressource passt, `resource.typeId` (heute `resource`), bei der Grenze eines Attributs
+(Präzision, Skala) in einem Listenwert den Eintrag `….amounts[<Index>]` (heute das Feld `….attributes.amounts`).
+`ModellKatalogTest` aus slice-395 legt heute `….attributes.amounts` fest; dieser Slice stimmt den Fall mit dem Leser ab.
 
-**Übernommen aus [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md)**
-§6: Seit der Bericht je Verstoß meldet, weist `RulePackageCatalog` bei der Übergabe mit dem ersten Eintrag der nach
-`SPEC-387` Nr. 10 c) geordneten Liste ab. `SPEC-384` Nr. 3 und Nr. 5 legen nicht fest, welcher Code die Übergabe
-abweist, wenn `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich anstehen; der Durchgang legt es fest
-oder hält die Freiheit ausdrücklich fest.
-
-**Bündelung:** Alle Punkte liegen in der Struktur einer Regel (Nr. 1 bis 3) und in den Lesern `ModelPackageReader` und
-`ModelRelations`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Prüffälle (Nr. 4) trägt
-[slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md), weil sie eine eigene Struktur und einen eigenen
-Leser
-haben.
+**Bündelung:** Alle Punkte liegen in der Struktur `TestState` und `TestRequest` von Nr. 4 und im Leser
+`ModelCaseReader`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Struktur der Regeln trägt
+[slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
 
 Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Prüffälle — [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
-- Kein Bericht eines Verstoßes (Form des Feldpfads, `ruleId`) —
-  [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
-- Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
-  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
-  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die bestehenden
-  Sätze an;
-  hier geht es um offene Sätze.
-- Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Struktur.
+- Keine Struktur der Regeln — [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
+- Keine Datensätze (`records`, `recordKind`) im Prüffall —
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
+- Keine Wahrheitswerte und Wertformen nach `SPEC-460` Nr. 4 — die Abweichung trägt
+  [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Prüffälle.
 
 ## 2. Definition of Done
 
@@ -82,13 +76,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 1 bis 3 je Punkt aus §1 eine Zusage oder ausdrücklich die
-      Freiheit fest, für `onDenied` zusammen mit `SPEC-385` Nr. 7 a), mit Zeile in der Historie; eine ADR nur, wenn der
-      Weg Architektur-Wirkung hat, dann mit `SPEC-384` in `Schärft:`.
+- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 je Punkt aus §1 eine Zusage oder ausdrücklich die
+      Freiheit fest, mit Zeile in der Historie; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit `SPEC-384`
+      in `Schärft:`.
 - [ ] Leser und Fälle folgen dem Satz: je Punkt ein Fall zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit `RULE_PACKAGE_REJECTED` oder Annahme;
-      die Proben P12, P21, P50, P64, P65, P115, R02 und R17 aus slice-343 §3 werden rot oder sind mit dem Satz
-      äquivalent; jedes Glied einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); die Proben aus §1 werden rot oder sind
+      mit dem Satz äquivalent; jedes Glied einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -108,13 +101,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-384` Nr. 1 bis 3, `SPEC-385` Nr. 7 a), Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelRelations`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
-| `blf/core/blf-policy/src/test/` (`ModelPackageReadTest`) | update | Fälle zum Satz |
+| `spec/specification.md` (`SPEC-384` Nr. 4, Historie) | update | Entscheidung des Architects |
+| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
+| `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`) | update | Fälle zum Satz |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Ausgang: Mutationstabelle in slice-343 §3. Heute weist der Code in jedem Punkt strenger ab, als ein Satz es
-  verlangt; ein Punkt, der frei wird, macht den Leser nachsichtiger.
+- Ausgang: Mutationstabelle in slice-343 §3. Heute weist der Code in jedem Punkt strenger ab oder entscheidet
+  ohne Satz; ein Punkt, der frei wird, macht den Leser nachsichtiger.
 
 ## 4. Trigger
 
@@ -126,8 +119,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Punkt verlangt eine Änderung der Auswertung
-  (`SPEC-385`) über `onDenied` hinaus; dann trennt der Planner ihn ab.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Grenzen eines Attributs verlangen eine Festlegung über
+  die Prüffälle hinaus (Typen nach `SPEC-460`); dann trennt der Planner sie ab.
 - `in-progress` → `open` (blockiert): Ein Punkt braucht eine Änderung des Lastenhefts.
 
 ## 5. Closure-Trigger
@@ -145,8 +138,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Wird eine heute abgewiesene Form zulässig, nimmt der Leser Modelle an, die er bisher abwies; die Fälle aus
-  slice-343 zu dieser Abweisung ändern sich mit.
+- Eine Zusage zu `action` und Ressource kann Prüffälle in ausgelieferten Modellen ungültig machen; der Plan sucht vor
+  dem Code nach Modellen im Repo, die solche Fälle tragen.
 
 ## 7. Closure-Notiz
 
@@ -183,6 +176,6 @@ Hälften.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
 `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren;
-`BEO-ALL/lesart-ohne-kennzeichnung-im-text` (verkörpert) — jede Lesart steht als solche im Satz.
+`BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (verkörpert) — Erwartungen aus dem Satz, nicht aus dem Ist.
 
 Alle berührten Sub-Areas GF.

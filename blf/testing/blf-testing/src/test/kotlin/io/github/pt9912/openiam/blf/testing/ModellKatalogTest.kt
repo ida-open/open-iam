@@ -189,6 +189,69 @@ class ModellKatalogTest {
         }
     }
 
+    /**
+     * Eine Übergabe mit zwei Inhaltsfehlern, `POLICY_RELATION_TARGET_MISSING` an einer Relationsregel ohne `target`
+     * und `RULE_PACKAGE_REJECTED` an einer unbekannten Aktion, weist mit dem Code des ersten Eintrags von
+     * `contentErrors` ab, geordnet nach `ruleId`: mit `a_ziel` vor `b_aktion` das fehlende Ziel, mit `a_aktion` vor
+     * `b_ziel` die Aktion; die Meldung nennt `ruleId` und Feldpfad dieses Eintrags.
+     *
+     * @spec SPEC-384 Nr. 5
+     */
+    @Test
+    fun `Uebergabe mit mehreren Inhaltsfehlern weist mit dem Code des ersten ab`() {
+        val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
+        val target = "$.policyModel.rules[0].target"
+        val action = "$.policyModel.rules[1].actions[0]"
+        for ((bytes, first) in listOf(
+            Beispiele.zweiVerstoesse("a_ziel", "b_aktion") to ModelContentError(missing, "a_ziel", target),
+            Beispiele.zweiVerstoesse("b_ziel", "a_aktion") to
+                ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, "a_aktion", action),
+        )) {
+            assertEquals(2, checkCandidate(bytes).contentErrors.size)
+            assertEquals(first, checkCandidate(bytes).contentErrors.first())
+            val failure = assertThrows<BlfException> { welt.submit(scope, keys, bytes) }
+            assertEquals(first.code, failure.code)
+            assertTrue(failure.message.orEmpty().contains("${first.ruleId} ${first.fieldPath}"), failure.message)
+        }
+    }
+
+    /**
+     * Nennt der Bericht von `check` bei der Aktivierung eines entgegengenommenen Stands zwei Inhaltsfehler, weist die
+     * Aktivierung mit dem Code des ersten ab, und der aktive Stand bleibt. Beide Berichte sind nach `SPEC-387`
+     * Nr. 10 c) geordnet, einmal steht der fehlende Zielweg vorn, einmal die abgewiesene Aktion. Ohne Inhaltsfehler
+     * aktiviert derselbe Aufruf den Stand.
+     *
+     * @spec SPEC-384 Nr. 5
+     */
+    @Test
+    fun `Aktivierung mit mehreren Inhaltsfehlern weist mit dem Code des ersten ab`() {
+        val active = welt.install(scope, keys, packageBytes("vorher"))
+        val stand = welt.submit(scope, keys, packageBytes("nachher"))
+        val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
+        val rejected = ErrorCode.RULE_PACKAGE_REJECTED
+        for (errors in listOf(
+            listOf(
+                ModelContentError(missing, "a_ziel", "$.policyModel.rules[0].target"),
+                ModelContentError(rejected, "b_aktion", "$.policyModel.rules[1].actions[0]"),
+            ),
+            listOf(
+                ModelContentError(rejected, "a_aktion", "$.policyModel.rules[0].actions[0]"),
+                ModelContentError(missing, "b_ziel", "$.policyModel.rules[1].target"),
+            ),
+        )) {
+            welt.inhaltsfehlerBeiCheck = errors
+            val failure = assertThrows<BlfException> {
+                welt.catalog.activate(context, stand.packageId, stand.version, stand.digest)
+            }
+            assertEquals(errors.first().code, failure.code)
+            assertTrue(failure.message.orEmpty().contains("${errors.first().ruleId} ${errors.first().fieldPath}"))
+            assertEquals(active, welt.active(scope))
+        }
+        welt.inhaltsfehlerBeiCheck = null
+        welt.catalog.activate(context, stand.packageId, stand.version, stand.digest)
+        assertEquals(stand, welt.active(scope))
+    }
+
     private fun checkCandidate(bytes: ByteArray) = welt.unit.execute(scope) {
         val envelope = PackageEnvelope.read(bytes)
         val ref = PackageRef(envelope.packageId, envelope.version, envelope.digest)
@@ -273,6 +336,12 @@ private object Beispiele {
             case("numeric-distinct", "DENY", "object.read", amount = deniedAmount, amounts = deniedAmounts),
         ))
     }
+
+    /** Modell mit der Relationsregel [missing] ohne `target` und der Regel [rejected] mit unbekannter Aktion. */
+    fun zweiVerstoesse(missing: String, rejected: String): ByteArray = encode(
+        "zwei-verstoesse", listOf(rule(missing, "relation.create"), rule(rejected, "object.frobnicate")),
+        listOf(case("control", "DENY", "object.read")),
+    )
 
     fun incompleteTarget(target: Map<String, Any>?): ByteArray {
         val descriptor = rule("incomplete", "relation.create")

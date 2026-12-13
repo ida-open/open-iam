@@ -56,7 +56,8 @@ einen Datensatz `x` liest (`SPEC-386` Nr. 4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Operatoren und Typen im Ausdruck — [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
-- Keine Struktur der Prüffälle über Nr. 4 b) hinaus — [slice-362](slice-362-struktur-der-prueffaelle-festlegen.md).
+- Keine Struktur der Prüffälle über Nr. 4 b) hinaus —
+  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Weg, auf dem die Anwendungsfälle die Aktionen fragen — der Slice belegt, dass das Modell sie annimmt und
   auswertet; wer sie fragt, legen die Anwendungsfälle fest.
 
