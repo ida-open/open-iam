@@ -48,7 +48,7 @@ Nr. 7):** `tools/repo/coverage/untergrenzen.txt` führt `blf-policy 95`; der Dif
 | # | Punkt | Befund | Beleg |
 |---|---|---|---|
 | 1 | Entscheidung des Architects legt je Punkt aus §1 Zusage oder Freiheit fest, mit Historie; ADR nur bei Architektur-Wirkung | erfüllt | `SPEC-384` Nr. 4 e) (1) bis (6) deckt jeden Punkt aus §1 (Tabelle „Punkt aus §1“ im Plan gegen den Diff gelesen); die Freiheit (Länge eines Textes) steht ausdrücklich; Historie-Zeile vom 2026-12-13 nennt weder ADR noch Slice (gegen den Diff geprüft: kein `ADR-`, `slice-`, `wave-` in den neuen Spec-Zeilen); keine ADR, und die Begründung („Form, Feldpfad, Verstoß; keine Modulgrenze“) trägt |
-| 2 | Leser und Fälle folgen dem Satz; je Punkt ein Fall; Proben rot; jedes Glied einzeln mutiert | erfüllt | Fälle je Glied (1) bis (6) in `ModelCaseReadTest` mit `@spec SPEC-384 Nr. 4 e)` und Tag `LH-FA-50 e)`; 38 plus 19 Proben des Implementers laut §3 (Ergebnis dort, nicht wiederholt) und meine drei Mutanten rot; `ModellKatalogTest` stimmt mit dem Leser ab (`amounts[0]`), grün in `make test` |
+| 2 | Leser und Fälle folgen dem Satz; je Punkt ein Fall; Proben rot; jedes Glied einzeln mutiert | erfüllt | Fälle je Glied (1) bis (6) in `ModelCaseReadTest` mit `@spec SPEC-384 Nr. 4 e)` und Tag [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) `e)`; 38 plus 19 Proben des Implementers laut §3 (Ergebnis dort, nicht wiederholt) und meine drei Mutanten rot; `ModellKatalogTest` stimmt mit dem Leser ab (`amounts[0]`), grün in `make test` |
 | 3 | `make gates` grün; E2E nur bei Auslöser | erfüllt, mit Vorbehalt | Gate-Nachweis siehe oben; Auslöser nach `SPEC-542` Anm. 10 Nr. 7: kein Pfad unter `referenzanwendung/` oder `tools/repo/` im Diff (Dateiliste gelesen), also kein E2E-Lauf nötig und keiner verlangt |
 | 4 | Review mit Report | erfüllt | `docs/reviews/2026-12-13-slice-362-review.md` mit Nachschau, F-1 bis F-3 geschlossen |
 | 5 | Doku-Update bei öffentlichem Vertrag | erfüllt | `docs/user/autorisierung-einrichten.md` führt die neuen Verstöße; jede Aussage dort gegen e) gelesen, auch „Länge eines Textes bleibt ungeprüft“ und `RECORD` ohne Festlegung |
@@ -82,12 +82,13 @@ Gelesen gegen `ModelCaseReader`, `ModelPackageReader`, `SPEC-383` (Tabelle), `SP
 **Übergabe von `RECORD` an slice-365:** Der Satz sagt für `RECORD` ausdrücklich nichts („legen (2) und (3) nichts fest“,
 Nutzerdoku ebenso). slice-365 §1 übernimmt Struktur von `RECORD` (Felder, `R(art)`-Aktion) und die Frage, ob eine
 Aktion mit `O` einer bestimmten Art allein an einem Typ dieser Art passt, nennt slice-362 als Herkunft und nimmt die
-Struktur der Prüffälle nur über Nr. 4 b) und `RECORD` hinaus in „Ausdrücklich NICHT“. Keine Lücke zwischen beiden Plänen.
+Struktur der Prüffälle nur über Nr. 4 b) und `RECORD` hinaus in „Ausdrücklich NICHT“. Keine Lücke zwischen beiden
+Plänen.
 
 **Feldpfade gegen `SPEC-387` (1) und (4) und slice-411:** `resource.typeId` beim fehlenden oder fremden `typeId`,
 `identityId` bzw. `roleId` des späteren Eintrags, `relations[<Index>]`, `objects[<Index>]` und `caseId` des späteren
-Falls folgen den Sätzen. slice-411 widerspricht nicht: Es führt N-2 mit D7 aus slice-362 und die Gegenrichtung mit D8 bis
-D10 und legt keinen Feldpfad fest.
+Falls folgen den Sätzen. slice-411 widerspricht nicht: Es führt N-2 mit D7 aus slice-362 und die Gegenrichtung mit
+D8 bis D10 und legt keinen Feldpfad fest.
 
 **Zur Textlänge (I-2 des Reviews):** Plan §3 führt die Frage als entschieden: „Kein Punkt wird frei, bis auf die Länge
 eines Textes, die der Leser heute nicht prüft“, mit Zeile „Länge eines Textes frei“ in der Tabelle. Die Spec sagt es
@@ -105,8 +106,9 @@ Keine über INFO.
 | V-3 | INFO | N-1 des Reviews bleibt: einzelne Arten in e) (2) (`objectId` bei `ANY_OF_TYPE`, `TENANT`; `proposed` bei `ANY_OF_TYPE`, `TENANT`) haben keinen eigenen Fall, weil der Leser allgemein `kind != OBJECT` bzw. `kind != NEW` prüft. Keine Mutation trifft eine einzelne Art; nicht blockierend. |
 
 **Klasse „Satz quantifiziert weiter als sein Träger“:** Die Verifikation findet sie nicht wieder. Die Stichprobe oben
-deckt jedes Glied von e) (1) bis (6), beide neuen Pfadsätze von `SPEC-387` und den Absatz der Nutzerdoku; die Nachschau
-des Reviews hat sie als Klasse geschlossen, und kein Quantor reicht weiter als `SPEC-383`, `SPEC-384` Nr. 2 oder der Leser.
+deckt jedes Glied von e) (1) bis (6), beide neuen Pfadsätze von `SPEC-387` und den Absatz der Nutzerdoku; die
+Nachschau des Reviews hat sie als Klasse geschlossen, und kein Quantor reicht weiter als `SPEC-383`, `SPEC-384` Nr. 2
+oder der Leser.
 
 ## Übergabe an den Planner
 
