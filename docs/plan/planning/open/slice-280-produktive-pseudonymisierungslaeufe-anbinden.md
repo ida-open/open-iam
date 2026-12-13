@@ -64,7 +64,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Was der Abgleich beim ersten Erfassen eines Schlüssels festhält, auch ob ein erster Datensatz `activatedAt`
       zugleich mit `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt` trägt, steht vor dem Code als Satz in
       `SPEC-236` Nr. 4 b), mit Fall (offen aus
-      [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
+      [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
       Der erfasste Bestand prüft nicht, was der Abgleich nach `SPEC-236` Nr. 4 c) und Nr. 7 d) selbst hält: das
       Ereignis `PSEUDONYM_KEY_CHANGE` je Änderung, den Wechsel der Zeile allein auf den aktiven Schlüssel seiner Sicht,
       die Läufe `REKEY_VAULT` in derselben Transaktion und keinen ersten Datensatz mit anderem Zweck als `VAULT` für
