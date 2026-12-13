@@ -229,6 +229,12 @@ Abhängigkeit entfernt, so dass die Prüfung ohne den Wert läuft — darunter M
 `actions`) —, dazu die vier Stellen aus F-1 in ihrer Form vor der Nacharbeit und der Satz aus F-3 (`relationTypeId`
 ohne Typ mit Wert).
 
+**Ergebnis der Mutationsproben der Nacharbeit** (Wegwerfbaum auf `61c6badcb`, Grundlauf grün): Alle 38 Proben enden
+mit Exit 1, jede rot an einem der beiden Fälle „jede Lese-Regel …“ oder, für `effect` beim fehlenden Ziel, an K10;
+Mutation A an „target liest actions“. Nach der Teilung des Ziel-Lesens unter die Komplexitätsschwelle liefen die sechs
+Proben am Ziel (A, `resource` an Relationsfrage, Einträgen und fehlendem Ziel, `effect` am fehlenden und am leeren
+Ziel) auf `1034d325f` erneut, alle Exit 1, jede rot an ihrem benannten Teilfall.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
