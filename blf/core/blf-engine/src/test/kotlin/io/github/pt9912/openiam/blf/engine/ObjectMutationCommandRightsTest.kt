@@ -53,6 +53,8 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -62,6 +64,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -169,6 +172,8 @@ internal class ObjectMutationCommandRightsTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
 
+    private var deleteGranted = true
+    private var deleteFailure: RuntimeException? = null
     private val memory = InMemoryObjects(state)
     private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
@@ -186,6 +191,8 @@ internal class ObjectMutationCommandRightsTest {
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
         ): Boolean {
             phase("Schreiben")
+            deleteFailure?.let { throw it }
+            if (!deleteGranted) return false
             return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
         }
 
@@ -462,6 +469,37 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
+    /**
+     * SPEC-441 Nr. 4: Ein `delete` des Speichers, das die erwartete Version nicht mehr findet, ist
+     * `OBJECT_VERSION_CONFLICT`; die Transaktion schreibt weder Objekt noch Ereignis noch Befehlssatz.
+     */
+    @Test
+    fun `ein verlorenes Loeschen der Objektzeile ist OBJECT_VERSION_CONFLICT ohne Wirkung`() {
+        prepared()
+        deleteGranted = false
+        val objectsBefore = state.objects.toMap()
+        val outboxBefore = state.outbox.toList()
+        assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> { deleteNote() }.code)
+        assertEquals(objectsBefore, state.objects)
+        assertEquals(outboxBefore, state.outbox)
+        assertEquals(emptyMap<Any, Any>(), state.commands)
+    }
+
+    /**
+     * SPEC-441 Nr. 4: `OBJECT_REFERENCED` des Speichers wird `OBJECT_REFERENCED`; jede andere Verletzung bleibt
+     * unverändert die des Speichers.
+     */
+    @Test
+    fun `eine Verletzung beim Loeschen der Objektzeile ist OBJECT_REFERENCED, jede andere bleibt`() {
+        prepared()
+        deleteFailure = StoreViolation(StoreViolationCode.OBJECT_REFERENCED, "note")
+        assertEquals(ErrorCode.OBJECT_REFERENCED, assertThrows<BlfException> { deleteNote() }.code)
+        val other = StoreViolation(StoreViolationCode.RELATION_INVALID, "note")
+        deleteFailure = other
+        assertSame(other, assertThrows<StoreViolation> { deleteNote() })
+        assertTrue(Triple(tenant, "note", n.id) in state.objects)
+    }
+
     @Test
     fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
         val withModel = object : CatalogView by catalog {
