@@ -92,19 +92,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Eine ADR ist `Accepted` und beantwortet a) bis f) aus §1, je Frage mit mindestens drei verglichenen Wegen und
       einer Fitness Function; die Spezifikation trägt Tag-Form, Matrix und Ausgänge des Erzeugers als `SPEC-<NNN>` mit
       Zeile in der Historie; der ADR-Index nennt die ADR.
-- [ ] Erzeuger und Selbsttest sind nach der ADR gebaut, mit Zeile in `harness/README.md` §Sensors und Beschreibung
+- [x] Erzeuger und Selbsttest sind nach der ADR gebaut, mit Zeile in `harness/README.md` §Sensors und Beschreibung
       unter `harness/sensors/`; der Selbsttest wird mit jeder Mutation des Erzeugers rot.
-- [ ] Probe am Bestand nach Nr. 5 der ADR: je Art Unit, Integration und E2E mindestens eine Testklasse in Tag-Form,
+- [x] Probe am Bestand nach Nr. 5 der ADR: je Art Unit, Integration und E2E mindestens eine Testklasse in Tag-Form,
       außerhalb von `blf-policy` und `blf-security`; die erste Matrix liegt mit Commit vor, mit den Blöcken nach
       Nr. 2 c) und ohne Befund der Form.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (`docs/developer/bauen-und-testen.md`).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags (`docs/developer/bauen-und-testen.md`).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -236,6 +236,12 @@ Unterpunkt ist Freitext, ein Tag an der Klasse gilt für jeden ihrer Fälle. Das
 [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md); dieser Slice liefert Form, Erzeuger,
 Selbsttest und Probe. Nach der Annahme schreibt der Architect den `SPEC`-Eintrag in §7; erst dann beginnt der Code.
 
+**Geänderte Reihenfolge (Planner, Closure):** Anm. 12 und der Code entstanden mit der ADR im Zustand `Proposed`, nicht
+nach ihrer Annahme. Grund: [slice-390](../open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf die
+Form der Tags. `Schärft:` der ADR sagt „gilt mit ihrer Annahme“; die Annahme bleibt Bedingung der Closure (DoD 1, §5).
+Ändert der Mensch bei der Annahme Nr. 1 bis 4, zieht ein Lauf Spezifikation, Werkzeug, Selbsttest und Matrix nach,
+bevor dieser Slice nach `done/` geht.
+
 ## 4. Trigger
 
 
@@ -296,6 +302,71 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Offen vor `done/`:** die Annahme von
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) durch den Menschen (DoD 1, §5). Bis
+  dahin bleibt der Slice in `in-progress/`; dieser Inhalt ist der Stand vor der Annahme.
+- **Was hat funktioniert:** Form, Erzeuger und Selbsttest nach
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), ohne Umbau der Stempel: Die
+  Ergebnisse der Stufe Unit kommen aus der Herkunft des letzten `make test`, die Vertragsfälle aus ihrem Bericht.
+  `make spec-abdeckung` schreibt nach frischem `make test` eine Matrix byte-gleich mit der committeten (Verifikation).
+  Die Probe trägt Tags in `SecretValueTest` (Unit), `PostgresCounterStoreIntegrationTest` (Integration) und
+  `MultiRelationPathDurchstichTest` (E2E); die Matrix hat keinen Befund. `make spec-abdeckung-selbsttest` läuft in
+  `make gates`.
+- **Was ging anders als geplant:** Die Reihenfolge. §3 sagte „erst dann beginnt der Code“ nach der Annahme; Anm. 12 und
+  Code entstanden mit der ADR im Zustand `Proposed`, weil
+  [slice-390](../open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) auf die Form der Tags wartet (§3
+  „Geänderte Reihenfolge“, Verifikation V-4). Folge: Ändert die Annahme Nr. 1 bis 4, wird nachgezogen.
+- **Doku-Update:** `docs/developer/bauen-und-testen.md` (Targets, Abschnitt „Festlegungen am Testfall“),
+  `harness/README.md` §Sensors, `harness/sensors/spec-abdeckung.md`.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-342-review.md), merge-blockierend wegen F-1 bis F-4 (MEDIUM),
+  kein HIGH. Die Nachschau schließt F-1 bis F-3 und F-5 bis F-7; F-4 ist im Text geschlossen, offen bleibt allein die
+  Annahme der ADR. F-8 und F-9 (INFO) verlangen nichts.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-342-verifikation.md), DoD bis zur Closure erfüllt.
+  V-1 behoben: Anm. 12 Nr. 3 b) nennt die drei Orte, an denen jede Festlegung genau einmal steht, der Block *Allein
+  außerhalb von `make test`* wiederholt Zeilen der Tabelle;
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt den Satz nicht und bleibt
+  unverändert. V-2 behoben: Beispiele `bericht_ohne_eintrag` und `maskierung`, Mutationen `bericht-ohne-eintrag` und
+  `zelle-ohne-maskierung`, je in ihrem Beispiel rot; damit hat jeder Abbruch im `awk` des Berichts ein eigenes Beispiel.
+  V-3: Läufe unten. V-4: oben unter „anders als geplant“.
+- **Belege mit Commit:** `git merge main` auf `83ae3eac1`: bereits aktuell, `main` steht auf `f667c39ad`. Auf
+  `b5ca6682c` (Code und Spezifikation des Stands für `main`; danach ändern sich allein dieser Plan und das Register),
+  nacheinander, mit `MemoryMax`: `make gates` Exit 0 (12G; Selbsttest PASS mit 24 Beispielen und 47 Mutationen,
+  `make stempel-check` gültig, keine Stempel geändert); `make e2e-embedded` Exit 0, 171 Fälle, 0 rot, 4 min 33 s;
+  `make keycloak-e2e-embedded` Exit 0, 12 Fälle Keycloak und 1 Fall ganzer Weg, 0 rot, 2 min 29 s
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), weil der Diff
+  `referenzanwendung/src/durchstich/` ändert); `make contract-test` Exit 0, 556 Fälle PASS, 21 s; `make stempel-check`
+  Exit 0, 36 s, es nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel, `make integration-test` war
+  darum nicht fällig (Nr. 4 a)). `make gates` und `make docs-check-host` auf dem Endstand im Commit danach.
+- **Risiken aus §6:**
+  - Die Matrix zählt Tags, nicht Prüfungen: **weiter offen**, akzeptiert nach
+    [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6; das Urteil über einen Tag
+    fällt im Review, beim Nachtaggen in
+    [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md). Die Probe-Tags hat das Review
+    gegen ihre Stellen gelesen.
+  - Übernommene Stempel ohne frischen JUnit-Bericht: **entfallen** — die Herkunft trägt das Ergebnis jeder gemessenen
+    Einheit, auch der übernommenen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+    Nr. 3); die Matrix nach frischem `make test` ist byte-gleich.
+  - Werkzeug-Festlegungen erscheinen als Lücke: **entfallen** — die Kennungen der Tabelle in §7 der Spezifikation stehen
+    im Block *Festlegungen eines Werkzeugs*, nicht unter *Ohne Nachweis* (Anm. 12 Nr. 3 b)).
+- **Lerneintrag (neuer Sensor):** `make spec-abdeckung-selbsttest` in `make gates` hält Erkennung, Arten, Blöcke und
+  Exit des Werkzeugs mit Beispielen und einer festen Liste von Mutationen (Zeile in `harness/README.md` §Sensors). Die
+  Matrix macht zum ersten Mal sichtbar, welche Festlegung ein Test meint: Am Bestand stehen 674 Festlegungen ohne
+  Nachweis, weil der Bestand erst die Probe in Tag-Form trägt; das Nachtaggen ist slice-410, die Fall-Slices schneidet
+  der Planner danach aus *Ohne Nachweis*. Dazu die Grenze aus Review und Verifikation: Anm. 12 Nr. 5 verlangt ein
+  Beispiel je Grund für Exit 2, nicht je Zweig; zweimal fand erst eine eigene Mutation einen Zweig ohne Beispiel
+  (Nachschau, V-2). Weitere `|| die` derselben Bauart hält kein Beispiel einzeln; das ist nach der Nachschau kein
+  Befund.
+- **Beobachtungs-Register:** Evidenz `slice-342` in `BEO-ALL/tragende-stelle-ohne-fall` (F-2, V-2),
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (F-3), `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (F-4, V-4; viertes
+  Auftreten, Ausgang bei der Closure der Welle), `BEO-ALL/lesart-ohne-kennzeichnung-im-text` (F-5),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-6, Sensor-Beschreibung),
+  `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht` (F-7) und `BEO-ALL/spec-zeile-sagt-mehr-als-ihre-tragende-stelle`
+  (V-1; drittes Auftreten, Ausgang bei der Closure der Welle). Neu: `BEO-ALL/soll-menge-groeber-als-ihre-festlegung`
+  (F-1). F-8 und F-9 (INFO) ohne Eintrag.
+- **Paarungen (vorgeprüft):** Kein Steering-Loop-Eintrag trägt `liegt in`, (a) ist leer. Folge-Slices slice-410 und
+  slice-390 liegen in `open/` (b). Jede genannte `BEO-ALL/<slug>` existiert mit nicht leerem `evidence/` (c). Das
+  Kästchen der DoD setzt die Closure von [wave-011](../wave-011-testabdeckung.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
