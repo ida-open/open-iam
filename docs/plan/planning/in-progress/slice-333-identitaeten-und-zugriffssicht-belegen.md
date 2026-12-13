@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-341` · `SPEC-345` · `SPEC-308` · `SPEC-424` · `SPEC-388` · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-333`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
