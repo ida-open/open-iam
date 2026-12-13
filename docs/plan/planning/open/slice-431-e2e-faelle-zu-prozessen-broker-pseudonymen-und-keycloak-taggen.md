@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | 11 Dateien unter `referenzanwendung/src/durchstich/kotlin/…/referenzanwendung/` (Liste in §1) | update | Tag-Form, Anforderung und Szenario nach Nr. 1 f) und Nr. 5 der ADR; nur KDoc und Kommentare |
 | neun Testdateien unter `referenzanwendung/src/test/` | update | Tag-Form nach Nr. 1 und 5 der ADR (Umformen; Fälle ohne Kennung bleiben ohne Tag) |
-| `harness/sensors/e2e-report.md` | update | nur im Slice, der als letzter der drei schließt: Satz über den Bestand ohne Tags auf den Ist-Stand bringen |
+| `harness/sensors/e2e-report.md` | update | nur im Slice, der als letzter der Gruppe schließt: Satz über den Bestand ohne Tags auf den Ist-Stand bringen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
@@ -169,7 +169,6 @@ Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
 allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
 ([slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
-[slice-430](../open/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
 er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
 Folge-Slice des Architects ihn löst.
