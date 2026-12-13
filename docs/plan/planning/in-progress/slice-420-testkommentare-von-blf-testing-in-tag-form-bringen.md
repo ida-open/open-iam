@@ -69,13 +69,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Die Testquellen von `blf-testing` (mit dem Verbraucher-Projekt unter
+- [x] Umformen: Die Testquellen von `blf-testing` (mit dem Verbraucher-Projekt unter
       `blf/testing/blf-testing/verbraucher`) nennen keine Kennung aus Lastenheft oder Spezifikation mehr allein im
       Kommentar, wo der Fall sie prüft; jede Ausnahme (Kennung ohne Prüfung, Fall ohne Kennung) steht mit Datei in §7.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -242,11 +242,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
-- **Stand der Closure:** Der Slice bleibt in `in-progress/`, bis die Auflage V-4 (unten) erfüllt ist: ein Fall trägt
-  einen Tag zu wenig (`@spec SPEC-314 Nr. 4 c)` an „beide gespeicherten Governance-Rohformen …“,
-  `StoredAuditVerifierTest`), ein Kommentar, den der Planner nicht schreibt. Danach laufen `make test`, `make
-  spec-abdeckung` und `make gates` neu; die Zahlen unten ändern sich um einen Fall mit Tag (191 → 192) und eine Zeile
-  der Matrix. Alles andere der Closure steht.
+- **Stand der Closure:** Die Auflage V-4 (ein Tag am Fall „beide gespeicherten Governance-Rohformen …“,
+  `StoredAuditVerifierTest`) ist mit `d6538b0ad` erfüllt; Matrix, Stempel und Läufe sind danach neu (siehe Belege).
 - **Gegenstand und Ergebnis:** Die Testquellen von `blf-testing` nennen ihre Kennungen in Tag-Form, wo der Fall sie
   prüft. Der Diff von der Basis (`fbd559d84`, Anspruchs-Commit) bis zum Kopf des Implementers (`f06dd72fd`) ändert in
   `blf/testing/blf-testing` allein Kommentare und KDoc: Vergleich der Quellen ohne Kommentare und Leerraum 40 von 40
@@ -375,15 +372,14 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     FAIL-Fall von `ContractReportTest`, die Selbstprüfung „fehlende Fehlersteuerung“ und „die Modulvertragsfälle tragen
     keinen Teil-Vermerk“ mit `SPEC-299` Nr. 2 c).
   - **V-4 (LOW, `StoredAuditVerifierTest` „beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes“
-    mit `SPEC-222` Nr. 4 b)): Auflage, offen.** Gelesen: Der Rumpf verifiziert die Kette mit beiden Rohformen (`OK`,
-    `verifyChain`) und hält die Projektionsbytes fest (derselbe SHA-256 mit und ohne leere `permissions`-Liste).
-    `SPEC-222` Nr. 4 b) („verifiziert die Hashes … bis zum Kettenkopf“) trägt den ersten Teil, der Tag bleibt.
-    Die Bytes legt `SPEC-314` Nr. 4 c) fest: „In der Hashprojektion (SPEC-123) fehlen leere Objekte und Listen als
-    Feldwerte einschließlich der Schlüssel. Das gilt auch für eine leere `permissions`-Liste“. Der Fall trägt beide
-    Stellen; im Quelltext steht allein der erste Tag (`grep SPEC-314` in `blf/testing/blf-testing` ist leer, die
-    Fallliste nennt für den Fall `SPEC-222` Nr. 4 b)). Auflage an den Implementer: `@spec SPEC-314 Nr. 4 c)` an den Fall
-    setzen, `SPEC-222` Nr. 4 b) belassen (ein Kommentar, kein Code; Regel 5 und 11), danach `make test`, `make
-    spec-abdeckung` und `make gates` neu fahren und die Stempel und die Matrix committen.
+    mit `SPEC-222` Nr. 4 b)): vergessene Zuordnung (Regel 5), im Slice geschlossen.** Gelesen: Der Rumpf verifiziert die
+    Kette mit beiden Rohformen (`OK`, `verifyChain`) und hält die Projektionsbytes fest (derselbe SHA-256 mit und ohne
+    leere `permissions`-Liste). `SPEC-222` Nr. 4 b) („verifiziert die Hashes … bis zum Kettenkopf“) trägt den ersten
+    Teil, der Tag bleibt. Die Bytes legt `SPEC-314` Nr. 4 c) fest: „In der Hashprojektion (SPEC-123) fehlen leere
+    Objekte und Listen als Feldwerte einschließlich der Schlüssel. Das gilt auch für eine leere `permissions`-Liste“.
+    Der Fall trägt beide Stellen; im Quelltext stand allein der erste Tag. Geschlossen mit `d6538b0ad`: `@spec SPEC-314
+    Nr. 4 c)` zusätzlich am Fall, `SPEC-222` Nr. 4 b) bleibt (ergänzen statt ersetzen, Regel 11). Der Fall zählte schon
+    mit `SPEC-222` Nr. 4 b); die Zahl der Fälle mit Tag bleibt 191, es kommt die Zeile (Fall, Kennung) hinzu.
   - V-6 (INFO): (a) Tag der Verwahrung ohne Bestätigung auf `SPEC-236` Nr. 1 b) gesetzt, (b) Tag `SPEC-480` Nr. 6 f) mit
     der Angabe „am Ende von f)“: im Slice geschlossen. V-7 (LOW, Zahlen im Plan): Planänderung 1. V-8 (LOW, Gate-Beleg):
     siehe Belege. V-9 (INFO, Rückführung): hier erledigt (Merge, Matrix, Stempel); beim Merge nach `main` weiter
@@ -435,10 +431,10 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 - **Belege:** Läufe des Planners auf dem Stand nach dem Merge von `main` (`364ee9991`): `make test` Exit 0 (44 von 48
   Einheiten übernommen, `test-blf-testing-jdk21` und `-jdk25` gelaufen), `make stempel-check` Exit 0, `make
   spec-abdeckung` Exit 0 (986 Fälle mit Kennung, 577 Festlegungen ohne Nachweis, 0 Befunde), `make umzugsbilanz` PASS
-  (2309 gegen 2309), `make solid-check` Exit 0 (0 FAIL). `make gates` Exit 0 auf Commit `7b6d1ff25` (Inhalt der
-  Closure vollständig, Stand vor der Auflage V-4; `stempel-check: Selbstprobe und Stempel gueltig`; der Lauf schrieb
-  keine Stempel und keine Matrix neu, `git status` danach leer). Nach der Auflage V-4 laufen `make test`, `make
-  spec-abdeckung` und `make gates` neu.
+  (2309 gegen 2309), `make solid-check` Exit 0 (0 FAIL). `make gates` Exit 0 auf Commit `7b6d1ff25` (Stand vor der
+  Auflage V-4). Nach der Auflage V-4 (Kopf `d6538b0ad`, Lauf des Implementers): `make test`, `make spec-abdeckung`,
+  `make gates` und `make integration-test` Exit 0; Matrix weiter 986 Fälle mit Kennung, 577 Festlegungen ohne Nachweis,
+  0 Befunde; der Messbefehl für die Fälle mit Tag (oben) ergibt auf der neuen Fallliste weiter 191.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
