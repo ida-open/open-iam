@@ -21,17 +21,16 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.blf.testing.memory.AuditDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTransaction
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.auditKey
-import java.security.KeyPair
-import java.security.KeyPairGenerator
-import java.security.Signature
-import java.security.spec.ECGenParameterSpec
+import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatterBuilder
 import java.util.Base64
@@ -41,18 +40,24 @@ internal const val PRUEF_INSTALLATION = "contract-installation"
 internal val pruefZeit: Instant = Instant.parse("2033-01-02T03:04:05.123456789Z")
 
 /**
- * Kette, Prüfpunkte und Mandanten im Speicher über den Fakes, die die Vertragsfälle von `UnitOfWork`, `AuditLog`,
- * `AuditChainStore` und `TenantRegistry` bestehen (`MemoryContracts`). Ereignisse schreibt `ChainedAuditWriter`.
+ * Kette, Prüfpunkte, Mandanten und Schlüssel im Speicher über den Fakes, die die Vertragsfälle von `UnitOfWork`,
+ * `AuditLog`, `AuditChainStore`, `TenantRegistry` und `AuditKeyProvider` (`MemoryAuditKeys`) bestehen
+ * (`MemoryContracts`, `AuditMemoryContracts`). Ereignisse schreibt `ChainedAuditWriter`.
  * [change], [delete] und [replaceCheckpoints] schreiben an `AuditLog` vorbei in den Bestand, ohne Hash und Kopf
- * nachzuziehen; [store] liefert dazu Sichten, die eine Zeile als beschädigt lesen oder das Lesen scheitern lassen.
+ * nachzuziehen; [forge] zieht den Hash des geänderten Glieds und, ist es das letzte, den Kopf nach, [setHead] setzt den
+ * Kopf. [store] liefert dazu Sichten, die eine Zeile als beschädigt lesen oder das Lesen scheitern lassen. Die
+ * Schlüssel verwahrt das gebundene Double `MemoryAuditKeys` ([custody], mit [defect]); der Prüfport liest sie über
+ * [keys], eine Sicht, die allein einen nicht geladenen Bestand und fehlende Schlüssel einspielt.
  */
-internal class AuditPruefBestand : IssuerKeyRecordFixture {
+internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordFixture, FixtureAuditVerifier {
     private val database = MemoryDatabase()
     val unit = MemoryUnitOfWork(database)
     private val log = MemoryAuditLog(database)
     val chainStore = MemoryAuditChainStore(database)
     private val tenants = MemoryTenantRegistry(null)
-    val keys = PruefSchluessel()
+    val custody = MemoryAuditKeys(defect)
+    val keys = PruefSchluesselSicht(custody)
+    private val signing = mutableMapOf<TransactionScope, PruefSigner>()
     private var next = 9_000_000L
     private val damagedRecords = mutableSetOf<UUID>()
     private val damagedCheckpoints = mutableSetOf<Long>()
@@ -88,12 +93,18 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
         if (scope in unreadable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
     }
 
-    fun verifier(chain: AuditChainStore = store, initialized: Boolean = true) =
-        StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION) { initialized }
+    fun verifier(
+        chain: AuditChainStore = store,
+        initialized: Boolean = true,
+        signingInterval: Duration = StoredAuditVerifier.MAX_SIGNING_INTERVAL,
+    ) = StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION, signingInterval) { initialized }
 
-    override fun tenant(tenantId: TenantId, state: TenantState) {
+    override fun tenant(tenantId: TenantId, state: TenantState) = tenant(tenantId, state, pruefZeit)
+
+    /** Legt den Mandanten mit dem Zeitpunkt [since] seines Zustands an, bei `DELETED` dem der Löschung. */
+    fun tenant(tenantId: TenantId, state: TenantState, since: Instant) {
         unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
-            tenants.insert(tx, Tenant(tenantId, state, 1, pruefZeit))
+            tenants.insert(tx, Tenant(tenantId, state, 1, since))
         }
     }
 
@@ -124,17 +135,55 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
         if (readable) unreadable -= scope else unreadable += scope
     }
 
-    fun checkpoints(scope: TransactionScope): List<AuditCheckpoint> =
+    override fun checkpoints(scope: TransactionScope): List<AuditCheckpoint> =
         unit.execute(scope) { chainStore.checkpoints(it, scope) }
 
-    /** Signiert einen Prüfpunkt auf den Kopf und hängt sein Ereignis `AUDIT_CHECKPOINT` an, wie es der Lauf tut. */
-    fun appendCheckpoint(scope: TransactionScope, signedAt: Instant): AuditCheckpoint {
+    /**
+     * Legt in der Verwahrung den Schlüssel [keyId] von [scope] an, gültig ab `EPOCH`; eine vorhandene Kennung bekommt
+     * ein neues Schlüsselpaar.
+     */
+    fun introduce(scope: TransactionScope, keyId: String, algorithm: AuditKeyAlgorithm): PruefSigner {
+        custody.introduce(scope, keyId, algorithm, Instant.EPOCH, null)
+        return PruefSigner(custody, scope, keyId)
+    }
+
+    /** Der Schlüssel, mit dem [appendCheckpoint] in [scope] signiert; ohne [signWith] ein Ed25519-Schlüssel. */
+    fun signer(scope: TransactionScope): PruefSigner =
+        signing.getOrPut(scope) { introduce(scope, "Schlüssel-😀", AuditKeyAlgorithm.ED25519) }
+
+    fun signWith(scope: TransactionScope, signer: PruefSigner) {
+        signing[scope] = signer
+    }
+
+    /**
+     * Signiert einen Prüfpunkt auf den Kopf, oder auf [head], mit [signer] des Geltungsraums und hängt sein Ereignis
+     * `AUDIT_CHECKPOINT` an, wie es der Lauf tut.
+     */
+    override fun appendCheckpoint(
+        scope: TransactionScope, signedAt: Instant, head: AuditHead?, archived: Boolean,
+    ): AuditCheckpoint {
         val sequence = (checkpoints(scope).lastOrNull()?.sequence ?: 0L) + 1
-        val cp = checkpoint(scope, sequence, signedAt, keys.signers(scope).first())
+        val cp = checkpoint(scope, sequence, signedAt, signer(scope), head)
         save(scope, cp)
-        append(draft(scope, next++, signedAt).copy(action = "AUDIT_CHECKPOINT"), signedAt, archived = false)
+        append(draft(scope, next++, signedAt).copy(action = "AUDIT_CHECKPOINT"), signedAt, archived)
         return cp
     }
+
+    /** Entfernt den jüngsten Prüfpunkt und die Glieder hinter seinem Kopf; der Kettenkopf nennt danach diesen Kopf. */
+    override fun loseLatestCheckpointAndTail(scope: TransactionScope) {
+        val latest = checkpoints(scope).last()
+        replaceCheckpoints(scope) { all -> all.filter { it.sequence != latest.sequence } }
+        rewrite(scope) { chain -> chain.take(chain.indexOfFirst { it.event.draft.auditId == latest.headAuditId } + 1) }
+        setHead(scope, AuditHead(latest.headAuditId, latest.headHash))
+    }
+
+    override fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean) {
+        if (loaded) keys.missing -= scope else keys.missing += scope
+    }
+
+    /** Setzt den Kettenkopf von [scope] an `AuditLog` vorbei. */
+    fun setHead(scope: TransactionScope, head: AuditHead) =
+        unit.execute(scope) { tx -> (tx as MemoryTransaction).put(auditKey(null, scope, "audit-head"), head) }
 
     fun checkpoint(
         scope: TransactionScope,
@@ -150,7 +199,7 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
             AuditCheckpoint(
                 scope.tenantOrNull(), sequence, checkNotNull(resolvedHead.auditId),
                 checkNotNull(resolvedHead.eventHash), records.first().event.previousHash, at,
-                signer.publicKey.keyId, gap, "",
+                signer.keyId, gap, "",
             ),
         )
     }
@@ -166,6 +215,28 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
                 else it.copy(event = it.event.copy(draft = change(it.event.draft)))
             }
         }
+
+    /**
+     * Ändert das Glied [auditId] und bildet seinen `eventHash` neu, wie es ein Schreiber mit Zugriff auf die
+     * Datenhaltung täte; ist es das letzte, nennt der Kopf danach den neuen Hash. Die Nachfolger bleiben, wie sie
+     * waren.
+     */
+    fun forge(scope: TransactionScope, auditId: UUID, change: (AuditEventDraft) -> AuditEventDraft) {
+        var forged: AuditRecord? = null
+        rewrite(scope) { chain ->
+            chain.map {
+                if (it.event.draft.auditId != auditId) it else {
+                    val draft = change(it.event.draft)
+                    val hash = ChainedAuditWriter.eventHash(draft, it.event.previousHash)
+                    it.copy(event = it.event.copy(draft = draft, eventHash = hash)).also { record -> forged = record }
+                }
+            }
+        }
+        val record = checkNotNull(forged)
+        if (chain(scope).last().event.draft.auditId == auditId) {
+            setHead(scope, AuditHead(auditId, record.event.eventHash))
+        }
+    }
 
     /** Entfernt das Glied [auditId] aus der Mitte der Kette; Kopf und Nachfolger bleiben. */
     fun delete(scope: TransactionScope, auditId: UUID) =
@@ -211,52 +282,29 @@ internal class AuditPruefBestand : IssuerKeyRecordFixture {
 
 internal fun TransactionScope.tenantOrNull(): TenantId? = (this as? TransactionScope.Tenant)?.tenantId
 
-/** Öffentliche Prüfschlüssel je Geltungsraum; [missing] meldet einen nicht geladenen Bestand mit einer Ausnahme. */
-internal class PruefSchluessel : AuditKeyProvider {
-    private val keysets = mutableMapOf<TransactionScope, List<PruefSigner>>()
+/**
+ * Prüfport über dem gebundenen Double: reicht `keys` und `sign` an [inner] weiter und spielt allein Fehler ein. Für
+ * einen Geltungsraum in [missing] endet `keys` mit einer Ausnahme (Bestand nicht geladen); ein Schlüssel, dessen
+ * `tenantId` und `keyId` in [hidden] stehen, fehlt in der Antwort.
+ */
+internal class PruefSchluesselSicht(private val inner: AuditKeyProvider) : AuditKeyProvider by inner {
     val missing = mutableSetOf<TransactionScope>()
-
-    fun signers(scope: TransactionScope): List<PruefSigner> = keysets.getOrPut(scope) {
-        listOf(PruefSigner.create(scope, "Schlüssel-😀", AuditKeyAlgorithm.ED25519))
-    }
-
-    fun set(scope: TransactionScope, vararg signers: PruefSigner) {
-        keysets[scope] = signers.toList()
-    }
+    val hidden = mutableSetOf<Pair<TenantId?, String>>()
 
     override fun keys(scope: TransactionScope): List<AuditSigningKey> {
-        check(scope !in missing)
-        return signers(scope).map { it.publicKey }
+        check(scope !in missing) { "Schlüsselbestand nicht geladen" }
+        return inner.keys(scope).filterNot { (it.tenantId to it.keyId) in hidden }
     }
-
-    override fun sign(scope: TransactionScope, keyId: String, data: ByteArray): ByteArray =
-        error("Der Prüfport ruft keine Signaturerzeugung")
 }
 
-/** Signiert Prüfpunkte über Bytes, die unabhängig vom Produktschreiber gebildet sind (`SPEC-222` Nr. 2). */
-internal class PruefSigner(val publicKey: AuditSigningKey, private val pair: KeyPair) {
+/**
+ * Signiert Prüfpunkte über `sign` des gebundenen Doubles mit dem Schlüssel [keyId] von [scope]; die signierten Bytes
+ * bildet [checkpointBytes] unabhängig vom Produktschreiber (`SPEC-222` Nr. 2).
+ */
+internal class PruefSigner(private val custody: AuditKeyProvider, val scope: TransactionScope, val keyId: String) {
     fun sign(checkpoint: AuditCheckpoint): AuditCheckpoint {
-        val name = if (publicKey.algorithm == AuditKeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA"
-        val signature = Signature.getInstance(name)
-        signature.initSign(pair.private)
-        signature.update(checkpointBytes(checkpoint))
-        return checkpoint.copy(signature = Base64.getUrlEncoder().withoutPadding().encodeToString(signature.sign()))
-    }
-
-    fun compromised(at: Instant): PruefSigner = PruefSigner(publicKey.copy(compromisedFrom = at), pair)
-
-    companion object {
-        fun create(scope: TransactionScope, keyId: String, algorithm: AuditKeyAlgorithm): PruefSigner {
-            val generator = when (algorithm) {
-                AuditKeyAlgorithm.ED25519 -> KeyPairGenerator.getInstance("Ed25519")
-                AuditKeyAlgorithm.ECDSA_P256 -> KeyPairGenerator.getInstance("EC").apply {
-                    initialize(ECGenParameterSpec("secp256r1"))
-                }
-            }
-            val pair = generator.generateKeyPair()
-            val key = AuditSigningKey(scope.tenantOrNull(), keyId, algorithm, pair.public, Instant.EPOCH)
-            return PruefSigner(key, pair)
-        }
+        val signature = custody.sign(scope, keyId, checkpointBytes(checkpoint))
+        return checkpoint.copy(signature = Base64.getUrlEncoder().withoutPadding().encodeToString(signature))
     }
 }
 

@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -130,7 +131,7 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
 
     /** Prüfung der Kette von [scope] durch `StoredAuditVerifier` ohne Prüfpunkte. */
     fun verify(scope: TransactionScope.Tenant) =
-        StoredAuditVerifier(unit, welt.chain, welt.tenants, PruefSchluessel(), INSTALLATION) { true }
+        StoredAuditVerifier(unit, welt.chain, welt.tenants, MemoryAuditKeys(null), INSTALLATION) { true }
             .verifyChain(scope.tenantId, null)
 
     /** Die Spalte [column] der Quittung von [stand], ersetzt durch [change]; liefert den vorigen Wert. */

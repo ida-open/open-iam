@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.testing.memory.AuditDefect
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,6 +32,21 @@ import org.junit.jupiter.api.Test
  * Beschädigte Glieder und Prüfpunkte markiert dort eine Lesesicht; der Bestand bleibt dabei unverändert.
  */
 class StoredAuditVerifierTest {
+    /**
+     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-03` (`SPEC-222` Nr. 4, `SPEC-482`) gegen `StoredAuditVerifier` über
+     * [AuditPruefBestand]: Geltungsräume und Prüfbereich, Kopfversatz, fehlender jüngster Prüfpunkt bei bekannter
+     * Sequenz, `CHECKPOINT_OVERDUE` als `NOTICE` und Nichtausführung ohne geladenen Schlüsselbestand.
+     */
+    @Test
+    fun `Prüfoperation besteht die Vertragsfälle der Betreiberprüfung über der Kette im Speicher`() {
+        val report = AuditVerifierContract.run("memory-chain-stored-audit-verifier") {
+            val db = AuditPruefBestand()
+            AuditVerifierSubject(db.verifier(), db)
+        }
+        report.assertPassed()
+        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
+    }
+
     /** `SPEC-222` Nr. 4 b) und e): über mehr als eine Seite bis zum Kopf; Inhalt, Struktur und Verkettung je Glied. */
     @Test
     fun `Seiten über hundert Glieder, geänderte und beschädigte Zeile und gelöschtes Glied ergeben OK, HASH_MISMATCH und CHAIN_BROKEN`() {
@@ -90,16 +106,20 @@ class StoredAuditVerifierTest {
     /** `SPEC-222` Nr. 4 g) und h). */
     @Test
     fun `geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar`() {
-        val db = AuditPruefBestand()
+        val db = AuditPruefBestand(AuditDefect.KEYS_IGNORE_SCOPE)
         db.tenant(tenant, TenantState.ACTIVE)
         db.append(db.draft(scope, 1), pruefZeit)
         val checkpoint = db.appendCheckpoint(scope, pruefZeit.plusSeconds(1))
-        val foreignScope = TransactionScope.Tenant(TenantId("foreign-tenant"))
-        db.keys.set(scope, PruefSigner.create(foreignScope, checkpoint.keyId, AuditKeyAlgorithm.ED25519))
+        val foreign = TenantId("foreign-tenant")
+        db.introduce(TransactionScope.Tenant(foreign), checkpoint.keyId, AuditKeyAlgorithm.ED25519)
+        db.keys.hidden += tenant to checkpoint.keyId
+        assertEquals(listOf(foreign), db.keys.keys(scope).map { it.tenantId })
         assertEquals(listOf(FindingCode.CHECKPOINT_KEY_UNKNOWN), db.verifier().verifyChain(tenant, null).codes())
-        db.keys.set(scope, PruefSigner.create(scope, checkpoint.keyId, AuditKeyAlgorithm.ED25519))
+        db.keys.hidden -= tenant to checkpoint.keyId
+        db.introduce(scope, checkpoint.keyId, AuditKeyAlgorithm.ED25519)
         assertEquals(listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID), db.verifier().verifyChain(tenant, null).codes())
-        db.keys.set(scope)
+        db.keys.hidden += listOf(tenant to checkpoint.keyId, foreign to checkpoint.keyId)
+        assertEquals(emptyList<Any>(), db.keys.keys(scope))
         assertEquals(listOf(FindingCode.CHECKPOINT_KEY_UNKNOWN), db.verifier().verifyChain(tenant, null).codes())
         db.keys.missing += scope
         val unavailable = ChainVerification(tenant, VerificationResult.NOT_EXECUTED)
@@ -116,7 +136,7 @@ class StoredAuditVerifierTest {
         db.tenant(tenant, TenantState.ACTIVE)
         db.append(db.draft(scope, 1), pruefZeit)
         db.appendCheckpoint(scope, pruefZeit.plusSeconds(1))
-        val signer = db.keys.signers(scope).single()
+        val signer = db.signer(scope)
         val signed = db.checkpoint(scope, 3, pruefZeit.plusSeconds(3), signer,
             gap = AuditGap(2, 2, pruefZeit, pruefZeit.plusSeconds(2)))
         db.save(scope, signed)
@@ -142,7 +162,7 @@ class StoredAuditVerifierTest {
         val older = db.appendCheckpoint(scope, pruefZeit.plusSeconds(1))
         val unprotected = db.chain(scope).last().event.draft.auditId
         val head = db.append(db.draft(scope, 2), pruefZeit.plusSeconds(2)).event.draft.auditId
-        val signer = db.keys.signers(scope).single()
+        val signer = db.signer(scope)
         val latest = db.checkpoint(scope, 2, pruefZeit.plusSeconds(3), signer)
         assertEquals(head, latest.headAuditId)
         assertEquals(unprotected, db.verifier().verifyChain(tenant, older.sequence).unprotectedFromAuditId)
@@ -185,8 +205,7 @@ class StoredAuditVerifierTest {
         db.append(db.draft(installation, 1), pruefZeit)
         val removed = db.append(db.draft(installation, 2), pruefZeit)
         val head = db.append(db.draft(installation, 3), pruefZeit)
-        val signer = PruefSigner.create(installation, "restore", AuditKeyAlgorithm.ECDSA_P256)
-        db.keys.set(installation, signer)
+        val signer = db.introduce(installation, "restore", AuditKeyAlgorithm.ECDSA_P256)
         val first = db.checkpoint(installation, 1, pruefZeit.plusSeconds(1), signer)
         db.save(installation, signer.sign(first.copy(
             headAuditId = removed.event.draft.auditId, headHash = removed.event.eventHash,
@@ -230,8 +249,7 @@ class StoredAuditVerifierTest {
                 val tested = TransactionScope.Tenant(tenantId)
                 db.tenant(tenantId, TenantState.ACTIVE)
                 db.append(db.draft(tested, 1), pruefZeit)
-                val signer = PruefSigner.create(tested, "Prüfschlüssel-😀", algorithm)
-                db.keys.set(tested, signer)
+                val signer = db.introduce(tested, "Prüfschlüssel-😀", algorithm)
                 val first = db.checkpoint(tested, sequence, pruefZeit.plusNanos(2), signer,
                     gap = AuditGap(1, sequence - 1, pruefZeit, pruefZeit.plusNanos(1)))
                 db.save(tested, first)
@@ -255,22 +273,23 @@ class StoredAuditVerifierTest {
     fun `Kompromittierter Prüfpunkt nennt das Fenster zwischen den unbetroffenen Prüfpunkten`() {
         val db = AuditPruefBestand()
         db.tenant(tenant, TenantState.ACTIVE)
-        val signer = PruefSigner.create(scope, "prior", AuditKeyAlgorithm.ED25519)
-        val parallel = PruefSigner.create(scope, "parallel", AuditKeyAlgorithm.ED25519)
-        val successor = PruefSigner.create(scope, "new", AuditKeyAlgorithm.ECDSA_P256)
+        val signer = db.introduce(scope, "prior", AuditKeyAlgorithm.ED25519)
+        val parallel = db.introduce(scope, "parallel", AuditKeyAlgorithm.ED25519)
+        val successor = db.introduce(scope, "new", AuditKeyAlgorithm.ECDSA_P256)
         val beforeCompromise = pruefZeit.plusSeconds(1).plusNanos(1)
         val compromise = pruefZeit.plusSeconds(2)
         val affected = pruefZeit.plusSeconds(3)
         val replacement = pruefZeit.plusSeconds(4)
-        db.keys.set(scope, signer)
+        db.signWith(scope, signer)
         db.append(db.draft(scope, 1), pruefZeit)
         db.appendCheckpoint(scope, pruefZeit.plusSeconds(1))
-        db.keys.set(scope, parallel, signer)
+        db.signWith(scope, parallel)
         db.appendCheckpoint(scope, beforeCompromise)
         db.appendCheckpoint(scope, compromise.plusNanos(1))
-        db.keys.set(scope, signer, parallel)
+        db.signWith(scope, signer)
         val atRisk = db.appendCheckpoint(scope, affected)
-        db.keys.set(scope, successor, parallel, signer.compromised(compromise))
+        db.signWith(scope, successor)
+        db.custody.compromise(scope, signer.keyId, compromise)
         db.appendCheckpoint(scope, replacement)
         val finding = db.verifier().verifyChain(tenant, null).findings.single()
         assertEquals(FindingCode.KEY_COMPROMISED_WINDOW, finding.code)
