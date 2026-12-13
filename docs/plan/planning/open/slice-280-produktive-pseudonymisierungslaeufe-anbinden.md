@@ -71,6 +71,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die `keyId` der Zeile. Je Punkt ein Fall am Abgleich (offen aus slice-409).
 - [ ] Start, Ende und Wiederaufnahme sind auditierbar. Der mehrgruppige Lauf belegt die Migrationszählung nach
       Quarantäne und Wiederaufnahme sowie den unveränderten Objektzustand; Audit und Sicht enthalten keine Werte.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten
@@ -98,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-security` · `adapter.driving` | anbinden | Lauf beanspruchen und abschließen |
 | Basiskomposition | anbinden | Art `PSEUDONYMIZATION_RUN` am `BackgroundWorkPort` |
 | PostgreSQL-Durchstich | erweitern | gezielte Gegenproben zu `PSEUDO-E2E-009`, `PSEUDO-E2E-020` und `SEC-116` |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - Erfasse die Anlage der Läufe in der Schlüsselstand-Transaktion. Binde `sealKeyId` bei Anlage an die
   erfasste Siegelzeile. Ein anderer Auslöser kann `REKEY_VAULT` unter derselben `sealKeyId` anlegen. Nur
@@ -108,6 +115,12 @@ Aussagen-Berührung steht hier gar nicht.
   Lease-Version zurück. `resume` setzt `QUARANTINED` auf `PENDING`, lässt den Cursor stehen und wiederholt
   bei gleicher `commandId` nach dem Ledger-Vertrag. `REKEY_VAULT` zählt Migration je beendeter Phase des
   Auftrags anhand committeter Gruppen; `PURGE_KEY_FORMS` entfernt allein Formen des vernichteten MAC-Schlüssels.
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 

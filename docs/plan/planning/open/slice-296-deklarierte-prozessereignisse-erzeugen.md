@@ -63,6 +63,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Der Nutzinhalt enthält keine Attribute und keine auslösenden Personen.
 - [ ] Ausfall vor Commit, verlorene Bestätigung und doppelte Fortsetzung belegen Rollback bzw. genau eine
       festgeschriebene Ereigniswirkung. Lokaler Worker und `advance` benutzen dieselbe Schrittausführung.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,11 +92,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-model`, Paketprüfung in `blf-catalog` / `blf-rules` | Update | Schrittform und Deklaration nach SPEC-005, SPEC-462. |
 | `blf-process`, `EventWriter`-Bindung in der Komposition | Update | Outbox-Append in derselben Arbeitseinheit wie der Schrittausgang. |
 | PostgreSQL-Durchstich | Update | E2E-013, Ereignisform, Ursachen und Wiederanlauf. |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 Die Deklarationen kommen über `ProcessDeclarations` des Prozess-Teilnehmers. Der Schritt verwendet den
 gebundenen Stand und die Instanzursachen. Objektversion, Outbox-Append und erneute Prozessaufnahme folgen
 der festgelegten Reihenfolge aus SPEC-386 Nr. 6 und der Korrelationssperre aus SPEC-462 Nr. 6. Für ein
 ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Komposition.
+
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 
