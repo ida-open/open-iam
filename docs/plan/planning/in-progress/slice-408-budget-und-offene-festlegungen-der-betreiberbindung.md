@@ -66,17 +66,17 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 
 ## 2. Definition of Done
 
-- [ ] E1 und E2: Budget nach `SPEC-445` in der Übernahme, die Komposition erhält es ohne Angabe; je ein Fall und eine
+- [x] E1 und E2: Budget nach `SPEC-445` in der Übernahme, die Komposition erhält es ohne Angabe; je ein Fall und eine
       rot gesehene Mutation.
-- [ ] E3 bis E6, E7 b) und E8 bis E13: je Punkt ein Satz in `SPEC-357` mit Zeile in der Historie der Spezifikation;
+- [x] E3 bis E6, E7 b) und E8 bis E13: je Punkt ein Satz in `SPEC-357` mit Zeile in der Historie der Spezifikation;
       je aufgezählter Regel ein Fall in beiden Richtungen und eine rot gesehene Mutation oder ihr Ausgang (äquivalent,
       mit Grund). V7, V9 und K2 aus slice-332 folgen dem Satz.
-- [ ] E7 a): Träger mit Kennung: CO-008 R-45, Zeile `wave-005-iam` der Roadmap.
-- [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] E7 a): Träger mit Kennung: CO-008 R-45, Zeile `wave-005-iam` der Roadmap.
+- [x] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). E2E-Targets laufen nicht: Der Diff
       ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Nr. 6 b)).
-- [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -210,7 +210,79 @@ Closure nicht: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Was hat funktioniert:** E1 und E2 sind gebaut: `AdoptOperatorBindings` wiederholt ohne Angabe höchstens 5 Mal und
+  weist ein Budget unter 1 beim Aufbau mit `INSTALLATION_CONFIGURATION_INVALID` ab (`SPEC-445`); die Komposition
+  übergibt kein Budget. E3 bis E6, E7 b) und E8 bis E13 sind je durch einen Satz in `SPEC-357` festgelegt, der dem Code
+  folgt, mit einer Zeile in der Historie ohne ADR und Slice; je Regel ein Fall in beiden Richtungen und eine rote
+  Mutation (M1 bis M31 in §3, M25 äquivalent mit Grund). V7, V9 und K2 aus slice-332 behalten Ort und Namen, ihr KDoc
+  nennt den Satz. `blf-security` steht bei 97,6 % der Zeilen; die Untergrenze 95 bleibt nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+- **Was ging anders als geplant:** Zwei der neuen Sätze sagten mehr zu, als ihr Träger hält (F-1 zu E5, F-2 zu E9,
+  beide MEDIUM und merge-blockierend), obwohl §1 „ein Satz, der dem Code folgt“ verlangte. Die Nacharbeit fasste beide
+  auf ihren Träger und belegte die neuen Bedingungen mit Fall und Mutation (M30, M31). Zwei gebaute Abweichungen
+  außerhalb des Gegenstands (E7 a), Budgets unter 1 in fünf Klassen) standen zunächst nur als Prosa in der Roadmap und
+  bekamen mit CO-008 R-45 und R-46 einen Carveout-Träger (F-3, F-5). Der Plan nannte keine Welle; an der Closure in
+  wave-011 aufgenommen.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-408-review.md) samt Nachschau, nachgearbeitet in `331f4e3b9`,
+  `9d20f8cc5` und `ae4262803`.
+  - F-1 (MEDIUM, Satz zu E5 ohne die Bedingungen von `ready`): behoben, `SPEC-357` Nr. 5 nennt gelungene Übergabe,
+    scheiternde Übergabe und Restore; neuer Fall zu E5', M30 rot.
+  - F-2 (MEDIUM, Satz zu E9 weiter als die Prüfung): behoben, der Satz nennt `csv`, `successfactors` und eine
+    Kennung, die nichts nennt; Fall in beiden Richtungen, M31 rot. Die Spannung zum Vorbehalt der Kennungen trägt
+    [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1.
+  - F-3 (LOW, E7 a) ohne Carveout-Träger): behoben, CO-008 R-45.
+  - F-4 (INFO, Unicode-Version der Leerraum-Menge): ohne Änderung; der Satz nennt die Menge, nicht die Bibliothek.
+  - F-5 (INFO, Budget unter 1 mit `require` in fünf Klassen): Träger CO-008 R-46 und der Plan von
+    [wave-004-kern](../wave-004-kern.md).
+  - F-6 (INFO, M25 äquivalent, solange die Zuordnung nach Nr. 7 a) injektiv ist): als Bedingung in §3 geführt.
+  - N-1 (INFO, `7ff7dea68` löst auf `main` erst nach dem Merge auf): `main` ist ohne Rebase in den Zweig gemergt
+    (`42dfcc967`); mit dem Merge nach `main` löst der Vermerk in CO-008 auf.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-408-verifikation.md), DoD bis zur Closure erfüllt,
+  kein blockierender Befund.
+  - V-1 (LOW): behoben in `36f9059f9`, CO-008 nennt R-45 und R-46 in der Aufzählung des Auflösungs-Triggers.
+  - V-2 (INFO): DoD und §5 nennen keine E2E-Läufe; nach dem Merge von `main` geprüft, der Diff gegen `main` ändert
+    weiter keine Datei unter `referenzanwendung/`, keinen Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript nach
+    `SPEC-542` Anm. 10 Nr. 7 (Nr. 6 b)).
+  - V-3 (INFO): Datei-Tabelle vollständig, Welle `wave-011-testabdeckung`, Konflikt der Historie mit beiden Zeilen
+    gelöst (`42dfcc967`).
+  - V-4 (INFO): Ausgänge in §6.
+- **Benannt statt gebaut, mit Träger:** E7 a) in CO-008 R-45 mit der Zeile `wave-005-iam` der Roadmap; die Budgets
+  unter 1 außerhalb von `blf-security` in CO-008 R-46 und dem Plan von `wave-004-kern`; die Fragen zu E9 und zur
+  Übergabe bei Reaktivierung in [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md).
+- **Belege mit Commit:** `git merge main` ohne Rebase (`42dfcc967`, `main` `5d097ef9e`), Konflikt in der Historie der
+  Spezifikation mit beiden Zeilen gelöst. Nacheinander, je mit `systemd-run` und `timeout`, höchstens zwei schwere
+  Läufe auf dem Rechner: `make docs-check-host` (4G) Exit 0; `make gates` (12G) auf `36f9059f9` Exit 0
+  (contract-test 556 Fälle `PASS`, `blf-security` 97,6 % bei Untergrenze 95, umzugsbilanz bilanzpflichtig 0,
+  Stichprobe `test-blf-catalog-jdk21` und `test-blf-engine-jdk21` `PASS`; die Test-Einheiten, deren Eingänge der Merge
+  änderte, liefen neu, Stempel in `caa9cb180`). `make stempel-check` nannte danach die drei Integrationseinheiten
+  mit ungültigem Stempel; `make integration-test` (8G) auf `caa9cb180` Exit 0, 5 Einheiten `PASS`, Stempel in
+  `33bc17497` ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Auf `33bc17497`:
+  `make contract-test` (8G) Exit 0, 556 Fälle `PASS`, übernommen; `make stempel-check` (8G) Exit 0, „Selbstprobe und
+  Stempel gueltig“, keine Einheit ohne gültigen Stempel. Keine E2E-Targets, kein Auslöser nach `SPEC-542` Anm. 10
+  Nr. 7.
+- **Risiken aus §6:** R-46 **weiter offen** (CO-008, wave-004-kern); E9 **weiter offen** (slice-412 Q1); E5
+  **entfallen** (Beleg in §6); Übergabe bei Reaktivierung **weiter offen** (slice-412 Q2).
+- **Lerneintrag (geschärfte Regel, benannt, nicht verkörpert):** Ein Satz, der eine Festlegung „dem Code folgend“
+  fasst, wird vor dem Commit mit jedem Quantor („ohne“, „sobald“, „jede“, „vorbehalten“) gegen jede Stelle gelesen, die
+  den Zustand setzt oder nimmt (hier `ready.add`, `ready.remove`, `ready.clear`), nicht allein gegen die Stelle, die
+  ihn liest. Die Klasse steht jetzt bei zwei Vorgängen (slice-409, slice-408), unter der Schwelle; die Verkörperung
+  entscheidet der Lese-Schritt einer Wellen-Closure ab dem dritten Beleg.
+- **Beobachtungs-Register:**
+  - `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`
+    ([Eintrag](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)), Beleg
+    `evidence/slice-408.md` (F-1, F-2); zwei Belege, unter der Schwelle.
+  - `BEO-ALL/abschliessende-liste-unvollstaendig`
+    ([Eintrag](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/observation.md)), Beleg
+    `evidence/slice-408.md` (V-1); verkörpert.
+  - `BEO-ALL/plan-tabelle-neben-dem-code`
+    ([Eintrag](../observations/BEO-ALL/plan-tabelle-neben-dem-code/observation.md)), Beleg `evidence/slice-408.md`
+    (V-3); verkörpert.
+  - `BEO-ALL/uebergebener-befund-ohne-traeger`
+    ([Eintrag](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/observation.md)), Beleg
+    `evidence/slice-408.md` (F-3, F-5); verkörpert.
+- **Drei Paarungen:** prüft die Closure von wave-011.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
