@@ -382,8 +382,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Slice). Lese-Schritt: `umsetzung-laesst-zusage-des-port-vertrags-aus` steht über der Schwelle und offen; ihren Ausgang
   setzt die Closure von [wave-004-kern](../wave-004-kern.md). Kein weiterer Eintrag überschreitet mit diesem Slice die
   Schwelle, die übrigen darüber sind verkörpert.
-- **Folge-Slice:** [slice-379](../in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) in
-  `wave-004-kern` §4.
+- **Folge-Slice:**
+  [slice-379](../in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
+  in `wave-004-kern` §4.
 - **Risiken aus §6:** eines entfallen, zwei weiter offen (Träger slice-331; Register `fehlermeldung-ohne-werte`), siehe
   §6.
 
