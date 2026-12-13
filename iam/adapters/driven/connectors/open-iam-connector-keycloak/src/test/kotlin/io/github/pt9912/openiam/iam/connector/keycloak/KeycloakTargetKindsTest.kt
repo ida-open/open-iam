@@ -636,7 +636,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, erster Fall, nicht vorhandene Definition: `apply` mit zwei Entzügen und der Zuordnung einer Rolle, die das
      * Ziel nicht führt. Beide Entzüge gehen vor jedem Aufruf der Zuordnung raus und das Ziel nimmt sie an, die Zuordnung wird
-     * nie gesendet. Abgewiesener Wert: `notApplicable`, das Ziel führt keine Attribute (`KeycloakTarget`, Grenze).
+     * nie gesendet. Die Rolle fehlt, ein abgewiesener Wert kommt im Fall nicht vor.
      *
      * @spec TGT-CT-12 erster Fall, nicht vorhandene Definition
      */
@@ -700,9 +700,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
      * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
-     * Abweisung. Dritter bis achter Fall: `notApplicable`, das Ziel führt kein freischaltbares Feld.
+     * Abweisung. Die Vorgabe nennt kein freigeschaltetes Feld (`emailVerified` bleibt ungenannt); dessen Nichtschreiben
+     * prüft der Fall nicht.
      *
-     * @spec TGT-CT-12 zweiter Fall
+     * @spec TGT-CT-12 zweiter Fall, ohne das freigeschaltete Feld
      */
     @Test
     fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {

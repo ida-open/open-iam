@@ -27,7 +27,7 @@ class KeycloakTargetVergleichTest : TargetTestBase() {
         assertFalse(same(TargetGrant("CLIENT_ROLE", "ops", "app"), TargetGrant("CLIENT_ROLE", "ops", "App")))
     }
 
-    /** @spec SPEC-452 Nr. 3 Gruppe nach Pfad, ohne die Schreibweise, die die Festlegung nicht nennt */
+    /** @spec SPEC-452 Nr. 2 e) Gruppe nach Pfad, die Schreibweise legt die Festlegung nicht fest */
     @Test
     fun `der Pfad einer Gruppe gilt genau`() {
         assertTrue(same(TargetGrant("GROUP", "/team/a"), TargetGrant("GROUP", "/team/a")))

@@ -65,7 +65,11 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(listOf(DifferenceKind.REVOKE to "editor", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
     }
 
-    /** @spec SPEC-220 Nr. 4 mehr als ein Benutzer ist mehrdeutig; SPEC-450 Nr. 5 meldet die Treffer in matches, nicht als failure */
+    /**
+     * Der Fall erwartet `failure` AMBIGUOUS; SPEC-450 Nr. 5 verlangt für mehrere Treffer alle in `matches` und kein `failure`.
+     *
+     * @spec SPEC-220 Nr. 4 mehr als ein Benutzer ist mehrdeutig
+     */
     @Test
     fun `zwei Benutzer mit demselben Abgleichsmerkmal sind mehrdeutig`() {
         answer(users, 200, """[{"id":"u-1","username":"ada@example.org"},{"id":"u-2","username":"Ada@Example.org"}]""")

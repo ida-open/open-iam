@@ -120,7 +120,6 @@ class SourcePortTypesTest {
      *
      * @spec SPEC-366 Nr. 10 a)
      * @spec SPEC-356 Nr. 1 b)
-     * @spec SPEC-356 Nr. 3 e)
      */
     @Test
     fun `SourceConfigurationContent traegt die Felder von content, nicht genannte fehlen`() {
@@ -266,7 +265,7 @@ class SourcePortTypesTest {
     private companion object {
         val REQUIRED_CONTENT = setOf("bindingId", "columns", "correlationAttributeId")
 
-        /** `content` nennt `tenantId` und `sourceId` nicht. */
+        /** `tenantId` und `sourceId` sind Felder von `SourceConfiguration`, die `content` im Fall nicht trägt. */
         val OPEN_CONTENT = setOf("tenantId", "sourceId")
     }
 }
