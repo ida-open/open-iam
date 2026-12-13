@@ -8,6 +8,7 @@
 #   voll                     matrix.md ist genau stdin; bericht.json und berichte/ sind genau ihr Soll (unten)
 #   aenderungen              der Baum bleibt mit seinen Aenderungen; sonst committet der Selbsttest sie und setzt den
 #                            Commit der Laufnachweise, die auf den alten HEAD zeigen, auf den neuen
+#   festschreiben            committet sofort, was das Beispiel bis dahin geaendert hat, wie danach ohne `aenderungen`
 # Bei Exit 2 vor dem Schreiben entsteht kein build/e2e-report/; mit `geschrieben` entsteht er auch bei Exit 2.
 # Basisbaum: Lastenheft LH-FA-01, LH-FA-02, LH-FA-03, LH-FA-26, LH-QA-01; SPEC-280 mit LH-FA-01 und LH-FA-02 (Szenario),
 # LH-FA-03 „— (Gate)“, LH-FA-26 „ausgenommen“; Laeufe embedded/e2e-a/taskA und embedded/e2e-b/taskB. Fallliste:
@@ -386,4 +387,32 @@ b_rang_error_vor_fail() {
 	geschrieben
 	befund 'befund fehler: embedded taskB BetaTest "zwei" ERROR'
 	befund 'befund fehlend: LH-FA-02 embedded'
+}
+
+# Ein committeter Stempel, danach neu geschrieben: kein Eingang, der Bericht gilt.
+b_stempel_geaendert() {
+	mkdir -p stempel
+	printf 'hash 1\n' >stempel/test-a
+	festschreiben
+	printf 'hash 2\n' >stempel/test-a
+	aenderungen
+	soll 0
+}
+
+# Eine committete Zeile von SPEC-280, danach geaendert.
+b_spec_geaendert() {
+	sed -i 's/| — (Gate) |$/| — (Prozess) |/' spec/specification.md
+	aenderungen
+	soll 2
+	zeile 'der Arbeitsbaum hat Aenderungen gegen HEAD'
+}
+
+# Eine committete Datei ausserhalb der Eingaenge, danach geloescht.
+b_datei_geloescht() {
+	printf 'x\n' >NOTIZ
+	festschreiben
+	rm NOTIZ
+	aenderungen
+	soll 2
+	zeile 'der Arbeitsbaum hat Aenderungen gegen HEAD'
 }

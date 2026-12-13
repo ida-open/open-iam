@@ -29,6 +29,7 @@ cut|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Ge
 wc|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Genutzt wird POSIX-Verhalten mit -l, jede Version genuegt
 tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten mit -n, jede Version genuegt
 date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh, tools/repo/e2e-report.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, dazu -r <datei> mit +%s (keine POSIX-Form; GNU und BSD kennen sie), jede Version genuegt
+touch|Anwesenheit|pflicht|manifest:anwesend|tools/repo/e2e-report/beispiele.sh|Genutzt wird POSIX-Verhalten mit -t, jede Version genuegt
 readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, aufgerufen vom Hook .githooks/pre-push|Genutzt wird POSIX-Verhalten, jede Version genuegt
 dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 od|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt

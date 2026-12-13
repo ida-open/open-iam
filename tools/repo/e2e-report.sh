@@ -8,7 +8,8 @@
 #   build/spec-abdeckung/faelle.tsv         Fallliste von make spec-abdeckung: Szenario und Anforderung je Fall
 #   tools/repo/e2e-report/laeufe.tsv        erwartete Laeufe: Komposition, Target, Gradle-Task
 #   build/e2e/<Komposition>/<Task>/         lauf.tsv und junit/*.xml je Lauf (tools/repo/e2e-lauf.sh)
-#   HEAD von git in <verz>; der Arbeitsbaum ist ohne Aenderungen gegen HEAD (git status, build/ ausgenommen), und die
+#   HEAD von git in <verz>; der Arbeitsbaum ist ohne Aenderungen gegen HEAD (git status, build/ und stempel/
+#   ausgenommen; die Stempel sind kein Eingang, und die Stichprobe von make test darf sie neu schreiben), und die
 #   Fallliste ist nicht aelter als der Commit HEAD. So gelten Lastenheft, Spezifikation, Liste und Tags fuer HEAD.
 # Geschrieben wird build/e2e-report/ mit matrix.md, bericht.json (functionCoverage) und berichte/<Komposition>-<Task>.json
 # (ein Objekt je JUnit-Zeile); bei Exit 2 vor dem Schreiben nichts, ein vorhandenes build/e2e-report/ bleibt dann stehen.
@@ -64,7 +65,7 @@ for f in "$lastenheft" "$spezifikation" "$liste"; do
 done
 [ -f "$faelle" ] && [ -s "$faelle" ] || die "$faelle fehlt — make spec-abdeckung"
 kopf="$(git rev-parse HEAD 2>/dev/null)" || die "kein Commit in $wurzel"
-stand="$(git status --porcelain)" || die "git status scheitert"
+stand="$(git status --porcelain -- . ':(exclude)stempel')" || die "git status scheitert"
 [ -z "$stand" ] || die "der Arbeitsbaum hat Aenderungen gegen HEAD $kopf — erst committen"
 zeit="$(git log -1 --format=%ct)" || die "die Zeit von HEAD ist nicht lesbar"
 [ "$(date -r "$faelle" +%s)" -ge "$zeit" ] || die "$faelle ist aelter als HEAD — make spec-abdeckung"

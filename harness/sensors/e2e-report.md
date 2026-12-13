@@ -12,7 +12,8 @@
   `junit/` daneben, die die E2E-Targets ablegen ([Ausgabe](durchstich.md#ausgabe-und-ausgänge));
 - die Überschriften `LH-FA-<NN>` des Lastenhefts als Zeilen der Matrix und die Spalte „Referenzanwendung“ von
   [`SPEC-280`](../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) für die Ausnahmen;
-- `HEAD` des Repositorys. Der Arbeitsbaum ist ohne Änderungen gegen `HEAD` (`git status`; `build/` ist ignoriert), und
+- `HEAD` des Repositorys. Der Arbeitsbaum ist ohne Änderungen gegen `HEAD` (`git status`; `build/` ist ignoriert,
+  `stempel/` ausgenommen: Die Stempel sind kein Eingang, und die Stichprobe von `make test` darf sie neu schreiben), und
   die Fallliste ist nicht älter als der Commit `HEAD`. Damit gelten Lastenheft, Spezifikation, Liste der Läufe und die
   Tags, aus denen die Fallliste entstand, für den Commit, den Matrix und Berichte nennen.
 
@@ -105,8 +106,9 @@ sie im Commit steht; dann gehört sie vor die Läufe committet.
    als die Erkennung der Fälle, ergeben `nicht-ausgefuehrt` und `ohne-szenario` statt eines Ergebnisses.
 7. **Ablage** — `build/e2e-report/` liegt nicht im Repository; den Beleg einer Closure nennt ihre Notiz mit Commit.
 8. **Zeit der Fallliste** — An `HEAD` bindet die Fallliste allein ihre Zeit. Eine Fallliste, die nach dem Commit aus
-   einem geänderten und danach zurückgesetzten Baum entstand, erkennt das Werkzeug nicht; `make e2e-report` schreibt
-   sie unmittelbar davor neu.
+   einem geänderten und danach zurückgesetzten Baum entstand, erkennt das Werkzeug nicht, ebenso wenig eine Fallliste
+   aus einem anderen Commit, wenn sie jünger ist als die Commit-Zeit von `HEAD` und das Skript direkt aufgerufen wird
+   (etwa nach einem Wechsel auf einen älteren Commit). `make e2e-report` schreibt sie unmittelbar davor neu.
 
 ## Beispiele
 

@@ -86,7 +86,8 @@ task-leer-ok|s/\[ -n "\$task" \] \&\& \[ -z "\$rest" \]/[ -z "$rest" ]/
 spalte-zu-viel-ok|s/\[ -n "\$task" \] \&\& \[ -z "\$rest" \]/[ -n "$task" ]/
 lauf-name-ungeprueft|s/\[ "\$(feld lauf)" = "\$task" \] \&\& //
 runtime-ungeprueft|s/ \&\& \[ "\$(feld runtime)" = "\$komposition" \]//
-name-ungeprueft|s/if (nm == "" || kl == "") { fehler = 1; exit }/if (0) { fehler = 1; exit }/'
+name-ungeprueft|s/if (nm == "" || kl == "") { fehler = 1; exit }/if (0) { fehler = 1; exit }/
+stempel-geprueft|s/ -- \. .:(exclude)stempel.)"/)"/'
 
 # Mutationen von tools/repo/e2e-lauf.sh: je Zeile `<Name>|<sed-Ausdruck>`; jede muss die Beispiele des Laufnachweises
 # rot machen.

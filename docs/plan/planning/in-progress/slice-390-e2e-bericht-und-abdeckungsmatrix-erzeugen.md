@@ -191,7 +191,7 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 | JUnit-Zeile ohne `classname` | Exit 2 | `SPEC-089` |
 | Exit ≠ 0 mit Fall `skipped` bzw. `error` | gezählt: Exit 1 bzw. 2 | `SPEC-121` Nr. 2 und 4 |
 | Fall mit Zeilen `failure` vor `skipped`, `error` vor `failure` | `FAIL` bzw. `ERROR` | `SPEC-121` Nr. 2 |
-| Arbeitsbaum mit Änderungen gegen `HEAD`; Fallliste älter als `HEAD`; kein Commit | Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit zugeordnet“ |
+| Arbeitsbaum mit Änderungen gegen `HEAD` (neue, geänderte, gelöschte Datei); Fallliste älter als `HEAD`; kein Commit; geänderter Stempel | Exit 2; Stempel: Exit 0 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit zugeordnet“ |
 | Laufnachweis (`e2e-lauf.sh`) auf Stand ohne Änderungen; mit geänderter, mit neuer Datei; `ende` ohne `beginn` | genau `HEAD`, Hash des Stands, `sauber` ja bzw. nein, nur neue Berichte, Zeile `exit`; Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit/Artefakt-Digest zugeordnet“ |
 
 ### Kriterien des Bezugs gegen den Weg
