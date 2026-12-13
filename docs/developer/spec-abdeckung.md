@@ -155,8 +155,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-08` | 0 | 1 | 0 | 0 |
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 5 | 0 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative | 1 | 0 | 0 | 0 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
 | [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
@@ -471,7 +470,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
-| `SPEC-041` | 1 | 0 | 0 | 0 |
+| `SPEC-041` | 2 | 0 | 0 | 0 |
 | `SPEC-042` | 7 | 0 | 0 | 0 |
 | `SPEC-095` | 5 | 0 | 0 | 0 |
 | `SPEC-123` | 2 | 0 | 0 | 0 |
@@ -480,7 +479,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-172` | 1 | 0 | 0 | 0 |
 | `SPEC-224` | 1 | 0 | 0 | 0 |
 | `SPEC-235` | 4 | 0 | 0 | 0 |
-| `SPEC-236` | 5 | 0 | 0 | 0 |
+| `SPEC-236` | 4 | 0 | 0 | 0 |
 | `SPEC-240` | 6 | 0 | 0 | 0 |
 | `SPEC-253` | 2 | 0 | 0 | 0 |
 | `SPEC-304` | 1 | 0 | 0 | 0 |
@@ -495,11 +494,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 17 | 0 | 0 | 0 |
 | `SPEC-385` | 2 | 0 | 0 | 0 |
-| `SPEC-386` | 14 | 0 | 0 | 0 |
+| `SPEC-386` | 15 | 0 | 0 | 0 |
 | `SPEC-388` | 24 | 0 | 0 | 0 |
 | `SPEC-402` | 2 | 0 | 0 | 0 |
-| `SPEC-440` | 24 | 0 | 0 | 0 |
-| `SPEC-441` | 16 | 0 | 6 | 0 |
+| `SPEC-440` | 25 | 0 | 0 | 0 |
+| `SPEC-441` | 15 | 0 | 6 | 0 |
 | `SPEC-460` | 14 | 0 | 0 | 1 |
 | `SPV-CT-01` | 0 | 1 | 0 | 0 |
 | `SPV-CT-02` | 0 | 1 | 0 | 0 |
@@ -547,6 +546,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative |

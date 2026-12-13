@@ -660,35 +660,79 @@ stehen in der Tabelle unter V und E und sind rot.
   Nr. 7)
 
 
+**Nachschau nach dem Review** (Mutationen N1 bis N13 zu `ObjectComponent` und zu den Zeilen A9, A10 und A6):
+
+- N1 `RecalculationRightCheck.kt:134` `merge(causes, old?.causes)` zu `causes`: rot: ein erneuter Vorteil ergaenzt die
+  Urheber (A9 des Reviews)
+- N2 `RecalculationRightCheck.kt:135` `putBlock mit old?.version` zu `putBlock mit null`: rot: ein verlorenes
+  Schreiben eines Vermerks
+- N3 `EngineObjectWriter.kt:294` `throw bei Ausfall des Tresors` zu `Unit`: rot: ein gescheitertes Zaehlen im Tresor
+- N4 `ObjectDeletionCleanup.kt:48` `throw bei Ausfall der Freigabe` zu `Unit`: rot: eine gescheiterte Freigabe
+- N5 `ObjectComponent.kt:460` `if (modelAttributeChecks)` zu `if (false)`: rot: create fragt je gesetztem Attribut
+- N6 `ObjectComponent.kt:465` `!modelAttributeChecks` zu `false`: rot: get ohne Attributpruefung
+- N7 `ObjectComponent.kt:470` `Outcome.HIDE` zu `Outcome.ALLOW`: rot: get laesst ein Attribut mit HIDE weg
+- N8 `ObjectComponent.kt:472` `properties - hidden` zu `properties`: rot: get laesst ein Attribut mit HIDE weg
+- N9 `ObjectComponent.kt:528` `!objects.delete` zu `objects.delete`: rot: Löschen prüft das Objekt und alle entfernten
+  Relationen
+- N10 `ObjectComponent.kt:532` `code != OBJECT_REFERENCED` zu `code == OBJECT_REFERENCED`: rot: eine Verletzung
+  OBJECT_REFERENCED beim Loeschen
+- N11 `ObjectComponent.kt:665` `catch RejectedModelLoad` zu `catch IllegalMonitorStateException`: A: nicht
+  übersetzbar; Ersatz N11a rot
+- N11a `ObjectComponent.kt:667` `POLICY_UNAVAILABLE` zu `EVALUATION_ERROR`: rot: ein abgewiesenes Laden des Modells
+- N12 `ObjectComponent.kt:158` `moduleCreations` zu `leere Liste`: rot: ein gebundener Eingang eines Moduls
+- N13 `ObjectComponent.kt:192` `ResourceKind.NEW` zu `ResourceKind.ALL_OF_TYPE`: rot: create fragt je gesetztem
+  Attribut
+- G23c `EngineObjectWriter.kt:273` `|| it is UndeterminedValue` zu `entfernt`: A: die Schemaprüfung danach liefert für
+  den Wert denselben Code
+- G23d `EngineObjectWriter.kt:273` `it is PseudonymizedValue ||` zu `entfernt`: A: die Schemaprüfung danach liefert
+  für die Form denselben Code
+- A10 `ObjectWriteBack.kt:56` Geltungsraum `Tenant(job.tenantId)` zu `Installation`: K — die Spezifikation nennt den
+  Geltungsraum eines Audit-Ereignisses des Rückschreibens nicht (slice-434 Nr. 15); kein Fall.
+- Z745 `ObjectComponent.kt:745` `INTEGER` zu `DECIMAL` bei einem berechneten Attribut: nicht übersetzbar; K, slice-434
+  Nr. 16.
+- A9 aus dem Review: Die Mutation `merge(causes, old?.causes)` zu `causes` bleibt grün, wenn die Urheber des Vermerks
+  in `comparisonCauses` stehen; der Fall `ein erneuter Vorteil ergaenzt` setzt einen Vermerk mit allen Eingaben neu
+  geschrieben, dessen Urheber dort fehlen, und macht N1 rot.
+
 ### Zeilen und Zweige ohne Fall
 
-Messung nach dem Lauf von `make test` auf dem Stand dieses Slice: `blf-engine` 2779 von 3201 Zeilen (86,82 %), Zweige
-1847 von 2584; vorher 2694 und 1708. Je Klasse des Gegenstands die Zeilen (Z) und Zweige (B, in Klammern erreicht von
-möglich) ohne Fall; eine Zeile ohne Zusage aus der Spezifikation ist **K** (Träger slice-434), eine nicht erreichbare
-**A** (Programmfehlerzweige und Null-Prüfungen des Typsystems, Vorbedingungen); `ObjectComponent` trägt Zeilen von
-Bereichen, deren Zusagen andere Slices der Welle belegen.
-
+Messung nach dem Lauf von `make test` auf dem Stand dieses Slice: `blf-engine` 2786 von 3201 Zeilen (87,04 %), Zweige
+1857 von 2584; vorher 2694 und 1708. Je Klasse des Gegenstands die Zeilen (Z) und Zweige (B, in Klammern erreicht von
+möglich) ohne Fall:
 
 ```text
 MutationReadView.kt lines 55/55 branches 73/88: B23(1/4) B27(5/12) B51(3/6) B77(1/2) B91(2/4) B96(3/6)
 RecalculationRightCheck.kt lines 71/71 branches 79/84: B50(1/6) B89(1/4) B105(1/8) B135(1/4) B140(1/2)
 ObjectWriteBack.kt lines 36/36 branches 14/14:
-ObjectComponent.kt lines 441/455 branches 234/286: Z118 Z119 B139(1/2) B141(1/2) B158(1/2) Z159 Z160 Z161 B171(1/2)
-  B184(2/4) B189(1/2) B196(1/2) B197(1/2) B198(1/2) B199(1/2) B203(3/4) B207(1/4) B214(1/2) B283(1/2) B287(1/2) Z300
-  Z301 B305(1/2) B315(1/2) B317(1/2) Z318 B324(2/4) B332(1/2) Z374 B378(1/4) B397(1/4) B418(1/6) B492(1/2) B493(1/2)
-  B532(1/2) B551(2/6) B590(2/4) B591(1/2) B596(1/2) B602(1/2) B603(1/2) B651(2/4) Z665 Z666 Z667 Z668 B678(2/4)
-  B720(1/2) B737(1/2) B739(1/2) B744(1/4) Z745
+ObjectComponent.kt lines 448/455 branches 244/286: Z118 Z119 B139(1/2) B141(1/2) B159(3/6) B171(1/2) B198(1/2)
+  B199(1/2) B203(3/4) B207(1/4) B283(1/2) B287(1/2) Z300 Z301 B305(1/2) B315(1/2) B317(1/2) Z318 B324(2/4) B332(1/2)
+  Z374 B378(1/4) B397(1/4) B418(1/6) B492(1/2) B493(1/2) B532(1/2) B551(2/6) B590(2/4) B591(1/2) B596(1/2) B602(1/2)
+  B603(1/2) B651(2/4) B678(2/4) B720(1/2) B737(1/2) B739(1/2) B744(1/4) Z745
 Evaluator.kt lines 128/132 branches 175/186: B69(1/2) Z70 B72(1/2) B78(2/4) Z79 B85(1/4) Z94 B123(1/4) B134(1/4)
   B137(1/2) B139(1/2) Z140 B147(1/2) B215(1/2)
-RuleGraphCalculationPreview.kt lines 143/159 branches 61/118: B50(2/4) B84(2/4) B89(2/4) B102(3/4) B157(1/2)
-  B165(1/2) B166(1/2) B176(1/2) B177(2/4) B178(1/2) B183(2/6) B190(1/2) Z191 Z192 Z193 Z194 Z195 B196(3/4) B201(1/2)
-  B202(1/2) B218(1/2) Z229 Z230 Z231 Z232 B240(1/2) Z241 Z242 Z243 Z244 Z245 Z246 Z248 B258(1/2) B266(2/4)
 ObjectDeletionCleanup.kt lines 33/35 branches 34/40: B26(3/6) Z29 B58(3/6) Z59
-PreviewTargets.kt lines 40/48 branches 37/50: B31(1/4) B33(4/10) B59(1/2) Z60 Z61 Z62 Z63 Z64 Z65 Z66 Z67 B82(1/2)
 EngineObjectWriter.kt lines 261/263 branches 169/200: B70(2/4) B76(2/4) B83(2/4) B84(2/4) B86(1/2) B93(1/2) B98(2/4)
   B99(2/4) B102(1/2) B112(1/2) B156(1/6) B163(2/8) Z164 B186(1/2) B192(3/6) B222(2/4) B273(1/6) B306(1/2) B309(2/4)
   B332(2/4) Z417
 ```
+
+Grund je Zeile (A nicht erreichbar oder ohne Verhalten, K keine Festlegung mit Träger slice-434, F Fall fehlt):
+
+- `ObjectComponent` Z118, Z119, Z300, Z301, Z374: A, Standardwerte von Parametern (vom Compiler erzeugter Zweig des
+  Aufrufs ohne das Argument).
+- `ObjectComponent` Z318: F, slice-434 Nr. 18 — Aktualisierung mit eingebetteten Relationen und Quellschutz.
+- `ObjectComponent` Z745: K, slice-434 Nr. 16 — `INTEGER`-Ergebnis für ein berechnetes `DECIMAL`-Attribut.
+- `Evaluator` Z70: K, slice-434 Nr. 10 — fehlender vorbereiteter Relationspfad.
+- `Evaluator` Z79 und Z94: K, slice-434 Nr. 17 — unbekanntes Attribut des Zieltyps und Sammlung mit anderem Elementtyp.
+- `Evaluator` Z140: A, Invarianten-Zweig `error(...)` für eine Operation ohne Typprüfung.
+- `ObjectDeletionCleanup` Z29 und Z59: K, slice-434 Nr. 2 — ungültige Form im Tresorverweis.
+- `EngineObjectWriter` Z164: K, slice-434 Nr. 9 — Änderung ohne Rechteprüfung.
+- `EngineObjectWriter` Z417: A, Standardwert eines Parameters.
+- Zweige (B) der Klassen: Zweige von Null-Prüfungen des Typsystems, Standardwerten und Vorbedingungen sind A; die
+  Zweige zu den Stellen oben tragen deren Grund. `MutationReadView` B91 (`limit > 0`) ist A (Vorbedingung),
+  `RecalculationRightCheck` B50 ist K, slice-434 Nr. 8.
+- Die Zeilen der Modul-Bindung (`moduleCreations`) tragen jetzt den Fall `ein gebundener Eingang eines Moduls`, die der
+  Abweisung beim Laden des Modells (`RejectedModelLoad`) den Fall `ein abgewiesenes Laden des Modells`.
 
 ## 4. Trigger
 
@@ -729,10 +773,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen. Ausgang: entfallen — `blf-engine` erreicht 86,82 %
-  (2779 von 3201 Zeilen); die Untergrenze steigt auf 85.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. Ausgang: entfallen — `blf-engine` erreicht 87,04 %
+  (2786 von 3201 Zeilen); die Untergrenze steigt auf 85.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann. Ausgang: eingetreten — zwölf Stellen ohne Festlegung haben keinen Fall, Träger ist
+  erreichen kann. Ausgang: eingetreten — achtzehn Stellen haben keinen Fall, Träger ist
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 
 ## 7. Closure-Notiz

@@ -34,7 +34,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Engine an zwölf Stellen ihrer Objektpfade tut, an denen sie heute
+**Ziel:** Die Spezifikation legt fest, was die Engine an achtzehn Stellen ihrer Objektpfade tut, an denen sie heute
 schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim
 Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
 
@@ -47,8 +47,8 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
 3. **Vertragswidrige Eingaben der Lesesicht** (`SPEC-388` Nr. 1: jede Kennung höchstens einmal, Vorher und Nachher
    behalten Typ und Kennung; `SPEC-441` Nr. 4 e): Seiten höchstens `limit`, aufsteigend): Die Engine bricht mit einem
    Programmfehler ab; die Spezifikation nennt keine Reaktion.
-4. **Verlorenes Compare-and-Set eines Vermerks** der Neuberechnung (`SPEC-441` Nr. 6 d): `false`): Die Spezifikation
-   nennt die Reaktion der Engine nicht.
+4. **Verlorenes Compare-and-Set eines Vermerks** der Neuberechnung: `putBlock` meldet `false` (`SPEC-441` Nr. 6 d)),
+   für `removeBlock` nennt die Spezifikation auch das Ergebnis nicht; die Reaktion der Engine steht nirgends.
 5. **Weitere `StoreViolation`-Codes** beim Schreiben und Löschen eines Objekts (etwa `RELATION_INVALID` bei `delete`):
    `SPEC-441` Nr. 4 c) nennt `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`.
 6. **Andere Ablehnungscodes der Rechteprüfung der Neuberechnung** als `OWN_ADVANTAGE_REJECTED`,
@@ -59,12 +59,34 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
    hinzu; `SPEC-386` Nr. 9 a) (2) sagt „mit den offenen Urhebern ohne die bisherigen `causes`“.
 9. **Eingabe eines berechneten Attributs ohne Rechteprüfung:** Ohne Prüfung des Aufrufers endet die Änderung mit
    `POLICY_UNAVAILABLE`; die Spezifikation nennt den Fall nicht.
-10. **Fehler eines aufgelösten Relationspfads** beim Lesen im `Evaluator`: Die Engine wirft ihn weiter; die
-    Spezifikation nennt die Reaktion nicht.
+10. **Fehler eines aufgelösten Relationspfads** beim Lesen im `Evaluator`: Die Engine wirft ihn weiter, und ein
+    fehlender vorbereiteter Pfad endet mit `PORT_NOT_CONFIGURED`; die Spezifikation nennt die Reaktion nicht.
 11. **Vorbedingungen des Schreibpfads:** genau eine Änderung, genau ein Handelnder, `validations` gleich `APPLY`; die
     Spezifikation nennt `APPLY`, nicht die Reaktion auf die anderen.
 12. **Reihenfolge der Freigaben** beim Löschen: Die Engine gibt die Token nach Attribut und Token geordnet frei;
     `SPEC-240` Nr. 1 nennt keine Reihenfolge.
+13. **Fehlercode bei Ausfall des Tresors** beim Zählen und Freigeben von Token: `SPEC-236` Nr. 8 sagt „Wo kein
+    Ausnahmetyp festgelegt ist, … behandelt das Framework den Ausfall nach Nr. 5 (`PSEUDONYMIZATION_UNAVAILABLE`)“;
+    `SPEC-441` Nr. 2 e) sagt „bei `UNAVAILABLE` und bei `OUTCOME_UNKNOWN` ist das Ergebnis
+    `PERSISTENCE_UNAVAILABLE`“. Die Engine bildet `UNAVAILABLE` des Tresors auf `PSEUDONYMIZATION_UNAVAILABLE` ab.
+    Lesart 1: Nr. 8 geht für den Tresor vor, Nr. 2 e) gilt für den Rest der Transaktion. Lesart 2: Nr. 2 e) gilt für
+    jeden Speicher, auch den Tresor. Lesart 3: Beide meinen verschiedene Fehlerwege (Ausnahme der Operation gegen
+    Ausfall der Transaktion). Keine ist entschieden; die Fälle von slice-334 prüfen allein, dass der Vorgang abbricht.
+14. **Reihenfolge der Fragen und Zählungen:** Die Engine stellt `attribute.write` und `attribute.read` je Attribut
+    nach Kennung geordnet (`SPEC-385` Nr. 7, `SPEC-440` Nr. 4 a)) und zählt die Token der Attribute einer Version nach
+    Kennung geordnet (`SPEC-236` Nr. 2); keine Stelle nennt eine Reihenfolge.
+15. **Geltungsraum des Audits beim Rückschreiben:** `ObjectWriteBack` hängt das Ereignis mit dem Geltungsraum des
+    Mandanten an `AuditWriter.append` (`SPEC-440` Nr. 6 nennt die Signatur `append(tx, scope, events[])`, `SPEC-123`
+    den `tenantId` des Ereignisses); welchen Geltungsraum ein Ereignis eines Mandanten trägt, steht nicht dort.
+16. **Ganzzahl für ein berechnetes `DECIMAL`-Attribut:** Die Engine wandelt ein `INTEGER`-Ergebnis in
+    `DECIMAL` (`ObjectComponent.calculatedChange`); die Spezifikation nennt die Umwandlung nicht.
+17. **Sammlung mit anderem Elementtyp als `TEXT`, `INTEGER`, `DECIMAL`** und unbekanntes Attribut des Zieltyps im
+    `Evaluator`: `SPEC-460` Nr. 3 c) ordnet „jeden anderen Typ nach der Bytefolge der kanonischen Textform“, die
+    Engine endet mit `EVALUATION_ERROR`; zum unbekannten Attribut nennt die Spezifikation die Reaktion nicht.
+18. **Fall fehlt, Festlegung ist da:** Eine Aktualisierung mit eingebetteten Relationen und Quellschutz
+    (`SPEC-356` Nr. 7) reicht die verglichenen Pseudonyme an die Prüfung weiter (`ObjectComponent`); slice-334 belegt
+    den Weg nicht, weil der Aufbau einen vollständigen Aufruf der Aktualisierung mit Relationen und Gleichheitsprüfung
+    braucht. Hier ist die Lücke ein fehlender Fall, keine Lücke der Spezifikation.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
