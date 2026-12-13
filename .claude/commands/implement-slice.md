@@ -126,6 +126,12 @@ emittierten Durchsetzungsschicht):
     [`harness/sensors/umzugsbilanz.md`](../../harness/sensors/umzugsbilanz.md). · seit slice-405 — Durchsetzung:
     `make umzugsbilanz` in `make gates`; Auflösungs-Trigger: [ADR-0109](../../docs/plan/adr/0109-umzugsbilanz-als-gate.md)
     wird abgelöst oder `Deprecated`.
+    **Ein Tag-Slice** (Plan nennt `@spec`-Tags in Testquellen als Gegenstand) misst vor dem ersten Tag: die Dateien des
+    Gegenstands (`git ls-files` über die Quellsätze des Plans, `.kt` und `.java`), je Datei die Fälle und die Kennungen
+    im Kommentar. Er trägt Zahlen und Dateiliste gegen den Plan nach und legt in §3 je Datei eine Zeile an: Datei, Fälle,
+    erwartete Festlegungen. Weicht eine Zahl oder die Dateiliste ab, gilt die Messung, und §1 und die DoD ziehen im
+    selben Commit nach. Eine Datei des Gegenstands, die §1 ausschließt, trägt die Ausnahme mit Grund; eine Datei, die
+    §1 nicht ausschließt, ist im Slice. · seit wave-011-testabdeckung — Durchsetzung: Review und Verifikation; permanent.
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
     **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
     gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes
