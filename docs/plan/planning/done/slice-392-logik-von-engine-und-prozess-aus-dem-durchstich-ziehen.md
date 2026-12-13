@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/durchstich.md` | update | Sätze zu den umgezogenen Fällen entfallen |
 | `referenzanwendung/src/durchstich/` | update, entfernt | verlagerte Fälle verlassen den Quellsatz; Helfer ohne Aufrufer entfallen |
 | `docs/plan/planning/in-progress/slice-393-…`, `docs/plan/planning/open/slice-395-…` | update | Träger der umgestuften Fälle nennen sie |
-| `docs/plan/planning/open/slice-403-…`, `docs/plan/planning/wave-012-teststufen.md` | neu, update | Folge-Slice der Fälle, die nicht in den Lauf passten, und seine Zeile in der Welle |
+| `docs/plan/planning/open/slice-403-…`, `docs/plan/planning/done/wave-012-teststufen.md` | neu, update | Folge-Slice der Fälle, die nicht in den Lauf passten, und seine Zeile in der Welle |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - Die Datei-Liste je Modul übernimmt der Lauf aus der Zuordnungstabelle von `slice-383`; Reihenfolge: Core vor Adapter

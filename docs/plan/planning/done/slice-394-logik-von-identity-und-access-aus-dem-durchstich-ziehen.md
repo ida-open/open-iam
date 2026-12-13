@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-access/src/test/kotlin/io/github/pt9912/openiam/iam/access/RoleResponsibilitiesTest.kt` | neu | Abweisung nicht kanonischer Owner-Paare |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AccessReadDurchstichTest.kt`, `AccessSourcesContractDurchstichTest.kt` | update | verlagerte Fälle und Helfer ohne Aufrufer entfernt |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` (Zeile `make test`), `harness/sensors/durchstich.md` | update | Ort der Kataloge |
-| `docs/plan/planning/open/slice-395-…`, `slice-389-…`, `slice-406-…` (neu), `docs/plan/planning/wave-012-teststufen.md` | update, neu | Träger der Fälle, die bleiben |
+| `docs/plan/planning/open/slice-395-…`, `slice-389-…`, `slice-406-…` (neu), `docs/plan/planning/done/wave-012-teststufen.md` | update, neu | Träger der Fälle, die bleiben |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 ### Lauf: Stufe je Fall

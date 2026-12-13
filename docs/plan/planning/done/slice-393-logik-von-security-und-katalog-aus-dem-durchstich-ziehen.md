@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make test` und ihre Beschreibung nennen die Fälle der Auditkette |
 | `docs/plan/planning/open/slice-402-…` | neu | Träger der übrigen Fälle, namentlich |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/AuditPruefLesebildIntegrationTest.kt` | update | drei Fälle für die Reste im Adapter: beschädigter Prüfpunkt, nicht lesbare Kette, Rohformen der Governance |
-| `docs/plan/planning/wave-012-teststufen.md` | update | Zeile von `slice-402` |
+| `docs/plan/planning/done/wave-012-teststufen.md` | update | Zeile von `slice-402` |
 | `stempel/` | update | Stempel der Test-Tasks, die `make gates` schreibt |
 
 - **Stufe** aller Fälle dieses Slice: Unit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a)).

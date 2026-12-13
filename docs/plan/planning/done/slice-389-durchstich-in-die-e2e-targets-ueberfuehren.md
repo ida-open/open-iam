@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
@@ -376,7 +376,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - V-2 (LOW, `.claude/agents/verifier.md` gegen `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 11): **weiter offen.** Gelebt
     wird: Die Pflichtläufe hält die Closure auf dem Stand, der nach `main` geht, nicht der Verifier. Träger ist der
     Architect-Durchgang in der Closure von `wave-012-teststufen` (Präzisierung von Nr. 6 b) und Nr. 11 auf die
-    Closure), eingetragen in §3 der [Welle](../wave-012-teststufen.md#3-closure-trigger-welle-schließt).
+    Closure), eingetragen in §3 der [Welle](wave-012-teststufen.md#3-closure-trigger-welle-schließt).
   - V-3 (INFO): erledigt; `SPEC-513` Anm. 6 Nr. 8 und `SPEC-537` Anm. 8 Nr. 6 nennen den E2E-Lauf, reine
     Präzisierung ohne neue Zusage, Historie-Zeile ohne ADR und Slice.
   - N-1 bis N-4 und N-6: unten. N-5 (die DoD von slice-344 auf die E2E-Targets) bleibt bei der Closure von

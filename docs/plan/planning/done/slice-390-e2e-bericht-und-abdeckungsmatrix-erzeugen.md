@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
@@ -311,7 +311,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   erneut nach dem Merge von `main` (unten). V-3 (LOW, Mutanten `fehlt-rang-null` und `ausgenommen-nur-26`) erledigt in
   `45701aca4`, Beispiele je Rangstelle und Ausnahmekennung. V-4 (LOW,
   [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) fehlte in der Liste des
-  Trigger-Audits) erledigt in dieser Closure: §3 von [wave-012-teststufen](../wave-012-teststufen.md) nennt sie.
+  Trigger-Audits) erledigt in dieser Closure: §3 von [wave-012-teststufen](wave-012-teststufen.md) nennt sie.
   V-5 (INFO, Archivierung mit Build-ID) erledigt: Grenze 7 der Sensor-Beschreibung nennt `wave-008-release`. V-6
   (INFO, ungleiche Prüfung des Arbeitsbaums) angenommen ohne Änderung; die Closure hielt die Reihenfolge.
 - **Belege mit Commit:** `main` (`cf21f1931`) in `910b417c9` gemergt, ohne Konflikt. Davor `472f38388` (Messdatei aus
@@ -400,7 +400,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Re-Evaluierungs-Trigger von
     [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md): **eingetreten** — übergeben an
     das Trigger-Audit der Closure von wave-012, eingetragen in §3 der
-    [Welle](../wave-012-teststufen.md#3-closure-trigger-welle-schließt).
+    [Welle](wave-012-teststufen.md#3-closure-trigger-welle-schließt).
 - **Lerneintrag (eine Klasse vierfach, zwei benannte Lücken):**
   - Finding-Klassen aus Review und Verifikation: Sichernde Stelle ohne Fall, der unter ihrem Bruch rot wird (F-1,
     F-2, N-2, V-3) · Wächter erkennt den Gegenstand an einer engeren Form (F-3) · Eingetretener ADR-Trigger ohne

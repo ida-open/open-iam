@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-012-teststufen](../wave-012-teststufen.md).
+**Welle:** [wave-012-teststufen](wave-012-teststufen.md).
 
 **Bezug:** [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/open/` | neu | Folge-Slices für weitere Adapter mit Integrationsfällen, falls die Inventur welche findet |
 | `docs/plan/planning/open/` slice-385, slice-390 | update | Schnitt je Modul; Stufe von `POL-E2E-019` in der Matrix |
 | `docs/plan/planning/open/` slice-392 bis slice-395 | neu | Folge-Slices von slice-385 je Modul |
-| `docs/plan/planning/wave-012-teststufen.md` | update | §4 nennt die Folge-Slices |
+| `docs/plan/planning/done/wave-012-teststufen.md` | update | §4 nennt die Folge-Slices |
 | `.claude/commands/implement-slice.md` | update | Regel für neue Durchstich-Fälle beim Start eines Slice |
 
 - Gegenstand ist `referenzanwendung/src/durchstich/` am Startstand, Commit in §3; Dateien, die bis zur Closure
