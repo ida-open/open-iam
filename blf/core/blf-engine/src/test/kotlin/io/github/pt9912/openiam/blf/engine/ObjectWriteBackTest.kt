@@ -227,6 +227,25 @@ class ObjectWriteBackTest {
     }
 
     /**
+     * Jedes Audit-Ereignis des Rückschreibens geht in den Geltungsraum des Mandanten des Auftrags: das der Version,
+     * das der Abweisung mit Schreibvorgang, das der Abweisung ohne ihn und das des abgewiesenen Stands. Rot, wenn ein
+     * Aufruf den Geltungsraum der Installation oder eines anderen Mandanten nennt.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     */
+    @Test
+    fun `das Audit des Rueckschreibens geht in den Geltungsraum des Mandanten des Auftrags`() {
+        seed()
+        writeBack.write(tx, job, stored, changed)
+        seed()
+        writeBack.write(tx, job, stored, changed, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
+        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary"), ErrorCode.POLICY_LIMIT_EXCEEDED)
+        val stand = RejectedStand("calc", "1.0.0", "sha256:x")
+        writeBack.auditRejectedStand(tx, job, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        assertEquals(List(4) { TransactionScope.Tenant(tenant) }, audit.scopes)
+    }
+
+    /**
      * Scheitert die Prüfung eines gespeicherten Stands beim Laden, steht `RULE_PACKAGE_CHANGE` mit `REJECTED`, dem
      * Code und der Kennung des Auftrags im Audit des Mandanten.
      *
@@ -234,7 +253,8 @@ class ObjectWriteBackTest {
      */
     @Test
     fun `die Abweisung eines Regelstandes steht mit Auftrag und Code im Audit`() {
-        writeBack.auditRejectedStand(tx, job, RejectedStand("calc", "1.0.0", "sha256:x"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val stand = RejectedStand("calc", "1.0.0", "sha256:x")
+        writeBack.auditRejectedStand(tx, job, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         val event = state.audit.single()
         assertEquals(tenant, event.tenantId)
         assertEquals(jobId.toString(), event.correlationId)

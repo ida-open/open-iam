@@ -145,6 +145,8 @@ class RecalculationRightCheckTest {
      * eines Vermerks mit einem anderen Ausgangswert endet mit `POLICY_UNAVAILABLE`, ohne dass ein Vermerk entsteht.
      * Die Wahl nennt SPEC-441 Nr. 6 i). Rot, wenn die Engine den Ausgangswert verkürzt oder den Vermerk ohne den Wert
      * schreibt.
+     *
+     * @spec SPEC-441 Nr. 6 i)
      */
     @Test
     fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
@@ -172,6 +174,8 @@ class RecalculationRightCheckTest {
      * Ohne portablen Zugang liest die Engine den bestehenden Vermerk mit allen Feldern und schreibt ihn mit seiner
      * `baseline`, `since`, den vereinigten Urhebern und `version` + 1 gegen dessen `version` fort. Rot, wenn die
      * Lesung ein Feld des Vermerks verliert oder ändert.
+     *
+     * @spec SPEC-441 Nr. 6 i)
      */
     @Test
     fun `ein Speicher ohne portablen Zugang führt einen bestehenden Vermerk mit allen Feldern fort`() {

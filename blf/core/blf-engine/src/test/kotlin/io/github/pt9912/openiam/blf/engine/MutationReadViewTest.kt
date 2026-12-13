@@ -45,7 +45,6 @@ class MutationReadViewTest {
 
     private fun ref(target: UUID, source: UUID = node, type: String = "link") = RelationRef(type, source, target)
 
-    /** Lesesicht mit festen Seiten; der Aufruf zählt mit, jede Seite hat höchstens `limit` Einträge. */
     /**
      * Lesesicht des Mandanten über Listen: `page` und `relations` liefern aufsteigend nach der Kennung höchstens
      * `limit` Einträge (`SPEC-441` Nr. 4 e)), `count` zählt die Beziehungen des Knotens.
