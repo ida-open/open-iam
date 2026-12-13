@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Objekt- und Relationsports) · `SPEC-126` · `SPEC-386` · `SPEC-388` Nr. 1 d) · `SPEC-172` ·
 `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-334`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
