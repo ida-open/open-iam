@@ -468,6 +468,9 @@ class FreigabenachweisTest {
 
     private fun assertAllRejected() = assertEquals(emptyList<String>(), missed)
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `kanonisch kodierte Unterschriften und Schluessel mit Auffuellzeichen werden entgegengenommen, aktiviert und geladen`() {
         val file = fixture.pkg()
@@ -481,6 +484,10 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Entgegennahme gilt eine nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val file = fixture.pkg()
@@ -495,6 +502,9 @@ class FreigabenachweisTest {
         assertAllRejected()
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Entgegennahme gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - Ed25519 und ECDSA`() {
         val ecdsa = TestKey(KeyAlgorithm.ECDSA_P256)
@@ -518,6 +528,10 @@ class FreigabenachweisTest {
         assertAllRejected()
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `dieselbe Unterschrift in anderer Kodierung wird nicht als neue Unterschrift festgehalten`() {
         val file = fixture.pkg()
@@ -535,6 +549,10 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Aktivierung gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val stand = submit()
@@ -551,6 +569,9 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Aktivierung gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - je Schluessel und Abweichung`() {
         val stand = submit()
@@ -576,6 +597,10 @@ class FreigabenachweisTest {
         }
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `beim Laden gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val stand = submit()
@@ -592,6 +617,9 @@ class FreigabenachweisTest {
         assertEquals(stand, load(stand)!!.stand)
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `beim Laden gilt ein nicht kanonisch kodierter oeffentlicher Schluessel der Historie als ungueltig - je Schluessel und Abweichung`() {
         val stand = submit()

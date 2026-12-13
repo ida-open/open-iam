@@ -93,6 +93,10 @@ class SnapshotComparatorTest {
         assertThrows<IllegalArgumentException> { SnapshotComparator.compare(type, snapshot(typeId = "other")) }
     }
 
+    /**
+     * Die zweite Hälfte gilt so im Code: Ohne `version` zählt der Inhalt; die Spezifikation nennt eine leere `version`
+     * nicht.
+     */
     @Test
     fun `gleiche version ist kompatibel mit leerer Liste, ohne version zählt der Inhalt`() {
         val same = SnapshotComparator.compare(

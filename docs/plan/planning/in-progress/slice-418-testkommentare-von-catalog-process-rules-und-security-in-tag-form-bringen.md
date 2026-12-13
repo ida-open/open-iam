@@ -97,6 +97,72 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
+Je Datei mit Fällen (gemessen auf der Basis `f879e1d0d`; Pfade unter `blf/core/<Modul>/src/test/…`; Hilfsdateien ohne
+Fall tragen keine Zeile, ihre Kennungen entfallen nach Plan §7):
+
+- `blf-catalog`:
+  - `catalog/FreigabenachweisTest.kt`, 31 Fälle;
+    Kennungen im Kommentar: `SEC-06`, `SEC-41`, `SEC-52`, `SPEC-041` a);
+    erwartete Festlegungen: `SPEC-041` b) bis i), `SEC-06`, `SEC-41`, `SEC-52`, `SPEC-463` Nr. 6 c)
+  - `catalog/RulePackageCatalogTest.kt`, 13 Fälle;
+    Kennungen im Kommentar: keine;
+    erwartete Festlegungen: keine (kein Fall hat eine Kennung im Kommentar)
+  - `catalog/TenantAllowlistTest.kt`, 31 Fälle;
+    Kennungen im Kommentar: `SPEC-302`, `SPEC-336` Nr. 1 bis 3 und 5, `SPEC-441` Nr. 2 e), `SPEC-463` Nr. 6 c), `SPEC-123` a), zwei `LH-FA`;
+    erwartete Festlegungen: `SPEC-336`, `SPEC-302`, `SPEC-441` Nr. 2 e), `SPEC-463` Nr. 6 c)
+  - `catalog/UebernommeneAllowlistTest.kt`, 7 Fälle;
+    Kennungen im Kommentar: `SPEC-041` d) und e), `SPEC-185`, `SPEC-336` Nr. 4 und 5, `LH-FA-36`;
+    erwartete Festlegungen: `SPEC-041` d) und e), `SPEC-185`, `SPEC-336` Nr. 4 und 5
+  - `catalog/snapshot/SchemaQueryTest.kt`, 12 Fälle;
+    Kennungen im Kommentar: `SPEC-255` Nr. 5;
+    erwartete Festlegungen: `SPEC-255` Nr. 5, `SPEC-383`, `SPEC-300`, `SPEC-120`, `SPEC-042` h), `SPEC-441` Nr. 2 e), `SPEC-445`
+  - `catalog/snapshot/SnapshotComparatorTest.kt`, 17 Fälle;
+    Kennungen im Kommentar: `SPEC-255` Nr. 3;
+    erwartete Festlegungen: `SPEC-255` Nr. 3
+  - `catalog/snapshot/SnapshotFormTest.kt`, 11 Fälle;
+    Kennungen im Kommentar: `SPEC-253` Nr. 4 d), `SPEC-255` Nr. 1;
+    erwartete Festlegungen: `SPEC-253` Nr. 4 d), `SPEC-255` Nr. 1 und 2
+  - `catalog/types/TypeExtensionTest.kt`, 5 Fälle;
+    Kennungen im Kommentar: `SPEC-253` Nr. 8;
+    erwartete Festlegungen: `SPEC-253` Nr. 8 c) und d), Nr. 9
+  - `catalog/types/TypeMarkingsTest.kt`, 7 Fälle;
+    Kennungen im Kommentar: `SPEC-253` Nr. 12 d);
+    erwartete Festlegungen: `SPEC-253` Nr. 12 d), `SPEC-440` Nr. 6 i)
+  - `catalog/types/TypeRegistryBoundariesTest.kt`, 8 Fälle;
+    Kennungen im Kommentar: `SPEC-253` Nr. 2, `SPEC-262`;
+    erwartete Festlegungen: `SPEC-253` Nr. 2, 4 f) und g), `SPEC-262`
+  - `catalog/types/TypeRegistryInvalidTest.kt`, 10 Fälle;
+    Kennungen im Kommentar: `SPEC-253` Nr. 4 f);
+    erwartete Festlegungen: `SPEC-253` Nr. 4 f)
+  - `catalog/types/TypeRegistryTest.kt`, 11 Fälle;
+    Kennungen im Kommentar: `SPEC-253`, `SPEC-254`, `SPEC-255` Nr. 1;
+    erwartete Festlegungen: `SPEC-253`, `SPEC-254`, `SPEC-255` Nr. 1 und 2, `SPEC-002`
+- `blf-process`:
+  - `process/EventTriggerTest.kt`, 4 Fälle;
+    Kennungen im Kommentar: `SPEC-440` Nr. 6 h), `SPEC-465` Nr. 4;
+    erwartete Festlegungen: `SPEC-465` Nr. 4, `SPEC-440` Nr. 6 h)
+  - `process/ProcessKernelTest.kt`, 16 Fälle;
+    Kennungen im Kommentar: `SPEC-454` Nr. 3 c);
+    erwartete Festlegungen: `SPEC-454` Nr. 3 c) und Nr. 11
+  - `process/adapter/driving/ProcessWorkerTest.kt`, 2 Fälle;
+    Kennungen im Kommentar: keine;
+    erwartete Festlegungen: keine
+- `blf-rules`:
+  - `rules/RuleCheckerTest.kt`, 18 Fälle; Kennungen im Kommentar: keine; erwartete Festlegungen: keine
+- `blf-security`:
+  - `security/AuditCheckpointSignaturesTest.kt`, 2 Fälle; Kennungen im Kommentar: keine; erwartete Festlegungen: keine
+  - `security/CommandLedgerTest.kt`, 2 Fälle; Kennungen im Kommentar: keine; erwartete Festlegungen: keine
+  - `security/OperatorBindingCodecTest.kt`, 3 Fälle;
+    Kennungen im Kommentar: `SPEC-357` Nr. 1;
+    erwartete Festlegungen: `SPEC-357` Nr. 1
+  - `security/OperatorBindingValidationTest.kt`, 12 Fälle;
+    Kennungen im Kommentar: `SPEC-095` f), `SPEC-357` Nr. 2 und 7 a), `SPEC-506` Nr. 1;
+    erwartete Festlegungen: dieselben
+  - `security/SecurityTest.kt`, 28 Fälle; Kennungen im Kommentar: keine; erwartete Festlegungen: `SPEC-268` (ein Fall)
+  - `security/pseudonym/PseudonymEqualityFormsTest.kt`, 7 Fälle;
+    Kennungen im Kommentar: keine;
+    erwartete Festlegungen: keine
+
 Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Slice:
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |

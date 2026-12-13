@@ -104,7 +104,11 @@ class TypeRegistryBoundariesTest {
         )
     }
 
-    /** @spec SPEC-253 Nr. 4 f) */
+    /**
+     * Der volle Meldungstext der Fehler gilt so im Code; die Spezifikation nennt Code und Feldpfad, nicht den Text.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `der Fehler einer Klasse steht allein, auch wenn eine Erweiterung oder eine Relation auf sie zeigt`() {
         assertRejections(
@@ -149,7 +153,12 @@ class TypeRegistryBoundariesTest {
         )
     }
 
-    /** @spec SPEC-253 Nr. 4 g) */
+    /**
+     * Der Rumpf prüft allein die beiden Meldungstexte, die so im Code gelten; den Code
+     * `TYPE_REGISTRATION_INVALID` der Festlegung prüft er nicht.
+     *
+     * @spec SPEC-253 Nr. 4 g)
+     */
     @Test
     fun `eine Java-Klasse mit vertauschten Parametern gleichen Typs ist nicht eindeutig, bei anderen Typen nicht lesbar`() {
         assertEquals(
