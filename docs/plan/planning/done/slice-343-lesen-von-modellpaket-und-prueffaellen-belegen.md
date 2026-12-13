@@ -679,7 +679,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `objectId`
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
-  Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
+  Kennung, Wert zugleich konkret und unbestimmt
+  → [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
 - **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale
   und
