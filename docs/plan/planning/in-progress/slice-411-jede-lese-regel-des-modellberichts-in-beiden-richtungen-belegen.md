@@ -257,7 +257,31 @@ Nr. 5, Träger [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen
 `ModelRuleReadingTest`, `ModelCaseReadingTest`, `ModelViolationReportTest`, `ModelPackageReadTest` und
 `ModelCaseReadTest` von `:blf-policy:test`: je Lese-Regel A „Abhängigkeit entfernt“ (die lesende Prüfung läuft ohne
 Wert) und B „über die Regel hinaus ausgedehnt“ (eine freie Prüfung entfällt ohne den Wert), dazu je Teil einer
-Bedingung die Prüfung entfernt. Die Ergebnisse stehen in §7.
+Bedingung die Prüfung entfernt. Eine Probe ist „gleichwertig“, wenn kein Fall sie unterscheiden kann, und vom
+Compiler gehalten, wenn sie nicht übersetzt.
+
+**Ergebnis der Proben** (Wegwerfbaum, `:blf-policy:test` und, wo `RulePackage.kt` berührt war, `:blf-model-tests:test`;
+rot heißt: mindestens ein Fall der genannten Klasse ist rot geworden):
+
+| Probe | Ergebnis |
+|---|---|
+| `ruleTarget` ohne Wert von `resource` oder `actions` prüft nichts (Stand vor N-1) | rot `ModelRuleReadingTest` (R07, R15) |
+| `typeId` unter `target` ohne Wert von `resource` gemeldet; `possible` liest `relationTypes` nicht; Eintrag von `relationTypes` liest `resource` nicht; `candidates` liest `type` nicht | rot (`ModelRuleReadingTest`, `ModelViolationReportTest`, `ModelPackageReadTest`) |
+| `checkEmpty` liest `resource` nicht; leeres `target` liest `effect` nicht, mit und ohne Wert in `complete` | rot (R12, R13, `ein leeres Ziel ohne Wert des Effekts …`) |
+| `relationTypes` hat Wert ohne `actions`; Einträge von `attributes`, `relationTypes` entfallen ohne `actions` | rot (`Eintraege lesen actions nicht …`) |
+| `attributes` / `relationTypes` / `rulePath` hat Wert ohne `resource` oder `actions` (`A1`, `A2`, `R2`, `P1`) | grün, gleichwertig: kein Leser außer der fertigen Regel, die ohne die Felder entfällt |
+| `process` liest `actions`, `permission`, `path`, `target.path`, `target.condition`, `condition` nicht (je einzeln) | rot (`process liest jedes seiner sechs Felder`) |
+| `process` liest den Typ von `resource` nicht (`X1`) | grün, gleichwertig: eine Regel mit `TENANT` hat keine Aktion aus `process`, ihre Aktionen haben keinen Wert |
+| fehlendes `target` liest `resource`, `actions`, `effect` nicht | rot (R09 bis R11, `ModelViolationReportTest`) |
+| `complete` ohne `path` oder `condition` von `target` (`T5`, `T6`) | grün, gleichwertig: das Feld mit Verstoß hat durch `violations.value` keinen Wert |
+| `complete` ohne `possible` (`T4`) und `ruleTarget` liest nur `resource` (`N1b`) | grün, gleichwertig: `target` ohne diese Werte ist nur im Ergebnis der fertigen Regel sichtbar |
+| Typprüfung der Teile entfällt; nur der erste Teil; Bedingung nicht boolesch ungemeldet | rot (R20, R30, `alle Teile neben …`, `ModelPackageReadTest`) |
+| `partsBelow` ohne Rekursion; unter unbekannter Funktion; ohne ganzen Ausdruck | rot (`PolicyExpressionPartsTest`, `RightsChangeGuardTest`) |
+| Tiefengrenze in `partsBelow` | entfällt: das Lesen des Teilbaums prüft sie selbst, die eigene Prüfung war überzählig und ist entfernt |
+| Prüffall: Ende, `targetRef`, `targetId` ohne Wert von `relationTypeId` oder `kind` (`relationId`, `kind`, `objects` je einzeln) | rot (`ModelCaseReadingTest`, `ModelCaseReadTest`) |
+| Prüffall: ein Ende liest das andere (B, `sourceId`, `targetId`) | rot (`die Enden einer Beziehung lesen einander nicht`) |
+| Prüffall: Bedingung `source`/`target`/`targetId`/`objectId`/`type` (`L328`, `L358`, `L385`, `L432`, `L433`) einzeln entfernt | grün, gleichwertig: der Wert entsteht nur mit dem Leser und die Meldung am selben Pfad bleibt eine; die übrigen vom Compiler gehalten |
+
 
 ## 4. Trigger
 
