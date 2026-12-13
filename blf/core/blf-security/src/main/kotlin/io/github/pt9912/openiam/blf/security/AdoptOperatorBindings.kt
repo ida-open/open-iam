@@ -49,7 +49,7 @@ class AdoptOperatorBindings(
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     private val targetRemoval: TargetRemovalParticipant? = null,
     private val targetPath: Boolean = true,
-    private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
+    private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : OperatorBindingPort, InitializationParticipant {
     private val store = OperatorBindingRecords(records)
     private val validation = OperatorBindingValidation(sourceProfiles)
@@ -59,7 +59,7 @@ class AdoptOperatorBindings(
     private val log = System.getLogger(AdoptOperatorBindings::class.java.name)
 
     init {
-        require(maxAttempts > 0) { "Das Konfliktbudget muss positiv sein" }
+        if (maxAttempts < 1) throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
     }
 
     override fun apply(
@@ -266,8 +266,9 @@ class AdoptOperatorBindings(
 
     private class TenantUnavailable(code: ErrorCode) : BlfException(code)
 
-    private companion object {
-        const val DEFAULT_MAX_ATTEMPTS = 3
-        val SYSTEM_ACTOR = Actor("system", "operator-binding")
+    companion object {
+        /** Höchstzahl vollständiger Transaktionsversuche bei einem Konflikt (SPEC-445). */
+        const val TRANSACTION_MAX_ATTEMPTS = 5
+        private val SYSTEM_ACTOR = Actor("system", "operator-binding")
     }
 }
