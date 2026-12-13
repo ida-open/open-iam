@@ -41,7 +41,7 @@ Durchstiche hält; die Spezifikation trägt die Entscheidung. Gebaut wird allein
 sie eine Einheit des letzten `make test` ist und auf dem Übersetzungsziel ihres Projekts gemessen; das entscheidet
 `tools/repo/stempel.sh gemessen`. Die
 zweite Messgröße der Welle, die Abdeckung der Festlegungen aus Spezifikation und Lastenheft durch Tests, entscheidet und
-baut [slice-342](../next/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
+baut [slice-342](../in-progress/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
 
 **Vorgaben des Operators (2026-12-10)** — die Folge-ADR hält sie fest und begründet sie, sie entscheidet sie nicht neu:
 
