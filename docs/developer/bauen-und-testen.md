@@ -195,7 +195,8 @@ und die Rohformen der Governance liefert.
 `OperatorBindingAdoptionTest`, `OperatorBindingOperationsTest`, `PseudonymKeyStoreTest`, `PseudonymSiegelTest`,
 `PseudonymSchluesselstandTest`, `TenantAllowlistCatalogTest`, `RulePackageRejectionTest` und
 `RuleActivationRejectionTest` in `blf-testing` prüfen die Übernahme der Betreiberbindung mit Zugang zur Zielbindung,
-Wiederholung, Löschlauf und Restore, Schlüsselbestand und Siegel, die Freigeberliste und die Abweisungen von Empfang
+auch bei nicht aktivem Mandanten, Budget und Wiederholung, Quellprofil, Wechsel einer Erklärung, Entfernen je Ziel,
+Löschlauf und Restore, Schlüsselbestand und Siegel, die Freigeberliste und die Abweisungen von Empfang
 und Aktivierung eines Regelpakets. Ihr Aufbau `SatzWelt` und
 `KatalogWelt` liegt über den Fakes, die die Vertragsfälle von `UnitOfWork`, `RecordStore`, `TenantRegistry`,
 `CounterStore`, `AuditLog`, `AuditChainStore`, `RecalculationStore` und `PseudonymKeyProvider` bestehen; der

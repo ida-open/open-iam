@@ -84,6 +84,7 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 | `blf/core/blf-security/src/main/` (`AdoptOperatorBindings`) | update | E1 und E2 |
 | `blf/core/blf-security/src/test/` (`OperatorBindingValidationTest`, `OperatorBindingCodecTest`) | update | Fälle S zu E3, E6, E7 b), E10, E12, E13 |
 | `blf/testing/blf-testing/src/test/` (`OperatorBindingOperationsTest`) | update | Fälle T zu E1, E2, E4, E5, E8, E9, E11 |
+| `docs/developer/bauen-und-testen.md` | update | Sensor-Beschreibung von `make test` nennt die neuen Fälle (`AGENTS.md` §4) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Die Komposition (`referenzanwendung/src/main/`) ändert sich nicht: Sie übergibt kein Budget und erhält den Wert nach
@@ -125,6 +126,34 @@ Begründung in den Schlüssel (E4); Prüfung des Zustands in `activeTarget` entf
 (E6); leere `referenceSecretRefs` an einer Quelle zugelassen (E7 b)); `limit > 0` als `limit >= 0` (E8); vorbehaltene
 bzw. nichts nennende Kennung angenommen (E9); `isNotBlank` als `isNotEmpty` je Angabe (E10); `distinct()` entfernt
 (E11); Form der Kennungen in `removedBindingIds` nicht geprüft, Länge 65 (E12); `settings` in Einfügereihenfolge (E13).
+
+### Mutationen
+
+Je Mutation ein Lauf von `:blf-security:test` und `:blf-testing:test` mit dem Filter `*OperatorBinding*` in einem
+Wegwerfbaum neben dem Repo auf dem committeten Stand `45849b27f`; der Baum ist entfernt. Ohne Mutation sind alle 40
+Fälle der vier Klassen grün. A ist `AdoptOperatorBindings`, V `OperatorBindingValidation`, C `OperatorBindingChanges`,
+R `OperatorBindingRecords`, K `OperatorBindingCodec`.
+
+| Probe | Zelle | Stelle | Mutation | Ergebnis |
+|---|---|---|---|---|
+| M1, M2 | E1 | A Budget | 3 bzw. 6 statt 5 | rot: E1 |
+| M3, M4 | E2 | A `init` | `< 0` statt `< 1`; `IllegalArgumentException` statt Code | rot: E2 |
+| M5, M6 | E3 | V Endpunkt | Prüfung von Schema bzw. Host entfernt | rot: E3, E10 |
+| M7, M8 | E3 | V Endpunkt | Port ab 0; bis 65536 | rot: E3 |
+| M9, M10 | E10 | V Endpunkt | `isNotEmpty` statt `isNotBlank` für Schema bzw. Host | rot: E10, E3 |
+| M11, M12 | E10 | V `validTarget` | `isNullOrEmpty` für `targetId`; `isEmpty` für `adapterType` | rot: E10 |
+| M13, M14 | E10 | V `SecretRef` | `isNotEmpty` für `scope` bzw. `name` | rot: E10 |
+| M15 | E6 | V `valid` | `canEncode` durch wahr ersetzt | rot: E6, V9 |
+| M16 | E7 b) | V `validSource` | leere `referenceSecretRefs` zugelassen | rot: E7 b) |
+| M17 | E8 | R `releaseClaims` | `limit >= 0` | rot: E8 |
+| M18, M19, M20 | E9 | V `init` | ohne Leerraum-Prüfung; ohne vorbehaltene Kennungen; `isEmpty` statt `isBlank` | rot: E9 |
+| M21 | E11 | A `notifyRemoval` | `distinct()` entfernt | rot: E11 |
+| M22, M24 | E4 | C Schlüssel der Erklärung | ohne `targetId`; ohne Klasse und `adapterType` | rot: E4 |
+| M23 | E4 | C Schlüssel der Erklärung | Begründung im Schlüssel | rot: `OperatorBindingAdoptionTest` (`CHANGED`) |
+| M25 | E4 | C Schlüssel der Erklärung | ohne `adapterType`, Klasse bleibt | grün, äquivalent: nach `SPEC-357` Nr. 7 a) bestimmt der `adapterType` die Klasse, ein Wechsel des einen wechselt das andere |
+| M26 | E5 | A `activeTarget` | Prüfung des Zustands entfernt | rot: E5 |
+| M27, M28 | E12 | V `check` | Form der Kennungen in `removedBindingIds` nicht geprüft; Länge bis 65 | rot: E12 (M28 auch `OBP-SC-03`) |
+| M29 | E13 | K `write` | `settings` in Einfügereihenfolge als Liste | rot: E13, K1 und `OBP-SC-*` |
 
 **Benannt statt gebaut:**
 
