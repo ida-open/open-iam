@@ -198,9 +198,10 @@ Quelle liegt unter `blf/core/blf-security/src/main/kotlin/…/security/`. „Rot
 | M-E2b | ebenda | `minOf` zu `maxOf` | rot: T2 und der Fall „aktiv und gelöscht“ |
 | M-E3 | `AuditRecordChecks.finish` | Hash immer verglichen | rot: T3 |
 | M-E4a | `AuditRecordChecks.protectedHead` | Glied `lastPosition > 0` entfernt | rot: T4 |
-| M-E4b | ebenda | Glied `entry === latest` entfernt | rot: T4 |
+| M-E4b | ebenda | Glied `entry === latest` entfernt | rot: T4, auch allein die Zelle mit beschädigtem jüngeren |
 | M-E4c | ebenda | `<` zu `<=` | rot: T4, T8 |
 | M-E5a | `AuditCheckpointSignatures` | Prüfung der Länge 30 entfernt | rot: T5 |
+| M-F3 | `AuditCheckpointChecks.checkSequence` | Ausweis mit ungültiger Signatur erklärt den Sprung | rot: T5 (`gap.to` im Jahr 10000) |
 | M-E5b | `AuditRecordChecks.eventHashMatches` | nicht bildbarer Hash gilt als passend | rot: T6 |
 | M-E6a | `AuditCheckpointChecks.checkSequence` | Glied `gap.from <= gap.to` entfernt | rot: T8 |
 | M-E6b | `AuditCheckpointChecks.nextSequence` | Glied `sequence > 0` entfernt | rot: T8 mit beschädigtem 0; ohne diese Zelle grün, weil `checkSequence` lesbare Prüfpunkte selbst prüft |
