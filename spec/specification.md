@@ -4984,6 +4984,42 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
        `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` und ohne `ruleId`. Jede weitere Prüfung folgt erst nach einem
        Abgleich ohne Abweichung, auch die auf ein unbekanntes Feld nach Nr. 2; Regeln und Prüffälle werden bei einer
        Abweichung nicht gelesen, `testResults` und die drei Listen von `rightsRelevant` sind leer.
+     - (4) **Je Verstoß:** `checkCandidate` prüft nach einem Verstoß weiter, und `contentErrors` nennt jeden Verstoß in
+       der Ordnung nach Nr. 10 c), einen gleichen einmal. Vor dem Abgleich nach (3) gilt: Ein Verstoß gegen die Form
+       der Datei (SPEC-463 Nr. 1 und Nr. 2) ist der einzige, den der Bericht nennt. Im Kopf nennt er jeden Verstoß an
+       `formatVersion`, `packageId` und `version`, und mit einem davon endet die Prüfung vor dem Abgleich. Danach nennt
+       der Bericht keinen Folgeverstoß:
+       - Unter einem Feld, das fehlt, das an seiner Stelle nicht stehen darf (nach (1) auch ein unbekanntes Feld und
+         `process` einer Regel, die SPEC-384 Nr. 2 g) nicht entspricht) oder dessen Wert nicht die verlangte Art hat
+         (Objekt, Liste, Zeichenkette, Wahrheitswert), wird nichts geprüft; ebenso unter einem Knoten eines Ausdrucks
+         mit unbekannter oder unzulässiger Funktion oder jenseits von `MAX_EXPRESSION_DEPTH`.
+       - Ein Feld, an dem oder unter dem ein Verstoß liegt, hat keinen Wert, ein fehlendes Pflichtfeld ebenso; ein
+         fehlendes Wahlfeld hat den Wert, dass es fehlt. Eine Prüfung, die den Wert eines Felds ohne Wert liest,
+         entfällt, und das Feld, an dem sie steht, hat dann ebenfalls keinen Wert; jede andere läuft, auch an demselben
+         Objekt und an jedem Eintrag derselben Liste. Was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
+         Punkte; jede andere liest allein das Feld, an dem sie steht, und die Felder darunter.
+       - In einer Regel lesen die Aktionen `resource`; ohne deren Wert ist eine Aktion nur ein Verstoß, wenn sie zu
+         keiner Art von Ressource passt. `attributes`, `relationTypes` und `target` lesen `resource` und `actions`,
+         ihre Einträge allein `resource`; `path` und jedes `attr` mit der Quelle `resource` lesen `resource`. Ob
+         `target` fehlen oder leer sein darf, liest außerdem `effect`; ob sein `typeId` zur Relation passt, liest
+         außerdem `relationTypes`, ebenso ohne `typeId` der Typ, an dem sein `path` beginnt, und der Typ von
+         `target.*`. `process` liest `resource`, `actions`, `permission`, `path`, `condition` und `target`.
+         `attributeId` eines geschützten Attributs liest dessen `typeId`.
+       - In einem Weg liest ein Schritt den Typ, an dem der Weg beginnt, und die Schritte vor ihm; das Ende bei
+         `identity` liest alle Schritte. In einem Ausdruck liest die Typprüfung eines Knotens die Typen seiner
+         Argumente, die Prüfung auf ein boolesches Ergebnis den Typ des obersten Knotens.
+       - Ein Doppel liest die Werte, die es vergleicht: ein Doppel von Objekten deren `typeId` und `objectId`, von
+         Beziehungen deren `relationTypeId`, `sourceId` und `targetId`.
+       - In einem Prüffall liest ein Verweis auf ein geführtes Objekt (SPEC-384 Nr. 4 d)) `typeId` und `objectId`
+         jedes Eintrags von `objects` und `identityId` jedes Eintrags von `identities`, bei `sourceId` und `targetId`
+         einer Beziehung außerdem deren `relationTypeId`, bei `objectId` der Ressource deren `typeId`, bei `targetRef`
+         `relationTypeId` der Anfrage (fehlt sie, entfällt der Verweis) und bei `targetId` einer vorgeschlagenen
+         Beziehung deren `relationTypeId`. `assignedTo` einer Rolle und `identityId` eines Principals lesen
+         `identityId` jedes Eintrags von `identities`. `attributes` und `undetermined` eines Objekts lesen dessen
+         `typeId`, `undetermined` außerdem `attributes`. In der Anfrage lesen `typeId`, `objectId`, `proposed` und
+         `proposedRelations` der Ressource deren `kind`; `proposed`, `attributeId`, `relationTypeId` und
+         `relationTypeId` einer vorgeschlagenen Beziehung lesen den Typ der Ressource (`typeId`), und `action` liest
+         `kind`, `attributeId` und `relationTypeId`.
    - c) `simulate` liefert eine Liste gleicher Länge und Reihenfolge wie `requests`. `draft` und `active` sind
      `QueryDecision`. `active` fehlt, wenn der aktive Stand die Anfrage nicht auswerten kann, etwa wegen einer
      Kennung, die allein der Entwurf kennt; `differs` ist dann wahr, sonst genau dann, wenn `draft.outcome` und
@@ -23605,6 +23641,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
+| 2026-12-13 | Bericht der Modellprüfung je Verstoß: weiterprüfen nach dem ersten, Form der Datei als einziger Verstoß, jeder Verstoß des Kopfs vor dem Abgleich, kein Folgeverstoß (keine Prüfung unter einem fehlenden, unzulässigen oder artfremden Feld, keine Prüfung, die den Wert eines Felds mit Verstoß liest), was jede Prüfung liest, ohne Relationsart entfällt der Verweis von `targetRef`, ein Feld mit entfallener Prüfung hat keinen Wert (SPEC-387 Nr. 9 b) (4)) |
 | 2026-12-13 | Abdeckung der Festlegungen: Tag `@spec` im KDoc von Klasse oder Fall, Art und Ergebnis aus Herkunft und Bericht der Vertragsfälle, Fallliste und Matrix, Exit ohne strengen Modus, Selbsttest mit Mutationen in `make gates` (SPEC-545 Anm. 12) |
 | 2026-12-13 | Matrix der Abdeckung: Zeile je genannter Kennung, *Ohne Nachweis* mit `LH-FA` je Kriterium (SPEC-545 Anm. 12 Nr. 3 b)), Erkennung am Text als Grenze (Nr. 6) |
 | 2026-12-13 | Matrix der Abdeckung: Der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle; genau einmal steht jede Festlegung in Tabelle, *Ohne Nachweis* oder *Festlegungen eines Werkzeugs* (SPEC-545 Anm. 12 Nr. 3 b)) |

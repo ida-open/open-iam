@@ -67,10 +67,15 @@ class BlfModelMeasurement(
             else mapOf("kind" to "OBJECT", "typeId" to type, "objectId" to CASE_OBJECT)
         val objects = if (display == null) emptyList() else listOf(mapOf(
             "typeId" to type, "objectId" to CASE_OBJECT, "attributes" to mapOf("x_display_name" to display),
+            "undetermined" to emptyList<String>(),
         ))
         val principal = mapOf("issuer" to "https://messung.example", "principalId" to "steuerung")
         return mapOf(
-            "caseId" to id, "expected" to expected, "state" to mapOf("objects" to objects),
+            "caseId" to id, "expected" to expected,
+            "state" to mapOf(
+                "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "objects" to objects,
+                "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+            ),
             "request" to mapOf("principal" to principal, "action" to action, "resource" to resource),
             "call" to mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to listOf(PERMISSION)),
         )

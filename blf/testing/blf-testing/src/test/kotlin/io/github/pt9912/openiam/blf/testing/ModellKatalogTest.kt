@@ -247,7 +247,7 @@ class ModellKatalogTest {
                 "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
                 "resource" to mapOf("kind" to "OBJECT", "typeId" to TYPE, "objectId" to objectId),
             ) + if (attribute == null) emptyMap() else mapOf("attributeId" to attribute)
-            val body = mapOf("caseId" to id, "expected" to expected, "state" to mapOf("objects" to listOf(obj)),
+            val body = mapOf("caseId" to id, "expected" to expected, "state" to caseState(listOf(obj)),
                 "request" to request)
             return if (!call) body else body + ("call" to mapOf("time" to "2099-01-01T00:00:00Z",
                 "permissions" to listOf("read")))
@@ -294,8 +294,10 @@ private object Beispiele {
         val attributes = mutableMapOf<String, Any>("name" to "sichtbar")
         if (amount != null) attributes["amount"] = amount
         if (amounts != null) attributes["amounts"] = amounts
-        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes)
-        val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
+        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes,
+            "undetermined" to emptyList<String>())
+        val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"),
+            "undetermined" to emptyList<String>())
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
         val request = mutableMapOf<String, Any>("resource" to resource, "action" to action, "principal" to principal)
         if (action.startsWith("relation.")) {
@@ -303,6 +305,12 @@ private object Beispiele {
             request["targetRef"] = PARENT.toString()
         }
         return mapOf("caseId" to id, "expected" to expected, "request" to request,
-            "state" to mapOf("objects" to listOf(obj, target)))
+            "state" to caseState(listOf(obj, target)))
     }
 }
+
+/** Ausgangslage eines Prüffalls mit den Objekten [objects] und jeder weiteren Liste leer (SPEC-384 Nr. 4). */
+private fun caseState(objects: List<Map<String, Any>>): Map<String, Any> = mapOf(
+    "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "objects" to objects,
+    "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+)

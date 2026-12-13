@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.model
 import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.readRule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rejected
+import io.github.pt9912.openiam.blf.policy.ModelFixture.violation
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
@@ -254,11 +255,10 @@ class ModelPackageReadTest {
     /**
      * Jedes Feld, das die Struktur in SPEC-463 Nr. 1 bzw. SPEC-384 Nr. 1 ohne `?` führt, fehlt einzeln und ist ein
      * Verstoß, dessen Feldpfad das fehlende Feld nennt, auch einen Behälter (SPEC-387 Nr. 9 b) (1)): der Kopf der Datei
-     * (SPEC-463 Nr. 1), `policyModel` mit `rules` und `protectedAttributes`, ein geschütztes Attribut, eine Regel mit
-     * `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt der Verstoß ihre `ruleId`,
-     * außer wenn `ruleId` selbst fehlt, außerhalb einer Regel keine (SPEC-387 Nr. 9 b) (2)).
-     * Grenze: `testCases` fehlt in keinem Fall, weil der Code es gegen die Struktur optional liest (Abweichung im Plan,
-     * §6).
+     * (SPEC-463 Nr. 1), `policyModel` mit `rules`, `protectedAttributes` und `testCases`, ein geschütztes Attribut,
+     * eine Regel mit `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt der
+     * Verstoß ihre `ruleId`, außer wenn `ruleId` selbst fehlt, außerhalb einer Regel keine (SPEC-387 Nr. 9 b) (2)).
+     * Der Bericht nennt allein das fehlende Feld (SPEC-387 Nr. 9 b) (4)).
      */
     @Test
     fun `jedes Pflichtfeld des Modells fehlt und wird abgewiesen`() {
@@ -266,7 +266,7 @@ class ModelPackageReadTest {
             runCatching { report.rejected(path, ruleId) }.onFailure { throw AssertionError(path, it) }
         val pkg = mapOf("formatVersion" to "1", "packageId" to "model", "version" to "1", "policyModel" to model())
         for (key in pkg.keys) missing("$.$key", checkPackage(pkg - key))
-        for (key in listOf("rules", "protectedAttributes")) missing("$.policyModel.$key", check(model() - key))
+        for (key in listOf("rules", "protectedAttributes", "testCases")) missing("$.policyModel.$key", check(model() - key))
         val entry = mapOf("typeId" to "document", "attributeId" to "name", "onDenied" to "HIDE")
         for (key in entry.keys) {
             missing("$.policyModel.protectedAttributes[0].$key", check(model(protected = listOf(entry - key))))
@@ -351,7 +351,10 @@ class ModelPackageReadTest {
         withRule(rule("bad", "object.read") + ("relationTypes" to listOf("document_unit")))
             .rejected("$RULE.relationTypes", "bad")
         withRule(rule("bad", "relation.create", "object.read") + ("relationTypes" to listOf("document_unit")))
-            .rejected("$RULE.relationTypes", "bad")
+            .rejected(
+                violation("$RULE.relationTypes", "bad"),
+                violation("$RULE.target", "bad", ErrorCode.POLICY_RELATION_TARGET_MISSING),
+            )
         withRule(rule("bad", "relation.create") + any + ("relationTypes" to listOf("document_unit", "org_unit_parent")))
             .rejected("$RULE.relationTypes[1]", "bad")
         withRule(rule("bad", "relation.create") + any + ("relationTypes" to listOf("nope")))

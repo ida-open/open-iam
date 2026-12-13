@@ -98,8 +98,12 @@ internal object MutationRightsModel {
         )
         val objectId = "00000000-0000-0000-0000-000000000323"
         val case = mapOf("caseId" to "identity", "expected" to "ALLOW",
-            "state" to mapOf("objects" to listOf(identity + mapOf("objectId" to objectId,
-                "attributes" to mapOf("x_department" to "vertrieb")))),
+            "state" to mapOf(
+                "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "relations" to emptyList<Any>(),
+                "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+                "objects" to listOf(identity + mapOf("objectId" to objectId,
+                    "attributes" to mapOf("x_department" to "vertrieb"), "undetermined" to emptyList<String>())),
+            ),
             "request" to mapOf(
                 "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
                 "action" to "object.update", "resource" to identity + mapOf("kind" to "OBJECT", "objectId" to objectId),
@@ -146,8 +150,12 @@ internal object MutationRightsModel {
 
     private fun writeCase(): Map<String, Any> {
         val objectId = "00000000-0000-0000-0000-000000000075"
-        val state = mapOf("objects" to listOf(resource() + mapOf("objectId" to objectId, "attributes" to
-            mapOf("name" to "vorher"))))
+        val state = mapOf(
+            "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "relations" to emptyList<Any>(),
+            "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+            "objects" to listOf(resource() + mapOf("objectId" to objectId, "attributes" to
+                mapOf("name" to "vorher"), "undetermined" to emptyList<String>())),
+        )
         val request = mapOf(
             "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
             "action" to "object.update",

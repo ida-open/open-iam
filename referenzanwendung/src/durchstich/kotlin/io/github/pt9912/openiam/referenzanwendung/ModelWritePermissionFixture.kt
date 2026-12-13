@@ -20,8 +20,12 @@ internal fun modelWithWritePermission(id: UUID): ByteArray {
     )
     val case = mapOf(
         "caseId" to "objekt_bearbeiten", "expected" to "ALLOW",
-        "state" to mapOf("objects" to listOf(mapOf("typeId" to type, "objectId" to id.toString(),
-            "attributes" to emptyMap<String, Any>()))),
+        "state" to mapOf(
+            "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "relations" to emptyList<Any>(),
+            "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+            "objects" to listOf(mapOf("typeId" to type, "objectId" to id.toString(),
+                "attributes" to emptyMap<String, Any>(), "undetermined" to emptyList<String>())),
+        ),
         "request" to mapOf(
             "principal" to mapOf("issuer" to "https://messung.example", "principalId" to "steuerung"),
             "action" to "object.update",
