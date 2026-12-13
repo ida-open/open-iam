@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-api-jdk21
-hash 778915d39b6579a3d188b0e46a31090758cff877785d91f51073b9026cf1a54c
+hash 667060fc1a18ee4cce8fbf9309a5ac57290634b092813c72253d0c46996ea95e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101100000000000000000000000000000000000000001000000000
 klasse 2ad9daf7b7307e34 io/github/pt9912/openiam/blf/api/BindingKind 100011
