@@ -157,6 +157,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
 | [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 2 | 0 | 0 | 0 |
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 2 | 0 | 0 | 0 |
@@ -472,19 +474,27 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
+| `SPEC-081` | 2 | 0 | 0 | 0 |
 | `SPEC-095` | 7 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
-| `SPEC-137` | 47 | 0 | 0 | 0 |
-| `SPEC-138` | 17 | 0 | 0 | 0 |
-| `SPEC-139` | 17 | 0 | 0 | 0 |
+| `SPEC-135` | 11 | 0 | 0 | 0 |
+| `SPEC-137` | 59 | 0 | 0 | 0 |
+| `SPEC-138` | 23 | 0 | 0 | 0 |
+| `SPEC-139` | 19 | 0 | 0 | 0 |
+| `SPEC-141` | 13 | 0 | 0 | 0 |
+| `SPEC-162` | 1 | 0 | 0 | 0 |
+| `SPEC-163` | 2 | 0 | 0 | 0 |
 | `SPEC-164` | 1 | 0 | 0 | 0 |
 | `SPEC-165` | 5 | 0 | 0 | 0 |
 | `SPEC-166` | 23 | 0 | 0 | 0 |
 | `SPEC-210` | 15 | 0 | 0 | 0 |
-| `SPEC-220` | 4 | 0 | 0 | 0 |
+| `SPEC-220` | 27 | 0 | 0 | 0 |
 | `SPEC-224` | 1 | 0 | 0 | 0 |
 | `SPEC-225` | 13 | 0 | 0 | 0 |
 | `SPEC-253` | 26 | 0 | 0 | 0 |
+| `SPEC-267` | 17 | 0 | 0 | 0 |
+| `SPEC-293` | 5 | 0 | 0 | 0 |
+| `SPEC-299` | 5 | 0 | 0 | 0 |
 | `SPEC-304` | 1 | 0 | 0 | 0 |
 | `SPEC-308` | 2 | 0 | 0 | 0 |
 | `SPEC-337` | 6 | 0 | 0 | 0 |
@@ -494,9 +504,13 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-341` | 13 | 0 | 0 | 0 |
 | `SPEC-346` | 21 | 0 | 0 | 0 |
 | `SPEC-348` | 16 | 0 | 0 | 0 |
-| `SPEC-356` | 3 | 0 | 0 | 0 |
+| `SPEC-356` | 6 | 0 | 0 | 0 |
 | `SPEC-357` | 4 | 0 | 0 | 0 |
-| `SPEC-365` | 22 | 0 | 0 | 0 |
+| `SPEC-359` | 5 | 0 | 0 | 0 |
+| `SPEC-360` | 2 | 0 | 0 | 0 |
+| `SPEC-362` | 2 | 0 | 0 | 0 |
+| `SPEC-365` | 27 | 0 | 0 | 0 |
+| `SPEC-366` | 6 | 0 | 0 | 0 |
 | `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 17 | 0 | 0 | 0 |
 | `SPEC-385` | 1 | 0 | 0 | 0 |
@@ -504,10 +518,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-387` | 36 | 0 | 0 | 0 |
 | `SPEC-388` | 7 | 0 | 0 | 0 |
 | `SPEC-441` | 8 | 0 | 6 | 0 |
-| `SPEC-450` | 6 | 0 | 0 | 0 |
+| `SPEC-450` | 31 | 0 | 0 | 0 |
 | `SPEC-451` | 11 | 0 | 0 | 0 |
+| `SPEC-452` | 8 | 0 | 0 | 0 |
 | `SPEC-460` | 0 | 0 | 0 | 1 |
 | `SPEC-486` | 13 | 0 | 0 | 0 |
+| `SPEC-509` | 15 | 0 | 0 | 0 |
 | `SPEC-531` | 10 | 0 | 0 | 0 |
 | `SPV-CT-01` | 0 | 1 | 0 | 0 |
 | `SPV-CT-02` | 0 | 1 | 0 | 0 |
@@ -520,15 +536,15 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SRP-CT-01` | 0 | 1 | 0 | 0 |
 | `SRP-CT-02` | 0 | 1 | 0 | 0 |
 | `SRP-CT-03` | 0 | 1 | 0 | 0 |
-| `TGT-CT-01` | 0 | 1 | 0 | 0 |
+| `TGT-CT-01` | 3 | 1 | 0 | 0 |
 | `TGT-CT-02` | 0 | 1 | 0 | 0 |
 | `TGT-CT-03` | 0 | 1 | 0 | 0 |
 | `TGT-CT-04` | 0 | 1 | 0 | 0 |
 | `TGT-CT-05` | 0 | 1 | 0 | 0 |
 | `TGT-CT-06` | 0 | 1 | 0 | 0 |
 | `TGT-CT-11` | 0 | 1 | 0 | 0 |
-| `TGT-CT-12` | 0 | 1 | 0 | 0 |
-| `TGT-CT-14` | 0 | 1 | 0 | 0 |
+| `TGT-CT-12` | 4 | 1 | 0 | 0 |
+| `TGT-CT-14` | 15 | 1 | 0 | 0 |
 | `UVP-SC-01` | 0 | 1 | 0 | 0 |
 | `UVP-SC-02` | 0 | 1 | 0 | 0 |
 | `UVP-SC-03` | 0 | 1 | 0 | 0 |
@@ -625,7 +641,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) Negative |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Boundary |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy |
-| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative |
 | [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Boundary |
 | [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Happy |
 | [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Negative |
@@ -824,7 +839,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-078` |
 | `SPEC-079` |
 | `SPEC-080` |
-| `SPEC-081` |
 | `SPEC-082` |
 | `SPEC-083` |
 | `SPEC-084` |
@@ -876,10 +890,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-132` |
 | `SPEC-133` |
 | `SPEC-134` |
-| `SPEC-135` |
 | `SPEC-136` |
 | `SPEC-140` |
-| `SPEC-141` |
 | `SPEC-142` |
 | `SPEC-143` |
 | `SPEC-144` |
@@ -900,8 +912,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-159` |
 | `SPEC-160` |
 | `SPEC-161` |
-| `SPEC-162` |
-| `SPEC-163` |
 | `SPEC-167` |
 | `SPEC-168` |
 | `SPEC-169` |
@@ -991,7 +1001,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-261` |
 | `SPEC-262` |
 | `SPEC-263` |
-| `SPEC-267` |
 | `SPEC-268` |
 | `SPEC-274` |
 | `SPEC-275` |
@@ -1007,10 +1016,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-288` |
 | `SPEC-291` |
 | `SPEC-292` |
-| `SPEC-293` |
 | `SPEC-297` |
 | `SPEC-298` |
-| `SPEC-299` |
 | `SPEC-300` |
 | `SPEC-301` |
 | `SPEC-302` |
@@ -1059,13 +1066,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-354` |
 | `SPEC-355` |
 | `SPEC-358` |
-| `SPEC-359` |
-| `SPEC-360` |
 | `SPEC-361` |
-| `SPEC-362` |
 | `SPEC-363` |
 | `SPEC-364` |
-| `SPEC-366` |
 | `SPEC-367` |
 | `SPEC-368` |
 | `SPEC-369` |
@@ -1137,7 +1140,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-444` |
 | `SPEC-445` |
 | `SPEC-446` |
-| `SPEC-452` |
 | `SPEC-453` |
 | `SPEC-454` |
 | `SPEC-455` |
@@ -1178,7 +1180,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-506` |
 | `SPEC-507` |
 | `SPEC-508` |
-| `SPEC-509` |
 | `SPEC-510` |
 | `SPEC-511` |
 | `SPEC-512` |
