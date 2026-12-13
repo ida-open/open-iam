@@ -18,7 +18,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-011-testabdeckung](../wave-011-testabdeckung.md)
-- [wave-012-teststufen](../wave-012-teststufen.md)
 
 
 ## Nächste Wellen
@@ -91,10 +90,6 @@ Parallele Sessions:
   `wave-004-kern`. Ein Slice der Testabdeckung startet nicht, solange ein Slice aus `wave-004-kern` an derselben
   Komponente in `in-progress/` liegt; die Reihenfolge ihrer Slices steht in §5 der Welle. Die Modul-Slices setzen
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) als `Accepted` voraus; die Bedingung ist erfüllt.
-- `wave-012-teststufen` hat keine Vorgänger-Welle, ihr Trigger ist
-  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) auf `Accepted`; sie läuft neben `wave-004-kern` und
-  `wave-011-testabdeckung`. Ein Slice der Teststufen startet nicht neben einem Slice dieser Wellen an derselben
-  Komponente; die Paare stehen in §5 der Welle.
 
 ## Abgeschlossene Wellen
 
@@ -103,6 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
+| wave-012-teststufen | 2026-12-13 | [Closure-Notiz](../done/wave-012-teststufen-results.md) |
 | wave-003-persistenz | 2026-12-09 | [Closure-Notiz](../done/wave-003-persistenz-results.md) |
 | wave-002-ports | 2026-12-08 | [Closure-Notiz](../done/wave-002-ports-results.md) |
 | wave-001-geruest-und-gates | 2026-12-02 | [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |

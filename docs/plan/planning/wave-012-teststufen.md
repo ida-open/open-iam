@@ -219,6 +219,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: `wave-012-teststufen-results.md` entsteht bei der Closure in `done/`.
+Ergebnis: `wave-012-teststufen-results.md`, neben dieser Datei in `done/`.
 
 Zähler: ../observations/README.md (Ruheort-Pfad).

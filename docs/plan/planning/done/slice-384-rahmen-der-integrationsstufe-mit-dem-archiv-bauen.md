@@ -97,7 +97,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -313,7 +313,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     Closure; nachgezogen in `.claude/agents/planner.md`.
 - **Lerneintrag (geschärfte Regel):** Wandert eine Pflicht in den Träger einer anderen Rolle, wandern ihre Ausnahmen
   mit. Hier verlegte `main` die Durchstiche an die Closure, die Ausnahme je Adapter blieb bei Implementer und Verifier.
-  Die Regel liegt in `liegt in .claude/agents/planner.md` · seit slice-384.
+  Die Regel liegt in `.claude/agents/planner.md` · seit slice-384.
 - **Beobachtungs-Register:** neue Beobachtung
   [`BEO-ALL/ausnahme-bleibt-beim-alten-traeger`](../observations/BEO-ALL/ausnahme-bleibt-beim-alten-traeger/observation.md)
   (1×).
