@@ -151,7 +151,7 @@ class PrincipalResolutionTest {
      *
      * @spec SPEC-338 Nr. 9
      * @spec SPEC-348 Nr. 2
-     * @spec LH-FA-49 Negative
+     * @spec LH-FA-49 Baustein: Bedingung entscheidender Handlungen
      */
     @Test
     fun `ein Principal einer Dienstidentität führt keine entscheidende Handlung aus`() {
@@ -236,7 +236,7 @@ class PrincipalResolutionTest {
      * @spec SPEC-340 Nr. 3 c)
      */
     @Test
-    fun `die Zuordnung für Stellungen folgt der Zeile, gleich in welchem Zustand die Identität ist`() {
+    fun `die Zuordnung für Stellungen folgt der Zeile, auch bei einer Identität in DISABLED`() {
         val absent = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.TEMPORARY_ABSENCE)
         welt.link(principal, absent)
         val deleted = Actor("https://idp.example", "deleted")

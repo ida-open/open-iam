@@ -6,9 +6,14 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.IdentityPersonChange
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -61,7 +66,7 @@ class SamePersonTest {
      * Verantwortliche ist die Dienstidentität ihre eigene Person und nicht dieselbe wie eine andere.
      *
      * @spec SPEC-338 Nr. 9
-     * @spec LH-FA-49 Negative
+     * @spec LH-FA-49 Baustein: dieselbe Person über die Verantwortliche
      */
     @Test
     fun `Dienstidentität und Verantwortliche sind dieselbe Person, ohne Verantwortliche nicht`() {
@@ -210,17 +215,35 @@ class SamePersonTest {
     }
 
     /**
-     * Eine Transaktion eines anderen Mandanten wird mit `ScopeViolation` abgewiesen.
+     * Eine Transaktion eines anderen Mandanten wird mit `ScopeViolation` abgewiesen, bevor ein Speicher oder der
+     * Port der Suchschlüssel aufgerufen wird. Die Sichten reichen jeden Aufruf an die Doubles weiter und halten den
+     * Namen der Operation fest.
      *
      * @spec SPEC-348 Nr. 7 a)
      */
     @Test
-    fun `eine fremde Mandantenkennung wird mit ScopeViolation abgewiesen`() {
+    fun `eine fremde Mandantenkennung wird vor jedem Zugriff mit ScopeViolation abgewiesen`() {
+        val calls = mutableListOf<String>()
+        val records = watched<RecordStore>(welt.records, calls)
+        val directory = RecordIdentityDirectory(records, watched<RelationStore>(welt.relations, calls))
+        val principals = RecordPrincipalIdentity(records, directory, watched<LookupKeyProvider>(welt.keys, calls))
         val other = TenantId("t-2")
+
         assertThrows(ScopeViolation::class.java) {
             welt.unitOfWork.execute(TransactionScope.Tenant(other)) {
-                welt.principals.identitiesOfActors(it, welt.tenant, listOf(record(actor("a"))), noChange)
+                principals.identitiesOfActors(it, welt.tenant, listOf(record(actor("a"))), noChange)
             }
         }
+        assertEquals(emptyList<String>(), calls)
     }
+
+    private inline fun <reified T : Any> watched(target: T, calls: MutableList<String>): T =
+        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, args ->
+            calls += method.name
+            try {
+                method.invoke(target, *(args ?: emptyArray()))
+            } catch (e: InvocationTargetException) {
+                throw e.targetException
+            }
+        } as T
 }

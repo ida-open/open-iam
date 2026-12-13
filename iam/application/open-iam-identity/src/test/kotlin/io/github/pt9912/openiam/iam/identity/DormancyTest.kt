@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
  * die generische Auswertung, die Ruhe einer Stellung je Principal und das Schreiben des Ruheeintrags einer Relation.
  *
  * @spec SPEC-340 Nr. 2
- * @spec LH-FA-32 Boundary
  */
 class DormancyTest {
     private val now = Instant.parse("2099-12-11T12:00:00Z")
@@ -52,6 +51,7 @@ class DormancyTest {
      *
      * @spec SPEC-341 Nr. 1 f)
      * @spec SPEC-340 Nr. 3
+     * @spec LH-FA-32 Baustein der ruhenden Beziehungen: Antwort an die Auswertung
      */
     @Test
     fun `eine Relation ruht allein bei gleicher Art, Quelle und Ziel`() {
@@ -73,6 +73,7 @@ class DormancyTest {
      * wenn ihm keine Identität zugeordnet ist.
      *
      * @spec SPEC-340 Nr. 3 c)
+     * @spec LH-FA-32 Baustein der ruhenden Beziehungen: Ruhe einer Stellung
      */
     @Test
     fun `eine Stellung ruht je Art und ref, gleich ob dem Principal eine Identität zugeordnet ist`() {

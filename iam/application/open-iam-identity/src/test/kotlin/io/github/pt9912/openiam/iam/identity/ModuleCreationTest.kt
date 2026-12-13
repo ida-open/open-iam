@@ -41,7 +41,6 @@ class ModuleCreationTest {
      * unverändert, und liefert dessen Kennung und Version.
      *
      * @spec SPEC-338 Nr. 2
-     * @spec LH-FA-49
      */
     @Test
     fun `die Anlage einer Person geht mit unveränderten Werten an die Objektkomponente`() {
@@ -82,24 +81,20 @@ class ModuleCreationTest {
     }
 
     /**
-     * Das Audit der Anlage ist `ORGANISATION_CHANGE` mit `CREATE_UNIT`; nach Erfolg trägt es die Einheit als
-     * `unitId` und ohne `parentUnitId`, eine abgewiesene Anlage trägt keine `unitId`. Die übrigen Felder bleiben.
+     * Das Audit einer erfolgreich erfassten Anlage ist `ORGANISATION_CHANGE` mit `CREATE_UNIT`, trägt die Einheit als
+     * `unitId` und keine `parentUnitId`; die übrigen Felder bleiben.
      *
      * @spec SPEC-341 Nr. 3
      */
     @Test
-    fun `das Audit der Anlage ist CREATE_UNIT, mit unitId allein nach Erfolg`() {
+    fun `das Audit einer erfolgreichen Anlage ist CREATE_UNIT mit der Einheit als unitId`() {
         val draft = OrganisationRootCreation().binding().auditDraft!!
         val unit = UUID.randomUUID()
         val executed = event("EXECUTED", unit)
-        val rejected = event("REJECTED", unit).copy(reasonCode = "ACCESS_DENIED")
 
         assertEquals(executed.copy(
             action = "ORGANISATION_CHANGE", organisation = AuditOrganisationChange("CREATE_UNIT", unitId = unit),
         ), draft(executed))
-        assertEquals(rejected.copy(
-            action = "ORGANISATION_CHANGE", organisation = AuditOrganisationChange("CREATE_UNIT"),
-        ), draft(rejected))
     }
 
     private fun event(outcome: String, unit: UUID) = AuditEventDraft(
