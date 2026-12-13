@@ -137,6 +137,64 @@ lässt. Ergänzt die Tabelle, ersetzt sie nicht:
 - Weil Tests nur Kommentare ändern, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
   `make gates` schreibt (`AGENTS.md` §3.8).
 
+### Abgleich vor dem Code (Implementer, Stand `f667c39ad`)
+
+**Halt vor dem Code.** Die ADR zu a) bis f) liegt nicht vor; der ADR-Index endet bei
+[ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md). a) bis d) legen fest, welche Berichte `make gates`
+ablegt, ob ein neues Gate in `make gates` läuft und welche Form jeder künftige Test trägt; das wirkt über den Slice
+hinaus und gehört nach Schritt 13 von `implement-slice` in eine ADR, nicht in Code. Dieser Lauf schreibt keinen Code,
+keine ADR (Rolle Architect) und keine `SPEC-<NNN>`; er hält die Messung fest, die §3 für c) vor der ADR verlangt, und
+die Drift seit dem Schreiben des Plans.
+
+**Messung am Bestand** (Kotlin-Dateien unter `blf/`, `iam/` und `referenzanwendung/` außerhalb von `src/main`):
+
+- Die Spezifikation führt 494 verschiedene `SPEC-<NNN>`, nicht rund 278. Die Testquellen nennen 151 verschiedene
+  `SPEC-<NNN>` in 278 von 502 Dateien, nicht 212, dazu 14 verschiedene Kennungen `LH-FA-<NN>` und `LH-QA-<NN>`. Die
+  Quellsätze außerhalb von `src/main` sind `test`, `testFixtures`, `integration`, `messung` und `durchstich` (dieser
+  allein in der Referenzanwendung). Gezählt sind 2015 Fälle (`@Test`, `@TestFactory`, `@ParameterizedTest`).
+- Keine Datei trägt eine Tag-Form (`@spec` o. ä.). Die Kennungen stehen meist im KDoc der Klasse oder in einem
+  Zeilenkommentar im Rumpf, oft mit Unterpunkt (`Nr. 9`, `Anm. 10 Nr. 8 a)`); am KDoc der Testfunktion stehen wenige.
+  e) muss entscheiden, ob eine Kennung am KDoc der Klasse für jeden ihrer Fälle zählt und ob der Unterpunkt zur
+  Festlegung gehört; ohne diese Antwort ist das Nachtaggen ein Umschreiben, kein Umformen.
+- Neben `SPEC-<NNN>` tragen Fälle Kennungen aus Katalogen der Spezifikation (`OWN-ADAPTER-04`, `POL-E2E-019`,
+  `ARCH-NEG-32`). a) muss sagen, ob sie Zeilen der Matrix sind.
+- **c) am Bestand:** `stempel/` führt 53 Einheiten, davon 44 Test-Tasks von `make test`. Für eine übernommene Einheit
+  fährt Gradle nicht; `tools/repo/stempel.sh` löscht `build/test-results/<task>` allein vor einem Lauf. In einem
+  frischen Klon liegt für eine übernommene Einheit also kein JUnit-Bericht vor, in einer Arbeitskopie der vom letzten
+  eigenen Lauf, der nicht zum Stempel gehören muss. Einen Bericht neben dem Stempel legen heute allein die zwei
+  Testkit-Einheiten ab ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) Nr. 2).
+  Die JUnit-Berichte des JDK `default` von 21 Projekten messen in der Hauptarbeitskopie rund 3,7 MB, vor allem
+  Standardausgabe. Eine Matrix aus Bestanden-Ergebnissen übernommener Einheiten braucht also eine Ablage je Einheit
+  neben dem Stempel nach dem Muster der 0094, voll oder verkürzt auf Fall und Ergebnis; das ist ein Umbau von
+  `tools/repo/stempel.sh` und der Gradle-Konvention.
+
+**Drift seit dem Plan:**
+
+- Seit slice-389 gibt es kein `make durchstich*` mehr. Die E2E-Targets sind `make e2e-embedded` und
+  `make keycloak-e2e-embedded` ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4, `SPEC-542`
+  Anm. 10); die Arten in c) heißen Unit, Integration, E2E und Contract nach dieser ADR. E2E fährt nach Nr. 4 b) an der
+  Closure, nicht in `make gates`; ein JUnit-Bericht der E2E-Läufe liegt in keinem `make gates` vor.
+- Der Name `make e2e-abdeckung` aus b) ist belegt: `harness/mk/e2e-abdeckung.mk` und `tools/harness/e2e-abdeckung.sh`
+  kommen aus `ai-harness-init` und schreiben eine Sicht aus den Stufen-Deklarationen eines Shell-Skripts. Das Werkzeug
+  schreibt das Fragment neu; ein eigenes Target gleichen Namens in `repo.mk` scheidet aus. b) braucht einen anderen
+  Namen oder die Belegung der Variablen des Fragments.
+- [slice-390](../open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) wartet auf diesen Slice und nimmt dessen
+  Kennzeichnung der Fälle für die Matrix Anforderung → Szenario. a) legt darum eine Form fest, die auch ein
+  E2E-Szenario tragen kann; sonst greift dort die Rückführung nach `open/`.
+- Lesarten und Lücken der Modul-Slices tragen
+  [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) und
+  [slice-409](slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md). Ein Fall, der dort ein Ist ohne
+  Festlegung zeigt, bekommt keinen Tag auf die Festlegung, neben der das Ist liegt; die Matrix führt diese Lücken nicht
+  ein zweites Mal.
+- Parallel laufen [slice-363](slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) (`blf-policy`) und
+  slice-409 (`blf-security`). Das Nachtaggen der Testdateien dieser zwei Module wartet auf deren Closure oder steht hier
+  mit Datei, bevor es geschieht.
+
+**Rückführung.** §4 nennt `in-progress` → `next`, wenn c) einen Umbau von `openiam.stempel` braucht. Die Messung oben
+zeigt diesen Umbau, sobald die Matrix Ergebnisse übernommener Einheiten zählen soll. Ob die ADR diesen Weg wählt oder
+einen ohne Umbau (die Matrix zählt allein Tags, oder sie liest allein gelaufene Einheiten), entscheidet sie; über die
+Zerlegung entscheidet der Planner nach der Annahme.
+
 ## 4. Trigger
 
 
