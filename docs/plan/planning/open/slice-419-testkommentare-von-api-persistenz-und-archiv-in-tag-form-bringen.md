@@ -36,9 +36,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von `blf-api`,
 `blf-persistence-postgresql` und `blf-archive-postgresql` heute nennt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
-Bestand liegt bei 27 Testdateien mit 158 Fällen (`blf-api` 15 Dateien mit 96 Fällen, davon eine Datei mit 5 Fällen
-schon mit `@spec`; Persistenz 11 mit 60; Archiv 1 mit 2). Ohne Kennung im Kommentar sind in `blf-api` vier Dateien mit
-42 Fällen und in der Persistenz fünf mit 14. Der Quellsatz `src/integration` dieser Module gehört den Slices
+Bestand liegt bei 27 Testdateien mit 158 Fällen (`blf-api` 15 Dateien mit 96 Fällen, davon eine Datei mit 5 Fällen schon
+mit `@spec`; Persistenz 11 mit 60, dazu vier Hilfsdateien ohne Fall; Archiv 1 mit 2). Ohne Kennung im Kommentar sind in
+`blf-api` vier Dateien mit 42 Fällen und in der Persistenz fünf mit 14. Der Quellsatz `src/integration` dieser Module
+gehört den Slices
 [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
 [slice-428](../open/slice-428-integrationsfaelle-von-outbox-neuberechnung-archiv-und-connector-taggen.md).
 
@@ -52,6 +53,10 @@ Tabelle der Abgrenzung nennt).
   die Fälle tragen Fall-Slices des Planners.
 - Kein Tag für eine Kennung, die der Fall nicht prüft, und kein Tag für Lücken, die ein anderer Slice als Ist ohne
   Festlegung führt — ein Tag behauptete einen Nachweis, den es nicht gibt.
+- Keine Tags in den vier Dateien ohne Fall der Persistenz (`DdlFixtureQuellen.kt`, `Kettenglieder.kt`,
+  `Principalpaar.kt`, `Provisionierungsauftrag.kt`) — sie sind Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für
+  keinen Fall und das Werkzeug meldet ihn als Hinweis. Ihre Kennungen im Kommentar (`SPEC-542`, `SPEC-123`, `SPEC-451`)
+  bleiben, wie sie sind.
 - Keine Zuordnung für Fälle, deren Kommentar keine Kennung nennt — das ist kein Umformen, sondern ein neues Urteil
   gegen den Wortlaut der Spezifikation; die Fälle der Test-Slices tragen ihre Tags selbst, der Rest bleibt unter *Ohne
   Nachweis* sichtbar, und §7 nennt je Datei die Zahl der Fälle ohne Kennung.
@@ -106,6 +111,48 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | `blf-api` | Slices aus wave-004-kern, die Ports ändern | Fälle, die heute keinen Tag tragen | jetzt |
 | `blf-persistence-postgresql` (Unit) | [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md), [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), [slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md), [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | Fälle der Dateien, die diese Slices nicht anfassen | jetzt für die Dateien ohne offenen Test-Slice; sonst nach dessen Closure |
 | `blf-archive-postgresql` (Unit) | [slice-341](../open/slice-341-postgresql-archiv-abdecken.md) | Fälle, die heute keinen Tag tragen | jetzt |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über den
+Verzeichnissen `src/test` von `blf-api`, `blf-persistence-postgresql` und `blf-archive-postgresql` (`.kt` und `.java`);
+Fälle sind die Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen
+die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 27 Dateien mit Fall (158 Fälle), davon 1 mit `@spec`
+(5 Fälle), 17 mit Kennung im Kommentar (97) und 9 ohne Kennung (56); 4 Hilfsdateien ohne Fall. Der Lauf misst am Start
+neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit
+nach.
+
+| Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|---|
+| blf-api | `BuildNachweisTest.kt` | 2 | 0 | SPEC-199 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `AuditEventDraftTest.kt` | 13 | 0 | — | am Start zu messen |
+| blf-api | `AuditIdentityChangesTest.kt` | 13 | 0 | — | am Start zu messen |
+| blf-api | `AuditSourceAndTargetChangesTest.kt` | 14 | 0 | — | am Start zu messen |
+| blf-api | `AuditVerificationTest.kt` | 5 | 0 | SPEC-222 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `CauseSetTest.kt` | 10 | 0 | SPEC-402 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `CommandRejectedTest.kt` | 2 | 0 | SPEC-401 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `EntryTypesTest.kt` | 6 | 0 | SPEC-403 SPEC-428 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `ErrorCodeTest.kt` | 7 | 0 | SPEC-238 SPEC-292 SPEC-302 SPEC-346 SPEC-358 SPEC-501 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `PolicyQueryTypesTest.kt` | 8 | 0 | SPEC-387 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `ProcessAdvanceTest.kt` | 3 | 0 | SPEC-454 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `RecalculationJobTest.kt` | 2 | 0 | — | am Start zu messen |
+| blf-api | `ResourceTest.kt` | 2 | 0 | SPEC-382 SPEC-383 | wie Spalte davor; Stelle am Start zu messen |
+| blf-api | `SecretValueTest.kt` | 5 | 5 | SPEC-095 | Tags vorhanden; Rest am Start zu messen |
+| blf-api | `TypeDeclarationTest.kt` | 4 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `BindTest.kt` | 2 | 0 | SPEC-001 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `CommandRecordJsonTest.kt` | 2 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `DdlFixtureQuellen.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
+| blf-persistence-postgresql | `DdlFixtureTest.kt` | 7 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `Kettenglieder.kt` | 0 | — | SPEC-123 | kein Fall, kein Tag-Ziel |
+| blf-persistence-postgresql | `PersistenceSettingsTest.kt` | 3 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `PostgresAuditLogTest.kt` | 7 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `PostgresConnectionPoolTest.kt` | 19 | 0 | SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `PostgresPolicyBudgetTest.kt` | 2 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `PostgresSchemaTest.kt` | 8 | 0 | SPEC-254 SPEC-256 SPEC-470 | wie Spalte davor; Stelle am Start zu messen |
+| blf-persistence-postgresql | `PostgresUnitOfWorkTest.kt` | 4 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `PostgresVaultSetupTest.kt` | 3 | 0 | — | am Start zu messen |
+| blf-persistence-postgresql | `Principalpaar.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| blf-persistence-postgresql | `Provisionierungsauftrag.kt` | 0 | — | SPEC-451 | kein Fall, kein Tag-Ziel |
+| blf-persistence-postgresql | `RecordErasureTest.kt` | 3 | 0 | SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
+| blf-archive-postgresql | `ArchiveSchemaFixtureTest.kt` | 2 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
