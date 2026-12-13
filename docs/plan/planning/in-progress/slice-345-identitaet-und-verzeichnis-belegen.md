@@ -147,7 +147,9 @@ Aussagen-Berührung steht hier gar nicht.
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
 
 **Ist beim Start:** 37 von 382 Zeilen (9,7 %, Untergrenze 5) nach §1; die Zahl beim Closure-Stand misst
-`make gates`. Gegenstand nach Klassen wie oben; `IdentityMutationParticipant`, `IdentityMutationGuard`,
+`make gates`. **Ist nach den Fällen:** 268 von 390 Zeilen (68,7 %), Zweige 190 von 386, im Bericht von
+`make coverage-check` aus `make gates` auf dem Stand der Fälle; die Untergrenze nach der Regel ist 65. Gegenstand nach
+Klassen wie oben; `IdentityMutationParticipant`, `IdentityMutationGuard`,
 `IdentityRevisions` und `IdentityLifecycleRecorder` gehören
 [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 
@@ -243,7 +245,7 @@ Liefer-Punkt 2 — Verzeichnis, Ruhe und Quelle:
 | R4 | keine Einträge der Stellung, Port nicht erreichbar | nicht ruhend, ohne Fehler | `SPEC-346` Nr. 2 b) | F |
 | R5 | 101 Einträge der Stellung, der passende auf der zweiten Seite | ruhend | `SPEC-340` Nr. 3 c) | F |
 | R6 | Ruheeintrag einer Relation anlegen, erneuern, für eine zweite Identität | `version` 1, dann 2 mit neuen Personen ohne Doppel; ein Eintrag je Identität und Beziehung | `SPEC-340` Nr. 1, Nr. 2 | F |
-| R7 | Erneuern bei verlorenem Compare-and-Set | `TransactionFailed` `CONFLICT` | `SPEC-441` Nr. 2 e) | F |
+| R7 | Erneuern bei verlorenem Compare-and-Set | `TransactionFailed` `CONFLICT` | `SPEC-441` Nr. 2 c) | F |
 | Q1 | ohne Verknüpfung; mit Verknüpfung, wirksamer Version und `led` gemischt | leer; genau die geführten der wirksamen Version | `SPEC-356` Nr. 1, Nr. 7 | F |
 | Q2 | Quelle fehlt, `REMOVED`, ohne wirksame Version, Abbildung nicht lesbar | — | — | K E6 |
 
@@ -252,45 +254,91 @@ Liefer-Punkt 2 — Verzeichnis, Ruhe und Quelle:
 vorhanden (`SPEC-338` Nr. 4, `SPEC-340` Nr. 5 a)); ihre Person ist nach `SPEC-348` Nr. 5 sie selbst. Kein Fall hält
 das Ist fest; die Frage, ob Code oder Spezifikation nachzieht, trägt slice-413 als E1.
 
+#### Fall je Zelle
+
+Die KDoc der Fälle nennen keine Zellen; die Zuordnung steht hier.
+
+| Zellen | Klasse | Fall |
+|---|---|---|
+| I1 | `PrincipalResolutionTest` | „ein Principal des Ausstellers system wird mit ACCESS_DENIED abgewiesen“ |
+| I2, I3 | `PrincipalResolutionTest` | „ohne Zeile keine Identität, mit Angabe IDENTITY_CONTEXT_MISMATCH“ |
+| I4, I5 | `PrincipalResolutionTest` | „die Zeile bestimmt die Identität, eine andere Angabe ist IDENTITY_CONTEXT_MISMATCH“ |
+| I6, I7 | `PrincipalResolutionTest` | „eine Zeile ohne geführte Identität ergibt ACCESS_DENIED, die abweichende Angabe davor MISMATCH“ |
+| I8 | `PrincipalResolutionTest` | „die Zeile nach dem Löschen der Identität ergibt ACCESS_DENIED“ |
+| I9 | `PrincipalResolutionTest` | „eine Person außer ACTIVE ist nicht aktiv und erfüllt die Bedingung nicht“ |
+| I10 | `PrincipalResolutionTest` | „ein Principal einer Dienstidentität führt keine entscheidende Handlung aus“ |
+| I11 | `PrincipalResolutionTest` | „eine Person in DELETED erfüllt die Bedingung nicht“ |
+| I12 | `PrincipalResolutionTest` | „der Austritt wird am Beginn des Folgetags in der Zone des Mandanten fällig“ |
+| I13 | `PrincipalResolutionTest` | „der Stand einer Handlung hält Identität und Person des Principals“ |
+| I14 | `PrincipalResolutionTest` | „die Zuordnung für Stellungen folgt der Zeile, gleich in welchem Zustand die Identität ist“ |
+| S1 | `PrincipalLookupTest` | „der Suchschlüssel ist der mac über das kanonische Array aus Zweck, Mandant, Aussteller und Kennung“ |
+| S2 | `PrincipalLookupTest` | „die Zeile mit Aussteller und Kennung gilt zuerst, ohne Schlüssel“ |
+| S3 | `PrincipalLookupTest` | „ohne Zeilen ohne Aussteller braucht die Auflösung den Port nicht“ |
+| S4, S5 | `PrincipalLookupTest` | „eine nicht lesbare keyId oder ein nicht erreichbarer Port ergibt PRINCIPAL_KEY_UNAVAILABLE“ |
+| S6 | `PrincipalLookupTest` | „die Zeile ohne Aussteller wird unter jeder genannten keyId gesucht“ |
+| S7 | `PrincipalLookupTest` | „eine Zeile mit gleichem Suchwert und anderem Paar ist nicht die des Principals“ |
+| S8 | `PrincipalLookupTest` | „eine nicht lesbare keyId hinter der ersten Seite ergibt PRINCIPAL_KEY_UNAVAILABLE“ |
+| P1, P2 | `SamePersonTest` | „derselbe Principal ist dieselbe Person, ein anderer desselben Ausstellers nicht“ |
+| P3, P5 | `SamePersonTest` | „Dienstidentität und Verantwortliche sind dieselbe Person, ohne Verantwortliche nicht“ |
+| P4 | `SamePersonTest` | „jedes Glied der Personen eines ActorRecord trägt den Vergleich“ |
+| P6 | `SamePersonTest` | „die Zugehörigkeit zum Betroffenen gilt über heutige und frühere Person“ |
+| P7, P10 | `SamePersonTest` | „ohne Änderung gilt der Stand der Transaktion in beiden Sichten“ |
+| P8 | `SamePersonTest` | „die Änderung der Person einer Identität gilt allein in der Nachher-Sicht“ |
+| P9 | `SamePersonTest` | „die Änderung der Zuordnung eines Principals gilt allein in der Nachher-Sicht“ |
+| P11 | `SamePersonTest` | „die Identitäten einer Person werden über alle Seiten gelesen“ |
+| P12 | `SamePersonTest` | „eine fremde Mandantenkennung wird mit ScopeViolation abgewiesen“ |
+| A1 | `ModuleCreationTest` | „die Anlage einer Person geht mit unveränderten Werten an die Objektkomponente“ |
+| A2 | `ModuleCreationTest` | „die Anlage einer Einheit schreibt org_unit mit name und verlangt organisation_manage“ |
+| A3 | `ModuleCreationTest` | „das Audit der Anlage ist CREATE_UNIT, mit unitId allein nach Erfolg“ |
+| R1 | `DormancyTest` | „eine Relation ruht allein bei gleicher Art, Quelle und Ziel“ |
+| R2, R3 | `DormancyTest` | „eine Stellung ruht je Art und ref, gleich ob dem Principal eine Identität zugeordnet ist“ |
+| R4 | `DormancyTest` | „ohne Eintrag ruht die Stellung nicht, auch ohne erreichbaren Port“ |
+| R5 | `DormancyTest` | „der Eintrag des Principals auf der zweiten Seite zählt“ |
+| R6 | `DormancyTest` | „je Identität und Beziehung ein Eintrag, erneut geschrieben mit höherer Version“ |
+| R7 | `DormancyTest` | „ein verlorenes Compare-and-Set beim Erneuern ist CONFLICT“ |
+| Q1 | `RecordSourceAttributesTest` | „geführt sind genau die Spalten mit led der wirksamen Version der verknüpften Quelle“ |
+
 #### Mutationen
 
-Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands; die Spalte „rot“ füllt der Lauf.
+Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands mit `:open-iam-identity:test`;
+die Spalte „Lauf“ nennt das beobachtete Ergebnis. Ein Lauf zu jeder Mutation auf dem Stand der Fälle, ein zweiter
+für M12, M14, M19, M21 und M28 nach der Schärfung von P8 und S8.
 
-| Nr. | Stelle | Mutation | erwartet rot |
-|---|---|---|---|
-| M1 | `resolve` | Prüfung `issuer == "system"` entfernt | I1 |
-| M2 | `resolve` | Glied `claimedIdentityId != null` entfernt | I4 |
-| M3 | `resolve` | Glied `claimed != link.identityId` entfernt | I5 |
-| M4 | `resolve` | `takeIf { formerPersonId == null }` entfernt | A: die Zeile nach dem Löschen zeigt auf keinen Datensatz (`SPEC-224` Nr. 2) |
-| M5 | `requireDecisive` | Glied `kind != PERSON` entfernt | I10 |
-| M6 | `requireDecisive` | Glied `!active` entfernt | I9 |
-| M7 | `assignedIdentity` | `directory.includes` entfernt | I14 |
-| M8 | `samePerson` | Kurzschluss desselben Principals entfernt | P1 |
-| M9 | `samePerson` | Glied `principalId` im Kurzschluss entfernt | P2 |
-| M10 | `PrincipalMembership.people` | je Glied entfernt: `personId`, `identityId`, Zeile, `formerPersonId` | P4 |
-| M11 | `belongsTo` | je Glied entfernt: `previousPersonId`, heutige Person | P6 |
-| M12 | `ActorMembershipView.person` | Änderung nicht angewandt | P8 |
-| M13 | `ActorMembershipView.link` | Änderung nicht angewandt | P9 |
-| M14 | `ActorMembershipView.members` | je Glied entfernt: `- people.keys`, `+ filterValues` | P8 |
-| M15 | `members` | Bedingung `presentPerson(personId) == personId` entfernt | P10 |
-| M16 | `members` | Seitenbedingung `==` durch `>` | P11 |
-| M17 | `PrincipalRecords.find` | Vergleich des Paars entfernt | S7 |
-| M18 | `detached` | Abbruch ohne Zeilen ohne Aussteller entfernt | S3 |
-| M19 | `detached` | Vergleich der lesbaren `keyId` entfernt | S4 |
-| M20 | `detached` | `takeIf { principal_pair == null }` entfernt | A: der eigene Suchschlüssel ist je Mandant eindeutig, eine Zeile mit Paar fände der erste Schritt |
-| M21 | `pages` | allein die erste Seite | S8, R5 |
-| M22 | `PrincipalKeys.key` | Eingabe ohne `tenantId` | S1 |
-| M23 | `PrincipalKeys.readable` | `check(isNotEmpty)` entfernt | A: gerufen allein mit genannten `keyId`; leer scheitert schon `containsAll` |
-| M24 | `fromProvider` | Fehler des Ports durchgereicht | S5 |
-| M25 | `restricted` | je Merkmal (Art, Quelle, Ziel) durch ein anderes ersetzt | R1 |
-| M26 | `isDormant` | Abbruch ohne Einträge entfernt | R4 |
-| M27 | `isDormant` | Art der Stellung nicht abgefragt | R2 |
-| M28 | `recordRelation` | `version` nicht erhöht; `distinct` entfernt; immer neuer Eintrag | R6 |
-| M29 | `recordRelation` | verlorenes Compare-and-Set nicht gemeldet | R7 |
-| M30 | `callerIdentity` | Zone UTC statt der des Mandanten | I12 |
-| M31 | `assignee` | Glied `kind == SERVICE` entfernt | A: `identity_responsible` hat die Quelle `SERVICE` (`SPEC-338` Nr. 3) |
-| M32 | `RecordSourceAttributes.led` | Filter `led` entfernt; Version nicht die wirksame | Q1 |
-| M33 | `OrganisationRootCreation` | `unitId` auch bei Abweisung | A3 |
+| Nr. | Stelle | Mutation | erwartet rot | Lauf |
+|---|---|---|---|---|
+| M1 | `resolve` | Prüfung `issuer == "system"` entfernt | I1 | rot: I1 |
+| M2 | `resolve` | Glied `claimedIdentityId != null` entfernt | I4 | rot: I4 (dazu S2, I12, I13) |
+| M3 | `resolve` | Glied `claimed != link.identityId` entfernt | I5 | rot: I5, I6 |
+| M4 | `resolve` | `takeIf { formerPersonId == null }` entfernt | A: die Zeile nach dem Löschen zeigt auf keinen Datensatz (`SPEC-224` Nr. 2) | grün, wie erwartet |
+| M5 | `requireDecisive` | Glied `kind != PERSON` entfernt | I10 | rot: I10 |
+| M6 | `requireDecisive` | Glied `!active` entfernt | I9 | rot: I9 (dazu I12) |
+| M7 | `assignedIdentity` | `directory.includes` entfernt | I14 | rot: I14 |
+| M8 | `samePerson` | Kurzschluss desselben Principals entfernt | P1 | rot: P1 |
+| M9 | `samePerson` | Glied `principalId` im Kurzschluss entfernt | P2 | rot: P2 (dazu P3, P4) |
+| M10 | `PrincipalMembership.people` | je Glied entfernt: `personId`, `identityId`, Zeile, `formerPersonId` | P4 | je Glied rot: `personId` P4, P6, P8, P11; `identityId` P4; Zeile P3, P4, P6, P9, S6; `formerPersonId` P4, S6 |
+| M11 | `belongsTo` | je Glied entfernt: `previousPersonId`, heutige Person | P6 | je Glied rot: P6 |
+| M12 | `ActorMembershipView.person` | Änderung nicht angewandt | P8 | grün im ersten Lauf; nach Schärfung von P8 (Handelnder allein mit `identityId`) rot: P8 |
+| M13 | `ActorMembershipView.link` | Änderung nicht angewandt | P9 | rot: P9 |
+| M14 | `ActorMembershipView.members` | je Glied entfernt: `- people.keys`, `+ filterValues` | P8 | je Glied rot: P8 |
+| M15 | `members` | Bedingung `presentPerson(personId) == personId` entfernt | P10 | rot: P10 |
+| M16 | `members` | Seitenbedingung `==` durch `>` | P11 | rot: P11 |
+| M17 | `PrincipalRecords.find` | Vergleich des Paars entfernt | S7 | rot: S7 |
+| M18 | `detached` | Abbruch ohne Zeilen ohne Aussteller entfernt | S3 | rot: S3 |
+| M19 | `detached` | Vergleich der lesbaren `keyId` entfernt | S4 | grün im ersten Lauf (`mac` scheitert an der nicht lesbaren `keyId` ebenso); nach Schärfung von S8 (eigene Zeile unter lesbarer `keyId`) rot: S8 |
+| M20 | `detached` | `takeIf { principal_pair == null }` entfernt | A: der eigene Suchschlüssel ist je Mandant eindeutig, eine Zeile mit Paar fände der erste Schritt | grün, wie erwartet |
+| M21 | `pages` | allein die erste Seite | S8, R5 | rot: S8, R5 |
+| M22 | `PrincipalKeys.key` | Eingabe ohne `tenantId` | S1 | rot: S1 |
+| M23 | `PrincipalKeys.readable` | `check(isNotEmpty)` entfernt | A: gerufen allein mit genannten `keyId`; leer scheitert schon `containsAll` | grün, wie erwartet |
+| M24 | `fromProvider` | Fehler des Ports durchgereicht | S5 | rot: S5 |
+| M25 | `restricted` | je Merkmal (Art, Quelle, Ziel) durch ein anderes ersetzt | R1 | je Merkmal rot: R1 |
+| M26 | `isDormant` | Abbruch ohne Einträge entfernt | R4 | rot: R4 |
+| M27 | `isDormant` | Art der Stellung nicht abgefragt | R2 | rot: R2 (dazu R5, S1) |
+| M28 | `recordRelation` | `version` nicht erhöht; `distinct` entfernt; immer neuer Eintrag | R6 | je Teil rot: `version` R6; `distinct` R6; immer neuer Eintrag (`existing == null ||` immer wahr) R6, R7 |
+| M29 | `recordRelation` | verlorenes Compare-and-Set nicht gemeldet | R7 | rot: R7 |
+| M30 | `callerIdentity` | Zone UTC statt der des Mandanten | I12 | rot: I12 |
+| M31 | `assignee` | Glied `kind == SERVICE` entfernt | A: `identity_responsible` hat die Quelle `SERVICE` (`SPEC-338` Nr. 3) | grün, wie erwartet |
+| M32 | `RecordSourceAttributes.led` | Filter `led` entfernt; Version nicht die wirksame | Q1 | je Teil rot: Q1 |
+| M33 | `OrganisationRootCreation` | `unitId` auch bei Abweisung | A3 | rot: A3 |
 
 ## 4. Trigger
 
