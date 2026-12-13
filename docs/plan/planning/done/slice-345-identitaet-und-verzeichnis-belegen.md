@@ -42,7 +42,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ist und Ziel:** `open-iam-identity` 9,7 % (37 von 382 Zeilen, Untergrenze 5) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 219 Zeilen. Ziel: `open-iam-identity` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit
-[slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md). Gemessen wird allein
+[slice-333](../next/slice-333-identitaeten-und-zugriffssicht-belegen.md). Gemessen wird allein
 `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -54,7 +54,7 @@ Sperrklinke; 80 % erreicht es mit
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zu geschützter Änderung und Revisionen der Identität — die trägt
-  [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md);
+  [slice-333](../next/slice-333-identitaeten-und-zugriffssicht-belegen.md);
   `open-iam-identity` erreicht das Ziel mit ihm.
 - Keine neuen Anwendungsfälle von `open-iam-identity` — die baut `wave-005-iam`; hier bekommt der vorhandene Code seine
   Fälle.
@@ -152,7 +152,7 @@ Aussagen-Berührung steht hier gar nicht.
 `make coverage-check` aus `make gates` auf dem Stand der Fälle; die Untergrenze nach der Regel ist 65. Gegenstand nach
 Klassen wie oben; `IdentityMutationParticipant`, `IdentityMutationGuard`,
 `IdentityRevisions` und `IdentityLifecycleRecorder` gehören
-[slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
+[slice-333](../next/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 
 **Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`
 mit der Schemaressource des Moduls, `MemoryRelationStore`, `MemoryLookupKeys`). Beobachtung und Fehlereinspielung
@@ -401,7 +401,7 @@ dasteht.
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
   tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: eingetreten.** `open-iam-identity` steht bei
   68,7 %; die übrigen Zeilen gehören zu `IdentityMutationParticipant`, `IdentityMutationGuard` und `IdentityRevisions`
-  (Träger [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md)) oder tragen keine Festlegung
+  (Träger [slice-333](../next/slice-333-identitaeten-und-zugriffssicht-belegen.md)) oder tragen keine Festlegung
   (Träger [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) E2, E6, E8).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** mit E1 (`DELETED` gilt als nicht vorhanden); kein Fall hält das Ist fest,
@@ -447,7 +447,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Benannte Spec-Lücken:** E1 bis E7 aus §3 und die Zeile ohne Fall E8 (`RecordPrincipalIdentity.lockAssignments`,
   V-1), Träger [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) mit Ziel, DoD
   und §3; die geschützte Änderung und die Revisionen trägt
-  [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
+  [slice-333](../next/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - **Gate-Beleg:** `main` (`cf21f1931`) in `da5ab4dad` gemergt, Konflikt allein in der Historie von
   `spec/specification.md`, beide Zeilen erhalten. `make gates` Exit 0 auf dem Stand `da5ab4dad` mit den Stempeln, die
   der Lauf schrieb (committet in `1d1b5a9e0`): `open-iam-identity` Zeilen 68,7 % (268/390), Zweige 48,7 % (188/386),
