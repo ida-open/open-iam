@@ -151,6 +151,7 @@ vergessen wird.
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-443](open/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
@@ -174,6 +175,15 @@ hier und nicht in
 slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu einer bestehenden Zusage, der Hauptcode
 bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der
 Reihenfolge der Modul-Slices.
+
+`slice-443` ist kein Modul-Slice, sondern ein Werkzeug-Slice wie `slice-371`: Der Tag nennt eine Kennung, und das
+Werkzeug prüft allein sie; eine falsche Stelle (Nummer oder Buchstabe) fand bisher nur die Nachschau eines Reviews, in
+slice-334, slice-418, slice-420 und slice-424. Der Slice macht die Existenz der Stelle mechanisch prüfbar und prüft
+nicht, ob der Satz den Fall trägt. Er steht hier, weil die Nachtag-Slices Tags in großer Zahl schreiben und `make
+spec-abdeckung` ihr Werkzeug ist, und zählt nicht gegen das WIP-Limit in §5, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Er teilt `tools/repo/spec-abdeckung.sh` mit
+[slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); wer zuerst startet,
+schließt zuerst.
 
 Die Abweichungen und Lücken, die die Fälle von
 [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,

@@ -1,0 +1,270 @@
+# Slice slice-443: `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
+slice-371 und slice-407 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
+
+**Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 6; ist
+`Accepted` und wird nicht überschrieben, eine Änderung kommt als Folge-ADR) ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (Herkunft der Ergebnisse, bleibt
+unberührt).
+
+**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie · `SPEC-121` Nr. 4
+(Exit, unverändert gelesen).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner, aus der Nachschau der Slices 334, 418, 420, 423 und 424). **Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `make spec-abdeckung` meldet einen Tag `@spec SPEC-<NNN> Nr. <k> [<x>)]`, dessen Nummer oder Buchstabe in der
+Gliederung der Festlegung nicht steht, als Befund `stelle-nicht-definiert` mit `pfad:zeile`. Heute nennt der Tag nur
+eine Kennung, und das Werkzeug prüft allein die Kennung: Der Freitext hinter ihr gehört nicht zum Schlüssel der Matrix
+(`SPEC-545` Anm. 12 Nr. 1 c)), und die Stelle ist Grenze 1 des Sensors und der ADR (Bedeutung des Tags). Der Anlass sind
+falsche Stellennummern, die erst die Nachschau eines Reviews fand: `Nr. 3 f)` statt `Nr. 2 g)` in slice-334, zwei
+Funde in slice-420 (F-4, F-5), einer in slice-424 (F-9) und einer in slice-418 (F-3). Eine tote Nummer oder ein toter
+Buchstabe ist mechanisch prüfbar und braucht kein Review.
+
+**Reihenfolge im Slice:** Zuerst entscheidet der **Architect**, dann baut der Implementer. Der Planner liest `SPEC-545`
+Anm. 12 Nr. 4 so, dass die Befunde dort abschließend stehen und ein neuer Befund die Festlegung ändert; ob das so ist
+und ob eine Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) nötig ist
+(sie ist `Accepted`, eine Schärfung kommt als Folge-ADR), entscheidet der Architect als erste Aufgabe. Entscheidet er,
+dass die Prüfung nicht nötig ist oder in einer anderen Form gebaut wird, ändert sich der Gegenstand und der Planner
+schneidet neu.
+
+**Zu entscheiden hat der Architect** (mit dem Vorschlag des Planners, der nichts vorwegnimmt):
+
+1. **Gliederung der Festlegung:** was `Nr. k` und `x)` benennen. Vorschlag: `Nr. k` ist ein Absatz am Zeilenanfang der
+   Form `k. ` im Abschnitt der `SPEC-<NNN>` (bis zur nächsten Überschrift), `x)` ein Punkt `- x)` darunter; ein
+   Unterpunkt `(m)` hinter dem Buchstaben wird nicht geprüft. Offen: die Festlegungen eines Werkzeugs mit `Anm. n`
+   (Tags der Form `SPEC-545 Anm. 12 Nr. 3 b)`), Abschnitte, in denen die Buchstaben ohne Nummer stehen, und Abschnitte
+   ohne Gliederung.
+2. **Reihenfolge der Befunde:** Ein Tag mit toter Kennung meldet nur `nicht-definiert`; ob ein Tag mit toter Nummer
+   und totem Buchstaben einen Befund oder zwei trägt, legt die Festlegung fest.
+3. **Geltung für Kennungen außerhalb von `SPEC-`:** Vorschlag: nicht geprüft; ein Freitext hinter `LH-FA-<NN>` (etwa
+   `Nr. 9`) benennt keine Stelle in einer Gliederung, die das Werkzeug liest.
+4. **Fallliste und Matrix:** ob die Tags der Befunde wie bei den anderen Befunden aus beiden entfallen (`SPEC-545`
+   Anm. 12 Nr. 4 und der Sensor, Exit 1) und ob sich die Ausgabe ohne Befund byte-gleich hält. Vorschlag: ja, beides.
+
+**Nicht geprüft wird, ob der Satz an der Stelle den Fall trägt** — das bleibt Grenze 1 und das Review.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Urteil, ob ein Satz den Fall trägt — Grenze 1 der ADR ist permanent; ein Werkzeug kann Wortlaut nicht gegen
+  Verhalten lesen, und eine Prüfung der Existenz täuschte sonst eine Prüfung der Bedeutung vor.
+- Keine Änderung an Testquellen — Tags mit toter Stelle, die der Lauf im Bestand findet, korrigiert der
+  Nachtag-Slice des Moduls oder ein Folge-Slice, den der Planner dann schneidet (§4, Rückführung); dieser Slice
+  bliebe sonst ein Test-Slice mit einem Werkzeug-Gegenstand.
+- Kein Nachtaggen und kein strenger Modus — beides tragen die Nachtag-Slices und der Re-Evaluierungs-Trigger der ADR
+  (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`); die Aufnahme der Matrix in `make gates` ist eine eigene
+  Entscheidung.
+- Kein Ergebnis für Integration und E2E — das trägt
+  [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
+  dasselbe Werkzeug und teilen den Start-Trigger in §4.
+- Keine Änderung des Lastenhefts und keine Änderung der Untergrenzen — die Matrix ist ein Werkzeug der Entwicklung,
+  und `tools/repo/coverage/untergrenzen.txt` bleibt unverändert.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Entscheidung: Der Architect hat die Fragen 1 bis 4 aus §1 beantwortet. Ändert sich `SPEC-545` Anm. 12 (Nr. 1 c),
+      Nr. 4, Nr. 5, Nr. 6), steht die neue Fassung mit Historienzeile in der Spezifikation, ohne ADR- oder Slice-Kennung
+      in ihr; eine Folge-ADR zu
+      [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:` auf `SPEC-545`
+      und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
+- [ ] Werkzeug: `tools/repo/spec-abdeckung.sh` meldet `stelle-nicht-definiert` nach der Entscheidung. Der Selbsttest
+      (`make spec-abdeckung-selbsttest`) trägt je Zelle des Zustandsraums in §3 ein Beispiel mit gestelltem Baum und
+      genauer Befundmenge, und jede Mutation der Prüfung aus §3 ist in `MUTATIONEN` und macht mindestens ein Beispiel
+      rot. Bei einer Eingabe ohne Befund bleiben Fallliste, Matrix und Exit byte-gleich zum Stand davor.
+- [ ] Beschreibung: `harness/sensors/spec-abdeckung.md` (Grenze 1, Ausgabe und Ausgänge, Beispiele) und die Zeile des
+      Targets in `harness/README.md` §Sensors tragen die neue Prüfung im selben Commit wie das Werkzeug; die Zeile nennt
+      keine Zahl, die kein Lauf gegen den Bestand hält.
+- [ ] Satztabelle (§7): Jeder Satz der zitierten Stellen — `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 in
+      der neuen Fassung und Grenze 1 und 5 des Sensors — steht mit seinem Ausgang: Zelle mit Fall, Probe mit Träger
+      oder Ausnahme mit Grund.
+- [ ] Zustandsraum: §3 nennt je Eingang seine Stände und, wo die Festlegung eine Rangfolge setzt, die Paare; die Fälle
+      des Selbsttests folgen aus dieser Matrix, nicht aus Einzelbeispielen.
+- [ ] Bestand: `make spec-abdeckung` am Stand nach dem letzten Merge von `main` meldet kein `stelle-nicht-definiert`
+      (§4, Rückführung, falls es eines meldet).
+- [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
+      Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
+      keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/`, nicht der Rahmen nach
+      `SPEC-513` Anm. 6 Satz 3, keines der Skripte der E2E-Targets), also fährt die Closure kein E2E-Target.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+Die Liefer-Punkte sind die ersten drei: Entscheidung, Werkzeug, Beschreibung; Satztabelle, Zustandsraum, Bestand und die
+Prüfung von Stempel und E2E-Auslösern belegen sie.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `docs/plan/adr/` (Folge-ADR, falls der Architect sie verlangt), `docs/plan/adr/README.md` | neu, update | Schärfung von ADR-0111 zur Stelle des Tags; Index nur mit der ADR |
+| `spec/specification.md` (`SPEC-545` Anm. 12 Nr. 1 c), Nr. 4, Nr. 5, Nr. 6, Historie) | update | Befund `stelle-nicht-definiert` und Gliederung, die das Werkzeug liest; ohne ADR- oder Slice-Kennung |
+| `tools/repo/spec-abdeckung.sh` | update | Gliederung der Festlegung lesen (`gueltig(k)` und `def[]` kennen heute nur die Kennung), Stelle aus dem Freitext lesen, Befundzeile `B pfad zeile stelle-nicht-definiert <Kennung und Stelle>` |
+| `tools/repo/spec-abdeckung/beispiele.sh` | update | je Zelle des Zustandsraums ein gestellter Baum (`b_nicht_definiert` und `b_randformen` sind die Nachbarn) |
+| `tools/repo/spec-abdeckung-selbsttest.sh` | update | Mutationen der Prüfung in `MUTATIONEN` |
+| `harness/sensors/spec-abdeckung.md` | update | Grenze 1 (die Stelle ist geprüft, der Satz nicht), Ausgabe und Ausgänge (neuer Grund), Beispiele |
+| `harness/README.md` §Sensors | update | Zeile von `make spec-abdeckung-selbsttest`; keine Zahl aus dem Bestand ohne Lauf |
+| `docs/developer/spec-abdeckung.md` | update, nur bei Änderung der Ausgabe | die Matrix bleibt bei Bestand ohne Befund byte-gleich und wird dann nicht neu erzeugt |
+
+- **Ansatz:** Das Werkzeug liest die Gliederung wie die Erkennung von `make umzugsbilanz` die Fälle liest: zeilenweise
+  am Text, mit `awk`, ohne Parser (`SPEC-545` Anm. 12 Nr. 4). Keine neue Abhängigkeit, kein Docker, kein Gradle.
+- **Zustandsraum der Prüfung** — die Fälle des Selbsttests folgen aus den Ständen je Eingang; wo die Festlegung eine
+  Rangfolge setzt, stehen die Paare:
+
+| Eingang | Stände |
+|---|---|
+| Kennung | `SPEC-<NNN>` mit Abschnitt unter einer Überschrift · `SPEC-<NNN>` allein mit Zeile in einer Tabelle ohne Abschnitt · tot (`nicht-definiert`) · `LH-…` · Katalog-Kennung |
+| Gliederung der Festlegung | nummeriert mit Buchstaben · nummeriert ohne Buchstaben · nur Buchstaben ohne Nummer · ohne Gliederung · Nummer in einem umzäunten Block oder in einer Tabelle (zählt nicht) · gleiche Nummer in zwei Festlegungen · Festlegung mit `Anm. n` |
+| Stelle im Freitext | keine · `Nr. k` · `Nr. k x)` · `Nr. k x) (m)` · `x)` allein · `Nr. j und Nr. k` · `Nr. j und Nr. k x)` · `Nr. j bis k` · `x) bis y)` · `Anm. n Nr. k x)` · Freitext hinter der Stelle (`Nr. 2 Prüfung nicht abschaltbar`, `Nr. 4 a) Status nicht ermittelbar`) |
+| Lage des Tags | KDoc über mehrere Zeilen · einzeiliges `/** @spec … */` · mehrere Tags an einem Fall · Tag der Klasse und Tag des Falls mit derselben Kennung, verschiedener Stelle |
+| Stelle gegen Gliederung | Nummer da, Buchstabe da · Nummer da, Buchstabe tot · Nummer tot, Buchstabe da unter anderer Nummer · beide tot · Buchstabe unter Nummer, die keine Buchstaben trägt |
+
+- **Paare mit Rangfolge:** tote Kennung gegen tote Stelle (Vorschlag: nur `nicht-definiert`) · tote Nummer gegen toten
+  Buchstaben (ein Befund oder zwei — Frage 2 des Architects) · Befund gegen `ohne-ziel` am selben KDoc (beide
+  gemeldet, wie bisher je Tag) · Exit 2 geht vor Exit 1 (`SPEC-545` Anm. 12 Nr. 4, unverändert).
+- **Mutationen der Prüfung** (jede mit mindestens einem roten Beispiel, Zahl und Namen stehen in §7):
+  die Prüfung der Nummer entfällt · die Prüfung des Buchstabens entfällt · der Buchstabe wird gegen jede Nummer der
+  Festlegung statt gegen die genannte gelesen · bei `Nr. j und Nr. k` wird nur die erste Nummer geprüft · eine Nummer
+  in einem umzäunten Block zählt · die Gliederung einer Nachbar-Festlegung wird mitgelesen (Abschnittsgrenze
+  verschoben) · eine Kennung ohne Stelle erhält einen Befund · ein Tag mit totem `SPEC-` meldet beide Gründe.
+- **Beleg des Anlasses:** Die Funde der Nachschau (slice-334, slice-418, slice-420, slice-424) sind Stellen, die in der
+  Gliederung der Festlegung so nicht stehen, eine Nummer oder ein Buchstabe unter der falschen Nummer. Je ein
+  gestelltes Beispiel bildet diese beiden Formen nach; die Fundstellen selbst sind in den Closure-Notizen der Slices
+  nachzulesen und werden hier nicht wiederholt.
+- **Lesart der Stelle:** Welche Randformen der Bestand trägt, zeigt `git grep -hE '@spec +SPEC-[0-9]+ ' --
+  '*.kt' '*.java'`; der Lauf misst am Start neu und stellt jede Form, die dort vorkommt und im Zustandsraum fehlt, in
+  den Zustandsraum nach.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`,
+`tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
+[slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), und beide schärfen
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Geprüft wird am
+Start mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`; wer zuerst startet, schließt zuerst, der
+zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach. Der Slice startet mit dem Lauf des
+Architects; der Implementer beginnt erst, wenn die Entscheidung in §7 steht.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Gliederung der Festlegungen lässt sich nicht
+  zeilenweise lesen, weil die Stelle in zwei oder mehr Formen des Bestands (Abschnitt mit `Anm. n`, Buchstaben ohne
+  Nummer) je einen eigenen Leser brauchen; dann teilt der Planner nach der Form der Gliederung. Die Zahl der Formen
+  steht in §7.
+- `in-progress` → `open` (blockiert): `make spec-abdeckung` meldet am Bestand mindestens ein `stelle-nicht-definiert`.
+  Dann nennt §7 die Dateien und Zeilen, der Planner schneidet einen Folge-Slice, der die Tags korrigiert (oder ordnet
+  sie dem Nachtag-Slice des Moduls zu), und dieser Slice schließt nach seinem Merge. Eine Matrix mit Befund wird nicht
+  committet (Sensor, Grenze 4).
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Entscheidung steht (Spezifikation und, falls verlangt, Folge-ADR auf `Accepted`), `make spec-abdeckung-selbsttest`
+und `make gates` sind auf dem Stand grün, der nach `main` geht, `make spec-abdeckung` meldet am Bestand kein
+`stelle-nicht-definiert`, und die Satztabelle in §7 hat für jeden Satz einen Ausgang. Der Lerneintrag benennt, ob die
+Regel 3 in §5 der Welle („`make spec-abdeckung` prüft allein Form und Existenz der Kennung“) nach der Closure so
+weiterhin stimmt: Sie verlangte vom Reviewer das Lesen der Stellennummer gegen den Wortlaut; sie gilt künftig für die
+Frage, ob der Satz den Fall trägt, nicht für die Existenz der Stelle. Die Wellenzeile zieht der Planner bei der
+Closure dieses Slice nach.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Gliederung des Bestands ist nicht einheitlich (nummerierte Absätze, Buchstaben ohne Nummer, `Anm. n`, Unterpunkte
+  `(m)`); eine Lesart, die eine Form falsch liest, meldet Befunde für richtige Tags oder übersieht tote. Gegenmittel:
+  Jede Form des Bestands steht im Zustandsraum, und die Prüfung meldet nicht, was sie nicht lesen kann (Ausnahme mit
+  Grund in der Satztabelle).
+- Der Bestand trägt tote Stellen, die zwischen der Nachschau und dem Start dazugekommen sind; dann ist Exit 1 am
+  Bestand der Grund der Rückführung in §4, nicht ein Fehler des Werkzeugs.
+- Ein Merge von `main` in den Zweig ändert `tools/repo/spec-abdeckung.sh` durch slice-432; die Reihenfolge regelt §4.
+- Die Prüfung der Existenz erweckt den Eindruck, die Stelle sei gelesen. Gegenmittel: Grenze 1 des Sensors sagt
+  ausdrücklich, dass der Satz nicht geprüft wird, und die Satztabelle führt sie als Ausnahme mit Grund.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
+Spezifikation, eine mögliche ADR und das Werkzeug `make spec-abdeckung` dieser einen Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
+`BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name; dieser Slice prüft die
+Existenz der Stelle, nicht die Bedeutung, und lässt die Beobachtung offen;
+`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` — die Prüfung schafft keinen strengen Modus, Exit 1 bleibt wie bei
+den anderen Befunden.
+
+Alle berührten Sub-Areas GF.
