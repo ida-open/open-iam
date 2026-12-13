@@ -153,7 +153,7 @@ Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
 allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
 ([slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
-[slice-430](../open/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
+[slice-430](../done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
 er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
 Folge-Slice des Architects ihn löst.
@@ -217,19 +217,19 @@ dasteht.
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
   Katalog-Kennung gegen die Szenario-Zeile der Spezifikation.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-429](slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Viele Fälle des Bestands können ohne Szenario bleiben, weil der Durchstich Verhalten prüft, das der Katalog nicht
   als Szenario führt. Das ist kein Fehler des Slice, sondern eine benannte Spec-Lücke mit Träger (Architect); §7 zählt
   sie je Datei.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-429](slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
   der teuerste Teil des Slice.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-429](slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-429](slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 
 ## 7. Closure-Notiz
 
@@ -246,7 +246,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-429](slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md)
+  [slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md)
   — Zusammenlegung vom 2026-12-13: zwei Gruppen mit 33 E2E-Dateien und 128 Fällen, eine Closure mit beiden E2E-Targets.
   Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts geliefert, die Liefer-Punkte der DoD bleiben leer.
 - **Was ging anders als geplant:** Der Schnitt nach Lieferpunkten ergab einen Slice mit einem Lieferpunkt; er trüge
