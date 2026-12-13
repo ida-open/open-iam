@@ -132,6 +132,26 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die fünf
+Dateien, die §1 nennt: `JavaCallersTest.java` (`iam/ports/open-iam-api/src/test`) und vier Dateien unter `src/test` von
+`open-iam-connector-keycloak` (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`,
+`@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text
+der Datei. Summe: 5 Dateien mit Fall (98 Fälle), davon 5 mit `@spec` (98 Fälle), 0 mit Kennung im Kommentar (0) und 0
+ohne Kennung (0); 0 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`); weicht
+die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+Katalog-Kennungen des Plans: `JAV-01` und `TGT-CT-12` stehen in der ersten Spalte einer nicht eingerückten Tabelle der
+Spezifikation und sind taggbar. Die Zahl „29 Typen“ der Stelle 1 stimmt mit der Liste `PORTS` in `JavaCallersTest.java`
+überein.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `JavaCallersTest.java` | 31 | 32 | SPEC-104 SPEC-181 SPEC-300 SPEC-301 SPEC-314 SPEC-441 | Stellen 1 bis 4 aus §1: `SPEC-301` Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10, `SPEC-181`, `SPEC-104`, `SPEC-301` Nr. 1 a); Fälle der Stellen am Start |
+| `KeycloakTargetVergleichTest.kt` | 3 | 4 | SPEC-138 SPEC-452 | Stellen 5 und 7 aus §1: `SPEC-138` Nr. 7, `SPEC-452` Nr. 2 e) |
+| `KeycloakTargetKindsTest.kt` | 33 | 45 | [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) SPEC-135 SPEC-137 SPEC-138 SPEC-220 SPEC-450 SPEC-452 TGT-CT-12 TGT-CT-14 | Stellen 6 und 7 aus §1: `SPEC-452` Nr. 3, `TGT-CT-12`, Fall „Realm master ist kein Ziel“ |
+| `KeycloakTargetOwnershipTest.kt` | 7 | 7 | SPEC-365 SPEC-450 | Stelle 6 (b) aus §1: `SPEC-365` Nr. 3 c) |
+| `KeycloakTargetTest.kt` | 24 | 43 | [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) SPEC-135 SPEC-137 SPEC-141 SPEC-162 SPEC-163 SPEC-220 SPEC-267 SPEC-450 | am Start zu messen; §1 nennt keine Stelle dieser Datei |
+
 **Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest je Stelle den Wortlaut und den Rumpf des Falls
 und schreibt Zustandsraum und Satztabelle. (2) Der Architect wählt je Stelle den Ausgang (`trägt` · `umgestellt` ·
 `entfällt mit Entscheidung`) und, falls slice-440 noch nicht entschieden hat, die Lesart der Verträge. (3) Erst dann
@@ -149,9 +169,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`open` → `next` → `in-progress`):
-[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)
-liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert `JavaCallersTest.java` oder
-Testdateien von `open-iam-connector-keycloak` in großem Umfang (bei Konflikt mit
+[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md) ist
+abgeschlossen und liegt in `done/` auf `main` (erfüllt, keine Bedingung mehr); der Start verlangt: Kein Slice in
+`in-progress/` ändert `JavaCallersTest.java` oder Testdateien von `open-iam-connector-keycloak` in großem Umfang (bei
+Konflikt mit
 [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
 läuft zuerst dessen Closure, weil beide `KeycloakTargetVergleichTest` und `JavaCallersTest` berühren).
 
