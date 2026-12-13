@@ -95,7 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | Präzisierung „je Verstoß“ (unten) |
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`, `ModelRelations`, `TenantModelPolicy`, neu `ModelViolations`) | update | Bericht je Verstoß, Pflichtfelder |
 | `blf/domain/blf-model/src/main/` (`RulePackage.kt`: Ausdruck der Policy) | update | Form eines Ausdrucks je Verstoß; Regelpakete unverändert |
-| `blf/core/blf-policy/src/test/` (`ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest`) | update | Fälle; Helfer `rejected` |
+| `blf/core/blf-policy/src/test/` (`ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest`, neu `ModelViolationReportTest`) | update | Fälle; Helfer `rejected` |
 | `blf/testing/blf-testing/src/test/` (`ModellKatalogTest`) | update | Prüffälle mit jedem Pflichtfeld |
 | `referenzanwendung/src/main/` (`BlfModelMeasurement`), `referenzanwendung/src/durchstich/` (Modelle der E2E) | update | Prüffälle mit jedem Pflichtfeld; Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 |
 | `docs/user/autorisierung-einrichten.md` | update | Bericht je Verstoß, Pflichtfelder der Ausgangslage |
@@ -138,7 +138,7 @@ zusätzlichem Verstoß wird damit rot, ebenso ein fehlender und eine andere Ordn
 | J8 | Verstoß in `principals` bei einer Anfrage mit `process` | der Verstoß | (4) |
 | J9 | ein Verstoß in jeder der drei Listen von `policyModel` | alle drei | (4) |
 | K1 | fehlendes Feld, Feld an unzulässiger Stelle (`path` bei `TENANT`) mit ungültigem Inhalt, unbekanntes Feld mit ungültigem Inhalt, `rules` keine Liste | allein das Feld | (4) erster Punkt |
-| K2 | unbekannter Typ der Ressource einer Regel mit `attributes`, `path`, `condition` über `resource.*` und einer Aktion der anderen Art | allein `R.resource.typeId` | (4) dritter Punkt |
+| K2 | unbekannter Typ der Ressource einer Regel mit unbekanntem Attribut in `attributes`, einem Schritt, der nicht am Typ beginnt, `condition` über `resource.*` und einer Aktion der anderen Art | allein `R.resource.typeId` | (4) dritter und vierter Punkt |
 | K3 | Ressource ohne Wert, Aktion keiner Art | Aktion und `resource` | (4) dritter Punkt |
 | K4 | Schritt mit unbekannter Relation, Weg endet sonst nicht bei `identity` | allein `….path[0].relation` | (4) vierter Punkt |
 | K5 | Argument mit Verstoß unter `and` | allein das Argument | (4) vierter Punkt |
@@ -150,11 +150,19 @@ zusätzlichem Verstoß wird damit rot, ebenso ein fehlender und eine andere Ordn
 | P1 | je Feld aus §1 fehlend: `testCases`; `identities`, `principals`, `objects`, `relations`, `roles`, `records`; `undetermined`; `systemRoles`; `owners` | allein das fehlende Feld | `SPEC-384` Nr. 1, Nr. 4; (1) |
 
 Abgleich und Pfadform aus slice-360 (P0 bis P7, F1 bis F8, R1 bis R4) bleiben; ihre Fälle laufen mit dem neuen Helfer.
+J1 bis J6, J8, J9 und K1 bis K10 stehen in `ModelViolationReportTest`, J7 in `ModelCaseReadTest`, P1 in den Fällen der
+Pflichtfelder von `ModelPackageReadTest` (`testCases`) und `ModelCaseReadTest` (übrige).
 
 **Fälle mit geänderter Erwartung** (Ist vor dem Code gegen (4); was der Lauf darüber hinaus findet, kommt vor dem Commit
 der Fälle in diese Liste): `ModelCaseReadTest` „Verweise der Ausgangslage auf nicht gefuehrte Objekte werden
 abgewiesen“ (Zelle J7: beide Enden statt `sourceId`, F-6 aus slice-360); der Fall der Pflichtfelder des Prüffalls
-verliert seine Grenze im KDoc (P1).
+verliert seine Grenze im KDoc (P1). Der Lauf fand dazu: In „Verweise der Anfrage auf nicht gefuehrte Objekte werden
+abgewiesen“ nennt `targetRef` ohne `relationTypeId` neben `request` auch `request.action` (`relation.create` passt
+ohne Relation nicht zur Ressource; die Prüfung liest den Wert „fehlt“), und `targetRef` selbst entfällt, weil ohne
+Relationsart kein Typ des Ziels besteht — dafür nennt (4) den Fall jetzt ausdrücklich („fehlt sie, entfällt der
+Verweis“). In „relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen“ steht bei `relation.create`
+und `object.read` ohne `target` neben `relationTypes` auch `POLICY_RELATION_TARGET_MISSING` an `target`: Beide
+Prüfungen lesen `actions`, und deren Wert ist gültig.
 
 **Code** (ein Grund für alle: Der Leser endete am ersten Verstoß): Ein Sammler `ModelViolations` nimmt jeden Verstoß
 mit Pfad auf, `ModelField` meldet jedes unbekannte Feld; jede Prüfung läuft in einem eigenen Versuch, und eine
@@ -178,11 +186,11 @@ Negative-Kriterien nennt die Zahl der gemeldeten Verstöße; e) („Ein Stand oh
 hält P1 für `testCases`.
 
 **Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum `open-iam-s363-mut` neben dem Repo, je Probe
-`:blf-policy:test` mit `ModelPackageReadTest` und `ModelCaseReadTest`: „nur der erste“ (Sammler gibt nach dem ersten
-auf), je Feld aus §1 „optional mit gültigem Ersatzwert“, je Lese-Regel aus (4) die Abhängigkeit entfernt (K2 bis K10),
-die Prüfung unter einem Feld nach dem ersten Punkt von (4) nicht ausgelassen (K1), Ordnung nach Nr. 10 c) entfernt,
-Doppel nicht entfernt, Kopf beim ersten Verstoß beendet (J5), sammelnde Form des Ausdrucks durch die bisherige ersetzt
-(J4).
+`:blf-policy:test` mit `ModelPackageReadTest`, `ModelCaseReadTest` und `ModelViolationReportTest`: „nur der erste“
+(Sammler gibt nach dem ersten auf), je Feld aus §1 „optional mit gültigem Ersatzwert“, je Lese-Regel aus (4) die
+Abhängigkeit entfernt (K2 bis K10), die Prüfung unter einem Feld nach dem ersten Punkt von (4) nicht ausgelassen (K1),
+Ordnung nach Nr. 10 c) entfernt, Doppel nicht entfernt, Kopf beim ersten Verstoß beendet (J5), sammelnde Form des
+Ausdrucks durch die bisherige ersetzt (J4).
 
 ## 4. Trigger
 
