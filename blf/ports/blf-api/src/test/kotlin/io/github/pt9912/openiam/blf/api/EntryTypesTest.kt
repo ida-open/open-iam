@@ -36,6 +36,7 @@ class EntryTypesTest {
      * Dass `InitializationFailed` eine `BlfException` ist, gilt so im Code; die Spezifikation nennt die Felder.
      *
      * @spec SPEC-428 Nr. 1
+     * @spec SPEC-428 Nr. 4
      */
     @Test
     fun `InitializationFailed ist eine BlfException und traegt Code und Gegenstand`() {

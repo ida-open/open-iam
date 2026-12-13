@@ -192,8 +192,10 @@ class PostgresAuditLogTest {
     }
 
     /**
-     * Die `IllegalStateException` für ein Ereignis eines anderen Mandanten gilt so im Code; die Spezifikation nennt für
-     * einen Mandanten außerhalb des Geltungsraums einen Fehler der Operation.
+     * Der Entwurf kommt aus `seal`; stammt er von einem anderen Mandanten als die Kette, wirft `append` eine
+     * `IllegalStateException`, nachdem es den Kopf angelegt und gesperrt hat, und schreibt kein Ereignis. SPEC-441
+     * Nr. 2 g) nennt für einen Mandanten, der nicht zum `scope` passt, die `ScopeViolation` vor jedem Zugriff; ob das
+     * Ergebnis von `seal` darunter fällt, steht offen.
      */
     @Test
     fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {

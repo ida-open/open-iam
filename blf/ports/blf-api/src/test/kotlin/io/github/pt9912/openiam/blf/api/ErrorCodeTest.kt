@@ -43,6 +43,15 @@ class ErrorCodeTest {
 
     private val identityCodes = listOf("IDENTITY_CONTEXT_MISMATCH")
 
+    /**
+     * Die neun Codes stehen je in der Fehlercode-Tabelle ihrer Festlegung.
+     *
+     * @spec SPEC-302
+     * @spec SPEC-345
+     * @spec SPEC-120
+     * @spec SPEC-350
+     * @spec SPEC-368
+     */
     @Test
     fun `die Codes der IAM-Ports sind in der Menge und tragen ihren Namen`() {
         iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
@@ -71,9 +80,12 @@ class ErrorCodeTest {
     }
 
     /**
-     * `PRINCIPAL_KEY_UNAVAILABLE` gehört zur Zuordnung der Principals, nicht zu den Verweisfunktionen.
+     * Die vier Codes stehen in der Menge. `PRINCIPAL_KEY_UNAVAILABLE` nennt SPEC-350 auch für das Entfernen von
+     * Verweisen.
      *
-     * @spec SPEC-501
+     * @spec SPEC-501 Nr. 2
+     * @spec SPEC-501 Nr. 6
+     * @spec SPEC-501 Nr. 7 c)
      * @spec SPEC-350
      */
     @Test

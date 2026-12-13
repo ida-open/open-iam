@@ -37,7 +37,10 @@ class AuditVerificationTest {
         }
     }
 
-    /** @spec SPEC-222 Nr. 4 */
+    /**
+     * @spec SPEC-222 Nr. 4
+     * @spec SPEC-222 Nr. 4 c)
+     */
     @Test
     fun `OK und FINDINGS tragen jedes Feld`() {
         val findings = listOf(Finding(FindingCode.HASH_MISMATCH, auditId = id))

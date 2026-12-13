@@ -48,7 +48,11 @@ class CauseSetTest {
         assertNotEquals(first, CauseSet.of(first.origins, setOf(actor)))
     }
 
-    /** Die Textform der Speicher legt die Spezifikation nicht fest; der Fall hält die Rückgabe des Codec fest. */
+    /**
+     * Der Codec gibt jedes Feld des `CauseSet` unverändert zurück, auch Zeichen mit JSON-Escape.
+     *
+     * @spec SPEC-402 Nr. 5
+     */
     @Test
     fun `die Textform gibt jedes Feld unveraendert zurueck`() {
         val full = ActorRecord(
@@ -69,7 +73,13 @@ class CauseSetTest {
         assertEquals(all, CauseSetCodec.read(CauseSetCodec.write(all)))
     }
 
-    /** Die kanonische Textform der Speicher legt die Spezifikation nicht fest; der Fall hält sie fest. */
+    /**
+     * Die Textform ist ein kanonisches JSON-Dokument des `CauseSet`; die Reihenfolge der Mengen ändert sie nicht. Die
+     * Schlüsselfolge (aufsteigend, `unknown` zuletzt) gilt so im Code.
+     *
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-451 Nr. 7
+     */
     @Test
     fun `die Textform ist kanonisch, unabhaengig von der Reihenfolge der Mengen`() {
         val one = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))
@@ -144,6 +154,12 @@ class CauseSetTest {
             CommandResult(CommandResult.Outcome.NO_EFFECT)
     }
 
+    /**
+     * `ProcessDeclarations` nennt je Handler Befehlsart und Felder mit Name, Typ und Pflicht. Dass eine Befehlsart
+     * höchstens einmal vorkommt, gilt so im Code; die Form nennt es nicht.
+     *
+     * @spec SPEC-457
+     */
     @Test
     fun `ProcessDeclarations nennt je Handler Befehlsart und Felder, eine Befehlsart hoechstens einmal`() {
         val field = FieldDeclaration("identityId", AttributeType.UUID, required = true)

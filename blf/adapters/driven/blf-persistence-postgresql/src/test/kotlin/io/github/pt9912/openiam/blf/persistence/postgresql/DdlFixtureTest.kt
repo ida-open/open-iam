@@ -15,7 +15,9 @@ import org.junit.jupiter.api.TestFactory
  * geänderten Byte gleicht ihm nicht. Je Migrationspaar gilt dasselbe für `before.yaml` und `after.yaml`. Die
  * Verzeichnisse mit `schema.yaml` unter `ddl/` sind genau die Einträge der Ableitung, die mit `before.yaml` genau die
  * der Migrationspaare; ein Paar ohne Eintrag ist rot. Dass auch jeder Eintrag ein Verzeichnis hat, hält der Test
- * zusätzlich fest; die Spezifikation nennt es nicht.
+ * zusätzlich fest; die Spezifikation nennt es nicht. Das Referenzschema liest jede Modulressource allein aus den
+ * Kopien der Fixtures; das Verzeichnis der Satztabellen führt die Ressource des Satzmoduls, das des Referenzschemas
+ * nicht.
  *
  * @spec SPEC-542 Anm. 10 Nr. 8 a)
  */
