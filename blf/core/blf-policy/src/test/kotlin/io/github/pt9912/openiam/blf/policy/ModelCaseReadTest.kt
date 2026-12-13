@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
+import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ModelTestResult
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.CASE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
+import io.github.pt9912.openiam.blf.policy.ModelFixture.MEASURE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
@@ -480,5 +482,196 @@ class ModelCaseReadTest {
         proposing("proposedRelations" to relation("document_unit", DOCUMENT)).rejected("$proposed.targetId")
         val extra = relation("document_unit", UNIT).map { it + ("x" to "1") }
         proposing("proposedRelations" to extra).rejected("$proposed.x")
+    }
+
+    /** Der Bericht nennt keinen Verstoß; das Ergebnis der Fälle ist nicht Gegenstand. */
+    private fun ModelCheckReport.clean() = assertEquals(emptyList<ModelContentError>(), contentErrors)
+
+    /**
+     * `caseId` trägt ein Zeichen außerhalb des Leerraums (Unicode-Kategorien `Zs`, `Zl`, `Zp`, U+0009 bis U+000D und
+     * U+001C bis U+001F), und kein Fall trägt zeichengleich die `caseId` eines früheren (SPEC-384 Nr. 4 e) (1)). Ein
+     * Doppel nennt `caseId` jedes späteren Falls (SPEC-387 Nr. 9 b) (1)); U+0085 ist kein Leerraum.
+     *
+     * @spec SPEC-384 Nr. 4 e) (1)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `caseId traegt ein Zeichen ausserhalb des Leerraums und keinen Doppel`() {
+        withCases(case("a"), case(" a "), case("\u0085"), case("A")).accepted()
+        for (id in listOf("", " ", " ", " ", "\t\u001F")) {
+            runCatching { withCases(case(id)).rejected("$CASE.caseId") }.onFailure { throw AssertionError(id, it) }
+        }
+        withCases(case("a"), case("b"), case("a")).rejected("$CASES[2].caseId")
+        withCases(case("a"), case("a"), case("a"))
+            .rejected(violation("$CASES[1].caseId"), violation("$CASES[2].caseId"))
+    }
+
+    /**
+     * Die Ressource führt `typeId` genau bei einer Art außer `TENANT`, `objectId` genau bei `OBJECT`, `proposed` und
+     * `proposedRelations` allein bei `NEW` (SPEC-384 Nr. 4 e) (2)). Der Feldpfad nennt das Feld; ohne `typeId` entfällt
+     * die Prüfung von `objectId` gegen die geführten Objekte (SPEC-387 Nr. 9 b) (1) und (4)).
+     *
+     * @spec SPEC-384 Nr. 4 e) (2)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `Felder der Ressource stehen je Art`() {
+        val resource = "$REQUEST.resource"
+        fun asked(fields: Map<String, Any>, action: String = "object.read") = withRequest(request(action, fields))
+        asked(objectResource() - "typeId").rejected("$resource.typeId")
+        asked(mapOf("kind" to "TENANT", "typeId" to "document"), "schema.read").rejected("$resource.typeId")
+        for (kind in listOf("NEW", "ALL_OF_TYPE", "ANY_OF_TYPE")) {
+            runCatching { asked(mapOf("kind" to kind)).rejected("$resource.typeId") }
+                .onFailure { throw AssertionError(kind, it) }
+            runCatching { asked(mapOf("kind" to kind, "typeId" to "document")).clean() }
+                .onFailure { throw AssertionError(kind, it) }
+        }
+        val document = DOCUMENT.toString()
+        for (kind in listOf("NEW", "ALL_OF_TYPE")) {
+            asked(mapOf("kind" to kind, "typeId" to "document", "objectId" to document)).rejected("$resource.objectId")
+        }
+        asked(objectResource() + ("proposed" to mapOf("rank" to "1"))).rejected("$resource.proposed")
+        val proposed = listOf(mapOf("relationTypeId" to "document_unit", "targetId" to UNIT.toString()))
+        asked(objectResource() + ("proposedRelations" to proposed)).rejected("$resource.proposedRelations")
+        asked(mapOf("kind" to "ALL_OF_TYPE", "typeId" to "document", "proposed" to emptyMap<String, Any>()))
+            .rejected("$resource.proposed")
+    }
+
+    /**
+     * Die Ressource der Aktion nach SPEC-383 passt zur Anfrage: bei `TENANT` eine mit `T`, sonst mit `attributeId`
+     * eine mit `attributeId`, ohne sie mit `relationTypeId` eine mit Art und Ziel, ohne beide eine übrige mit `O`
+     * (SPEC-384 Nr. 4 e) (3)). Der Feldpfad nennt `action`.
+     *
+     * @spec SPEC-384 Nr. 4 e) (3)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `Aktion passt zur Ressource der Anfrage`() {
+        val tenant = mapOf("kind" to "TENANT")
+        val named = mapOf("attributeId" to "name")
+        val related = mapOf("relationTypeId" to "document_unit", "targetRef" to UNIT.toString())
+        val fits = listOf(
+            Triple("schema.read", tenant, emptyMap()), Triple("attribute.read", objectResource(), named),
+            Triple("relation.create", objectResource(), related), Triple("object.update", objectResource(), emptyMap()),
+            Triple("attribute.read", objectResource(), named + related),
+        )
+        for ((action, resource, extra) in fits) {
+            runCatching { withRequest(request(action, resource) + extra).clean() }
+                .onFailure { throw AssertionError(action, it) }
+        }
+        val misfits = listOf(
+            Triple("object.read", tenant, emptyMap()), Triple("object.read", objectResource(), named),
+            Triple("object.read", objectResource(), related), Triple("attribute.read", objectResource(), emptyMap()),
+            Triple("relation.create", objectResource(), emptyMap()), Triple("schema.read", objectResource(), emptyMap()),
+        )
+        for ((action, resource, extra) in misfits) {
+            runCatching { withRequest(request(action, resource) + extra).rejected("$REQUEST.action") }
+                .onFailure { throw AssertionError("$action $extra", it) }
+        }
+    }
+
+    /**
+     * Ein Wert hält die Grenzen seines Attributs (SPEC-384 Nr. 4 e) (4), SPEC-253 Nr. 3, SPEC-254 Nr. 2): `@Range` mit
+     * eingeschlossenen Grenzen an `INTEGER` und `DECIMAL`, `@Decimal` am Wert und am Element einer `LIST<DECIMAL>`,
+     * `@Size` als Zahl der Elemente einer Liste, auch in `proposed`. Der Feldpfad nennt das Element bzw. das Attribut;
+     * neben einem Element mit Verstoß entfällt die Zahl (SPEC-387 Nr. 9 b) (4)). Die Länge eines Textes prüft der Fall
+     * nicht.
+     *
+     * @spec SPEC-384 Nr. 4 e) (4)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `Werte halten die Grenzen ihres Attributs`() {
+        fun measured(attribute: String, value: Any) = withState(
+            state(
+                objects = listOf(
+                    obj("document", DOCUMENT, mapOf("name" to "offen")), obj("org_unit", UNIT),
+                    obj("measure", MEASURE, mapOf(attribute to value)),
+                ),
+            ),
+        )
+        val values = "$STATE.objects[2].attributes"
+        val within = listOf(
+            "score" to "0", "score" to "10", "weight" to "-1.5", "weight" to "1.5", "slots" to listOf("1"),
+            "slots" to listOf("1", "2"), "parts" to listOf("99.9"), "title" to "abcd",
+        )
+        for ((attribute, value) in within) {
+            runCatching { measured(attribute, value).accepted() }.onFailure { throw AssertionError("$value", it) }
+        }
+        val outside = listOf(
+            Triple("score", "-1", "score"), Triple("score", "11", "score"), Triple("weight", "-1.51", "weight"),
+            Triple("weight", "1.51", "weight"), Triple("slots", emptyList<String>(), "slots"),
+            Triple("slots", listOf("1", "2", "3"), "slots"), Triple("parts", listOf("100"), "parts[0]"),
+            Triple("parts", listOf("0.05"), "parts[0]"), Triple("parts", listOf("1", "2"), "parts"),
+            Triple("parts", listOf("1", "0.05"), "parts[1]"), Triple("parts", listOf("1", "2", "0.05"), "parts[2]"),
+        )
+        for ((attribute, value, field) in outside) {
+            runCatching { measured(attribute, value).rejected("$values.$field") }
+                .onFailure { throw AssertionError("$value", it) }
+        }
+        fun amount(value: String) = withState(state(objects = listOf(obj("document", DOCUMENT, mapOf("amount" to value)))))
+        amount("9999.999999").accepted()
+        amount("10000").rejected("$STATE.objects[0].attributes.amount")
+        amount("0.0000001").rejected("$STATE.objects[0].attributes.amount")
+        fun proposing(score: String) =
+            withRequest(request("object.create", mapOf("kind" to "NEW", "typeId" to "measure", "proposed" to mapOf("score" to score))))
+        proposing("10").clean()
+        proposing("11").rejected("$REQUEST.resource.proposed.score")
+    }
+
+    /**
+     * Die Ausgangslage nennt keine `identityId` und keine `roleId` zweimal, kein Paar aus `issuer` und `principalId`,
+     * kein Paar aus `typeId` und `objectId`, kein Objekt des Typs `identity` mit der Kennung einer Identität und keine
+     * Beziehung mit gleicher Art, Quelle und Ziel (SPEC-384 Nr. 4 e) (5)). Ein Doppel nennt die Kennung des späteren
+     * Eintrags bzw. ihn selbst, das Objekt des Typs `identity` seinen Eintrag. Hat ein Objekt keinen Wert, haben die
+     * Enden der Beziehungen keinen, und ihr Doppel entfällt (SPEC-387 Nr. 9 b) (1) und (4)).
+     *
+     * @spec SPEC-384 Nr. 4 e) (5)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `Ausgangslage nennt keinen Eintrag zweimal`() {
+        withState(state(identities = listOf(identity(), identity()))).rejected("$STATE.identities[1].identityId")
+        withState(state(roles = listOf(role(), role()))).rejected("$STATE.roles[1].roleId")
+        withState(state(principals = listOf(principal(), principal()))).rejected("$STATE.principals[1]")
+        withState(state(principals = listOf(principal(), principal() + ("principalId" to "other")))).accepted()
+        withState(state(principals = listOf(principal(), principal() + ("issuer" to "https://other")))).accepted()
+        val document = obj("document", DOCUMENT, mapOf("name" to "offen"))
+        val unit = obj("org_unit", UNIT)
+        withState(state(objects = listOf(document, unit, document))).rejected("$STATE.objects[2]")
+        withState(state(objects = listOf(document, unit, obj("org_unit", DOCUMENT)))).accepted()
+        withState(state(objects = listOf(document, unit, obj("identity", IDENTITY)))).rejected("$STATE.objects[2]")
+        withState(state(objects = listOf(document, unit, obj("document", IDENTITY)))).accepted()
+        val link = edge("document_unit", DOCUMENT, UNIT)
+        fun linked(vararg edges: Map<String, Any>, objects: List<Map<String, Any>> = listOf(document, unit)) =
+            withState(state(objects = objects, relations = edges.toList()))
+        linked(link, link).rejected("$STATE.relations[1]")
+        linked(link, link, link).rejected(violation("$STATE.relations[1]"), violation("$STATE.relations[2]"))
+        linked(link, edge("document_unit", DOCUMENT, UNIT, true)).rejected("$STATE.relations[1]")
+        linked(link, edge("document_unit", DOCUMENT, PARENT), objects = listOf(document, unit, obj("org_unit", PARENT)))
+            .accepted()
+        linked(link, link, objects = listOf(obj("nope", OTHER_IDENTITY), document, unit))
+            .rejected("$STATE.objects[0].typeId")
+    }
+
+    /**
+     * `undetermined` nennt kein Attribut, das `attributes` desselben Objekts führt, und keines zweimal; der Feldpfad
+     * nennt den Eintrag in `undetermined` (SPEC-384 Nr. 4 e) (6)).
+     *
+     * @spec SPEC-384 Nr. 4 e) (6)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `ein Wert ist nicht zugleich konkret und unbestimmt`() {
+        fun undetermined(values: Map<String, Any>, names: List<String>) =
+            withState(state(objects = listOf(obj("document", DOCUMENT, values, names), obj("org_unit", UNIT))))
+        undetermined(mapOf("name" to "x"), listOf("name")).rejected("$STATE.objects[0].undetermined[0]")
+        undetermined(emptyMap(), listOf("name", "name")).rejected("$STATE.objects[0].undetermined[1]")
+        undetermined(mapOf("name" to "x"), listOf("rank")).accepted()
+        undetermined(emptyMap(), listOf("name", "rank")).accepted()
+    }
+
+    private companion object {
+        const val CASES = "$.policyModel.testCases"
     }
 }

@@ -96,35 +96,36 @@ internal class ModelCaseReader(
         }
         val identities = identities(state)
         val objects = objects(state)
-        if (identities.keys.any { ("identity" to it) in objects.keys }) violations.add(REJECTED, state.path)
+        for (id in identities.keys.keys) objects.keys["identity" to id]?.let { violations.add(REJECTED, it) }
         val all = LinkedHashMap(objects.values)
         for ((key, identity) in identities.values) all["identity" to key] = identity.attributes
         val objectKeys = if (objects.complete && identities.complete) {
-            objects.keys + identities.keys.map { "identity" to it }
+            objects.keys.keys + identities.keys.keys.map { "identity" to it }
         } else null
-        val identityKeys = if (identities.complete) identities.keys else null
+        val identityKeys = if (identities.complete) identities.keys.keys else null
         val roles = roles(state, identityKeys)
         val principals = principals(state, identities.values, identityKeys, roles)
         return CaseState(all, objectKeys, identityKeys, principals, edges(state, objectKeys))
     }
 
     /**
-     * Einträge einer Liste der Ausgangslage: [keys] jede Kennung mit Wert, [values] je Eintrag ohne Verstoß den Inhalt,
-     * [complete], wenn jede Kennung einen Wert hat.
+     * Einträge einer Liste der Ausgangslage: [keys] jede Kennung mit Wert und den Feldpfad ihres ersten Eintrags,
+     * [values] je Eintrag ohne Verstoß den Inhalt, [complete], wenn jede Kennung einen Wert hat.
      */
-    private class Entries<K, V>(val keys: Set<K>, val values: Map<K, V>, val complete: Boolean)
+    private class Entries<K, V>(val keys: Map<K, String>, val values: Map<K, V>, val complete: Boolean)
 
     /**
      * Liest die Pflichtliste [key]; [entry] liefert je Eintrag die Kennung (ohne Wert `null`) und den Inhalt. Eine
-     * doppelte Kennung nennt den späteren Eintrag.
+     * doppelte Kennung nennt im späteren Eintrag das Feld [idField], ohne [idField] den Eintrag (SPEC-387 Nr. 9 b)
+     * (1)).
      */
     private fun <K : Any, V : Any> entries(
-        state: ModelField, key: String, entry: (ModelField) -> Pair<K?, V?>,
+        state: ModelField, key: String, idField: String?, entry: (ModelField) -> Pair<K?, V?>,
     ): Entries<K, V> {
         val violations = state.violations
         val items = violations.attempt { state.required(key).list() }
-            ?: return Entries(emptySet(), emptyMap(), false)
-        val keys = LinkedHashSet<K>()
+            ?: return Entries(emptyMap(), emptyMap(), false)
+        val keys = LinkedHashMap<K, String>()
         val values = LinkedHashMap<K, V>()
         var complete = true
         for (item in items) {
@@ -132,15 +133,18 @@ internal class ModelCaseReader(
             val id = read?.first
             if (id == null) {
                 complete = false
-            } else if (!keys.add(id)) {
-                violations.add(REJECTED, item.path)
-            } else read.second?.let { values[id] = it }
+            } else if (id in keys) {
+                violations.add(REJECTED, idField?.let { "${item.path}.$it" } ?: item.path)
+            } else {
+                keys[id] = item.path
+                read.second?.let { values[id] = it }
+            }
         }
         return Entries(keys, values, complete)
     }
 
     private fun identities(state: ModelField): Entries<UUID, CaseIdentity> =
-        entries(state, "identities") { entry ->
+        entries(state, "identities", "identityId") { entry ->
             entry.only("identityId", "kind", "active", "attributes")
             val id = entry.field("identityId", ::uuid)
             val kind = entry.field("kind") { kind ->
@@ -155,7 +159,7 @@ internal class ModelCaseReader(
         }
 
     private fun objects(state: ModelField): Entries<Pair<String, UUID>, Map<String, ObjectValue>> =
-        entries(state, "objects") { entry ->
+        entries(state, "objects", null) { entry ->
             entry.only("typeId", "objectId", "attributes", "undetermined")
             val snapshot = entry.field("typeId") { type(it.text(), it.path) }
             val id = entry.field("objectId", ::uuid)
@@ -178,7 +182,7 @@ internal class ModelCaseReader(
         }
 
     private fun roles(state: ModelField, identities: Set<UUID>?): List<CaseRole> =
-        entries(state, "roles") { entry ->
+        entries(state, "roles", "roleId") { entry ->
             entry.only("roleId", "permissions", "owners", "assignedTo")
             val id = entry.field("roleId", ::uuid)
             val permissions = entry.field("permissions") { list ->
@@ -214,7 +218,7 @@ internal class ModelCaseReader(
 
     private fun principals(
         state: ModelField, identities: Map<UUID, CaseIdentity>, identityKeys: Set<UUID>?, roles: List<CaseRole>,
-    ): Map<Pair<String, String>, Subject> = entries(state, "principals") { entry ->
+    ): Map<Pair<String, String>, Subject> = entries(state, "principals", null) { entry ->
         entry.only("issuer", "principalId", "principalType", "identityId", "systemRoles")
         val issuer = entry.field("issuer") { it.text() }
         val principalId = entry.field("principalId") { it.text() }
@@ -287,7 +291,10 @@ internal class ModelCaseReader(
         return RequestResource(resource, shape)
     }
 
-    /** `kind` und `typeId` der Ressource; `typeId` steht genau dann, wenn sie nicht `TENANT` ist. */
+    /**
+     * `kind` und `typeId` der Ressource; `typeId` steht genau dann, wenn sie nicht `TENANT` ist, sonst ist es ein
+     * Verstoß an `typeId`, das danach keinen Wert hat.
+     */
     private fun kindAndType(field: ModelField): Pair<ResourceKind?, Held<SchemaSnapshot?>?> {
         val kind = field.field("kind") { kind ->
             ResourceKind.entries.firstOrNull { it.name == kind.text() && it != ResourceKind.RECORD }
@@ -295,7 +302,8 @@ internal class ModelCaseReader(
         }
         val type = field.held("typeId") { type(it.text(), it.path) }
         if (kind != null && (field.optional("typeId") == null) != (kind == ResourceKind.TENANT)) {
-            field.violated()
+            field.violations.add(REJECTED, "${field.path}.typeId")
+            return kind to null
         }
         return kind to type
     }
@@ -400,10 +408,11 @@ internal class ModelCaseReader(
         val edges = items.mapIndexedNotNull { index, item ->
             violations.attempt { edge(item, index, objects) }?.let { item to it }
         }
-        val compared = edges.filter { (item, _) ->
-            objects != null && ENDS.all { violations.clean("${item.path}.$it") }
-        }.map { (_, edge) -> Triple(edge.type, edge.source, edge.target) }
-        if (compared.toSet().size != compared.size) violations.add(REJECTED, state.path)
+        val seen = mutableSetOf<Triple<String, UUID, UUID>>()
+        for ((item, edge) in edges) {
+            val compared = objects != null && ENDS.all { violations.clean("${item.path}.$it") }
+            if (compared && !seen.add(Triple(edge.type, edge.source, edge.target))) violations.add(REJECTED, item.path)
+        }
         return edges.map { it.second }
     }
 
@@ -438,7 +447,7 @@ internal class ModelCaseReader(
             DataType.TEXT -> TypedValue.Text(value.text())
             DataType.INTEGER -> NumericExpressions.integerLiteral(value.text(), value.path)
             DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
-            DataType.LIST -> listValue(value, property.elementType)
+            DataType.LIST -> listValue(value, property)
             DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
             DataType.BOOLEAN -> when (value.text()) {
                 "true" -> TypedValue.Bool(true)
@@ -453,14 +462,24 @@ internal class ModelCaseReader(
         return parsed
     }
 
-    /** Liste mit Elementen vom Typ [element]; jeder Eintrag ist eine eigene Prüfung. */
-    private fun listValue(value: ModelField, element: DataType?): ObjectValue = when (element) {
+    /**
+     * Liste mit Elementen vom Elementtyp von [property]; jeder Eintrag ist eine eigene Prüfung, bei `DECIMAL` auch
+     * gegen `@Decimal` des Attributs.
+     */
+    private fun listValue(value: ModelField, property: PropertyDefinition): ObjectValue = when (property.elementType) {
         DataType.INTEGER -> ObjectValue.IntegerList(value.list().mapNotNull { item ->
             item.checked { NumericExpressions.integerLiteral(it.text(), it.path).value }
         })
-        DataType.DECIMAL -> ObjectValue.DecimalList(value.list().mapNotNull { item ->
-            item.checked { NumericExpressions.decimalLiteral(it.text(), it.path).value }
-        })
+        DataType.DECIMAL -> {
+            val element = PropertyDefinition(property.attributeId, DataType.DECIMAL, decimal = property.decimal)
+            ObjectValue.DecimalList(value.list().mapNotNull { item ->
+                item.checked {
+                    val parsed = NumericExpressions.decimalLiteral(it.text(), it.path)
+                    if (!element.acceptsNumericConstraints(parsed)) malformed(it.path, "Attributgrenze verletzt")
+                    parsed.value
+                }
+            })
+        }
         else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
     }
 
