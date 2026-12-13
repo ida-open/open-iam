@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md).
 
-**Berührte Spec-Stellen:** `SPEC-386` Nr. 9 · `SPEC-388` Nr. 1 d) · `SPEC-001`.
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 9 · `SPEC-388` Nr. 1 d) · `SPEC-001` · `SPEC-441` Nr. 6 i).
 
 **Verantwortlich:** Claude (Zweig `slice-379`).
 
@@ -67,12 +67,12 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Festlegung: Der Vermerk der Rechteprüfung trägt `baseline` als `ObjectValue?` nach der Entscheidung des
-      Architects; `blf-api` und der Signaturstand (`make port-signaturen-check`) folgen.
+      Architects (§3: portabler Zugang, `blf-api` bleibt); der Signaturstand (`make port-signaturen-check`) bleibt.
 - [ ] Vermerk: Fälle zu `RecalculationRightCheck` je Zelle der Matrix aus §1, Erwartungen aus `SPEC-386` Nr. 9; die
       Speicher-Umsetzungen schreiben und lesen einen Listenwert in seiner Form, mit Vertragsfall. Die Verzweigung nach
       der Wertform in `block` ist mutiert und rot, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] Vorschau: Ein Fall in `RuleGraphCalculationPreviewTest` liefert für einen blockierten Listenwert die `baseline`
-      als `before`, in beiden Sichten.
+- [ ] Vorschau: Ein Fall in `RecalculationBlockBaselineTest` (`blf-testing`, Ort nach §3) liefert für einen blockierten
+      Listenwert die `baseline` als `before`, in beiden Sichten.
 - [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -92,16 +92,72 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/` (`Persistence.kt`, `RecalculationBlock`) | update | Form von `baseline` nach der Festlegung |
-| `blf/core/blf-engine/src/main/` (`RecalculationRightCheck`) | update | Vermerk für jede Wertform |
-| `blf/core/blf-engine/src/test/` | update | Fälle je Zelle der Matrix, Fall der Vorschau |
-| Speicher von `RecalculationBlock` (`blf-testing`, PostgreSQL) | update | Listenwert schreiben und lesen |
-| `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
+| `blf/core/blf-engine/src/main/` (neu `RecalculationBlockAccess`, `RecalculationRightCheck`, `RuleGraphCalculationPreview`) | update | Vermerk über den portablen Zugang, wenn der Speicher ihn bietet |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Speicher ohne portablen Zugang |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRecalculationStoreBlocks`, `MemoryStores`, `MemoryRecalculationStoreInputs`, `Defect`) | update | Speicher führt `PortableRecalculationBlocks`; zwei Verletzungen |
+| `blf/testing/blf-testing/src/main/` (neu `RecalculationStorePortableCases`, `RecalculationStoreContract`) | update | Vertragsfall `PERS-CT-25` für den portablen Zugang |
+| `blf/testing/blf-testing/src/test/` (neu `BlockBaselineWorld`, `RecalculationBlockBaselineTest`; `ContractViolationTest`, `ObjectPortKernelState`, `MutationRightsWorld`) | update | Fälle je Zelle der Matrix; Verletzungen im Vertragsfall |
+| `spec/specification.md` (`SPEC-441` Nr. 6 i), Historie) | update | Zugang der Engine zu den Vermerken |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: §3 trägt die Matrix aus §1 mit der Erwartung je Zelle und ihrer Spec-Stelle.
-- Vor dem Code: Aufrufer von `RecalculationBlock.baseline` außerhalb von `blf-engine` mit `git grep` zählen; die
-  Tabelle folgt dem Ergebnis.
+`blf-api` und `tools/repo/ports/signaturstand.txt` bleiben: `make port-signaturen-schreiben` ändert den Stand nicht.
+
+- Aufrufer von `RecalculationBlock.baseline` außerhalb von `blf-engine` (`git grep`): in den Hauptquellen allein
+  `PostgresRecalculationBlocks` (`blf-persistence-postgresql`: Abbild nach `PortableRecalculationBlock` und zurück); in
+  `blf-testing` die Vertragsfälle (`recalcBlock`) und das Double; dazu zwei Integrationsfälle der Persistenz.
+  `referenzanwendung/` liest `findBlock` allein auf Anwesenheit.
+
+**Entscheidung des Architects** (keine ADR: weder Modulgrenze noch Schichtung ändert sich, und `SPEC-441` Nr. 6 i) legt
+den Weg fest): `RecalculationBlock.baseline` bleibt `TypedValue?`. Die Rechteprüfung und die Vorschau führen den Vermerk
+über `PortableRecalculationBlocks`, wenn der Speicher ihn bietet (`RecalculationBlockAccess`, dasselbe Muster wie
+`RecalculationScheduler` und `InitialCalculationProof`). Die andere Wahl, `baseline` als `ObjectValue?` im
+skalaren Vermerk, widerspräche Nr. 6 i) („Treffen `findBlock` … auf einen Vermerk mit einem Ausgangswert außerhalb von
+`TypedValue`, endet der Aufruf mit `IllegalStateException`“) und machte den portablen Zugang überflüssig. Ohne den
+portablen Zugang bleibt es beim Schreiben eines Vermerks mit einem Ausgangswert außerhalb von `TypedValue` bei
+`POLICY_UNAVAILABLE` (bisheriges Verhalten); die Spezifikation hielt das nicht fest, Nr. 6 i) nennt es jetzt.
+
+**Ort der Fälle:** Die Fälle zu `RecalculationRightCheck` und zur Vorschau laufen in `blf-testing/src/test/`, nicht in
+`blf-engine/src/test/`: Sie brauchen den Speicher von `RecalculationBlock` als gebundenes Double
+([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)),
+und die Build-Datei von `blf-engine` lässt keine Kante dorthin zu (`.a-check.yml`). Der Fall zum Speicher ohne
+portablen Zugang bleibt in `blf-engine/src/test/` (`RecalculationRightCheckTest`), weil das Double den portablen
+Zugang führt. `RuleGraphCalculationPreviewTest` bleibt unverändert.
+
+**Matrix der Stände** (Erwartung aus der Spec, nicht aus dem Ist; `RecalculationBlockBaselineTest`, je Zelle ein Fall):
+
+| Zelle | Stand des Vorherwerts | Erwartung | Stelle |
+|---|---|---|---|
+| A1 | abwesend, kein Vermerk, Vorteil abgewiesen | Vermerk, `baseline` `null`; Attribut `UndeterminedValue` | `SPEC-386` Nr. 9 a), (3) |
+| A2 | `UndeterminedValue`, kein Vermerk | `baseline` `null` | `SPEC-386` Nr. 9 a) |
+| A3 bis A8 | Einzelwert `Text`, `Decimal`, `IntegerList`, leere `IntegerList`, `TextList`, `DecimalList` | `baseline` gleich dem Vorherwert in seiner Form | `SPEC-386` Nr. 9 a), `SPEC-001` |
+| A9 | je Form A3 bis A8 mit `POLICY_LIMIT_EXCEEDED` | Vermerk wie A3 bis A8, Auftrag `RETRY` | `SPEC-386` Nr. 9 a), (3) |
+| B1 | je Form A1 bis A8, bestehender Vermerk, Vorteil abgewiesen | `baseline` des Vermerks bleibt, `version` + 1 | `SPEC-386` Nr. 9 a), (2) |
+| B2 | je Form A1 bis A8, bestehender Vermerk, Vergleich erlaubt, Berechnung ungleich `baseline` | Vermerk unverändert, Attribut bleibt `UndeterminedValue` | `SPEC-386` Nr. 9 a), (2) |
+| B3 | je Form A3 bis A8, bestehender Vermerk, Berechnung gleich `baseline` | Vermerk endet, Attribut trägt die Berechnung | `SPEC-386` Nr. 9 a), (2) |
+| B4 | `Decimal` und `DecimalList`, Berechnung mit anderer Kodierung desselben Werts | Vermerk endet | `SPEC-001`, `AGENTS.md` §3.9 |
+| V1 | je Form A1 bis A8 mit Vermerk, Vorschau | `all` und `withoutDormant`: `before` gleich `baseline`, `after` die Berechnung | `SPEC-388` Nr. 1 d) |
+| S1 | Speicher ohne portablen Zugang: `Text`, `IntegerList` | Vermerk mit `Text`; bei `IntegerList` `POLICY_UNAVAILABLE`, kein Vermerk | `SPEC-441` Nr. 6 i) |
+| P1 | Vertragsfall `PERS-CT-25`: je Form mit `Date`, `DateTime`, abwesend | portabler Zugang erhält den Wert; skalarer Zugang endet bei Nicht-`TypedValue` mit `IllegalStateException` | `SPEC-441` Nr. 6 i) |
+
+`Date` und `DateTime` stehen nur in P1: Keine Regel wertet ein Attribut dieser Typen aus („Attributtyp wird nicht
+ausgewertet“), also entsteht kein Vermerk dafür. B1 bis B3 und V1 teilen den Aufbau der Zellen A1 bis A8; Boundary- und
+Negative-Kriterien von
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+und [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) zu diesem Weg: keines nennt die Form der
+`baseline`.
+
+**Benannt statt gebaut:** Der Speicher ohne portablen Zugang führt weiter allein `TypedValue` (S1 hält das bisherige
+Verhalten, Lesart der Engine, Nr. 6 i) nennt es); ob eine Ausnahme bei einem Speicher ohne den Zugang der Zusage „auch
+eine Liste“ genügt, entscheidet die Spezifikation nicht. `PostgresRecalculationBlocks` bleibt unverändert: Der portable
+Zugang trägt die Form schon, und der Vertragsfall P1 läuft in `PersistenzVertragsfaelleTest` gegen ihn.
+
+Gelesen wurden: `SPEC-386` Nr. 4 a), f), g) und Nr. 9, `SPEC-388` Nr. 1 d), `SPEC-441` Nr. 6, `SPEC-001`, und
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), h) und l).
+
+**E2E:** Der Diff berührt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (nichts unter `referenzanwendung/`, kein Skript
+der E2E-Targets, `spec/` löst nicht aus); die Closure fährt die E2E-Targets nicht, die Zeile der DoD gilt für den
+Fall eines späteren Auslösers.
 
 ## 4. Trigger
 

@@ -1406,6 +1406,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Ausgangswert bleibt abwesend. Treffen `findBlock`, `blocksOf` oder `blocks` auf einen Vermerk mit einem
      Ausgangswert außerhalb von `TypedValue`, endet der Aufruf mit `IllegalStateException`. Der Vermerk wird weder
      als abwesend noch mit abwesendem Ausgangswert geliefert.
+     Die Engine liest und schreibt Vermerke (Rückschreiben der Neuberechnung, Vorschau, Löschen eines Objekts) über den
+     portablen Zugang, wenn der Speicher ihn bietet; ohne ihn führt der Speicher allein `TypedValue`, und das
+     Rückschreiben eines Vermerks mit einem anderen Ausgangswert endet mit `POLICY_UNAVAILABLE`.
 7. **Audit:**
 
    ```text
@@ -23696,3 +23699,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |
 | 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied`, ein Eintrag für jedes Attribut eines Typs ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 65 (SPEC-539) |
+| 2026-12-13 | Zugang der Engine zu den Vermerken: portabler Zugang, wenn der Speicher ihn bietet; ohne ihn `POLICY_UNAVAILABLE` beim Schreiben eines Ausgangswerts außerhalb von `TypedValue`, keine neue Zusage an Adapter (SPEC-441 Nr. 6 i)) |

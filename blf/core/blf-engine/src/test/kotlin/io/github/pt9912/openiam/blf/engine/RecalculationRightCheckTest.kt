@@ -1,9 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
@@ -25,6 +28,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -49,7 +53,12 @@ class RecalculationRightCheckTest {
             open.filter { it.objectId in objectIds }
 
         override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = emptyList<RecalculationBlock>()
+
+        override fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?) =
+            written.add(block)
     }
+    private val written = mutableListOf<RecalculationBlock>()
+    private var verdict: RightsCheck? = null
     private val seen = mutableListOf<ObjectInstance?>()
     private val guard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle = object : RightsChangeHandle {}
@@ -58,7 +67,7 @@ class RecalculationRightCheckTest {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             seen += change.planned.objects.single().before
-            return RightsCheck.Allow(actors.indices.toSet())
+            return verdict ?: RightsCheck.Allow(actors.indices.toSet())
         }
     }
     private val check = RecalculationRightCheck(guard, store, { Instant.EPOCH })
@@ -105,5 +114,25 @@ class RecalculationRightCheckTest {
         assertEquals(determined, before(stored = determined))
         open.removeAt(0)
         assertEquals(stored, before())
+    }
+
+    /**
+     * Ein Speicher ohne `PortableRecalculationBlocks` führt allein `TypedValue` (SPEC-441 Nr. 6 i)): Das Schreiben
+     * eines Vermerks mit einem anderen Ausgangswert endet mit `POLICY_UNAVAILABLE`, ohne dass ein Vermerk entsteht.
+     * Die Wahl ist die der Engine; die Spezifikation legt sie für diesen Speicher nicht fest. Rot, wenn die Engine
+     * den Ausgangswert verkürzt oder den Vermerk ohne den Wert schreibt.
+     */
+    @Test
+    fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val single = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("alt")))
+        before(stored = single)
+        assertEquals(listOf<ObjectValue?>(TypedValue.Text("alt")), written.map { it.baseline })
+
+        written.clear()
+        val list = stored.copy(properties = stored.properties + ("summary" to ObjectValue.IntegerList(listOf(3, 5))))
+        val failure = assertThrows(BlfException::class.java) { before(stored = list) }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        assertEquals(emptyList<RecalculationBlock>(), written)
     }
 }
