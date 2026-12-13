@@ -486,7 +486,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - Der Umzug verliert eine Zusicherung: **entfallen** — Review las jede Zusicherung der zehn Quellfälle gegen ihr
     Ziel ohne Verlust; jede Rest-Zelle über die Verdrahtung belegt eine Mutation gegen PostgreSQL (K1 bis K5, V3).
   - Feldpfad der Dezimalliste nach `SPEC-387` Nr. 9 b)(1): **weiter offen** — übergeben an
-    [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md); slice-360 hält die Erwartung
+    [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md); slice-360 hält die Erwartung
     `….attributes.amounts` aus `ModellKatalogTest` dort fest (Review I-4).
   - Ein verlagerter Fall hebt die Zeilenabdeckung eines Moduls mit ausstehendem Slice der Testabdeckung:
     **eingetreten** — die Konfigurationsfälle decken in `stempel/test-referenzanwendung-jdk21.abdeckung` weitere

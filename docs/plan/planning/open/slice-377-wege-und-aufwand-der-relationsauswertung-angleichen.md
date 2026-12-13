@@ -112,7 +112,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Aufwand braucht eine Änderung am Durchlauf mit und ohne
   die ruhenden, die über `ModelPath` und `ModelRelations` hinausgeht; dann teilt der Planner nach Stelle im Code.
-- `in-progress` → `open` (blockiert): [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) hält
+- `in-progress` → `open` (blockiert): [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md) hält
   `in-progress/` und ändert die Struktur von `path`; dieser Slice wartet auf dessen Closure.
 
 ## 5. Closure-Trigger

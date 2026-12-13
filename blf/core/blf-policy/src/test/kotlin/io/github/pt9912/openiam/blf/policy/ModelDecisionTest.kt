@@ -386,7 +386,7 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 7 a): Mit `explicit` ist ein Attribut geschützt; beim Lesen gilt `ALLOW` allein mit einer
-     * Erlaubnis, die es nennt, und ohne Verbot, sonst ohne `onDenied` des Modells `HIDE`.
+     * Erlaubnis, die es nennt, und ohne Verbot, sonst ohne Eintrag in `protectedAttributes` `HIDE`.
      */
     @Test
     fun `explicit schuetzt ein Attribut beim Lesen`() {
@@ -401,11 +401,26 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 7 a): Für ein in `protectedAttributes` geführtes Attribut gilt beim Lesen trotz einer Erlaubnis,
-     * die es nennt, bei einem zutreffenden Verbot `onDenied` des Modells.
+     * Ohne Erlaubnis, die das Attribut nennt, ergibt das Lesen eines mit `explicit` geschützten Attributs das
+     * `onDenied` seines Eintrags in `protectedAttributes` (`DENY` bzw. `HIDE`), ohne Eintrag `HIDE`.
+     *
+     * @spec SPEC-385 Nr. 7 a)
      */
     @Test
-    fun `Verbot neben benannter Erlaubnis ergibt onDenied des Modells`() {
+    fun `beim Lesen gilt onDenied des Eintrags und ohne Eintrag HIDE`() {
+        val plain = attributeRule("read_any", "attribute.read")
+        val asked = attributeRequest("attribute.read", "name", explicit = true)
+        assertEquals(Outcome.DENY, outcome(model(plain, protected = protect("DENY")), asked))
+        assertEquals(Outcome.HIDE, outcome(model(plain, protected = protect("HIDE")), asked))
+        assertEquals(Outcome.HIDE, outcome(model(plain), asked))
+    }
+
+    /**
+     * SPEC-385 Nr. 7 a): Für ein in `protectedAttributes` geführtes Attribut gilt beim Lesen trotz einer Erlaubnis,
+     * die es nennt, bei einem zutreffenden Verbot das `onDenied` seines Eintrags.
+     */
+    @Test
+    fun `Verbot neben benannter Erlaubnis ergibt onDenied des Eintrags`() {
         val named = attributeRule("read_name", "attribute.read", "ALLOWANCE", "name")
         val denied = attributeRule("deny_name", "attribute.read", "PROHIBITION", "name")
         val asked = attributeRequest("attribute.read", "name")

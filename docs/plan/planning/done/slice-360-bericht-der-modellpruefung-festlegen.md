@@ -160,13 +160,13 @@ Berechtigung, `identityId` eines Principals, `sourceId` und `targetId` einer Bez
 mit Träger); ihr Feldpfad folgt (1), sobald der Träger den Verstoß festlegt, und erst dann bekommt er einen Fall:
 
 - doppeltes geschütztes Attribut (heute `$.policyModel`), doppelte Aktion (heute `actions`), Zieltyp, der nicht zur
-  Relation passt (heute `target`) → [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md);
+  Relation passt (heute `target`) → [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md);
 - doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), doppeltes Objekt mit
   gleicher `typeId` und `objectId` (heute der Eintrag `….state.objects[<Index>]`; nach (1) `objectId` des späteren
   Eintrags oder, als Bedingung über zwei Felder, der Eintrag — Verifikation V-1), Identität und Objekt mit gleicher
   Kennung und doppelte Beziehung (heute `state`), `typeId` passend zur Art der Ressource (heute `resource`), Grenze
   eines Attributs (Präzision, Skala) in einem Listenwert eines Prüffalls (heute das Feld `….attributes.amounts`, nach
-  (1) der Eintrag `….amounts[<Index>]`) → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
+  (1) der Eintrag `….amounts[<Index>]`) → [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
 
 Keine Abweichung: Die Verstöße aus den Seeds der Port-Fälle in `blf-testing` (`PolicyQueryModelCases`) führen Pfade
 ohne `$` und eine `ruleId` außerhalb einer Regel. Sie sind Testdaten der Ordnung nach Nr. 10 c); der Port reicht den
@@ -283,7 +283,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   als Risiko in §6, F-5 ohne Auflage.
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-12-slice-360-verifikation.md), DoD bis zur Closure erfüllt.
   V-1: das doppelte Objekt steht jetzt in §3 „Benannt statt gebaut“ und im Ziel und Übernahme-Absatz von
-  [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md); heute meldet der Code den Eintrag
+  [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md); heute meldet der Code den Eintrag
   `….state.objects[<Index>]`. V-2: siehe Durchstiche unten. V-3: siehe Mutationen unten.
 - **Mutationen:** Beleg der Mutationstabelle in §3 sind die Proben V-M1 bis V-M10 der Verifikation auf `64f5d7ee3`, je
   Exit 1 mit genau einem roten Fall: Gegenprobe zu F-1 an anderer Stelle und ihre Umkehrung (P7), der Abgleich ohne

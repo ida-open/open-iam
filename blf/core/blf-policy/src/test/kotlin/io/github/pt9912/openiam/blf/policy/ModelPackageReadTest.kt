@@ -468,6 +468,146 @@ class ModelPackageReadTest {
     }
 
     /**
+     * `ruleId` entspricht `[a-z][a-z0-9_]{0,63}`: `a` und 64 Zeichen werden angenommen; 65 Zeichen, leer, eine Ziffer
+     * oder ein Großbuchstabe am Anfang und ein Bindestrich sind ein Verstoß am Feld `ruleId`, der dessen Wert als
+     * `ruleId` nennt (SPEC-387 Nr. 9 b) (2)).
+     *
+     * @spec SPEC-384 Nr. 1
+     */
+    @Test
+    fun `ruleId folgt der Form der Regelpakete bis 64 Zeichen`() {
+        fun withId(id: String) = withRule(rule(id, "object.read"))
+        assertEquals(emptyList<Any>(), withId("a").contentErrors)
+        assertEquals(emptyList<Any>(), withId("a" + "b0_".repeat(21)).contentErrors)
+        for (id in listOf("a" + "b".repeat(64), "", "1a", "Ab", "a-b")) {
+            withId(id).rejected("$RULE.ruleId", id)
+        }
+    }
+
+    /**
+     * `process.definitionId` entspricht `[a-z][a-z0-9_]{0,63}` wie `id` einer Prozessdefinition: `a` und 64 Zeichen
+     * werden angenommen; 65 Zeichen, leer, eine Ziffer oder ein Großbuchstabe am Anfang sind ein Verstoß an
+     * `process.definitionId`.
+     *
+     * @spec SPEC-384 Nr. 1
+     */
+    @Test
+    fun `definitionId folgt der Form einer Prozessdefinition bis 64 Zeichen`() {
+        fun withDefinition(id: String) = withRule(
+            rule("proc", "attribute.write") + ("process" to mapOf("packageId" to "flow.v1", "definitionId" to id)),
+        )
+        assertEquals(emptyList<Any>(), withDefinition("a").contentErrors)
+        assertEquals(emptyList<Any>(), withDefinition("a" + "b0_".repeat(21)).contentErrors)
+        for (id in listOf("a" + "b".repeat(64), "", "1a", "Ab")) {
+            withDefinition(id).rejected("$RULE.process.definitionId", "proc")
+        }
+    }
+
+    /**
+     * `actions` nennt mindestens eine Aktion und keine zweimal: Ein leeres `actions` nennt sich selbst, eine doppelte
+     * Aktion ihren späteren Eintrag (SPEC-387 Nr. 9 b) (1)); zwei verschiedene Aktionen werden angenommen.
+     *
+     * @spec SPEC-384 Nr. 1
+     */
+    @Test
+    fun `leere und doppelte Aktion werden abgewiesen`() {
+        assertEquals(emptyList<Any>(), withRule(rule("two", "object.read", "object.update")).contentErrors)
+        withRule(rule("bad")).rejected("$RULE.actions", "bad")
+        withRule(rule("bad", "object.read", "object.update", "object.read")).rejected("$RULE.actions[2]", "bad")
+    }
+
+    /**
+     * Ein Eintrag von `protectedAttributes` mit demselben `typeId` und `attributeId` wie ein früherer ist ein Verstoß
+     * am späteren Eintrag, auch bei anderem `onDenied` und mit einem anderen Eintrag dazwischen (SPEC-387 Nr. 9 b)
+     * (1)). Gleicher Typ mit anderem Attribut und anderer Typ mit gleichem Attribut werden angenommen.
+     *
+     * @spec SPEC-384 Nr. 1
+     */
+    @Test
+    fun `doppeltes geschuetztes Attribut nennt den spaeteren Eintrag`() {
+        fun entry(type: String, attribute: String, onDenied: String = "HIDE") =
+            mapOf("typeId" to type, "attributeId" to attribute, "onDenied" to onDenied)
+        val entries = "$.policyModel.protectedAttributes"
+        val distinct = listOf(entry("document", "name"), entry("document", "rank"), entry("org_unit", "name"))
+        assertEquals(emptyList<Any>(), check(model(protected = distinct)).contentErrors)
+        check(model(protected = listOf(entry("document", "name"), entry("document", "name", "DENY"))))
+            .rejected("$entries[1]")
+        val between = listOf(entry("document", "name"), entry("document", "rank"), entry("document", "name"))
+        check(model(protected = between)).rejected("$entries[2]")
+    }
+
+    /**
+     * Ein leerer `path` einer Regel ist ein Verstoß an `path`, an einer Ressource vom Typ `document` wie vom Typ
+     * `identity`; im `target` zählt ein leerer `path` wie ein fehlender, und ein `target` mit `typeId` und leerem
+     * `path` wird angenommen.
+     *
+     * @spec SPEC-384 Nr. 2 b) und f)
+     */
+    @Test
+    fun `leerer Weg einer Regel wird abgewiesen und zaehlt im Ziel wie ein fehlender`() {
+        withRule(rule("bad", "object.read") + ("path" to emptyList<Any>())).rejected("$RULE.path", "bad")
+        withRule(rule("bad", "object.read", resource = typed("identity")) + ("path" to emptyList<Any>()))
+            .rejected("$RULE.path", "bad")
+        val target = mapOf("typeId" to "org_unit", "path" to emptyList<Any>())
+        assertEquals(emptyList<Any>(), withRule(rule("ok", "relation.create") + ("target" to target)).contentErrors)
+    }
+
+    /**
+     * Zieltypen einer Regel sind die Zieltypen der Relationsarten in `relationTypes`, ohne `relationTypes` die aller
+     * Relationsarten des Ressourcentyps; `target.typeId` ist einer davon, sonst ein Verstoß an `target.typeId`. Bei
+     * `document` sind das ohne `relationTypes` `org_unit` und `identity`, mit `document_owner` allein `identity`.
+     *
+     * @spec SPEC-384 Nr. 2 f)
+     */
+    @Test
+    fun `Zieltyp eines Ziels ist ein Zieltyp der Regel`() {
+        fun withTarget(typeId: String, vararg relations: String) = withRule(
+            rule("rel", "relation.create") + ("target" to mapOf("typeId" to typeId)) +
+                (if (relations.isEmpty()) emptyMap() else mapOf("relationTypes" to relations.toList())),
+        )
+        assertEquals(emptyList<Any>(), withTarget("org_unit").contentErrors)
+        assertEquals(emptyList<Any>(), withTarget("identity").contentErrors)
+        assertEquals(emptyList<Any>(), withTarget("identity", "document_owner").contentErrors)
+        withTarget("role").rejected("$RULE.target.typeId", "rel")
+        withTarget("org_unit", "document_owner").rejected("$RULE.target.typeId", "rel")
+    }
+
+    /**
+     * Ohne `target.typeId` beginnt `target.path` an einem Zieltyp der Regel: Bei `document` ohne `relationTypes` sind
+     * das `org_unit` und `identity`, nicht `document`; ein Weg, der bei `document` beginnt, ist ein Verstoß an der
+     * Relation seines ersten Schritts und sonst keiner.
+     *
+     * @spec SPEC-384 Nr. 2 f)
+     */
+    @Test
+    fun `Weg des Ziels ohne Zieltyp beginnt an einem Zieltyp der Regel`() {
+        val steps = listOf(step("document_unit"), step("identity_unit", "REVERSE"))
+        withRule(rule("rel", "relation.create") + ("target" to mapOf("path" to steps)))
+            .rejected("$RULE.target.path[0].relation", "rel")
+    }
+
+    /**
+     * Ohne `target.typeId` verlangt `target.<attributeId>` genau einen Zieltyp der Regel: Bei `org_unit` (allein
+     * `org_unit_parent`) und bei `document` mit `relationTypes` `document_owner` wird die Bedingung angenommen, bei
+     * `document` ohne `relationTypes` (`org_unit` und `identity`) ist sie ein Verstoß am Knoten des `attr`
+     * (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-384 Nr. 2 f)
+     */
+    @Test
+    fun `Attribut des Ziels verlangt genau einen Zieltyp`() {
+        fun targetName(attribute: String) =
+            mapOf("condition" to op("eq", attr("target", attribute), text("oben")))
+        val unit = rule("unit", "relation.create", resource = typed("org_unit")) + ("target" to targetName("name"))
+        assertEquals(emptyList<Any>(), withRule(unit).contentErrors)
+        val owner = rule("owner", "relation.create") +
+            mapOf("relationTypes" to listOf("document_owner"), "target" to targetName("department"))
+        assertEquals(emptyList<Any>(), withRule(owner).contentErrors)
+        withRule(rule("bad", "relation.create") + ("target" to targetName("name")))
+            .rejected("$RULE.target.condition.args[0]", "bad")
+    }
+
+    /**
      * Passt der Inhalt nicht zu `packageRef` (anderes `packageId`, andere `version`, anderer `digest`, ein Text, der
      * nicht die kanonische Form ist), nennt der Bericht allein `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` ohne
      * `ruleId`, ohne Ergebnis eines Prüffalls und mit leeren Listen in `rightsRelevant`, auch wenn eine Regel des
