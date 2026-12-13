@@ -10,8 +10,9 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -22,7 +23,6 @@ import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 
 /** Ergänzt offene Urheber der gelesenen Eingaben und prüft das vorgesehene Rückschreiben. */
@@ -31,6 +31,8 @@ internal class RecalculationRightCheck(
     private val jobs: RecalculationStore,
     private val clock: Clock,
 ) {
+    private val blockAccess = RecalculationBlockAccess(jobs)
+
     internal data class Decision(val causes: CauseSet, val changed: ObjectInstance?, val reason: ErrorCode?)
 
     fun open(tx: Transaction, job: RecalculationJob): RightsChangeHandle = guard.open(tx, job.tenantId)
@@ -41,14 +43,14 @@ internal class RecalculationRightCheck(
     ): Decision {
         val inputs = inputs(tx, job, prepared)
         val causes = merge(job.causes, inputs.map { it.causes })
-        val blocks = jobs.blocksOf(tx, job.tenantId, job.objectId)
-            .filter { it.attributeId in prepared.relevant }
+        val blocks = blockAccess.of(tx, job.tenantId, job.objectId)
+            .filter { it.key.attributeId in prepared.relevant }
         val retained = blocks.filter { block ->
-            after.properties[block.attributeId] != block.baseline &&
+            after.properties[block.key.attributeId] != block.baseline &&
                 (block.inputs.isEmpty() || block.inputs.any { !it.rewritten })
         }
         val allowedValues = if (retained.isEmpty()) after else after.copy(properties = after.properties +
-            retained.associate { it.attributeId to UndeterminedValue })
+            retained.associate { it.key.attributeId to UndeterminedValue })
         val comparisonCauses = if (retained.isEmpty()) causes else merge(causes, retained.map { it.causes })
         val actors = comparisonCauses.actors.toList()
         val prior = before.takeUnless { createdHere(job, before, prepared, inputs, comparisonCauses) }
@@ -118,25 +120,24 @@ internal class RecalculationRightCheck(
 
     private fun block(
         tx: Transaction, job: RecalculationJob, before: ObjectInstance, relevant: Set<String>,
-        inputs: List<OpenInputCause>, existing: List<RecalculationBlock>, causes: CauseSet,
+        inputs: List<OpenInputCause>, existing: List<PortableRecalculationBlock>, causes: CauseSet,
     ) {
-        val prior = existing.associateBy { it.attributeId }
+        val prior = existing.associateBy { it.key.attributeId }
         val seen = inputs.map { RecalculationBlockInput(it.objectId, it.attributeId, it.relationTypeId,
             it.targetId, rewritten = false) }
         for (attribute in relevant) {
             val old = prior[attribute]
             val previous = before.properties[attribute]
-            val baseline = if (old != null) old.baseline else if (previous == UndeterminedValue) null
-                else previous?.let { it as? TypedValue ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
-            val block = RecalculationBlock(job.tenantId, job.objectId, attribute, baseline,
-                (old?.inputs.orEmpty() + seen).distinctBy { it.copy(rewritten = false) },
+            val baseline = if (old != null) old.baseline else previous.takeUnless { it == UndeterminedValue }
+            val block = PortableRecalculationBlock(RecalculationBlockKey(job.tenantId, job.objectId, attribute),
+                baseline, (old?.inputs.orEmpty() + seen).distinctBy { it.copy(rewritten = false) },
                 merge(causes, listOfNotNull(old?.causes)), old?.since ?: clock.now(), (old?.version ?: 0) + 1)
-            if (!jobs.putBlock(tx, job.tenantId, block, old?.version)) changed()
+            if (!blockAccess.put(tx, job.tenantId, block, old?.version)) changed()
         }
     }
 
-    private fun remove(tx: Transaction, job: RecalculationJob, block: RecalculationBlock) {
-        if (!jobs.removeBlock(tx, job.tenantId, job.objectId, block.attributeId, block.version)) changed()
+    private fun remove(tx: Transaction, job: RecalculationJob, block: PortableRecalculationBlock) {
+        if (!jobs.removeBlock(tx, job.tenantId, job.objectId, block.key.attributeId, block.version)) changed()
     }
 
     private fun changed(): Nothing = throw TransactionFailed(TransactionFailed.Kind.CONFLICT)

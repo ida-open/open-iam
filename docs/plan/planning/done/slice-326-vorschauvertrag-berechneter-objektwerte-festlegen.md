@@ -360,7 +360,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   — liegt in `.claude/commands/implement-slice.md` Schritt 18, „In diesem Repo“ · seit slice-326.
 - **Steering-Loop-Eintrag (benannte Spec-Lücke):** `RecalculationBlock.baseline` ist `TypedValue?`, `SPEC-386` Nr. 9
   verlangt den letzten bestimmten `ObjectValue`; ein blockierter Listenwert erreicht die Vorschau nie (H-2). Träger
-  [slice-379](../in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md).
+  [slice-379](../done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md).
 - **Beobachtungs-Register** (A-5): neu `BEO-ALL/stand-des-zweigs-uebersetzt-nicht` (F-1, V-1;
   [Beleg](../observations/BEO-ALL/stand-des-zweigs-uebersetzt-nicht/evidence/slice-326.md); 1×, zwei Auftreten in einem
   Vorgang, die Regel ist vor der Schwelle verkörpert) · neu `BEO-ALL/fehlermeldung-ohne-werte` (F-7;
@@ -383,7 +383,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   setzt die Closure von [wave-004-kern](../wave-004-kern.md). Kein weiterer Eintrag überschreitet mit diesem Slice die
   Schwelle, die übrigen darüber sind verkörpert.
 - **Folge-Slice:**
-  [slice-379](../in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
+  [slice-379](../done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
   in `wave-004-kern` §4.
 - **Risiken aus §6:** eines entfallen, zwei weiter offen (Träger slice-331; Register `fehlermeldung-ohne-werte`), siehe
   §6.

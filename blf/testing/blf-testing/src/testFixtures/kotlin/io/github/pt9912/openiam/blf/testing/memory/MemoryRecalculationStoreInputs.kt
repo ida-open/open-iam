@@ -2,7 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.OpenInputCause
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -148,7 +148,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         if (defect != Defect.ERASE_COUNTS_NESTED) return 0
         return when (val stored = tx.memory().get(key)) {
             is OpenInputCause -> stored.jobs.orEmpty().size
-            is RecalculationBlock -> stored.inputs.size
+            is PortableRecalculationBlock -> stored.inputs.size
             else -> 0
         }
     }
@@ -158,7 +158,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         when {
             defect == Defect.ERASE_LEAVES_HALF && stored is OpenInputCause ->
                 tx.memory().put(key, stored.copy(jobs = emptyList()))
-            defect == Defect.ERASE_LEAVES_HALF && stored is RecalculationBlock ->
+            defect == Defect.ERASE_LEAVES_HALF && stored is PortableRecalculationBlock ->
                 tx.memory().put(key, stored.copy(inputs = emptyList()))
             else -> tx.memory().remove(key)
         }

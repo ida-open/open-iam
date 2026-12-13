@@ -632,6 +632,12 @@ enum class Defect {
     /** `putBlock` ersetzt die `inputs` eines bestehenden Vermerks nicht. */
     BLOCK_PUT_KEEPS_INPUTS,
 
+    /** `putPortableBlock` speichert einen Ausgangswert außerhalb von `TypedValue` als abwesend. */
+    BLOCK_PORTABLE_DROPS_FORM,
+
+    /** Der skalare Zugang liefert einen Vermerk mit einem Ausgangswert außerhalb von `TypedValue` ohne Ausgangswert. */
+    BLOCK_SCALAR_HIDES_FORM,
+
     /** Der Schlüssel eines offenen Eintrags führt die `changeId` nicht. */
     OPEN_CAUSE_KEY_WITHOUT_CHANGE,
 

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxPosition
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.OutboxTrace
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
@@ -257,9 +258,12 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
  * `RecalculationStore` im Speicher: die Teile des Ports, je eine Klasse; [Defect] spielt eine Verletzung in jeden
  * Teil ein, den sie betrifft.
  */
-class MemoryRecalculationStore(defect: Defect?) :
+class MemoryRecalculationStore private constructor(defect: Defect?, blocks: MemoryRecalculationStoreBlocks) :
     RecalculationStore,
     RecalculationStoreJobs by MemoryRecalculationStoreJobs(defect),
     RecalculationStoreInputs by MemoryRecalculationStoreInputs(defect),
-    RecalculationStoreBlocks by MemoryRecalculationStoreBlocks(defect),
-    RecalculationStoreStands by MemoryRecalculationStands(defect)
+    RecalculationStoreBlocks by blocks,
+    PortableRecalculationBlocks by blocks,
+    RecalculationStoreStands by MemoryRecalculationStands(defect) {
+    constructor(defect: Defect?) : this(defect, MemoryRecalculationStoreBlocks(defect))
+}
