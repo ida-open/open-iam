@@ -53,7 +53,7 @@ mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; di
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zu Identität, Verzeichnis und Ruhe — die trägt
-  [slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md).
+  [slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md).
 - Keine neuen Anwendungsfälle von `open-iam-identity` und `open-iam-access` — die baut `wave-005-iam`; hier bekommt der
   vorhandene Code seine Fälle.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -149,7 +149,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md)
+[slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md)
 liegt in `done/`; kein anderer Slice dieser Welle hält
 `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-300 (liegt am 2026-12-10 in
 `in-progress/`), slice-057, slice-246 für `open-iam-access`), liegt in `in-progress/`. slice-342 ist keine Bedingung.

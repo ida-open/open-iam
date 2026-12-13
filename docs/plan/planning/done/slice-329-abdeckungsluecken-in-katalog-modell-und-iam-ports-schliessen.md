@@ -413,7 +413,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - V-1, V-2: behoben laut Nachverifikation.
   - H-1: nicht Gegenstand; die Hinweise zu `open-iam-access` und `open-iam-identity` heben
     [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
-    [slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) mit ihren Untergrenzen.
+    [slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md) mit ihren Untergrenzen.
   - H-2 (Auflage A-5): Die Äquivalenz von R07 und R09 gilt für `RoleOwnerPrincipal`, nicht für seinen Aufrufer
     `RoleResponsibilities`, der allein `null` auf `POLICY_UNAVAILABLE` abbildet; an diesem `null`-Vertrag hängt kein
     Fall. Kein eigener Slice: Träger ist

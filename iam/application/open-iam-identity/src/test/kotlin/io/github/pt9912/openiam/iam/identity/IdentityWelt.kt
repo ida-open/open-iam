@@ -1,0 +1,147 @@
+package io.github.pt9912.openiam.iam.identity
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
+import io.github.pt9912.openiam.iam.domain.IdentityKind
+import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
+import io.github.pt9912.openiam.iam.domain.LifecycleReason
+import io.github.pt9912.openiam.iam.domain.LifecycleState
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+
+/**
+ * Aufbau eines Mandanten über die gebundenen Doubles von `RecordStore`, `RelationStore`, `UnitOfWork` und
+ * `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare Schlüssel `active`.
+ * Identitäten entstehen als Datensatz des Lebenszyklus (SPEC-224 Nr. 1), Zuordnungen als Zeile nach SPEC-346 Nr. 1.
+ * [lookupKeys] ersetzt den Port, den Auflösung und Ruhenssicht sehen; der Aufbau rechnet Schlüssel stets über [keys].
+ */
+internal class IdentityWelt(
+    zone: String? = "UTC",
+    lookupKeys: ((MemoryLookupKeys) -> LookupKeyProvider)? = null,
+) {
+    val tenant = TenantId("t-1")
+    val unitOfWork = MemoryUnitOfWork(MemoryDatabase())
+    val records = MemoryRecordStore(null, RecordDeclarations.load())
+    val relations = MemoryRelationStore(null)
+    val keys = MemoryLookupKeys(null)
+    private val seen: LookupKeyProvider = lookupKeys?.invoke(keys) ?: keys
+    val directory = RecordIdentityDirectory(records, relations)
+    val principals = RecordPrincipalIdentity(records, directory, seen)
+    val dormancy = RecordDormancy(records, seen)
+    private val setupKeys = PrincipalKeys(keys)
+
+    init {
+        keys.activate(tenant, LookupPurpose.PRINCIPAL_LINK, ACTIVE_KEY)
+        tx {
+            records.insert(it, tenant, PrincipalRecords.REVISION_TABLE, Record(mapOf(
+                "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
+            )))
+            if (zone != null) {
+                records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text(zone))))
+            }
+        }
+    }
+
+    fun <T> tx(run: (Transaction) -> T): T = unitOfWork.execute(TransactionScope.Tenant(tenant), run)
+
+    fun identity(
+        kind: IdentityKind = IdentityKind.PERSON,
+        state: LifecycleState = LifecycleState.ACTIVE,
+        reason: LifecycleReason? = null,
+        id: UUID = UUID.randomUUID(),
+    ): UUID {
+        val everActive = state != LifecycleState.PLANNED
+        tx {
+            records.insert(it, tenant, IdentityLifecycleRecorder.TABLE, IdentityLifecycleRecorder.record(
+                IdentityLifecycle(id, kind, state, everActive, Instant.EPOCH, 1, reason),
+            ))
+        }
+        return id
+    }
+
+    fun service(responsible: UUID?): UUID = identity(IdentityKind.SERVICE).also { service ->
+        if (responsible != null) responsible(service, responsible)
+    }
+
+    fun responsible(service: UUID, target: UUID, relationId: UUID = UUID.randomUUID()) = tx {
+        relations.insert(it, tenant, RelationInstance(tenant, relationId, "identity_responsible", service, target, 1))
+    }
+
+    fun exitDate(identity: UUID, date: LocalDate) = tx {
+        val key = listOf<RecordValue>(TypedValue.Text(identity.toString()))
+        val changes = Record(mapOf("exit_date" to RecordValue.Date(date)))
+        assertTrue(records.update(it, tenant, IdentityLifecycleRecorder.TABLE, key, Record(emptyMap()), changes))
+    }
+
+    /** Zeile mit Aussteller und Kennung (SPEC-346 Nr. 1 c)), Suchschlüssel unter [ACTIVE_KEY]. */
+    fun link(principal: Actor, identity: UUID): UUID {
+        val link = UUID.randomUUID()
+        tx {
+            records.insert(it, tenant, PrincipalRecords.TABLE, Record(PrincipalPair.records(principal).fields + mapOf(
+                "link_id" to RecordValue.Uuid(link), "identity_id" to RecordValue.Uuid(identity),
+                "version" to TypedValue.Integer(1), "key_id" to TypedValue.Text(ACTIVE_KEY),
+                "principal_key" to TypedValue.Text(setupKeys.key(tenant, principal, ACTIVE_KEY)),
+            )))
+        }
+        return link
+    }
+
+    /**
+     * Zeile ohne Aussteller und Kennung nach dem Löschen der Identität (SPEC-346 Nr. 1 c)): `personId` statt einer
+     * vorhandenen Identität. [principalKey] ist sonst der Suchschlüssel unter [keyId]; [linkId] bestimmt die
+     * Reihenfolge der Seiten.
+     */
+    fun detached(
+        principal: Actor, personId: UUID, keyId: String = ACTIVE_KEY, principalKey: String? = null,
+        linkId: UUID = UUID.randomUUID(),
+    ) = tx {
+        records.insert(it, tenant, PrincipalRecords.TABLE, Record(mapOf(
+            "link_id" to RecordValue.Uuid(linkId), "identity_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "person_id" to RecordValue.Uuid(personId), "version" to TypedValue.Integer(1),
+            "key_id" to TypedValue.Text(keyId),
+            "principal_key" to TypedValue.Text(principalKey ?: setupKeys.key(tenant, principal, keyId)),
+        )))
+    }
+
+    /** Ruheeintrag einer Stellung für [principal] unter [keyId] (SPEC-340 Nr. 2). */
+    fun position(
+        kind: DormantPosition, ref: String, principal: Actor, keyId: String = ACTIVE_KEY,
+        entryId: UUID = UUID.randomUUID(), principalKey: String? = null,
+    ) = tx {
+        records.insert(it, tenant, RecordDormancy.TABLE, Record(mapOf(
+            "entry_id" to RecordValue.Uuid(entryId), "identity_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "kind" to TypedValue.Text(kind.name), "ref" to TypedValue.Text(ref),
+            "link_key" to TypedValue.Text("$kind/$ref/$entryId"), "key_id" to TypedValue.Text(keyId),
+            "principal_key" to TypedValue.Text(principalKey ?: setupKeys.key(tenant, principal, keyId)),
+            "party_person_ids" to RecordValue.Json("[]"), "since" to RecordValue.DateTime(Instant.EPOCH),
+            "version" to TypedValue.Integer(1),
+        )))
+    }
+
+    companion object {
+        const val ACTIVE_KEY = "active"
+
+        fun rejected(code: ErrorCode, run: () -> Unit) =
+            assertEquals(code, assertThrows(BlfException::class.java) { run() }.code)
+    }
+}
