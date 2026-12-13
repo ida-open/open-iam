@@ -75,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -332,7 +332,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   stempelbaren Einheiten übernommen); `make stempel-check` Exit 0, „Selbstprobe und Stempel gueltig“; `make
   spec-abdeckung` Exit 0 (631 Fälle mit Kennung, 608 Festlegungen ohne Nachweis, 0 Befunde). Vor dem Merge fuhr die
   Verifikation `make umzugsbilanz` (0 Befunde), `make solid-check` (Exit 0) und `make stempel-check` (Exit 0) selbst.
-  `make gates` auf dem Stand nach dem Move: siehe Nachtrag unten.
+  `make gates` Exit 0 auf Commit `8fc5788e7` (nach dem Move und dem Ruhe-Marker, alle Gates grün,
+  `stempel-check` gültig; der Lauf schrieb keine Stempel und keine Matrix neu). Danach änderte nur dieser Nachtrag
+  die Plan-Datei.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
