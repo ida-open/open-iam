@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 4 (Prüffälle) · `SPEC-382` Nr. 1 h) · `SPEC-460` Nr. 4.
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 4 (Prüffälle) · `SPEC-387` Nr. 9 b) (1).
 
 **Verantwortlich:** Claude (Zweig `slice-362`).
 
@@ -101,13 +101,113 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-384` Nr. 4, Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
-| `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`) | update | Fälle zum Satz |
+| `spec/specification.md` (`SPEC-384` Nr. 4, `SPEC-387` Nr. 9 b) (1), Historie) | update | Entscheidung des Architects (unten) |
+| `blf/core/blf-policy/src/main/` (`ModelCaseReader`, `ModelPackageReader`) | update | Feldpfade nach (1), Doppel der Beziehungen nach (4), Element einer Liste |
+| `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`, `ModelFixture`) | update | Fälle zum Satz, Attribute mit Grenzen im Testaufbau |
+| `blf/testing/blf-testing/src/test/` (`ModellKatalogTest`) | update | Feldpfad des Elements einer Liste |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Ausgang: Mutationstabelle in slice-343 §3. Heute weist der Code in jedem Punkt strenger ab oder entscheidet
   ohne Satz; ein Punkt, der frei wird, macht den Leser nachsichtiger.
+
+**Entscheidung des Architects** (keine ADR: Jeder Satz legt Form, Feldpfad oder Verstoß eines Prüffalls fest und berührt
+weder Modulgrenze noch Abhängigkeit noch eine Eigenschaft des Builds). Kein Punkt wird frei, bis auf die Länge eines
+Textes, die der Leser heute nicht prüft. Jeder Satz folgt dem Leser, wie er heute annimmt und abweist; abweichen allein
+Feldpfade, die `SPEC-387` Nr. 9 b) (1) schon festlegt. Damit nimmt der Leser kein Modell an, das er bisher abwies, und
+weist keines ab, das er annahm (Risiko §6 tritt nicht ein). Der neue Satz steht in `SPEC-384` Nr. 4 e) (1) bis (6), die
+Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` in `SPEC-387` Nr. 9 b) (1).
+
+| Punkt aus §1 | Satz | Code |
+|---|---|---|
+| leere `caseId` | e) (1): mindestens ein Zeichen außerhalb des Leerraums; Leerraum sind die Zeichen, die `isBlank` des Lesers als Leerraum zählt (Kategorien `Zs`, `Zl`, `Zp`, U+0009 bis U+000D, U+001C bis U+001F) | unverändert |
+| doppelte `caseId` (P14) | e) (1): zeichengleich zu einem früheren Fall; (1) nennt `testCases[<Index>].caseId` des späteren | `$.policyModel` → `caseId` des späteren |
+| `typeId` der Ressource | e) (2): steht genau bei einer Art außer `TENANT`; (1) nennt `typeId`, beim Fehlen wie bei `objectId` | `resource` → `resource.typeId`; ohne Wert entfällt die Prüfung von `objectId` (4) |
+| `objectId` nur bei `OBJECT` | e) (2): genau bei `OBJECT` | unverändert |
+| `proposed`, `proposedRelations` nur bei `NEW` | e) (2) | unverändert |
+| `action` zur Ressource | e) (3): Ressource der Aktion nach `SPEC-383` passt zur Anfrage | unverändert |
+| Grenzen eines Attributs | e) (4): `@Range`, `@Decimal` an Wert und Element, `@Size` an Listen; Element nennt das Element; Länge eines Textes frei | Element einer `LIST<DECIMAL>` an `….amounts[<Index>]` statt am Attribut |
+| doppelte Identität, Rolle | e) (5); (1) nennt `identityId` bzw. `roleId` des späteren Eintrags | am Eintrag → an der Kennung |
+| doppelter Principal, doppeltes Objekt | e) (5): gleiches Paar `issuer`/`principalId` bzw. `typeId`/`objectId`; (1) nennt den späteren Eintrag | unverändert |
+| Identität und Objekt mit gleicher Kennung | e) (5): Objekt des Typs `identity` mit der `identityId` einer Identität; (1) nennt den Eintrag in `objects` | `state` → `objects[<Index>]` |
+| doppelte Beziehung | e) (5); (1) nennt den späteren Eintrag; nach (4) entfällt das Doppel, wenn ein Ende keinen Wert hat, auch weil ein Objekt keinen hat | `state` → `relations[<Index>]` |
+| Wert konkret und unbestimmt | e) (6): Eintrag in `undetermined` mit Attribut aus `attributes` oder einem früheren Eintrag; Verstoß am Eintrag | unverändert |
+
+Abweichung, die der Satz nicht schließt: Der Leser nimmt in e) (3) nur die Aktionen seines Profils an
+(`object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*`, `policy.model.simulate`); sie trägt
+[slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md). Ebenso `RECORD` und `recordKind`, sodass
+e) (2) für `RECORD` keinen Fall hat.
+
+**Matrix der Stände** (Erwartung aus dem Satz, nicht aus dem Ist; `C` = `$.policyModel.testCases`, `S` =
+`C[0].state`, `Q` = `C[0].request`; A = keine Verstöße, V = genau die genannten Verstöße). Der Testaufbau bekommt für
+die Grenzen den Typ `measure` ohne Relationen mit `score` (`INTEGER`, `@Range(0, 10)`), `weight` (`DECIMAL(4, 2)`,
+`@Range(-1.5, 1.5)`), `slots` (`LIST<INTEGER>`, `@Size(1, 2)`), `parts` (`LIST<DECIMAL>`, `DECIMAL(3, 1)`,
+`@Size(max 1)`) und `title` (`TEXT`, `@Size(max 3)`); die Typen der übrigen Fälle bleiben unverändert. Attribute einer
+Identität, eines Objekts und `proposed` liest dieselbe Stelle (`value`).
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| K1 | `caseId` `a`, ` a `, U+0085 | A | `SPEC-384` Nr. 4 e) (1) |
+| K2 | `caseId` leer, ` `, U+00A0, U+2028, U+0009 U+001F | je V `C[0].caseId` | e) (1) |
+| K3 | Fälle `a`, `b`, `a` | V `C[2].caseId` | e) (1); `SPEC-387` (1) Doppel |
+| K4 | Fälle `a`, `a`, `a` | V `C[1].caseId`, `C[2].caseId` | e) (1); (1) |
+| K5 | Fälle `a`, `A` | A | e) (1) zeichengleich |
+| F1 | `OBJECT` ohne `typeId` | V `Q.resource.typeId` (nicht `objectId`) | e) (2); (1), (4) |
+| F2 | `TENANT` mit `typeId` | V `Q.resource.typeId` | e) (2) |
+| F3 | `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE` ohne `typeId` | je V `Q.resource.typeId` | e) (2) |
+| F4 | `ALL_OF_TYPE` und `ANY_OF_TYPE` mit `typeId`, `object.read` | A | e) (2) |
+| F5 | `NEW` und `ALL_OF_TYPE` mit `objectId` | V `Q.resource.objectId` | e) (2) |
+| F6 | `OBJECT` mit `proposed` bzw. `proposedRelations`; `ALL_OF_TYPE` mit `proposed` | V am Feld | e) (2) |
+| A1 | `TENANT`: `schema.read`; `object.read` | A; V `Q.action` | e) (3) |
+| A2 | mit `attributeId`: `attribute.read`; `object.read` | A; V `Q.action` | e) (3) |
+| A3 | mit `relationTypeId` und `targetRef`: `relation.create`; `object.read` | A; V `Q.action` | e) (3) |
+| A4 | ohne beide: `object.update`; `attribute.read`, `relation.create`, `schema.read` | A; je V `Q.action` | e) (3) |
+| A5 | mit `attributeId`, `relationTypeId` und `targetRef`: `attribute.read` | A | e) (3) |
+| B1 | `score` `0`, `10`; `-1`, `11` | A; V `S.objects[2].attributes.score` | e) (4) `@Range` |
+| B2 | `weight` `-1.5`, `1.5`; `-1.51`, `1.51` | A; V am Attribut | e) (4) `@Range` an `DECIMAL` |
+| B3 | `amount` von `document` (`DECIMAL(10, 6)`) `9999.999999`; `10000`, `0.0000001` | A; V am Attribut | e) (4) `@Decimal` |
+| B4 | `slots` `[1]`, `[1, 2]`; `[]`, `[1, 2, 3]` | A; V `….slots` | e) (4) `@Size` |
+| B5 | `parts` `[99.9]`; `[100]`, `[0.05]` | A; V `….parts[0]` | e) (4) Element |
+| B6 | `parts` `[1, 2]`; `[1, 0.05]`; `[1, 2, 0.05]` | V `….parts`; V `….parts[1]` allein; V `….parts[2]` allein | e) (4) |
+| B7 | `proposed` `score` `10`; `11` bei `NEW` | A; V `Q.resource.proposed.score` | e) (4) |
+| B8 | `title` `abcd` | A | e) (4) Text frei |
+| D1 | zwei Identitäten mit derselben `identityId` | V `S.identities[1].identityId` | e) (5); (1) |
+| D2 | zwei Rollen mit derselben `roleId` | V `S.roles[1].roleId` | e) (5); (1) |
+| D3 | zwei Principals gleich; anderer `principalId`; anderer `issuer` | V `S.principals[1]`; A; A | e) (5); (1) |
+| D4 | Objekte `document`, `org_unit`, `document` mit gleicher Kennung; `org_unit` mit der Kennung des Dokuments | V `S.objects[2]`; A | e) (5); (1) |
+| D5 | Objekt `identity` mit der `identityId` der Identität; Objekt `document` mit dieser Kennung | V `S.objects[2]`; A | e) (5); (1) |
+| D6 | Beziehungen `e`, `e`; `e`, `e`, `e`; `e`, `e` ruhend; anderes Ziel | V `S.relations[1]`; V `[1]`, `[2]`; V `[1]`; A | e) (5); (1) |
+| D7 | `e`, `e` neben einem Objekt mit unbekanntem Typ | V `S.objects[0].typeId` allein | e) (5); (4): die Enden haben keinen Wert |
+| U1 | `name` in `attributes` und `undetermined` | V `S.objects[0].undetermined[0]` | e) (6) |
+| U2 | `undetermined` `[name, name]` | V `….undetermined[1]` | e) (6) |
+| U3 | `undetermined` `[name, rank]` ohne Werte | A | e) (6) |
+
+`ModellKatalogTest` in `blf-testing` nennt für einen Listenwert danach `….attributes.amounts[0]` (B5 über den Katalog).
+Die Fälle tragen `@spec SPEC-384 Nr. 4 e)` mit dem Glied und den Tag der Kennung
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit `e)`, ohne Kriterium: Kein Kriterium von
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) prüft die Struktur eines Prüffalls.
+
+**Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum `open-iam-s362-mut` neben dem Repo, je Probe
+`:blf-policy:test` mit `ModelCaseReadTest` und `ModelViolationReportTest` bzw. `:blf-testing:test` mit
+`ModellKatalogTest`: C02 (leere `caseId` angenommen), `isBlank` als `isEmpty`, als `Character.isWhitespace` je Zeichen,
+U+0085 als Leerraum; P14 (Doppel angenommen), Doppel am früheren Fall, an `$.policyModel`; C47 (`typeId` ungeprüft),
+C47b (`typeId` bei `OBJECT` entbehrlich), Verstoß an `resource`, `typeId` mit Verstoß behält den Wert; C49, C54b, C62;
+C67 bis C71, C85, C86, Vorrang der Relation vor dem Attribut; C79 (Grenze ungeprüft), Element am Attribut, Element
+ungeprüft, `@Size` auch neben einem Element mit Verstoß; Doppel in `entries` angenommen, Doppel von Identität und Rolle
+am Eintrag; C06 (Identität und Objekt angenommen), an `state`; C42 (doppelte Beziehung angenommen), an `state`, auch
+ohne Wert von `objects`, mit `dormant` verglichen; C13 und je eines seiner beiden Glieder.
+
+Gelesen wurden: `SPEC-384` Nr. 1 bis 5, `SPEC-382` Nr. 1 h), `SPEC-383` (Spalte Ressource, Nr. 2), `SPEC-460` Nr. 4,
+`SPEC-253` Nr. 3, `SPEC-254` Nr. 1 und 2, `SPEC-387` Nr. 9 b) (1) bis (4), `SPEC-542` Anm. 10 Nr. 7, `SPEC-545`
+Anm. 12 und [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) bis k) mit den Kriterien.
+Boundary- und Negative-Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): Negative
+(Aktivierung) hält der Prüffall ohne Ausgangslage nicht und berührt kein Satz; die übrigen betreffen die Auswertung.
+
+**Benannt statt gebaut:** Doppel innerhalb eines Eintrags (`assignedTo`, `systemRoles`, `owners`, `permissions` von
+`call`, `proposedRelations`) nennt §1 nicht; der Leser legt sie zusammen bzw. nimmt sie an, und kein Satz sagt es.
+Träger: [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md).
+
+Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfad unter `referenzanwendung/` oder
+`tools/repo/`); der Leser nimmt dieselbe Menge an Modellen an wie vorher.
 
 ## 4. Trigger
 
