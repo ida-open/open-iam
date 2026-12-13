@@ -40,10 +40,13 @@ internal class ModelPackageReader(
         val ruleFields = violations.attempt { model.required("rules").list() }.orEmpty()
         val rules = ruleFields.map { violations.attempt { rule(it) } }
         duplicates(ruleFields.mapNotNull { rule -> rule.child("ruleId")?.takeIf { violations.clean(it.path) } })
-        val protected = violations.attempt { model.required("protectedAttributes").list() }.orEmpty()
-            .map { entry -> violations.attempt { protected(entry) } }
-        val keys = protected.mapNotNull { it?.first }
-        if (keys.toSet().size != keys.size) violations.add(REJECTED, model.path)
+        val protectedFields = violations.attempt { model.required("protectedAttributes").list() }.orEmpty()
+        val protected = protectedFields.map { entry -> violations.attempt { protected(entry) } }
+        val keys = mutableSetOf<Pair<String, String>>()
+        protectedFields.zip(protected).forEach { (entry, read) ->
+            val key = read?.first
+            if (key != null && !keys.add(key)) violations.add(REJECTED, entry.path)
+        }
         val cases = if (includeCases) cases(model) else emptyList()
         if (!violations.isEmpty()) return null
         val outcomes = protected.map { checkNotNull(it) }
@@ -219,9 +222,10 @@ internal class ModelPackageReader(
     ): ModelTarget? {
         val possible = relationTypes?.let { relations.targets(resource.type?.typeId, it.value) }
         val typeField = field.optional("typeId")
-        val type = typeField?.checked { type(it.text(), it.path) }
-        if (type != null && possible != null && type.typeId !in possible) {
-            field.violations.add(REJECTED, field.path)
+        val type = typeField?.checked { id ->
+            type(id.text(), id.path).also {
+                if (possible != null && it.typeId !in possible) malformed(id.path, "Zieltyp passt nicht zur Relation")
+            }
         }
         val candidates = if (typeField != null) type?.let { setOf(it.typeId) } else possible
         val pathField = field.optional("path")
@@ -263,13 +267,15 @@ internal class ModelPackageReader(
             else -> OBJECT_ACTIONS
         }
         val entries = field.list()
-        val list = entries.mapNotNull { entry ->
-            entry.checked {
+        if (entries.isEmpty()) malformed(field.path, "leere Aktionsliste")
+        val actions = mutableSetOf<String>()
+        for (entry in entries) {
+            val action = entry.checked {
                 it.text().also { action -> if (action !in supported) malformed(it.path, "Aktion im Profil unzulässig") }
-            }
+            } ?: continue
+            if (!actions.add(action)) field.violations.add(REJECTED, entry.path)
         }
-        if (entries.isEmpty() || list.size != list.toSet().size) malformed(field.path, "leere oder doppelte Aktion")
-        return list.toSet()
+        return actions
     }
 
     /** `attributes`; ohne Wert von `resource` oder `actions` entfällt die Attributfrage, und es hat keinen Wert. */
