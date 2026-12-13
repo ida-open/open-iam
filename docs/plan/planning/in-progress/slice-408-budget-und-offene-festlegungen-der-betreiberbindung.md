@@ -14,7 +14,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [SPEC-357](../../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
 (Nr. 1, 2, 2 a), 5, 6, 7 c)) · `SPEC-445` (`TRANSACTION_MAX_ATTEMPTS`) · `SPEC-441` Nr. 2 e).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-408`).
 
 **Autor:** Claude (Implementer, aus [slice-332](../done/slice-332-betreiberbindung-belegen.md) §3).
 **Datum:** 2026-12-12.
