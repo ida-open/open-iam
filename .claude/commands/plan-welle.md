@@ -72,6 +72,13 @@ die Antwort und wird notiert.
    Code — ein Lauf des Werkzeugs am gepinnten Stand oder eine Zählung —, und §4 nennt die Entscheidung des Menschen
    über roten Bestand als Start-Bedingung: Umbau im Slice, befristete Ausnahmen nach dem Vertrag des Gates mit
    Folge-Slice, oder Carveout. · seit wave-001-geruest-und-gates
+   **In diesem Repo:** Ein Nachtag- oder Test-Slice schneidet sich nach Dateien und Fällen, nicht nach Lieferpunkten:
+   Die Grenze „≤ 3 Liefer-Punkte“ ist ein Maximum, und ein Slice mit einem Lieferpunkt trägt trotzdem den vollen
+   Prozess (Claim, Review, Verifikation, Closure, mehrere `make gates`). Slices gleicher Art und Testumgebung (Unit,
+   Integration mit Docker, E2E) zählt der Planner bis etwa 40 bis 60 Dateien zusammen, wenn ihre Start-Trigger sich
+   nicht widersprechen und kein laufender Slice dieselben Dateien berührt; er misst Dateien und Fälle mit `git ls-files`
+   und `grep` und nennt den Messbefehl im Plan. Ein Slice mit Entscheidungsgegenstand bleibt getrennt. · seit
+   wave-011-testabdeckung — Durchsetzung: Review; permanent.
 
 ## Welle-Plan per cp anlegen und füllen (der Kern-Schritt)
 
