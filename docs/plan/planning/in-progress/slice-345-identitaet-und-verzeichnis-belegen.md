@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-224` (Lebenszyklus) · `SPEC-338` · `SPEC-340` (ruhende Beziehungen) · `SPEC-341` ·
 `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-345`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
