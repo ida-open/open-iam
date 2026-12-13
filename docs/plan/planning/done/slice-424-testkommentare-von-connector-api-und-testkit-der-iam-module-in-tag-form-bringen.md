@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
 Bestand liegt bei 14 Testdateien mit 229 Fällen, alle mit Kennung im Kommentar, dazu das Verbraucher-Projekt mit einem
 Fall; keine Datei trägt ein `@spec`. Der Quellsatz `src/integration` des Connectors gehört
-[slice-428](../open/slice-428-integrationsfaelle-von-outbox-neuberechnung-archiv-und-connector-taggen.md).
+[slice-428](../done/slice-428-integrationsfaelle-von-outbox-neuberechnung-archiv-und-connector-taggen.md).
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
