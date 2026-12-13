@@ -19555,9 +19555,10 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. Die Kennungen ausgelieferter Adapter sind
    diesen vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter
    einsetzen. Ortsvertrag und Netznutzung eines eigenen Quelladapters übergibt die Komposition `blf-security` als
-   Quellprofil unter seiner Kennung; ein Quellprofil unter einer vorbehaltenen Kennung oder einer, die nichts nennt, ist
-   ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht. Eine Quellbindung
-   nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
+   Quellprofil unter seiner Kennung; ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die
+   nichts nennt, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht.
+   Unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors (SPEC-453 Nr. 2). Eine
+   Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
    aus SPEC-506 Nr. 1, sonst nach Vertrag des Adapters. Nutzt der Quelladapter einen Netzdienst, nennt seine Bindung
    auch `endpoints` und `secretRefs` nach Nr. 5; bei `successfactors` gilt zusätzlich SPEC-506 Nr. 1.
    `settings` einer Quellbindung
@@ -19640,8 +19641,11 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    endet dauerhaft mit `BINDING_VIOLATION` (SPEC-139). Ist für den Mandanten keine Bindung übernommen, scheitert ein
    Quellenlauf mit `SOURCE_UNAVAILABLE`, und ein Auftrag hat einen vorübergehenden Fehler ohne Zielwirkung
    (`RETRYABLE`). Solange der Mandant nicht `ACTIVE` ist (SPEC-301 Nr. 6 a)), gibt `blf-security` für einen Zielaufruf
-   keine Zielbindung heraus; der übernommene Stand bleibt und gilt ohne erneute Übergabe, sobald der Mandant wieder
-   `ACTIVE` ist.
+   keine Zielbindung heraus, und eine Übergabe endet mit `TENANT_UNKNOWN` oder `TENANT_SUSPENDED` (SPEC-300 Nr. 3 b)
+   und d)). Ist der Mandant wieder `ACTIVE`, gibt eine Instanz den übernommenen Stand ohne erneute Übergabe heraus, wenn
+   ihr eine Übergabe im Mandanten gelang und seither weder eine Übergabe mit einem dieser Codes oder mit
+   `PERSISTENCE_UNAVAILABLE` endete noch ein Restore folgte (Nr. 3); sonst erst nach der nächsten Übergabe, die ihr
+   gelingt. Eine neu gestartete Instanz hat keine gelungene Übergabe.
 6. **Konfiguration des Ziels:** Die Konfiguration eines Ziels (SPEC-300 Nr. 9 b)) nennt allein die `bindingId` einer
    Zielbindung ihres Mandanten, deren `targetId` dieses Ziel nennt, und Adressen innerhalb ihrer `endpoints`, keine
    `SecretRef`. Eine unbekannte, fremde oder einem anderen Ziel geltende Bindung, eine `SecretRef` oder eine Adresse
@@ -23565,4 +23569,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
 | 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
-| 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |
+| 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist, und wann sie danach ohne erneute Übergabe gilt; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |

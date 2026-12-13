@@ -36,12 +36,12 @@ Je Punkt ist entschieden, ob gebaut, festgelegt oder mit Träger offen gelassen 
 | E2 | gebaut | Ein Budget unter 1 ist `INSTALLATION_CONFIGURATION_INVALID` beim Aufbau (`SPEC-445`, Fehlercode-Tabelle). |
 | E3 | festgelegt | `SPEC-357` Nr. 2: Schema und Host eines Endpunkts nennen etwas, der Port liegt in 1 bis 65535. |
 | E4 | festgelegt | `SPEC-357` Nr. 7 c): Wechsel allein der Begründung ist eine geänderte Erklärung; Wechsel von `targetId` oder Klasse ist Rücknahme und Abgabe. |
-| E5 | festgelegt | `SPEC-357` Nr. 5: Ist der Mandant nicht `ACTIVE`, gibt die Übernahme für Zielaufrufe keine Bindung heraus; der Stand bleibt. |
+| E5 | festgelegt | `SPEC-357` Nr. 5: Ist der Mandant nicht `ACTIVE`, gibt die Übernahme für Zielaufrufe keine Bindung heraus; danach gilt der Stand ohne erneute Übergabe allein, wenn der Instanz eine Übergabe gelang und seither keine mit `TENANT_*` oder `PERSISTENCE_UNAVAILABLE` endete und kein Restore folgte. |
 | E6 | festgelegt | `SPEC-357` Nr. 2: ein einzelnes Surrogat in einer der aufgezählten Angaben macht die Bindung ungültig. |
-| E7 a) | offen, Träger | Abweichung der Komposition von `SPEC-440` Nr. 6 g): Die Referenzanwendung bindet keinen `TargetRemovalParticipant`; Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md). |
+| E7 a) | offen, Träger | Abweichung der Komposition von `SPEC-440` Nr. 6 g): Die Referenzanwendung bindet keinen `TargetRemovalParticipant`; Träger ist [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45 mit der Zeile `wave-005-iam` der [Roadmap](roadmap.md). |
 | E7 b) | festgelegt | `SPEC-357` Nr. 2: Eine Quellbindung führt `referenceSecretRefs` nicht, auch nicht leer. |
 | E8 | festgelegt | `SPEC-357` Nr. 2 a): Die Freigabe der Belegungen nimmt eine Höchstzahl ab 1; darunter Programmfehler. |
-| E9 | festgelegt | `SPEC-357` Nr. 2: Ein eigenes Quellprofil unter vorbehaltener oder nichts nennender Kennung ist ein Programmfehler der Komposition. |
+| E9 | festgelegt | `SPEC-357` Nr. 2: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer Kennung, die nichts nennt, ist ein Programmfehler der Komposition; unter jeder anderen, auch der eines ausgelieferten Connectors, entsteht die Übernahme. |
 | E10 | festgelegt | `SPEC-357` Nr. 2: Was „nennt“ heißt, mit der Menge der Leerraumzeichen. |
 | E11 | festgelegt | `SPEC-357` Nr. 4: `removed` je Ziel einmal, auch wenn mehrere Kennungen es nennen. |
 | E12 | festgelegt | `SPEC-357` Nr. 2: Jede Kennung in `removedBindingIds` hat die Form einer `bindingId`, sonst ungültig. |
@@ -70,7 +70,7 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 - [ ] E3 bis E6, E7 b) und E8 bis E13: je Punkt ein Satz in `SPEC-357` mit Zeile in der Historie der Spezifikation;
       je aufgezählter Regel ein Fall in beiden Richtungen und eine rot gesehene Mutation oder ihr Ausgang (äquivalent,
       mit Grund). V7, V9 und K2 aus slice-332 folgen dem Satz.
-- [ ] E7 a): Träger mit Kennung in der Zeile `wave-005-iam` der Roadmap.
+- [ ] E7 a): Träger mit Kennung: CO-008 R-45, Zeile `wave-005-iam` der Roadmap.
 - [ ] `make gates` grün; die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) an der Closure.
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
@@ -109,11 +109,12 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 | E2 | T | Budget 0, −1; Budget 1 | `INSTALLATION_CONFIGURATION_INVALID` beim Aufbau; Aufbau gelingt | `SPEC-445`, Fehlercode `INSTALLATION_CONFIGURATION_INVALID` |
 | E3 | S | Endpunkt einer Ziel- und einer Quellbindung: Schema bzw. Host leer oder aus Leerraum; Port 0, 65536, −1; Port 1 und 65535 | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
 | E4 | T | Erklärung an derselben `bindingId`: andere `targetId`; `kubernetes`/`User` nach `vault`/`entity` | je `WITHDRAWN` der alten und `DECLARED` der neuen, Rechtezähler +1 (allein neue Begründung: `CHANGED`, ohne Zähler, `OperatorBindingAdoptionTest`) | `SPEC-357` Nr. 7 c) (neu) |
-| E5 | T | Stand übernommen; Mandant `SUSPENDED`, `DELETION_PENDING`, `DELETED`; danach wieder `ACTIVE` | keine Bindung; nach `ACTIVE` die Bindung ohne neue Übergabe | `SPEC-357` Nr. 5 (neu), `SPEC-301` Nr. 6 a) |
+| E5 | T | Stand übernommen; Mandant `SUSPENDED`, `ACTIVE`, `DELETION_PENDING`, `DELETED` ohne Übergabe dazwischen | keine Bindung; nach `ACTIVE` die Bindung ohne neue Übergabe | `SPEC-357` Nr. 5 (neu), `SPEC-301` Nr. 6 a) |
+| E5' | T | Stand übernommen; `SUSPENDED`, Übergabe; `ACTIVE`; dann eine zweite, neu aufgebaute Instanz | Übergabe `TENANT_SUSPENDED`; keine Bindung, in keiner der beiden Instanzen, bis ihr eine Übergabe gelingt | `SPEC-357` Nr. 5 (neu), Nr. 3 |
 | E6 | S | einzelnes Surrogat in `adapterType`, `targetId`, `scheme`, `host`, `scope` und `name` beider Rollen, `workloadIdentity`, einem Eintrag von `technicalAccounts`, Schlüssel und Wert von `settings` (`location`: V9); dieselben mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
 | E7 b) | S | Quellbindung mit `referenceSecretRefs` leer; ohne | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
 | E8 | T | Freigabe mit Grenze 0, −1; Grenze 1 bei zwei Belegungen | Ausnahme ohne Fehlercode, keine Belegung frei; eine frei | `SPEC-357` Nr. 2 a) (neu) |
-| E9 | T | Quellprofil unter `csv`, `successfactors`, leer, aus Leerraum; unter `eigen` und `CSV` | Ausnahme ohne Fehlercode beim Aufbau; Aufbau gelingt | `SPEC-357` Nr. 2 (neu), `SPEC-358` Nr. 1 |
+| E9 | T | Quellprofil unter `csv`, `successfactors`, leer, aus Leerraum; unter `eigen`, `CSV`, U+0085, `keycloak`, `vault` | Ausnahme ohne Fehlercode beim Aufbau; Aufbau gelingt | `SPEC-357` Nr. 2 (neu), `SPEC-358` Nr. 1 |
 | E10 | S | `adapterType` (Ziel und Quelle), `targetId`, `scope` und `name` beider Rollen, `scheme`, `host` je leer und je aus einem Zeichen der Menge an ihren Rändern; je aus U+0008, U+000E, U+001B, U+0085, U+200B | ungültig; gültig (Quelle: kein Profil unter dieser Kennung, ungültig) | `SPEC-357` Nr. 2 (neu) |
 | E11 | T | zwei Kennungen ohne Stand nennen dasselbe Ziel; zwei nennen je ein anderes | `removed` einmal, das Ereignis nennt beide Kennungen; `removed` je Ziel einmal | `SPEC-357` Nr. 4 (neu), Nr. 3 |
 | E12 | S | Kennung in `removedBindingIds` aus 64 und aus 65 Zeichen, mit `.`, leer (V7) | gültig; ungültig | `SPEC-357` Nr. 2 (neu) |
@@ -153,6 +154,8 @@ R `OperatorBindingRecords`, K `OperatorBindingCodec`.
 | M25 | E4 | C Schlüssel der Erklärung | ohne `adapterType`, Klasse bleibt | grün, äquivalent: nach `SPEC-357` Nr. 7 a) bestimmt der `adapterType` die Klasse, ein Wechsel des einen wechselt das andere |
 | M26 | E5 | A `activeTarget` | Prüfung des Zustands entfernt | rot: E5 |
 | M27, M28 | E12 | V `check` | Form der Kennungen in `removedBindingIds` nicht geprüft; Länge bis 65 | rot: E12 (M28 auch `OBP-SC-03`) |
+| M30 | E5' | A `applyLocked` | `ready.remove` bei `TenantUnavailable` entfernt | rot: E5' |
+| M31 | E9 | V `init` | Kennungen der ausgelieferten Connectoren zusätzlich vorbehalten (`keycloak`) | rot: E9 |
 | M29 | E13 | K `write` | `settings` in Einfügereihenfolge als Liste | rot: E13, K1 und `OBP-SC-*` |
 
 **Benannt statt gebaut:**
@@ -172,6 +175,14 @@ liegt in `in-progress/`.
 DoD vollständig, Review-Report liegt vor, `make gates` und die bestehenden E2E-Targets sind grün.
 
 ## 6. Risiken und offene Punkte
+
+- Ein Budget unter 1 weisen `ObjectTransactions`, `RecalculationRunner`, `RulePackageCatalog`, `SchemaQuery` und
+  `ProcessKernel` mit `require` ab, nicht mit `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-445`; Review F-5) —
+  **Ausgang:** Träger [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-46 und der Plan von
+  [wave-004-kern](../wave-004-kern.md).
+- Ob ein Quellprofil auch unter der Kennung eines ausgelieferten Connectors (`SPEC-453` Nr. 2) abgewiesen werden soll,
+  ist nicht entschieden; der Satz zu E9 folgt dem Code und nimmt es an (Review F-2) — **Ausgang:** bei Closure, Frage an
+  den Architect; wird die Abweisung gewollt, bekommt sie einen Slice in `open/`.
 
 - Eine Festlegung zu E5 berührt die Sperre des Mandanten für Zielaufrufe außerhalb der Bindung — **Ausgang:** bei
   Closure.
