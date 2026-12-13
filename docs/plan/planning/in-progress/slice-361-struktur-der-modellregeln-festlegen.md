@@ -130,7 +130,7 @@ Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 
 
 | Punkt aus §1 | Satz | Code |
 |---|---|---|
-| `onDenied` | Pflicht in jedem Eintrag (Nr. 1, wie die Struktur ohne `?`); `SPEC-385` Nr. 7 a) „ohne Angabe“ heißt: ein Attribut ohne Eintrag, allein mit `explicit` geschützt, ergibt beim Lesen `HIDE`. Lesart zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) („legt das Modell fest, auch je geschütztem Attribut“): Für ein Attribut, das das Modell nicht führt, legt es nichts fest | unverändert |
+| `onDenied` | Pflicht in jedem Eintrag (Nr. 1, wie die Struktur ohne `?`); `SPEC-385` Nr. 7 a) „ohne Angabe“ heißt: ein Attribut ohne Eintrag, allein mit `explicit` geschützt, ergibt beim Lesen ohne `ALLOW` `HIDE`. Stütze zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) („legt das Modell fest, auch je geschütztem Attribut“), im Satz genannt: Jedes Attribut eines Typs kann einen Eintrag tragen, auch eines allein mit `explicit`, und `HIDE` gibt den Wert nicht preis | unverändert |
 | Form von `ruleId` | `[a-z][a-z0-9_]{0,63}` wie bei Regelpaketen (`SPEC-461` Nr. 1), Verstoß am Feld `ruleId` mit dessen Wert nach (2) | unverändert |
 | Form von `definitionId` | `[a-z][a-z0-9_]{0,63}` wie `id` einer Prozessdefinition (`SPEC-462`) | unverändert |
 | leere und doppelte Aktion | Verstoß; leer nennt `actions`, ein Doppel nach (1) den späteren Eintrag `actions[<Index>]` | Doppel am Eintrag statt an `actions` |
@@ -138,7 +138,7 @@ Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 
 | leerer `path` einer Regel | Verstoß an `path`; im `target` zählt ein leerer `path` wie ein fehlender (Nr. 2 f), wie heute) | unverändert |
 | Zieltyp passt nicht zur Relation | Nr. 2 f) bestimmt die Zieltypen der Regel: die der Relationsarten in `relationTypes`, ohne `relationTypes` die aller Relationsarten des Typs der Ressource; `target.typeId` ist einer davon, Verstoß an `target.typeId` | an `target.typeId` statt an `target`; nach (4) hat `typeId` dann keinen Wert |
 | nicht eindeutiger Zieltyp | ohne `typeId` beginnt `path` an einem der Zieltypen, und `target.*` verlangt genau einen; sonst Verstoß am Knoten des `attr` (Ergänzung in (1)) | unverändert |
-| Code der Abweisung bei mehreren Verstößen (aus slice-363) | Nr. 5: Übergabe und Aktivierung weisen mit dem `code` des ersten Eintrags von `contentErrors` in der Ordnung nach `SPEC-387` Nr. 10 c) ab, `ruleId` und Feldpfad in der Meldung — so tut es `RulePackageCatalog` an beiden Stellen (`validateModel`) | unverändert |
+| Code der Abweisung bei mehreren Verstößen (aus slice-363) | Nr. 5: Übergabe und Aktivierung weisen mit dem `code` des ersten Eintrags von `contentErrors` in der Ordnung nach `SPEC-387` Nr. 10 c) ab, `ruleId` und Feldpfad in der Meldung, soweit der Eintrag sie hat (beide sind in `contentErrors` optional) — so tut es `RulePackageCatalog` an beiden Stellen (`validateModel`) | unverändert |
 
 **Matrix der Stände** (Erwartung aus dem Satz, nicht aus dem Ist; `R` = `$.policyModel.rules[1]`, `P` =
 `$.policyModel.protectedAttributes`; A = keine Verstöße, V = genau der genannte Verstoß):
@@ -168,7 +168,7 @@ Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 
 | U3 | wie U2 mit `relationTypes` `[document_owner]` und `target.department` | A (gültiges Modell, besteht) | Nr. 2 f) |
 | K1 | Übergabe: `a_ziel` ohne `target`, `b_aktion` mit unbekannter Aktion | `POLICY_RELATION_TARGET_MISSING`, Meldung `a_ziel` mit Pfad | Nr. 5, `SPEC-387` Nr. 10 c) |
 | K2 | Übergabe: dieselben Verstöße, Kennungen `b_ziel` und `a_aktion` | `RULE_PACKAGE_REJECTED`, Meldung `a_aktion` mit Pfad | Nr. 5 |
-| K3 | Aktivierung eines entgegengenommenen Stands; `check` nennt `[MISSING, REJECTED]` bzw. `[REJECTED, MISSING]` | Code des ersten; aktiver Stand bleibt | Nr. 5 |
+| K3 | Aktivierung eines entgegengenommenen Stands; `check` nennt `[MISSING a_ziel, REJECTED b_aktion]` bzw. `[REJECTED a_aktion, MISSING b_ziel]`, beide nach `SPEC-387` Nr. 10 c) geordnet | Code des ersten; aktiver Stand bleibt | Nr. 5 |
 
 K3 braucht einen Bericht von `check` mit Inhaltsfehlern für einen Stand, den `checkCandidate` angenommen hat; der
 Leser liefert ihn nur bei einer Änderung der Typen. `ModellWelt` bekommt dafür einen Ersatz des Berichts von `check`,
@@ -193,6 +193,14 @@ beiden Proben zu `onDenied` an „beim Lesen gilt onDenied des Eintrags …“ (
 schuetzt …“, das Übergehen des Eintrags an „Verbot neben benannter Erlaubnis …“), die drei Proben in
 `RulePackageCatalog` an beiden Fällen der Übergabe und Aktivierung. R02 an `document` allein bliebe gleichwertig
 (der leere Weg endet nicht bei `identity`, derselbe Feldpfad); die Zelle W1 führt deshalb auch `identity`.
+
+Nach dem Review (F-1, F-4) nennt K3 allein geordnete Berichte, und ein Fall heißt nach `SPEC-385` Nr. 7 a) um:
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ModelDecisionTest` „Verbot neben benannter Erlaubnis ergibt onDenied des Modells“ | `ModelDecisionTest` „Verbot neben benannter Erlaubnis ergibt onDenied des Eintrags“ | Ziel hält alles |
 
 **Benannt statt gebaut:** keine Lese-Regel aus (4) und kein Fall dazu (§1, slice-411). Doppelte `caseId` (P14) bleibt
 bei slice-362.

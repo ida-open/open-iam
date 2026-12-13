@@ -95,7 +95,7 @@ der Rechte zuteilt, gibt es nicht.
      einen Weg über Beziehungen zur handelnden Identität und eine Bedingung über Attribute, Principal und Aufruf. Keine
      Skripte. Die `ruleId` beginnt mit einem Kleinbuchstaben, gefolgt von Kleinbuchstaben, Ziffern und `_`, höchstens
      64 Zeichen; dieselbe Form hat `definitionId` im `process` einer Regel. Eine Regel nennt mindestens eine Aktion und
-     keine zweimal, und ein Weg hat mindestens einen Schritt.
+     keine zweimal, und ihr Weg (`path`) hat mindestens einen Schritt; ein leerer Weg im Ziel zählt wie ein fehlender.
    - **Ziel einer Beziehung:** Eine Erlaubnis für `relation.*` nennt das Ziel, notfalls ausdrücklich „jedes“ (`ANY`);
      sonst wird der Stand nicht aktiviert. Als Typ des Ziels (`typeId`) kommt nur das Ziel einer der genannten
      Beziehungsarten (`relationTypes`) in Frage, ohne `relationTypes` das Ziel einer Beziehungsart des Typs der
@@ -549,7 +549,7 @@ sie also kein lesbares JSON, trägt sie einen doppelten Schlüssel, eine JSON-Za
 dieser Verstoß im Bericht; ist der Kopf verletzt, stehen allein dessen Verstöße darin.
 
 Nennt der Bericht Verstöße, weisen Übergabe und Aktivierung mit der Fehlerkennung des ersten in dieser Ordnung ab; die
-Meldung nennt seine `ruleId`, falls er eine hat, und seinen Feldpfad.
+Meldung nennt seine `ruleId` und seinen Feldpfad, soweit er sie hat.
 
 ## Nachschlagen: Operationen der Berechtigungsabfragen
 

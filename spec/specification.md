@@ -4440,9 +4440,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    `ruleId` entspricht `[a-z][a-z0-9_]{0,63}` wie bei Regelpaketen (SPEC-461 Nr. 1), `process.definitionId`
    `[a-z][a-z0-9_]{0,63}` wie `id` einer Prozessdefinition (SPEC-462). `actions` nennt mindestens eine Aktion und keine
    zweimal. `protectedAttributes` nennt jedes Paar aus `typeId` und `attributeId` höchstens einmal, und jeder Eintrag
-   führt `onDenied` (Lesart der Spezifikation zu [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b): Das Modell
-   legt je Attribut, das es führt, fest, ob ausgeblendet oder verweigert wird; für ein Attribut ohne Eintrag gilt
-   SPEC-385 Nr. 7 a)).
+   führt `onDenied`. Einen Eintrag kann jedes Attribut eines Typs des Modells tragen, auch eines, das allein mit
+   `explicit` geschützt ist; damit kann das Modell für jedes geschützte Attribut festlegen, ob ausgeblendet oder
+   verweigert wird ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ergibt das Lesen eines geschützten
+   Attributs ohne Eintrag nicht `ALLOW`, ist das Ergebnis `HIDE` (SPEC-385 Nr. 7 a)), das den Wert ebenfalls nicht
+   preisgibt.
 
 2. **Regel:** Sie trifft zu, wenn alle angegebenen Teile zutreffen.
    - a) `permission`: Eine wirksame Rolle trägt diese Berechtigung; `permission` ist ein Name nach SPEC-308 Nr. 1 a).
@@ -4488,7 +4490,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    leerem `target` gehören dazu, ebenso nach Nr. 1 eine `ruleId` oder `definitionId` außerhalb ihrer Form, ein leeres
    `actions`, eine doppelte Aktion, ein doppeltes geschütztes Attribut und ein Eintrag ohne `onDenied`, nach Nr. 2 b)
    ein leerer `path` einer Regel und nach Nr. 2 f) ein `typeId` des `target`, der kein Zieltyp der Regel ist, und
-   `target.<attributeId>` ohne genau einen Zieltyp. Fehlt einer Erlaubnis für `relation.*` das `target` oder ist es
+   `target.<attributeId>` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat. Fehlt einer Erlaubnis für `relation.*` das `target` oder ist es
    leer, ist es `POLICY_RELATION_TARGET_MISSING` mit den `ruleId`.
 4. **Prüffälle:** Jeder bringt seine Ausgangslage mit und läuft allein auf ihr, mit derselben Auswertung und denselben
    Grenzen (SPEC-385), ohne Datenhaltung:
@@ -4536,7 +4538,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    Der Anwendungsfall verwendet für die Inhaltsprüfung und die Prüffälle `PolicyModelCompiler.check` beim
    entgegengenommenen Stand und `checkCandidate` bei der Entgegennahme vor der Speicherung (SPEC-388 Nr. 1 c)).
    Nennt der Bericht einen Inhaltsfehler, weisen Übergabe und Aktivierung mit dem `code` des ersten Eintrags von
-   `contentErrors` in der Ordnung nach SPEC-387 Nr. 10 c) ab, mit dessen `ruleId` und Feldpfad in der Meldung.
+   `contentErrors` in der Ordnung nach SPEC-387 Nr. 10 c) ab, mit dessen `ruleId` und Feldpfad in der Meldung, soweit
+   der Eintrag sie hat.
    Bei der Aktivierung ist ein fehlender Stand der Integritätsfehler nach SPEC-041 e). Ist der Compiler nicht
    angebunden, ist die Übergabe eines Modells `PORT_NOT_CONFIGURED`.
 6. **Berechtigung:**
@@ -4981,9 +4984,10 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          `round`, `floor`, `ceil` und `toNumber` das Argument, dessen Typ nicht passt (`….condition.args[0].args[0]`);
          jede andere Funktion nennt ihren Knoten, auch bei Argumenten, die nur zusammen nicht passen, und bei einem
          Ergebnis, das nicht boolesch ist. Ein `attr` mit einer Quelle, die dort nicht gelesen werden darf, mit der
-         Quelle `target` ohne genau einen Zieltyp (SPEC-384 Nr. 2 f)), mit einem unbekannten Attribut oder mit einem
-         pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt seinen Knoten (`….condition.args[0]`). Ein
-         Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den ersten Knoten jenseits dieser Tiefe.
+         Quelle `target` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat (SPEC-384 Nr. 2 f)),
+         mit einem unbekannten Attribut oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt
+         seinen Knoten (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den
+         ersten Knoten jenseits dieser Tiefe.
        - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form; ein doppelter Schlüssel nennt sein
          späteres Vorkommen. Ausgenommen ist ein Schlüssel außerhalb von `[A-Za-z0-9_]`: Er nennt das Objekt, das ihn
          führt.
@@ -23665,4 +23669,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
 | 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
 | 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |
-| 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied` (Lesart zu [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |
+| 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied`, ein Eintrag für jedes Attribut eines Typs ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |
