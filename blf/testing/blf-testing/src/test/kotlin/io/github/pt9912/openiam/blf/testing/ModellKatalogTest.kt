@@ -217,7 +217,8 @@ class ModellKatalogTest {
 
     /**
      * Nennt der Bericht von `check` bei der Aktivierung eines entgegengenommenen Stands zwei Inhaltsfehler, weist die
-     * Aktivierung mit dem Code des ersten ab, in beiden Reihenfolgen, und der aktive Stand bleibt. Ohne Inhaltsfehler
+     * Aktivierung mit dem Code des ersten ab, und der aktive Stand bleibt. Beide Berichte sind nach `SPEC-387`
+     * Nr. 10 c) geordnet, einmal steht der fehlende Zielweg vorn, einmal die abgewiesene Aktion. Ohne Inhaltsfehler
      * aktiviert derselbe Aufruf den Stand.
      *
      * @spec SPEC-384 Nr. 5
@@ -226,11 +227,18 @@ class ModellKatalogTest {
     fun `Aktivierung mit mehreren Inhaltsfehlern weist mit dem Code des ersten ab`() {
         val active = welt.install(scope, keys, packageBytes("vorher"))
         val stand = welt.submit(scope, keys, packageBytes("nachher"))
-        val missing =
-            ModelContentError(ErrorCode.POLICY_RELATION_TARGET_MISSING, "a_ziel", "$.policyModel.rules[0].target")
-        val rejected =
-            ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, "b_aktion", "$.policyModel.rules[1].actions[0]")
-        for (errors in listOf(listOf(missing, rejected), listOf(rejected, missing))) {
+        val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
+        val rejected = ErrorCode.RULE_PACKAGE_REJECTED
+        for (errors in listOf(
+            listOf(
+                ModelContentError(missing, "a_ziel", "$.policyModel.rules[0].target"),
+                ModelContentError(rejected, "b_aktion", "$.policyModel.rules[1].actions[0]"),
+            ),
+            listOf(
+                ModelContentError(rejected, "a_aktion", "$.policyModel.rules[0].actions[0]"),
+                ModelContentError(missing, "b_ziel", "$.policyModel.rules[1].target"),
+            ),
+        )) {
             welt.inhaltsfehlerBeiCheck = errors
             val failure = assertThrows<BlfException> {
                 welt.catalog.activate(context, stand.packageId, stand.version, stand.digest)
