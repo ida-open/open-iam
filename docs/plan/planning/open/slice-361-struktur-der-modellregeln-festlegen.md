@@ -49,7 +49,7 @@ Leser folgt: beim doppelten geschützten Attribut den späteren Eintrag `protect
 `$.policyModel`), bei der doppelten Aktion den späteren Eintrag `actions[<Index>]` (heute `actions`), beim Zieltyp, der
 nicht zur Relation passt, `target.typeId` (heute `target`).
 
-**Übernommen aus [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md)**
+**Übernommen aus [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md)**
 §6: Seit der Bericht je Verstoß meldet, weist `RulePackageCatalog` bei der Übergabe mit dem ersten Eintrag der nach
 `SPEC-387` Nr. 10 c) geordneten Liste ab. `SPEC-384` Nr. 3 und Nr. 5 legen nicht fest, welcher Code die Übergabe
 abweist, wenn `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich anstehen; der Durchgang legt es fest

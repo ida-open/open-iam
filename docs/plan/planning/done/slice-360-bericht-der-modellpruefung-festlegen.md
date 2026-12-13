@@ -52,7 +52,7 @@ Zuerst ein **Architect-Durchgang**, danach baut der Implementer die Fälle zum S
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht „je Verstoß“ — die Abweichung, dass der Bericht nur den ersten Verstoß nennt, trägt
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); hier wird die Form
   eines
   einzelnen
   Verstoßes festgelegt, die er dann je Verstoß meldet.
@@ -254,7 +254,7 @@ dasteht.
   Nr. 9 b).
 - Die Erwartung `sourceId` im Fall einer Beziehung mit zwei nicht geführten Enden (`PARENT`, `PARENT`) hängt an der
   Reihenfolge der Prüfungen, die (1) nicht festlegt; mit „je Verstoß“ aus
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) ändert sie sich
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) ändert sie sich
   (Review F-6).
 
 ## 7. Closure-Notiz
@@ -303,10 +303,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     96,0 % Zeilen bei Untergrenze 95 %.
   - Nr. 10 c) und das optionale `ModelContentError.fieldPath` gegen (1): **weiter offen** beim Architect bei der
     nächsten Berührung von `SPEC-387` Nr. 9 b), spätestens
-    [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); die Seeds in
+    [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md); die Seeds in
     `PolicyQueryModelCases` bleiben bis dahin unverändert (Review F-4).
   - Erwartung `sourceId` bei zwei nicht geführten Enden hängt an der Reihenfolge der Prüfungen: **weiter offen** bei
-    [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
+    [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
     meldet (Review F-6).
 - **Lerneintrag (geschärfte Regel und benannte Spec-Lücke):** Drei Finding-Klassen aus der Verifikation.
   (1) *Übergabeliste „Benannt statt gebaut“ unvollständig* — zweimal (F-2, V-1); erst der Abgleich jeder Meldung der

@@ -36,7 +36,7 @@ jede Lese-Regel hat einen Fall in beiden Richtungen: Ihr Folgeverstoß entfällt
 und eine Prüfung am selben Ort, die das Feld nicht liest, läuft weiter und meldet ihren Verstoß.
 
 Herkunft: Nachschau des Reviews und Verifikation von
-[slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). Übernommen werden:
+[slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). Übernommen werden:
 
 - **N-1** (MEDIUM): Ohne Wert von `resource` prüft `ModelPackageReader` nichts unter einem eingeschränkten `target`,
   auch keine Prüfung, die `resource` nicht liest — eine unbekannte Funktion in `target.condition`, ein unbekannter
