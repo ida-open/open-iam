@@ -401,6 +401,21 @@ class ModelDecisionTest {
     }
 
     /**
+     * Ohne Erlaubnis, die das Attribut nennt, ergibt das Lesen eines mit `explicit` geschützten Attributs das
+     * `onDenied` seines Eintrags in `protectedAttributes` (`DENY` bzw. `HIDE`), ohne Eintrag `HIDE`.
+     *
+     * @spec SPEC-385 Nr. 7 a)
+     */
+    @Test
+    fun `beim Lesen gilt onDenied des Eintrags und ohne Eintrag HIDE`() {
+        val plain = attributeRule("read_any", "attribute.read")
+        val asked = attributeRequest("attribute.read", "name", explicit = true)
+        assertEquals(Outcome.DENY, outcome(model(plain, protected = protect("DENY")), asked))
+        assertEquals(Outcome.HIDE, outcome(model(plain, protected = protect("HIDE")), asked))
+        assertEquals(Outcome.HIDE, outcome(model(plain), asked))
+    }
+
+    /**
      * SPEC-385 Nr. 7 a): Für ein in `protectedAttributes` geführtes Attribut gilt beim Lesen trotz einer Erlaubnis,
      * die es nennt, bei einem zutreffenden Verbot `onDenied` des Modells.
      */

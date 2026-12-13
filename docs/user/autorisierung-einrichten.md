@@ -93,10 +93,17 @@ der Rechte zuteilt, gibt es nicht.
 4. Bauen Sie das Modell aus:
    - **Regeln:** Erlaubnis oder Verbot für Aktionen auf einer Ressource, wahlweise an eine Berechtigung einer Rolle,
      einen Weg über Beziehungen zur handelnden Identität und eine Bedingung über Attribute, Principal und Aufruf. Keine
-     Skripte.
+     Skripte. Die `ruleId` beginnt mit einem Kleinbuchstaben, gefolgt von Kleinbuchstaben, Ziffern und `_`, höchstens
+     64 Zeichen; dieselbe Form hat `definitionId` im `process` einer Regel. Eine Regel nennt mindestens eine Aktion und
+     keine zweimal, und ein Weg hat mindestens einen Schritt.
    - **Ziel einer Beziehung:** Eine Erlaubnis für `relation.*` nennt das Ziel, notfalls ausdrücklich „jedes“ (`ANY`);
-     sonst wird der Stand nicht aktiviert.
-   - **Geschützte Attribute:** je Attribut, ob es beim Lesen ausgeblendet oder der Abruf verweigert wird.
+     sonst wird der Stand nicht aktiviert. Als Typ des Ziels (`typeId`) kommt nur das Ziel einer der genannten
+     Beziehungsarten (`relationTypes`) in Frage, ohne `relationTypes` das Ziel einer Beziehungsart des Typs der
+     Ressource. Ohne `typeId` beginnt der Weg des Ziels an einem dieser Typen, und eine Bedingung über Attribute des
+     Ziels (`target.*`) geht nur, wenn es genau einen gibt.
+   - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
+     (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
+     führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
    - **Suche nach pseudonymisierten Werten:** Leserechte genügen nicht. Wer nach einem pseudonymisierten Attribut
      [suchen soll](pseudonymisierung.md#nach-einem-pseudonymisierten-wert-suchen), braucht eine Regel für
      `pseudonym.query`, wahlweise auf die Attribute eingeschränkt.
@@ -540,6 +547,9 @@ Folgeverstoß: Unter einem Feld, das fehlt, unbekannt ist, an seiner Stelle nich
 Art hat, prüft er nichts, und eine Prüfung, die ein Feld mit Verstoß liest, entfällt. Verletzt die Datei ihre Form, ist
 sie also kein lesbares JSON, trägt sie einen doppelten Schlüssel, eine JSON-Zahl oder `null`, steht allein
 dieser Verstoß im Bericht; ist der Kopf verletzt, stehen allein dessen Verstöße darin.
+
+Nennt der Bericht Verstöße, weisen Übergabe und Aktivierung mit der Fehlerkennung des ersten in dieser Ordnung ab; die
+Meldung nennt seine `ruleId`, falls er eine hat, und seinen Feldpfad.
 
 ## Nachschlagen: Operationen der Berechtigungsabfragen
 
