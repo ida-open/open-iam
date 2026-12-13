@@ -18,8 +18,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Erfasster Schlüsselstand nach `SPEC-236` Nr. 4 und 5: die Schlüsselzeilen von `RecordPseudonymKeyStore` über den
- * Tabellen im Satzspeicher im Speicher ([SatzWelt]). „Abgewiesen“ heißt: kein Erfolg, `false` oder eine Ausnahme der
- * Vorbedingung, deren Form `SPEC-236` nicht festlegt, und der gespeicherte Stand bleibt.
+ * Tabellen im Satzspeicher im Speicher ([SatzWelt]). „Abgewiesen“ heißt nach `SPEC-236` Nr. 4 c): Der gespeicherte
+ * Stand bleibt; die Form der Abweisung, hier `false` oder eine Ausnahme der Vorbedingung, legt die Stelle nicht fest.
  */
 class PseudonymSchluesselstandTest {
     private val welt = SatzWelt()
@@ -74,8 +74,8 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 c): Compare-and-Set auf `version`; eine Fortschreibung um eins wirkt. Lesart: Compare-and-Set
-     * auf `version` verlangt, dass jede Fortschreibung `version` ändert; eine ohne Änderung ist abgewiesen.
+     * `SPEC-236` Nr. 4 c): Compare-and-Set auf `version`; eine Fortschreibung um genau eins wirkt, eine mit derselben
+     * `version` ist abgewiesen.
      */
     @Test
     fun `eine Fortschreibung ohne neue version ist abgewiesen, eine um eins wirkt`() {
@@ -143,6 +143,54 @@ class PseudonymSchluesselstandTest {
             assertEquals(records.toSet(), store.readKeys(tx, tenant).toSet())
             assertEquals(154, store.readKeys(tx, tenant).size)
             assertEquals(used.map { it.keyId }.toSet(), store.read(tx, tenant))
+        }
+    }
+
+    /**
+     * `SPEC-236` Nr. 4 c): Der erste Datensatz eines Schlüssels trägt `version` 1, jede Fortschreibung genau eins mehr;
+     * ein erster mit `version` 0 oder 2 und eine Fortschreibung um zwei sind abgewiesen und ändern nichts.
+     */
+    @Test
+    fun `der erste Datensatz trägt version 1, eine Fortschreibung genau eins mehr`() {
+        for (version in listOf(0L, 2L)) {
+            val record = PseudonymKeyRecord("mac-first-$version", KeyPurpose.MAC, version = version)
+            refused("anlegen mit $version") { write(null, record) }
+            assertNull(stored(record.keyId), "$version")
+        }
+        val base = PseudonymKeyRecord("mac-step", KeyPurpose.MAC, version = 1)
+        assertTrue(write(null, base))
+        refused("um zwei") { write(base, base.copy(retiredAt = first, version = 3)) }
+        assertEquals(base, stored(base.keyId))
+    }
+
+    /**
+     * `SPEC-236` Nr. 4 b): `keyId` und `purpose` eines erfassten Schlüssels ändern sich nicht. Eine Fortschreibung, die
+     * auf einen Stand mit anderer `keyId`, aber gleichem Inhalt zielt, oder den Zweck wechselt, ist abgewiesen; beide
+     * Datensätze bleiben. Eine Fortschreibung erfasst die erste Aktivierung nur, wenn der fortgeschriebene Stand keine
+     * Marke trägt, auch keine, die sie zugleich erfasst.
+     */
+    @Test
+    fun `Kennung und Zweck bleiben, und eine Aktivierung zugleich mit einer Marke ist abgewiesen`() {
+        val one = PseudonymKeyRecord("mac-one", KeyPurpose.MAC, version = 1)
+        val two = one.copy(keyId = "mac-two")
+        assertTrue(write(null, one))
+        assertTrue(write(null, two))
+        refused("andere keyId") { write(one, two.copy(retiredAt = first, version = 2)) }
+        refused("anderer Zweck") { write(one, one.copy(purpose = KeyPurpose.VAULT, version = 2)) }
+        assertEquals(one, stored(one.keyId))
+        assertEquals(two, stored(two.keyId))
+
+        val marks = listOf<Pair<String, (PseudonymKeyRecord) -> PseudonymKeyRecord>>(
+            "retired" to { it.copy(retiredAt = second) },
+            "revoked" to { it.copy(revokedAt = second) },
+            "compromised" to { it.copy(compromisedFrom = second) },
+            "destroyed" to { it.copy(destroyedAt = second) },
+        )
+        for ((name, mark) in marks) {
+            val base = PseudonymKeyRecord("vault-together-$name", KeyPurpose.VAULT, version = 1)
+            assertTrue(write(null, base), name)
+            refused(name) { write(base, mark(base).copy(activatedAt = first, version = 2)) }
+            assertEquals(base, stored(base.keyId), name)
         }
     }
 

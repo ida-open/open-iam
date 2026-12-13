@@ -167,7 +167,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test/` | neu, update | Fälle über `AuditPruefBestand`, `SatzWelt` und den gebundenen Doubles, neben `StoredAuditVerifierTest`, `AuditIssuerKeyRecordTest` und `PseudonymKeyStoreTest` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)) |
 | `blf/core/blf-security/src/test/` | keine Änderung | Stand nach dem Lauf: Jede Zelle der Matrix erreicht ihre Klasse über die gebundenen Doubles in `blf-testing`; kein Fall braucht eine interne Klasse ohne Port |
-| [`docs/plan/planning/open/slice-409-…`](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | neu | Träger der Kandidaten ohne Zusage aus der Satztabelle (E1 bis E18) |
+| [`docs/plan/planning/open/slice-409-…`](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | neu | Träger der Kandidaten ohne Zusage aus der Satztabelle (E1 bis E18) |
 | `docs/developer/bauen-und-testen.md` | update | nennt neue Testklassen von `make test` (`AGENTS.md` §4) |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -268,7 +268,7 @@ Quellsatz `test` von `blf-testing`. **Testnähte:** keine. **Fall → Ziel:** ke
 #### Satztabelle
 
 Ausgang: **F** Zelle mit Fall, **V** vorhandener Fall, **K** Kandidat ohne Festlegung mit Träger
-[slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (E-Nummer), **A** Ausnahme
+[slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (E-Nummer), **A** Ausnahme
 mit
 Grund, **L** Fall auf einer Lesart (unten).
 
@@ -534,7 +534,7 @@ dasteht.
   Verifikation fanden keinen solchen Befund.
 - Die Satztabelle findet Zellen, deren Ergebnis der Wortlaut nicht festlegt (Kandidaten in §3); jede braucht einen
   Träger, bevor die Closure sie als Ausnahme führt. **Ausgang: eingetreten.** E1 bis E18 und die Lesarten L1 bis L8
-  trägt [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) in `open/`.
+  trägt [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) in `open/`.
 - Die Bindung von `AuditVerifierContract` an `StoredAuditVerifier` über `AuditPruefBestand` braucht eine Fixture, die
   der Bestand nicht herstellen kann (etwa Laden des Schlüsselbestands nach `setVerificationKeysLoaded`); dann trägt
   `StoredAuditVerifierTest` die Fälle, und der Plan des Laufs nennt den Grund. **Ausgang: entfallen.**
@@ -578,7 +578,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Aussage nicht · Mutationstabelle lässt Glieder einer Verknüpfung aus · Lesart im KDoc nicht gekennzeichnet · Zwei
   Ausgänge für einen Teilsatz · Kommentar sagt mehr als der Code.
 - **Benannte Spec-Lücken:** E1 bis E18 und die Lesarten L1 bis L8 aus §3, Träger
-  [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md); dazu
+  [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md); dazu
   `AuditRecordChecks`
   Zeile 108 ohne Fall (E5).
 - **Gate-Beleg:** `main` (`2281011b0`) in `f2013f12d` gemergt, Konflikt allein in der Historie von
