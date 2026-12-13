@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Implementer, aus dem Review von
-[slice-379](../in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) F-1 und F-5).
+[slice-379](../done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) F-1 und F-5).
 **Datum:** 2026-12-13.
 
 ---
