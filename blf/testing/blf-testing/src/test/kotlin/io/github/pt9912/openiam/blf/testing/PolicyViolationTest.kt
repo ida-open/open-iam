@@ -286,6 +286,7 @@ class PolicyViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `ISO-01 besteht ohne Modellsteuerung mit Teil-Vermerk`() {
         val report = PolicyContract.run("memory-without-model-placement") {

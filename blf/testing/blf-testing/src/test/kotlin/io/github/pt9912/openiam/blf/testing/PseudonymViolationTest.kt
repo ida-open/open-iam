@@ -502,6 +502,7 @@ class PseudonymViolationTest {
             }
         }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `eine Wiederholung erneuert auch die kuerzeste Aufbewahrung nicht`() {
         fun report(defect: RepetitionDefect?) = PseudonymizationRunScenarios.run(MemoryContracts.ADAPTER) {
@@ -514,6 +515,7 @@ class PseudonymViolationTest {
         assertEquals(listOf("PSEUDO-E2E-009.11"), renewed.failures.map { it.fixtureId })
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `eine Verwahrung ohne Bestaetigung der Vernichtung besteht die Faelle von PseudonymKeyProvider`() {
         PseudonymKeyContract.run("memory-immediate") {

@@ -86,6 +86,7 @@ class ContractReportTest {
         assertEquals("IllegalStateException: kaputt", report.cases.first().detail)
     }
 
+    /** @spec SPEC-087 */
     @Test
     fun `eine verstrichene Frist und eine nicht erreichbare Infrastruktur sind ERROR, ein Konflikt ist FAIL`() {
         val report = runCases(

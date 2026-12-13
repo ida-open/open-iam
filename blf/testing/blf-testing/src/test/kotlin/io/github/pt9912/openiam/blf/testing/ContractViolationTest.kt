@@ -483,6 +483,7 @@ class ContractViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `eine langsame Verbindung laesst eine nicht gehaltene Sperre nicht als wartend gelten`() {
         val timing = ContractTiming(waitWindow = Duration.ofMillis(100), deadline = Duration.ofSeconds(5))

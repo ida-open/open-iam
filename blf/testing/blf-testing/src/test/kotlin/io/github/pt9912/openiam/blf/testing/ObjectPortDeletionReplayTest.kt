@@ -58,7 +58,12 @@ class ObjectPortDeletionReplayTest {
         assertEquals(setOf("source", "value"), digests.filterValues { it == null }.keys)
     }
 
-    /** @spec SPEC-443 Nr. 7 */
+    /**
+     * Eine Aufzeichnung, deren `subjects` das Objekt nennen, verliert mit dem Löschen den Digest, auch wenn die
+     * Wertemenge des Befehls leer ist; die Wiederholung ist `COMMAND_ID_CONFLICT`. Die Festlegung nennt den Entzug für
+     * Aufzeichnungen, in deren Inhalt Werte des Objekts eingegangen sind, und keinen Altbestand ohne Werte; der Fall
+     * hält den Entzug nach `subjects` fest.
+     */
     @Test
     fun `ein Altbestand mit Objekt-Subject wird auch bei unbekanntem Wertanteil entzogen`() {
         val id = component.create(context, ObjectCreation("source", "item", values)).objectId

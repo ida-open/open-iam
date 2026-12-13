@@ -306,10 +306,8 @@ class TenantAllowlistCatalogTest {
 
     /**
      * Ein Ladeaufruf liest die Schlüsselhistorie einer Version einmal, jeder weitere Aufruf liest neu;
-     * eine verfälschte Signaturzeit ist `RULE_PACKAGE_INTEGRITY_FAILED` nach einem Lesen. Die Spezifikation nennt die
-     * Zahl der Lesungen nicht; der Fall hält sie fest.
-     *
-     * @spec SPEC-336 Nr. 4
+     * eine verfälschte Signaturzeit ist `RULE_PACKAGE_INTEGRITY_FAILED` nach einem Lesen. `SPEC-336` Nr. 4 nennt die
+     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
      */
     @Test
     fun `warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu`() {
@@ -340,10 +338,8 @@ class TenantAllowlistCatalogTest {
 
     /**
      * Unterschriften gegen verschiedene Listenversionen lesen je Version die Historie einmal; scheitert
-     * die frühe Unterschrift, wird die spätere Version nicht mehr gelesen. Die Spezifikation nennt die Zahl der
-     * Lesungen nicht; der Fall hält sie fest.
-     *
-     * @spec SPEC-336 Nr. 4
+     * die frühe Unterschrift, wird die spätere Version nicht mehr gelesen. `SPEC-336` Nr. 4 nennt die
+     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
      */
     @Test
     fun `verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab`() {

@@ -137,7 +137,7 @@ class ModellKatalogTest {
      * unbekannter Version `RULE_PACKAGE_INTEGRITY_FAILED`. Ein Nachweis mit ungültiger Fassung der Freigaberegel ist
      * `SCHEMA_VALIDATION_FAILED` mit einem Audit `RECEIVED` und seinem Digest; das aktive Modell bleibt.
      *
-     * @spec SPEC-041 g) (4)
+     * @spec SPEC-384 Nr. 6 c)
      */
     @Test
     fun `Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt`() {
@@ -163,6 +163,8 @@ class ModellKatalogTest {
      * Prüffälle mit `10000.00` oder `0.001` in `amount` und in `amounts`, beide registriert mit
      * `@Decimal(precision = 6, scale = 2)`: `checkCandidate` nennt genau einen Inhaltsfehler mit dem Feldpfad des
      * Werts, in der Liste des Elements, und `submit` ist `RULE_PACKAGE_REJECTED`.
+     *
+     * @spec SPEC-384 Nr. 4 e)
      */
     @Test
     fun `signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein`() {
@@ -184,6 +186,8 @@ class ModellKatalogTest {
      * Eine Relationsregel ohne `target` und mit leerem `target`: `checkCandidate` nennt genau den Inhaltsfehler
      * `POLICY_RELATION_TARGET_MISSING` mit Regel und Feldpfad, und `submit` weist mit demselben Code ab, Regel und Pfad
      * in der Meldung.
+     *
+     * @spec SPEC-384 Nr. 3
      */
     @Test
     fun `fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad`() {
