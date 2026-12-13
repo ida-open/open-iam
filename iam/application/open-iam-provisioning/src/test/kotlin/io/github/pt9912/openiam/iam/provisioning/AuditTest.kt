@@ -30,7 +30,7 @@ import java.util.UUID
 
 /**
  * Jeder Ausgang eines Auftrags steht in derselben Transaktion als genau ein Ereignis in der Kette des Mandanten, und der
- * Nachweis eines Auftrags führt allein Zuordnungen der Positivliste (LH-FA-05 c)): Die Fälle zu den Ausgängen vergleichen
+ * Nachweis eines Auftrags führt allein Zuordnungen der Positivliste: Die Fälle zu den Ausgängen vergleichen
  * das ganze Ereignis mit dem erwarteten, bis auf die Kennung des Ereignisses; die Fälle zu Nachweis, Entzugsvorgabe und
  * `sameGrant` vergleichen Auftrag und Vorgabe.
  */
@@ -47,6 +47,9 @@ class AuditTest : ProvisioningFixture() {
 
     private fun result(order: ProvisioningOrder, outcome: String, reasonCode: String?) = expected(order, "PROVISIONING_RESULT", outcome, reasonCode)
 
+    /**
+     * @spec LH-FA-05 c)
+     */
     @Test
     fun `VERIFIED schreibt je Auftrag ein Ereignis, das Entziehen ebenso`() {
         assign()
@@ -61,6 +64,9 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(2, audit.events.map { it.auditId }.toSet().size, "je Ereignis eine eigene Kennung")
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     */
     @Test
     fun `ein Auftrag ohne Ausgang schreibt kein Ereignis`() {
         target.unavailable = true
@@ -72,6 +78,10 @@ class AuditTest : ProvisioningFixture() {
         assertTrue(audit.events.isEmpty())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `eine Zuordnung außerhalb der Positivliste endet als PERMANENT_FAILURE mit dem reasonCode, ohne lastErrorCode`() {
         val outside = binding.copy(
@@ -91,6 +101,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", OrderStateMachine.PRIVILEGE_EXCEEDED)), events())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `erschöpfte Wiederholungen enden als QUARANTINED, ein zurückgerollter Übergang nach VERIFIED schreibt nichts`() {
         assign()
@@ -108,6 +122,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "QUARANTINED", OrderStateMachine.RETRIES_EXHAUSTED)), events())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `ein Ziel, das annimmt und nicht wirkt, endet nach den Versuchen als QUARANTINED mit VERIFICATION_MISMATCH`() {
         target.acceptWithoutEffect = true
@@ -123,6 +141,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(orders().single(), "QUARANTINED", OrderStateMachine.VERIFICATION_MISMATCH)), events())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `zwei Treffer im Ziel enden als QUARANTINED mit MATCH_AMBIGUOUS`() {
         target.duplicateMatchAfterApply = true
@@ -135,6 +157,9 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(orders().single(), "QUARANTINED", OrderStateMachine.MATCH_AMBIGUOUS)), events())
     }
 
+    /**
+     * @spec SPEC-225 Nr. 3 b)
+     */
     @Test
     fun `das Verwerfen in der Transaktion der Änderung trägt den Handelnden der Provisionierung, nicht den der Änderung`() {
         assign()
@@ -158,6 +183,9 @@ class AuditTest : ProvisioningFixture() {
         )
     }
 
+    /**
+     * @spec SPEC-225 Nr. 3 b)
+     */
     @Test
     fun `ein Lauf, der nach dem Lesen die Überholung feststellt, verwirft den Auftrag mit einem Ereignis`() {
         assign()
@@ -176,6 +204,9 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(expected(all[0], "PROVISIONING_DECISION", "DISCARDED", OrderStateMachine.SUPERSEDED)), events())
     }
 
+    /**
+     * @spec SPEC-225 Nr. 3 b)
+     */
     @Test
     fun `die Übernahme eines überholten Auftrags verwirft ihn mit einem Ereignis`() {
         assign()
@@ -215,6 +246,9 @@ class AuditTest : ProvisioningFixture() {
         assertTrue(audit.events.isEmpty())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     */
     @Test
     fun `scheitert das Anfügen des Ereignisses von VERIFIED, bleibt der Auftrag offen und ohne Konto`() {
         audit.failAppends = IllegalStateException("Kette nicht schreibbar")
@@ -227,6 +261,9 @@ class AuditTest : ProvisioningFixture() {
         assertTrue(audit.events.isEmpty())
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     */
     @Test
     fun `scheitert das Anfügen des Ereignisses einer Quarantäne, bleibt der Auftrag ohne Ausgang`() {
         target.acceptWithoutEffect = true
@@ -240,6 +277,9 @@ class AuditTest : ProvisioningFixture() {
         assertTrue(audit.events.isEmpty())
     }
 
+    /**
+     * @spec SPEC-451 Nr. 3
+     */
     @Test
     fun `eine Rolle außerhalb der Positivliste im Ziel steht nicht im Nachweis des Auftrags`() {
         managed().also { target.users.getValue("u-1").roles += "fremd" }
@@ -253,6 +293,9 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), order.verification!!.assignments)
     }
 
+    /**
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `ob eine verlangte Zuordnung zur Positivliste gehört, entscheiden die Vergleichsregeln des Ziels, auch vor dem Aufruf`() {
         target.grantsIgnoreCase = true
@@ -273,6 +316,9 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(TargetGrant("REALM_ROLE", "VIEWER")), order.verification!!.assignments, "im Nachweis nach den Regeln des Ziels")
     }
 
+    /**
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `ein Ziel ohne eigene Vergleichsregel vergleicht Art, Name und qualifier genau`() {
         val plain = object : ProvisioningTarget {
@@ -290,6 +336,10 @@ class AuditTest : ProvisioningFixture() {
         assertFalse(plain.sameGrant(client, client.copy(kind = "REALM_ROLE")))
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `ein dauerhafter Fehler ohne reasonCode des Ziels steht als OPERATION_REJECTED im Ereignis`() {
         target.rejectApply = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT)
@@ -303,6 +353,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_REJECTED")), events())
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `die Zielvorgabe der Entzüge führt eine getragene Zuordnung nach dem sameGrant des Ziels`() {
         target.grantsIgnoreCase = true
@@ -321,6 +375,10 @@ class AuditTest : ProvisioningFixture() {
         return orders().single() to events()
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `TARGET_DEFINITION_MISSING endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("TARGET_DEFINITION_MISSING")
@@ -328,6 +386,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "TARGET_DEFINITION_MISSING")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `ein Code außerhalb der Menge nach SPEC-139 steht nie im Ereignis, ein Antworttext wird OPERATION_REJECTED`() {
         val (order, events) = permanentWith("Zugriff verweigert fuer ada@example.org")
@@ -336,6 +398,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_REJECTED")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `SCOPE_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("SCOPE_VIOLATION")
@@ -343,6 +409,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "SCOPE_VIOLATION")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `INSUFFICIENT_RIGHTS endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("INSUFFICIENT_RIGHTS")
@@ -350,6 +420,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "INSUFFICIENT_RIGHTS")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `CREDENTIALS_INVALID endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("CREDENTIALS_INVALID")
@@ -357,6 +431,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "CREDENTIALS_INVALID")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `OPERATION_UNSUPPORTED endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("OPERATION_UNSUPPORTED")
@@ -364,6 +442,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_UNSUPPORTED")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `TRANSPORT_NOT_SECURED endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("TRANSPORT_NOT_SECURED")
@@ -371,6 +453,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "TRANSPORT_NOT_SECURED")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `MAPPING_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("MAPPING_VIOLATION")
@@ -378,6 +464,10 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "MAPPING_VIOLATION")), events)
     }
 
+    /**
+     * @spec LH-FA-05 c)
+     * @spec SPEC-139
+     */
     @Test
     fun `BINDING_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
         val (order, events) = permanentWith("BINDING_VIOLATION")

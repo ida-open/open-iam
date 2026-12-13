@@ -33,9 +33,11 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Weg von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel, gegen Testdoubles von Speicher und Ziel
- * (LH-FA-05). Die Meldung übernimmt hier der Test als Double der Zuweisungsschranke: Er setzt die Relation
+ * Weg von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel, gegen Testdoubles von Speicher und Ziel.
+ * Die Meldung übernimmt hier der Test als Double der Zuweisungsschranke: Er setzt die Relation
  * `role_assignment` und ruft `changed` in derselben Transaktion.
+ *
+ * @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel
  */
 class ProvisioningTest : ProvisioningFixture() {
     @Test

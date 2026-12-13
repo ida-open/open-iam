@@ -18,9 +18,11 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Die Quelle des `OrderProcessor` erreicht die Frist an jeder Stelle, an der ein Übergang wartet (SPEC-166): Die Quelle am
+ * Die Quelle des `OrderProcessor` erreicht die Frist an jeder Stelle, an der ein Übergang wartet: Die Quelle am
  * unteren Rand liefert 1,6 s, und jeder Übergang zieht genau einmal aus ihr. Eine andere Quelle, auch `Random.Default`,
  * zieht nicht aus ihr und besteht diese Fälle in keinem Lauf.
+ *
+ * @spec SPEC-166
  */
 class JitterQuelleTest : ProvisioningFixture() {
     private val firstWait = Duration.ofMillis(1_600)

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
-/** Zielvorgabe allein der Entzüge (SPEC-137 Nr. 11 a)) für jeden Sollzustand eines Objekts mit Lebenszyklus. */
+/** Zielvorgabe allein der Entzüge für jeden Sollzustand eines Objekts mit Lebenszyklus. */
 class RevocationsTest {
     private val mapping = TargetMapping(
         scope = mapOf("realm" to listOf("ziel")),
@@ -43,6 +43,9 @@ class RevocationsTest {
     private fun desired(state: TargetObjectState?, vararg roles: String) =
         TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), state = state, assignments = roles.map { TargetGrant("REALM_ROLE", it) })
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     */
     @Test
     fun `DISABLED bleibt, ACTIVE und ein fehlender Zustand ergeben keinen`() {
         assertEquals(TargetObjectState.DISABLED, Revocations.goal(desired(TargetObjectState.DISABLED), held, mapping, equal).state)
@@ -50,18 +53,28 @@ class RevocationsTest {
         assertNull(Revocations.goal(desired(null), held, mapping, equal).state)
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     */
     @Test
     fun `DELETED allein, wenn die Abbildung Löschen zulässt`() {
         assertNull(Revocations.goal(desired(TargetObjectState.DELETED), held, mapping, equal).state)
         assertEquals(TargetObjectState.DELETED, Revocations.goal(desired(TargetObjectState.DELETED), held, mapping.copy(allowDelete = true), equal).state)
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     */
     @Test
     fun `Zuordnungen allein, die das Objekt trägt, ohne Angabe bleibt es ohne`() {
         assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), Revocations.goal(desired(null, "viewer", "admin", "editor"), held, mapping, equal).assignments)
         assertNull(Revocations.goal(desired(null).copy(assignments = null), held, mapping, equal).assignments)
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `Zuordnungen gleichen Namens in anderer Art oder für anderen Client sind andere`() {
         val client = TargetGrant("CLIENT_ROLE", "viewer", "app")
@@ -71,6 +84,9 @@ class RevocationsTest {
         assertEquals(listOf(client), Revocations.goal(desired(null).copy(assignments = listOf(client)), observed, mapping, equal).assignments)
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     */
     @Test
     fun `ein Gruppenpfad in anderer Schreibweise ist eine andere Zuordnung`() {
         val observed = held.copy(assignments = listOf(TargetGrant("GROUP", "/Team/A")))
@@ -88,6 +104,9 @@ class RevocationsTest {
         assertEquals(emptyList<CreationProof>(), goal.creation, "den Nachweis der Anlage setzt der Aufrufer je Versuch")
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 a)
+     */
     @Test
     fun `ein Entzug steht aus bei einer zu entziehenden Zuordnung oder einem anderen Zustand`() {
         val revoke = held.copy(differences = listOf(Difference(DifferenceKind.REVOKE, "viewer")))
@@ -97,6 +116,9 @@ class RevocationsTest {
         assertFalse(Revocations.pending(desired(null), held.copy(differences = listOf(Difference(DifferenceKind.ASSIGN, "editor")))))
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `Grenze - ein Wert, der aus einem Feld fällt, ist ein Entzug nach outstanding, nicht nach pending`() {
         val shown = showing(Difference(DifferenceKind.ATTRIBUTE, "groups", old = listOf(TypedValue.Text("a"), TypedValue.Text("b")), new = listOf(TypedValue.Text("a"))))
@@ -106,7 +128,11 @@ class RevocationsTest {
 
     private fun showing(vararg differences: Difference) = held.copy(differences = differences.toList())
 
-    /** Die Entzüge, die das Lesen noch zeigt und das Ziel nicht abwies (SPEC-137 Nr. 11 c) (3)): Art und Name entscheiden. */
+    /**
+     * Die Entzüge, die das Lesen noch zeigt und das Ziel nicht abwies: Art und Name entscheiden.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `ein sichtbarer Entzug, den das Ziel nicht abwies, steht aus, ein abgewiesener nicht`() {
         val observed = showing(Difference(DifferenceKind.REVOKE, "editor"), Difference(DifferenceKind.REVOKE, "viewer"))
@@ -118,6 +144,10 @@ class RevocationsTest {
         assertEquals(observed.differences, Revocations.outstanding(observed, emptyList(), equal), "die leere Liste weist keinen ab")
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `die Abweisung gilt für Art und Name, nicht für den Namen allein`() {
         val observed = showing(Difference(DifferenceKind.REVOKE, "enabled"), Difference(DifferenceKind.DEACTIVATE, "enabled"))
@@ -128,6 +158,9 @@ class RevocationsTest {
         )
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 c) (3) jede der vier Arten von Entzug zählt
+     */
     @Test
     fun `Entzüge sind Entziehen, Deaktivieren und Löschen, Zuordnen und Aktivieren sind keine`() {
         val observed = showing(
@@ -145,7 +178,12 @@ class RevocationsTest {
     private val clientOps = TargetGrant("CLIENT_ROLE", "ops", "app")
     private val otherClientOps = TargetGrant("CLIENT_ROLE", "ops", "other")
 
-    /** Gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschiedene Entzüge (SPEC-138 Nr. 7). */
+    /**
+     * Gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschiedene Entzüge.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `die Abweisung der Realm-Rolle ops weist den Entzug der gleichnamigen Client-Rolle nicht ab`() {
         val observed = showing(Difference(DifferenceKind.REVOKE, "ops", realmOps), Difference(DifferenceKind.REVOKE, "ops", clientOps), Difference(DifferenceKind.REVOKE, "ops", otherClientOps))
@@ -167,7 +205,11 @@ class RevocationsTest {
         new = new?.map(TypedValue::Text),
     )
 
-    /** Das Entfernen eines Werts aus einem Feld ist ein Entzug (SPEC-137 Nr. 11 c) (3)); allein Hinzufügen ist keiner. */
+    /**
+     * Das Entfernen eines Werts aus einem Feld ist ein Entzug; allein Hinzufügen ist keiner.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `ein Wert aus old, der in new fehlt, macht die Differenz ATTRIBUTE zum Entzug, allein Hinzufügen nicht`() {
         fun outstanding(difference: Difference) = Revocations.outstanding(showing(difference), emptyList(), equal).size
@@ -180,7 +222,12 @@ class RevocationsTest {
         assertEquals(0, outstanding(attribute(listOf("a"), listOf("a"))), "kein Unterschied")
     }
 
-    /** Ein abgewiesener `ATTRIBUTE`-Entzug wird nach `kind` und `name` ausgenommen. */
+    /**
+     * Ein abgewiesener `ATTRIBUTE`-Entzug wird nach `kind` und `name` ausgenommen.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `ein abgewiesener Entzug eines Werts steht nicht aus`() {
         val observed = showing(attribute(listOf("a", "b"), listOf("a")))
@@ -191,6 +238,9 @@ class RevocationsTest {
         )
     }
 
+    /**
+     * @spec SPEC-138 Nr. 7
+     */
     @Test
     fun `ein abgewiesener Entzug gilt nach dem Maß des Ziels, nicht nach Gleichheit`() {
         val ignoreCase: GrantEquality = { a, b -> a.kind == b.kind && a.qualifier == b.qualifier && a.name.equals(b.name, ignoreCase = true) }

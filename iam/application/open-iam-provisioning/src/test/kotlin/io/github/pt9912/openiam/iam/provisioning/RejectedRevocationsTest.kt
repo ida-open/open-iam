@@ -22,7 +22,7 @@ import java.time.Duration
 
 /**
  * Pflichtfall `PROV-E2E-022` (vierter und fünfter Fall) und die Wertung von `rejectedRevocations` durch das Lesen vor dem
- * Ende des Auftrags (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)), gegen das Ziel-Double.
+ * Ende des Auftrags, gegen das Ziel-Double.
  */
 class RejectedRevocationsTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
@@ -70,6 +70,9 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      * PROV-E2E-022, vierter Fall (P-1): `editor` wird abgewiesen, `viewer` angenommen und am Ziel wieder gesetzt. Der Auftrag
      * bleibt `RETRYABLE` und endet nicht mit `INSUFFICIENT_RIGHTS`; die Wiederholung sendet `viewer` erneut, und mit dem
      * verifizierten Entzug endet er mit dem `reasonCode` der Abweisung von `editor`.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-450 Nr. 2 h)
      */
     @Test
     fun `PROV-E2E-022 ein abgewiesener und ein angenommener, am Ziel wieder gesetzter Entzug, der Auftrag bleibt offen, bis dieser verifiziert ist`() {
@@ -96,7 +99,12 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertReadAfterLastWrite()
     }
 
-    /** Ein Ziel ohne Angabe (`null`) verhält sich wie vor der Angabe: Der Auftrag endet mit der Abweisung, das Lesen bleibt ungewertet. */
+    /**
+     * Ein Ziel ohne Angabe (`null`) verhält sich wie vor der Angabe: Der Auftrag endet mit der Abweisung, das Lesen bleibt ungewertet.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `PROV-E2E-022 liefert das Ziel die abgewiesenen Entzüge nicht, endet der Auftrag mit der Abweisung wie bisher`() {
         pendingRevocations()
@@ -114,9 +122,13 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * PROV-E2E-022, fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
      * bleibt offen (`RECONCILING`), ruft im Fenster nicht erneut, die Wiederholungen dort zählen nicht als Versuch; nach dem
-     * Fenster endet er mit dem `reasonCode` der Abweisung. Im Fenster setzt der Prozessor `RECONCILING` nach
-     * SPEC-138 Nr. 5 (`visibilityWait`). `CONNECTOR_RETRYABLE` ist die Klassifikation nach SPEC-139, kein gespeichertes Feld;
+     * Fenster endet er mit dem `reasonCode` der Abweisung. Im Fenster setzt der Prozessor `RECONCILING` (`visibilityWait`).
+     * `CONNECTOR_RETRYABLE` ist die Klassifikation, kein gespeichertes Feld;
      * `lastErrorCode` setzt allein `quarantine`.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-138 Nr. 5
+     * @spec SPEC-210
      */
     @Test
     fun `PROV-E2E-022 zeigt das Ziel einen angenommenen Entzug im Fenster noch nicht, bleibt der Auftrag bis zum Ende des Fensters offen`() {
@@ -152,6 +164,9 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * Abgrenzung von Versuch und Fenster: Ohne Fenster bleibt der Auftrag mit einem nicht abgewiesenen Entzug `RETRYABLE` und das
      * Lesen zählt als Versuch, nicht als lesende Wiederholung; die Wiederholung ruft `apply` erneut und zählt als zweiter Versuch.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-210
      */
     @Test
     fun `PROV-E2E-022 außerhalb des Fensters hält ein nicht abgewiesener Entzug den Auftrag als Versuch offen, die Wiederholung ruft erneut`() {
@@ -175,6 +190,9 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      * Die Liste ist angegeben und leer, der Auftrag `PERMANENT` ohne abgewiesenen Entzug (die neue Zuordnung scheitert): Der
      * Auftrag fällt auf den `reasonCode` aus `failure` erst zurück, wenn das Lesen keinen Entzug mehr zeigt. Eine Differenz
      * der neuen Zuordnung ist kein Entzug.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-450 Nr. 2 h)
      */
     @Test
     fun `PROV-E2E-022 bei leerer Liste endet der Auftrag mit dem Grund aus failure erst, wenn das Lesen keinen Entzug mehr zeigt`() {
@@ -196,7 +214,12 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertReadAfterLastWrite()
     }
 
-    /** Ein Ziel, dessen `sameGrant` die Schreibweise ignoriert, nennt die abgewiesenen Zuordnungen in anderer Schreibweise: Sie weisen die Entzüge ab. */
+    /**
+     * Ein Ziel, dessen `sameGrant` die Schreibweise ignoriert, nennt die abgewiesenen Zuordnungen in anderer Schreibweise: Sie weisen die Entzüge ab.
+     *
+     * @spec SPEC-138 Nr. 7
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `PROV-E2E-022 ein abgewiesener Entzug in anderer Schreibweise gilt nach dem sameGrant des Ziels als abgewiesen`() {
         pendingRevocations()
@@ -215,7 +238,11 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertEndedWith("INSUFFICIENT_RIGHTS")
     }
 
-    /** Das Ziel nennt zwei Abweisungen mit verschiedenem `reasonCode`: Der Auftrag trägt den des ersten Eintrags, nicht den aus `failure`. */
+    /**
+     * Das Ziel nennt zwei Abweisungen mit verschiedenem `reasonCode`: Der Auftrag trägt den des ersten Eintrags, nicht den aus `failure`.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `PROV-E2E-022 enden alle sichtbaren Entzüge abgewiesen, trägt der Auftrag den reasonCode des ersten Eintrags der Liste`() {
         pendingRevocations()
@@ -245,9 +272,12 @@ class RejectedRevocationsTest : ProvisioningFixture() {
 
     /**
      * Ein abgewiesener Entzug und ein angenommener, der nach jeder Annahme am Ziel wieder gesetzt wird: Jede Wiederholung sendet
-     * beide Entzüge und liest; der Auftrag bleibt `RETRYABLE` und läuft nicht endlos, sondern bis zur Erschöpfung der Versuche
-     * (SPEC-165): `QUARANTINED` mit `RETRIES_EXHAUSTED`, nie `VERIFIED`, nie früher. Bei erschöpften Versuchen gilt
-     * `RETRIES_EXHAUSTED` (SPEC-165, SPEC-210); der Grund der Abweisung steht nicht im Auftrag.
+     * beide Entzüge und liest; der Auftrag bleibt `RETRYABLE` und läuft nicht endlos, sondern bis zur Erschöpfung der Versuche:
+     * `QUARANTINED` mit `RETRIES_EXHAUSTED`, nie `VERIFIED`, nie früher. Bei erschöpften Versuchen gilt
+     * `RETRIES_EXHAUSTED`; der Grund der Abweisung steht nicht im Auftrag.
+     *
+     * @spec SPEC-165
+     * @spec SPEC-137 Nr. 11 c)
      */
     @Test
     fun `PROV-E2E-022 bleibt der angenommene Entzug wirkungslos, läuft der Auftrag bis zur Erschöpfung der Versuche`() {
@@ -284,6 +314,10 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      * PROV-E2E-022, dritter Fall von P-3: Realm-Rolle und Client-Rolle heißen `ops`. Das Ziel weist den Entzug der Realm-Rolle ab,
      * nimmt den der Client-Rolle an und setzt sie wieder. Der Auftrag bleibt `RETRYABLE`, nicht `QUARANTINED` mit
      * `INSUFFICIENT_RIGHTS`; nach dem verifizierten Entzug endet er mit dem `reasonCode` der Realm-Rolle.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-138 Nr. 7
+     * @spec SPEC-450 Nr. 2 h)
      */
     @Test
     fun `PROV-E2E-022 die Abweisung der Realm-Rolle ops weist den Entzug der gleichnamigen Client-Rolle ops nicht ab`() {
@@ -305,7 +339,11 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertEquals(setOf("ops"), roles(), "die Realm-Rolle bleibt abgewiesen")
     }
 
-    /** Ein Ziel, das bei einem `REVOKE` kein `grant` nennt, liefert `null`: Der Auftrag endet mit der Abweisung wie vor der Angabe. */
+    /**
+     * Ein Ziel, das bei einem `REVOKE` kein `grant` nennt, liefert `null`: Der Auftrag endet mit der Abweisung wie vor der Angabe.
+     *
+     * @spec SPEC-450 Nr. 2 h)
+     */
     @Test
     fun `PROV-E2E-022 nennt das Ziel bei einem REVOKE kein grant, liefert es null und der Auftrag endet mit der Abweisung`() {
         sameNamedRevocations()
@@ -337,6 +375,8 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * Fällt aus einem mehrwertigen Feld ein Wert weg (und kommt ein anderer hinzu), steht der Entzug aus: Der Auftrag bleibt offen,
      * bis das Lesen ihn nicht mehr zeigt. Das Ziel-Double führt die Differenz; kein Ziel im Repo liefert `ATTRIBUTE`.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
      */
     @Test
     fun `PROV-E2E-022 fällt aus einem mehrwertigen Feld ein Wert weg, bleibt der Auftrag offen, bis der Wegfall verifiziert ist`() {
@@ -351,7 +391,11 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertEndedWith("TARGET_DEFINITION_MISSING")
     }
 
-    /** Eine Differenz, die allein Werte hinzufügt, ist kein Entzug: Der Auftrag endet mit dem Grund der neuen Zuordnung. */
+    /**
+     * Eine Differenz, die allein Werte hinzufügt, ist kein Entzug: Der Auftrag endet mit dem Grund der neuen Zuordnung.
+     *
+     * @spec SPEC-137 Nr. 11 c) (3)
+     */
     @Test
     fun `PROV-E2E-022 fügt die Differenz eines Felds allein Werte hinzu, ist sie kein Entzug und der Auftrag endet`() {
         failingAssignWith(attribute(old = listOf("a"), new = listOf("a", "b")))

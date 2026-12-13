@@ -9,9 +9,11 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 
 /**
- * Das Doppel `MemoryRelationStore` hält den Vertrag von `RelationStore.bySource` mit dem Cursor `after`
- * (SPEC-441 Nr. 4): aufsteigend nach `relationId`, mit `after` allein die Relationen dahinter. Dieselben Fälle gegen
- * PostgreSQL hält `ProvisionierungsspeicherTest`.
+ * Das Doppel `MemoryRelationStore` hält den Vertrag von `RelationStore.bySource` mit dem Cursor `after`: aufsteigend
+ * nach `relationId`, mit `after` allein die Relationen dahinter. Dieselben Fälle gegen PostgreSQL hält
+ * `ProvisionierungsspeicherTest`.
+ *
+ * @spec SPEC-441 Nr. 4 e)
  */
 class RelationStoreBlaetternTest {
     private val tenant = TenantId("t-1")

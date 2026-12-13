@@ -23,9 +23,8 @@ import java.time.Duration
 import java.util.UUID
 
 /**
- * Sollzustand eines Kontos aus Zustand und Grund der Identität (SPEC-225 Nr. 2 und 3), Abgleichsmerkmal ohne Wert
- * (SPEC-340 Nr. 7 d)), Felder des Auftrags (SPEC-451) und der Ausgang „unbekannt“ bei verzögerter Sichtbarkeit
- * (SPEC-451 Nr. 3, SPEC-225 Nr. 3 b)).
+ * Sollzustand eines Kontos aus Zustand und Grund der Identität, Abgleichsmerkmal ohne Wert, Felder des Auftrags und
+ * der Ausgang „unbekannt“ bei verzögerter Sichtbarkeit.
  */
 class SollzustandTest : ProvisioningFixture() {
     private val viewer = TargetGrant("REALM_ROLE", "viewer")
@@ -38,6 +37,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(OrderState.VERIFIED, orders().single().state)
     }
 
+    /**
+     * @spec SPEC-225 Nr. 2
+     */
     @Test
     fun `eine Identität in DISABLED mit LEFT deaktiviert das Konto und entzieht die Zuordnungen`() {
         managedWithRole()
@@ -56,9 +58,15 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals("DISABLED", (account()!!.properties["state"] as TypedValue.Text).value)
     }
 
+    /**
+     * @spec SPEC-225 Nr. 2
+     */
     @Test
     fun `bei SECURITY_HOLD ist das Konto deaktiviert, die Zuordnungen bleiben`() = keepsAssignments(DirectoryReason.SECURITY_HOLD)
 
+    /**
+     * @spec SPEC-225 Nr. 2
+     */
     @Test
     fun `bei TEMPORARY_ABSENCE ist das Konto deaktiviert, die Zuordnungen bleiben`() = keepsAssignments(DirectoryReason.TEMPORARY_ABSENCE)
 
@@ -77,6 +85,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(setOf("viewer"), roles(), "im System erhalten, im Ziel solange DISABLED unverändert")
     }
 
+    /**
+     * @spec SPEC-225 Nr. 2
+     */
     @Test
     fun `eine gelöschte Identität ergibt DISABLED ohne Zuordnung und nie einen Löschauftrag`() {
         managedWithRole()
@@ -91,6 +102,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertTrue(target.users.containsKey("u-1"), "das Konto bleibt im Ziel")
     }
 
+    /**
+     * @spec SPEC-225 Nr. 2
+     */
     @Test
     fun `die Rückkehr nach ACTIVE aktiviert dasselbe Konto mit denselben Zuordnungen`() {
         managedWithRole()
@@ -107,6 +121,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(1, target.users.size, "kein zweites Konto")
     }
 
+    /**
+     * @spec SPEC-225 Nr. 2 und Nr. 3
+     */
     @Test
     fun `für eine Identität in PLANNED entsteht kein Auftrag und kein Paar`() {
         directory.set(identity, DirectoryState.PLANNED)
@@ -119,6 +136,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertTrue(target.users.isEmpty())
     }
 
+    /**
+     * @spec SPEC-225 Nr. 3
+     */
     @Test
     fun `eine Identität, die nicht ACTIVE ist, bekommt ohne verwaltetes Konto keinen anlegenden Auftrag`() {
         directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
@@ -131,6 +151,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(0, target.writes)
     }
 
+    /**
+     * @spec SPEC-225 Nr. 3
+     */
     @Test
     fun `ein Auftrag mit Sollzustand DISABLED legt nichts an und endet ohne Konto VERIFIED`() {
         managed()
@@ -167,6 +190,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(match, orders().single().desired.matchValue)
     }
 
+    /**
+     * @spec SPEC-340 Nr. 7 d)
+     */
     @Test
     fun `ein unbestimmter Abgleichswert bleibt in der Zielvorgabe leer`() {
         objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to UndeterminedValue)))
@@ -185,6 +211,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertTrue(records.all(tenant, ProvisioningRecords.PAIR_TABLE).isEmpty())
     }
 
+    /**
+     * @spec SPEC-340 Nr. 7 d)
+     */
     @Test
     fun `ohne Wert des Abgleichsmerkmals entsteht der Auftrag und endet ohne Aufruf mit MAPPING_VIOLATION`() {
         objects.put(ObjectInstance(tenant, identity, "identity", "", 1, emptyMap()))
@@ -202,6 +231,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(0, target.writes)
     }
 
+    /**
+     * @spec SPEC-340 Nr. 7 d)
+     */
     @Test
     fun `ohne Abgleichswert führt ein Auftrag mit ACTIVE allein die Entzüge aus und endet MAPPING_VIOLATION`() {
         objects.put(ObjectInstance(tenant, identity, "identity", "", 1, emptyMap()))
@@ -217,6 +249,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertTrue(target.applied.single().assignments.orEmpty().isEmpty(), "die Zielvorgabe nennt keine neue Zuordnung")
     }
 
+    /**
+     * @spec SPEC-340 Nr. 7 d)
+     */
     @Test
     fun `ohne Abgleichswert läuft ein Auftrag mit DISABLED ohne das Feld`() {
         managedWithRole()
@@ -232,6 +267,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertFalse(target.users.getValue("u-1").enabled)
     }
 
+    /**
+     * @spec SPEC-451 Nr. 4 und Nr. 6
+     */
     @Test
     fun `der Auftrag trägt causes, bindingId, subjectTypeId, subjectPersonIds und die correlationId der Meldung`() {
         val person = "person-1"
@@ -256,6 +294,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(listOf(identity.toString()), orders().single().subjectPersonIds)
     }
 
+    /**
+     * @spec SPEC-451 Nr. 6
+     */
     @Test
     fun `jede Meldung gibt dem Auftrag die correlationId ihrer Änderung`() {
         assign()
@@ -265,8 +306,6 @@ class SollzustandTest : ProvisioningFixture() {
 
         assertEquals(listOf("corr-1", "corr-3"), orders().map { it.correlationId })
     }
-
-    // M-6: SPEC-451 Nr. 3 und SPEC-225 Nr. 3 b) lesen „unbekannter Ausgang“ gleich.
 
     private val window = Duration.ofSeconds(300)
     private val delayed = binding.copy(visibilityWindow = window)
@@ -286,6 +325,11 @@ class SollzustandTest : ProvisioningFixture() {
         delayedRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
 
+    /**
+     * @spec SPEC-451 Nr. 3
+     * @spec SPEC-225 Nr. 3 b)
+     * @spec SPEC-138 Nr. 5
+     */
     @Test
     fun `bei verzögerter Sichtbarkeit gilt der entziehende Auftrag ohne gesendeten Aufruf nicht als verifiziert`() {
         managed()
@@ -315,6 +359,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(2, target.writes, "Zuordnung des älteren, Entzug des jüngeren")
     }
 
+    /**
+     * @spec SPEC-138 Nr. 5
+     */
     @Test
     fun `im Sichtbarkeitsfenster liest ein Auftrag ohne erneutes apply, danach ruft er mit neuem Versuch`() {
         managed()
@@ -337,6 +384,9 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(2, target.applied.size)
     }
 
+    /**
+     * @spec SPEC-451 Nr. 3
+     */
     @Test
     fun `ohne Sichtbarkeitsfenster ruft die Wiederholung bei abweichendem Istzustand sofort erneut`() {
         managed()

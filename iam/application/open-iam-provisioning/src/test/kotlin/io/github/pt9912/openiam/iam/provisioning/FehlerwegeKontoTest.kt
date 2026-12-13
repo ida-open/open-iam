@@ -23,10 +23,9 @@ import java.time.Duration
 import java.util.UUID
 
 /**
- * Fehlerwege im Schreiben von Konto und Zuweisung: der nicht lesbare Istzustand im Sichtbarkeitsfenster (SPEC-138 Nr. 5,
- * SPEC-210), das Konto, das nicht geschrieben werden kann (SPEC-253 Nr. 10 c)), der Lauf, den ein anderer überholt
- * (SPEC-365 Nr. 3 a)), `permissions` und die Zahl der Zuweisungen der Meldung (SPEC-308 Nr. 1 a)) und der Entzug, den die
- * Vorgabe nicht führen kann (SPEC-137 Nr. 11).
+ * Fehlerwege im Schreiben von Konto und Zuweisung: der nicht lesbare Istzustand im Sichtbarkeitsfenster, das Konto, das
+ * nicht geschrieben werden kann, der Lauf, den ein anderer überholt, `permissions` und die Zahl der Zuweisungen der
+ * Meldung und der Entzug, den die Vorgabe nicht führen kann.
  */
 class FehlerwegeKontoTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
@@ -43,8 +42,12 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         relations.byTarget(tx, tenant, "role_assignment", identity, null, 2 * DesiredStateRecorder.MAX_ASSIGNMENTS)
     }
 
-    // SPEC-210 zählt den nicht lesbaren Istzustand als lesende Wiederholung, SPEC-138 Nr. 5 das Lesen im Fenster nicht.
 
+    /**
+     * @spec SPEC-210
+     * @spec SPEC-138 Nr. 5
+     * @spec SPEC-166
+     */
     @Test
     fun `ein nicht lesbarer Istzustand im Sichtbarkeitsfenster zählt als lesende Wiederholung und wartet auf das Retry-After des Ziels`() {
         managed()
@@ -65,6 +68,10 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
     // Ein Konto, das sich nicht schreiben lässt, lässt den Auftrag nicht in IN_PROGRESS stehen.
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-210
+     */
     @Test
     fun `eine andere Ausnahme als TransactionFailed beim Schreiben des Kontos zählt als lesende Wiederholung, der nächste Lauf holt das Konto nach`() {
         assign()
@@ -110,10 +117,18 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(failure, entry.thrown)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-210
+     */
     @Test
     fun `eine IllegalArgumentException beim Schreiben von VERIFIED zählt, das Log trägt Auftrag, Mandant und die Ausnahme`() =
         verifiedFailsWith(IllegalArgumentException("ungültig"))
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-210
+     */
     @Test
     fun `eine ClassCastException beim Schreiben von VERIFIED zählt, das Log trägt Auftrag, Mandant und die Ausnahme`() =
         verifiedFailsWith(ClassCastException("Typ"))
@@ -132,6 +147,10 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(OrderState.IN_PROGRESS, orders().single().state, "der Übergang steht nicht")
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-210
+     */
     @Test
     fun `ein dauerhafter Fehler beim Schreiben des Kontos endet nach den lesenden Wiederholungen in der Quarantäne`() {
         assign()
@@ -155,6 +174,9 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(0, worker.runOnce(), "ein Auftrag in der Quarantäne ist nicht fällig")
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     */
     @Test
     fun `Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück`() {
         assign()
@@ -195,6 +217,10 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
     private fun proofs() = records.all(tenant, ProvisioningRecords.CREATION_TABLE).map { (it.fields.getValue("marker") as TypedValue.Text).value }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-365 Nr. 3 c)
+     */
     @Test
     fun `ein überholter Lauf speichert höchstens einen Nachweis ohne Objekt, der nächste Lauf legt das Objekt mit ihm an`() {
         overtakeOnce()
@@ -217,6 +243,9 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 und Nr. 2 e)
+     */
     @Test
     fun `nach einem überholten Lauf wird ein fremdes Objekt mit gleichem Abgleichsmerkmal nicht verwaltet`() {
         overtakeOnce()
@@ -307,6 +336,10 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(DesiredStateRecorder.MAX_ASSIGNMENTS - 1, roleAssignments().size, "die Zuweisung der Meldung bleibt nicht stehen")
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-253 Nr. 10 c)
+     */
     @Test
     fun `verliert der Lauf die Lease vor dem Schreiben von VERIFIED, entsteht kein Konto`() {
         target.afterWrite = {
