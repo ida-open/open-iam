@@ -4,7 +4,7 @@
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** keine; die Aufnahme in eine Welle entscheidet der Planner.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
@@ -129,7 +129,9 @@ Nr. 2 d), e), g), `SPEC-301` Nr. 5 b), c), `SPEC-207`, `SPEC-244`, `SPEC-480` Nr
 allein die gebundenen (`MemoryAuditKeys`, `MemoryPseudonymKeys`, `MemoryRecordStore`, `MemoryAuditChainStore`); Sichten
 reichen jeden Aufruf weiter und spielen allein Fehler ein: `PruefSchluesselSicht` eine doppelt geführte `keyId` (E6),
 eine Sicht über `MemoryPseudonymKeys` einen Schlüssel mit anderem Zweck in `keys` (E7) und eine Aktivierung durch den
-Betreiber zwischen zwei Aufrufen (E10). **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
+Betreiber zwischen zwei Aufrufen (E10). **Testnähte:** eine — T6 hält die Liste in `governance.before` als Referenz,
+und das Speicher-Double kopiert sie beim Schreiben und Lesen nicht; kopiert es künftig, wird T6 rot, nicht still grün.
+**Fall → Ziel:** kein Fall entfällt oder zieht um.
 
 **Benannt statt gebaut:** der Abgleich, der `compareAndSetKey` und `compareAndSetSeal` ruft, mit dem, was er beim ersten
 Erfassen eines Schlüssels festhält (Träger slice-280); die Grenze auf eine Wiederholung der unterlegenen Erstbindung und
@@ -156,10 +158,10 @@ Jeder Satz bestätigt das Verhalten der Umsetzung; „Stelle“ ist der Ort des 
 | E9 | `SPEC-236` Nr. 4 c) | abgewiesen: nichts geändert; Form keine Festlegung | KDoc der vorhandenen Fälle |
 | E14 | `SPEC-236` Nr. 4 b) | Kennung und Zweck bleiben; keine Aktivierung bei Marke im fortgeschriebenen Stand | neu T10 |
 | E15 | `SPEC-236` Nr. 4 d) | Stand und Zeile allein im Geltungsraum `TENANT` ihres Mandanten | neu T11 |
-| E7, E10, E11 | `SPEC-236` Nr. 5 | nicht bestimmbar: Form, anderer Zweck, nicht in `keys`; für `VAULT` zwei gleiche Antworten | neu T12, T13, T14 |
+| E7, E10, E11 | `SPEC-236` Nr. 5 | für den `VAULT`-Schlüssel nicht bestimmbar: Form, anderer Zweck, nicht in `keys`, zwei verschiedene Antworten | neu T12, T13, T14 |
 | E7, E19 | `SPEC-236` Nr. 7 a) | Schlüssel der Zeile mit `validFrom`; erfasster Stand mit Zweck `VAULT` | neu T12, T15 |
 | E18, L8 | `SPEC-236` Nr. 7 b) | unterlegene endet mit `CONFLICT`; eine Wiederholung durch den Anwendungsfall | vorhandener Fall; Rest slice-317 |
-| E7, E8, E13, E17 | `SPEC-236` Nr. 7 d) | Ziel andere `keyId`, erfasster Stand mit Zweck `VAULT`; Stand eines `VAULT`-Schlüssels unter ausschließlicher Sperre | neu T12, T16, T17 |
+| E7, E8, E13, E17 | `SPEC-236` Nr. 7 d) | was der erfasste Bestand beim Wechsel und Anlegen der Zeile abweist (andere `keyId`, erfasster Stand mit Zweck `VAULT`, ohne Marke); Sicht, Läufe und Zweck des ersten Datensatzes hält der Abgleich, Übergabe slice-280; Stand eines `VAULT`-Schlüssels unter ausschließlicher Sperre | neu T12, T16, T17 |
 
 #### Matrix der Stände
 
@@ -168,8 +170,8 @@ Jeder Satz bestätigt das Verhalten der Umsetzung; „Stelle“ ist der Ort des 
 | T1 | Intervall 0, −1 ns, 1 ns | `AUDIT_CONFIGURATION_INVALID`, ebenso, eingerichtet | `SPEC-193` |
 | T2 | Intervall 1 h, Prüfpunkte im Abstand 10 h; Übergang nach `DELETED` 1 h und 1 h + 1 ns nach dem älteren, vor beiden | kein Befund; genau `CHECKPOINT_OVERDUE`, Fenster vom älteren bis zum Übergang; kein Befund | `SPEC-222` Nr. 4 f) |
 | T3 | letztes Ereignis beschädigt, Kopf mit seiner `auditId`; mit fremder `auditId` | genau `HASH_MISMATCH` an ihm; dazu `CHAIN_BROKEN` | Nr. 4 b) |
-| T4 | Kopf fehlt nach einem geschützten; beim jüngsten; beim ältesten vor einem geschützten; zwei Prüfpunkte mit demselben Kopf | `CHECKPOINT_HEAD_MISMATCH` an der `sequence`; ebenso; kein Befund; kein Befund | Nr. 4 b) |
-| T5 | `signedAt` im Jahr 10000, −1; 0000-01-01, 9999-12-31T23:59:59.999999999Z; `gap.to` im Jahr 10000 | `CHECKPOINT_SIGNATURE_INVALID`; kein Befund; `CHECKPOINT_SIGNATURE_INVALID` an der `sequence` | Nr. 2 c) |
+| T4 | Kopf fehlt nach einem geschützten; beim jüngsten; beim ältesten vor einem geschützten; zwei Prüfpunkte mit demselben Kopf; beim ältesten vor einem beschädigten jüngeren | `CHECKPOINT_HEAD_MISMATCH` an der `sequence`; ebenso; kein Befund; kein Befund; `CHECKPOINT_SIGNATURE_INVALID` am beschädigten und `CHECKPOINT_HEAD_MISMATCH` am ältesten (jüngster lesbarer) | Nr. 4 b) |
+| T5 | `signedAt` im Jahr 10000, −1; 0000-01-01, 9999-12-31T23:59:59.999999999Z; `gap.to` im Jahr 10000 | `CHECKPOINT_SIGNATURE_INVALID`; kein Befund; genau `CHECKPOINT_SIGNATURE_INVALID` und `CHECKPOINT_SEQUENCE_GAP` an der `sequence` | Nr. 2 c), Nr. 5 |
 | T6 | lesbares Ereignis, dessen Inhalt keinen Hash ergibt | genau `HASH_MISMATCH` an ihm | Nr. 4 e) |
 | T7 | jüngster Prüfpunkt beschädigt, `lastKnownSequence` gleich und eins darüber | allein `CHECKPOINT_SIGNATURE_INVALID`; dazu `CHECKPOINT_NEWEST_MISSING` | Nr. 4 e) |
 | T8 | `keyId` doppelt im Bestand; `gap.from` 1 ns nach und gleich `gap.to`; Prüfpunkte −1, 0, 1, auch mit beschädigtem 0 | `CHECKPOINT_SIGNATURE_INVALID`; `CHECKPOINT_SEQUENCE_GAP` bzw. `RESTORE_GAP`; `CHECKPOINT_SEQUENCE_GAP` an −1 und 0, beim beschädigten dazu `CHECKPOINT_SIGNATURE_INVALID` an 0 | Nr. 4 h), Nr. 5 |

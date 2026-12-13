@@ -65,6 +65,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zugleich mit `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt` trägt, steht vor dem Code als Satz in
       `SPEC-236` Nr. 4 b), mit Fall (offen aus
       [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
+      Der erfasste Bestand prüft nicht, was der Abgleich nach `SPEC-236` Nr. 4 c) und Nr. 7 d) selbst hält: das
+      Ereignis `PSEUDONYM_KEY_CHANGE` je Änderung, den Wechsel der Zeile allein auf den aktiven Schlüssel seiner Sicht,
+      die Läufe `REKEY_VAULT` in derselben Transaktion und keinen ersten Datensatz mit anderem Zweck als `VAULT` für
+      die `keyId` der Zeile. Je Punkt ein Fall am Abgleich (offen aus slice-409).
 - [ ] Start, Ende und Wiederaufnahme sind auditierbar. Der mehrgruppige Lauf belegt die Migrationszählung nach
       Quarantäne und Wiederaufnahme sowie den unveränderten Objektzustand; Audit und Sicht enthalten keine Werte.
 - [ ] `make gates` grün.

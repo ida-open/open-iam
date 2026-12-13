@@ -3010,7 +3010,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      besteht.
      - (1) **Kopf und Position eines Prüfpunkts:** Das Aufbewahrungsverfahren entfernt nur den Kopf eines Prüfpunkts,
        dem kein Prüfpunkt mit gültiger Signatur und passendem Kopf an seiner Position (c)) vorangeht und der nicht
-       der jüngste ist. Fehlt der Kopf eines anderen Prüfpunkts, ist das `CHECKPOINT_HEAD_MISMATCH`. Ebenso ist es ein
+       der jüngste lesbare ist; einen strukturell beschädigten (e)) zählt die Kopfprüfung nicht. Fehlt der Kopf eines
+       anderen Prüfpunkts, ist das `CHECKPOINT_HEAD_MISMATCH`. Ebenso ist es ein
        Prüfpunkt, dessen Kopf vor dem eines solchen älteren Prüfpunkts liegt; derselbe Kopf wie der des älteren ist
        kein Befund.
      - (2) **Kettenkopf:** Nennt er ein anderes Ereignis als das letzte vorhandene oder für dieses einen anderen Hash
@@ -21057,13 +21058,14 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      Änderung `INTRODUCED`, `RETIRED`, `REVOKED`, `COMPROMISED` oder `DESTROYED`, SPEC-123); die Aktivierung allein ist
      kein Ereignis. Es trägt nie Schlüsselmaterial. Der erste Datensatz eines Schlüssels trägt `version` 1, jede
      Fortschreibung genau eins mehr als der Stand, auf den sie sich bezieht; jede andere `version` ist abgewiesen, auch
-     dieselbe. Ein Fortschreiben, das b) oder c) verletzt, und ein Wechsel der Zeile, der Nr. 7 d) verletzt, sind
-     abgewiesen und ändern weder Datensatz noch Zeile; in welcher Form der Bestand die Abweisung meldet, legt diese
-     Spezifikation nicht fest.
+     dieselbe. Der erfasste Bestand weist ebenso eine Fortschreibung ab, deren Stand vom erwarteten abweicht, die
+     `keyId` oder `purpose` ändert, einen erfassten Wert nach b) entfernt oder überschreibt, `compromisedFrom` später
+     setzt oder die erste Aktivierung zugleich mit einer Marke erfasst. Eine abgewiesene Fortschreibung ändert keinen
+     Datensatz; in welcher Form der Bestand die Abweisung meldet, legt diese Spezifikation nicht fest. Das Ereignis und
+     die Läufe dieses Absatzes hält der Abgleich selbst; der erfasste Bestand prüft sie nicht.
    - d) **Geltungsraum:** Erfasster Stand und Zeile nach Nr. 7 gehören je einem Mandanten und werden allein in einer
      Transaktion im Geltungsraum `TENANT` dieses Mandanten gelesen und geschrieben. Jeder andere Geltungsraum, auch
-     `INSTALLATION`, ist der Fehler nach SPEC-441 Nr. 2 g) (`ScopeViolation`) vor jedem Zugriff auf die
-     Datenhaltung.
+     `INSTALLATION`, ist der Fehler nach SPEC-441 Nr. 2 g) (`ScopeViolation`); Stand und Zeile bleiben unverändert.
 5. **Verfügbarkeit:** Ist `activeKeyId` nicht bestimmbar (auch wenn der Provider einen Schlüssel mit `retiredAt`,
    `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt), fehlt einer Operation, die
    Formen oder Suchschlüssel bildet, in `keys` ein Schlüssel, den das Framework als gebraucht führt (ohne `destroyedAt`,
@@ -21072,9 +21074,9 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und der
    Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
    des von `activeKeyId` genannten Schlüssels stammt `retiredAt` aus derselben Provider-Sicht wie `activeKeyId`.
-   Nicht bestimmbar ist `activeKeyId` auch, wenn sie eine `keyId` außerhalb der Form nach Nr. 3 nennt oder einen
-   Schlüssel, den `keys` nicht oder mit anderem Zweck führt. Für den `VAULT`-Schlüssel nach Nr. 7 heißt dieselbe
-   Provider-Sicht: `activeKeyId` nennt vor und nach dem Lesen von `keys` denselben Schlüssel; nennt sie danach einen
+   Für den `VAULT`-Schlüssel nach Nr. 7 ist `activeKeyId` auch nicht bestimmbar, wenn sie eine `keyId` außerhalb der
+   Form nach Nr. 3 nennt oder einen Schlüssel, den `keys` nicht oder mit anderem Zweck führt; dieselbe Provider-Sicht
+   heißt dort: `activeKeyId` nennt vor und nach dem Lesen von `keys` denselben Schlüssel, nennt sie danach einen
    anderen, ist sie nicht bestimmbar.
    Für neue Objektmutationen wählen die folgenden Regeln die benötigten Schlüssel:
    - a) Setzt die Mutation einen pseudonymisierten Wert, braucht sie den aktiven `MAC`-Schlüssel für dessen
@@ -21114,9 +21116,12 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    - d) Eine vorhandene Zeile ändert allein der Abgleich (Nr. 4), unter ausschließlicher Sperre und nur auf den
      Schlüssel, den seine Sicht als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasstes
      `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt`; in derselben Transaktion legt er die Läufe
-     `REKEY_VAULT` an. Das Ziel ist eine andere `keyId` als die der Zeile, denn ein Schlüssel hat ein `validFrom`
-     (Nr. 3), und ein Schlüssel mit erfasstem Stand (Nr. 4). Ein Schlüssel, dessen erfasster Stand einen anderen Zweck
-     als `VAULT` trägt, wird nie Schlüssel der Zeile. Fehlt sie, legt er sie an. Den erfassten Stand eines
+     `REKEY_VAULT` an. Fehlt sie, legt er sie an. Der erfasste Bestand weist einen Wechsel der Zeile ab, wenn sie von
+     der erwarteten abweicht oder das Ziel keinen erfassten Stand hat, die `keyId` der Zeile, kein späteres `validFrom`
+     oder einen erfassten Stand mit anderem Zweck als `VAULT` oder mit Marke trägt; das Anlegen der fehlenden Zeile auf
+     einen Schlüssel, dessen erfasster Stand einen anderen Zweck als `VAULT` trägt, ebenso. Eine abgewiesene Änderung
+     lässt die Zeile, wie sie ist. Ob das Ziel der aktive Schlüssel der Sicht ist und ob die Läufe entstehen, hält der
+     Abgleich selbst; der erfasste Bestand prüft es nicht. Den erfassten Stand eines
      `VAULT`-Schlüssels schreibt der Abgleich unter derselben ausschließlichen Sperre der Zeile fort. So ist jede
      Transaktion, die unter dem bisherigen Schlüssel gesiegelt hat, festgeschrieben, bevor die Läufe beginnen, eine
      wartende liest den neuen, und keine spätere siegelt unter dem bisherigen.
@@ -23538,4 +23543,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
-| 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
+| 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
