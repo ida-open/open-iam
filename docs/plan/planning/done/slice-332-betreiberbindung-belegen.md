@@ -300,7 +300,8 @@ vier Klassen grün. V ist `OperatorBindingValidation`, K `OperatorBindingCodec`,
 | M49 | C `removals` | Quellbindung als entferntes Ziel | rot: R1 und `OBP-SC-*` |
 
 Ohne Mutation, weil ohne Fall mit Träger
-[slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und unter 1
+[slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md): Budget ohne Angabe und
+unter 1
 (E1, E2), Form des Endpunkts (E3), Übergang einer Erklärung mit anderem Schlüssel (E4), Zugang im gesperrten Mandanten
 (E5), Übernahme ohne Teilnehmer mit Zielpfad (E7), Grenze des Löschlaufs unter 1 (E8), vorbehaltene Profilkennung
 (E9, M18 und M19); ohne Mutation, weil unter den Sperren nicht erreichbar: die Konfliktzweige in R. Grün ohne Fall,
@@ -350,7 +351,8 @@ dasteht.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** — das Budget der Wiederholung weicht von `SPEC-445` ab (E1, E2 in §3); kein
   Fall schreibt das Ist fest, Träger
-  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md). Das Modul erreicht das Ziel
+  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md). Das Modul erreicht das
+  Ziel
   trotzdem.
 
 ## 7. Closure-Notiz
@@ -383,7 +385,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   außerhalb von `location`); nach der Nacharbeit fand die Verifikation dieselbe Klasse an K2 und V7 (V-1).
 - **Steering-Loop-Eintrag (benannte Spec-Lücken):** `SPEC-357` legt für E3 bis E13 in §3 keine Folge fest, darunter
   die drei Lesarten, die Fälle halten: V9 (E6), V7 (E12) und K2 (E13). Träger ist
-  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md); er führt V7, V9 und K2 als
+  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md); er führt V7, V9 und K2
+  als
   Fälle, die mit der Festlegung anzupassen sind (V-1, Weg b): Text, am Code ändert sich nichts). Die beiden
   Finding-Klassen sind neu im Register: `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (F-2, V-1) und
   `BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung` (F-1). Verkörpert ist keine Regel: §1 „Kein Fall, der ein
