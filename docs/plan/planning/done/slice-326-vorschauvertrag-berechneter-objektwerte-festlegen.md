@@ -352,7 +352,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Träger in offenen Slices** (A-3, A-4):
   [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) trägt im
   Liefer-Punkt „Vorschau im Wächter“ die vier Punkte aus §6 Risiko 2;
-  [slice-334](../next/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) trägt im Liefer-Punkt „Vorschau“
+  [slice-334](../in-progress/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) trägt im Liefer-Punkt „Vorschau“
   V-2 und V-3 mit je einem Fall, den die Probe V1 bzw. V2 rot macht, und in §1 die Zahlen aus N-1 und H-4.
 - **Steering-Loop-Eintrag (geschärfte Regel, verkörpert):** Ein Merge von `main` in den Zweig ist ein eigener Stand und
   hat vor der Übergabe an Review oder Verifikation einen grünen `make gates`, auch ohne Konflikt; ein Commit des Plans
