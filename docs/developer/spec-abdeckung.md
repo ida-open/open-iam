@@ -501,6 +501,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-384` | 17 | 0 | 0 | 0 |
 | `SPEC-385` | 1 | 0 | 0 | 0 |
 | `SPEC-386` | 2 | 0 | 0 | 0 |
+| `SPEC-387` | 36 | 0 | 0 | 0 |
 | `SPEC-388` | 7 | 0 | 0 | 0 |
 | `SPEC-441` | 8 | 0 | 6 | 0 |
 | `SPEC-450` | 6 | 0 | 0 | 0 |
@@ -1081,7 +1082,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-380` |
 | `SPEC-381` |
 | `SPEC-383` |
-| `SPEC-387` |
 | `SPEC-389` |
 | `SPEC-390` |
 | `SPEC-391` |
