@@ -17,7 +17,7 @@ import io.github.pt9912.openiam.blf.api.Size
 import io.github.pt9912.openiam.blf.api.Unique
 import java.math.BigDecimal
 
-// Je Klasse genau ein Fehler der Deklaration; der Test nennt den Feldpfad (SPEC-253 Nr. 4 f)).
+// Je Klasse genau ein Fehler der Deklaration; der Test nennt den Feldpfad.
 
 class NoAnnotation(val a: String)
 

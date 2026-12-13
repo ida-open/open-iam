@@ -10,10 +10,10 @@ import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.Size
 import java.math.BigDecimal
 
-// Grenzen genau auf dem erlaubten Wert (SPEC-253 Nr. 2 und Nr. 3, SPEC-262), Namen mit gleicher Kleinschreibung und
+// Grenzen genau auf dem erlaubten Wert, Namen mit gleicher Kleinschreibung und
 // Folgefehler beim Lesen mehrerer Klassen.
 
-/** 40 Zeichen: `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
+/** 40 Zeichen: `IDENTIFIER_MAX_LENGTH`. */
 const val FORTY = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 /** Je Grenze eine Klasse genau auf dem erlaubten Wert; jede kann für sich scheitern. */

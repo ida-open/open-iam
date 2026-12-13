@@ -9,7 +9,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import java.time.Instant
 import java.util.UUID
 
-/** Zeilen der Outbox in Hüllform nach SPEC-465 Nr. 1 und 2, wie `EventWriter` sie anhängt. */
+/** Zeilen der Outbox in Hüllform, wie `EventWriter` sie anhängt. */
 internal object Events {
     val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "x")))
 

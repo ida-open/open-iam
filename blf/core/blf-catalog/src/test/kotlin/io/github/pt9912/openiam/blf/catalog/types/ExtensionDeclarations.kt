@@ -56,7 +56,7 @@ class FlatModule : TypeModuleProvider {
     override val types: List<Class<*>> = listOf(FlatIdentity::class.java)
 }
 
-// Kennzeichnungen nach SPEC-253 Nr. 12 d), wie die Typartefakte der IAM-Module sie setzen.
+// Kennzeichnungen, wie die Typartefakte der IAM-Module sie setzen.
 
 @ObjectType("identity")
 @Extensible

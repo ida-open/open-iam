@@ -25,7 +25,7 @@ internal fun assertImmutable(map: Map<*, *>) {
 }
 
 /**
- * Jede Ebene eines Snapshots ist unveränderlich (SPEC-002): die Listen der Attribute und Relationen, die `enumValues`
+ * Jede Ebene eines Snapshots ist unveränderlich: die Listen der Attribute und Relationen, die `enumValues`
  * jedes Attributs und die Sicht `attributes`; die Versionskennung gleicht danach der Form des Inhalts.
  */
 internal fun assertDeeplyImmutable(snapshot: SchemaSnapshot) {

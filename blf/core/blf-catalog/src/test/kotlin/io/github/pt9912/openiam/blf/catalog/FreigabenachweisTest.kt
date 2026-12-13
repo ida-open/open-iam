@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 
-/** Freigabenachweis nach SPEC-041 a) bis e) bei Entgegennahme, Aktivierung und Laden; Fälle aus SEC-06, SEC-41, SEC-52. */
+/** Freigabenachweis bei Entgegennahme, Aktivierung und Laden. */
 class FreigabenachweisTest {
     private val fixture = CatalogFixture()
     private val catalog = fixture.catalog()
@@ -53,6 +53,7 @@ class FreigabenachweisTest {
         assertEquals("REJECTED" to expected.name, lastAudit())
     }
 
+    /** @spec SPEC-041 d) und g) */
     @Test
     fun `Ersteller und Freigebender mit zwei Schluesseln - aktiviert, auch nach getrennter Uebergabe der Unterschriften`() {
         val first = submit(by = author, approvedBy = null)
@@ -66,6 +67,7 @@ class FreigabenachweisTest {
         assertEquals(listOf(second), active())
     }
 
+    /** @spec SPEC-041 g) (2) */
     @Test
     fun `je Rolle zaehlt die zuletzt entgegengenommene Unterschrift, keine wird ersetzt`() {
         val earlier = TestKey()
@@ -87,6 +89,7 @@ class FreigabenachweisTest {
         fixture.catalog("x".repeat(64))
     }
 
+    /** @spec SPEC-041 b) und e) */
     @Test
     fun `eine Unterschrift allein aktiviert nicht, ein neuer Stand braucht die des Erstellers`() {
         val (first, onlyAuthor) = second(approvedBy = null)
@@ -97,6 +100,10 @@ class FreigabenachweisTest {
         assertEquals("REJECTED" to "RULE_PACKAGE_NOT_APPROVED", lastAudit())
     }
 
+    /**
+     * @spec SPEC-041 c) und e)
+     * @spec SEC-41
+     */
     @Test
     fun `derselbe Schluessel, derselbe oeffentliche Schluessel oder derselbe Principal fuer beide Rollen - nicht freigegeben`() {
         val (first, sameKey) = second(approvedBy = Signer(fixture.authorKey, "k-author"))
@@ -112,6 +119,11 @@ class FreigabenachweisTest {
         rejected(first, samePrincipal, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
     }
 
+    /**
+     * @spec SEC-06
+     * @spec SEC-41
+     * @spec SPEC-041 c)
+     */
     @Test
     fun `der Ersteller gibt selbst frei, waehrend das Paket andere Personen nennt (SEC-06)`() {
         val first = submit()
@@ -122,6 +134,7 @@ class FreigabenachweisTest {
         rejected(first, own, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
     }
 
+    /** @spec SPEC-041 c) und e) */
     @Test
     fun `ein Schluessel ohne Principal traegt keine Unterschrift`() {
         val anonymous = TestKey()
@@ -132,6 +145,7 @@ class FreigabenachweisTest {
         rejected(first, stand, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
     }
 
+    /** @spec SPEC-041 c) */
     @Test
     fun `der Principal zur Zeit der Entgegennahme zaehlt neben dem heutigen`() {
         val (first, stand) = second()
@@ -140,6 +154,7 @@ class FreigabenachweisTest {
         rejected(first, stand, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
     }
 
+    /** @spec SPEC-041 d) und e) */
     @Test
     fun `unbekannter Schluessel, falsche Unterschrift und fremde Kurve - nicht verifiziert`() {
         val stranger = TestKey()
@@ -152,6 +167,7 @@ class FreigabenachweisTest {
         assertEquals(List(3) { "REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED" }, fixture.audit.map { it.outcome to it.reasonCode })
     }
 
+    /** @spec SPEC-041 e) */
     @Test
     fun `abgelaufen zum Zeitpunkt der Aktivierung, signedAt ausserhalb der Gueltigkeit oder widerrufen`() {
         val (first, stand) = second()
@@ -169,6 +185,10 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-041 d) und e)
+     * @spec SEC-41
+     */
     @Test
     fun `anderer Mandant, Installation statt Mandant und andere Installation - SCOPE_MISMATCH`() {
         val file = fixture.pkg()
@@ -182,6 +202,10 @@ class FreigabenachweisTest {
         assertEquals(List(3) { "REJECTED" to "RULE_PACKAGE_SCOPE_MISMATCH" }, fixture.audit.map { it.outcome to it.reasonCode })
     }
 
+    /**
+     * @spec SEC-52
+     * @spec SPEC-041 d) und e)
+     */
     @Test
     fun `der Nachweis nennt einen anderen Stand als die Datei - nach der Freigabe geaendert (SEC-52)`() {
         val process = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [{"ruleId": "r",
@@ -203,14 +227,20 @@ class FreigabenachweisTest {
         assertEquals(0, fixture.stored())
     }
 
+    /** @spec SPEC-041 d) und e) */
     @Test
     fun `der Nachweis nennt eine andere packageId als die Datei - nichts wird festgehalten`() =
         foreignStand { fixture.approval(it, packageId = "anderes") }
 
+    /** @spec SPEC-041 d) und e) */
     @Test
     fun `der Nachweis nennt eine andere version als die Datei - nichts wird festgehalten`() =
         foreignStand { fixture.approval(it, version = "2") }
 
+    /**
+     * @spec SPEC-041 e) und f)
+     * @spec SEC-41
+     */
     @Test
     fun `ein frueherer Stand bleibt auch mit neu geleisteter Unterschrift abgeloest`() {
         val (first, stand) = second()
@@ -221,6 +251,7 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /** @spec SPEC-041 g) (4) */
     @Test
     fun `Form des Nachweises nach der Berechtigung, vor jedem Inhalt`() {
         val file = fixture.pkg()
@@ -236,6 +267,7 @@ class FreigabenachweisTest {
         assertEquals(emptyList<Any>(), fixture.audit)
     }
 
+    /** @spec SPEC-041 g) (4) */
     @Test
     fun `ohne Berechtigung ist ACCESS_DENIED, auch bei falscher Form des Nachweises`() {
         val file = fixture.pkg()
@@ -257,6 +289,7 @@ class FreigabenachweisTest {
     private fun load(stand: RuleStand, catalog: RulePackageCatalog = this.catalog) =
         fixture.read { tx -> catalog.standContent(tx, tenant, stand.packageId, stand.version) }
 
+    /** @spec SPEC-041 d) */
     @Test
     fun `beim Laden zaehlen Digest, Bindung und Unterschriften gegen die Schluesselhistorie, nicht ihre Gueltigkeit`() {
         val stand = submit()
@@ -283,6 +316,7 @@ class FreigabenachweisTest {
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
     }
 
+    /** @spec SPEC-041 i) */
     @Test
     fun `Aktivierung mit beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang`() {
         val (first, next) = second()
@@ -318,6 +352,7 @@ class FreigabenachweisTest {
         ).json()
     }
 
+    /** @spec SPEC-041 d) */
     @Test
     fun `beim Laden zaehlt jede festgehaltene Unterschrift jeder Rolle, und beide Rollen muessen vorliegen`() {
         val stand = submit()
@@ -341,6 +376,7 @@ class FreigabenachweisTest {
         }
     }
 
+    /** @spec SPEC-041 c) und e) */
     @Test
     fun `derselbe Schluessel in zwei Kodierungen unter zwei keyId und zwei Principals - nicht freigegeben`() {
         val first = submit()
@@ -369,6 +405,7 @@ class FreigabenachweisTest {
         return submit(file, by = Signer(fixture.authorKey, "k-author", at), approvedBy = Signer(fixture.approverKey, "k-approver", at))
     }
 
+    /** @spec SPEC-041 e) */
     @Test
     fun `validFrom gleich Zeitpunkt der Aktivierung und signedAt gilt als gueltig`() {
         val stand = atEdge(Instant.parse("2026-12-01T10:00:00Z"), from = true)
@@ -376,6 +413,7 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /** @spec SPEC-041 e) */
     @Test
     fun `validUntil gleich Zeitpunkt der Aktivierung und signedAt gilt als gueltig, eine Millisekunde danach nicht`() {
         val edge = Instant.parse("2026-12-01T10:00:00Z")
@@ -430,6 +468,9 @@ class FreigabenachweisTest {
 
     private fun assertAllRejected() = assertEquals(emptyList<String>(), missed)
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `kanonisch kodierte Unterschriften und Schluessel mit Auffuellzeichen werden entgegengenommen, aktiviert und geladen`() {
         val file = fixture.pkg()
@@ -443,6 +484,10 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Entgegennahme gilt eine nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val file = fixture.pkg()
@@ -457,6 +502,9 @@ class FreigabenachweisTest {
         assertAllRejected()
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Entgegennahme gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - Ed25519 und ECDSA`() {
         val ecdsa = TestKey(KeyAlgorithm.ECDSA_P256)
@@ -480,6 +528,10 @@ class FreigabenachweisTest {
         assertAllRejected()
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `dieselbe Unterschrift in anderer Kodierung wird nicht als neue Unterschrift festgehalten`() {
         val file = fixture.pkg()
@@ -497,6 +549,10 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Aktivierung gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val stand = submit()
@@ -513,6 +569,9 @@ class FreigabenachweisTest {
         assertEquals(listOf(stand), active())
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `bei der Aktivierung gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - je Schluessel und Abweichung`() {
         val stand = submit()
@@ -538,6 +597,10 @@ class FreigabenachweisTest {
         }
     }
 
+    /**
+     * @spec SPEC-041 e)
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `beim Laden gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
         val stand = submit()
@@ -554,6 +617,9 @@ class FreigabenachweisTest {
         assertEquals(stand, load(stand)!!.stand)
     }
 
+    /**
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `beim Laden gilt ein nicht kanonisch kodierter oeffentlicher Schluessel der Historie als ungueltig - je Schluessel und Abweichung`() {
         val stand = submit()
