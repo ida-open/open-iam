@@ -53,12 +53,12 @@ V-6.
    soweit das Ist es zeigt).
 2. **Rechteprüfung der Neuberechnung:** `SPEC-126` und
    [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) haben an `RecalculationRightCheck` keinen
-   Tag: Die 19 Fälle tragen `SPEC-386`, `SPEC-388`, `SPEC-402`, `SPEC-126` trägt allein ein Fall in
-   `ObjectAttributeChecksTest`, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) keiner. Der
-   Slice liest, welche Sätze von `SPEC-126` die Rechteprüfung der
-   Neuberechnung berühren (Deny-by-default, `ACCESS_DENIED`, geschützte Werte in Fehlermeldungen und Payloads,
-   Mandantengrenze), und taggt die Fälle, die sie prüfen, oder schreibt die fehlenden; die Sätze, die sie nicht
-   berühren, stehen als Ausnahme mit Grund in der Satztabelle.
+   Tag: Die 19 Fälle tragen Tag-Zeilen zu `SPEC-386` (11), `SPEC-388` (1), `SPEC-402` (2), `SPEC-440` (1) und `SPEC-441`
+   (3); `SPEC-126` trägt allein ein Fall in `ObjectAttributeChecksTest`,
+   [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) keiner. Der Slice liest, welche Sätze von
+   `SPEC-126` die Rechteprüfung der Neuberechnung berühren (Deny-by-default, `ACCESS_DENIED`, geschützte Werte in
+   Fehlermeldungen und Payloads, Mandantengrenze), und taggt die Fälle, die sie prüfen, oder schreibt die fehlenden; die
+   Sätze, die sie nicht berühren, stehen als Ausnahme mit Grund in der Satztabelle.
 3. **N-4:** `comparedPseudonymAttributes` an den `MutationGuard`: Der Fall
    `eine Aktualisierung mit Relationen gibt die verglichenen Pseudonyme an den Guard` prüft ein Feld von `blf-api`, das
    in der Spezifikation nicht steht (`SPEC-366` Nr. 1 a) nennt `change`, `SPEC-356` Nr. 7 die Gleichheit der Form;
@@ -127,6 +127,26 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/open/slice-434-*.md` | update, falls N-4 eine Stelle bekommt | Nummer mit Wortlaut |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die vier
+Testdateien, die §3 nennt oder aus dem Ziel folgen (`RecalculationRightCheckTest.kt`, `ObjectAttributeChecksTest.kt`,
+`ObjectMutationCommandRightsTest.kt`, `ObjectComponentTest.kt`) (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`,
+`@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
+Katalog-Kennungen im Text der Datei. Summe: 4 Dateien mit Fall (78 Fälle), davon 3 mit `@spec` (45 Fälle), 0 mit Kennung
+im Kommentar (0) und 1 ohne Kennung (33); keine Hilfsdatei ohne Fall. Der Lauf misst am Start neu (Schritt 12 von
+`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+Bestand zu Nr. 1 des Ziels: Der Fall `eine Verletzung OBJECT_REFERENCED beim Loeschen der Objektzeile ist
+OBJECT_REFERENCED` in `ObjectMutationCommandRightsTest` trägt `SPEC-441` Nr. 4 c) und prüft Fehlerkennung und dass die
+Objektzeile bleibt; Referenzierer, Ereignis und Audit der Löschung prüft er nicht, und kein Fall dieser Dateien trägt
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | `SPEC-126`, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) (Satztabelle am Start); heute `SPEC-386`, `SPEC-388`, `SPEC-402`, `SPEC-440`, `SPEC-441` |
+| `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | `SPEC-126` (ein Tag vorhanden); Rest am Start zu messen |
+| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen), `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7 (N-4); ein Fall zu `OBJECT_REFERENCED` trägt `SPEC-441` Nr. 4 c) |
+| `ObjectComponentTest.kt` | 33 | 0 | — | Klasse für den Fall zu Nr. 1 des Ziels am Start zu bestimmen (`git grep -n OBJECT_REFERENCED`) |
 
 **Vor dem ersten Fall:** (1) Der Implementer liest `SPEC-126` Satz für Satz und
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative des

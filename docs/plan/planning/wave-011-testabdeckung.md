@@ -101,7 +101,7 @@ vergessen wird.
 | [slice-328](done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-342](done/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) | Abdeckung der Festlegungen durch Tests belegen | ADR, Spezifikation, Erzeuger der Matrix, Probe der Tags | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0094](../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) |
 | [slice-410](done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) | Bestand der Testkommentare in Tag-Form bringen | Kommentare der Testquellen unter `blf/`, `iam/`, `referenzanwendung/` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
-| [slice-418](open/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md) | Testkommentare von blf-catalog, blf-process, blf-rules und blf-security in Tag-Form bringen | Testquellen von `blf-catalog`, `blf-process`, `blf-rules`, `blf-security` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-418](in-progress/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md) | Testkommentare von blf-catalog, blf-process, blf-rules und blf-security in Tag-Form bringen | Testquellen von `blf-catalog`, `blf-process`, `blf-rules`, `blf-security` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-419](open/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) | Testkommentare von blf-api, blf-persistence-postgresql und blf-archive-postgresql in Tag-Form bringen | Testquellen von `blf-api`, `blf-persistence-postgresql`, `blf-archive-postgresql` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-420](in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) | Testkommentare von blf-testing in Tag-Form bringen | Testquellen von `blf-testing` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-421](open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) | Testkommentare von blf-engine in Tag-Form bringen | Testquellen von `blf-engine` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
@@ -151,6 +151,7 @@ vergessen wird.
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-443](open/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
@@ -174,6 +175,15 @@ hier und nicht in
 slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu einer bestehenden Zusage, der Hauptcode
 bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der
 Reihenfolge der Modul-Slices.
+
+`slice-443` ist kein Modul-Slice, sondern ein Werkzeug-Slice wie `slice-371`: Der Tag nennt eine Kennung, und das
+Werkzeug prüft allein sie; eine falsche Stelle (Nummer oder Buchstabe) fand bisher nur die Nachschau eines Reviews, in
+slice-334, slice-418, slice-420 und slice-424. Der Slice macht die Existenz der Stelle mechanisch prüfbar und prüft
+nicht, ob der Satz den Fall trägt. Er steht hier, weil die Nachtag-Slices Tags in großer Zahl schreiben und `make
+spec-abdeckung` ihr Werkzeug ist, und zählt nicht gegen das WIP-Limit in §5, weil er weder
+`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Er teilt `tools/repo/spec-abdeckung.sh` mit
+[slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); wer zuerst startet,
+schließt zuerst.
 
 Die Abweichungen und Lücken, die die Fälle von
 [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,

@@ -126,6 +126,12 @@ emittierten Durchsetzungsschicht):
     [`harness/sensors/umzugsbilanz.md`](../../harness/sensors/umzugsbilanz.md). · seit slice-405 — Durchsetzung:
     `make umzugsbilanz` in `make gates`; Auflösungs-Trigger: [ADR-0109](../../docs/plan/adr/0109-umzugsbilanz-als-gate.md)
     wird abgelöst oder `Deprecated`.
+    **Ein Tag-Slice** (Plan nennt `@spec`-Tags in Testquellen als Gegenstand) misst vor dem ersten Tag: die Dateien des
+    Gegenstands (`git ls-files` über die Quellsätze des Plans, `.kt` und `.java`), je Datei die Fälle und die Kennungen
+    im Kommentar. Er trägt Zahlen und Dateiliste gegen den Plan nach und legt in §3 je Datei eine Zeile an: Datei, Fälle,
+    erwartete Festlegungen. Weicht eine Zahl oder die Dateiliste ab, gilt die Messung, und §1 und die DoD ziehen im
+    selben Commit nach. Eine Datei des Gegenstands, die §1 ausschließt, trägt die Ausnahme mit Grund; eine Datei, die
+    §1 nicht ausschließt, ist im Slice. · seit wave-011-testabdeckung — Durchsetzung: Review und Verifikation; permanent.
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
     **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
     gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes
@@ -313,6 +319,12 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
 22. **→ Verifier (Modul 11):** in getrenntem Kontext die DoD-/Spec-Behauptung und den
     Plan-vs-Code-Diff **bestätigen**, dazu ADR-Konformität. Das fängt, was Tests übersehen und der
     Reviewer nicht sieht (DoD-Verletzung).
+    **Befunde von Review, Nachschau und Verifikation gehen an den Implementer zurück, nicht in einen Folge-Slice,
+    solange der Slice sie mit seinen Mitteln schließen kann:** ein fehlender Fall, eine Mutation ohne roten Fall, ein
+    falscher Tag oder eine falsche Stellennummer. Der Implementer schließt sie vor der Closure; die Nachschau bleibt
+    auf eine begrenzt. Als Folge-Slice gehen nur Entscheidungen über die Spezifikation (Architect) und Gegenstand
+    weiter, den der Plan in §1 ausschließt; die Closure legt dafür wenige Träger an, nicht einen je Befund.
+    · seit wave-011-testabdeckung — Durchsetzung: Review; permanent.
 23. **→ Validator (Modul 8):** falls der Slice End-Nutzer-Wert liefert, gegen den realen Bedarf
     validieren („das Richtige bauen"). Meist n/a bei interner Wartung — dann explizit sagen statt
     still überspringen.

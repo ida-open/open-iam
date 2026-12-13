@@ -52,13 +52,12 @@ und „weder Ereignis noch Audit“** nach einer Ausnahme (gescheiterte Freigabe
 hängt an der Reihenfolge der Schritte; die Transaktion rollt nach `SPEC-441` Nr. 2 a) alles zurück. Nr. 14 in slice-434
 deckt (a) bis (c) nicht ab (sie nennt die Fragen und Zählungen).
 
-Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (Basis `d5071dac2` gegen den
-Closure-Stand)
-nach der Klasse, nicht nur die drei Stellen: je Fall die Assertions, die eine Folge, eine Ordnung oder einen
-„nichts“-Zustand nach einer Ausnahme festhalten; je Stelle Wortlaut der Spezifikation und Lesart. Er stellt die Fälle
-auf das ein, was die Spezifikation trägt (etwa Vergleich als Menge, Ergebnis statt Schrittfolge, Rollback durch
-Ausnahme und Zustand des Speichers nach der Transaktion), oder trägt die Stelle in slice-434 ein; **die Wahl je Stelle
-trifft der Architect** vor dem ersten Eingriff, nicht der Implementer.
+Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (neun mit 105 Fällen, dazu `InMemory.kt`
+ohne Fall) (Basis `d5071dac2` gegen den Closure-Stand) nach der Klasse, nicht nur die drei Stellen: je Fall die
+Assertions, die eine Folge, eine Ordnung oder einen „nichts“-Zustand nach einer Ausnahme festhalten; je Stelle Wortlaut
+der Spezifikation und Lesart. Er stellt die Fälle auf das ein, was die Spezifikation trägt (etwa Vergleich als Menge,
+Ergebnis statt Schrittfolge, Rollback durch Ausnahme und Zustand des Speichers nach der Transaktion), oder trägt die
+Stelle in slice-434 ein; **die Wahl je Stelle trifft der Architect** vor dem ersten Eingriff, nicht der Implementer.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -90,9 +89,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       fehlt, Wirkung fehlt oder doppelt“ rot; jede Stelle mit Ausgang `slice-434` steht dort als Nummer mit vollem
       Wortlaut der Stellen und trägt im Fall keine Assertion mehr auf die Folge. Die drei Stellen (a) bis (c) sind
       darunter.
-- [ ] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen
-      den Wortlaut der Spezifikation gelesen (das Werkzeug prüft nur ihre Form und Existenz); `make spec-abdeckung` ist
-      gelaufen, die Matrix ist committet.
+- [ ] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen den
+      Wortlaut der Spezifikation gelesen (das Werkzeug prüft die Form und die Existenz der Kennung, nicht die Stelle,
+      also weder Nummer noch Buchstabe); `make spec-abdeckung` ist gelaufen, die Matrix ist committet.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt.
@@ -120,6 +119,27 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/open/slice-434-*.md` | update, falls ein Ausgang `slice-434` | neue Nummer mit Wortlaut aller Stellen (nicht nur der ersten) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die zehn
+Testdateien aus dem Diff von slice-334 (`git diff --name-only d5071dac2 -- blf/core/blf-engine/src/test/`) (`.kt` und
+`.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang,
+Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 9 Dateien mit Fall (105 Fälle), davon 9 mit
+`@spec` (105 Fälle), 0 mit Kennung im Kommentar (0) und 0 ohne Kennung (0); eine Hilfsdatei ohne Fall. Der Lauf misst am
+Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben
+Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `EngineObjectWriterTest.kt` | 13 | 22 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-235 SPEC-236 SPEC-356 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `EvaluatorTest.kt` | 14 | 20 | SPEC-340 SPEC-460 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
+| `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
+| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
+| `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 
 **Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest alle Fälle der zehn Dateien nach der Klasse und
 schreibt die Tabelle (Fall, Assertion, Art, Wortlaut, Lesart). Quelle der Fälle ist `git diff --name-only d5071dac2`
