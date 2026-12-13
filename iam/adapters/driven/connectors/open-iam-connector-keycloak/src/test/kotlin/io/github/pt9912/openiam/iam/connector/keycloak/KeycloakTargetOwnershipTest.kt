@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Eigentumsnachweis der Anlage (SPEC-365 Nr. 3 c)): Der Connector wählt das Kennzeichen, meldet es vor dem Senden und
+ * Eigentumsnachweis der Anlage: Der Connector wählt das Kennzeichen, meldet es vor dem Senden und
  * schreibt es mit der Anlage als Benutzerattribut des Felds `ownershipMarker` der Abbildung; das Lesen meldet es zurück.
  */
 class KeycloakTargetOwnershipTest : TargetTestBase() {
@@ -27,6 +27,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
 
     private fun attributes(body: String) = (JsonReader.read(body) as Map<*, *>)["attributes"] as Map<*, *>
 
+    /** @spec SPEC-365 Nr. 3 c) */
     @Test
     fun `die Anlage meldet ein Kennzeichen mit 128 Bit vor dem Senden und schreibt es als Benutzerattribut`() {
         created()
@@ -40,6 +41,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(listOf(proof.marker), attributes(bodies.first())["openiam_owner"])
     }
 
+    /** @spec SPEC-365 Nr. 3 c) Zufallswert */
     @Test
     fun `jede Anlage wählt ein anderes Kennzeichen`() {
         created()
@@ -50,6 +52,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertTrue(first.creations.single().marker != second.creations.single().marker)
     }
 
+    /** @spec SPEC-450 Nr. 6 c) */
     @Test
     fun `mit gespeichertem Nachweis schreibt die Anlage dasselbe Kennzeichen und meldet keinen neuen`() {
         created()
@@ -61,6 +64,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(listOf("gespeichert"), attributes(bodies.first())["openiam_owner"])
     }
 
+    /** @spec SPEC-365 Nr. 3 allein, dass der Connector nichts anlegt; den Code MAPPING_VIOLATION nennt die Festlegung nicht */
     @Test
     fun `ohne Feld für das Kennzeichen in der Abbildung legt der Connector nichts an`() {
         val unmarked = ref.copy(mapping = ref.mapping.copy(objects = ref.mapping.objects.map { it.copy(ownershipMarker = null) }))
@@ -75,6 +79,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST ") }, calls.toString())
     }
 
+    /** @spec SPEC-365 Nr. 3 c) Lesen zeigt das Kennzeichen */
     @Test
     fun `das Lesen meldet das Kennzeichen des gefundenen Benutzers`() {
         answer(users, 200, """[{"id":"u-1","username":"ada@example.org"}]""")
@@ -90,6 +95,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals("abc", match.marker)
     }
 
+    /** @spec SPEC-365 Nr. 3 c) Lesen zeigt das Kennzeichen */
     @Test
     fun `ein Benutzer ohne das Attribut hat kein Kennzeichen, auch über die Kennung gelesen`() {
         answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
@@ -104,6 +110,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals("xyz", connector.readState(ref, obj(externalId = "u-1")).matches.single().marker)
     }
 
+    /** @spec SPEC-450 Nr. 6 schreibt die Differenz zur Zielvorgabe */
     @Test
     fun `die Zielvorgabe der Anlage trägt weiter den Sollzustand`() {
         created()

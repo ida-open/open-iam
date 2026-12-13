@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class Vertragsprobe {
+    /** @spec OWN-ADAPTER-06 */
     @Test
     fun eigeneQuelle() {
         val tenant = TenantId("beispiel")

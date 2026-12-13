@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Quelle des Berichts dieses Moduls von `make contract-test` (SPEC-081, SPEC-299 Nr. 2): Die Fälle jedes Ports laufen
+ * Quelle des Berichts dieses Moduls von `make contract-test`: Die Fälle jedes Ports laufen
  * gegen das vertragskonforme Testdouble. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis,
  * schreibt der Test `open-iam-testing/contract-test.json` und `open-iam-testing/contract-test.xml` darunter;
  * `contract-test.sh` prüft das Katalogverzeichnis und führt die Berichte der Module zusammen. Der Lauf
@@ -27,8 +27,7 @@ class ContractGateTest {
             TargetReferencesContract.PORT_ID, IdentitySourceContract.PORT_ID, ProvisioningTargetContract.PORT_ID,
         )
 
-        /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-501 Nr. 11, SPEC-500, SPEC-304 Nr. 1,
-        * SPEC-450 Nr. 10). */
+        /** Die Fixture-Kennungen je Port, die dieses Testkit führt. */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
             "target-references" to (1..3).map { "REF-CT-%02d".format(it) },
             "identity-source" to (1..5).map { "SRC-CT-%02d".format(it) },
@@ -50,18 +49,24 @@ class ContractGateTest {
         )
     }
 
+    /** @spec OWN-ADAPTER-06 */
     @Test
     fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {
         val result = Path.of(checkNotNull(System.getProperty("openiam.vertragsverbraucher.ergebnisse")))
         assertEquals(listOf("OWN-ADAPTER-06 SRC-CT-03"), Files.readAllLines(result))
     }
 
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-081 Bericht von make contract-test
+     */
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
         System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { writeCatalogs(Path.of(it).resolve("open-iam-testing"), catalogs) }
         ContractReport(observedCases).assertPassed()
     }
 
+    /** @spec SPEC-299 Nr. 2 Fallkatalog je Port */
     @Test
     fun `die beobachteten Portkataloge behalten ihre Fixture-Kennungen`() {
         val expected = expectedFixtures
@@ -78,6 +83,7 @@ class ContractGateTest {
         assertTrue(report.cases.map { it.portId }.toSet().containsAll(drivingIds))
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }.toSet()
@@ -112,6 +118,7 @@ class ContractGateTest {
         }
     }
 
+    /** @spec SPEC-081 JUnit XML */
     @Test
     fun `alle Ports unter einer adapterId ergeben je Port eindeutige classname und name im JUnit XML`() {
         val xml = report.toJUnitXml()

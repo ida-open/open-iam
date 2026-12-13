@@ -38,10 +38,15 @@ import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManager
 
 /**
- * Klassifikation der Antworten nach SPEC-135, Reihenfolge der Aufrufe nach SPEC-450 Nr. 6 und Transport nach SPEC-141
- * Nr. 3 und SPEC-267 Nr. 7, Zeitgrenzen; der Server steht in [TargetTestBase].
+ * Klassifikation der Antworten, Reihenfolge der Aufrufe, Transport und Zeitgrenzen; der Server steht in
+ * [TargetTestBase].
  */
 class KeycloakTargetTest : TargetTestBase() {
+    /**
+     * @spec SPEC-220 Nr. 6 a)
+     * @spec SPEC-220 Nr. 2 Teiltreffer scheiden aus
+     * @spec SPEC-220 Nr. 3 Vergleich ohne Groß-/Kleinschreibung
+     */
     @Test
     fun `Lesen ohne Treffer, mit Treffer und Differenzen, ohne die Standard-Rolle`() {
         answer(users, 200, "[]")
@@ -60,12 +65,17 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(listOf(DifferenceKind.REVOKE to "editor", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
     }
 
+    /** @spec SPEC-220 Nr. 4 mehr als ein Benutzer ist mehrdeutig; SPEC-450 Nr. 5 meldet die Treffer in matches, nicht als failure */
     @Test
     fun `zwei Benutzer mit demselben Abgleichsmerkmal sind mehrdeutig`() {
         answer(users, 200, """[{"id":"u-1","username":"ada@example.org"},{"id":"u-2","username":"Ada@Example.org"}]""")
         assertEquals(ErrorClass.AMBIGUOUS, connector.readState(ref, obj()).failure!!.errorClass)
     }
 
+    /**
+     * @spec SPEC-135
+     * @spec LH-FA-25 Negative fehlende Adminrechte
+     */
     @Test
     fun `lesender 5xx und 429 sind ohne Zielwirkung, 403 ist dauerhaft`() {
         answer(users, 503)
@@ -78,6 +88,7 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals("INSUFFICIENT_RIGHTS", forbidden.reasonCode)
     }
 
+    /** @spec SPEC-135 */
     @Test
     fun `401 erneuert das Token einmal, danach ist es CREDENTIALS_INVALID`() {
         answer(users, 401)
@@ -88,6 +99,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(2, calls.size)
     }
 
+    /**
+     * @spec SPEC-135
+     * @spec SPEC-450 Nr. 6 a)
+     */
     @Test
     fun `schreibender 5xx hat unbekannten Ausgang, 409 bei der Anlage ist ALREADY_PRESENT`() {
         answer("POST /admin/realms/ziel/users", 500)
@@ -96,6 +111,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(Outcome.ALREADY_PRESENT, connector.apply(command(obj()), Session()).outcome)
     }
 
+    /**
+     * @spec SPEC-450 Nr. 6 c)
+     * @spec SPEC-450 Nr. 6 f)
+     */
     @Test
     fun `Anlage meldet die Kennung vor dem nächsten Aufruf, Entzüge vor neuen Zuordnungen`() {
         answer("POST /admin/realms/ziel/users", 201)
@@ -126,12 +145,18 @@ class KeycloakTargetTest : TargetTestBase() {
         )
     }
 
+    /** @spec SPEC-450 Nr. 6 b) */
     @Test
     fun `nach STOP folgt kein schreibender Aufruf`() {
         assertEquals(Outcome.STOPPED, connector.apply(command(obj()), Session(stopAt = 0)).outcome)
         assertTrue(calls.isEmpty())
     }
 
+    /**
+     * @spec SPEC-220 Nr. 2 Rolle in keinem von beiden
+     * @spec SPEC-135 404 auf Rolle der Abbildung
+     * @spec LH-FA-25 Negative nicht vorhandene Rolle oder Gruppe
+     */
     @Test
     fun `eine verlangte Rolle, die das Ziel nicht führt, ist TARGET_DEFINITION_MISSING`() {
         answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
@@ -142,6 +167,7 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") })
     }
 
+    /** @spec SPEC-220 Nr. 1 a) kein Ziel und keine Verbindung, ohne den Code MAPPING_VIOLATION */
     @Test
     fun `Realm master ist kein Ziel`() {
         val master = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf("Master"))))
@@ -149,6 +175,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(0, tokens)
     }
 
+    /**
+     * @spec SPEC-141 Nr. 3 b)
+     * @spec LH-FA-25 Negative Verbindung ohne Transportabsicherung
+     */
     @Test
     fun `ohne https keine Verbindung und kein Geheimnis, TRANSPORT_NOT_SECURED`() {
         val plain = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("http", "127.0.0.1", server.address.port))))
@@ -161,6 +191,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.isEmpty())
     }
 
+    /**
+     * @spec SPEC-267 Nr. 7 Vertrauensanker der Plattform
+     * @spec SPEC-141 Nr. 3 b)
+     */
     @Test
     fun `ohne Anker gelten die der Plattform, ein selbst signiertes Zertifikat ist TRANSPORT_NOT_SECURED`() {
         val platform = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") })
@@ -169,6 +203,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(0, tokens)
     }
 
+    /**
+     * @spec SPEC-267 Nr. 7 Pfad bis zu einem Vertrauensanker
+     * @spec SPEC-141 Nr. 3 b)
+     */
     @Test
     fun `ein Zertifikat, das nicht zum Anker führt, ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
         val foreign = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(OTHER))
@@ -180,6 +218,7 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.isEmpty())
     }
 
+    /** @spec SPEC-267 Nr. 7 Servername nach RFC 6125 */
     @Test
     fun `ein Zertifikat vom Anker mit anderem Servernamen ist TRANSPORT_NOT_SECURED`() {
         val named = https(OTHER)
@@ -193,6 +232,10 @@ class KeycloakTargetTest : TargetTestBase() {
         }
     }
 
+    /**
+     * @spec SPEC-267 Nr. 7 Prüfung nicht abschaltbar
+     * @spec SPEC-141 Nr. 3 b)
+     */
     @Test
     fun `die Eigenschaft der JDK gegen die Prüfung des Servernamens wirkt nicht`() {
         val probe = ProcessBuilder(
@@ -275,6 +318,10 @@ class KeycloakTargetTest : TargetTestBase() {
 
     private val shortRequest = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(300)))
 
+    /**
+     * @spec SPEC-163 Budget je Aufruf
+     * @spec SPEC-135 Timeout bei lesendem Aufruf
+     */
     @Test
     fun `die Zeitgrenze je Aufruf folgt TargetTimeouts, auch beim Token`() {
         slow(slowToken = true) { endpoint ->
@@ -286,6 +333,10 @@ class KeycloakTargetTest : TargetTestBase() {
         }
     }
 
+    /**
+     * @spec SPEC-163 Budget je Aufruf
+     * @spec SPEC-135 Timeout bei schreibendem Aufruf
+     */
     @Test
     fun `die Zeitgrenze des Schreibaufrufs folgt TargetTimeouts, der Ausgang ist unbekannt`() {
         slow(slowToken = false) { endpoint ->
@@ -297,6 +348,7 @@ class KeycloakTargetTest : TargetTestBase() {
         }
     }
 
+    /** @spec SPEC-162 Budget für den Verbindungsaufbau */
     @Test
     fun `die Zeitgrenze des Verbindungsaufbaus folgt TargetTimeouts und umfasst den Handshake`() {
         ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { silent ->
@@ -313,6 +365,10 @@ class KeycloakTargetTest : TargetTestBase() {
         }
     }
 
+    /**
+     * @spec SPEC-267 Nr. 7 Prüfung nicht abschaltbar
+     * @spec SPEC-141 Nr. 3 b)
+     */
     @Test
     fun `die Zertifikatsprüfung ist nicht einstellbar, kein Konstruktor nimmt Kontext, Trust-Manager oder Fabrik`() {
         val forbidden = listOf(
@@ -334,6 +390,10 @@ class KeycloakTargetTest : TargetTestBase() {
         return result.outcome to result.failure?.reasonCode
     }
 
+    /**
+     * @spec SPEC-220 Nr. 5 Deaktivieren zuerst
+     * @spec SPEC-450 Nr. 6 f)
+     */
     @Test
     fun `bei DISABLED deaktiviert der Connector zuerst, dann entzieht er, dann ordnet er zu`() {
         answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm/available", 200, """[{"id":"r-v","name":"viewer"}]""")
@@ -356,6 +416,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals("""{"enabled":false}""", bodies[1])
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 e)
+     * @spec SPEC-220 Nr. 5 a)
+     */
     @Test
     fun `weist Keycloak den Entzug der Rollen mit 403 ab, ist das Konto dennoch deaktiviert und kein Recht vergeben`() {
         assertEquals(Outcome.FAILED to "INSUFFICIENT_RIGHTS", disableRevocations(put = 204, delete = 403))
@@ -365,6 +429,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 e)
+     * @spec SPEC-135 übrige 4xx
+     */
     @Test
     fun `jede dauerhafte Abweisung des Deaktivierens hält den Entzug nicht auf, hier 400`() {
         assertEquals(Outcome.FAILED to "OPERATION_REJECTED", disableRevocations(put = 400, delete = 204))
@@ -373,6 +441,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
     }
 
+    /**
+     * @spec SPEC-137 Nr. 11 d) keine Anmeldung
+     * @spec SPEC-135 401
+     */
     @Test
     fun `ohne Anmeldung ist das Deaktivieren nicht abgewiesen, und kein Entzug folgt`() {
         answer("PUT /admin/realms/ziel/users/u-1", 401)
@@ -381,6 +453,7 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("DELETE") }, calls.toString())
     }
 
+    /** @spec SPEC-220 Nr. 5 a) */
     @Test
     fun `weist Keycloak das Deaktivieren mit 403 ab, gehen die Entzüge dennoch und kein Recht danach`() {
         assertEquals(Outcome.FAILED to "INSUFFICIENT_RIGHTS", disableRevocations(put = 403, delete = 204))
@@ -390,6 +463,10 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(1, calls.count { it.startsWith("PUT") }, "kein zweites Deaktivieren und kein Aktivieren")
     }
 
+    /**
+     * @spec SPEC-141 Nr. 3 b)
+     * @spec LH-FA-25 Negative Verbindung ohne Transportabsicherung
+     */
     @Test
     fun `eine Gegenstelle ohne TLS hinter https ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
         val plain = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {

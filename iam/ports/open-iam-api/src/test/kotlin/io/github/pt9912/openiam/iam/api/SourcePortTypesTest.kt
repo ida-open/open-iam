@@ -12,8 +12,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Typen des Ports der führenden Quellen nach SPEC-366 Nr. 10, SPEC-356 Nr. 1, SPEC-359 Nr. 1, 6 und 10, SPEC-360 Nr. 4
- * und 6 a) und SPEC-362 Nr. 1 und 4 d) (LH-FA-45): geschlossene Mengen und die Felder jeder Sicht.
+ * Typen des Ports der führenden Quellen: geschlossene Mengen und die Felder jeder Sicht.
  */
 class SourcePortTypesTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
@@ -34,10 +33,16 @@ class SourcePortTypesTest {
         }
     }
 
-    /** Die Namen der Konstanten als Menge: SPEC-359 Nr. 10 c) nennt für die Mengen keine Ordnung. */
+    /** Die Namen der Konstanten als Menge; für die Mengen gilt keine Ordnung. */
     private inline fun <reified E : Enum<E>> names() = enumValues<E>().map { it.name }.toSet()
 
-    /** SPEC-356 Nr. 1, SPEC-359 Nr. 1, SPEC-362 Nr. 1: die Zustände, Arten und Gründe als geschlossene Mengen. */
+    /**
+     * Die Zustände, Arten und Gründe als geschlossene Mengen.
+     *
+     * @spec SPEC-356 Nr. 1
+     * @spec SPEC-359 Nr. 1
+     * @spec SPEC-362 Nr. 1
+     */
     @Test
     fun `Zustaende, Arten und Gruende sind die Mengen der Spezifikation`() {
         assertEquals(setOf("ACTIVE", "REMOVED"), names<SourceState>())
@@ -53,7 +58,13 @@ class SourcePortTypesTest {
         assertEquals(setOf("UNLINKED", "DELETED"), names<SourceBlockKind>())
     }
 
-    /** SPEC-360 Nr. 4, SPEC-359 Nr. 6 und 10 a): Gründe des Anhaltens, Ergebnisse, Abweisungsgründe und Kennzeichen. */
+    /**
+     * Gründe des Anhaltens, Ergebnisse, Abweisungsgründe und Kennzeichen.
+     *
+     * @spec SPEC-360 Nr. 4
+     * @spec SPEC-359 Nr. 6
+     * @spec SPEC-359 Nr. 10 a)
+     */
     @Test
     fun `die Mengen des Berichts sind geschlossen und vollstaendig`() {
         assertEquals(setOf("FIRST_RUN", "EMPTY_SOURCE", "LOSS_THRESHOLD", "CHANGE_THRESHOLD"), names<SourceHoldReasonCode>())
@@ -74,7 +85,11 @@ class SourcePortTypesTest {
         )
     }
 
-    /** SPEC-359 Nr. 10 b): `counts` führt die 22 Namen der drei Mengen; sie sind paarweise verschieden. */
+    /**
+     * `counts` führt die 22 Namen der drei Mengen; sie sind paarweise verschieden.
+     *
+     * @spec SPEC-359 Nr. 10 b)
+     */
     @Test
     fun `die 22 Namen von counts sind paarweise verschieden`() {
         val sets = listOf(names<SourceReportResult>(), names<SourceRejectReason>(), names<SourceReportFlag>())
@@ -82,7 +97,11 @@ class SourcePortTypesTest {
         assertEquals(22, sets.flatten().toSet().size)
     }
 
-    /** SPEC-366 Nr. 10: `SourceView { sourceId, state, effectiveVersion?, version }`, `Source` ohne `tenantId`. */
+    /**
+     * `SourceView { sourceId, state, effectiveVersion?, version }`, `Source` ohne `tenantId`.
+     *
+     * @spec SPEC-366 Nr. 10
+     */
     @Test
     fun `SourceView traegt die Felder der Quelle ohne tenantId`() {
         assertFields(
@@ -96,8 +115,12 @@ class SourcePortTypesTest {
     }
 
     /**
-     * SPEC-366 Nr. 10 a), SPEC-356 Nr. 1 und 3 e): `content` hat die Felder der Konfiguration ohne `configVersion`,
+     * `content` hat die Felder der Konfiguration ohne `configVersion`,
      * `authors`, `changedBy` und `checkedMatchAttributes`; ein nicht genanntes Feld fehlt und gilt als Voreinstellung.
+     *
+     * @spec SPEC-366 Nr. 10 a)
+     * @spec SPEC-356 Nr. 1 b)
+     * @spec SPEC-356 Nr. 3 e)
      */
     @Test
     fun `SourceConfigurationContent traegt die Felder von content, nicht genannte fehlen`() {
@@ -124,7 +147,12 @@ class SourcePortTypesTest {
         assertFields(SourceSchedule(168, at), mapOf("everyHours" to 168, "startAt" to at))
     }
 
-    /** SPEC-366 Nr. 10, SPEC-356 Nr. 1: `SourceChangeView` ist `SourceChange` ohne `tenantId`. */
+    /**
+     * `SourceChangeView` ist `SourceChange` ohne `tenantId`.
+     *
+     * @spec SPEC-366 Nr. 10
+     * @spec SPEC-356 Nr. 1
+     */
     @Test
     fun `SourceChangeView traegt die Felder des Vorschlags ohne tenantId`() {
         val content = SourceConfigurationContent("csv-hr", emptyList(), "employee_number")
@@ -139,8 +167,12 @@ class SourcePortTypesTest {
     }
 
     /**
-     * SPEC-366 Nr. 10, SPEC-359 Nr. 1: `SourceRunView` ist `SourceRun` ohne `tenantId`, die Digests, die Basiswerte und
-     * `causes`; `holdReasons[] { reason, affected, base, percent, minimum, windowStart? }` nach SPEC-359 Nr. 10.
+     * `SourceRunView` ist `SourceRun` ohne `tenantId`, die Digests, die Basiswerte und
+     * `causes`; `holdReasons[] { reason, affected, base, percent, minimum, windowStart? }`.
+     *
+     * @spec SPEC-366 Nr. 10
+     * @spec SPEC-359 Nr. 1
+     * @spec SPEC-359 Nr. 10
      */
     @Test
     fun `SourceRunView traegt die Felder des Laufs ohne tenantId, Digests, Basiswerte und causes`() {
@@ -171,8 +203,11 @@ class SourcePortTypesTest {
     }
 
     /**
-     * SPEC-366 Nr. 10, SPEC-359 Nr. 10: Der Bericht trägt den Kopf und `entries` als Seite; ein Eintrag
+     * Der Bericht trägt den Kopf und `entries` als Seite; ein Eintrag
      * `{ position?, identityId?, result?, reason?, blockId?, names[], flags[] }` trägt Namen, keine Werte.
+     *
+     * @spec SPEC-366 Nr. 10
+     * @spec SPEC-359 Nr. 10
      */
     @Test
     fun `SourceReportView traegt Kopf und Seite der Eintraege`() {
@@ -205,8 +240,12 @@ class SourcePortTypesTest {
     }
 
     /**
-     * SPEC-360 Nr. 6 a): `HeldValue { position, identityId?, name, old?, new? }` mit `TypedValue`; SPEC-366 Nr. 10:
+     * `HeldValue { position, identityId?, name, old?, new? }` mit `TypedValue`;
      * `SourceBlockView { blockId, kind, sourceId, identityId, createdAt }` ohne `keyId` und `mac` der Sperre.
+     *
+     * @spec SPEC-360 Nr. 6 a)
+     * @spec SPEC-366 Nr. 10
+     * @spec SPEC-362 Nr. 4 d)
      */
     @Test
     fun `HeldValue und SourceBlockView tragen die Felder der Spezifikation`() {
@@ -227,7 +266,7 @@ class SourcePortTypesTest {
     private companion object {
         val REQUIRED_CONTENT = setOf("bindingId", "columns", "correlationAttributeId")
 
-        /** SPEC-356 Nr. 1 b) nimmt `tenantId` und `sourceId` nicht aus `content` aus und nennt sie dort auch nicht. */
+        /** `content` nennt `tenantId` und `sourceId` nicht. */
         val OPEN_CONTENT = setOf("tenantId", "sourceId")
     }
 }

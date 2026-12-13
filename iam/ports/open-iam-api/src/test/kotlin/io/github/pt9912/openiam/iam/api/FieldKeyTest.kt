@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import java.util.Locale
 import org.junit.jupiter.api.Test
 
-/** Vergleich der Feldschlüssel nach SPEC-509 Nr. 1. */
+/** Vergleich der Feldschlüssel. */
 class FieldKeyTest {
     private val base = FieldKey("successfactors", "User.email")
 
@@ -20,23 +20,27 @@ class FieldKeyTest {
         assertFalse(b.sameAs(a), "$b gegen $a")
     }
 
+    /** @spec SPEC-509 Nr. 1 */
     @Test
     fun `gleiches system und field ohne selector ist dieselbe Angabe`() {
         assertSame(base, FieldKey("successfactors", "User.email"))
     }
 
+    /** @spec SPEC-509 Nr. 1 */
     @Test
     fun `system und field gelten ohne Gross- und Kleinschreibung`() {
         assertSame(base, FieldKey("SuccessFactors", "User.email"))
         assertSame(base, FieldKey("successfactors", "user.EMAIL"))
     }
 
+    /** @spec SPEC-509 Nr. 1 */
     @Test
     fun `ein anderes system oder field ist eine andere Angabe`() {
         assertDistinct(base, FieldKey("ldap", "User.email"))
         assertDistinct(base, FieldKey("successfactors", "User.emailAddress"))
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `ein selector-Name mit verschiedenen Werten trennt die Angaben, auch wenn weitere Namen gleich sind`() {
         val home = base.copy(selector = mapOf("type" to "home"))
@@ -48,11 +52,13 @@ class FieldKeyTest {
         )
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `der Wert eines selector wird genau verglichen`() {
         assertDistinct(base.copy(selector = mapOf("type" to "Home")), base.copy(selector = mapOf("type" to "home")))
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `gleiche Werte, disjunkte Namen und ein leerer selector sind dieselbe Angabe`() {
         val home = base.copy(selector = mapOf("type" to "home"))
@@ -61,6 +67,7 @@ class FieldKeyTest {
         assertSame(home, base)
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `die Beziehung ist nicht transitiv`() {
         val home = base.copy(selector = mapOf("type" to "home"))
@@ -78,6 +85,7 @@ class FieldKeyTest {
 
     private fun system(name: String) = FieldKey(name, "f")
 
+    /** @spec SPEC-509 Nr. 1 b) Ländereinstellung */
     @Test
     fun `der Vergleich haengt nicht von der Locale ab`() {
         val before = Locale.getDefault()
@@ -90,18 +98,21 @@ class FieldKeyTest {
         }
     }
 
+    /** @spec SPEC-509 Nr. 1 b) punktloses i und Kelvin-Zeichen */
     @Test
     fun `die Abbildung geschieht je Zeichen, das dotlose i und das Kelvin-Zeichen gleichen ihr ASCII-Gegenstueck`() {
         assertSame(system("\u0131"), system("i"))
         assertSame(system("\u212A"), system("k"))
     }
 
+    /** @spec SPEC-509 Nr. 1 b) ß gleicht SS nicht */
     @Test
     fun `eine Zeichenfolge, die beim Abbilden ihre Laenge aendert, gleicht nicht`() {
         assertDistinct(system("stra\u00DFe"), system("STRASSE"))
         assertDistinct(system("\u00DF"), system("ss"))
     }
 
+    /** @spec SPEC-509 Nr. 1 b) keine Normalisierung */
     @Test
     fun `NFC und NFD gleichen nicht, es wird nicht normalisiert`() {
         assertDistinct(system("\u00E9"), system("e\u0301"))
@@ -112,6 +123,7 @@ class FieldKeyTest {
 
     private fun typed(vararg entries: Pair<String, String>) = base.copy(selector = mapOf(*entries))
 
+    /** @spec SPEC-509 Nr. 1 a) gilt für system und field */
     @Test
     fun `die Randformen gelten fuer field wie fuer system`() {
         assertSame(field("User.Email"), field("user.email"))
@@ -121,6 +133,7 @@ class FieldKeyTest {
         assertDistinct(field("\u00E9"), field("e\u0301"))
     }
 
+    /** @spec SPEC-509 Nr. 1 b) Ländereinstellung */
     @Test
     fun `die Randformen von field gelten auch unter tuerkischer Locale`() {
         val before = Locale.getDefault()
@@ -133,6 +146,7 @@ class FieldKeyTest {
         }
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `selector-Namen und Werte zaehlen genau, eine leere Zeichenkette ist ein Wert`() {
         assertDistinct(typed("type" to "A"), typed("type" to "a"))
@@ -142,6 +156,7 @@ class FieldKeyTest {
         assertSame(typed("type" to "A"), typed())
     }
 
+    /** @spec SPEC-509 Nr. 1 c) */
     @Test
     fun `das Fehlen einer Eigenschaft ist kein Unterschied, verschiedene Werte der Eigenschaft sind einer`() {
         assertSame(typed("type" to "A"), typed())
