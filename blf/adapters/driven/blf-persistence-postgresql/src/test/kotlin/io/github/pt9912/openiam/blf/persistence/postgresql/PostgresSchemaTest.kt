@@ -55,6 +55,7 @@ class PostgresSchemaTest {
      * nicht.
      *
      * @spec SPEC-256 Nr. 2 bis Nr. 4, Nr. 9 und Nr. 10
+     * @spec SPEC-254
      */
     @Test
     fun `Schema enthält physische Typen und mandantengebundene Schlüssel`() {

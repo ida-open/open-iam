@@ -148,7 +148,7 @@ Stand nach dem Umformen; der Lauf hat jede Stelle der Spezifikation vor dem Tag 
 | blf-persistence-postgresql | `PostgresAuditLogTest.kt` | 7 | 0 | SPEC-123 SPEC-441 | SPEC-441 Nr. 7, SPEC-123 an 6 Fällen; 1 Fall ohne Tag |
 | blf-persistence-postgresql | `PostgresConnectionPoolTest.kt` | 19 | 0 | SPEC-441 | SPEC-441 Nr. 2 h) an 11 Fällen; 8 Fälle ohne Tag |
 | blf-persistence-postgresql | `PostgresPolicyBudgetTest.kt` | 2 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
-| blf-persistence-postgresql | `PostgresSchemaTest.kt` | 8 | 0 | SPEC-254 SPEC-256 SPEC-470 | SPEC-256, 470, 446, 253 an 6 Fällen; 2 Fälle ohne Tag |
+| blf-persistence-postgresql | `PostgresSchemaTest.kt` | 8 | 0 | SPEC-254 SPEC-256 SPEC-470 | SPEC-256, 254, 470, 446, 253 an 6 Fällen; 2 Fälle ohne Tag |
 | blf-persistence-postgresql | `PostgresUnitOfWorkTest.kt` | 4 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-persistence-postgresql | `PostgresVaultSetupTest.kt` | 3 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-persistence-postgresql | `Principalpaar.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
