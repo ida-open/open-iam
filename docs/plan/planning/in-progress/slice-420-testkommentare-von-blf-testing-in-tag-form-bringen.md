@@ -432,6 +432,13 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` (jetzt 2 Dateien). Keine Evidence zu
   `BEO-ALL/klassenkommentar-mit-kennung-bindet-seine-faelle`: Regel 8 hielt, kein Fall verlor beim Umformen den
   Nachweis ohne Entscheidung.
+- **Belege:** Läufe des Planners auf dem Stand nach dem Merge von `main` (`364ee9991`): `make test` Exit 0 (44 von 48
+  Einheiten übernommen, `test-blf-testing-jdk21` und `-jdk25` gelaufen), `make stempel-check` Exit 0, `make
+  spec-abdeckung` Exit 0 (986 Fälle mit Kennung, 577 Festlegungen ohne Nachweis, 0 Befunde), `make umzugsbilanz` PASS
+  (2309 gegen 2309), `make solid-check` Exit 0 (0 FAIL). `make gates` Exit 0 auf Commit `7b6d1ff25` (Inhalt der
+  Closure vollständig, Stand vor der Auflage V-4; `stempel-check: Selbstprobe und Stempel gueltig`; der Lauf schrieb
+  keine Stempel und keine Matrix neu, `git status` danach leer). Nach der Auflage V-4 laufen `make test`, `make
+  spec-abdeckung` und `make gates` neu.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
