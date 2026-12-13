@@ -412,12 +412,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - R2-4: hingenommen (INFO), Grenze und Träger stimmen dem Inhalt nach; siehe Risiko 2 in §6.
   - V-1, V-2: behoben laut Nachverifikation.
   - H-1: nicht Gegenstand; die Hinweise zu `open-iam-access` und `open-iam-identity` heben
-    [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
-    [slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) mit ihren Untergrenzen.
+    [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
+    [slice-345](../done/slice-345-identitaet-und-verzeichnis-belegen.md) mit ihren Untergrenzen.
   - H-2 (Auflage A-5): Die Äquivalenz von R07 und R09 gilt für `RoleOwnerPrincipal`, nicht für seinen Aufrufer
     `RoleResponsibilities`, der allein `null` auf `POLICY_UNAVAILABLE` abbildet; an diesem `null`-Vertrag hängt kein
     Fall. Kein eigener Slice: Träger ist
-    [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md), dessen DoD `RoleResponsibilities` schon
+    [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md),
+    dessen DoD `RoleResponsibilities` schon
     zum Gegenstand hat und jetzt den Fall mit einem unlesbaren Eintrag in `owners` und der Mutation R07 nennt. Ein
     eigener Slice risse aus der Zugriffssicht ein Modul heraus, das slice-333 im selben Lauf misst; erreichbar ist der
     Weg nur mit einem gespeicherten Eintrag, den die Prüfung beim Schreiben nicht zuließe.
@@ -450,7 +451,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** [slice-357](../done/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md) und
   [slice-358](../done/slice-358-felder-der-abgewiesenen-allowlist-uebergabe-festlegen.md) in `wave-004-kern`;
   Zeile zur Sperre `ordered` in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4; Fall zu H-2 in der DoD
-  von [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
+  von [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - **Risiken aus §6:** eines entfallen, drei eingetreten mit Träger, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

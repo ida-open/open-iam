@@ -43,6 +43,8 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
 | `make spec-abdeckung` | fährt `make test` und schreibt danach je Festlegung aus Lastenheft und Spezifikation, welche Fälle sie mit `@spec` nennen und ob sie bestanden ([Matrix](spec-abdeckung.md), Fallliste `build/spec-abdeckung/faelle.tsv`); Exit 1 bei einem Tag ohne Kennung, mit undefinierter Kennung oder ohne Klasse und Fall; kein Gate ([Sensor](../../harness/sensors/spec-abdeckung.md)) | nein |
 | `make spec-abdeckung-selbsttest` | prüft `make spec-abdeckung` an gestellten Bäumen und mit Mutationen seines Skripts, ohne den Bestand zu lesen; Teil von `make gates` | nein |
+| `make e2e-report` | fährt `make spec-abdeckung` und schreibt danach aus den Läufen der E2E-Targets auf demselben Commit je Lauf und Fall einen Bericht und die Matrix LH-FA → Szenario je Komposition unter `build/e2e-report/`; fährt keinen E2E-Fall; Exit 1 bei einem Befund, etwa einer Anforderung ohne bestandenes Szenario oder einem Fall mit `failure`, `skipped` oder ohne Szenario, Exit 2 bei fehlendem, abgebrochenem oder fremdem Lauf und bei einem Fall mit `error`; kein Gate ([Sensor](../../harness/sensors/e2e-report.md)) | nein |
+| `make e2e-report-selbsttest` | prüft `make e2e-report` an gestellten Läufen und mit Mutationen seines Skripts; Teil von `make gates` | nein |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 

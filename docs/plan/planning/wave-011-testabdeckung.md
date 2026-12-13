@@ -54,8 +54,8 @@ Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähn
 werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
 dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
-- [slice-320](done/slice-320-testabdeckung-als-gate-festlegen.md) liegt in `done/`: `make coverage-check` steht in
-  `make gates`, die Untergrenzen der Einführung stehen in `SPEC-539`.
+- [slice-320](done/wave-012-teststufen/slice-320-testabdeckung-als-gate-festlegen.md) liegt in `done/`:
+  `make coverage-check` steht in `make gates`, die Untergrenzen der Einführung stehen in `SPEC-539`.
 - [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) und
   [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md) stehen auf `Accepted`.
 
@@ -109,8 +109,9 @@ vergessen wird.
 | [slice-344](done/slice-344-auditpruefung-und-schluesselbestand-belegen.md) | Auditprüfung und Schlüsselbestand belegen | `blf-security` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0027](../adr/0027-pseudonymisierung-im-framework.md) |
 | [slice-409](done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) | Lücken der Auditprüfung und des Schlüsselbestands | Spezifikation, Testquellen von `blf-testing` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-408](done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) | Budget und offene Festlegungen der Betreiberbindung | Spezifikation, `blf-security`, Testquellen von `blf-testing` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
-| [slice-345](in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) | Identität und Verzeichnis belegen | `open-iam-identity` | [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-47](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
-| [slice-333](open/slice-333-identitaeten-und-zugriffssicht-belegen.md) | Identitäten und Zugriffssicht belegen | `open-iam-identity`, `open-iam-access` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
+| [slice-345](done/slice-345-identitaet-und-verzeichnis-belegen.md) | Identität und Verzeichnis belegen | `open-iam-identity` | [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-47](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
+| [slice-413](open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | Gelöschte Identität und Lücken der Identitätssicht | Spezifikation, Testquellen von `open-iam-identity` | [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
+| [slice-333](in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md) | Identitäten und Zugriffssicht belegen | `open-iam-identity`, `open-iam-access` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
 | [slice-334](open/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) | Objektbefehle und Rechteprüfung der Engine belegen | `blf-engine` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) |
 | [slice-335](open/slice-335-neuberechnung-der-engine-belegen.md) | Neuberechnung der Engine belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
 | [slice-346](open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) | Ausführung und Aktivierung der Neuberechnung belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
@@ -146,7 +147,8 @@ einen Zustand vor dem Diff nennt, misst ihn am Ausgangsstand
 
 `slice-407` ist kein Modul-Slice, sondern ein Fall-Slice nach §5: Die Zusage der Zustandsfilter in `SPEC-388` Nr. 1 e)
 hat im Katalog des Testkits keinen Fall, eine eigene Umsetzung ohne Filter besteht ihn (Lerneintrag der Closure von
-[slice-394](done/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md)). Er steht hier und nicht in
+[slice-394](done/wave-012-teststufen/slice-394-logik-von-identity-und-access-aus-dem-durchstich-ziehen.md)). Er steht
+hier und nicht in
 `wave-012-teststufen`, weil er keinen Fall zwischen Stufen verschiebt, und nicht in `wave-004-kern` wie die Träger aus
 slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu einer bestehenden Zusage, der Hauptcode
 bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der
@@ -182,8 +184,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-409](done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) geschlossen hat
   (`blf-security` 97,3 %, Untergrenze bleibt 95), ebenso
   [slice-408](done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) mit den offenen
-  Festlegungen der Betreiberbindung aus slice-332 (`blf-security` 97,6 %, Untergrenze bleibt 95); als Nächstes startet
-  Nr. 7 [slice-345](in-progress/slice-345-identitaet-und-verzeichnis-belegen.md).
+  Festlegungen der Betreiberbindung aus slice-332 (`blf-security` 97,6 %, Untergrenze bleibt 95); ebenso Nr. 7
+  [slice-345](done/slice-345-identitaet-und-verzeichnis-belegen.md) (`open-iam-identity` 68,7 %, Untergrenze
+  65), dessen Lücken
+  [slice-413](open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) trägt; als Nächstes startet
+  Nr. 8 [slice-333](in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie

@@ -50,8 +50,8 @@ Tabellen anderer Module, und sein `eraseTenant` leert allein die deklarierten. D
   Modulressourcen.
 
 Aufgefallen beim Durchstich von
-[slice-398](../done/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine Tabellen erst
-deklarieren musste, damit `eraseTenant` sie leert.
+[slice-398](../done/wave-012-teststufen/slice-398-erase-tenant-des-satzspeichers-umsetzen.md), dessen Fall seine
+Tabellen erst deklarieren musste, damit `eraseTenant` sie leert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -188,7 +188,7 @@ dasteht.
 
 - Der Konstruktor ohne Modulressourcen dient vielen Durchstichen; ihn abzuschaffen oder einzugrenzen kann über den
   Schnitt hinausgehen.
-- Merge mit [slice-399](../done/slice-399-systemfaelle-der-persistenz-umstellen.md): Dort zieht
+- Merge mit [slice-399](../done/wave-012-teststufen/slice-399-systemfaelle-der-persistenz-umstellen.md): Dort zieht
   `PostgresRecordValuesDurchstichTest` in die Integration der Persistenz um, und `DurchstichAltformTest` hält eine
   Modulkopie von `durchstich-record.yaml` gegen die Ressource des Durchstichs. Die Tabellen des Falls deklariert hier
   die eigene Ressource `durchstich-record-values`; beim Merge bekommt der umgezogene Fall dieselbe Bindung, mit einer
@@ -236,8 +236,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Commits des Zweigs allein `docs/`.
 - **Risiken aus §6:**
   - Konstruktor ohne Modulressourcen: **weiter offen** — ihn rufen allein Testquellsätze; die Bindung an
-    Modulressourcen trägt [slice-399](../done/slice-399-systemfaelle-der-persistenz-umstellen.md) beim Umzug der
-    Durchstich-Fälle (Zeile in dessen §6).
+    Modulressourcen trägt [slice-399](../done/wave-012-teststufen/slice-399-systemfaelle-der-persistenz-umstellen.md)
+    beim Umzug der Durchstich-Fälle (Zeile in dessen §6).
   - Merge mit slice-399: **weiter offen** — die Anweisung in §6 oben gilt für den Merge; slice-399 trägt sie.
 - **Lerneintrag (geschärfte Regel, Review):** Die Klasse „Durchstich-Fall außerhalb des Schnitts lehrt den alten
   Zustand“ trat zum zweiten Mal auf (nach slice-398). Diesmal fand sie das Review vor der Closure, weil es die Klasse

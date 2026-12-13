@@ -59,7 +59,8 @@ compose-pin-check: ## Jedes Image der versionierten Compose-Dateien ist per Dige
 
 # E2E der Basiskomposition (SPEC-542 Anm. 10 Nr. 1 c)): der Quellsatz durchstich der Referenzanwendung, nie gestempelt.
 # Die Faelle mit den Tags keycloak und ganzer-weg faehrt keycloak-e2e-embedded, je mit eigener Testumgebung; alle
-# uebrigen faehrt e2e-embedded.
+# uebrigen faehrt e2e-embedded. Jeder Lauf legt seinen Nachweis unter build/e2e/ ab (tools/repo/e2e-lauf.sh); welche
+# Laeufe e2e-report erwartet, nennt tools/repo/e2e-report/laeufe.tsv.
 e2e-embedded: ## E2E der Basiskomposition gegen PostgreSQL aus Docker Compose (Image beim ersten Lauf mit Netz) — KEIN Gate
 	@bash tools/repo/durchstich.sh
 
@@ -195,6 +196,20 @@ spec-abdeckung-selbsttest: ## Beispiele und Mutationen von spec-abdeckung an ges
 
 spec-abdeckung: | test
 GATE_CHECKS += spec-abdeckung-selbsttest
+
+# Bericht der E2E (SPEC-088, SPEC-089, SPEC-283 Nr. 4; ADR-0102 Nr. 1 c)). Das Berichts-Target faehrt keinen Fall: es
+# liest die Fallliste von spec-abdeckung und die Laeufe der E2E-Targets unter build/e2e/, die es nach
+# tools/repo/e2e-report/laeufe.tsv erwartet; der Selbsttest liest allein gestellte Laeufe.
+.PHONY: e2e-report e2e-report-selbsttest
+
+e2e-report: ## Bericht je Lauf und Matrix LH-FA -> Szenario je Komposition aus den Laeufen der E2E-Targets, nach spec-abdeckung — KEIN Gate
+	@bash tools/repo/e2e-report.sh
+
+e2e-report-selbsttest: ## Gegenproben von e2e-report an gestellten Laeufen mit Mutationen, ohne Docker, Netz und Gradle — in gates
+	@bash tools/repo/e2e-report-selbsttest.sh
+
+e2e-report: | spec-abdeckung
+GATE_CHECKS += e2e-report-selbsttest
 
 # Abdeckung durch die Tests mit Testumgebung (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
 # make test und make contract-test die Integrationseinheiten und die E2E-Targets mit dem Agent von JaCoCo und
