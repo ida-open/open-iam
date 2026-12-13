@@ -128,7 +128,7 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-12 | Proposed | [slice-390](../planning/in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) §4, Start-Bedingung R-5 |
+| 2026-12-12 | Proposed | [slice-390](../planning/done/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) §4, Start-Bedingung R-5 |
 | 2026-12-13 | Accepted durch den Menschen; Index führt ADR-0043 und ADR-0044 als teils abgelöst | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
