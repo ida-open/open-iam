@@ -271,7 +271,7 @@ dasteht.
 - Mehrere Verstöße bei der Übergabe: `RulePackageCatalog` nennt den ersten der geordneten Liste; welcher Code die
   Übergabe bei `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich abweist, legt die Spezifikation
   nicht fest. Ausgang: **weiter offen**, Träger
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) (§1 „Übernommen aus slice-363“).
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md) (§1 „Übernommen aus slice-363“).
 - Aus slice-360 §6 übernommen: Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional,
   obwohl der Compiler nach (1) stets einen nennt; (4) ändert daran nichts, die Seeds in `PolicyQueryModelCases` bleiben.
   Ausgang: **weiter offen**, Träger
@@ -325,7 +325,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Stempel in `6a8af01cf`.
   - V-2 (LOW) und V-3 (INFO): Träger slice-411; V-3 legt der Architect dort vor den Fällen zu N-1 fest.
 - **Benannt statt gebaut, mit Träger:** der Code der Abweisung durch `RulePackageCatalog` bei mehreren Verstößen in
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md); Nr. 10 c) und der optionale `fieldPath` in
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md); Nr. 10 c) und der optionale `fieldPath` in
   slice-411.
 - **Belege mit Commit:** Dreimal `git merge main`, Konflikte nur in der Historie der Spezifikation, beide Seiten
   behalten: `872c3559a` (slice-409, Claim von slice-408), `a57a6c6e9` (slice-342; ändert

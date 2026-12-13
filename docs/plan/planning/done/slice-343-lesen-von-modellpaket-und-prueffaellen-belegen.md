@@ -558,16 +558,16 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   `HIDE`“. Die Fälle folgen der Struktur und weisen ein fehlendes `onDenied` ab; „ohne Angabe“ lesen sie als das
   Attribut, das allein durch `explicit` geschützt ist und keinen Eintrag im Modell hat. Ist der Standardwert für einen
   Eintrag gemeint, ist der Fall zu ändern. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md).
 - Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte Aktionen,
   doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit gleicher Kennung,
   ein Wert zugleich konkret und unbestimmt. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md) (übrige).
 - Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer Zielbedingung;
-  leerer `path` einer Regel. Träger: [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  leerer `path` einer Regel. Träger: [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md).
 - Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md).
 - Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei `OBJECT`,
   `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen eines
   Attributs (Skala, Präzision) für Werte des Prüffalls. Träger:
@@ -659,7 +659,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart
   der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
   von [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
@@ -674,7 +674,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel
   und
   leerer `path`, Form von `ruleId` und `definitionId`, doppeltes geschütztes Attribut, leere und doppelte Aktionen →
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
@@ -718,7 +718,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
   danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
 - **Folge-Slices:** [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md),
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md),
+  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md),
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md),
   [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
