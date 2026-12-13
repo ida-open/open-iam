@@ -59,6 +59,11 @@ class MultiRelationPathDurchstichTest {
         id(900).toString(),
     )
 
+    /**
+     * @spec REG-E2E-016
+     * @spec SPEC-460 Nr. 3 c)
+     * @spec LH-FA-03
+     */
     @Test
     fun `REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse`(@TempDir work: Path) {
         val url = installDerivedSchema("mehrfachpfade", Referenzschema.registry(registry), work)

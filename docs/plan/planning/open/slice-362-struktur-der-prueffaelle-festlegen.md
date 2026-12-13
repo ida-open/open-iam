@@ -56,13 +56,13 @@ Festlegung (heute der Eintrag `….state.objects[<Index>]`), bei der doppelten B
 
 **Bündelung:** Alle Punkte liegen in der Struktur `TestState` und `TestRequest` von Nr. 4 und im Leser
 `ModelCaseReader`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Struktur der Regeln trägt
-[slice-361](slice-361-struktur-der-modellregeln-festlegen.md).
+[slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 
 Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Struktur der Regeln — [slice-361](slice-361-struktur-der-modellregeln-festlegen.md).
+- Keine Struktur der Regeln — [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 - Keine Datensätze (`records`, `recordKind`) im Prüffall —
   [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
 - Keine Wahrheitswerte und Wertformen nach `SPEC-460` Nr. 4 — die Abweichung trägt

@@ -24,7 +24,8 @@
 # Summe beginnen mit `umzugsbilanz:`. Unter <bericht> umzugsbilanz.json (gate, status, referenz, basis, befunde[] mit
 # ruleId, modul, ergebnis, exceptionId, datei, zeile, fall, meldung; hinweise[]; bilanz[] je bilanzpflichtigem Paar)
 # und umzugsbilanz.xml (JUnit, je Paar ein testcase, je Befund des Aufbaus ein error).
-# Kopplung: tools/repo/umzugsbilanz-fixtures.sh liest --gruende und haelt jeden Grund gegen seine Beispiele.
+# Kopplung: tools/repo/umzugsbilanz-fixtures.sh liest --gruende und haelt jeden Grund gegen seine Beispiele;
+# tools/repo/spec-abdeckung.sh liest das Programm ERKENNUNG aus dieser Datei, zwischen seiner Kopfzeile und `AWK`.
 set -euo pipefail
 export LC_ALL=C
 

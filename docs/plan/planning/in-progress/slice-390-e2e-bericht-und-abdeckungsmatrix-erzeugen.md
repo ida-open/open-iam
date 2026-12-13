@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-083` · `SPEC-088` · `SPEC-089` · `SPEC-307`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-390`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 

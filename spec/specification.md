@@ -4984,6 +4984,42 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
        `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` und ohne `ruleId`. Jede weitere Prüfung folgt erst nach einem
        Abgleich ohne Abweichung, auch die auf ein unbekanntes Feld nach Nr. 2; Regeln und Prüffälle werden bei einer
        Abweichung nicht gelesen, `testResults` und die drei Listen von `rightsRelevant` sind leer.
+     - (4) **Je Verstoß:** `checkCandidate` prüft nach einem Verstoß weiter, und `contentErrors` nennt jeden Verstoß in
+       der Ordnung nach Nr. 10 c), einen gleichen einmal. Vor dem Abgleich nach (3) gilt: Ein Verstoß gegen die Form
+       der Datei (SPEC-463 Nr. 1 und Nr. 2) ist der einzige, den der Bericht nennt. Im Kopf nennt er jeden Verstoß an
+       `formatVersion`, `packageId` und `version`, und mit einem davon endet die Prüfung vor dem Abgleich. Danach nennt
+       der Bericht keinen Folgeverstoß:
+       - Unter einem Feld, das fehlt, das an seiner Stelle nicht stehen darf (nach (1) auch ein unbekanntes Feld und
+         `process` einer Regel, die SPEC-384 Nr. 2 g) nicht entspricht) oder dessen Wert nicht die verlangte Art hat
+         (Objekt, Liste, Zeichenkette, Wahrheitswert), wird nichts geprüft; ebenso unter einem Knoten eines Ausdrucks
+         mit unbekannter oder unzulässiger Funktion oder jenseits von `MAX_EXPRESSION_DEPTH`.
+       - Ein Feld, an dem oder unter dem ein Verstoß liegt, hat keinen Wert, ein fehlendes Pflichtfeld ebenso; ein
+         fehlendes Wahlfeld hat den Wert, dass es fehlt. Eine Prüfung, die den Wert eines Felds ohne Wert liest,
+         entfällt, und das Feld, an dem sie steht, hat dann ebenfalls keinen Wert; jede andere läuft, auch an demselben
+         Objekt und an jedem Eintrag derselben Liste. Was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
+         Punkte; jede andere liest allein das Feld, an dem sie steht, und die Felder darunter.
+       - In einer Regel lesen die Aktionen `resource`; ohne deren Wert ist eine Aktion nur ein Verstoß, wenn sie zu
+         keiner Art von Ressource passt. `attributes`, `relationTypes` und `target` lesen `resource` und `actions`,
+         ihre Einträge allein `resource`; `path` und jedes `attr` mit der Quelle `resource` lesen `resource`. Ob
+         `target` fehlen oder leer sein darf, liest außerdem `effect`; ob sein `typeId` zur Relation passt, liest
+         außerdem `relationTypes`, ebenso ohne `typeId` der Typ, an dem sein `path` beginnt, und der Typ von
+         `target.*`. `process` liest `resource`, `actions`, `permission`, `path`, `condition` und `target`.
+         `attributeId` eines geschützten Attributs liest dessen `typeId`.
+       - In einem Weg liest ein Schritt den Typ, an dem der Weg beginnt, und die Schritte vor ihm; das Ende bei
+         `identity` liest alle Schritte. In einem Ausdruck liest die Typprüfung eines Knotens die Typen seiner
+         Argumente, die Prüfung auf ein boolesches Ergebnis den Typ des obersten Knotens.
+       - Ein Doppel liest die Werte, die es vergleicht: ein Doppel von Objekten deren `typeId` und `objectId`, von
+         Beziehungen deren `relationTypeId`, `sourceId` und `targetId`.
+       - In einem Prüffall liest ein Verweis auf ein geführtes Objekt (SPEC-384 Nr. 4 d)) `typeId` und `objectId`
+         jedes Eintrags von `objects` und `identityId` jedes Eintrags von `identities`, bei `sourceId` und `targetId`
+         einer Beziehung außerdem deren `relationTypeId`, bei `objectId` der Ressource deren `typeId`, bei `targetRef`
+         `relationTypeId` der Anfrage (fehlt sie, entfällt der Verweis) und bei `targetId` einer vorgeschlagenen
+         Beziehung deren `relationTypeId`. `assignedTo` einer Rolle und `identityId` eines Principals lesen
+         `identityId` jedes Eintrags von `identities`. `attributes` und `undetermined` eines Objekts lesen dessen
+         `typeId`, `undetermined` außerdem `attributes`. In der Anfrage lesen `typeId`, `objectId`, `proposed` und
+         `proposedRelations` der Ressource deren `kind`; `proposed`, `attributeId`, `relationTypeId` und
+         `relationTypeId` einer vorgeschlagenen Beziehung lesen den Typ der Ressource (`typeId`), und `action` liest
+         `kind`, `attributeId` und `relationTypeId`.
    - c) `simulate` liefert eine Liste gleicher Länge und Reihenfolge wie `requests`. `draft` und `active` sind
      `QueryDecision`. `active` fehlt, wenn der aktive Stand die Anfrage nicht auswerten kann, etwa wegen einer
      Kennung, die allein der Entwurf kennt; `differs` ist dann wahr, sonst genau dann, wenn `draft.outcome` und
@@ -7971,6 +8007,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
 | `SPEC-542` | `make test`, `make integration-test`, `make integration-test-<Name des Gradle-Projekts>`, `make integration-ddl-schreiben-<Name des Gradle-Projekts>`, `make stempel-check`, die Targets mit Testumgebung (Anm. 10 Nr. 1) | Anm. 10 |
 | `SPEC-544` | `make umzugsbilanz`, `make umzugsbilanz-fixtures` | Anm. 11 |
+| `SPEC-545` | `make spec-abdeckung`, `make spec-abdeckung-selbsttest` | Anm. 12 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -8573,8 +8610,10 @@ Anm. 10: Teststufen.
      b) gültig, an jeder Slice-Closure, auch an der eines Diffs allein aus Dateien der Ausnahme. Ist einer ungültig,
      fährt der Implementer `make integration-test` und committet die Stempel, die es schreibt. Beleg sind die gültigen
      Stempel, ohne Docker nachrechenbar (Nr. 5). Gibt es keine Einheit, ist a) ohne Lauf erfüllt.
-   - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) auf dem
-     Stand der Verifikation, nie gestempelt; Beleg ist Exit 0 je Target mit Commit. Ein Diff ohne Auslöser fährt
+   - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) je einmal
+     und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
+     Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
+     bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
      keines.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
@@ -8671,9 +8710,9 @@ Anm. 10: Teststufen.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
-    Slice-Closure mit E2E auf. Die Pflichtläufe nach
-    Nr. 6 und die Bedingung der vollständigen Umstellung hält kein Gate, sondern die Verifikation der
-    Slice- und der Welle-Closure. Das Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
+    Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und die Bedingung der vollständigen
+    Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem Beleg, c) die Welle-Closure. Das
+    Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
     in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
     das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
@@ -8732,6 +8771,65 @@ einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Pl
    ohne wegzufallen, bleibt unsichtbar. Ein Umzug in mehreren direkten Commits auf `main` prüft je Commit allein
    dessen Vorgänger. Fälle unter anderen Annotationen, in anderen Sprachen und dynamisch erzeugte erkennt das Gate
    nicht.
+
+Anm. 12: Abdeckung der Festlegungen. `make spec-abdeckung` ist ein Werkzeug außerhalb von `make gates` und schreibt,
+welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er bestanden hat;
+`make spec-abdeckung-selbsttest` läuft in `make gates` und prüft das Werkzeug an gestellten Eingängen.
+1. **Tag:** Eine Zeile `@spec <Kennung>` in einem KDoc (`/** … */`), das unmittelbar vor einer Klasse oder einem Fall
+   steht; nach dem `*` und Leerraum beginnt die Zeile mit `@spec`. Ein Fall ist eine Methode mit `@Test`,
+   `@TestFactory` oder `@ParameterizedTest` wie in Anm. 11 Nr. 2. Je Zeile genau eine Kennung.
+   - a) **Kennung:** `SPEC-<NNN>`, `LH-FA-<NN>`, `LH-QA-<NN>`, `LH-RB-<NN>`, eine Verfeinerung `LH-FA-<NN>.<a>` oder
+     eine Katalog-Kennung: ein Wert der Form `<PRÄFIX>-<Nummer>`, in Code-Span oder ohne, in der ersten Spalte einer
+     Tabelle dieser Spezifikation. Definiert ist eine Kennung des Lastenhefts durch ihre Überschrift dort, eine
+     `SPEC-<NNN>` durch ihre Überschrift oder ihre Zeile in einer Tabelle dieser Spezifikation.
+   - b) **Kriterium:** Folgt einer Kennung `LH-FA-<NN>` eines der Wörter `Happy`, `Boundary` oder `Negative`, ist es
+     ihr Kriterium; nach jeder anderen Kennung ist es Freitext.
+   - c) **Freitext:** Was nach Kennung und Kriterium steht (etwa `Nr. 9`), gehört nicht zum Schlüssel der Matrix; es
+     steht in der Fallliste.
+   - d) **Geltung:** Ein Tag an der Klasse gilt für jeden ihrer Fälle. Die Kennungen eines Falls sind die Vereinigung
+     der Tags von Klasse und Fall. Eine Kennung in einem Zeilenkommentar, im Rumpf oder im Namen zählt nicht.
+2. **Art und Ergebnis:** Die Art folgt dem Quellsatz (SPEC-542 Anm. 10 Nr. 1).
+   - a) **Unit** (`src/test`): Ergebnis ist das der Einheit `test-<Projekt>-jdk<z>` in
+     `build/stempel/abdeckung/herkunft` des letzten `make test` (Anm. 8 Nr. 3), gleich mit welcher Entscheidung. Bei
+     `PASS` gilt jeder Fall der Einheit als bestanden, ein Fall mit `@Disabled` als nicht gelaufen. Ein Fall eines
+     Projekts ohne Zeile in der Herkunft zählt nicht und steht als Hinweis.
+   - b) **Contract:** je Eintrag des Berichts unter `build/reports/contract-test/<modul>/contract-test.json` desselben
+     `make test` (Anm. 6) die `ruleId` als Kennung und `ergebnis` als Ergebnis; ein Tag ist dafür nicht nötig.
+   - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der
+     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet`, nie als bestanden.
+   - d) Ein Tag in einem anderen Quellsatz zählt nicht und steht als Hinweis.
+3. **Ausgaben:** Bei gleichem Eingang byte-gleich, ohne Datum, Rechner und Commit.
+   - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
+     Quellsatz, Art, Kennung, Kriterium, Freitext und Ergebnis, durch Tabulator getrennt; die Vertragsfälle mit `-`
+     für Datei, Klasse und Fall.
+   - b) **Matrix** `spec-abdeckung.md` unter `docs/developer/`: eine Tabelle mit einer Zeile je Kennung, die ein Fall
+     oder ein Bericht nach Nr. 2 b) nennt, bei `LH-FA-<NN>` je Kriterium und ohne Kriterium in einer eigenen Zeile, mit
+     der Zahl bestandener Fälle je Art Unit und Contract und der Zahl getaggter Fälle je Art Integration und E2E.
+     Danach die Blöcke *Ohne Nachweis* (jede Festlegung, also `SPEC-<NNN>`, `LH-FA-<NN>` je Kriterium und
+     `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
+     `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der Tabelle dieses
+     Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht bestanden* und
+     *Befunde*. Jede Festlegung steht damit genau einmal in der Tabelle, unter *Ohne Nachweis* oder unter
+     *Festlegungen eines Werkzeugs*; der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle.
+     Katalog-Kennungen, Verfeinerungen und `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach Nr. 2 b) sie
+     nennt. Eine Kennung des Lastenhefts trägt einen Link auf ihre Überschrift dort.
+4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
+   gibt es nicht. Exit 1 sind die Befunde: `@spec` ohne Kennung, eine Kennung, die nach Nr. 1 a) nicht definiert ist,
+   und ein Tag in einem KDoc, das vor keiner Klasse und keinem Fall steht. Exit 2 sind eine fehlende Herkunft, auch
+   nach einem `make test`, der nicht mit `PASS` endete, ein fehlender oder unlesbarer Bericht nach Nr. 2 b) und eine
+   fehlende Spec-Datei. Exit 2 geht vor Exit 1. Das Skript liest mit Werkzeugen der Inventare (Anm. 4: bash, git,
+   awk, sed), ohne Gradle und ohne Parser.
+5. **Selbsttest:** `make spec-abdeckung-selbsttest` fährt das Werkzeug über gestellte Bäume aus Quelltexten,
+   Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
+   ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Danach fährt er eine
+   feste Liste von Mutationen des Werkzeugs; eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er braucht weder
+   Docker noch Netz noch Gradle, trägt keinen Stempel und liest den Bestand nicht.
+6. **Grenze:** Ob ein Fall die Festlegung prüft, die sein Tag nennt, prüft das Werkzeug nicht; das hält das Review.
+   Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden. Ein
+   Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen. Integration und E2E haben kein
+   Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits; kein Gate hält sie gleich mit dem
+   Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
+   erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -23567,6 +23665,11 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
+| 2026-12-13 | Bericht der Modellprüfung je Verstoß: weiterprüfen nach dem ersten, Form der Datei als einziger Verstoß, jeder Verstoß des Kopfs vor dem Abgleich, kein Folgeverstoß (keine Prüfung unter einem fehlenden, unzulässigen oder artfremden Feld, keine Prüfung, die den Wert eines Felds mit Verstoß liest), was jede Prüfung liest, ohne Relationsart entfällt der Verweis von `targetRef`, ein Feld mit entfallener Prüfung hat keinen Wert (SPEC-387 Nr. 9 b) (4)) |
+| 2026-12-13 | Abdeckung der Festlegungen: Tag `@spec` im KDoc von Klasse oder Fall, Art und Ergebnis aus Herkunft und Bericht der Vertragsfälle, Fallliste und Matrix, Exit ohne strengen Modus, Selbsttest mit Mutationen in `make gates` (SPEC-545 Anm. 12) |
+| 2026-12-13 | Matrix der Abdeckung: Zeile je genannter Kennung, *Ohne Nachweis* mit `LH-FA` je Kriterium (SPEC-545 Anm. 12 Nr. 3 b)), Erkennung am Text als Grenze (Nr. 6) |
+| 2026-12-13 | Matrix der Abdeckung: Der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle; genau einmal steht jede Festlegung in Tabelle, *Ohne Nachweis* oder *Festlegungen eines Werkzeugs* (SPEC-545 Anm. 12 Nr. 3 b)) |
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
 | 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
 | 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist, und wann sie danach ohne erneute Übergabe gilt; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |
+| 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |

@@ -558,16 +558,16 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
   `HIDE`“. Die Fälle folgen der Struktur und weisen ein fehlendes `onDenied` ab; „ohne Angabe“ lesen sie als das
   Attribut, das allein durch `explicit` geschützt ist und keinen Eintrag im Modell hat. Ist der Standardwert für einen
   Eintrag gemeint, ist der Fall zu ändern. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 - Eindeutigkeit ohne Zusage: doppeltes geschütztes Attribut, doppelte und leere `caseId`, leere und doppelte Aktionen,
   doppelte Kennungen in `identities`, `roles`, `principals` und Beziehungen, Identität und Objekt mit gleicher Kennung,
   ein Wert zugleich konkret und unbestimmt. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) (geschütztes Attribut, Aktionen) und
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md) (übrige).
 - Ziel einer Relationsregel: Zieltyp, der nicht zur Relation passt, und nicht eindeutiger Zieltyp einer Zielbedingung;
-  leerer `path` einer Regel. Träger: [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  leerer `path` einer Regel. Träger: [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 - Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId` im Modell. Träger:
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md).
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 - Prüffall: Ob `action` zur Ressource passen muss, nennt `SPEC-384` Nr. 4 d) nicht; ebenso `objectId` nur bei `OBJECT`,
   `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, und die Grenzen eines
   Attributs (Skala, Präzision) für Werte des Prüffalls. Träger:
@@ -578,12 +578,12 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 Abweichungen (der Code weicht von einer Spec-Stelle ab; der Träger gleicht den Code an die Spezifikation an):
 
 - „je Verstoß“ in `SPEC-387` Nr. 9 b): `contentErrors` nennt je Verstoß Code, Regel und Feldpfad, der Bericht nennt nur
-  den ersten. Träger: [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
+  den ersten. Träger: [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Pflichtfelder, die der Code optional liest: `testCases` in `SPEC-384` Nr. 1; in Nr. 4 die Listen `identities`,
   `principals`, `objects`, `relations`, `roles` und `records` der Ausgangslage, `undetermined` eines Objekts,
   `systemRoles` eines Principals und `owners` einer Rolle. Alle stehen dort ohne `?`. Die Standardstrukturen der Fälle
   führen sie, auch leer; kein Fall lässt eines weg. Träger:
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Profil des Modells: Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
   `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy statt
   `SPEC-186` Nr. 2 und 3 (eine Probe auf 00674a911 zeigt `startsWith` und `if` mit passender Signatur nach `SPEC-460`
@@ -656,13 +656,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:** - F-1, V-1: behoben, Fehlt-Fälle je Pflichtfeld und zwei Fälle zu `SPEC-384` Nr. 3; die
   Proben `F*`, `G*`, `E*`, V6 bis V7c und W1 bis W4 sind rot oder als Paar äquivalent. - F-2, F-3, F-5, F-8, F-9, V-2:
   behoben laut Nachschau bzw. Nachverifikation. - F-4: behoben, beide Punkte stehen unter den Abweichungen; Träger
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart
   der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3
+  von
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
-  von [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
+  von [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“
   trägt.
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
   `open-iam-access` und `open-iam-identity` heben
@@ -674,12 +675,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md) · `onDenied`, Ziel einer Relationsregel
   und
   leerer `path`, Form von `ruleId` und `definitionId`, doppeltes geschütztes Attribut, leere und doppelte Aktionen →
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource, `objectId`
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) · Prüffall: `action` zur Ressource,
+  `objectId`
   nur bei `OBJECT`, `typeId` genau bei `OBJECT` und `NEW`, `proposed` und `proposedRelations` nur bei `NEW`, Grenzen
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 - **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale
   und
   Typen des Profils, pseudonymisierte Attribute, `BOOLEAN` im Prüffall →
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) · Aktionen, `recordKind` und `records`
@@ -718,9 +720,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
   danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
 - **Folge-Slices:** [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md),
-  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md),
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md),
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md),
-  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
+  [slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) und
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md) in `wave-004-kern`; Hinweis F-7 in §3 von

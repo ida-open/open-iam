@@ -201,15 +201,25 @@ internal object ModelFixture {
 
     /**
      * Der Bericht nennt genau einen Verstoß, und dieser ist [code] mit der Regel [ruleId] und dem Feldpfad [path]
-     * (SPEC-387 Nr. 9 b) (1) und (2)); ohne [ruleId] nennt er keine Regel.
+     * (SPEC-387 Nr. 9 b) (1), (2) und (4)); ohne [ruleId] nennt er keine Regel.
      */
     fun ModelCheckReport.rejected(
         path: String, ruleId: String? = null, code: ErrorCode = ErrorCode.RULE_PACKAGE_REJECTED,
-    ): ModelContentError {
-        val error = contentErrors.singleOrNull() ?: throw AssertionError("genau ein Verstoß erwartet: $contentErrors")
-        assertEquals(ModelContentError(code, ruleId, path), error)
-        return error
+    ): ModelContentError = rejected(ModelContentError(code, ruleId, path)).single()
+
+    /**
+     * Der Bericht nennt genau die Verstöße [errors] in dieser Reihenfolge, jeden ganz mit Code, Regel und Feldpfad
+     * (SPEC-387 Nr. 9 b) (4), Ordnung nach Nr. 10 c)); `testResults` ist dann leer (Nr. 10 d)).
+     */
+    fun ModelCheckReport.rejected(vararg errors: ModelContentError): List<ModelContentError> {
+        assertEquals(errors.toList(), contentErrors)
+        assertEquals(emptyList<Any>(), testResults)
+        return contentErrors
     }
+
+    /** Verstoß `RULE_PACKAGE_REJECTED` am Feldpfad [path] mit der Regel [ruleId]. */
+    fun violation(path: String, ruleId: String? = null, code: ErrorCode = ErrorCode.RULE_PACKAGE_REJECTED) =
+        ModelContentError(code, ruleId, path)
 
     /** Kein Verstoß, und jeder Prüffall bestand. */
     fun ModelCheckReport.accepted() {
