@@ -116,6 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| [`docs/plan/planning/open/slice-413-…`](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | neu | Träger der Abweichung E1 und der Zellen ohne Festlegung (E2 bis E6) |
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `RecordPrincipalIdentity` (49), `RecordDormancy` (42), `PrincipalRecords` mit Hilfsfunktionen (35),
@@ -133,6 +134,163 @@ Aussagen-Berührung steht hier gar nicht.
 - Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Ruhende Beziehung zählt als wirksam; Übergang
   des Lebenszyklus ohne Prüfung des Ausgangszustands; Dienstidentität ohne Verantwortliche angelegt; in jeder
   Übergangsbedingung jedes Glied einzeln.
+
+### Plan des Laufs (Implementer, 2026-12-13)
+
+**Gelesen wurden:** `SPEC-224` Nr. 1 bis 3, `SPEC-337` Nr. 1 bis 3, `SPEC-338`, `SPEC-339` Nr. 2 und Nr. 3 a),
+`SPEC-340`, `SPEC-341` Nr. 1 bis 3, `SPEC-346` Nr. 1 bis 4, `SPEC-348` Nr. 1 bis 7, `SPEC-356` Nr. 1 und Nr. 7,
+`SPEC-382` Nr. 1 c), `SPEC-440` Nr. 6, `SPEC-231`, `SPEC-537` Anm. 8, `SPEC-539`, `SPEC-545` Anm. 12;
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ und „Zeitzone“,
+[LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b), c);
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7,
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1,
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+
+**Ist beim Start:** 37 von 382 Zeilen (9,7 %, Untergrenze 5) nach §1; die Zahl beim Closure-Stand misst
+`make gates`. Gegenstand nach Klassen wie oben; `IdentityMutationParticipant`, `IdentityMutationGuard`,
+`IdentityRevisions` und `IdentityLifecycleRecorder` gehören
+[slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
+
+**Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`
+mit der Schemaressource des Moduls, `MemoryRelationStore`, `MemoryLookupKeys`). Beobachtung und Fehlereinspielung
+über Delegation an das gebundene Double: eine Sicht von `LookupKeyProvider`, die die Eingabe von `mac` festhält, und
+eine Sicht von `RecordStore`, deren `update` einen verlorenen Compare-and-Set meldet. Der gebundene Eingang
+`BoundObjectCreator` der Anlage ist ein Funktionstyp; der Fall gibt ihm ein Lambda, das Aufruf und Ergebnis festhält.
+
+**Stufe:** alle neuen Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a) im
+Quellsatz `test` von `open-iam-identity`. **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
+**Tags:** jeder neue Fall trägt `@spec` nach `SPEC-545` Anm. 12 Nr. 1 an Klasse oder Fall.
+
+**Neue Testquellen** (`iam/application/open-iam-identity/src/test/kotlin/…/iam/identity/`): `IdentityWelt` (Aufbau
+von Mandant, Identität, Zuordnung und Ruheeintrag über die Doubles), `PrincipalResolutionTest` (I-Zellen),
+`PrincipalLookupTest` (S-Zellen), `SamePersonTest` (P-Zellen), `ModuleCreationTest` (A-Zellen), `DormancyTest`
+(R-Zellen), `RecordSourceAttributesTest` (Q-Zellen); `RecordIdentityDirectoryTest` bekommt V-Zellen.
+
+#### Matrix der Stände
+
+Erwartung je Zelle aus der genannten Stelle. **F** neuer Fall, **V** vorhandener Fall, **K** keine Festlegung, Träger
+[slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) (E-Nummer), **A** nach der
+Spezifikation nicht erreichbarer Stand, mit Grund.
+
+Liefer-Punkt 1 — Auflösung und Bedingung (`resolve`, `requireDecisive`, `actorRecord`, `assignedIdentity`):
+
+| Zelle | Stand | Erwartung | Stelle | Ausgang |
+|---|---|---|---|---|
+| I1 | Principal mit `issuer = "system"`, mit Zeile | `ACCESS_DENIED` | `SPEC-346` Nr. 1 a), Nr. 3 | F |
+| I2 | ohne Zeile, ohne Angabe | keine Identität; `requireDecisive` `IDENTITY_CONTEXT_MISSING` | `SPEC-346` Nr. 3 d), `SPEC-348` Nr. 2 | F |
+| I3 | ohne Zeile, mit Angabe | `IDENTITY_CONTEXT_MISMATCH` | `SPEC-346` Nr. 3 b) | F |
+| I4 | Zeile auf aktive Person, Angabe gleich bzw. fehlend | Identität, Art `PERSON`, aktiv; Bedingung erfüllt | `SPEC-346` Nr. 3 d), `SPEC-348` Nr. 2 | F |
+| I5 | Zeile auf aktive Person, Angabe einer anderen | `IDENTITY_CONTEXT_MISMATCH` | `SPEC-346` Nr. 3 b) | F |
+| I6 | Zeile auf eine Identität ohne Datensatz, Angabe einer anderen | `IDENTITY_CONTEXT_MISMATCH` vor c) | `SPEC-346` Nr. 3 Satz 3 | F |
+| I7 | Zeile auf eine Identität ohne Datensatz | `ACCESS_DENIED`, auch `requireDecisive` | `SPEC-346` Nr. 3 c) | F |
+| I8 | Zeile ohne Aussteller und Kennung (nach dem Löschen) | `ACCESS_DENIED` | `SPEC-346` Nr. 1 c), Nr. 3 a), c) | F |
+| I9 | Person `PLANNED`, `DISABLED` je Grund, mit fälligem Austritt | nicht aktiv; `requireDecisive` `ACCESS_DENIED` | `SPEC-382` Nr. 1 c), `SPEC-348` Nr. 2 | F |
+| I10 | Dienstidentität `ACTIVE` | Art `SERVICE`, aktiv; `requireDecisive` `ACCESS_DENIED` | `SPEC-338` Nr. 9, `SPEC-348` Nr. 2 | F |
+| I11 | Person `DELETED` | `requireDecisive` `ACCESS_DENIED` | `SPEC-348` Nr. 2 | F; `resolve` und Person: K E1 |
+| I12 | Austritt in der Zone des Mandanten (`Europe/Berlin`), eine Nanosekunde vor und am Beginn des Folgetags | aktiv bzw. nicht aktiv | `SPEC-339` Nr. 2, Nr. 3 a), `SPEC-231` | F |
+| I13 | `actorRecord`: Zeile auf Dienstidentität mit Verantwortlicher; ohne Zeile | Identität und Person der Verantwortlichen; ohne beide | `SPEC-348` Nr. 4, Nr. 5 | F |
+| I14 | `assignedIdentity`: Zeile auf `DISABLED`, ohne Zeile, Zeile nach dem Löschen, ohne Datensatz | die Identität; dreimal keine | `SPEC-346` Nr. 1 c), `SPEC-340` Nr. 3 c) | F; `DELETED`: K E1 |
+| I15 | Zeitzone des Mandanten fehlt oder ist unbekannt | — | — | V (fehlt), K E2 |
+
+Liefer-Punkt 1 — Suchschlüssel und Zeile (`PrincipalKeys`, `PrincipalRecords`):
+
+| Zelle | Stand | Erwartung | Stelle | Ausgang |
+|---|---|---|---|---|
+| S1 | Suchschlüssel eines Principals | `mac` unter `keyId` über `["principal-link", tenantId, issuer, principalId]` | `SPEC-346` Nr. 2 | F |
+| S2 | Zeile mit (`issuer`, `principalId`) und Zeilen ohne Aussteller unter nicht lesbarer `keyId` | die Zeile, ohne Schlüssel | `SPEC-346` Nr. 3 a) | F |
+| S3 | ohne Zeile, ohne Zeilen ohne Aussteller, Port nicht erreichbar | keine Identität | `SPEC-346` Nr. 2 b), Nr. 3 a) | F |
+| S4 | ohne Zeile, Zeile ohne Aussteller unter nicht lesbarer `keyId` | `PRINCIPAL_KEY_UNAVAILABLE` | `SPEC-346` Nr. 2 b) | F |
+| S5 | ohne Zeile, Zeile ohne Aussteller, Port nicht erreichbar | `PRINCIPAL_KEY_UNAVAILABLE` | `SPEC-346` Nr. 2 b) | F |
+| S6 | Zeile ohne Aussteller unter der älteren von zwei lesbaren `keyId` | gefunden über ihren Schlüssel | `SPEC-346` Nr. 3 a) | F |
+| S7 | Zeile, deren Suchwert dem Principal gleicht, mit anderem Paar | nicht seine Zeile | `SPEC-346` Nr. 1 a), Nr. 3 a) | F |
+| S8 | 100 Zeilen ohne Aussteller unter lesbarer, eine weitere unter nicht lesbarer `keyId` | `PRINCIPAL_KEY_UNAVAILABLE` | `SPEC-346` Nr. 2 b) | F |
+| S9 | `mac` mit anderer Länge als 32 Bytes; Principal ohne UTF-8-Form | — | — | K E3, E4 |
+
+Liefer-Punkt 1 — dieselbe Person (`samePerson`, `belongsTo`, `identitiesOfActors`, `ActorMembershipView`):
+
+| Zelle | Stand | Erwartung | Stelle | Ausgang |
+|---|---|---|---|---|
+| P1 | derselbe Principal, ohne Zeile | dieselbe Person | `SPEC-348` Nr. 5 | F |
+| P2 | zwei Principals desselben Ausstellers, verschiedene Personen | nicht dieselbe | `SPEC-348` Nr. 5 | F |
+| P3 | Principal der Dienstidentität und Principal ihrer Verantwortlichen | dieselbe | `SPEC-348` Nr. 5, `SPEC-338` Nr. 9 | F |
+| P4 | je Glied der Personen eines `ActorRecord` (`personId`, heutige Person von `identityId`, Zeile, Zeile nach dem Löschen) | dieselbe über genau dieses Glied | `SPEC-348` Nr. 5 | F |
+| P5 | Dienstidentität ohne Verantwortliche | nicht dieselbe wie eine andere Person | `SPEC-348` Nr. 5 | F |
+| P6 | `belongsTo` über heutige Person, über früheren Stand, über keinen | wahr, wahr, falsch | `SPEC-348` Nr. 6 | F |
+| P7 | `identitiesOfActors` ohne Änderung | vorher gleich nachher, Person → Identitäten | `SPEC-348` Nr. 7 a) | F |
+| P8 | Änderung der Person einer Identität; Identität nachher ohne Person | nachher ohne bzw. bei der neuen Person | `SPEC-348` Nr. 7 a) | F |
+| P9 | Änderung der Zuordnung eines Principals | vorher leer, nachher die Person | `SPEC-348` Nr. 7 a) | F |
+| P10 | `personId` ohne geführte Identität; mehrere Handelnde | leere Gruppe; Reihenfolge der Handelnden | `SPEC-348` Nr. 7 a) | F |
+| P11 | Person mit 101 Dienstidentitäten | alle 101 und sie selbst | `SPEC-348` Nr. 5, Nr. 7 a) | F |
+| P12 | Transaktion eines anderen Mandanten | `ScopeViolation` vor Zugriff | `SPEC-348` Nr. 7 a) | F |
+
+Liefer-Punkt 1 — Anlage (`PersonCreation`, `OrganisationRootCreation`):
+
+| Zelle | Stand | Erwartung | Stelle | Ausgang |
+|---|---|---|---|---|
+| A1 | Anlage einer Person | Typ `identity`, Werte unverändert an die Objektkomponente, Kennung und Version zurück | `SPEC-338` Nr. 2 | F |
+| A2 | Anlage einer Einheit ohne übergeordnete | Typ `org_unit`, `name`, Berechtigung `organisation.manage`, Ergebnis | `SPEC-337` Nr. 1 bis 3 | F |
+| A3 | Audit der Anlage, ausgeführt bzw. abgewiesen | `ORGANISATION_CHANGE`, `CREATE_UNIT`, `unitId` nur bei Erfolg, ohne `parentUnitId` | `SPEC-341` Nr. 3 | F |
+| A4 | zweite Bindung; Name der Operation | — | — | K E5 |
+
+Liefer-Punkt 2 — Verzeichnis, Ruhe und Quelle:
+
+| Zelle | Stand | Erwartung | Stelle | Ausgang |
+|---|---|---|---|---|
+| V1 | Zustand, Grund, Art, `everActive`, wirksame Verantwortliche | wie gespeichert; wirksam nur bei `ACTIVE` ohne fälligen Austritt | `SPEC-224` Nr. 1, `SPEC-338` Nr. 3 | V; `lost`: Träger `wave-005-iam` (Roadmap, aus slice-142) |
+| R1 | `restricted` je Merkmal verschieden (Art, Quelle, Ziel), Reihenfolge, leere Liste | wahr allein bei gleichen drei Merkmalen; Reihenfolge der Anfrage | `SPEC-340` Nr. 2, `SPEC-341` Nr. 1 f) | F, V (Reihenfolge) |
+| R2 | Stellung je anderer Art bzw. anderer `ref` | nicht ruhend | `SPEC-340` Nr. 2, Nr. 3 c) | F |
+| R3 | Stellung, Principal ohne Zuordnung | ruhend | `SPEC-340` Nr. 3 c) | F |
+| R4 | keine Einträge der Stellung, Port nicht erreichbar | nicht ruhend, ohne Fehler | `SPEC-346` Nr. 2 b) | F |
+| R5 | 101 Einträge der Stellung, der passende auf der zweiten Seite | ruhend | `SPEC-340` Nr. 3 c) | F |
+| R6 | Ruheeintrag einer Relation anlegen, erneuern, für eine zweite Identität | `version` 1, dann 2 mit neuen Personen ohne Doppel; ein Eintrag je Identität und Beziehung | `SPEC-340` Nr. 1, Nr. 2 | F |
+| R7 | Erneuern bei verlorenem Compare-and-Set | `TransactionFailed` `CONFLICT` | `SPEC-441` Nr. 2 e) | F |
+| Q1 | ohne Verknüpfung; mit Verknüpfung, wirksamer Version und `led` gemischt | leer; genau die geführten der wirksamen Version | `SPEC-356` Nr. 1, Nr. 7 | F |
+| Q2 | Quelle fehlt, `REMOVED`, ohne wirksame Version, Abbildung nicht lesbar | — | — | K E6 |
+
+**Abweichung:** `RecordIdentityDirectory` behandelt eine Identität in `DELETED` als nicht vorhanden (`present`). Nach
+`SPEC-224` Nr. 2 entfernt erst das Löschen den Datensatz, und die Spezifikation nennt eine Identität in `DELETED`
+vorhanden (`SPEC-338` Nr. 4, `SPEC-340` Nr. 5 a)); ihre Person ist nach `SPEC-348` Nr. 5 sie selbst. Kein Fall hält
+das Ist fest; die Frage, ob Code oder Spezifikation nachzieht, trägt slice-413 als E1.
+
+#### Mutationen
+
+Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands; die Spalte „rot“ füllt der Lauf.
+
+| Nr. | Stelle | Mutation | erwartet rot |
+|---|---|---|---|
+| M1 | `resolve` | Prüfung `issuer == "system"` entfernt | I1 |
+| M2 | `resolve` | Glied `claimedIdentityId != null` entfernt | I4 |
+| M3 | `resolve` | Glied `claimed != link.identityId` entfernt | I5 |
+| M4 | `resolve` | `takeIf { formerPersonId == null }` entfernt | A: die Zeile nach dem Löschen zeigt auf keinen Datensatz (`SPEC-224` Nr. 2) |
+| M5 | `requireDecisive` | Glied `kind != PERSON` entfernt | I10 |
+| M6 | `requireDecisive` | Glied `!active` entfernt | I9 |
+| M7 | `assignedIdentity` | `directory.includes` entfernt | I14 |
+| M8 | `samePerson` | Kurzschluss desselben Principals entfernt | P1 |
+| M9 | `samePerson` | Glied `principalId` im Kurzschluss entfernt | P2 |
+| M10 | `PrincipalMembership.people` | je Glied entfernt: `personId`, `identityId`, Zeile, `formerPersonId` | P4 |
+| M11 | `belongsTo` | je Glied entfernt: `previousPersonId`, heutige Person | P6 |
+| M12 | `ActorMembershipView.person` | Änderung nicht angewandt | P8 |
+| M13 | `ActorMembershipView.link` | Änderung nicht angewandt | P9 |
+| M14 | `ActorMembershipView.members` | je Glied entfernt: `- people.keys`, `+ filterValues` | P8 |
+| M15 | `members` | Bedingung `presentPerson(personId) == personId` entfernt | P10 |
+| M16 | `members` | Seitenbedingung `==` durch `>` | P11 |
+| M17 | `PrincipalRecords.find` | Vergleich des Paars entfernt | S7 |
+| M18 | `detached` | Abbruch ohne Zeilen ohne Aussteller entfernt | S3 |
+| M19 | `detached` | Vergleich der lesbaren `keyId` entfernt | S4 |
+| M20 | `detached` | `takeIf { principal_pair == null }` entfernt | A: der eigene Suchschlüssel ist je Mandant eindeutig, eine Zeile mit Paar fände der erste Schritt |
+| M21 | `pages` | allein die erste Seite | S8, R5 |
+| M22 | `PrincipalKeys.key` | Eingabe ohne `tenantId` | S1 |
+| M23 | `PrincipalKeys.readable` | `check(isNotEmpty)` entfernt | A: gerufen allein mit genannten `keyId`; leer scheitert schon `containsAll` |
+| M24 | `fromProvider` | Fehler des Ports durchgereicht | S5 |
+| M25 | `restricted` | je Merkmal (Art, Quelle, Ziel) durch ein anderes ersetzt | R1 |
+| M26 | `isDormant` | Abbruch ohne Einträge entfernt | R4 |
+| M27 | `isDormant` | Art der Stellung nicht abgefragt | R2 |
+| M28 | `recordRelation` | `version` nicht erhöht; `distinct` entfernt; immer neuer Eintrag | R6 |
+| M29 | `recordRelation` | verlorenes Compare-and-Set nicht gemeldet | R7 |
+| M30 | `callerIdentity` | Zone UTC statt der des Mandanten | I12 |
+| M31 | `assignee` | Glied `kind == SERVICE` entfernt | A: `identity_responsible` hat die Quelle `SERVICE` (`SPEC-338` Nr. 3) |
+| M32 | `RecordSourceAttributes.led` | Filter `led` entfernt; Version nicht die wirksame | Q1 |
+| M33 | `OrganisationRootCreation` | `unitId` auch bei Abweisung | A3 |
 
 ## 4. Trigger
 
