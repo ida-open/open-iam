@@ -10,3 +10,6 @@ Abweichungen aus slice-424: slice-440 und slice-441.
 
 **Wirkung seit slice-418:** Regel 7 des Eintrags „seit slice-424“ gilt auch unter einem Klassen-Tag; ihr Rand ist
 `wave-011-testabdeckung` §5, Regel 9 des Eintrags „seit slice-418“. Träger der Abweichungen aus slice-418: slice-444.
+
+**Wirkung seit slice-420:** Träger der Abweichungen aus slice-420: slice-446 (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2,
+`SPEC-336` Nr. 4, `SPEC-087`).

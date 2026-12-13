@@ -10,3 +10,7 @@ die erste Wiederkehr nicht.
 
 **Wirkung seit slice-334:** Ein Test-Slice schließt die Klasse über den Code des Gegenstands, die Mutationsläufe
 stehen im Plan (`wave-011-testabdeckung` §5, Regeln 1 bis 4); Reste der Klasse tragen slice-437 bis slice-439.
+
+**Wirkung seit slice-420:** Eine Nacharbeit zu einem Tag-Befund schließt die Klasse über die Datei und ergänzt, statt zu
+ersetzen (`wave-011-testabdeckung` §5, Regel 11 des Eintrags „seit slice-420“); die Wellen-Closure liest den
+Eintrag.

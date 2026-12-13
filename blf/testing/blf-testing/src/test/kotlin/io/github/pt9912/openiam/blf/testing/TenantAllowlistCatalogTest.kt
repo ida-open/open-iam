@@ -32,7 +32,7 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.function.Executable
 
 /**
- * Übernahme, Freigabe und Schlüsselhistorie (SPEC-336) über `TenantAllowlist` und `RulePackageCatalog` auf den
+ * Übernahme, Freigabe und Schlüsselhistorie über `TenantAllowlist` und `RulePackageCatalog` auf den
  * gebundenen Fakes ([KatalogWelt]): Stände und Quittungen im Satzspeicher, Ereignisse in der Kette.
  */
 class TenantAllowlistCatalogTest {
@@ -41,10 +41,14 @@ class TenantAllowlistCatalogTest {
     private val other = Freigabe()
 
     /**
-     * SPEC-336 Nr. 1 bis 3: Die leere Liste ist Version 0 ohne Änderung, die Reihenfolge der Einträge ändert den Stand
+     * Die leere Liste ist Version 0 ohne Änderung, die Reihenfolge der Einträge ändert den Stand
      * nicht, doppelte Kennung oder Schlüssel, eine abweichende Kodierung, falscher Algorithmus und eine fremde Kurve
      * sind `ALLOWLIST_INVALID`; die Kette führt die angenommenen Stände mit Version, Urheber und Differenz und je
      * Abweisung `ALLOWLIST_INVALID`.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-336 Nr. 2
+     * @spec SPEC-336 Nr. 3
      */
     @Test
     fun `Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette`() {
@@ -93,10 +97,12 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Die Abweisung steht in der Kette des Mandanten mit `ALLOWLIST_INVALID`, als `actor` `changedBy`,
+     * Die Abweisung steht in der Kette des Mandanten mit `ALLOWLIST_INVALID`, als `actor` `changedBy`,
      * ohne es `system/allowlist`, mit der `version` des weiter geltenden Stands (vor der ersten Übernahme 0) und ohne
      * `allowlistChange`; ein anderer Mandant bleibt ohne Ereignis, die Aktivierung gegen den Stand gelingt, und die
      * Prüfung der Kette endet `OK` ohne Befund.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `Abweisung nennt changedBy oder system und die Version des weiter geltenden Stands`() {
@@ -139,9 +145,12 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Lässt sich die Abweisung nicht in die Kette schreiben, meldet die Übergabe
+     * Lässt sich die Abweisung nicht in die Kette schreiben, meldet die Übergabe
      * `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eine Sperre nach Nr. 5 entsteht nicht, die Aktivierung gegen den Stand
      * gelingt, und der Stand ist unverändert.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-336 Nr. 5
      */
     @Test
     fun `nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE ohne Ereignis und ohne Sperre`() {
@@ -163,7 +172,11 @@ class TenantAllowlistCatalogTest {
         assertEquals(AllowlistState(1, false), port.apply(tenant, freigabe.eintraege))
     }
 
-    /** SPEC-336 Nr. 1: Schlüssel, deren Punkt ungültig ist, sind `ALLOWLIST_INVALID`; der Stand bleibt wirksam. */
+    /**
+     * Schlüssel, deren Punkt ungültig ist, sind `ALLOWLIST_INVALID`; der Stand bleibt wirksam.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @TestFactory
     fun `Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht`(): List<DynamicTest> {
         val ec = freigabe.ecKey()
@@ -196,9 +209,11 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Gesperrte und zur Löschung vorgemerkte Mandanten sind `TENANT_SUSPENDED`, gelöschte und
+     * Gesperrte und zur Löschung vorgemerkte Mandanten sind `TENANT_SUSPENDED`, gelöschte und
      * unbekannte `TENANT_UNKNOWN`, je ohne Ereignis; ein Mandant ohne Liste nimmt kein Paket an; vor der
      * Initialisierung ist die Übergabe `NOT_INITIALIZED`.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `Mandanten gesperrt, geloescht und getrennt`() {
@@ -228,9 +243,11 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 4: Eine abgewiesene Liste ändert nichts; fehlt der Freigebende im neuen Stand, ist er abgelaufen,
+     * Eine abgewiesene Liste ändert nichts; fehlt der Freigebende im neuen Stand, ist er abgelaufen,
      * widerrufen oder ersetzt, ist die Aktivierung eines neuen Stands `RULE_PACKAGE_INTEGRITY_FAILED`, der aktive Stand
      * lädt weiter. Liste und Empfang laufen über eine zweite Instanz derselben Daten.
+     *
+     * @spec SPEC-336 Nr. 4
      */
     @Test
     fun `Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen`() {
@@ -259,9 +276,11 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 4: Ein Beleg ohne Listenversion lädt mit den Altschlüsseln des Betreibers; nach einer Rotation trägt
+     * Ein Beleg ohne Listenversion lädt mit den Altschlüsseln des Betreibers; nach einer Rotation trägt
      * eine weitere Unterschrift die neue Version, der gemischte Beleg wird aktiv und lädt nach einem weiteren Wechsel;
      * eine Instanz mit anderen Altschlüsseln lädt ihn nicht.
+     *
+     * @spec SPEC-336 Nr. 4
      */
     @Test
     fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
@@ -286,8 +305,9 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 4: Ein Ladeaufruf liest die Schlüsselhistorie einer Version einmal, jeder weitere Aufruf liest neu;
-     * eine verfälschte Signaturzeit ist `RULE_PACKAGE_INTEGRITY_FAILED` nach einem Lesen.
+     * Ein Ladeaufruf liest die Schlüsselhistorie einer Version einmal, jeder weitere Aufruf liest neu;
+     * eine verfälschte Signaturzeit ist `RULE_PACKAGE_INTEGRITY_FAILED` nach einem Lesen. `SPEC-336` Nr. 4 nennt die
+     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
      */
     @Test
     fun `warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu`() {
@@ -317,8 +337,9 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-336 Nr. 4: Unterschriften gegen verschiedene Listenversionen lesen je Version die Historie einmal; scheitert
-     * die frühe Unterschrift, wird die spätere Version nicht mehr gelesen.
+     * Unterschriften gegen verschiedene Listenversionen lesen je Version die Historie einmal; scheitert
+     * die frühe Unterschrift, wird die spätere Version nicht mehr gelesen. `SPEC-336` Nr. 4 nennt die
+     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
      */
     @Test
     fun `verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab`() {
@@ -348,8 +369,11 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * SPEC-041: Ein veränderter Inhalt ist `RULE_PACKAGE_INTEGRITY_FAILED`, eine Bindung an einen anderen Mandanten
+     * Ein veränderter Inhalt ist `RULE_PACKAGE_INTEGRITY_FAILED`, eine Bindung an einen anderen Mandanten
      * `RULE_PACKAGE_SCOPE_MISMATCH`, beide ohne ein Lesen der Schlüsselhistorie.
+     *
+     * @spec SPEC-041 d)
+     * @spec SPEC-041 e)
      */
     @Test
     fun `Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen`() {

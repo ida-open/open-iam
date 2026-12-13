@@ -1,0 +1,199 @@
+# Slice slice-446: Abweichungen zwischen Fällen und Festlegungen von blf-testing entscheiden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
+ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
+[slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)).
+
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
+
+**Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner, Closure von
+[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
+**Datum:** 2026-12-13.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
+Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
+Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 aufgefallen (Abweichungen 1 bis 3, V-5);
+dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die KDocs der Fälle nennen die Festlegung
+und das Ist („die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
+auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
+
+1. **Altbestand mit `subjects` beim Löschen:** `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject wird
+   auch bei unbekanntem Wertanteil entzogen“ legt ein `ObjectUpdate` mit leerer Wertemenge und einem Altbefehl mit
+   `subjects=[id]` an und erwartet den Entzug des Digests. `SPEC-443` Nr. 7: „Das Löschen eines Objekts entfernt den
+   Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind.“ Lesart A: Die Spezifikation nennt
+   auch Aufzeichnungen, die das Objekt in `subjects` führen, ohne bekannten Wertanteil. Lesart B: Der Fall bleibt Ist
+   ohne Tag.
+2. **Quelltyp ohne Profil:** `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen, bevor sie einen
+   Wert belegen“ erwartet `OPERATOR_BINDING_INVALID` für eine Quellbindung mit unbekanntem `adapterType` (`ghost`).
+   `SPEC-357` Nr. 2 nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler
+   der Komposition, weder diesen Fall noch den Code. Lesart A: Nr. 2 nennt den Fall mit Code. Lesart B: Der Fall bleibt
+   Ist ohne Tag. Dieselbe Nummer entscheidet
+   [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Q1, Quellprofil unter der Kennung eines
+   ausgelieferten Connectors); beide Entscheidungen fallen zusammen.
+3. **Zahl der Lesungen der Schlüsselhistorie:** `TenantAllowlistCatalogTest` (zwei Fälle: „warmer Paketladeaufruf …“,
+   „verschiedene historische Versionen …“) hält fest, dass ein Ladeaufruf die Historie einer Version einmal liest,
+   jeder Folgeaufruf neu liest und nach einer früh gescheiterten Unterschrift keine spätere Version gelesen wird.
+   `SPEC-336` Nr. 4 nennt die Schlüsselhistorie („Entfernte Schlüssel bleiben in der Schlüsselhistorie“), keine Zahl der
+   Lesungen. Lesart A: Die Spezifikation nennt die Zahl. Lesart B: Die Fälle prüfen nur das Ergebnis
+   (`RULE_PACKAGE_INTEGRITY_FAILED`), nicht die Zahl.
+4. **Gewöhnliche Ausnahme des Adapters im Vertragsbericht:** `ContractReportTest` „ein Fall mit Ausnahme des Adapters
+   ist FAIL mit dem Namen der Ausnahme“ trägt `@spec SPEC-087`. `SPEC-087` nennt `java.lang.Error` am Aufruf als
+   `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
+   Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
+   steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
+  Slice den Tag, nicht den Fall.
+- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
+- Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
+  [slice-447](slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
+- Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
+  allein den Fall des unbekannten `adapterType`.
+- Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 4 eine der Lesarten fest; wo die Spezifikation die Reaktion
+      nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`), ohne ADR und
+      Slice im Text.
+- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
+      den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
+      aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, Historie) | update | je Lesart: Reaktion genannt |
+| `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`) | update | die Fälle der Nummern 1 bis 4, ihre KDocs und Tags |
+| `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
+| `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Vor dem Code: der Architect entscheidet je Nummer; der Plan wird um die Lesarten fortgeschrieben.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist auf
+`main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
+liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in
+`in-progress/` ändert die vier Testdateien aus §3 (Ort: die Pläne in `in-progress/`).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls nach sich; dann
+  trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): Eine Lesart verlangt eine Änderung des Lastenhefts (Change Request).
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Jede der vier Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1 oder 3, Lesart A mit anderem Verhalten); dann ändern sich die
+  Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt.
+- Nr. 2 und
+  [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1 ändern denselben Satz von `SPEC-357` Nr.
+  2; getrennt entschieden, widersprächen sie sich. Beide gehen an denselben Architect-Lauf.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
+Spezifikation, Testquellen von `blf-testing`, bedingt Hauptcode, Stempel und die Matrix dieser einen Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` — die Klasse dieses Slice;
+`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` — der Tag am Fall, dessen Rumpf die Festlegung nicht nennt (Nr. 4).
+
+Alle berührten Sub-Areas GF.

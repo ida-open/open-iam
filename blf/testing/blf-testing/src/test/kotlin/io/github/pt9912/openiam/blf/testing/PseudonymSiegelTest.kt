@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Siegelschlüssel nach `SPEC-236` Nr. 5 und Nr. 7: `PseudonymSealBinding` und die Siegelzeile von
+ * Siegelschlüssel: `PseudonymSealBinding` und die Siegelzeile von
  * `RecordPseudonymKeyStore` über den Tabellen im Satzspeicher im Speicher ([SatzWelt]). Die Schlüssel liefert
  * `MemoryPseudonymKeys`; ein Provider, der einen Schlüssel mit Marke oder zu kurzer Länge als aktiv nennt, ist dasselbe
  * Double mit dem `PseudonymDefect`, der genau diese Zusage bricht. [Sicht] liegt über dem Satzspeicher, hält die
@@ -44,9 +44,11 @@ class PseudonymSiegelTest {
     private val laterAt = firstAt.plusNanos(1)
 
     /**
-     * `SPEC-236` Nr. 7 a): Liegt die Zeile vor und nennt `activeKeyId(VAULT)` ihren Schlüssel, fährt die Bindung fort
+     * Liegt die Zeile vor und nennt `activeKeyId(VAULT)` ihren Schlüssel, fährt die Bindung fort
      * und liefert die Zeile, gelesen unter geteilter Sperre; das gilt ohne erfassten Stand des Schlüssels und mit einem
      * ohne `retiredAt`, `revokedAt`, `compromisedFrom` und `destroyedAt`.
+     *
+     * @spec SPEC-236 Nr. 7 a)
      */
     @Test
     fun `vorhandene Zeile mit dem aktiven Schlüssel ohne erfasste Marke bindet unter geteilter Sperre`() {
@@ -64,9 +66,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 5: Ist `activeKeyId` nicht bestimmbar (kein aktiver `VAULT`-Schlüssel, Verwahrung nicht
+     * Ist `activeKeyId` nicht bestimmbar (kein aktiver `VAULT`-Schlüssel, Verwahrung nicht
      * erreichbar), endet die Bindung mit `PSEUDONYMIZATION_UNAVAILABLE` und legt keine Zeile an; eine vorhandene Zeile
      * bleibt.
+     *
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `ohne bestimmbaren aktiven Schlüssel ist die Bindung PSEUDONYMIZATION_UNAVAILABLE`() {
@@ -92,8 +96,10 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 5: Nennt der Provider einen Schlüssel mit `retiredAt`, `revokedAt`, `compromisedFrom` oder
+     * Nennt der Provider einen Schlüssel mit `retiredAt`, `revokedAt`, `compromisedFrom` oder
      * `destroyedAt` als aktiv, ist `activeKeyId` nicht bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile.
+     *
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `ein vom Provider als aktiv genannter Schlüssel mit Marke ist PSEUDONYMIZATION_UNAVAILABLE`() {
@@ -119,8 +125,10 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 a): Trägt der erfasste Stand des Schlüssels der Zeile `revokedAt`, `compromisedFrom` oder
+     * Trägt der erfasste Stand des Schlüssels der Zeile `revokedAt`, `compromisedFrom` oder
      * `destroyedAt`, endet die Bindung mit `PSEUDONYMIZATION_UNAVAILABLE`, auch wenn `activeKeyId` ihn nennt.
+     *
+     * @spec SPEC-236 Nr. 7 a)
      */
     @Test
     fun `erfasster Stand des Siegelschlüssels mit Marke ist PSEUDONYMIZATION_UNAVAILABLE`() {
@@ -140,8 +148,12 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-244` mit `SPEC-236` Nr. 3 und Nr. 5: Ein Schlüssel unter 128 Bit ist nie aktiv; nennt ihn der Provider mit
+     * Ein Schlüssel unter 128 Bit ist nie aktiv; nennt ihn der Provider mit
      * 127 Bit doch, ist die Bindung `PSEUDONYMIZATION_UNAVAILABLE`. Mit genau 128 Bit bindet sie.
+     *
+     * @spec SPEC-244
+     * @spec SPEC-236 Nr. 3
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `ein Schlüssel mit 127 Bit bindet nicht, einer mit 128 Bit bindet`() {
@@ -161,11 +173,14 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 b): Von zwei gleichzeitigen Erstbindungen gelingt eine; die andere endet ohne Teilzustand mit
+     * Von zwei gleichzeitigen Erstbindungen gelingt eine; die andere endet ohne Teilzustand mit
      * `TransactionFailed` der Art `CONFLICT`, auch wenn sie die Zeile bis zum Anlegen fehlend las, hier ohne Sperre
      * oder auch unter ausschließlicher Sperre. Ihre Wiederholung, die der Anwendungsfall der Mutation ausführt, prüft
      * die gefundene Zeile nach a): Nennt der Provider der anderen ihren Schlüssel, bindet sie die Zeile; nennt er einen
      * anderen, endet sie mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Zeile bleibt die der ersten.
+     *
+     * @spec SPEC-236 Nr. 7 b)
+     * @spec SPEC-236 Nr. 7 a)
      */
     @Test
     fun `die Verliererin einer Erstbindung endet mit CONFLICT, und ihre Wiederholung findet die Zeile`() {
@@ -188,10 +203,13 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 d): Eine vorhandene Zeile ändert der Abgleich unter ausschließlicher Sperre allein auf einen
+     * Eine vorhandene Zeile ändert der Abgleich unter ausschließlicher Sperre allein auf einen
      * Schlüssel mit späterem `validFrom` und ohne erfasstes `retiredAt`, `revokedAt`, `compromisedFrom` oder
      * `destroyedAt`; gegen eine Zeile, die nicht der erwarteten entspricht, wirkt er nicht. Nr. 7 a): Danach bindet die
      * Instanz, deren Provider den neuen nennt, und keine siegelt mehr unter dem bisherigen.
+     *
+     * @spec SPEC-236 Nr. 7 d)
+     * @spec SPEC-236 Nr. 7 a)
      */
     @Test
     fun `der Abgleich ersetzt die Zeile allein durch einen späteren Schlüssel ohne erfasste Marke`() {
@@ -231,8 +249,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-441` Nr. 2 g) mit LH-FA-36: Die Siegelzeile eines Mandanten ist aus dem Geltungsraum eines anderen weder zu
+     * Die Siegelzeile eines Mandanten ist aus dem Geltungsraum eines anderen weder zu
      * lesen noch zu setzen noch zu binden (`ScopeViolation`); jeder Mandant hält seine eigene Zeile.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec LH-FA-36 b)
      */
     @Test
     fun `die Siegelzeile eines Mandanten bleibt aus dem Geltungsraum eines anderen unerreichbar`() {
@@ -253,10 +274,14 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 5: Nennt `activeKeyId(VAULT)` einen Schlüssel, den `keys` mit Zweck `MAC` führt, ist sie nicht
+     * Nennt `activeKeyId(VAULT)` einen Schlüssel, den `keys` mit Zweck `MAC` führt, ist sie nicht
      * bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile. Nr. 7 a): Trägt der erfasste Stand des Schlüssels
      * der Zeile den Zweck `MAC`, endet die Bindung ebenso. Nr. 7 d): Der erfasste Bestand weist das Anlegen der Zeile
      * und ihren Wechsel auf einen als `MAC` erfassten Schlüssel ab; die Zeile bleibt.
+     *
+     * @spec SPEC-236 Nr. 5
+     * @spec SPEC-236 Nr. 7 a)
+     * @spec SPEC-236 Nr. 7 d)
      */
     @Test
     fun `ein Schlüssel anderen Zwecks wird weder gebunden noch Schlüssel der Zeile`() {
@@ -290,9 +315,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 5: Für den `VAULT`-Schlüssel heißt dieselbe Provider-Sicht, dass `activeKeyId` vor und nach dem
+     * Für den `VAULT`-Schlüssel heißt dieselbe Provider-Sicht, dass `activeKeyId` vor und nach dem
      * Lesen von `keys` denselben Schlüssel nennt. Aktiviert der Betreiber zwischen beiden einen späteren, ist sie nicht
      * bestimmbar: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile. Danach bindet die Instanz den späteren.
+     *
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `nennt activeKeyId nach dem Lesen von keys einen anderen Schlüssel, ist die Bindung nicht möglich`() {
@@ -307,9 +334,12 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 3 und Nr. 5: Eine aktive `keyId` außerhalb der Form `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen ist nicht
+     * Eine aktive `keyId` außerhalb der Form `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen ist nicht
      * bestimmbar: Mit 65 Zeichen oder einem Leerzeichen endet die Bindung mit `PSEUDONYMIZATION_UNAVAILABLE` ohne
      * Zeile; mit 64 Zeichen bindet sie.
+     *
+     * @spec SPEC-236 Nr. 3
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `eine aktive keyId außerhalb der Form ist nicht bestimmbar, eine mit 64 Zeichen bindet`() {
@@ -327,9 +357,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 a): Die Bindung fährt allein fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile mit deren
+     * Die Bindung fährt allein fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile mit deren
      * `keyId` und `validFrom` nennt. Nennt der Provider dieselbe `keyId` mit späterem `validFrom`, endet sie mit
      * `PSEUDONYMIZATION_UNAVAILABLE`, und die Zeile bleibt.
+     *
+     * @spec SPEC-236 Nr. 7 a)
      */
     @Test
     fun `nennt der Provider die keyId der Zeile mit anderem validFrom, ist die Bindung nicht möglich`() {
@@ -341,8 +373,10 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 d): Der erfasste Bestand weist einen Wechsel der Zeile auf ein Ziel ohne erfassten Stand und
+     * Der erfasste Bestand weist einen Wechsel der Zeile auf ein Ziel ohne erfassten Stand und
      * auf die `keyId` der Zeile mit späterem `validFrom` ab; die Zeile bleibt, wie sie ist.
+     *
+     * @spec SPEC-236 Nr. 7 d)
      */
     @Test
     fun `der Abgleich ersetzt die Zeile weder durch einen Schlüssel ohne erfassten Stand noch durch dieselbe keyId`() {
@@ -361,9 +395,11 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 7 d): Den erfassten Stand eines `VAULT`-Schlüssels schreibt der Abgleich unter ausschließlicher
+     * Den erfassten Stand eines `VAULT`-Schlüssels schreibt der Abgleich unter ausschließlicher
      * Sperre der Zeile fort, beim ersten Datensatz wie bei der Fortschreibung; der eines `MAC`-Schlüssels liest die
      * Zeile nicht.
+     *
+     * @spec SPEC-236 Nr. 7 d)
      */
     @Test
     fun `das Fortschreiben eines VAULT-Schlüssels sperrt die Siegelzeile ausschließlich, eines MAC-Schlüssels nicht`() {
@@ -391,9 +427,12 @@ class PseudonymSiegelTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 d) mit LH-FA-36: Erfasster Stand und Siegelzeile werden allein im Geltungsraum `TENANT` ihres
+     * Erfasster Stand und Siegelzeile werden allein im Geltungsraum `TENANT` ihres
      * Mandanten gelesen und geschrieben; im Geltungsraum `INSTALLATION` ist jede Operation und die Bindung
      * `ScopeViolation`, und nichts ändert sich.
+     *
+     * @spec SPEC-236 Nr. 4 d)
+     * @spec LH-FA-36 b)
      */
     @Test
     fun `im Geltungsraum INSTALLATION sind erfasster Stand und Siegelzeile unerreichbar`() {

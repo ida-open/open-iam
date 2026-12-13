@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Quelle des Berichts von `make contract-test` (SPEC-081): Die Fälle jedes Ports laufen gegen das vertragskonforme
+ * Quelle des Berichts von `make contract-test`: Die Fälle jedes Ports laufen gegen das vertragskonforme
  * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test
  * `blf-testing/contract-test.json` und `blf-testing/contract-test.xml` darunter; `contract-test.sh` führt sie mit dem
  * Bericht von `open-iam-testing` zusammen. Der Lauf von `make test` setzt die Variable auf einen Ordner des
@@ -67,7 +67,7 @@ class ContractGateTest {
             PlannedRelationSourceContract.PORT_ID, ResponsibilitySourceContract.PORT_ID,
         )
 
-        /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
+        /** Die Fixture-Kennungen je Port, die dieses Testkit führt. */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
             "policy" to (1..19).filter { it != 6 }.map { "POL-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
             "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) } + "ISO-01",
@@ -119,6 +119,7 @@ class ContractGateTest {
         assertEquals(listOf("OWN-ADAPTER-01 SPV-CT-03", "OWN-ADAPTER-02 BLR-SC-06", "OWN-ADAPTER-04 POL-CT-05"), Files.readAllLines(result))
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
         System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { writeCatalogs(Path.of(it).resolve("blf-testing"), catalogs) }
@@ -141,6 +142,7 @@ class ContractGateTest {
         assertTrue(report.cases.map { it.portId }.toSet().containsAll(drivingIds))
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `die Modulvertragsfälle tragen keinen Teil-Vermerk`() {
         assertTrue(report.cases.none { it.portId in moduleIds && it.partial != null })
@@ -156,6 +158,10 @@ class ContractGateTest {
         assertEquals("doppelte Modulvertragskennung $id", failure.message)
     }
 
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-081
+     */
     @Test
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
@@ -178,6 +184,7 @@ class ContractGateTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `die Rückführung führt die Fälle auch mit der bisherigen Fixture aus`() {
         val portId = ReidentificationScenarios.PORT_ID
@@ -199,6 +206,7 @@ class ContractGateTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `Laufzeit prüft die Existenzaussagen auch im bisherigen Aufbau`() {
         val report = RuntimeScenarios.run("base-runtime") {
@@ -210,12 +218,14 @@ class ContractGateTest {
         assertTrue("ohne Existenzaussagen mit ALL_OF_TYPE" in lookup.partial.orEmpty(), lookup.partial)
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `die Szenarien von BusinessLogicRuntime nennen die Regelauswahl je Typ im Teil-Vermerk`() {
         val runtime = report.cases.filter { it.portId == RuntimeScenarios.PORT_ID }
         assertTrue(runtime.isNotEmpty() && runtime.all { "Regelauswahl je Typ" in it.partial.orEmpty() }, "$runtime")
     }
 
+    /** @spec SPEC-081 */
     @Test
     fun `alle Ports unter einer adapterId ergeben je Port eindeutige classname und name im JUnit XML`() {
         val xml = report.toJUnitXml()

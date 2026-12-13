@@ -8,7 +8,7 @@ import org.junit.jupiter.api.TestFactory
 
 /**
  * Jedes Szenario der Driving Ports `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
- * `UndeterminedValuePort` wird rot, wenn das Testdouble die Zusage bricht, die es prüft (SPEC-299 Nr. 2 c)): je
+ * `UndeterminedValuePort` wird rot, wenn das Testdouble die Zusage bricht, die es prüft: je
  * Verletzung der Port, in den sie eingespielt ist, und genau die Szenarien, die rot werden müssen. Die Menge ist
  * gleich, nicht Teilmenge: ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die
  * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario eine Operation als Aufbau ruft und die Wirkung dieser
@@ -354,6 +354,7 @@ class DrivingViolationTest {
         undetermined(DrivingDefect.UV_CAUSE_ANY_REFUSED, "UVP-SC-10"),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
@@ -365,6 +366,7 @@ class DrivingViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jedes Szenario jedes Ports ist durch eine Verletzung gedeckt`() =
         DrivingMemoryContracts.ports.keys.map { port ->

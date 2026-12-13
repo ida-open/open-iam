@@ -24,13 +24,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `AuditIssuerKeyRecord` (`SPEC-480` Nr. 6 f), `SPEC-445`) über der Kette im Speicher ([AuditPruefBestand]). Die
+ * `AuditIssuerKeyRecord` über der Kette im Speicher ([AuditPruefBestand]). Die
  * Leseverträge der Kette in PostgreSQL prüft die Integration der Persistenz.
  */
 class AuditIssuerKeyRecordTest {
     /**
      * Vertragsfälle `IKR-SC-01` (Treffer online und im Archiv) und `IKR-SC-02` (Lesestörung); dazu die Suche über die
      * erste Seite hinaus, an einem fremden Parameter vorbei, und die Abweisung vor der Initialisierung.
+     * `SPEC-480` Nr. 6 f) (1) nennt den Port und seine Lesegrenzen, nicht die Abweisung vor der Initialisierung.
+     *
+     * @spec SPEC-480 Nr. 6 f) Vertragsfälle IKR-SC-01 und IKR-SC-02 am Ende von f)
+     * @spec SPEC-480 Nr. 6 f) (1) liest allein die Kette des genannten Mandanten
      */
     @Test
     fun `Ausstellerleser besteht die Vertragsfälle über der Kette im Speicher, liest über Seiten und Archiv und weist vor der Initialisierung ab`() {
@@ -58,7 +62,11 @@ class AuditIssuerKeyRecordTest {
         assertTrue(port.isRecorded(tenant, ISSUER, BITS))
     }
 
-    /** `SPEC-445`: `CONFLICT` startet eine neue Transaktion bis zur Grenze; jede andere Störung bricht sofort ab. */
+    /**
+     * `CONFLICT` startet eine neue Transaktion bis zur Grenze; jede andere Störung bricht sofort ab.
+     *
+     * @spec SPEC-445
+     */
     @Test
     fun `Ausstellerleser wiederholt nach Konflikt mit neuer Transaktion bis zur Grenze`() {
         val db = AuditPruefBestand()
@@ -85,10 +93,12 @@ class AuditIssuerKeyRecordTest {
     }
 
     /**
-     * `SPEC-480` Nr. 6 f) mit b): Ein Treffer ist ein Ereignis `SECURITY_POLICY_RELAXED` mit `parameter`
+     * Ein Treffer ist ein Ereignis `SECURITY_POLICY_RELAXED` mit `parameter`
      * `TOKEN_RSA_MIN_BITS`, `scope = "issuer:<issuer>"` und `newValue` gleich `minBits`. Ein Ereignis anderer `action`
      * (ohne `policyChange`, das allein `SECURITY_POLICY_RELAXED` trägt) und je eines, dem allein `scope` oder
      * `newValue` fehlt, ist kein Treffer; das mit allen Gliedern ist einer.
+     *
+     * @spec SPEC-480 Nr. 6 f) mit b)
      */
     @Test
     fun `ein Ereignis anderer action oder mit anderem scope oder newValue ist kein Treffer`() {
@@ -114,8 +124,10 @@ class AuditIssuerKeyRecordTest {
     }
 
     /**
-     * `SPEC-480` Nr. 6 f) (2) und (3): Lässt sich die Kette nicht lesen, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`
+     * Lässt sich die Kette nicht lesen, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`
      * und liefert nie ein `Boolean`; hier fehlt der Cursor zwischen der ersten und der zweiten Seite.
+     *
+     * @spec SPEC-480 Nr. 6 f) (2) und (3)
      */
     @Test
     fun `ein zwischen zwei Seiten entfernter Cursor ist PERSISTENCE_UNAVAILABLE`() {
@@ -138,8 +150,10 @@ class AuditIssuerKeyRecordTest {
     }
 
     /**
-     * `SPEC-445`: `TRANSACTION_MAX_ATTEMPTS` ist mindestens 1; ein kleinerer Wert ist
+     * `TRANSACTION_MAX_ATTEMPTS` ist mindestens 1; ein kleinerer Wert ist
      * `INSTALLATION_CONFIGURATION_INVALID`.
+     *
+     * @spec SPEC-445
      */
     @Test
     fun `eine Grenze von einem Versuch gilt, null Versuche sind INSTALLATION_CONFIGURATION_INVALID`() {

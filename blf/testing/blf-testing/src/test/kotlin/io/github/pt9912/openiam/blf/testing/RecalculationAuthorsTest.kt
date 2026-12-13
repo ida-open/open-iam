@@ -14,12 +14,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Rückschreiben der Neuberechnung unter der Rechteprüfung: Urheber der gelesenen offenen Eingaben (SPEC-386 Nr. 4) und
- * die Erstbestimmung aus der Anlage (Nr. 4 e) Satz 2).
+ * Rückschreiben der Neuberechnung unter der Rechteprüfung: Urheber der gelesenen offenen Eingaben und die
+ * Erstbestimmung aus der Anlage.
  */
 internal class RecalculationAuthorsTest {
     private val test = MutationRightsWorld()
 
+    /** @spec SPEC-386 Nr. 8 b) */
     @Test
     fun `Rückschreiben führt den offenen Urheber allein der gelesenen Kante`() {
         test.component.update(test.context, test.update())
@@ -33,6 +34,7 @@ internal class RecalculationAuthorsTest {
         assertFalse(OTHER_AUTHOR in authors)
     }
 
+    /** @spec SPEC-386 Nr. 4 e) */
     @Test
     fun `Rückschreiben der Erstbestimmung aus der Anlage prüft das Objekt als neu angelegt`() {
         val created = test.component.create(test.context, test.createLinked())
@@ -44,6 +46,7 @@ internal class RecalculationAuthorsTest {
         assertEquals(created.objectId, write.after?.id)
     }
 
+    /** @spec SPEC-386 Nr. 8 b) */
     @Test
     fun `Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts`() {
         test.component.update(test.context, test.update())

@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Die Typen der Kennungen, Cursor und Texte an den Signaturen der Driving Ports und der Ablage nach SPEC-484 (Typen)
- * und SPEC-411 Nr. 1: `grantId`, `runId` und `objectId` sind UUID, `cursor`, `markId`, `payload`, `typeId`,
+ * Die Typen der Kennungen, Cursor und Texte an den Signaturen der Driving Ports und der Ablage: `grantId`, `runId` und `objectId` sind UUID, `cursor`, `markId`, `payload`, `typeId`,
  * `attributeId` und `commandId` Text, `limit` eine ganze Zahl. Die Prüfung liest die Java-Signatur; ob ein Wert fehlen
  * darf, halten die Fälle der Ports.
  */
@@ -38,6 +37,7 @@ class PseudonymTypesTest {
     private fun getter(type: Class<*>, property: String) =
         type.getMethod("get${property.replaceFirstChar { it.uppercase() }}").genericReturnType.typeName
 
+    /** @spec SPEC-484 Typen */
     @Test
     fun `die Rueckfuehrung nennt grantId und objectId als UUID, alles Uebrige als Text`() {
         val port = ReidentificationPort::class.java
@@ -58,6 +58,7 @@ class PseudonymTypesTest {
         assertEquals(String::class.java.name, getter(ClearValue::class.java, "value"))
     }
 
+    /** @spec SPEC-484 Typen */
     @Test
     fun `die Laeufe nennen runId als UUID, cursor als Text und limit als ganze Zahl`() {
         val port = PseudonymizationRunPort::class.java
@@ -74,6 +75,7 @@ class PseudonymTypesTest {
         assertEquals(String::class.java.name, getter(PseudonymizationRunPage::class.java, "nextCursor"))
     }
 
+    /** @spec SPEC-411 Nr. 1 */
     @Test
     fun `die Ablage nennt markId, payload und cursor als Text, objectId als UUID und limit als ganze Zahl`() {
         val (deletionArguments, deletionResult) = signature(DeletionLogArchive::class.java, "list")

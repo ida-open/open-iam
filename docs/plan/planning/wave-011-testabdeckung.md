@@ -103,7 +103,7 @@ vergessen wird.
 | [slice-410](done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) | Bestand der Testkommentare in Tag-Form bringen | Kommentare der Testquellen unter `blf/`, `iam/`, `referenzanwendung/` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-418](done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md) | Testkommentare von blf-catalog, blf-process, blf-rules und blf-security in Tag-Form bringen | Testquellen von `blf-catalog`, `blf-process`, `blf-rules`, `blf-security` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-419](in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) | Testkommentare von blf-api, blf-persistence-postgresql und blf-archive-postgresql in Tag-Form bringen | Testquellen von `blf-api`, `blf-persistence-postgresql`, `blf-archive-postgresql` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-420](in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) | Testkommentare von blf-testing in Tag-Form bringen | Testquellen von `blf-testing` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-420](done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) | Testkommentare von blf-testing in Tag-Form bringen | Testquellen von `blf-testing` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-421](open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) | Testkommentare von blf-engine, open-iam-identity, open-iam-access und open-iam-domain in Tag-Form bringen | Testquellen von `blf-engine`, `open-iam-identity`, `open-iam-access`, `open-iam-domain` (mit slice-425) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-422](open/slice-422-testkommentare-von-blf-policy-und-blf-model-tests-in-tag-form-bringen.md) | Testkommentare von blf-policy und blf-model-tests in Tag-Form bringen | Testquellen von `blf-policy`, `blf-model-tests` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-423](done/slice-423-testkommentare-von-open-iam-provisioning-in-tag-form-bringen.md) | Testkommentare von open-iam-provisioning in Tag-Form bringen | Testquellen von `open-iam-provisioning` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
@@ -135,6 +135,7 @@ vergessen wird.
 | [slice-441](open/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md) | Ränder der Tags von API-, Testkit- und Keycloak-Fällen auf die Festlegung stellen | Testquellen von `open-iam-api` und `open-iam-connector-keycloak` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-442](open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) | Eingerückte Tabelle und Herkunft des Verbraucher-Projekts in der Abdeckung entscheiden | Spezifikation, Werkzeug der Matrix (`tools/repo/spec-abdeckung.sh`, Architect) | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-445](open/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) | Bestandsfälle ohne Kennung von blf-rules, blf-catalog, blf-process und blf-security taggen | Testquellen von `blf-rules`, `blf-catalog`, `blf-process`, `blf-security` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-447](open/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md) | Bestandsfälle ohne Kennung von blf-testing taggen | Testquellen von `blf-testing` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-335](open/slice-335-neuberechnung-der-engine-belegen.md) | Neuberechnung der Engine belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
 | [slice-346](open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) | Ausführung und Aktivierung der Neuberechnung belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
 | [slice-336](open/slice-336-nachrichteneingang-der-engine-belegen.md) | Nachrichteneingang der Engine belegen | `blf-engine` | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0055](../adr/0055-messaging-port-ohne-produktvorgabe.md) |
@@ -271,8 +272,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Je Zeitpunkt hält höchstens ein Slice dieser Welle `in-progress/`: Jeder schreibt dieselbe Zeile in
   `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`, zwei parallele Läufe kollidierten dort.
-- Die Slices zum Nachtaggen (slice-418 bis slice-432 und slice-445, hervorgegangen aus slice-410 und der Closure von
-  slice-418) schreiben weder
+- Die Slices zum Nachtaggen (slice-418 bis slice-432, slice-445 und slice-447, hervorgegangen aus slice-410 und den
+  Closures von slice-418 und slice-420) schreiben weder
   `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539`; die Regel „höchstens ein Slice dieser Welle in
   `in-progress/`“ und die Start-Bedingung „kein anderer Slice dieser Welle hält `in-progress/`“ der Modul-Slices
   zählen sie nicht mit. Für sie gilt die Start-Bedingung ihres Plans: kein Slice in `in-progress/` ändert Testdateien
@@ -336,6 +337,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Messbefehl am Stand, der nach `main` geht (`build/spec-abdeckung/faelle.tsv`, `git diff`), nicht aus einer
   Aufzählung: Der Review nannte „neun“ Fälle und zählte sieben auf; Review 157, Verifikation 159 und der Kopf 167 Fälle
   mit Tag. · seit slice-418 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
+- Ein Nachtag-Slice trägt eine weitere Regel (Lerneintrag von
+  [slice-420](done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md): Die Befunde F-1 bis F-8 des
+  Reviews kehrten nach der Nacharbeit als V-1 bis V-5 der Verifikation wieder): (11) Eine Nacharbeit zu einem Befund
+  an einem Tag liest danach jeden Tag desselben Falls und jeden Klassen-Tag der Datei gegen den Rumpf und ergänzt, wo
+  der Rumpf mehr als eine Festlegung prüft, den Tag für den Teil, den die korrigierte Stelle nicht trägt, statt den
+  alten zu ersetzen; ein Tag, den der Basistext lieferte, gilt dabei nicht als gelesen. Ein Fall, dessen Rumpf zwei
+  Festlegungen prüft, trägt zwei Tags (V-1: der Fall-Tag entfiel, der Klassen-Tag zählte den Fall weiter; V-3:
+  `SPEC-384` ersetzte `SPEC-041`; V-4: der Rumpf verifiziert die Kette und hält die Projektionsbytes fest, ein
+  Tag). · seit slice-420 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

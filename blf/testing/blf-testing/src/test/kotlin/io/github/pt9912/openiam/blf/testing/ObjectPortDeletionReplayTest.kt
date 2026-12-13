@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Der echte Ledger entzieht bei erfolgreicher Löschung die werttragenden Digests (SPEC-443 Nr. 7). */
+/** Der echte Ledger entzieht bei erfolgreicher Löschung die werttragenden Digests. */
 class ObjectPortDeletionReplayTest {
     private val fixture = ObjectPortKernelFixture().apply {
         declareType("item", setOf("name", "note"))
@@ -30,6 +30,7 @@ class ObjectPortDeletionReplayTest {
     private val state = fixture.state
     private val values = mapOf("name" to TypedValue.Text("name"))
 
+    /** @spec SPEC-443 Nr. 7 */
     @Test
     fun `Löschen entzieht Wertdigests und lässt Kennungsreplay mit gleichem Ergebnis zu`() {
         val create = ObjectCreation("source", "item", values)
@@ -57,6 +58,12 @@ class ObjectPortDeletionReplayTest {
         assertEquals(setOf("source", "value"), digests.filterValues { it == null }.keys)
     }
 
+    /**
+     * Eine Aufzeichnung, deren `subjects` das Objekt nennen, verliert mit dem Löschen den Digest, auch wenn die
+     * Wertemenge des Befehls leer ist; die Wiederholung ist `COMMAND_ID_CONFLICT`. Die Festlegung nennt den Entzug für
+     * Aufzeichnungen, in deren Inhalt Werte des Objekts eingegangen sind, und keinen Altbestand ohne Werte; der Fall
+     * hält den Entzug nach `subjects` fest.
+     */
     @Test
     fun `ein Altbestand mit Objekt-Subject wird auch bei unbekanntem Wertanteil entzogen`() {
         val id = component.create(context, ObjectCreation("source", "item", values)).objectId
