@@ -7,8 +7,13 @@ import java.security.KeyPairGenerator
 import java.util.Base64
 import java.util.HexFormat
 
-/** Die vier Arten von `SecretValue` und ihre Textform (SPEC-095 f) (3)). */
+/**
+ * Die vier Arten von `SecretValue` und ihre Textform.
+ *
+ * @spec SPEC-095 f)
+ */
 class SecretValueTest {
+    /** @spec SPEC-095 f) (3) */
     @Test
     fun `die Textform der Art PASSWORD nennt die Art und kein Passwort`() {
         val text = SecretValue.Password("test-passwort-4711").toString()
@@ -16,6 +21,7 @@ class SecretValueTest {
         assertEquals("Password", text)
     }
 
+    /** @spec SPEC-095 f) (3) */
     @Test
     fun `die Textform der Art BEARER_TOKEN nennt die Art und kein Token`() {
         val text = SecretValue.BearerToken("test-token-4711").toString()
@@ -23,6 +29,7 @@ class SecretValueTest {
         assertEquals("BearerToken", text)
     }
 
+    /** @spec SPEC-095 f) (3) */
     @Test
     fun `die Textform der Art CLIENT_CREDENTIALS nennt die Art, weder clientId noch Geheimnis`() {
         val text = SecretValue.ClientCredentials("test-client", "test-geheimnis-4711").toString()
@@ -32,6 +39,7 @@ class SecretValueTest {
         assertFalse(text.contains("test-geheimnis-4711"))
     }
 
+    /** @spec SPEC-095 f) (3) */
     @Test
     fun `die Textform der Art KEY_AND_CERTIFICATE_CHAIN nennt keinen Teil des Schluessels`() {
         val key = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair().private
