@@ -220,14 +220,15 @@ class ModelViolationReportTest {
     }
 
     /**
-     * Ein Doppel liest die Werte: Zwei gleiche ungültige `ruleId` sind je ein Verstoß, kein Doppel; beide nennen die
-     * Zeichenkette als Regel (SPEC-387 Nr. 9 b) (2) und (4)).
+     * Ein Doppel liest die Werte: Zwei leere `caseId` sind je ein Verstoß, kein Doppel an `$.policyModel` (SPEC-387
+     * Nr. 9 b) (1) und (4)). Bei `ruleId` fiele der Doppel auf den Pfad des Verstoßes selbst und ist im Bericht nicht
+     * zu unterscheiden.
      */
     @Test
     fun `ungueltige Kennungen sind kein Doppel`() {
-        check(model(rules = listOf(readRule(), rule("Bad", "object.read"), rule("Bad", "object.read")))).rejected(
-            violation("$.policyModel.rules[1].ruleId", "Bad"),
-            violation("$.policyModel.rules[2].ruleId", "Bad"),
+        check(model(cases = listOf(case(id = ""), case(id = "")))).rejected(
+            violation("$CASE.caseId"),
+            violation("$.policyModel.testCases[1].caseId"),
         )
     }
 
