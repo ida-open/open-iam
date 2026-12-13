@@ -498,7 +498,7 @@ class ModelCaseReadTest {
     @Test
     fun `caseId traegt ein Zeichen ausserhalb des Leerraums und keinen Doppel`() {
         withCases(case("a"), case(" a "), case("\u0085"), case("A")).accepted()
-        for (id in listOf("", " ", " ", " ", "\t\u001F")) {
+        for (id in listOf("", " ", " ", " ", "\u2029", "\t\u001F", "\u000B", "\u000C", "\r", "\u001C")) {
             runCatching { withCases(case(id)).rejected("$CASE.caseId") }.onFailure { throw AssertionError(id, it) }
         }
         withCases(case("a"), case("b"), case("a")).rejected("$CASES[2].caseId")
@@ -538,9 +538,11 @@ class ModelCaseReadTest {
     }
 
     /**
-     * Die Ressource der Aktion nach SPEC-383 passt zur Anfrage: bei `TENANT` eine mit `T`, sonst mit `attributeId`
-     * eine mit `attributeId`, ohne sie mit `relationTypeId` eine mit Art und Ziel, ohne beide eine übrige mit `O`
-     * (SPEC-384 Nr. 4 e) (3)). Der Feldpfad nennt `action`.
+     * Eine Aktion außerhalb von SPEC-383 und eine, deren Ressource dort nicht zur Anfrage passt, ist ein Verstoß an
+     * `action` (SPEC-384 Nr. 4 e) (3)): bei `TENANT` eine ohne `T`; bei einem Objekt mit `attributeId` eine ohne `O` mit
+     * `attributeId` und `pseudonym.query` außer bei `ALL_OF_TYPE`, mit `relationTypeId` eine außer `relation.*`, ohne
+     * beide eine allein mit `T`, `R(art)`, der Installation, `O` mit `attributeId` oder dem Quellobjekt einer Relation.
+     * Die Fälle, die passen, liegen im Profil des Lesers.
      *
      * @spec SPEC-384 Nr. 4 e) (3)
      * @spec LH-FA-50 e)
@@ -563,6 +565,11 @@ class ModelCaseReadTest {
             Triple("object.read", tenant, emptyMap()), Triple("object.read", objectResource(), named),
             Triple("object.read", objectResource(), related), Triple("attribute.read", objectResource(), emptyMap()),
             Triple("relation.create", objectResource(), emptyMap()), Triple("schema.read", objectResource(), emptyMap()),
+            Triple("pseudonym.query", objectResource(), named), Triple("object.nope", objectResource(), emptyMap()),
+            Triple("object.nope", objectResource(), named), Triple("object.nope", objectResource(), related),
+            Triple("object.nope", tenant, emptyMap()), Triple("role.assign", objectResource(), emptyMap()),
+            Triple("tenant.manage", objectResource(), emptyMap()), Triple("tenant.manage", tenant, emptyMap()),
+            Triple("calculated.value.read", objectResource(), emptyMap()),
         )
         for ((action, resource, extra) in misfits) {
             runCatching { withRequest(request(action, resource) + extra).rejected("$REQUEST.action") }
@@ -652,6 +659,41 @@ class ModelCaseReadTest {
             .accepted()
         linked(link, link, objects = listOf(obj("nope", OTHER_IDENTITY), document, unit))
             .rejected("$STATE.objects[0].typeId")
+    }
+
+    /**
+     * Eine Kennung ohne Wert hebt kein Doppel unter den übrigen Einträgen auf: Ein Doppel liest allein die Werte, die
+     * es vergleicht (SPEC-384 Nr. 4 e) (5), SPEC-387 Nr. 9 b) (4)). Der Bericht nennt den Verstoß des ersten Eintrags
+     * und das Doppel.
+     *
+     * @spec SPEC-384 Nr. 4 e) (5)
+     * @spec LH-FA-50 e)
+     */
+    @Test
+    fun `Doppel bleibt neben einer Kennung ohne Wert`() {
+        val nameless = identity() + ("identityId" to "x")
+        withState(state(identities = listOf(nameless, identity(), identity())))
+            .rejected(violation("$STATE.identities[0].identityId"), violation("$STATE.identities[2].identityId"))
+        withState(state(roles = listOf(role() + ("roleId" to "x"), role(), role())))
+            .rejected(violation("$STATE.roles[0].roleId"), violation("$STATE.roles[2].roleId"))
+        withState(state(principals = listOf(principal() - "issuer", principal(), principal())))
+            .rejected(violation("$STATE.principals[0].issuer"), violation("$STATE.principals[2]"))
+        val document = obj("document", DOCUMENT, mapOf("name" to "offen"))
+        val unit = obj("org_unit", UNIT)
+        val unknown = obj("nope", OTHER_IDENTITY)
+        withState(state(objects = listOf(unknown, document, unit, document)))
+            .rejected(violation("$STATE.objects[0].typeId"), violation("$STATE.objects[3]"))
+        withState(state(objects = listOf(unknown, document, unit, obj("identity", IDENTITY))))
+            .rejected(violation("$STATE.objects[0].typeId"), violation("$STATE.objects[3]"))
+        withState(
+            state(
+                identities = listOf(nameless, identity()),
+                objects = listOf(document, unit, obj("identity", IDENTITY)),
+            ),
+        ).rejected(violation("$STATE.identities[0].identityId"), violation("$STATE.objects[2]"))
+        val link = edge("document_unit", DOCUMENT, UNIT)
+        withState(state(relations = listOf(link + ("sourceId" to "x"), link, link)))
+            .rejected(violation("$STATE.relations[0].sourceId"), violation("$STATE.relations[2]"))
     }
 
     /**

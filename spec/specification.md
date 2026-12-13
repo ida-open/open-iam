@@ -4533,13 +4533,16 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      - (1) eine `caseId` ohne ein Zeichen außerhalb des Leerraums und eine `caseId`, die ein früherer Fall zeichengleich
        trägt. Leerraum sind die Zeichen der Unicode-Kategorien `Zs`, `Zl` und `Zp` und U+0009 bis U+000D und U+001C
        bis U+001F.
-     - (2) in der Ressource ein `typeId`, das bei `TENANT` steht oder bei einer anderen Art fehlt, ein `objectId`, das
-       bei `OBJECT` fehlt oder bei einer anderen Art steht, und `proposed` oder `proposedRelations` bei einer anderen
-       Art als `NEW`.
-     - (3) eine `action`, deren Ressource in SPEC-383 nicht zur Anfrage passt. Bei `TENANT` passt eine Aktion der
-       Ressource `T`. Bei jeder anderen Art passt mit `attributeId` eine der Ressource `O` mit `attributeId`, ohne
-       `attributeId` mit `relationTypeId` eine der Ressource Quellobjekt mit `relationTypeId` und `targetId`, ohne
-       beide jede andere der Ressource `O`.
+     - (2) in der Ressource ein `typeId` bei `TENANT` und ein fehlendes bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und
+       `ANY_OF_TYPE`, ein fehlendes `objectId` bei `OBJECT` und eines bei `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und
+       `TENANT` sowie `proposed` oder `proposedRelations` bei `OBJECT`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`.
+     - (3) eine `action` außerhalb von SPEC-383 und eine, deren Ressource dort nicht zur Anfrage passt: bei `TENANT`
+       eine ohne die Ressource `T`. Bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE` ist es mit `attributeId` eine
+       ohne die Ressource `O` mit `attributeId` und `pseudonym.query` außer bei `ALL_OF_TYPE`, ohne `attributeId` mit
+       `relationTypeId` eine andere als `relation.create` und `relation.delete`, ohne beide eine, deren Ressource
+       allein `T`, `R(art)`, die Installation, `O` mit `attributeId` oder das Quellobjekt mit `relationTypeId` und
+       `targetId` ist. Ob eine Aktion, deren Ressource ein Objekt einer bestimmten Art ist (etwa `O` Identität), allein
+       bei einem Typ dieser Art passt, legt (3) nicht fest. Für die Art `RECORD` legen (2) und (3) nichts fest.
      - (4) ein Wert in `attributes` oder `proposed` außerhalb der Grenzen seines Attributs (SPEC-253 Nr. 3, SPEC-254
        Nr. 2): eine Zahl außerhalb von `@Range`, ein `DECIMAL` oder ein Element einer `LIST<DECIMAL>` außerhalb von
        `@Decimal` und eine Liste, deren Zahl der Elemente außerhalb von `@Size` liegt. Der Feldpfad nennt beim Element
@@ -4992,7 +4995,7 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          nennt ein Verweis auf ein nicht geführtes Objekt (SPEC-384 Nr. 4 d)) das Feld mit der Kennung: `sourceId` bzw.
          `targetId` einer Beziehung, `identityId` eines Principals, den Eintrag in `assignedTo`, `objectId` der
          Ressource, `targetRef` und `targetId` einer vorgeschlagenen Beziehung. Fehlt `objectId` bei der Art `OBJECT`
-         oder `typeId` bei einer anderen Art als `TENANT`, nennt der Pfad dieses Feld.
+         oder `typeId` bei `OBJECT`, `NEW`, `ALL_OF_TYPE` oder `ANY_OF_TYPE`, nennt der Pfad dieses Feld.
        - Ein Doppel nennt das spätere Vorkommen: das Feld, das die doppelte Kennung trägt
          (`$.policyModel.rules[2].ruleId`), bzw. den Listeneintrag, der selbst der doppelte Wert ist
          (`….permissions[2]`, `….actions[2]`). Ein Eintrag von `protectedAttributes` mit demselben `typeId` und
@@ -23721,4 +23724,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist, und wann sie danach ohne erneute Übergabe gilt; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |
 | 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |
 | 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied`, ein Eintrag für jedes Attribut eines Typs ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |
-| 2026-12-13 | Struktur der Prüffälle des Berechtigungsmodells: `caseId` nicht leer und ohne Doppel, Felder der Ressource je Art, Aktion passend zur Anfrage, Grenzen der Attribute ohne die Länge eines Textes, Doppel der Ausgangslage, Wert nicht konkret und unbestimmt zugleich; Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` (SPEC-384 Nr. 4 e), SPEC-387 Nr. 9 b) (1)) |
+| 2026-12-13 | Struktur der Prüffälle des Berechtigungsmodells: `caseId` nicht leer und ohne Doppel, Felder der Ressource je Art und Aktion passend zur Anfrage ohne Festlegung für `RECORD`, Grenzen der Attribute ohne die Länge eines Textes, Doppel der Ausgangslage, Wert nicht konkret und unbestimmt zugleich; Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` (SPEC-384 Nr. 4 e), SPEC-387 Nr. 9 b) (1)) |
