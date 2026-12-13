@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, aus der Closure von
-[slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md) §7). **Datum:** 2026-12-13.
+[slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md) §7). **Datum:** 2026-12-13.
 
 ---
 

@@ -160,7 +160,7 @@ Berechtigung, `identityId` eines Principals, `sourceId` und `targetId` einer Bez
 mit Träger); ihr Feldpfad folgt (1), sobald der Träger den Verstoß festlegt, und erst dann bekommt er einen Fall:
 
 - doppeltes geschütztes Attribut (heute `$.policyModel`), doppelte Aktion (heute `actions`), Zieltyp, der nicht zur
-  Relation passt (heute `target`) → [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md);
+  Relation passt (heute `target`) → [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md);
 - doppelte `caseId` (heute `$.policyModel`), doppelte Identität und Rolle (heute der Eintrag), doppeltes Objekt mit
   gleicher `typeId` und `objectId` (heute der Eintrag `….state.objects[<Index>]`; nach (1) `objectId` des späteren
   Eintrags oder, als Bedingung über zwei Felder, der Eintrag — Verifikation V-1), Identität und Objekt mit gleicher
