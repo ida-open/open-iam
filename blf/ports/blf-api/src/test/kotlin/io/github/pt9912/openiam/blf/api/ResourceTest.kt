@@ -8,8 +8,9 @@ import java.util.UUID
 /** Welche Arten von `Resource` einen Typ führen. */
 class ResourceTest {
     /**
-     * Dass eine Art ohne Typ mit `IllegalArgumentException` abgewiesen wird, gilt so im Code; die Spezifikation nennt
-     * sie nicht.
+     * Dass eine Art ohne Typ mit `IllegalArgumentException` abgewiesen wird, gilt so im Code. SPEC-382 Nr. 1 h) nennt
+     * den Typ bei `ALL_OF_TYPE` und `ANY_OF_TYPE`; ob `typeId?` je Art Pflicht ist (so SPEC-387 Nr. 9 b) (1) für die
+     * Modelldatei) oder der API-Typ schweigt, steht offen.
      *
      * @spec SPEC-382 Nr. 1 h)
      */
@@ -23,8 +24,9 @@ class ResourceTest {
     }
 
     /**
-     * Dass `TENANT` und `RECORD` mit Typ oder Objekt mit `IllegalArgumentException` abgewiesen werden, gilt so im Code;
-     * die Spezifikation nennt es nicht.
+     * `TENANT` und `RECORD` entstehen ohne Typ, `RECORD` mit seiner Art; der Tag trägt diesen Teil (`T`, `R(art)`).
+     * Dass beide mit Typ oder Objekt eine `IllegalArgumentException` ergeben, gilt so im Code. SPEC-383 nennt für `T`
+     * und `R(art)` keinen Typ; ob das die Abweisung im API-Typ meint, steht offen.
      *
      * @spec SPEC-383
      */

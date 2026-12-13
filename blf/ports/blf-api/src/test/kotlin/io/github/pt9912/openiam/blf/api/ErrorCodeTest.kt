@@ -5,8 +5,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl und der
- * Zuordnung stehen in der Menge; ihre Namen sind der Wert nach außen.
+ * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl, der
+ * Zuordnung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus, Principals, Quellen) stehen in der
+ * Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(

@@ -68,7 +68,11 @@ class EntryTypesTest {
         assertTrue(text.contains("score"), text)
     }
 
-    /** Die Textform dieser Typen legt die Spezifikation nicht fest; der Fall hält fest, dass sie keinen Wert nennt. */
+    /**
+     * Die Textform von `AttributeQuery`, `ValidationRequest` und `ProposedChange` nennt keinen Wert. SPEC-128 sagt,
+     * Logeinträge, Spans und Fehlerantworten trügen keine Attributwerte; ob die Textform ein Weg ins Log ist, steht
+     * offen: Unter einer Lesart trägt der Satz den Fall, unter der anderen nennt die Spezifikation die Textform nicht.
+     */
     @Test
     fun `die Textform der Eingaben der Laufzeit nennt keinen Wert`() {
         val secret = TypedValue.Text("geheimer-wert-4711")

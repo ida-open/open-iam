@@ -129,10 +129,10 @@ Stand nach dem Umformen; der Lauf hat jede Stelle der Spezifikation vor dem Tag 
 | blf-api | `AuditIdentityChangesTest.kt` | 13 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-api | `AuditSourceAndTargetChangesTest.kt` | 14 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |
 | blf-api | `AuditVerificationTest.kt` | 5 | 0 | SPEC-222 | SPEC-222 Nr. 4 (4 Fälle), SPEC-482 Nr. 5 (1 Fall) |
-| blf-api | `CauseSetTest.kt` | 10 | 0 | SPEC-402 | SPEC-402 Nr. 2, 3 e), 5 an 6 Fällen; 4 Fälle ohne Tag |
+| blf-api | `CauseSetTest.kt` | 10 | 0 | SPEC-402 | SPEC-402 Nr. 2, 3 e), 5, SPEC-454 Nr. 11, SPEC-451 Nr. 7, SPEC-457 an 9 Fällen; 1 Fall ohne Tag |
 | blf-api | `CommandRejectedTest.kt` | 2 | 0 | SPEC-401 | SPEC-401 Nr. 3 e) an beiden Fällen |
 | blf-api | `EntryTypesTest.kt` | 6 | 0 | SPEC-403 SPEC-428 | SPEC-428 Nr. 1 und 6, SPEC-403 Nr. 3 an 5 Fällen; 1 Fall ohne Tag |
-| blf-api | `ErrorCodeTest.kt` | 7 | 0 | SPEC-238 SPEC-292 SPEC-302 SPEC-346 SPEC-358 SPEC-501 | SPEC-358, 302, 292, 238, 346, 501, 350 an 4 Fällen; 3 Fälle ohne Tag |
+| blf-api | `ErrorCodeTest.kt` | 7 | 0 | SPEC-238 SPEC-292 SPEC-302 SPEC-346 SPEC-358 SPEC-501 | SPEC-358, 302, 292, 238, 346, 501, 350, 345, 120, 368 an 5 Fällen; 2 Fälle ohne Tag |
 | blf-api | `PolicyQueryTypesTest.kt` | 8 | 0 | SPEC-387 | SPEC-387 Nr. 1, 9 an allen 8 Fällen |
 | blf-api | `ProcessAdvanceTest.kt` | 3 | 0 | SPEC-454 | SPEC-454 Nr. 1 an allen 3 Fällen |
 | blf-api | `RecalculationJobTest.kt` | 2 | 0 | — | keine; Fälle ohne Kennung bleiben (§1) |

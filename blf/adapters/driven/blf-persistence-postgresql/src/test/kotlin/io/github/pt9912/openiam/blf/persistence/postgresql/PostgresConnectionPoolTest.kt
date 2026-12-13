@@ -133,7 +133,9 @@ class PostgresConnectionPoolTest {
     }
 
     /**
-     * Ein scheiterndes Rollback zählt hier als Fehler der Verbindung; die Spezifikation nennt es nicht.
+     * Ein scheiterndes Rollback zählt hier als Fehler der Verbindung. SPEC-441 Nr. 2 h) (2) schließt eine Verbindung
+     * nach einem Fehler der Verbindung; ob das Rollback darunter fällt oder allein Fehler der Verwendung gemeint sind,
+     * steht offen.
      *
      * @spec SPEC-441 Nr. 2 h) (2)
      */
@@ -166,7 +168,8 @@ class PostgresConnectionPoolTest {
     }
 
     /**
-     * Eine Ausnahme der Prüfung zählt als nicht bestanden; die Spezifikation nennt sie nicht.
+     * Eine Ausnahme der Prüfung zählt als nicht bestanden. SPEC-441 Nr. 2 h) (2) ersetzt eine Verbindung, die die
+     * Prüfung nicht besteht; ob eine Ausnahme darunter fällt oder allein das Ergebnis `false`, steht offen.
      *
      * @spec SPEC-441 Nr. 2 h) (2)
      */

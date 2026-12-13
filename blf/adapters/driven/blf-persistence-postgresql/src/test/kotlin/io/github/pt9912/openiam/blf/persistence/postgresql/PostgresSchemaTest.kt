@@ -43,6 +43,10 @@ class PostgresSchemaTest {
         assertArrayEquals(second.toByteArray(), first.toByteArray())
     }
 
+    /**
+     * Eine Ableitung ohne Tabelle ergibt eine `IllegalArgumentException` und gilt so im Code. SPEC-470 Nr. 2 nennt
+     * „mindestens eine“ Tabelle für die Schemadatei; für `deriveExtension` nennt die Spezifikation die Form nicht.
+     */
     @Test
     fun `Eine Schemaergänzung braucht mindestens eine Tabelle`() {
         assertThrows(IllegalArgumentException::class.java) {
