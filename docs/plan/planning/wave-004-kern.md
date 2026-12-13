@@ -148,6 +148,7 @@ vergessen wird.
 | [slice-436](open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md) | Grenze „Feld ohne Felder“ beim ausstehenden Entzug | SPEC-137 |
 | [slice-434](open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) | Reaktionen der Objektpfade der Engine | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-440](open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Keycloak-Anbindung und des Testkits | SPEC-450, SPEC-220, SPEC-365, SPEC-138, SPEC-452, SPEC-299, SPEC-366, SPEC-441, SPEC-104 |
+| [slice-444](open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440 |
 
 ### Anschlussbedingungen aus der Roadmap
 
