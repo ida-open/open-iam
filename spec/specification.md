@@ -5122,9 +5122,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
       `rightsRelevant`, nicht diese Liste. Sie steht aufsteigend nach `ruleId`, bei gleicher `ruleId` nach `fieldPath`,
       dann nach `code`; Text vergleicht die Bytefolge in UTF-8, ein fehlendes `ruleId` bzw. `fieldPath` steht vor jedem
       vorhandenen, ein gleicher Eintrag steht einmal.
-      Ein `fieldPath` darf dem Typ nach fehlen (`fieldPath?`); `PolicyModelCompiler.check` und `checkCandidate` nennen
-      zu jedem Verstoß einen (Nr. 9 b) (1)), und eine Umsetzung ohne Modellprüfung darf einen Verstoß ohne Feldpfad
-      führen, den diese Ordnung vor jeden mit Feldpfad stellt.
+      Jede Umsetzung nennt zu jedem Verstoß einen `fieldPath` (Nr. 9 b) (1)); allein `ruleId` fehlt, wo der Feldpfad
+      außerhalb einer Regel liegt (Nr. 9 b) (2)). Der Typ lässt `fieldPath?` fehlen, ohne dass das eine Freiheit
+      der Umsetzung ist; die Ordnung bestimmt auch diesen Fall, damit sie für jede Liste des Typs gilt.
     - d) **Prüffälle bei Inhaltsfehlern (Lesart der Spezifikation):** Die Prüffälle laufen mit derselben Auswertung
       (SPEC-384 Nr. 4), und ein Modell mit Inhaltsfehler ist nicht auswertbar (SPEC-385 Nr. 6). Hat `contentErrors`
       einen Eintrag, ist `testResults` leer.
@@ -23739,3 +23739,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 65 (SPEC-539) |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `open-iam-identity` 95, `open-iam-access` 90 (SPEC-539) |
 | 2026-12-13 | Lesen von Relationen im Bericht je Verstoß: bekannt und Passung am Typ sind bei einem Schritt von `path` und bei `target.typeId` zwei Prüfungen, bei einem Eintrag von `relationTypes` und bei `relationTypeId` der Anfrage und einer vorgeschlagenen Beziehung eine; unter `target` laufen ohne Wert von `resource` oder `actions` die Prüfungen, die beide nicht lesen; die Typprüfung eines Ausdrucks läuft in den Teilen ohne Verstoß der Form weiter; ein Verstoß ohne `fieldPath` bleibt dem Typ erlaubt (SPEC-387 Nr. 9 b) (4), Nr. 10 c)) |
+| 2026-12-13 | Feldpfad im Bericht der Modellprüfung: Jede Umsetzung nennt ihn zu jedem Verstoß; der Typ `fieldPath?` ist keine Freiheit, die Ordnung bestimmt den fehlenden Feldpfad dennoch (SPEC-387 Nr. 9 b), Nr. 10 c)); löst die Aussage der vorigen Zeile ab, ein Verstoß ohne `fieldPath` bleibe dem Typ erlaubt |

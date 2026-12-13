@@ -91,7 +91,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Lesart: (4) legt fest, ob „bekannt“ und „passt zum Typ“ eine Prüfung oder zwei sind (V-3), und Nr. 10 c)
-      entscheidet über den optionalen `fieldPath` (Zusage oder ausdrücklich Freiheit), mit Zeile in der Historie; die
+      entscheidet über den optionalen `fieldPath` (entschieden: Zusage jeder Umsetzung), mit Zeile in der Historie; die
       Nutzerdoku nennt den Wert eines Felds nach entfallener Prüfung und die Regel unter einem Knoten mit unbekannter
       Funktion (V-2).
 - [ ] Code: Unter einem Feld ohne Wert läuft jede Prüfung, die es nicht liest; unter `target` ohne Wert von `resource`
@@ -136,14 +136,22 @@ Gelesen wurden: `SPEC-387` Nr. 9 b) (1) bis (4) und Nr. 10 c), `SPEC-384` Nr. 2 
 `SPEC-463` Nr. 1 und 2, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) bis k) und
 `ModelPackageReader`, `ModelCaseReader`, `ModelRelations`, `ModelViolations`, `RulePackageReader.readPolicyExpression`.
 
-**Lesart zu V-3** (Architect, in (4) und der Historie; keine ADR, sie berührt weder Modulgrenze noch Abhängigkeit noch
-den Build): Bei einem Schritt von `path` und bei `target.typeId` sind „bekannt“ und „passt zum Typ“ zwei Prüfungen; die
-erste liest nichts, die zweite den Typ, an dem der Weg beginnt bzw. `relationTypes` und `resource`. Bei einem Eintrag
-von `relationTypes`, `relationTypeId` der Anfrage und `relationTypeId` einer vorgeschlagenen Beziehung ist es eine
-Prüfung (die Relation gehört zum Typ der Ressource), die diesen Typ liest. So ist es im Code; die Zeile in der
-Historie nennt die Lesart. **Nr. 10 c)** hält die Freiheit fest: `fieldPath?` bleibt optional, weil `blf-testing` und
-Umsetzungen ohne Modellprüfung Verstöße ohne Feldpfad führen; `check` und `checkCandidate` nennen stets einen. Ob
-`target` leer sein darf, liest `resource` und `effect`, nicht `actions` (wie der Code).
+**Lesart zu V-3** (Architect bestätigt, in (4) und der Historie; keine ADR, sie berührt weder Modulgrenze noch
+Abhängigkeit noch den Build): Bei einem Schritt von `path` und bei `target.typeId` sind „bekannt“ und „passt zum Typ“
+zwei Prüfungen; die erste liest nichts, die zweite den Typ, an dem der Weg beginnt bzw. `relationTypes` und `resource`.
+Bei einem Eintrag von `relationTypes`, `relationTypeId` der Anfrage und `relationTypeId` einer vorgeschlagenen Beziehung
+ist es eine Prüfung (die Relation gehört zum Typ der Ressource), die diesen Typ liest. Sie ist Festlegung der
+Spezifikation, nicht Beschreibung des Ist; der Wortlaut in (4) trägt den Code. Ob `target` leer sein darf, liest
+`resource` und `effect`, nicht `actions` (wie der Code).
+
+**Feldpfad (Architect, F-4):** Nr. 9 b) gilt für jede Umsetzung: Zu jedem Verstoß steht ein `fieldPath`; allein
+`ruleId` darf fehlen. Die Freiheit „Umsetzung ohne Modellprüfung“ entfällt, der Satz in Nr. 10 c) ist ersetzt, und
+die Historie trägt die Zeile. Keine ADR und keine Änderung des Typs: `fieldPath?` bleibt in `blf-api` stehen, weil
+ein Typwechsel die Signatur des Ports ändert (`make port-signaturen-check`,
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)) und nichts gewinnt, das
+ein Fall nicht schon hält. Akzeptiertes Negativ: Der nullbare Typ bleibt als Rest, die Ordnung bestimmt ihn
+weiter; die Seeds in `PolicyQueryModelCases` (ein Verstoß ohne Feldpfad) prüfen diese Ordnung am Typ und bleiben
+unverändert. Der Code und die Fälle von slice-411 ändern sich nicht.
 
 **Zustandsraum.** Je Lese-Regel aus (4) vier Stände eines Falls; „Ursache“ nimmt dem gelesenen Feld den Wert (ein
 Verstoß an oder unter ihm), „liest“ ist die Prüfung, die es liest, „frei“ eine Prüfung am selben Ort, die es nicht
