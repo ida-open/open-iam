@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-418](../in-progress/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)).
+[slice-418](../done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -134,7 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-418](../in-progress/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)
+[slice-418](../done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)
 liegt in `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort), und kein Slice in `in-progress/` ändert
 die sechs Testdateien aus §3 (Ort: die Pläne in `in-progress/`).
 
