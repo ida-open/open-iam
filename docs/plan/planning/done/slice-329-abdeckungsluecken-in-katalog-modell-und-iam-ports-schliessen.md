@@ -417,7 +417,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - H-2 (Auflage A-5): Die Äquivalenz von R07 und R09 gilt für `RoleOwnerPrincipal`, nicht für seinen Aufrufer
     `RoleResponsibilities`, der allein `null` auf `POLICY_UNAVAILABLE` abbildet; an diesem `null`-Vertrag hängt kein
     Fall. Kein eigener Slice: Träger ist
-    [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md), dessen DoD `RoleResponsibilities` schon
+    [slice-333](../in-progress/slice-333-identitaeten-und-zugriffssicht-belegen.md),
+    dessen DoD `RoleResponsibilities` schon
     zum Gegenstand hat und jetzt den Fall mit einem unlesbaren Eintrag in `owners` und der Mutation R07 nennt. Ein
     eigener Slice risse aus der Zugriffssicht ein Modul heraus, das slice-333 im selben Lauf misst; erreichbar ist der
     Weg nur mit einem gespeicherten Eintrag, den die Prüfung beim Schreiben nicht zuließe.
