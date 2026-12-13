@@ -1,0 +1,157 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Rückschreiben berechneter Versionen im Systemkontext (SPEC-042 e)): Objekt, Ereignis und Mitschreibende gehören zur
+ * Transaktion des Aufrufers, das Audit ist der letzte Schritt (SPEC-440 Nr. 5 l) bis n)); eine Abweisung nach
+ * SPEC-386 Nr. 9 a) (3) trägt `REJECTED` mit ihrem Code ohne Werte.
+ */
+class ObjectWriteBackTest {
+    private val tenant = TenantId("a")
+    private val state = InMemoryState().apply { tenants += tenant }
+    private val audit = InMemoryAudit(state)
+    private val counter = intArrayOf(0)
+    private val ids = { UUID(0, 100L + counter[0]++) }
+    private val effectCounter = intArrayOf(0)
+    private val effectIds = { UUID(0, 900L + effectCounter[0]++) }
+    private val now = Instant.parse("2026-12-01T10:00:00Z")
+    private val writer = EngineObjectWriter(
+        InMemoryObjects(state), StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)), { now }, ids, null,
+    )
+    private val writeBack = ObjectWriteBack(
+        InMemoryObjects(state), writer, ObjectMutationHooks(listOf(RecordingParticipant(state)), emptyList()), audit,
+        { now }, ids, effectIds,
+    )
+    private val objectId = UUID(0, 7)
+    private val jobId = UUID(0, 8)
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "anleger")))
+    private val job = RecalculationJob(
+        tenant, jobId, objectId, "note", RuleVersion("calc", "1.0.0"), RecalculationCause.Change(objectId), 1, causes,
+        RecalculationStatus.IN_PROGRESS, 0, Instant.EPOCH, 1, null,
+    )
+    private val stored = ObjectInstance(tenant, objectId, "note", "1", 3, mapOf("title" to TypedValue.Text("t")))
+    private val changed = stored.copy(version = 4, properties = stored.properties + ("summary" to TypedValue.Text("neu")))
+    private val tx = object : Transaction { override val scope: TransactionScope = TransactionScope.Tenant(tenant) }
+
+    private fun seed() {
+        state.objects[Triple(tenant, "note", objectId)] = stored
+    }
+
+    /** SPEC-440 Nr. 5 l) bis n): Objekt, Ereignis, Mitschreibende, dann das Audit als letzter Schritt. */
+    @Test
+    fun `das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit`() {
+        seed()
+        writeBack.write(tx, job, stored, changed, finish = { state.writes += "finish" })
+        assertEquals(listOf("object", "outbox", "participant", "finish", "audit"), state.writes)
+        assertEquals(changed, state.objects.getValue(Triple(tenant, "note", objectId)))
+        val event = state.audit.single()
+        assertEquals(Actor("system", "recalculation"), event.actor)
+        assertEquals("OBJECT_UPDATE", event.action)
+        assertEquals(ObjectRef("OBJECT", "note", objectId.toString(), 4), event.objectRef)
+        assertEquals(jobId.toString(), event.correlationId)
+        assertEquals("EXECUTED", event.outcome)
+        assertNull(event.reasonCode)
+        assertEquals("calc", event.rulePackageId)
+        assertEquals("1.0.0", event.rulePackageVersion)
+        assertEquals(now, event.occurredAt)
+        assertEquals(tenant, event.tenantId)
+        assertEquals(listOf(stored to changed), state.participated.map { it.second.before to it.second.after })
+        assertEquals(causes, state.outbox.single().second.causes)
+        assertEquals(4L, state.outbox.single().second.let { entry ->
+            Regex("\"aggregateVersion\":(\\d+)").find(entry.body.decodeToString())!!.groupValues[1].toLong()
+        })
+    }
+
+    /** SPEC-386 Nr. 2: Rechterelevante Änderungen sind auditiert ohne Werte (`rightsChange`); sonst entfällt es. */
+    @Test
+    fun `rechterelevante Attribute stehen sortiert im Audit ohne Werte und ohne sie fehlt rightsChange`() {
+        seed()
+        writeBack.write(tx, job, stored, changed)
+        assertNull(state.audit.single().rightsChange)
+        state.audit.clear()
+        state.objects[Triple(tenant, "note", objectId)] = stored
+        val evaluated = listOf(AuditEvaluation("calc", "1.0.0", matchedRuleIds = listOf("r1")))
+        writeBack.write(tx, job, stored, changed, relevant = setOf("summary", "owner"), evaluations = evaluated)
+        val event = state.audit.single()
+        assertEquals(AuditRightsChange(listOf("owner", "summary"), emptyList()), event.rightsChange)
+        assertEquals(evaluated, event.evaluations)
+    }
+
+    /** SPEC-386 Nr. 9 a) (3): Bei `OWN_ADVANTAGE_REJECTED` ist der Auftrag `COMPLETED` mit Audit `REJECTED`. */
+    @Test
+    fun `eine Abweisung schreibt die Version und meldet im Audit REJECTED mit ihrem Code`() {
+        seed()
+        writeBack.write(tx, job, stored, changed, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val event = state.audit.single()
+        assertEquals("REJECTED", event.outcome)
+        assertEquals("OWN_ADVANTAGE_REJECTED", event.reasonCode)
+        assertEquals("OBJECT_UPDATE", event.action)
+        assertEquals(changed, state.objects.getValue(Triple(tenant, "note", objectId)))
+    }
+
+    /** SPEC-441 Nr. 4: `update` schreibt allein bei gespeicherter Version gleich der erwarteten; sonst nichts. */
+    @Test
+    fun `ein Rueckschreiben an eine inzwischen geaenderte Version schreibt weder Ereignis noch Audit`() {
+        state.objects[Triple(tenant, "note", objectId)] = stored.copy(version = 9)
+        assertThrows<RuntimeException> { writeBack.write(tx, job, stored, changed) }
+        assertEquals(emptyList<String>(), state.writes)
+        assertEquals(emptyList<Any>(), state.audit)
+    }
+
+    /** SPEC-386 Nr. 9 a) (3): Die Abweisung ohne Fachschreibvorgang trägt allein das Audit, mit den Attributen ohne Werte. */
+    @Test
+    fun `die abgewiesene Rueckschreibung schreibt allein das Audit der Abweisung`() {
+        seed()
+        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary", "owner"), ErrorCode.POLICY_LIMIT_EXCEEDED)
+        assertEquals(listOf("audit"), state.writes)
+        val event = state.audit.single()
+        assertEquals(Actor("system", "recalculation"), event.actor)
+        assertEquals("OBJECT_UPDATE", event.action)
+        assertEquals(ObjectRef("OBJECT", "note", objectId.toString(), 3), event.objectRef)
+        assertEquals("REJECTED", event.outcome)
+        assertEquals("POLICY_LIMIT_EXCEEDED", event.reasonCode)
+        assertEquals(jobId.toString(), event.correlationId)
+        assertEquals(AuditRightsChange(listOf("owner", "summary"), emptyList()), event.rightsChange)
+        assertEquals(UUID(0, 900), event.auditId)
+        assertEquals(now, event.occurredAt)
+        assertEquals(stored, state.objects.getValue(Triple(tenant, "note", objectId)))
+    }
+
+    /** SPEC-041 i): Die Abweisung eines Standes beim Laden steht im Audit des Mandanten mit der Kennung des Auftrags. */
+    @Test
+    fun `die Abweisung eines Regelstandes steht mit Auftrag und Code im Audit`() {
+        writeBack.auditRejectedStand(tx, job, RejectedStand("calc", "1.0.0", "sha256:x"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val event = state.audit.single()
+        assertEquals(tenant, event.tenantId)
+        assertEquals(jobId.toString(), event.correlationId)
+        assertEquals("REJECTED", event.outcome)
+        assertEquals("RULE_PACKAGE_INTEGRITY_FAILED", event.reasonCode)
+        assertEquals(ObjectRef("RULE_PACKAGE", null, "calc", null), event.objectRef)
+        assertEquals(UUID(0, 100), event.auditId)
+        assertEquals(now, event.occurredAt)
+    }
+}
