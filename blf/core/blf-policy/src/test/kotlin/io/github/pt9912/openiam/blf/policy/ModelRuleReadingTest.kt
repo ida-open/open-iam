@@ -87,6 +87,17 @@ class ModelRuleReadingTest {
             .rejected(r("actions[0]"))
     }
 
+    /** Ohne Wert von `effect` hat ein leeres `target` keinen Wert, und `process`, das es liest, entfällt. */
+    @Test
+    fun `ein leeres Ziel ohne Wert des Effekts hat keinen Wert fuer process`() {
+        val rule = rule("bad", "relation.create", effect = "MAYBE") +
+            mapOf(
+                "target" to emptyMap<String, Any>(), "permission" to "doc.read",
+                "process" to flow(Cell(cause = false, reads = false, free = false)),
+            )
+        check(model(rules = listOf(readRule(), rule))).rejected(r("effect"))
+    }
+
     /** Jeder Teil einer Bedingung ohne Verstoß der Form wird geprüft, nicht nur der erste. */
     @Test
     fun `alle Teile neben einem Verstoss der Form werden geprueft`() {
