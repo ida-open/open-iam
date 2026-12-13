@@ -19641,8 +19641,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    endet dauerhaft mit `BINDING_VIOLATION` (SPEC-139). Ist für den Mandanten keine Bindung übernommen, scheitert ein
    Quellenlauf mit `SOURCE_UNAVAILABLE`, und ein Auftrag hat einen vorübergehenden Fehler ohne Zielwirkung
    (`RETRYABLE`). Solange der Mandant nicht `ACTIVE` ist (SPEC-301 Nr. 6 a)), gibt `blf-security` für einen Zielaufruf
-   keine Zielbindung heraus, und eine Übergabe endet mit `TENANT_UNKNOWN` oder `TENANT_SUSPENDED` (SPEC-300 Nr. 3 b)
-   und d)). Ist der Mandant wieder `ACTIVE`, gibt eine Instanz den übernommenen Stand ohne erneute Übergabe heraus, wenn
+   keine Zielbindung heraus, und eine Übergabe endet mit `TENANT_UNKNOWN` oder `TENANT_SUSPENDED` (SPEC-300 Nr. 3 b)).
+   Ist der Mandant wieder `ACTIVE`, gibt eine Instanz den übernommenen Stand ohne erneute Übergabe heraus, wenn
    ihr eine Übergabe im Mandanten gelang und seither weder eine Übergabe mit einem dieser Codes oder mit
    `PERSISTENCE_UNAVAILABLE` endete noch ein Restore folgte (Nr. 3); sonst erst nach der nächsten Übergabe, die ihr
    gelingt. Eine neu gestartete Instanz hat keine gelungene Übergabe.

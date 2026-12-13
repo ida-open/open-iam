@@ -154,8 +154,8 @@ R `OperatorBindingRecords`, K `OperatorBindingCodec`.
 | M25 | E4 | C Schlüssel der Erklärung | ohne `adapterType`, Klasse bleibt | grün, äquivalent: nach `SPEC-357` Nr. 7 a) bestimmt der `adapterType` die Klasse, ein Wechsel des einen wechselt das andere |
 | M26 | E5 | A `activeTarget` | Prüfung des Zustands entfernt | rot: E5 |
 | M27, M28 | E12 | V `check` | Form der Kennungen in `removedBindingIds` nicht geprüft; Länge bis 65 | rot: E12 (M28 auch `OBP-SC-03`) |
-| M30 | E5' | A `applyLocked` | `ready.remove` bei `TenantUnavailable` entfernt | rot: E5' |
-| M31 | E9 | V `init` | Kennungen der ausgelieferten Connectoren zusätzlich vorbehalten (`keycloak`) | rot: E9 |
+| M30 | E5' | A `applyLocked` | `ready.remove` bei `TenantUnavailable` entfernt | rot: E5' (Wegwerfbaum auf `9d20f8cc5`) |
+| M31 | E9 | V `init` | Kennungen der ausgelieferten Connectoren zusätzlich vorbehalten (`keycloak`) | rot: E9 und ein Zugangsfall unter `keycloak` (Wegwerfbaum auf `9d20f8cc5`) |
 | M29 | E13 | K `write` | `settings` in Einfügereihenfolge als Liste | rot: E13, K1 und `OBP-SC-*` |
 
 **Benannt statt gebaut:**
