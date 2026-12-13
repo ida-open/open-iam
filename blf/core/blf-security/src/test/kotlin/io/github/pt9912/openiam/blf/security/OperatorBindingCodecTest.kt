@@ -63,8 +63,8 @@ class OperatorBindingCodecTest {
     }
 
     /**
-     * SPEC-357 Nr. 1 (`settings` ist eine `Map`) und Nr. 3 (Vergleich mit dem Stand): Zwei Einfügereihenfolgen derselben
-     * `settings` sind derselbe Wert und ergeben dieselbe gespeicherte Form.
+     * SPEC-357 Nr. 1: Die gespeicherte Form hängt allein vom Wert ab, die Reihenfolge der Schlüssel von `settings` gehört
+     * nicht zum Wert; zwei Einfügereihenfolgen derselben `settings` ergeben dieselbe gespeicherte Form.
      */
     @Test
     fun `settings in anderer Reihenfolge ergeben dieselbe gespeicherte Form`() {

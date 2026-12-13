@@ -29,10 +29,12 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertAll
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
 /**
@@ -194,6 +196,56 @@ class OperatorBindingOperationsTest {
         )
     }
 
+    /**
+     * SPEC-445 mit SPEC-441 Nr. 2 e): Ohne Angabe des Budgets läuft die Übernahme bei `CONFLICT` insgesamt höchstens
+     * `TRANSACTION_MAX_ATTEMPTS` = 5 mal; danach ist das Ergebnis `PERSISTENCE_UNAVAILABLE`, und nichts ist geschrieben.
+     */
+    @Test
+    fun `ohne Angabe wiederholt die Uebernahme CONFLICT bis zu fuenf Versuchen`() {
+        val port = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock)
+        val ziel = target(A)
+        anhaengen.fehler(*Array(STANDARD_BUDGET - 1) { TransactionFailed.Kind.CONFLICT })
+        port.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(STANDARD_BUDGET, anhaengen.versuche)
+        assertEquals(listOf(ziel), port.adopted(A))
+        assertEquals(1, events(A).size)
+        anhaengen.fehler(*Array(STANDARD_BUDGET) { TransactionFailed.Kind.CONFLICT })
+        assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            port.apply(A, listOf(ziel.copy(workloadIdentity = "w")), emptyList(), null)
+        }
+        assertEquals(STANDARD_BUDGET, anhaengen.versuche)
+        assertEquals(listOf(ziel), port.adopted(A))
+        assertEquals(1, events(A).size)
+    }
+
+    /** SPEC-445: Ein Budget unter 1 ist beim Aufbau `INSTALLATION_CONFIGURATION_INVALID`; das Budget 1 ist zulässig. */
+    @Test
+    fun `Budget unter 1 ist INSTALLATION_CONFIGURATION_INVALID beim Aufbau`() {
+        assertAll(listOf(0, -1).map { budget ->
+            { assertCode(ErrorCode.INSTALLATION_CONFIGURATION_INVALID) { port(maxAttempts = budget) } }
+        })
+        assertDoesNotThrow { port(maxAttempts = 1) }
+    }
+
+    /**
+     * SPEC-357 Nr. 2: Ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die leer ist oder
+     * allein aus Leerraum besteht, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme
+     * entsteht nicht; unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors.
+     */
+    @Test
+    fun `Quellprofil unter vorbehaltener oder nichts nennender Kennung verhindert den Aufbau`() {
+        val profil = OperatorSourceProfile(false) { true }
+        val verweigert = listOf("csv", "successfactors", "", "\u0009", "\u001F", " ", "\u2029")
+        assertAll(verweigert.map { kennung ->
+            {
+                val fehler = assertThrows<RuntimeException> { port(profiles = mapOf(kennung to profil)) }
+                assertFalse(fehler is BlfException, kennung)
+            }
+        } + listOf("eigen", "CSV", "\u0085", "keycloak", "vault").map { kennung ->
+            { assertDoesNotThrow { port(profiles = mapOf(kennung to profil)) } }
+        })
+    }
+
     /** SPEC-357 Nr. 2 mit SPEC-441 Nr. 2 e): Auch die Erfassung der Abweisung wiederholt `CONFLICT` bis zum Budget. */
     @Test
     fun `Erfassung der Abweisung wiederholt CONFLICT bis zum Budget`() {
@@ -242,6 +294,105 @@ class OperatorBindingOperationsTest {
     }
 
     /**
+     * SPEC-357 Nr. 4 mit Nr. 3: `removed` erhält jedes Ziel einmal, auch wenn zwei Kennungen der Übergabe es entfernen,
+     * und das Ereignis nennt beide Kennungen bei den entfernten; zwei Kennungen mit verschiedenen Zielen entfernen
+     * jedes Ziel einmal.
+     */
+    @Test
+    fun `ein Ziel zweier Kennungen wird einmal entfernt und das Ereignis nennt beide`() {
+        val port = port(removal = ziele)
+        val quelle = source(A)
+        port.apply(A, listOf(quelle), emptyList(), null)
+        ziele.nennen("weg-1", "gemeinsam", abAufruf = 1)
+        ziele.nennen("weg-2", "gemeinsam", abAufruf = 1)
+        port.apply(A, listOf(quelle), listOf("weg-1", "weg-2"), null)
+        assertEquals(listOf("gemeinsam"), ziele.entfernt)
+        assertEquals(listOf("weg-1", "weg-2"), events(A).last().bindingChange?.removed)
+        ziele.entfernt.clear()
+        ziele.nennen("weg-3", "erstes", abAufruf = 1)
+        ziele.nennen("weg-4", "zweites", abAufruf = 1)
+        port.apply(A, listOf(quelle), listOf("weg-3", "weg-4"), null)
+        assertEquals(listOf("erstes", "zweites"), ziele.entfernt)
+    }
+
+    /**
+     * SPEC-357 Nr. 7 c): Wechselt an derselben `bindingId` die `targetId` oder die Klasse mit dem `adapterType`, nennt
+     * das Ereignis die Rücknahme der bisherigen und die Abgabe der neuen Erklärung, und die Übergabe nimmt den
+     * Rechtezähler weiter.
+     */
+    @Test
+    fun `Wechsel von Ziel oder Klasse einer Erklaerung ist Ruecknahme und Abgabe`() {
+        val port = port()
+        val erklaert = target(A).copy(adapterType = "kubernetes", singleHolder = SingleHolder("User", "DEC-1"))
+        port.apply(A, listOf(erklaert), emptyList(), null)
+        val anderesZiel = erklaert.copy(targetId = "anderes")
+        val andereKlasse = anderesZiel.copy(adapterType = "vault", singleHolder = SingleHolder("entity", "DEC-1"))
+        val erwartet = listOf(
+            anderesZiel to listOf(
+                Triple("WITHDRAWN", TARGET_ID, "User"), Triple("DECLARED", "anderes", "User"),
+            ),
+            andereKlasse to listOf(
+                Triple("WITHDRAWN", "anderes", "User"), Triple("DECLARED", "anderes", "entity"),
+            ),
+        )
+        for ((binding, eintraege) in erwartet) {
+            val start = revision(A)
+            port.apply(A, listOf(binding), emptyList(), null)
+            val change = checkNotNull(events(A).last().bindingChange)
+            assertEquals(eintraege, change.singleHolder.map { Triple(it.change.name, it.targetId, it.objectClass) })
+            assertEquals(start + 1, revision(A))
+        }
+    }
+
+    /**
+     * SPEC-357 Nr. 5 mit SPEC-301 Nr. 6 a): Solange der Mandant nicht `ACTIVE` ist, gibt die Übernahme für einen
+     * Zielaufruf keine Zielbindung heraus. Gelang der Instanz eine Übergabe und endete seither keine mit
+     * `TENANT_SUSPENDED` oder `TENANT_UNKNOWN`, gibt sie den Stand ohne erneute Übergabe heraus, sobald der Mandant
+     * wieder `ACTIVE` ist.
+     */
+    @Test
+    fun `nicht aktiver Mandant erhaelt keine Zielbindung bis er wieder ACTIVE ist`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel), emptyList(), null)
+        val zugang = { port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER) }
+        assertEquals(ziel, zugang())
+        zustand(A, TenantState.SUSPENDED)
+        assertNull(zugang())
+        zustand(A, TenantState.ACTIVE)
+        assertEquals(ziel, zugang())
+        zustand(A, TenantState.DELETION_PENDING)
+        assertNull(zugang())
+        zustand(A, TenantState.DELETED)
+        assertNull(zugang())
+        assertEquals(1, events(A).size)
+        assertEquals(listOf(ziel), port.adopted(A))
+    }
+
+    /**
+     * SPEC-357 Nr. 5: Endet während der Sperre eine Übergabe mit `TENANT_SUSPENDED`, gibt die Instanz nach der Rückkehr
+     * zu `ACTIVE` keine Zielbindung heraus, bis ihr eine Übergabe gelingt; eine neu gestartete Instanz ebenso.
+     */
+    @Test
+    fun `Uebergabe waehrend der Sperre verlangt nach ACTIVE eine erneute Uebergabe`() {
+        val port = port()
+        val ziel = target(A)
+        port.apply(A, listOf(ziel), emptyList(), null)
+        zustand(A, TenantState.SUSPENDED)
+        assertCode(ErrorCode.TENANT_SUSPENDED) { port.apply(A, listOf(ziel), emptyList(), null) }
+        zustand(A, TenantState.ACTIVE)
+        assertNull(port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        val neu = port()
+        assertNull(neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        port.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(ziel, port.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        assertNull(neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        neu.apply(A, listOf(ziel), emptyList(), null)
+        assertEquals(ziel, neu.activeTarget(A, TARGET_ID, ziel.bindingId, ADAPTER))
+        assertEquals(1, events(A).size)
+    }
+
+    /**
      * SPEC-357 Nr. 7 c) mit SPEC-366 Nr. 3 b): Ändert sich an einer Zielbindung mit Erklärung allein der Endpunkt,
      * nennt das Ereignis die Bindung als geändert ohne Eintrag zur Erklärung, und der Rechtezähler bleibt.
      */
@@ -276,6 +427,29 @@ class OperatorBindingOperationsTest {
         val inB = gebunden.map { it.copy(tenantId = B) }
         port.apply(B, inB, emptyList(), null)
         assertEquals(inB.toSet(), port.adopted(B).toSet())
+    }
+
+    /**
+     * SPEC-357 Nr. 2 a): Die Freigabe für den Löschlauf entfernt je Aufruf höchstens die genannte Zahl ab 1; eine Zahl
+     * unter 1 ist ein Programmfehler (Ausnahme ohne Fehlercode), und keine Belegung wird frei.
+     */
+    @Test
+    fun `Freigabe mit Grenze unter 1 ist ein Programmfehler und gibt nichts frei`() {
+        val port = port()
+        port.apply(A, listOf(target(A).copy(workloadIdentity = "w")), emptyList(), null)
+        val vorher = claims()
+        assertEquals(2, vorher.size)
+        assertAll(listOf(0, -1).map { grenze ->
+            {
+                val fehler = assertThrows<RuntimeException> {
+                    welt.unit.execute(TransactionScope.Tenant(A)) { tx -> port.releaseClaims(tx, A, grenze) }
+                }
+                assertFalse(fehler is BlfException, "Grenze $grenze")
+                assertEquals(vorher, claims(), "Grenze $grenze")
+            }
+        })
+        assertEquals(1, welt.unit.execute(TransactionScope.Tenant(A)) { tx -> port.releaseClaims(tx, A, 1) })
+        assertEquals(1, claims().size)
     }
 
     /** SPEC-441 Nr. 2 g): In der Transaktion eines anderen Mandanten gibt der Löschlauf nichts frei. */
@@ -396,6 +570,13 @@ class OperatorBindingOperationsTest {
 
     private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }
 
+    private fun zustand(tenantId: TenantId, state: TenantState) {
+        welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            val tenant = checkNotNull(welt.tenants.find(tx, tenantId, LockMode.EXCLUSIVE))
+            check(welt.tenants.update(tx, tenant.copy(state = state, version = tenant.version + 1), tenant.version))
+        }
+    }
+
     private fun target(tenantId: TenantId) = OperatorBinding(tenantId, "ziel", BindingKind.TARGET, ADAPTER,
         targetId = TARGET_ID, endpoints = listOf(Endpoint("https", "ziel.example", PORT)),
         secretRefs = listOf(SecretRef("scope", "credential")))
@@ -438,5 +619,8 @@ class OperatorBindingOperationsTest {
         const val ADAPTER = "keycloak"
         const val PORT = 443
         const val VIELE = 201
+
+        /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
+        const val STANDARD_BUDGET = 5
     }
 }
