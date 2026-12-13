@@ -35,11 +35,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von
 `open-iam-identity`, `open-iam-access`, `open-iam-domain` und ihren `-types`-Projekten heute nennt, steht in der
-Tag-Form nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall
-sie prüft. Der Bestand liegt bei 19 Testdateien mit 108 Fällen (`open-iam-identity` 11 Dateien mit 69 Fällen, davon 9
+Tag-Form nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie
+prüft. Der Bestand liegt bei 19 Testdateien mit 108 Fällen (`open-iam-identity` 11 Dateien mit 69 Fällen, davon 9
 Dateien mit 55 Fällen schon mit `@spec`; `open-iam-access` 4 mit 29, davon 2 mit 11 Fällen schon mit `@spec`;
-`open-iam-domain` 2 mit 8). Der Anteil ohne Tag ist klein; trägt der Lauf ihn mit dem Rest einer anderen Gruppe, nimmt
-er diese nicht auf.
+`open-iam-domain` 2 mit 8; die `-types`-Projekte 2 mit 2), dazu drei Hilfsdateien ohne Fall. Ohne `@spec` sind acht
+Dateien mit 42 Fällen (sechs mit Kennung im Kommentar, 36 Fälle; zwei ohne, 6 Fälle). Der Anteil ohne Tag ist klein;
+trägt der Lauf ihn mit dem Rest einer anderen Gruppe, nimmt er diese nicht auf.
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
@@ -51,6 +52,8 @@ Tabelle der Abgrenzung nennt).
   die Fälle tragen Fall-Slices des Planners.
 - Kein Tag für eine Kennung, die der Fall nicht prüft, und kein Tag für Lücken, die ein anderer Slice als Ist ohne
   Festlegung führt — ein Tag behauptete einen Nachweis, den es nicht gibt.
+- Keine Tags in den drei Dateien ohne Fall (`IdentityWelt.kt`, `RecordSicht.kt`, `AccessMemory.kt`) — sie sind
+  Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für keinen Fall und das Werkzeug meldet ihn als Hinweis.
 - Keine Zuordnung für Fälle, deren Kommentar keine Kennung nennt — das ist kein Umformen, sondern ein neues Urteil
   gegen den Wortlaut der Spezifikation; die Fälle der Test-Slices tragen ihre Tags selbst, der Rest bleibt unter *Ohne
   Nachweis* sichtbar, und §7 nennt je Datei die Zahl der Fälle ohne Kennung.
@@ -105,6 +108,39 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | `open-iam-identity`, `-types` | [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
 | `open-iam-access`, `-types` | [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über den
+Verzeichnissen `src/test` von `open-iam-identity`, `open-iam-access`, `open-iam-domain` und ihren `-types`-Projekten
+(`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am
+Zeilenanfang, Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 19 Dateien mit Fall (108
+Fälle), davon 11 mit `@spec` (66 Fälle), 6 mit Kennung im Kommentar (36) und 2 ohne Kennung (6); 3 Hilfsdateien ohne
+Fall. Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die
+DoD ziehen im selben Commit nach.
+
+| Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|---|
+| open-iam-identity | `AssignmentRevisionTest.kt` | 4 | 5 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-341 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `DormancyTest.kt` | 6 | 10 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) SPEC-340 SPEC-341 SPEC-346 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `IdentityWelt.kt` | 0 | — | SPEC-224 SPEC-340 SPEC-346 | kein Fall, kein Tag-Ziel |
+| open-iam-identity | `ModuleCreationTest.kt` | 3 | 5 | [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) SPEC-337 SPEC-338 SPEC-341 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `MutationGuardTest.kt` | 4 | 7 | [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) SPEC-253 SPEC-337 SPEC-356 SPEC-362 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `MutationParticipantTest.kt` | 10 | 27 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) SPEC-224 SPEC-253 SPEC-337 SPEC-340 SPEC-341 SPEC-346 SPEC-386 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `PrincipalLookupTest.kt` | 7 | 8 | SPEC-346 SPEC-348 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `PrincipalReadsTest.kt` | 3 | 0 | — | am Start zu messen |
+| open-iam-identity | `PrincipalResolutionTest.kt` | 11 | 25 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) SPEC-338 SPEC-339 SPEC-340 SPEC-346 SPEC-348 SPEC-382 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `RecordIdentityDirectoryTest.kt` | 11 | 0 | SPEC-224 SPEC-341 | wie Spalte davor; Stelle am Start zu messen |
+| open-iam-identity | `RecordSicht.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| open-iam-identity | `RecordSourceAttributesTest.kt` | 1 | 3 | [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) SPEC-356 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-identity | `SamePersonTest.kt` | 9 | 9 | [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) SPEC-338 SPEC-348 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-access | `AccessMemory.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| open-iam-access | `AccessSourcesContractTest.kt` | 7 | 6 | SPEC-304 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-access | `AssignmentGateTest.kt` | 17 | 0 | SPEC-268 SPEC-309 SPEC-314 SPEC-465 | wie Spalte davor; Stelle am Start zu messen |
+| open-iam-access | `RoleResponsibilitiesContractTest.kt` | 4 | 8 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-304 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
+| open-iam-access | `RoleResponsibilitiesTest.kt` | 1 | 0 | SPEC-388 | wie Spalte davor; Stelle am Start zu messen |
+| open-iam-domain | `IdentityLifecycleTest.kt` | 3 | 0 | — | am Start zu messen |
+| open-iam-domain | `RoleOwnerPrincipalTest.kt` | 5 | 0 | [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) SPEC-308 SPEC-463 | wie Spalte davor; Stelle am Start zu messen |
+| open-iam-access-types | `AccessTypesTest.kt` | 1 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
+| open-iam-identity-types | `IdentityTypesTest.kt` | 1 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
