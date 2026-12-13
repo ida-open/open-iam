@@ -69,9 +69,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8), jeder
       Integrationsstempel ist gültig, und die E2E-Targets sind gelaufen, wenn der Diff den E2E-Quellsatz ändert
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Review entfällt: Der Gegenstand liegt bei `slice-418` bis `slice-431`; ihre Pläne führen das Review (§7,
+      Zeile `Gegenstand:`).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
