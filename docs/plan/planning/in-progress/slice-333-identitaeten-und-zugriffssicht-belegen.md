@@ -74,44 +74,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Geschützte Änderung: `IdentityMutationParticipant`, `IdentityMutationGuard`, `IdentityRevisions` und
+- [x] Geschützte Änderung: `IdentityMutationParticipant`, `IdentityMutationGuard`, `IdentityRevisions` und
       `RecordAssignmentRevision` haben Fälle zu `SPEC-341` und
       [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), mit jedem
       Fehlercode nach `SPEC-345`.
-- [ ] Zugriffssicht: `RecordEffectiveRoles`, `RoleResponsibilities`, `RecordPlannedAccess` und `AccessReadStore` haben
+- [x] Zugriffssicht: `RecordEffectiveRoles`, `RoleResponsibilities`, `RecordPlannedAccess` und `AccessReadStore` haben
       Fälle zu `SPEC-308`, `SPEC-424` und [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
       darunter ein gespeicherter Eintrag in `owners`, aus dem `RoleOwnerPrincipal.read` keinen Principal liest: Der
       Fall prüft die Folge in `RoleResponsibilities` gegen die Spezifikation und wird rot, wenn `read` statt `null` zu
       liefern wirft (Mutation R07, Grenze der Äquivalenz aus
       [slice-329](../done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) §7); sagt
       die Spezifikation dazu nichts, nennt §7 die Spec-Lücke mit Träger.
-- [ ] Untergrenze: Die Zeilen von `open-iam-identity` und `open-iam-access` in `tools/repo/coverage/untergrenzen.txt`
+- [x] Untergrenze: Die Zeilen von `open-iam-identity` und `open-iam-access` in `tools/repo/coverage/untergrenzen.txt`
       und `SPEC-539` sind nach der Sperrklinke
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes Vielfaches
       von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der Historie der
       Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
       `open-iam-identity` und `open-iam-access` liegen bei mindestens 80 % und Untergrenze 80, oder §7 nennt die
       Spec-Lücke mit Träger, die es verhindert.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `iam/application/open-iam-identity/src/test/`, `iam/application/open-iam-access/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review. Der Diff hat keinen
+      Auslöser nach `SPEC-542` Anm. 10 Nr. 7; die Closure fährt kein E2E (§7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -173,7 +174,7 @@ Voreinstellung). Die Zahlen aus §1 und die Klassenliste darüber sind damit üb
 `open-iam-identity` 385 von 390 Zeilen (98,7 %), Zweige 335 von 386, Untergrenze nach der Regel 95;
 `open-iam-access` 295 von 313 Zeilen (94,2 %), Zweige 127 von 160, Untergrenze nach der Regel 90. Beide Werte stehen
 in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`.
-Nach der Nacharbeit zum Review: `open-iam-identity` 384 von 390 Zeilen (98,5 %, die Zeile zu
+Nach der Nacharbeit zum Review: `open-iam-identity` 384 von 390 Zeilen (98,4 %, die Zeile zu
 `PSEUDONYMIZATION_UNAVAILABLE` trägt kein Fall mehr, K G13), Zweige 335 von 386; `open-iam-access` 295 von 313
 Zeilen (94,2 %), Zweige 128 von 160. Beide Untergrenzen halten.
 
@@ -429,9 +430,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: entfallen.** `make coverage-check` meldet
+  `open-iam-identity` mit 98,4 % (384/390) und `open-iam-access` mit 94,2 % (295/313); die ungedeckten Zeilen tragen
+  Grund A oder einen Träger in slice-416 (K), das Ziel hing an keiner von ihnen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  erreichen kann. **Ausgang: eingetreten, Träger
+  [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) G1.** Das
+  Löschen einer Identität erhöht `iam_source_revision` nicht, `SPEC-362` Nr. 4 verlangt es; kein Fall hält das Ist
+  fest. Das Modul erreichte das Ziel, ohne dass G1 entschieden ist.
 
 ## 7. Closure-Notiz
 
@@ -447,7 +453,68 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Lieferung.** Fälle zu `SPEC-341`, `SPEC-345`, `SPEC-308` und `SPEC-424` in den Quellsätzen `test` von
+`open-iam-identity` und `open-iam-access`; kein Hauptcode, keine Testnaht. `make coverage-check` auf dem Stand vor dem
+Merge von `main` (Lauf des Verifiers): `open-iam-identity` 98,4 % Zeilen (384/390), Untergrenze nach
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 95; `open-iam-access`
+94,2 % (295/313), Untergrenze 90; `SPEC-539`, die Zeile in `tools/repo/coverage/untergrenzen.txt` und die Historie
+tragen sie. Der Merge von `main` ändert weder `src/main` noch `src/test` der beiden Module (V-2 der Verifikation), die
+Messwerte bleiben.
+
+**Reiner Test-Slice.** `git diff --stat` vom Startstand `d2ffa4f1c` bis zum Kopf vor dem Merge (`4b4e281ed`), ohne
+`stempel/`: 13 Dateien, 1638 Zeilen hinzu, 4 weg; darunter sieben Testquellen unter `src/test/` der beiden Module
+(`AccessMemory`, `AccessSourcesContractTest`, `RoleResponsibilitiesContractTest`, `AssignmentRevisionTest`,
+`MutationGuardTest`, `MutationParticipantTest`, `RecordSicht`), `spec/specification.md` (3 Zeilen: `SPEC-539` und
+Historie), `tools/repo/coverage/untergrenzen.txt` (2 Zeilen), Plan, `slice-416`, Review und Verifikation; `stempel/`
+trägt die Stempel und Messdateien von `make test`. Kein Pfad unter `src/main`.
+
+**E2E.** Kein Lauf. Die DoD-Zeile „Die Closure fährt die bestehenden E2E-Targets“ sagt mehr zu, als `SPEC-542` Anm. 10
+Nr. 7 verlangt (V-1 der Verifikation): Der Diff, der nach `main` geht (`git diff --name-only main..HEAD` nach dem Merge
+von `main`), ändert nichts unter `referenzanwendung/`, keine Datei unter `tools/repo/` außer der Datendatei
+`tools/repo/coverage/untergrenzen.txt`, die kein E2E-Target ruft, und keinen Rahmen nach `SPEC-513` Anm. 6 Satz 3;
+`src/test/` eines Moduls löst nach Nr. 7 nichts aus. Kein Auslöser, also kein E2E auf dem Stand, der nach `main` geht.
+Die Stempel der Integrations- und Generator-Einheiten sind gültig (`make stempel-check` auf dem Stand nach dem Merge:
+Exit 0).
+
+**Spec-Lücken mit Träger.** Dreizehn Stellen, an denen der Code etwas tut, das die Spezifikation nicht oder anders
+festlegt, stehen in [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+(G1 bis G13), je mit Bezug, Fallzeile und Entscheidung des Architects. G1 ist eine Abweichung (das Löschen einer
+Identität erhöht den Quellenzähler nicht, `SPEC-362` Nr. 4), G2 bis G13 sind Zellen ohne Festlegung. Zu den
+Zusagen der DoD: G5 trägt die Mutation R07 aus der DoD (ein Eintrag in `owners`, aus dem `RoleOwnerPrincipal.read`
+keinen Principal liest): `SPEC-388` Nr. 1 e) nennt die Folge nicht, die DoD lässt dann die Spec-Lücke mit Träger zu;
+M56 und M82 werden durch den vorhandenen Fall in `RoleResponsibilitiesTest` rot, dessen Erwartung keine Stelle trägt
+(V-3 der Verifikation). G7 (Ordnung der Zähler nach Textform oder anderer Ordnung der UUID; Verhältnis zur Sperrfolge
+von `DesiredStateRecorder` in `open-iam-provisioning`) und G13 (`PSEUDONYMIZATION_UNAVAILABLE` oder
+`ATTRIBUTE_SOURCE_MANAGED` bei fehlender geprüfter Gleichheit eines pseudonymisierten Werts, `SPEC-356` Nr. 7) stammen
+aus der Nacharbeit zum Review und haben ihren Träger in slice-416; G7 trägt nach dem Quelltext kein Risiko einer
+Verklemmung (Nachschau des Reviews).
+
+**Review und Verifikation.** Review samt Nachschau
+[2026-12-13-slice-333-review](../../../reviews/2026-12-13-slice-333-review.md): kein HIGH, zwei MEDIUM (F-1, F-2) und
+ein LOW (F-3), alle geschlossen, die Nachschau nicht blockierend. Verifikation
+[2026-12-13-slice-333-verifikation](../../../reviews/2026-12-13-slice-333-verifikation.md): bestanden, nicht
+blockierend; V-1 bis V-4 sind hier aufgenommen (E2E, Merge von `main`, G5, 98,4 statt 98,5 %). Der Validator entfällt:
+interne Testabdeckung ohne Nutzerwert.
+
+**Finding-Klassen und Lerneintrag.** Beide MEDIUM sind keine neuen Klassen. F-1 ist
+`BEO-ALL/tragende-stelle-ohne-fall` (mit diesem Slice 129 Belege; die Klasse ist verkörpert): Die erste
+Mutationstabelle führte Zeilen je Zelle der Matrix (M1 bis M58) und ließ Hauptcode-Stellen aus, die keine Zelle
+trug (`accessRows`, `RecordEffectiveRoles`, `RecordPlannedAccess`); erst das Review mit Mutant `after = null` zeigte es,
+die Nachschau trug M59 bis M96 nach. F-2 ist `BEO-ALL/kriteriums-tag-an-einem-baustein-fall` (jetzt 2 Belege, offen),
+hier als Variante: Der Tag nannte eine Stelle der Spezifikation (`SPEC-362` Nr. 4 b)), keine `LH-*` mit Kriterium; die
+Matrix zählte die Stelle als bestanden, obwohl der Fall allein das Zulassen des Löschens prüfte. V-1 ist
+`BEO-ALL/dod-verlangt-mehr-als-die-spezifikation` (jetzt 2 Belege, offen). Der Lerneintrag ist die **benannte
+Spec-Lücke**: G1 bis G13 mit Träger slice-416; keine Regel ist mit diesem Slice neu verkörpert, kein Sensor kommt
+hinzu. Für die Wellen-Closure: Die Prosa-Form für „tragende Stelle ohne Fall“ ist ausgeschöpft (Eintrag in
+`BEO-ALL/tragende-stelle-ohne-fall`), ein Mutationswerkzeug als Gate ist die offene Entscheidung des Menschen; hier
+hätte es F-1 und F-3 gefangen.
+
+**Beobachtungs-Register.** Je ein Beleg `evidence/slice-333.md` in `BEO-ALL/tragende-stelle-ohne-fall` (F-1, F-3),
+`BEO-ALL/kriteriums-tag-an-einem-baustein-fall` (F-2) und `BEO-ALL/dod-verlangt-mehr-als-die-spezifikation` (V-1).
+Keine neue Beobachtung.
+
+**Welle.** [wave-011-testabdeckung](../wave-011-testabdeckung.md) führt Nr. 8 mit den Ergebnissen und slice-416 als
+Folge-Slice in der Tabelle; die Prüfung der drei Paarungen ist Sache der Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
