@@ -91,10 +91,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Participant, Policy) mit den Ständen „eigener Mandant“ und „fremder Mandant“ je Zelle und dem Fall oder dem Grund
       der Ausnahme; die Satztabelle führt jeden Satz von `SPEC-441` Nr. 2 g) und `SPEC-300` Nr. 6 zur Mandantengrenze
       mit Zelle und Fall.
-- [ ] Fälle: Die Doubles werten die Mandantenkennung aus; je Zelle ein Fall, der unter der Mutation „fremder Mandant“
-      in `:blf-engine:test` rot wird — darunter die sieben Aufrufe aus der Verifikation V-2 und die fünf `checkManaged`-
-      Stellen von `ObjectComponent` (`MANAGED_TYPE_WRITE_REJECTED`, Stelle der Zusage nennt §3 vor dem Fall). Ein
-      Fall, der nur in `blf-testing` rot wird, zählt nicht.
+- [ ] Fälle: Die Doubles werten die Mandantenkennung aus; je Zelle ein Fall, der unter der Mutation „fremder Mandant“ in
+      `:blf-engine:test` rot wird — darunter die sieben Aufrufe aus der Verifikation V-2. Die fünf
+      `checkManaged`-Stellen von `ObjectComponent` (`MANAGED_TYPE_WRITE_REJECTED`) tragen kein Mandanten-Argument und
+      stehen nicht in der Liste aus `git grep`; für sie gilt je Stelle ein Fall, der unter der Mutation „Aufruf
+      entfernt“ rot wird (§3), und §3 nennt die Stelle der Zusage vor dem Fall. Ein Fall, der nur in `blf-testing` rot
+      wird, zählt nicht.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt `@spec` mit der Stelle, die er prüft, die Stellennummer ist gegen den
       Wortlaut gelesen; `make spec-abdeckung` ist gelaufen, die Matrix ist committet.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
@@ -123,6 +125,32 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`, `ObjectDeletionCleanupTest`, `ObjectWriteBackTest`, `ObjectComponentTest`, Testklassen der Zellen aus der Liste) | update | je Zelle ein Fall mit zwei Mandanten |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die zehn
+Testdateien aus dem Diff von slice-334 (`git diff --name-only d5071dac2 -- blf/core/blf-engine/src/test/`) und die zwei
+Dateien `ObjectComponentTest.kt` und `UnusedStores.kt`, die §3 nennt (`.kt` und `.java`); Fälle sind die Zeilen mit
+`@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
+Katalog-Kennungen im Text der Datei. Summe: 10 Dateien mit Fall (138 Fälle), davon 9 mit `@spec` (105 Fälle), 0 mit
+Kennung im Kommentar (0) und 1 ohne Kennung (33); 2 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von
+`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+Größe der Liste: `git grep -n tenantId -- blf/core/blf-engine/src/main` nennt am Stand von `main` 436 Zeilen in 36
+Dateien; die Liste des Slice filtert sie nach Aufrufen an Speicher, Tresor, Guard, Participant und Policy.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `EngineObjectWriterTest.kt` | 13 | 22 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-235 SPEC-236 SPEC-356 SPEC-440 SPEC-441 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `EvaluatorTest.kt` | 14 | 20 | SPEC-340 SPEC-460 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
+| `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 3 und Nr. 6, `SPEC-126`, `SPEC-388` Nr. 1 (aus §Bezug); Zellen am Start zu messen |
+| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 3 und Nr. 6, `SPEC-126`, `SPEC-388` Nr. 1 (aus §Bezug); Zellen am Start zu messen |
+| `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 3 und Nr. 6, `SPEC-126`, `SPEC-388` Nr. 1 (aus §Bezug); Zellen am Start zu messen |
+| `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Zellen der Liste aus `git grep -n tenantId` am Start zu messen |
+| `ObjectComponentTest.kt` | 33 | 0 | — | `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 3 und Nr. 6, `SPEC-126`, `SPEC-388` Nr. 1 (aus §Bezug); Zellen am Start zu messen; `checkManaged`: Aufruf entfernt |
+| `UnusedStores.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 
 **Vor dem ersten Fall:** Der Implementer schreibt die Liste aus dem Code (`git grep -n tenantId
 blf/core/blf-engine/src/main/`), je Treffer Klasse, Aufruf und Ziel, und hält jede Zeile gegen die Spezifikation. Die

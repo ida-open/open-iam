@@ -47,6 +47,9 @@ Tabelle der Abgrenzung nennt).
 
 - Keine neuen Fälle und keine geänderten Assertions — der Slice ändert nur Kommentare und KDoc
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); Lücken zeigt die Matrix.
+- Keine Tags in den Dateien ohne Fall (`AuditSupplementVectors.kt`, `PruefpunktBytes.kt`, `CommitFehler.kt`) — sie sind
+  Hilfsdateien des Quellsatzes; ein Tag an einer Klasse ohne Fall gilt für keinen Fall und das Werkzeug meldet ihn als
+  Hinweis. Ihre Kennungen im Kommentar bleiben, wie sie sind.
 - Kein Tag für eine Kennung, die der Fall nicht prüft; `SPEC-542` (Rahmen der Stufe) ist keine Festlegung, die ein
   Fall prüft, wenn er allein den Rahmen nutzt — der Tag nennt, was der Fall belegt, nicht, womit er läuft.
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
@@ -65,9 +68,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3 trägt die Festlegungen, die er prüft, als `@spec`
-      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); wo kein Fall eine Festlegung prüft, steht das
-      mit Datei in §7.
+- [ ] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
+      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); ein Fall, der keine Festlegung prüft, trägt
+      keinen Tag, und §7 nennt ihn mit Datei.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
       nach dem letzten Merge von `main` in den Zweig.
 - [ ] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
@@ -100,6 +103,28 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
 | Persistenz, Quellsatz `integration`: Audit, Tresor, Signaturen | Test-Slices der Persistenz ändern `src/test`, nicht `src/integration`: [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) | alle Fälle der acht Dateien | jetzt |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
+genannten Dateien und die Hilfsdateien daneben in `src/integration` von `blf-persistence-postgresql` (`.kt` und
+`.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang,
+Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 8 Dateien mit Fall (30 Fälle), davon 0 mit
+`@spec` (0 Fälle), 4 mit Kennung im Kommentar (18) und 4 ohne Kennung (12); 3 Hilfsdateien ohne Fall. Der Lauf misst am
+Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben
+Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | wie Spalte davor; Stelle am Start zu messen |
+| `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
+| `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
+| `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
+| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
+| `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
+| `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
+| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
+| `AuditSupplementVectors.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `PruefpunktBytes.kt` | 0 | — | SPEC-222 | kein Fall, kein Tag-Ziel |
+| `CommitFehler.kt` | 0 | — | SPEC-087 SPEC-441 | kein Fall, kein Tag-Ziel |
 
 Kosten der Läufe: Der Eingang einer Integrationseinheit sind der Rahmen, die Verzeichnisse der Hülle und die Dateien
 der Compose-Datei ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); `tools/repo/stempel.sh`); der

@@ -33,12 +33,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von
-`blf-engine` heute nennt, steht in der Tag-Form nach
+**Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von `blf-engine`
+heute nennt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
-Bestand liegt bei 17 Testdateien mit 128 Fällen, davon sieben Dateien mit 41 Fällen mit Kennung im Kommentar und zehn
-Dateien mit 87 Fällen ohne Kennung. Die Test-Slices der Engine bringen ihre neuen Fälle mit Tag; dieser Slice nimmt,
-was dann noch ohne Tag ist.
+Bestand liegt bei 23 Testdateien mit 208 Fällen, davon neun Dateien mit 105 Fällen schon mit `@spec` (Fälle von
+slice-334), vier Dateien mit 16 Fällen mit Kennung im Kommentar und zehn Dateien mit 87 Fällen ohne Kennung; dazu drei
+Hilfsdateien ohne Fall. Die Test-Slices der Engine bringen ihre neuen Fälle mit Tag; dieser Slice nimmt, was dann noch
+ohne Tag ist.
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
@@ -50,6 +51,8 @@ Tabelle der Abgrenzung nennt).
   die Fälle tragen Fall-Slices des Planners.
 - Kein Tag für eine Kennung, die der Fall nicht prüft, und kein Tag für Lücken, die ein anderer Slice als Ist ohne
   Festlegung führt — ein Tag behauptete einen Nachweis, den es nicht gibt.
+- Keine Tags in den drei Dateien ohne Fall (`InMemory.kt`, `RecalculationFixture.kt`, `UnusedStores.kt`) — sie sind
+  Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für keinen Fall und das Werkzeug meldet ihn als Hinweis.
 - Keine Zuordnung für Fälle, deren Kommentar keine Kennung nennt — das ist kein Umformen, sondern ein neues Urteil
   gegen den Wortlaut der Spezifikation; die Fälle der Test-Slices tragen ihre Tags selbst, der Rest bleibt unter *Ohne
   Nachweis* sichtbar, und §7 nennt je Datei die Zahl der Fälle ohne Kennung.
@@ -100,7 +103,43 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (läuft), [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../open/slice-337-prozesskern-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-334; zweckmäßig nach slice-337 |
+| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../open/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../open/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | jetzt für Dateien ohne offenen Test-Slice; zweckmäßig nach slice-337 |
+
+**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über dem
+Verzeichnis `src/test` von `blf-engine` (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`,
+`@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text
+der Datei. Summe: 23 Dateien mit Fall (208 Fälle), davon 9 mit `@spec` (105 Fälle), 4 mit Kennung im Kommentar (16) und
+10 ohne Kennung (87); 3 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`);
+weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+|---|---|---|---|---|
+| `DecimalListEvaluationTest.kt` | 4 | 0 | — | am Start zu messen |
+| `EngineObjectWriterTest.kt` | 13 | 22 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-235 SPEC-236 SPEC-356 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| `EvaluatorTest.kt` | 14 | 20 | SPEC-340 SPEC-460 | Tags vorhanden; Rest am Start zu messen |
+| `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
+| `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| `NumericEvaluationTest.kt` | 3 | 0 | — | am Start zu messen |
+| `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Tags vorhanden; Rest am Start zu messen |
+| `ObjectCommandContentTest.kt` | 4 | 0 | — | am Start zu messen |
+| `ObjectComponentSpecTest.kt` | 3 | 0 | SPEC-440 | wie Spalte davor; Stelle am Start zu messen |
+| `ObjectComponentTest.kt` | 33 | 0 | — | am Start zu messen |
+| `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Tags vorhanden; Rest am Start zu messen |
+| `ObjectMutationHooksTest.kt` | 3 | 0 | — | am Start zu messen |
+| `ObjectMutationRightsOrderTest.kt` | 4 | 0 | SPEC-440 SPEC-442 | wie Spalte davor; Stelle am Start zu messen |
+| `ObjectMutationRightsTest.kt` | 3 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
+| `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| `OutboxEventWriterTest.kt` | 6 | 0 | SPEC-268 SPEC-440 SPEC-465 | wie Spalte davor; Stelle am Start zu messen |
+| `OutboxMessageDigestTest.kt` | 1 | 0 | — | am Start zu messen |
+| `RecalculationFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+| `RecalculationLoadAuditTest.kt` | 5 | 0 | — | am Start zu messen |
+| `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
+| `RecalculationTest.kt` | 27 | 0 | — | am Start zu messen |
+| `RelationEvaluationBudgetTest.kt` | 5 | 0 | — | am Start zu messen |
+| `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
+| `TextListCommandTest.kt` | 2 | 0 | — | am Start zu messen |
+| `UnusedStores.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -130,10 +169,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
-[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `in-progress/`
-und ändert die Testquellen von `blf-engine`; dieser Slice startet erst nach dessen Closure, zweckmäßig nach der des
-letzten Test-Slices der Engine (slice-337), damit er nur den Rest nimmt. Kein Slice in `in-progress/` ändert
-Testdateien eines Moduls dieser Gruppe in großem Umfang.
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `done/`; die Test-Slices
+der Engine (slice-335, slice-336, slice-337, slice-346, slice-437 bis slice-439) liegen in `open/` und halten diesen
+Slice nicht auf, solange keiner in `in-progress/` liegt. Für eine Datei, die einer von ihnen in `in-progress/` ändert,
+wartet das Umformen auf dessen Closure (Rückführung unten); zweckmäßig startet der Slice nach slice-337, damit er nur
+den Rest nimmt. Kein Slice in `in-progress/` ändert Testdateien dieses Moduls in großem Umfang.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
