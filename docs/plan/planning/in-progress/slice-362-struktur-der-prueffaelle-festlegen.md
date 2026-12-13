@@ -76,20 +76,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 je Punkt aus §1 eine Zusage oder ausdrücklich die
+- [x] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 je Punkt aus §1 eine Zusage oder ausdrücklich die
       Freiheit fest, mit Zeile in der Historie; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit `SPEC-384`
       in `Schärft:`.
-- [ ] Leser und Fälle folgen dem Satz: je Punkt ein Fall zu
+- [x] Leser und Fälle folgen dem Satz: je Punkt ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); die Proben aus §1 werden rot oder sind
       mit dem Satz äquivalent; jedes Glied einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -315,7 +315,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Zusage zu `action` und Ressource kann Prüffälle in ausgelieferten Modellen ungültig machen; der Plan sucht vor
-  dem Code nach Modellen im Repo, die solche Fälle tragen.
+  dem Code nach Modellen im Repo, die solche Fälle tragen. **Ausgang: entfallen** — kein
+  Punkt wurde frei, jeder Satz folgt der Abweisung des Lesers (Entscheidung in §3), und der Leser nimmt dieselbe Menge
+  Modelle an wie vorher. Beleg der Verifikation: `ModellKatalogTest` und alle Modelle des Repos laufen grün in
+  `make test` (Exit 0, 46 von 48 Einheiten übernommen, zwei als Stichprobe gefahren).
 
 ## 7. Closure-Notiz
 
@@ -331,7 +334,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Entscheidung des Architects als Tabelle je Punkt aus §1 mit Satz und Code ließ keinen
+  Punkt frei und nahm dem Leser keine Abweisung; die Matrix mit Zellen je Stand und die 38 Proben vor dem Review machten
+  jedes geplante Glied rot. Die Tabelle „Quantoren der Klasse, Glied für Glied“ (Spalten Stelle, Quantor, Gegen,
+  Ergebnis) schloss die Klasse nach dem Review in einem Durchgang. Keine ADR war nötig.
+- **Was ging anders als geplant:** Der Satz folgte dem Leser statt der Tabelle seiner tragenden Stellen: e) (2) und (3)
+  sagten „jede andere Art“ und „jede andere Aktion der Ressource `O`“ und schlossen `RECORD` und `pseudonym.query` mit
+  `attributeId` ein (F-1, HIGH). Die Doppel aus e) (5) hatten Fälle nur für die Richtung „Doppel gilt“, nicht für
+  „Kennung ohne Wert hebt das Doppel nicht auf“ (F-2, MEDIUM); K2 nannte nicht jedes Zeichen des Leerraums (F-3, LOW).
+- **Doku-Update:** `SPEC-384` Nr. 4 e) (1) bis (6) und `SPEC-387` Nr. 9 b) (1) mit Zeile in der Historie;
+  `docs/user/autorisierung-einrichten.md` führt die Verstöße eines Prüffalls und nennt für `RECORD` keine Festlegung.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-362-review.md) mit Nachschau, alle Befunde geschlossen.
+  - F-1 (HIGH): behoben, e) (2) nennt die Arten einzeln, e) (3) zählt allein Verstöße auf, für `RECORD` legen beide
+    nichts fest; die Quantoren-Tabelle in §3 las jedes Glied.
+  - F-2 (MEDIUM): behoben, D8 bis D10; R2 bis R4 rot.
+  - F-3 (LOW): behoben, K2 nennt U+2029, U+000B, U+000C, U+000D und U+001C; R1 bis R1e rot.
+  - I-1 (INFO): behoben, slice-411 führt N-2 und die Gegenrichtung der Doppel als von diesem Slice belegt, §1 und §2
+    sind abgeglichen (Zelle D7 mit Probe C42c, D8 bis D10).
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-362-verifikation.md), Verdikt erfüllt, keine
+  Befunde über INFO; drei eigene Mutanten V1 bis V3 rot.
+  - V-1 (INFO): angenommen ohne Änderung; Spec, Leser und Fall folgen §3 und der Regel für Doppel.
+  - V-2 (INFO): Plan und Review führten die Länge eines Textes verschieden (Plan: entschieden, Review: offen). Es gilt
+    der Plan: Die Spezifikation lässt die Länge eines Textes frei (`SPEC-384` Nr. 4 e) (4)), Leser und Nutzerdoku
+    stimmen zu.
+  - V-3 (INFO): angenommen; die einzelnen Arten in e) (2) haben keinen eigenen Fall, weil der Leser allgemein
+    `kind != OBJECT` bzw. `kind != NEW` prüft.
+- **Risiko aus §6:** entfallen (Ausgang dort).
+- **Übergaben mit Träger:** `RECORD`, `recordKind` und die Frage, ob eine Aktion der Ressource `O` einer bestimmten Art
+  allein an einem Typ dieser Art passt, an
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md); Doppel innerhalb eines Eintrags
+  (`assignedTo`, `systemRoles`, `owners`, `permissions` von `call`, `proposedRelations`) an
+  [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md); die Lese-Regeln des
+  Berichts in beiden Richtungen an
+  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), das D7 bis D10 als
+  belegt führt. Alle drei Dateien liegen in `open/`, und ihre Verweise auf diesen Slice stimmen (slice-365 §1, slice-415
+  §1 und §4, slice-411 §1 und §6).
+- **Belege mit Commit:** `git merge main` in `095c53528`; ein Konflikt, allein in der Historie von
+  `spec/specification.md` (zwei Zeilen vom selben Tag), beide Zeilen behalten, `stempel/` ohne Konflikt. Der Diff gegen
+  `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/` oder
+  `tools/repo/`, kein Skript eines E2E-Targets, nichts am Rahmen); nach
+  [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) entfallen die E2E-Läufe. Die Läufe
+  nacheinander, je mit `systemd-run`-Deckel und `timeout`:
+  - `make stempel-check` (8G) auf `881e0056b`: Exit 0, `make test` mit 32 von 48 Einheiten übernommen; es nannte die
+    drei Stempel `integration-*` nach dem Merge als ungültig.
+  - `make contract-test` (8G): Exit 0, 556 Fälle `PASS`, 0 `FAIL`.
+  - `make integration-test` (8G): Exit 0, 5 Einheiten `PASS`; Stempel in `47bfe634b`.
+  - `make gates` (12G) auf `47bfe634b`: Exit 0, darin `make stempel-check` „Selbstprobe und Stempel gueltig“ ohne
+    Integrations- oder Generator-Einheit mit ungültigem Stempel, `make coverage-check` 0 Module unter der Untergrenze,
+    `make umzugsbilanz` 0 Befunde; der Lauf schrieb keinen Stempel.
+  - `make docs-check-host` (4G) auf dem Stand dieser Notiz: Exit 0.
+- **Lerneintrag (benannte Spec-Lücke und geschärfte Lesart, nicht verkörpert):** Ein Satz, der aus dem Leser geschrieben
+  wird, erbt dessen Profil als Aussage über die Spezifikation. „Der Satz folgt dem Leser, wie er heute annimmt und
+  abweist“ war die Methode des Architect-Durchgangs, und sie erzeugte die Klasse: Der Leser nimmt weniger Aktionen und
+  Arten an als `SPEC-383` und `SPEC-384` Nr. 2 zulassen, und „jede andere Art“ machte das Profil zur Zusage. Das Review
+  fing es als HIGH, nicht der Durchgang, obwohl die Regel in `.claude/agents/architect.md` die Klasse schon nennt.
+  Wirksam war, was danach kam: ein Satz, der **allein Verstöße aufzählt** (alles Übrige bleibt offen), das Profil des
+  Lesers getrennt mit Träger (slice-365), und die Tabelle der Quantoren je Glied mit der Spalte „Gegen“, die die
+  tragende Stelle nennt. Zur Regel gehört deshalb: Ist der Leser strenger als die Spezifikation, steht der Satz in
+  Verstoß-Form und das Profil bei seinem Träger. Die Spec-Lücke („welche Aktion der Ressource `O` passt an welche Art“,
+  Struktur von `RECORD`) hat mit slice-365 ihren Träger. Die Klasse steht mit diesem Slice bei vier Belegen (slice-361,
+  slice-408, slice-409, slice-362) und bleibt bei ihrer Verkörperung; ob die Tabelle der Quantoren in die Vorlage des
+  Architect-Durchgangs gehört, entscheidet der Mensch bei der Closure von wave-004.
+- **Beobachtungs-Register:** `evidence/slice-362.md` ergänzt in
+  - [`BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)
+    (F-1); verkörpert, vier Belege;
+  - [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md) (F-2, F-3).
+
+  I-2 und V-2 (Länge eines Textes) passen zu keiner Beobachtung des Registers so, dass sie denselben Fehler
+  zählen; sie bleiben ohne Eintrag.
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
