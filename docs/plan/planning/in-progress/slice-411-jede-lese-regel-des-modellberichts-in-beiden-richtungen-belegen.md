@@ -54,6 +54,11 @@ Herkunft: Nachschau des Reviews und Verifikation von
   wie die, ob der Schritt oder `target.typeId` zum Typ passt („ein Schritt liest den Typ, an dem der Weg beginnt“). Der
   Code liest in `path` einer Regel nur die Passung als abhängig, unter `target` beides.
 
+- **N-3** (Fund des Laufs, MEDIUM): Mit einem Verstoß der Form in einem Ausdruck (unzulässige Funktion, unbekanntes
+  Feld, Tiefe) endete der Leser der Bedingung vor der Typprüfung; ein unbekanntes Attribut in einem Argument daneben
+  fehlte im Bericht, obwohl (4) „jede andere“ Prüfung laufen lässt. Hier behoben: `RulePackageReader` liefert die
+  Teilbäume ohne Verstoß, die Typprüfung läuft in ihnen.
+
 **Übernommen aus slice-363 §6** (zuvor slice-360 §6, Review F-4): Nr. 10 c) ordnet Verstöße ohne Feldpfad, und
 `ModelContentError.fieldPath` ist optional, obwohl der Compiler nach (1) stets einen nennt; die Seeds in
 `PolicyQueryModelCases` führen einen Verstoß ohne Feldpfad. Der Architect entscheidet im selben Durchgang wie V-3, ob
@@ -90,7 +95,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nutzerdoku nennt den Wert eines Felds nach entfallener Prüfung und die Regel unter einem Knoten mit unbekannter
       Funktion (V-2).
 - [ ] Code: Unter einem Feld ohne Wert läuft jede Prüfung, die es nicht liest; unter `target` ohne Wert von `resource`
-      melden `condition`, `path` und `typeId` ihre Verstöße, soweit sie nach der Lesart `resource` nicht lesen (N-1).
+      melden `condition`, `path` und `typeId` ihre Verstöße, soweit sie nach der Lesart `resource` nicht lesen (N-1);
+      die Typprüfung eines Ausdrucks läuft in den Teilen ohne Verstoß der Form weiter (N-3).
 - [ ] Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): §3 trägt vor dem ersten Fall
       den Zustandsraum — je Lese-Regel aus (4) die Stände „gelesenes Feld mit Wert“ und „ohne Wert“, je Stand eine
       Prüfung, die es liest, und eine, die es nicht liest — und die Satztabelle: jeder Satz von (4) mit Zelle und Fall
@@ -117,18 +123,141 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | Lesart zu V-3 |
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, ggf. `ModelCaseReader`) | update | N-1 |
-| `blf/core/blf-policy/src/test/` (`ModelViolationReportTest`, `ModelCaseReadTest`) | update | Fälle beider Richtungen (N-2 liegt bei slice-362) |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Nr. 10 c), Historie) | update | Lesart zu V-3, Freiheit des `fieldPath` |
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`) | update | N-1: `target` ohne Wert von `resource`; N-3 |
+| `blf/domain/blf-model/src/main/` (`RulePackageReader`) | update | N-3: `readPolicyExpressionParts` |
+| `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelCaseReadingTest`, `ModelReadings`) | neu | Fälle beider Richtungen je Lese-Regel |
+| `blf/core/blf-policy/src/test/` (`ModelViolationReportTest`) | update | Erwartung „target liest resource“ (N-1) |
+| `blf/testing/blf-model-tests/src/test/` (`PolicyExpressionPartsTest`) | neu | Teile eines Ausdrucks (N-3) |
 | `docs/user/autorisierung-einrichten.md` | update | V-2 |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
-Ausgangspunkte im Code (Stand slice-363): `ModelPackageReader.kt` · `resource == null || actions == null -> {` (N-1)
-(N-2 ist an `ModelCaseReader.kt` · `objects != null && ENDS.all { violations.clean("${item.path}.$it") }` durch
-slice-362 belegt).
+Gelesen wurden: `SPEC-387` Nr. 9 b) (1) bis (4) und Nr. 10 c), `SPEC-384` Nr. 2 bis 4, `SPEC-460` Nr. 5 und 6,
+`SPEC-463` Nr. 1 und 2, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) bis k) und
+`ModelPackageReader`, `ModelCaseReader`, `ModelRelations`, `ModelViolations`, `RulePackageReader.readPolicyExpression`.
 
-Matrix, Satztabelle und Liste der Fälle mit geänderter Erwartung schreibt der Implementer hier vor dem ersten Fall,
-nach der Festlegung zu V-3.
+**Lesart zu V-3** (Architect, in (4) und der Historie; keine ADR, sie berührt weder Modulgrenze noch Abhängigkeit noch
+den Build): Bei einem Schritt von `path` und bei `target.typeId` sind „bekannt“ und „passt zum Typ“ zwei Prüfungen; die
+erste liest nichts, die zweite den Typ, an dem der Weg beginnt bzw. `relationTypes` und `resource`. Bei einem Eintrag
+von `relationTypes`, `relationTypeId` der Anfrage und `relationTypeId` einer vorgeschlagenen Beziehung ist es eine
+Prüfung (die Relation gehört zum Typ der Ressource), die diesen Typ liest. So ist es im Code; die Zeile in der
+Historie nennt die Lesart. **Nr. 10 c)** hält die Freiheit fest: `fieldPath?` bleibt optional, weil `blf-testing` und
+Umsetzungen ohne Modellprüfung Verstöße ohne Feldpfad führen; `check` und `checkCandidate` nennen stets einen. Ob
+`target` leer sein darf, liest `resource` und `effect`, nicht `actions` (wie der Code).
+
+**Zustandsraum.** Je Lese-Regel aus (4) vier Stände eines Falls; „Ursache“ nimmt dem gelesenen Feld den Wert (ein
+Verstoß an oder unter ihm), „liest“ ist die Prüfung, die es liest, „frei“ eine Prüfung am selben Ort, die es nicht
+liest:
+
+| Stand | Erwartung | Gilt für |
+|---|---|---|
+| mit Wert, liest | der Verstoß der lesenden Prüfung | (4) zweiter Punkt: „liest ein Feld mit Wert“ |
+| ohne Wert, liest | allein die Ursache; die lesende Prüfung entfällt | (4) zweiter Punkt: „entfällt“ |
+| mit Wert, liest nicht | der Verstoß der freien Prüfung | (4) zweiter Punkt: „jede andere läuft“ |
+| ohne Wert, liest nicht | Ursache und freier Verstoß, geordnet nach Nr. 10 c) | (4) zweiter Punkt: „jede andere läuft“, auch an demselben Objekt |
+
+Erwartung aus (4), nicht aus dem Ist; jeder Stand vergleicht die ganze Liste (`assertReadings`). Die Zeilen der Matrix
+sind Fälle; ihr Wortlaut steht als Name des `Reading` im Test (`RR` = `ModelRuleReadingTest`, `CR` =
+`ModelCaseReadingTest`, `VR` = `ModelViolationReportTest`). In Spalte „frei“ steht der Verstoß, der neben der Ursache
+bleibt; wo (4) eine Prüfung am selben Ort nennt, die das Feld nicht liest, ist es diese.
+
+| Zelle | Lese-Regel (4) | Ursache | liest | frei |
+|---|---|---|---|---|
+| R01 | Aktion liest `resource` | `resource.typeId` unbekannt | `schema.read` an `document` | Aktion `nope` |
+| R02 | `attributes` liest `resource` | `resource.typeId` | `attributes` bei `object.read` | Eintrag kein Text |
+| R02b | Eintrag von `attributes` liest `resource` | `resource.typeId` | unbekanntes Attribut | Eintrag kein Text |
+| R03 | `attributes` liest `actions` | `actions[0]` unbekannt | `attributes` bei `object.read` | Eintrag kein Text |
+| R04 | `relationTypes` liest `resource` | `resource.typeId` | `relationTypes` bei `object.read` | Eintrag kein Text |
+| R05 | `relationTypes` liest `actions` | `actions[0]` | `relationTypes` bei `object.read` | Eintrag kein Text |
+| R06 | Eintrag von `relationTypes` liest `resource` | `resource.typeId` | unbekannte Relation | Eintrag kein Text |
+| R07 | `target` liest `resource` | `resource.typeId` | `target` bei `object.read` | `target.typeId` unbekannt (N-1) |
+| R08 | `target` liest `actions` | `actions[0]` | `target` bei `object.read` | `target.typeId` unbekannt |
+| R09 | fehlendes `target` liest `resource` | `resource.typeId` | `POLICY_RELATION_TARGET_MISSING` | Feld `x` |
+| R10 | fehlendes `target` liest `actions` | `actions[1]` | `POLICY_RELATION_TARGET_MISSING` | Feld `x` |
+| R11 | fehlendes `target` liest `effect` | `effect` | `POLICY_RELATION_TARGET_MISSING` | Feld `x` |
+| R12 | leeres `target` liest `resource` | `resource.typeId` | `POLICY_RELATION_TARGET_MISSING` | Feld `x` |
+| R13 | leeres `target` liest `effect` | `effect` | `POLICY_RELATION_TARGET_MISSING` | Feld `x` |
+| R14 | `target.typeId` passt liest `relationTypes` | `relationTypes[0]` | `target.typeId` passt nicht | `target.path[0].relation` unbekannt |
+| R15 | `target.typeId` passt liest `resource` | `resource.typeId` | `target.typeId` passt nicht | `target.path[0].relation` unbekannt (N-1) |
+| R16 | `target.path` ohne `typeId` liest `relationTypes` | `relationTypes[0]` | Anschluss des Schritts | `path[0].direction` |
+| R17 | `target.*` liest `target.typeId` | `target.typeId` | unbekanntes Attribut | `condition.op` (N-1) |
+| R18 | `target.*` ohne `typeId` liest `relationTypes` | `relationTypes[0]` | Quelle nicht eindeutig | `condition.op` (N-1) |
+| R19 | `path` liest `resource` | `resource.typeId` | Anschluss des Schritts | `path[0].relation` unbekannt |
+| R20 | `attr` der Quelle `resource` liest `resource` | `resource.typeId` | unbekanntes Attribut | `condition.args[1].op` (N-3) |
+| R21 | Schritt liest die Schritte davor | `path[0].relation` | Anschluss von `path[1]` | `path[0].repeat` |
+| R22 | Ende bei `identity` liest alle Schritte | `path[1].relation` | `path` endet nicht bei `identity` | `path[0].repeat` |
+| R23 bis R29 | `process` liest `resource`, `actions`, `permission`, `path`, `condition`, `target.path`, `target.condition` | je der Verstoß am gelesenen Feld | `process` | `process.definitionId` |
+| R30 | Typprüfung eines Knotens liest die Argumente | `condition.args[0].args[0]` | `condition.args[0]` | `condition.args[1].op` (N-3) |
+| R31 | boolesches Ergebnis liest den obersten Knoten | `condition.args[0]` | `condition` | Feld `x` |
+| R32 | `attributeId` eines geschützten Attributs liest `typeId` | `typeId` | `attributeId` | `onDenied` |
+| C01 | Ende einer Beziehung liest `objects` | `objects[0].typeId` | `sourceId` nicht geführt | `dormant` |
+| C02 | `objectId` der Ressource liest `objects` | `objects[0].typeId` | `objectId` nicht geführt | Feld `x` |
+| C03 | `targetRef` liest `objects` | `objects[0].typeId` | `targetRef` nicht geführt | Feld `x` |
+| C04 | Ziel einer vorgeschlagenen Beziehung liest `objects` | `objects[0].typeId` | `targetId` nicht geführt | Feld `x` |
+| C05 | `identityId` eines Principals liest `identities` | `identities[0].identityId` | `identityId` unbekannt | `systemRoles[0]` |
+| C06 | `assignedTo` einer Rolle liest `identities` | `identities[0].identityId` | `assignedTo[0]` unbekannt | `permissions[0]` |
+| C07 | Doppel von Objekten liest `typeId` und `objectId` | `objects[0].typeId` | `objects[1]` doppelt | `objects[0].objectId` |
+| C08 | Doppel von Beziehungen liest die Enden | `sourceId` beider | `relations[1]` doppelt | `relations[1].dormant` |
+| C09 | Ende auf eine Identität liest `identities` | `identities[0].identityId` | `targetId` nicht geführt | `dormant` |
+| C10 | Ende liest `relationTypeId` | `relationTypeId` | `sourceId` nicht geführt | `dormant` |
+| C11 | `attributes` liest `typeId` | `objects[0].typeId` | `attributes.rank` ungültig | `objectId` |
+| C12 | `undetermined` liest `typeId` | `objects[0].typeId` | `undetermined[0]` unbekannt | `objectId` |
+| C13 | `undetermined` liest `attributes` | `attributes.rank` | `undetermined[0]` zugleich konkret | `undetermined[1]` |
+| C14 bis C18 | `typeId`, `objectId`, `proposed`, `proposedRelations` der Ressource und `action` lesen `kind` | `resource.kind` | je das Feld an falscher Art | Feld `x` |
+| C19 | `proposed` liest `typeId` der Ressource | `resource.typeId` | `proposed.rank` ungültig | Feld `x` |
+| C20 | `attributeId` liest `typeId` | `resource.typeId` | `attributeId` unbekannt | Feld `x` |
+| C21 | `relationTypeId` der Anfrage liest `typeId` | `resource.typeId` | `relationTypeId` unbekannt | Feld `x` |
+| C22 | `relationTypeId` einer vorgeschlagenen Beziehung liest `typeId` | `resource.typeId` | `relationTypeId` unbekannt | Feld `x` |
+| C23 | `targetRef` liest `relationTypeId` | `request.relationTypeId` | `targetRef` nicht geführt | `targetRef` kein UUID |
+| C24 | `targetId` einer vorgeschlagenen Beziehung liest `relationTypeId` | `relationTypeId` | `targetId` nicht geführt | Feld `x` im Eintrag |
+| C25 | `objectId` liest `typeId` | `resource.typeId` | `objectId` nicht geführt | Feld `x` |
+| C26 | `action` liest `attributeId` | `request.attributeId` | `action` passt nicht | Feld `x` |
+| C27 | `action` liest `relationTypeId` | `request.relationTypeId` | `action` passt nicht | Feld `x` |
+
+Zu R23 bis R29 und C14 bis C18: je Lese-Regel eine Zeile im Test (sieben bzw. fünf `Reading`); die Spalten nennen den
+Verstoß der jeweiligen Regel. Die Teile einer Bedingung stehen einzeln: `process` liest sechs Felder, und seine
+Bedingung hat sieben Teile (Ressource ohne Objekttyp, Aktion außerhalb der Prozessaktionen, `permission`, `path`,
+`target.path`, Quelle der `condition`, Quelle der `target.condition`), je Teil ein Stand „mit Wert, liest“.
+
+**Satztabelle** (jeder Satz von `SPEC-387` Nr. 9 b) (4); `J` und `K` aus
+[slice-363](../done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), `D` aus
+[slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md)):
+
+| Satz | Zelle und Fall |
+|---|---|
+| prüft weiter, jeden Verstoß, geordnet, einen gleichen einmal | J1, J2, J3, J9, K11 (`VR`) |
+| vor dem Abgleich: Form allein; Kopf je Verstoß | J5, J6 (`VR`) |
+| unter einem fehlenden, unzulässigen, unbekannten oder falsch geformten Feld nichts; Knoten mit unzulässiger Funktion, jenseits der Tiefe | K1, K5 (`VR`); Geschwister laufen weiter: `RR` „neben einem Feld mit Verstoss“; Tiefe: `ModelConditionNestingTest` |
+| ein Feld mit Verstoß hat keinen Wert; fehlendes Wahlfeld hat den Wert „fehlt“; entfallene Prüfung nimmt dem Feld den Wert; jede andere läuft | alle Zellen R und C; „fehlt“: R23 bis R29 (Wahlfelder `permission`, `path`, `condition`, `target` fehlen im Stand „mit Wert, liest nicht“) |
+| Aktionen lesen `resource`; Aktion keiner Art bleibt Verstoß | R01, K3 (`VR`) |
+| `attributes`, `relationTypes`, `target` lesen `resource`, `actions`; Einträge `resource`; `path`, `attr` lesen `resource` | R02 bis R08, R19, R20 |
+| `target` fehlen, leer: `effect` | R09 bis R13, K10 (`VR`) |
+| `typeId` passt: `relationTypes`, `resource`; `path` ohne `typeId`, `target.*` | R14 bis R18 |
+| unter `target` ohne Wert von `resource` oder `actions` laufen die Prüfungen, die beide nicht lesen | R07, R08, R15, R17, R18 (N-1) |
+| `process` liest sechs Felder | R23 bis R29 |
+| `attributeId` liest `typeId` | R32 |
+| Schritt liest Typ am Beginn und die Schritte davor; Ende bei `identity` | R19, R16, R21, R22 |
+| Typprüfung eines Knotens liest die Argumente; boolesches Ergebnis den obersten Knoten; Teile daneben | R30, R31, R20 (N-3) |
+| Doppel liest die Werte, die es vergleicht | C07, C08, D7 bis D10 |
+| Verweis liest `typeId`, `objectId`, `identityId` und `relationTypeId` | C01 bis C06, C09, C10, C23, C24 |
+| `attributes`, `undetermined` lesen `typeId`; `undetermined` liest `attributes` | C11 bis C13 |
+| Anfrage: Felder der Ressource lesen `kind`; Felder der Anfrage lesen den Typ; `action` liest `kind`, `attributeId`, `relationTypeId` | C14 bis C22, C25 bis C27 |
+
+**Fälle mit geänderter Erwartung** (Ist vor dem Code gegen (4)): `ModelViolationReportTest` „jede Lese-Regel einer Regel
+schliesst ihren Folgeverstoss aus“, Fall „target liest resource“: Das `typeId` `nope` unter `target` war ein
+Verstoß, den (4) bei unbekannter Ressource verlangt (N-1, R07); der Fall nennt jetzt `role`, einen bekannten Typ, den
+die Passung ohne Wert von `resource` nicht prüft. Die Fälle K2 und K4 und die übrigen Fälle „jede Lese-Regel …“
+behalten ihre Erwartung.
+
+**Benannt statt gebaut:** `RulePackageCatalog` weist bei mehreren Verstößen mit dem ersten ab (`SPEC-384` Nr. 3 und
+Nr. 5, Träger [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md)); der Kopf der Datei an zwei Stellen
+(§1); Aktionen (Träger slice-365) und Doppel innerhalb eines Eintrags (Träger slice-415) tragen andere Teile.
+
+**Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum `open-iam-s411-mut` neben dem Repo, je Probe die Klassen
+`ModelRuleReadingTest`, `ModelCaseReadingTest`, `ModelViolationReportTest`, `ModelPackageReadTest` und
+`ModelCaseReadTest` von `:blf-policy:test`: je Lese-Regel A „Abhängigkeit entfernt“ (die lesende Prüfung läuft ohne
+Wert) und B „über die Regel hinaus ausgedehnt“ (eine freie Prüfung entfällt ohne den Wert), dazu je Teil einer
+Bedingung die Prüfung entfernt. Die Ergebnisse stehen in §7.
 
 ## 4. Trigger
 
