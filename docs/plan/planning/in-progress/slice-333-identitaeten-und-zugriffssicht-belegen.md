@@ -170,6 +170,11 @@ Voreinstellung). Die Zahlen aus §1 und die Klassenliste darüber sind damit üb
 `RecordPlannedAccess` und die Seiten von `AccessReadStore` belegen schon die ISO-01-Kataloge in
 `AccessSourcesContractTest`.
 
+**Ist nach den Fällen** (Bericht von `make coverage-check` aus `make gates` auf dem Stand der Fälle):
+`open-iam-identity` 385 von 390 Zeilen (98,7 %), Zweige 335 von 386, Untergrenze nach der Regel 95;
+`open-iam-access` 295 von 313 Zeilen (94,2 %), Zweige 127 von 160, Untergrenze nach der Regel 90. Beide Werte stehen
+in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`.
+
 **Doubles:** allein die gebundenen aus den `testFixtures` von `blf-testing` (`MemoryUnitOfWork`, `MemoryRecordStore`
 mit der Schemaressource des Moduls, `MemoryRelationStore`, `MemoryObjectStore`), über `IdentityWelt` bzw.
 `AccessMemory`. Beobachtung und Fehlereinspielung über Delegation an das gebundene Double: `RecordSicht` hält jeden
@@ -248,69 +253,70 @@ Liefer-Punkt 2 — Zugriffssicht (`RoleResponsibilities`, `AccessReadStore`, `Re
 
 #### Mutationen
 
-Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands mit `:open-iam-identity:test` bzw.
-`:open-iam-access:test`; die Spalte „Lauf“ nennt das beobachtete Ergebnis.
+Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands (4d240ba37) mit
+`:open-iam-identity:test` bzw. `:open-iam-access:test`; die Spalte „Lauf“ nennt das beobachtete Ergebnis. Ein Lauf je
+Mutation; M46 für `after == null` ein zweiter, weil die erste Form nicht kompilierte.
 
 | Nr. | Stelle | Mutation | erwartet rot | Lauf |
 |---|---|---|---|---|
-| M1 | `RecordAssignmentRevision.advance` | `distinct` entfernt | Z1 | |
-| M2 | `ordered` | Reihenfolge der Eingabe statt aufsteigend | Z2 | |
-| M3 | `advanceRevision` | Sperre `SHARED` statt `EXCLUSIVE` | Z2 | |
-| M4 | `advanceRevision` | Startwert 1 statt 0 | Z1 | |
-| M5 | `advanceRevision` | Schritt 2 statt 1 | Z1 | |
-| M6 | `advanceRevision` | verlorenes Compare-and-Set nicht gemeldet | Z3 | |
-| M7 | `advanceRevision` | `identity_id` beim Anlegen weggelassen | Z1 | |
-| M8 | `advance` | `requireIdentityScope` entfernt | A: der Speicher weist ab (`SPEC-441` Nr. 2 g)) | |
-| M9 | `RecordAssignmentRevision.lock` | Sperre `SHARED` statt `EXCLUSIVE` | T6 | |
-| M10 | `lockBeforeObjects` | Filter auf `identity` entfernt | T6 | |
-| M11 | `lock` | Glied `deletesObject` in `deletesIdentity` entfernt | K G4 | |
-| M12 | `lock` | Glied `objectTypeId == IDENTITY` in `deletesIdentity` entfernt | K G4 | |
-| M13 | `lock` | Glied `createsObject` der Anlage einer Einheit entfernt | K G3 | |
-| M14 | `lock` | Glied `ORG_UNIT` der Anlage einer Einheit entfernt | K G3 | |
-| M15 | `lock` | Glied `ORG_UNIT` der Sperre des Organisationszählers entfernt | T2 | |
-| M16 | `lock` | Glied `deletesIdentity` der Sperre des Organisationszählers entfernt | T3 | |
-| M17 | `lock` | Glied der Relationen der Organisation entfernt | T4 | |
-| M18 | `lock` | Glied `deletesIdentity` der ausschließlichen Sperre der Zuordnungen entfernt | T3 | |
-| M19 | `lock` | Glied `identity_responsible` der ausschließlichen Sperre der Zuordnungen entfernt | T5 | |
-| M20 | `lock` | gemeinsame Sperre der Zuordnungen bei Änderung entfernt | K G4 | |
-| M21 | `lock` | Sperre des Quellenzählers entfernt | T3 | |
-| M22 | `applied` | Glied `typeId == IDENTITY` der gelöschten Identitäten entfernt | T2 | |
-| M23 | `applied` | Glied `after == null` der gelöschten Identitäten entfernt | K G3 | |
-| M24 | `applied` | Glied `after == null` der gelöschten Einheit entfernt | K G3 | |
-| M25 | `applied` | Glied `org_unit` der gelöschten Einheit entfernt | K G3 | |
-| M26 | `applied` | Glied der Relationen der Organisation entfernt | T4 | |
-| M27 | `applied` | Glied gelöschte Identität beim Organisationszähler entfernt | T3 | |
-| M28 | `applied` | je Glied des Zählers der Zuordnungen entfernt: gelöschte Identität, `identity_responsible` | T3, T5 | |
-| M29 | `applied` | je Teil von `advance` entfernt: Enden der Relationen, gelöschte Identitäten | T4, T3 | |
-| M30 | `applied` | Ruheeintrag auch für entfernte Relationen | T10 | |
-| M31 | `recordDormancy` | Ausschluss `role_assignment`, `account_of` entfernt | A: beide sind verwaltet und keine Relation mit Ruheeintrag (`SPEC-253` Nr. 10 a), `SPEC-340` Nr. 1 a)), der Ausschluss der verwalteten greift | |
-| M32 | `recordDormancy` | je Glied des Ausschlusses verwalteter Relationen entfernt | T11 | |
-| M33 | `recordDormancy` | Verantwortliche nicht allein: alle beteiligten Identitäten | T11 | |
-| M34 | `recordDormancy` | Glied `DELETED` entfernt | T10 | |
-| M35 | `recordDormancy` | Glied `DISABLED` entfernt | A: `LEFT` steht allein bei `DISABLED` und `DELETED` (`SPEC-224` Nr. 1) | |
-| M36 | `recordDormancy` | Glied `LEFT` entfernt | T10 | |
-| M37 | `recordDormancy` | Personen allein der betroffenen Identität | T10 | |
-| M38 | `recordDormancy` | fester Zeitpunkt statt Uhr | T10 | |
-| M39 | `identities` | je Filter entfernt: Quelle, Ziel | T10, T2 | |
-| M40 | `rejected` | je Zweig vertauscht bzw. entfernt: `identity_responsible`, Organisation, fremder Typ; `transition` | T12 | |
-| M41 | `rejected` | `requireIdentityScope` entfernt | K G2 | |
-| M42 | `lock` | `requireIdentityScope` entfernt | A: der Speicher weist ab (`SPEC-441` Nr. 2 g)) | |
-| M43 | `check` | Glied `OBJECT_COMMAND` entfernt | W1 | |
-| M44 | `touchesManagedData` | je Teil entfernt: Einheit, angelegte, entfernte Relation | W1 | |
-| M45 | `touchesManagedData` | je Glied der Kaskade entfernt: Quelle, Ziel | W2 | |
-| M46 | `check` | je Glied des Übergehens entfernt: `before == null`, `after == null`, Typ | W3 | |
-| M47 | `check` | Vergleich `former == proposed` entfernt | W3 | |
-| M48 | `check` | je Glied der Pseudonym-Bedingung entfernt: `PseudonymizedValue`, `proposed != null`, `!in compared` | W3, W4 | |
-| M49 | `isSourceManaged` | Glied des Typs entfernt | W5 | |
-| M50 | `RoleResponsibilities` | `requireAccessScope` je Operation entfernt | V1 | |
-| M51 | `rolesOf` | Prüfung `hasIdentity` entfernt | A: das Ergebnis ist ohne sie gleich, keine Rolle nennt die Identität | |
-| M52 | `roles` | Seitenbedingung `==` durch `>` | V2 | |
-| M53 | `owners` | `dormant` mit `any` statt `all` | V1 | |
-| M54 | `owners` | Paare nicht je Identität zusammengefasst | V1 | |
-| M55 | `owners` | Principal ohne Identität als Fehler | V3 | |
-| M56 | `RoleOwnerPrincipal.read` | wirft statt `null` (R07) | K G5; rot durch den vorhandenen Fall in `RoleResponsibilitiesTest` | |
-| M57 | `AccessReadStore.role` | `IllegalArgumentException` nicht abgefangen | V4 | |
-| M58 | `AccessReadStore.role` | Vergleich der kanonischen Schreibweise entfernt | K G6 | |
+| M1 | `RecordAssignmentRevision.advance` | `distinct` entfernt | Z1 | rot: Z1, T6 |
+| M2 | `ordered` | Reihenfolge der Eingabe statt aufsteigend | Z2 | rot: Z2, T6 |
+| M3 | `advanceRevision` | Sperre `SHARED` statt `EXCLUSIVE` | Z2 | rot: Z2, T1 |
+| M4 | `advanceRevision` | Startwert 1 statt 0 | Z1 | rot: Z1, Z3 |
+| M5 | `advanceRevision` | Schritt 2 statt 1 | Z1 | rot: Z1, Z3 |
+| M6 | `advanceRevision` | verlorenes Compare-and-Set nicht gemeldet | Z3 | rot: Z3 |
+| M7 | `advanceRevision` | `identity_id` beim Anlegen weggelassen | Z1 | rot: Z1, Z2, Z3, T3, T4, T5, T10, T11 |
+| M8 | `advance` | `requireIdentityScope` entfernt | A: der Speicher weist ab (`SPEC-441` Nr. 2 g)) | grün, wie erwartet |
+| M9 | `RecordAssignmentRevision.lock` | Sperre `SHARED` statt `EXCLUSIVE` | T6 | rot: T6 |
+| M10 | `lockBeforeObjects` | Filter auf `identity` entfernt | T6 | rot: T6 |
+| M11 | `lock` | Glied `deletesObject` in `deletesIdentity` entfernt | K G4 | grün, wie erwartet |
+| M12 | `lock` | Glied `objectTypeId == IDENTITY` in `deletesIdentity` entfernt | K G4 | grün, wie erwartet |
+| M13 | `lock` | Glied `createsObject` der Anlage einer Einheit entfernt | K G3 | grün, wie erwartet |
+| M14 | `lock` | Glied `ORG_UNIT` der Anlage einer Einheit entfernt | K G3 | grün, wie erwartet |
+| M15 | `lock` | Glied `ORG_UNIT` der Sperre des Organisationszählers entfernt | T2 | rot: T2 |
+| M16 | `lock` | Glied `deletesIdentity` der Sperre des Organisationszählers entfernt | T3 | rot: T3 |
+| M17 | `lock` | Glied der Relationen der Organisation entfernt | T4 | rot: T4 |
+| M18 | `lock` | Glied `deletesIdentity` der ausschließlichen Sperre der Zuordnungen entfernt | T3 | rot: T3 |
+| M19 | `lock` | Glied `identity_responsible` der ausschließlichen Sperre der Zuordnungen entfernt | T5 | rot: T5 |
+| M20 | `lock` | gemeinsame Sperre der Zuordnungen bei Änderung entfernt | K G4 | grün, wie erwartet |
+| M21 | `lock` | Sperre des Quellenzählers entfernt | T3 | rot: T3 |
+| M22 | `applied` | Glied `typeId == IDENTITY` der gelöschten Identitäten entfernt | T2 | rot: T2, T4 |
+| M23 | `applied` | Glied `after == null` der gelöschten Identitäten entfernt | K G3 | grün, wie erwartet |
+| M24 | `applied` | Glied `after == null` der gelöschten Einheit entfernt | K G3 | grün, wie erwartet |
+| M25 | `applied` | Glied `org_unit` der gelöschten Einheit entfernt | K G3 | grün, wie erwartet |
+| M26 | `applied` | Glied der Relationen der Organisation entfernt | T4 | rot: T4 |
+| M27 | `applied` | Glied gelöschte Identität beim Organisationszähler entfernt | T3 | rot: T3 |
+| M28 | `applied` | je Glied des Zählers der Zuordnungen entfernt: gelöschte Identität, `identity_responsible` | T3, T5 | je Glied rot: gelöschte Identität T3; `identity_responsible` T5 |
+| M29 | `applied` | je Teil von `advance` entfernt: Enden der Relationen, gelöschte Identitäten | T4, T3 | je Teil rot: Enden T4, T5; gelöschte Identitäten T3 |
+| M30 | `applied` | Ruheeintrag auch für entfernte Relationen | T10 | rot: T10 |
+| M31 | `recordDormancy` | Ausschluss `role_assignment`, `account_of` entfernt | A: beide sind verwaltet und keine Relation mit Ruheeintrag (`SPEC-253` Nr. 10 a), `SPEC-340` Nr. 1 a)), der Ausschluss der verwalteten greift | grün, wie erwartet |
+| M32 | `recordDormancy` | je Glied des Ausschlusses verwalteter Relationen entfernt | T11 | je Glied rot: `managed` T10 (die nicht verwaltete Relation verliert ihren Eintrag); Ruhe-Relationen T11 |
+| M33 | `recordDormancy` | Verantwortliche nicht allein: alle beteiligten Identitäten | T11 | rot: T11 |
+| M34 | `recordDormancy` | Glied `DELETED` entfernt | T10 | rot: T10 |
+| M35 | `recordDormancy` | Glied `DISABLED` entfernt | A: `LEFT` steht allein bei `DISABLED` und `DELETED` (`SPEC-224` Nr. 1) | grün, wie erwartet |
+| M36 | `recordDormancy` | Glied `LEFT` entfernt | T10 | rot: T10 |
+| M37 | `recordDormancy` | Personen allein der betroffenen Identität | T10 | rot: T10 |
+| M38 | `recordDormancy` | fester Zeitpunkt statt Uhr | T10 | rot: T10 |
+| M39 | `identities` | je Filter entfernt: Quelle, Ziel | T10, T2 | je Filter rot: Quelle T10; Ziel T4 (statt T2: die gelöschte Einheit des Falls T2 hat keine Relation) |
+| M40 | `rejected` | je Zweig vertauscht bzw. entfernt: `identity_responsible`, Organisation, fremder Typ; `transition` | T12 | je Teil rot: T12 |
+| M41 | `rejected` | `requireIdentityScope` entfernt | K G2 | grün, wie erwartet |
+| M42 | `lock` | `requireIdentityScope` entfernt | A: der Speicher weist ab (`SPEC-441` Nr. 2 g)) | grün, wie erwartet |
+| M43 | `check` | Glied `OBJECT_COMMAND` entfernt | W1 | rot: W1 |
+| M44 | `touchesManagedData` | je Teil entfernt: Einheit, angelegte, entfernte Relation | W1 | je Teil rot: W1 |
+| M45 | `touchesManagedData` | je Glied der Kaskade entfernt: Quelle, Ziel | W2 | je Glied rot: W2 |
+| M46 | `check` | je Glied des Übergehens entfernt: `before == null`, `after == null`, Typ | W3 | je Glied rot: `before == null` W1, W3; `after == null` W2, W3 (als Abbruch ohne Nachher, die bloße Streichung kompiliert nicht); Typ W3 |
+| M47 | `check` | Vergleich `former == proposed` entfernt | W3 | rot: W3, W4 |
+| M48 | `check` | je Glied der Pseudonym-Bedingung entfernt: `PseudonymizedValue`, `proposed != null`, `!in compared` | W3, W4 | je Glied rot: `PseudonymizedValue` W3; `proposed != null` W4; `!in compared` W3 |
+| M49 | `isSourceManaged` | Glied des Typs entfernt | W5 | rot: W5 |
+| M50 | `RoleResponsibilities` | `requireAccessScope` je Operation entfernt | V1 | je Operation rot: V1 |
+| M51 | `rolesOf` | Prüfung `hasIdentity` entfernt | A: das Ergebnis ist ohne sie gleich, keine Rolle nennt die Identität | grün, wie erwartet |
+| M52 | `roles` | Seitenbedingung `==` durch `>` | V2 | rot: V2 |
+| M53 | `owners` | `dormant` mit `any` statt `all` | V1 | rot: V1 |
+| M54 | `owners` | Paare nicht je Identität zusammengefasst | V1 | rot: V1 |
+| M55 | `owners` | Principal ohne Identität als Fehler | V3 | rot: V3 |
+| M56 | `RoleOwnerPrincipal.read` | wirft statt `null` (R07) | K G5; rot durch den vorhandenen Fall in `RoleResponsibilitiesTest` | je Form: Parsefehler wirft grün (kein Fall liest einen unlesbaren Eintrag); `null` wirft rot durch den vorhandenen Fall |
+| M57 | `AccessReadStore.role` | `IllegalArgumentException` nicht abgefangen | V4 | rot: V4 |
+| M58 | `AccessReadStore.role` | Vergleich der kanonischen Schreibweise entfernt | K G6 | grün, wie erwartet |
 
 ## 4. Trigger
 
