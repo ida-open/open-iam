@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-386` Nr. 9 a) · `SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) ·
-`SPEC-441` Nr. 4 und Nr. 6 d).
+**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-386` Nr. 9 a) ·
+`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d).
 
 **Verantwortlich:** —
 
@@ -34,9 +34,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Engine an elf Stellen ihrer Objektpfade tut, an denen sie heute schweigt;
-je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim Belegen von
-slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
+**Ziel:** Die Spezifikation legt fest, was die Engine an zwölf Stellen ihrer Objektpfade tut, an denen sie heute
+schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim
+Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
 
 1. **Aufwand der Vorschau:** `SPEC-172` zählt jede geprüfte Beziehung und jeden ausgewerteten Ausdrucksknoten; die
    Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`, Lesen über den Pfad). Eine Vorschau mit
@@ -63,6 +63,8 @@ slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festsc
     Spezifikation nennt die Reaktion nicht.
 11. **Vorbedingungen des Schreibpfads:** genau eine Änderung, genau ein Handelnder, `validations` gleich `APPLY`; die
     Spezifikation nennt `APPLY`, nicht die Reaktion auf die anderen.
+12. **Reihenfolge der Freigaben** beim Löschen: Die Engine gibt die Token nach Attribut und Token geordnet frei;
+    `SPEC-240` Nr. 1 nennt keine Reihenfolge.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
