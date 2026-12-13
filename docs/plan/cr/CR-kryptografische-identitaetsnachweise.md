@@ -46,11 +46,11 @@ stellt einen providerneutralen Sicherheitskontext bereit.
   Bindung an die konkrete Workload bzw. ihren Schlüssel als solche ausgewiesen. Eine erfolgreiche Authentisierung allein
   ist keine Autorisierung.
 
-- f) Die verpflichtenden Profile werden gegen dokumentierte normative Fassungen geprüft: OAuth 2.0 / JWT Access Token
-  (RFC 9068 soweit dieses Format verwendet wird), JWT BCP (RFC 8725), X.509-Pfadprüfung (RFC 5280), TLS (RFC 8446 für
-  TLS 1.3) und die jeweiligen SPIFFE X.509-SVID- und JWT-SVID-Spezifikationen. OIDC-Access-Tokens behalten den
-  bestehenden Vertrag; ID-Tokens werden nicht als Access-Tokens akzeptiert. Profilverwechslung, Algorithmus-Downgrade
-  und unzulässige Audience werden abgewiesen. JWT-SVIDs sind ohne zusätzlichen Nachweis keine Besitznachweise.
+- f) Die verpflichtenden Profile werden gegen die normativen Fassungen der Randbedingung
+  LH-RB-18 (neu) <!-- d-check:ignore (Randbedingung entsteht erst mit der Annahme des Antrags) -->
+  geprüft. OIDC-Access-Tokens behalten den bestehenden Vertrag; ID-Tokens werden nicht als Access-Tokens akzeptiert.
+  Profilverwechslung, Algorithmus-Downgrade und unzulässige Audience werden abgewiesen. JWT-SVIDs sind ohne zusätzlichen
+  Nachweis keine Besitznachweise.
 - g) Principal-Namensräume berücksichtigen Profil und autoritative Aussteller-/Domänenbindung; Migration erhält
   bestehende OIDC-Zuordnungen eindeutig. Profilübergreifende Zusammenführung erfolgt ausschließlich über explizit
   autorisierte Zuordnung nach bestehenden IAM-Schutzregeln. Mehrere Nachweise werden nur bei belegter gemeinsamer
@@ -129,11 +129,41 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
 **Out-of-Scope:** Betrieb von CA, OCSP-Responder oder CRL-Verteilung, eigene Zertifikatsinventarisierung und Rotation
 fremder privater Schlüssel.
 
+### Randbedingungen und globaler Ausschluss
+
+**Beschreibung:** Dieser Antrag ändert zwei Stellen des Lastenhefts, die Authentisierung auf OIDC bzw. auf Tokens eines
+Identity Providers festlegen, und beantragt eine neue Randbedingung für die Normen der Nachweisprofile.
+
+- a) Die Randbedingung
+  [LH-RB-07](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc)
+  wird ergänzt um: OIDC bleibt Pflichtprofil der Authentisierung; Keycloak bleibt kein Pflicht-IdP. Weitere
+  Nachweisprofile nach
+  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)
+  sind zulässig, solange das Verhalten der OIDC-Authentisierung unverändert bleibt. Bisheriger Wortlaut der Vorgabe:
+  „Authentisierung erfolgt über OpenID Connect (OIDC); Keycloak ist kein Pflicht-IdP.“
+- b) Der Out-of-Scope-Punkt „Keine eigene Anmeldung“ in Abschnitt 5 des Lastenhefts wird geändert: „Aufrufer
+  authentisiert es über die Tokens eines Identity Providers außerhalb des Frameworks“ wird ersetzt durch „Aufrufer
+  authentisiert es über verifizierte Identitätsnachweise eines externen Ausstellers außerhalb des Frameworks“. Das
+  Framework meldet weiter niemanden an und stellt keine Nachweise aus.
+- c) Neue Randbedingung
+  LH-RB-18 (neu) <!-- d-check:ignore (Randbedingung entsteht erst mit der Annahme des Antrags) -->
+  **Art:** technisch. **Vorgabe:** Die Prüfung der Nachweisprofile folgt den normativen Fassungen: RFC 9068 (JWT Access
+  Token, soweit dieses Format verwendet wird), RFC 8725 (JWT BCP), RFC 5280 (X.509-Pfadprüfung), RFC 8446 (TLS 1.3)
+  sowie den SPIFFE-Spezifikationen für X.509-SVID und JWT-SVID in der bei der Abnahme dokumentierten Fassung.
+  Anforderungen:
+  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+  [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung).
+  **Nachweis:** Profilbezogene positive und negative Testvektoren je Norm mit reproduzierbaren Testnachweisen ohne
+  konkretes externes Produkt.
+
 ## 3. Folgeänderungen
 
 | Referenz | Änderungsauftrag |
 | --- | --- |
-| [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Authentisierungsprofile und providerneutralen Kontext erweitern; Zuordnungsschutz erhalten |
+| [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Beschreibung „über OIDC-Access-Tokens“ nennt die Profile OIDC-Access-Token (Pflicht), X.509 mit mTLS, SPIFFE X.509-SVID und JWT-SVID; providerneutralen Kontext erweitern; Zuordnungsschutz erhalten |
+| [LH-RB-07](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) | OIDC bleibt Pflichtprofil, weitere Nachweisprofile zulässig, OIDC-Verhalten unverändert |
+| Abschnitt 5 des Lastenhefts, Punkt „Keine eigene Anmeldung“ | „Tokens eines Identity Providers“ ersetzen durch „verifizierte Identitätsnachweise eines externen Ausstellers“ |
+| LH-RB-18 (neu) | Normative Fassungen der Nachweisprofile mit Nachweis durch Testvektoren | <!-- d-check:ignore (Randbedingung entsteht erst mit der Annahme des Antrags) -->
 | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | Aussteller-, Vertrauensdomänen- und Mandantenbindung für alle Profile |
 | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | Öffentliche versionierte Authentisierungs- und Evidenzverträge mit TCK |
 | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Vertrauensänderungen und Abweisungen ohne Secrets |
@@ -161,9 +191,13 @@ Die vorhandenen Security- und OIDC-Module sowie öffentlichen Ports werden wiede
 Konkrete Modulzuschnitte, Bibliotheken, Protokollprofile und Kotlin-Verträge folgen erst nach Code- und ADR-Review.
 Keine zweite Policy-Engine, kein verpflichtender Server und keine Pflichtabhängigkeit von IAM, NET oder PAM. Der
 begleitende PDP-CR verantwortet Trust-Signale, Obligations und Neubewertung; dieser CR verantwortet die Verifikation von
-Identitätsnachweisen und Vertrauensankern. Produktspezifische Adapter können unabhängig veröffentlicht werden. Abnahme
-durch TCK, reproduzierbare kryptografische Testaufbauten, Regressionstests und Harness-Gates. Keine konkreten externen
-Produkte als Release-Voraussetzung.
+Identitätsnachweisen und Vertrauensankern. Produktspezifische Adapter können unabhängig veröffentlicht werden.
+Die Ergänzung von
+[LH-RB-07](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc),
+die Änderung des Out-of-Scope-Punkts „Keine eigene Anmeldung“ und die neue Randbedingung
+LH-RB-18 (neu) <!-- d-check:ignore (Randbedingung entsteht erst mit der Annahme des Antrags) -->
+sind Teil des Antrags. Abnahme durch TCK, reproduzierbare kryptografische Testaufbauten, Regressionstests und
+Harness-Gates. Keine konkreten externen Produkte als Release-Voraussetzung.
 
 ## 6. Offene Entscheidungen
 
