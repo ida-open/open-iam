@@ -422,9 +422,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Belege:** Lauf des Implementers auf `ab7bd62e4`: `make spec-abdeckung` Exit 0 (798 Fälle mit Kennung, 0 Befunde),
   `make gates` Exit 0, `make umzugsbilanz` PASS (2309 gegen 2309). Vor der Nacharbeit fuhr die Verifikation
   `make umzugsbilanz` (0 Befunde), `make solid-check` (Exit 0), `make stempel-check` (Exit 0, 46 von 48 Einheiten
-  übernommen) und `make spec-abdeckung` (Exit 0, Matrix byte-gleich) selbst. `make gates` der Closure Exit 0 auf Commit `df0e92fc0` (Inhalt der Closure
-  vollständig, Stand vor dem Move; `stempel-check: Selbstprobe und Stempel gueltig`; der Lauf schrieb keine Stempel und
-  keine Matrix neu, `git status` danach leer).
+  übernommen) und `make spec-abdeckung` (Exit 0, Matrix byte-gleich) selbst. `make gates` der Closure Exit 0 auf
+  Commit `df0e92fc0` (Inhalt der Closure vollständig, Stand vor dem Move; `stempel-check: Selbstprobe und Stempel
+  gueltig`; der Lauf schrieb keine Stempel und keine Matrix neu, `git status` danach leer).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
