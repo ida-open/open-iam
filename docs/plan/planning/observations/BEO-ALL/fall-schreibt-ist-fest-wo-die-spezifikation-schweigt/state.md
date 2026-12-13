@@ -7,3 +7,6 @@ Spezifikation sie nennt (`wave-011-testabdeckung` §5, Regel 2); Träger der Var
 **Wirkung seit slice-424:** Ein Fall nennt die Abweichung von der Festlegung im KDoc mit der Nummer des Trägers und
 taggt nur den Teil, den er prüft (`wave-011-testabdeckung` §5, Regel 7 des Eintrags „seit slice-424“); Träger der
 Abweichungen aus slice-424: slice-440 und slice-441.
+
+**Wirkung seit slice-418:** Regel 7 des Eintrags „seit slice-424“ gilt auch unter einem Klassen-Tag; ihr Rand ist
+`wave-011-testabdeckung` §5, Regel 9 des Eintrags „seit slice-418“. Träger der Abweichungen aus slice-418: slice-444.
