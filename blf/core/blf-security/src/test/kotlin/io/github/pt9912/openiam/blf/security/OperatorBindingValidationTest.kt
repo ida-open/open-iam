@@ -12,13 +12,18 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Prüfung einer Übergabe nach SPEC-357 Nr. 2 und Nr. 7 a), soweit die Szenarien `OBP-SC-*` sie nicht prüfen: Jede Zeile
+ * Prüfung einer Übergabe, soweit die Szenarien `OBP-SC-*` sie nicht prüfen: Jede Zeile
  * ist entweder gültig oder wirft `InvalidOperatorBinding`, die Übernahme macht daraus `OPERATOR_BINDING_INVALID`.
  */
 class OperatorBindingValidationTest {
     private val validation = OperatorBindingValidation(mapOf("eigen" to ANY_LOCATION))
 
-    /** SPEC-357 Nr. 2 mit SPEC-095 f): Jede `SecretRef` trägt `scope` und `name`, auch in `referenceSecretRefs`. */
+    /**
+     * Jede `SecretRef` trägt `scope` und `name`, auch in `referenceSecretRefs`.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-095 f)
+     */
     @Test
     fun `SecretRef ohne scope oder name ist ungueltig in beiden Rollen`() {
         val leer = listOf(SecretRef("", "name"), SecretRef("scope", ""))
@@ -31,7 +36,11 @@ class OperatorBindingValidationTest {
         accepted(target().copy(referenceSecretRefs = listOf(SecretRef("scope", "ref"))))
     }
 
-    /** SPEC-357 Nr. 7 a): Eine Quellbindung mit Erklärung zur Eindeutigkeit ist ungültig. */
+    /**
+     * Eine Quellbindung mit Erklärung zur Eindeutigkeit ist ungültig.
+     *
+     * @spec SPEC-357 Nr. 7 a)
+     */
     @Test
     fun `Quellbindung mit Erklaerung ist ungueltig`() {
         accepted(source())
@@ -39,8 +48,10 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 7 a): zulässig allein `User` bei `kubernetes` und `entity` bei `vault`, Begründung aus 1 bis 128
+     * Zulässig allein `User` bei `kubernetes` und `entity` bei `vault`, Begründung aus 1 bis 128
      * Zeichen `[A-Za-z0-9._:/-]`; jede andere Paarung und jede Begründung außerhalb davon ist ungültig.
+     *
+     * @spec SPEC-357 Nr. 7 a)
      */
     @Test
     fun `Erklaerung gilt allein fuer die zwei Paarungen und eine Begruendung aus 1 bis 128 erlaubten Zeichen`() {
@@ -65,8 +76,11 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 mit SPEC-506 Nr. 1: `location` einer SuccessFactors-Quelle ist `https://<Host>/<companyId>`;
+     * `location` einer SuccessFactors-Quelle ist `https://<Host>/<companyId>`;
      * Abfrage, Fragment, Benutzerangabe, Port, fehlender Host und eine nicht lesbare Adresse sind ungültig.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-506 Nr. 1
      */
     @Test
     fun `SuccessFactors-Ort ausserhalb der Form https Host companyId ist ungueltig`() {
@@ -82,15 +96,21 @@ class OperatorBindingValidationTest {
         assertAll(formen.map { form -> { rejected(quelle.copy(location = form)) } })
     }
 
-    /** SPEC-357 Nr. 2: Eine CSV-Quelle nennt einen absoluten Dateipfad; ein Pfad mit U+0000 ist keiner. */
+    /**
+     * Eine CSV-Quelle nennt einen absoluten Dateipfad; ein Pfad mit U+0000 ist keiner.
+     *
+     * @spec SPEC-357 Nr. 2
+     */
     @Test
     fun `CSV-Pfad mit Nullzeichen ist ungueltig`() {
         rejected(source().copy(location = "/data/a\u0000b.csv"))
     }
 
     /**
-     * SPEC-357 Nr. 2: Jede Bindung nennt den `adapterType` ihres Adapters, eine Zielbindung ihre `targetId`; eine
+     * Jede Bindung nennt den `adapterType` ihres Adapters, eine Zielbindung ihre `targetId`; eine
      * Zielbindung mit leerer Zeichenkette als Angabe ist ungültig.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `Zielbindung mit leerem adapterType oder leerer targetId ist ungueltig`() {
@@ -99,8 +119,10 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: Jede Kennung in `removedBindingIds` hat die Form einer `bindingId`, 1 bis 64 Zeichen
+     * Jede Kennung in `removedBindingIds` hat die Form einer `bindingId`, 1 bis 64 Zeichen
      * `[A-Za-z0-9_-]`; eine andere ist ungültig, auch wenn sie kein Ziel nennt.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `Kennung ausserhalb der Form in removedBindingIds ist ungueltig`() {
@@ -111,7 +133,11 @@ class OperatorBindingValidationTest {
         rejected(target(), setOf(""))
     }
 
-    /** SPEC-357 Nr. 2: Jeder Eintrag in `endpoints` nennt `scheme` und `host` und einen `port` von 1 bis 65535. */
+    /**
+     * Jeder Eintrag in `endpoints` nennt `scheme` und `host` und einen `port` von 1 bis 65535.
+     *
+     * @spec SPEC-357 Nr. 2
+     */
     @Test
     fun `Endpunkt nennt Schema und Host und einen Port von 1 bis 65535`() {
         val bindungen = listOf(target(), source().copy(adapterType = "eigen"))
@@ -132,9 +158,11 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: `adapterType`, `targetId`, `scope` und `name` einer `SecretRef` in beiden Rollen, `scheme` und
+     * `adapterType`, `targetId`, `scope` und `name` einer `SecretRef` in beiden Rollen, `scheme` und
      * `host` nennen nichts, wenn sie leer sind oder allein aus Leerraum bestehen, den Zeichen U+0009 bis U+000D, U+001C
      * bis U+001F und denen der Kategorien Zs, Zl und Zp; ein Zeichen außerhalb dieser Menge nennt etwas.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `Angabe aus Leerraum nennt nichts und ein Zeichen ausserhalb der Menge nennt etwas`() {
@@ -149,9 +177,11 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: Ein einzelnes Surrogat in `adapterType`, `targetId`, `scheme` oder `host`, `scope` oder `name`
+     * Ein einzelnes Surrogat in `adapterType`, `targetId`, `scheme` oder `host`, `scope` oder `name`
      * einer `SecretRef` beider Rollen, `workloadIdentity`, einem Eintrag von `technicalAccounts` oder einem Schlüssel
      * oder Wert von `settings` macht die Bindung ungültig; dasselbe mit einem vollständigen Paar ist gültig.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `einzelnes Surrogat in einer Angabe ist ungueltig und ein vollstaendiges Paar gueltig`() {
@@ -169,7 +199,11 @@ class OperatorBindingValidationTest {
         })
     }
 
-    /** SPEC-357 Nr. 2: Eine Quellbindung führt `referenceSecretRefs` nicht, auch nicht als leere Liste. */
+    /**
+     * Eine Quellbindung führt `referenceSecretRefs` nicht, auch nicht als leere Liste.
+     *
+     * @spec SPEC-357 Nr. 2
+     */
     @Test
     fun `Quellbindung mit leerer Liste referenceSecretRefs ist ungueltig`() {
         accepted(source())
@@ -177,8 +211,10 @@ class OperatorBindingValidationTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: Ein einzelnes Surrogat in `location` macht die Bindung ungültig; derselbe Ort mit einem
+     * Ein einzelnes Surrogat in `location` macht die Bindung ungültig; derselbe Ort mit einem
      * vollständigen Paar ist gültig.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `einzelnes Surrogat in location ist ungueltig und ein vollstaendiges Paar gueltig`() {
@@ -200,7 +236,7 @@ class OperatorBindingValidationTest {
         assertThrows<InvalidOperatorBinding>(message) { validation.check(TENANT, listOf(binding), emptySet()) }
     }
 
-    /** Je Angabe, für die SPEC-357 Nr. 2 sagt, wann sie nichts nennt, eine Zielbindung mit dem Wert an dieser Stelle. */
+    /** Je Angabe, die leer oder allein aus Leerraum nichts nennt, eine Zielbindung mit dem Wert an dieser Stelle. */
     private fun angaben(): Map<String, (String) -> OperatorBinding> = mapOf(
         "adapterType" to { wert -> target().copy(adapterType = wert) },
         "targetId" to { wert -> target().copy(targetId = wert) },
@@ -232,7 +268,7 @@ class OperatorBindingValidationTest {
         const val MAX_ID = 64
         const val MAX_PORT = 65_535
 
-        /** Leer und je ein Zeichen an den Rändern der Bereiche und aus jeder Kategorie der Menge nach SPEC-357 Nr. 2. */
+        /** Leer und je ein Zeichen an den Rändern der Bereiche und aus jeder Kategorie der Leerraum-Menge. */
         val LEERRAUM = listOf(
             "", "\u0009", "\u000D", "\u001C", "\u001F", " ", "\u00A0", "\u3000", "\u2028", "\u2029", " \t",
         )

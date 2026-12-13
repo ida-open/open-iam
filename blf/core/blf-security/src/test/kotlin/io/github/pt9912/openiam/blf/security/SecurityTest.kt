@@ -747,6 +747,7 @@ class SecurityTest {
         )
     }
 
+    /** @spec SPEC-268 Zeitpunkte auf Millisekunden */
     @Test
     fun `kanonischer Inhalt mit allen Feldern gleicht dem festen Vektor, Zeit nach SPEC-268, Zahl und Kennzeichen typisiert`() {
         val full = draft(

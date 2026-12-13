@@ -22,7 +22,7 @@ import java.math.BigInteger
 import java.time.Instant
 import java.util.Base64
 
-/** Übernahme der Freigeberschlüssel eines Mandanten nach SPEC-336 Nr. 1 bis 5 über `AllowlistPort`. */
+/** Übernahme der Freigeberschlüssel eines Mandanten über `AllowlistPort`. */
 class TenantAllowlistTest {
     private val fixture = CatalogFixture()
     private val tenant = fixture.tenant
@@ -46,8 +46,10 @@ class TenantAllowlistTest {
     private fun code(block: () -> Unit) = fixture.code(block)
 
     /**
-     * SPEC-336 Nr. 2 und Nr. 3: Die erste gespeicherte Version ist 1; das Ereignis `ALLOWLIST_CHANGE` trägt `EXECUTED`,
+     * Die erste gespeicherte Version ist 1; das Ereignis `ALLOWLIST_CHANGE` trägt `EXECUTED`,
      * `changedBy` als `actor`, `objectRef { ALLOWLIST, tenantId, version }` und die hinzugekommenen Schlüssel.
+     *
+     * @spec SPEC-336 Nr. 2 und Nr. 3
      */
     @Test
     fun `die erste Uebernahme speichert Version 1 und erfasst ALLOWLIST_CHANGE mit changedBy`() {
@@ -64,7 +66,11 @@ class TenantAllowlistTest {
         assertEquals(AllowlistChange(listOf("k-a", "k-b"), emptyList(), emptyList()), event.allowlistChange)
     }
 
-    /** SPEC-336 Nr. 2: Verglichen wird je `keyId` ohne Bedeutung der Reihenfolge; gleicht die Liste dem Stand, geschieht nichts. */
+    /**
+     * Verglichen wird je `keyId` ohne Bedeutung der Reihenfolge; gleicht die Liste dem Stand, geschieht nichts.
+     *
+     * @spec SPEC-336 Nr. 2
+     */
     @Test
     fun `dieselbe Liste in anderer Reihenfolge aendert nichts und erfasst nichts`() {
         apply(listOf(a, b))
@@ -75,7 +81,11 @@ class TenantAllowlistTest {
         assertEquals(1, current().version)
     }
 
-    /** SPEC-336 Nr. 2: Eine leere Übergabe vor der ersten Übernahme meldet Version 0 ohne Änderung; nichts wird gespeichert. */
+    /**
+     * Eine leere Übergabe vor der ersten Übernahme meldet Version 0 ohne Änderung; nichts wird gespeichert.
+     *
+     * @spec SPEC-336 Nr. 2
+     */
     @Test
     fun `eine leere Uebergabe vor der ersten Uebernahme ist Version 0 ohne Aenderung`() {
         assertEquals(AllowlistState(0, false), apply(emptyList()))
@@ -85,10 +95,12 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 2 bis 4: Jede Übernahme erhöht die Version um eins; geändert ist ein Eintrag mit anderem Feld, auch
+     * Jede Übernahme erhöht die Version um eins; geändert ist ein Eintrag mit anderem Feld, auch
      * mit anderem Principal oder `revokedAt`; ohne `changedBy` ist der Actor `system/allowlist`; die vorige Version
      * bleibt als Schlüsselhistorie lesbar. Der übernommene Stand trägt jedes Feld, sodass dieselbe Liste danach nichts
      * ändert.
+     *
+     * @spec SPEC-336 Nr. 2 bis 4
      */
     @Test
     fun `entfernter, neuer und geaenderter Schluessel ergeben die naechste Version mit Systemactor und Historie`() {
@@ -115,7 +127,7 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1, SPEC-123 a) und c): Eine ungültige Liste wird mit `ALLOWLIST_INVALID` nicht übernommen und als
+     * Eine ungültige Liste wird mit `ALLOWLIST_INVALID` nicht übernommen und als
      * `ALLOWLIST_CHANGE` mit `REJECTED` im Mandanten der Übergabe erfasst, mit `reasonCode = ALLOWLIST_INVALID`, als
      * `actor` [changedBy], ohne es `system/allowlist`, als `objectRef { ALLOWLIST, tenantId, version }` mit der Version
      * des weiter geltenden Stands und ohne `allowlistChange`; der Stand gilt weiter, Aktivierungen gegen ihn bleiben
@@ -138,9 +150,13 @@ class TenantAllowlistTest {
     }
 
     /**
-     * LH-FA-06, LH-FA-36, SPEC-336 Nr. 1 mit Nr. 2: Die abgewiesene Übergabe nennt als `actor` das übergebene
+     * Die abgewiesene Übergabe nennt als `actor` das übergebene
      * `changedBy`, ohne es `system/allowlist`, und als `version` die des weiter geltenden Stands — vor der ersten
      * Übernahme 0, danach die übernommene. Das Ereignis steht allein in der Kette des Mandanten der Übergabe.
+     *
+     * @spec LH-FA-06
+     * @spec LH-FA-36
+     * @spec SPEC-336 Nr. 1 und Nr. 2
      */
     @Test
     fun `eine abgewiesene Uebergabe nennt changedBy oder system und die Version des weiter geltenden Stands`() {
@@ -162,7 +178,11 @@ class TenantAllowlistTest {
         assertEquals(AdoptedAllowlist(0, emptyList()), current(foreign))
     }
 
-    /** SPEC-336 Nr. 1: `keyId` ist eindeutig. */
+    /**
+     * `keyId` ist eindeutig.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `eine doppelte keyId macht die Liste ungueltig`() {
         apply(listOf(a))
@@ -170,8 +190,10 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Ein öffentlicher Schlüssel trägt in allen Einträgen, auch unter mehreren `keyId`, denselben
+     * Ein öffentlicher Schlüssel trägt in allen Einträgen, auch unter mehreren `keyId`, denselben
      * Principal oder in allen keinen. Derselbe Schlüssel unter zwei `keyId` mit demselben Principal ist gültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Schluessel unter zwei keyId mit zwei Principals oder einmal ohne Principal ist ungueltig`() {
@@ -182,7 +204,12 @@ class TenantAllowlistTest {
         assertEquals(AllowlistState(1, true), apply(listOf(a, a.copy(keyId = "k-a2"), b.copy(principal = null))))
     }
 
-    /** SPEC-336 Nr. 1, SPEC-463 Nr. 6 c): `publicKey` ist Base64 mit Auffüllzeichen in kanonischer Form. */
+    /**
+     * `publicKey` ist Base64 mit Auffüllzeichen in kanonischer Form.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-463 Nr. 6 c)
+     */
     @Test
     fun `ein nicht kanonisch kodierter oeffentlicher Schluessel macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = Kodierung.ohneAuffuellzeichen(a.publicKey))))
@@ -191,8 +218,10 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 bzw. EC auf P-256 passend zu
+     * Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 bzw. EC auf P-256 passend zu
      * `algorithm`; ein Ed25519-Schlüssel mit NULL-Parametern ist keine DER-Form nach RFC 8410.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `Algorithmus, Kurve und DER-Form passen zum Schluessel, sonst ist die Liste ungueltig`() {
@@ -203,9 +232,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 mit AGENTS.md §3.9: `y` eines Ed25519-Punkts ist kleiner als p. `y = p + 1` ist die zweite Kodierung
+     * Mit AGENTS.md §3.9: `y` eines Ed25519-Punkts ist kleiner als p. `y = p + 1` ist die zweite Kodierung
      * des neutralen Punkts, `y = p` die zweite Kodierung eines Punkts der Ordnung 4; beide machen die Liste ungültig,
      * bevor Schlüssel verglichen werden.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Ed25519-y ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
@@ -213,16 +244,22 @@ class TenantAllowlistTest {
         rejected(listOf(a.copy(publicKey = ed25519(FIELD, odd = false))))
     }
 
-    /** SPEC-336 Nr. 1: Zu `y = 1` ist `x = 0`; mit gesetztem Vorzeichenbit dekodiert der Punkt nicht (RFC 8032 §5.1.3). */
+    /**
+     * Zu `y = 1` ist `x = 0`; mit gesetztem Vorzeichenbit dekodiert der Punkt nicht (RFC 8032 §5.1.3).
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `ein Ed25519-Punkt mit x gleich 0 und gesetztem Vorzeichenbit macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = true))))
     }
 
     /**
-     * SPEC-336 Nr. 1: Zu `y` gibt es ein `x` auf der Kurve. Für `y` = 2, 7, 11 und 13 gibt der Dekodierschritt
+     * Zu `y` gibt es ein `x` auf der Kurve. Für `y` = 2, 7, 11 und 13 gibt der Dekodierschritt
      * `Ed25519PublicPoint.recoverX` mit beiden Vorzeichenbits kein `x`, zum Basispunkt dessen `x`; die Liste mit einem
      * dieser `y` ist ungültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `zu einem Ed25519-y ohne Wurzel gibt es kein x, und die Liste ist ungueltig`() {
@@ -234,21 +271,31 @@ class TenantAllowlistTest {
         }
     }
 
-    /** SPEC-336 Nr. 1: Der neutrale Punkt (`x = 0`, `y = 1`) dekodiert und liegt in der Untergruppe, ist aber ungültig. */
+    /**
+     * Der neutrale Punkt (`x = 0`, `y = 1`) dekodiert und liegt in der Untergruppe, ist aber ungültig.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `der neutrale Ed25519-Punkt macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = ed25519(BigInteger.ONE, odd = false))))
     }
 
-    /** SPEC-336 Nr. 1: Der Punkt der Ordnung 2 (`x = 0`, `y = p - 1`) dekodiert und liegt nicht in der Untergruppe. */
+    /**
+     * Der Punkt der Ordnung 2 (`x = 0`, `y = p - 1`) dekodiert und liegt nicht in der Untergruppe.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `ein Ed25519-Punkt der Ordnung 2 macht die Liste ungueltig`() {
         rejected(listOf(a.copy(publicKey = ed25519(FIELD - BigInteger.ONE, odd = false))))
     }
 
     /**
-     * SPEC-336 Nr. 1: Beide Punkte der Ordnung 4 (`y = 0`, `x` eine Wurzel aus -1 mit Vorzeichenbit 0 bzw. 1) dekodieren
+     * Beide Punkte der Ordnung 4 (`y = 0`, `x` eine Wurzel aus -1 mit Vorzeichenbit 0 bzw. 1) dekodieren
      * und liegen nicht in der Untergruppe; jeder macht die Liste ungültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Ed25519-Punkt der Ordnung 4 macht die Liste ungueltig`() {
@@ -256,9 +303,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Die vier Punkte der Ordnung 8 (zwei Werte von `y`, je mit Vorzeichenbit 0 und 1) dekodieren und
+     * Die vier Punkte der Ordnung 8 (zwei Werte von `y`, je mit Vorzeichenbit 0 und 1) dekodieren und
      * liegen nicht in der Untergruppe; jeder macht die Liste ungültig. Mit den Punkten der Ordnung 1, 2 und 4 sind das die
      * acht Punkte kleiner Ordnung.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Ed25519-Punkt der Ordnung 8 macht die Liste ungueltig`() {
@@ -273,9 +322,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Der Basispunkt plus je einer der sieben Punkte kleiner Ordnung außer dem neutralen hat gemischte
+     * Der Basispunkt plus je einer der sieben Punkte kleiner Ordnung außer dem neutralen hat gemischte
      * Ordnung — 2L mit dem Punkt der Ordnung 2 (`y = p - 4/5`, `x` ungerade), 4L mit denen der Ordnung 4, 8L mit denen
      * der Ordnung 8. Jeder dekodiert, liegt nicht in der Untergruppe und macht die Liste ungültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Ed25519-Punkt gemischter Ordnung macht die Liste ungueltig`() {
@@ -293,10 +344,13 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 passend zu
+     * Dekodiert trägt `publicKey` DER `SubjectPublicKeyInfo` mit Ed25519 passend zu
      * `algorithm`. Keine solche Form sind ein Punkt mit 31 oder 33 statt 32 Bytes, gültiges Base64 aus den 32 Bytes des
      * Basispunkts ohne `SubjectPublicKeyInfo`, und die OID von X25519 (1.3.101.110) bzw. Ed448 (1.3.101.113) statt
      * Ed25519 (1.3.101.112); jede macht die Liste ungültig.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-463 Nr. 6 c)
      */
     @Test
     fun `ein Ed25519-Schluessel mit falscher Punktlaenge, ohne SPKI oder mit fremder OID macht die Liste ungueltig`() {
@@ -331,7 +385,11 @@ class TenantAllowlistTest {
         },
     )
 
-    /** SPEC-336 Nr. 1: EC auf der benannten Kurve P-256 — ein Punkt außerhalb der Kurve ist kein solcher Schlüssel. */
+    /**
+     * EC auf der benannten Kurve P-256 — ein Punkt außerhalb der Kurve ist kein solcher Schlüssel.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `ein P-256-Punkt ausserhalb der Kurve macht die Liste ungueltig`() {
         val encoded = Base64.getDecoder().decode(c.publicKey)
@@ -340,10 +398,12 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 (EC auf der benannten Kurve P-256, `publicKey` in kanonischer Form) mit AGENTS.md §3.9: Die
+     * EC auf der benannten Kurve P-256, `publicKey` in kanonischer Form, mit AGENTS.md §3.9: Die
      * Koordinaten eines Punkts sind Elemente des Körpers, also kleiner als p. Derselbe Punkt mit `x` bzw. `y` um p
      * erhöht ist eine zweite Kodierung desselben Werts und macht die Liste ungültig, allein wie unter einer zweiten
      * `keyId` mit anderem Principal; die Kodierung mit Koordinaten unter p ist gültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `eine P-256-Koordinate ab p ist eine zweite Kodierung und macht die Liste ungueltig`() {
@@ -358,9 +418,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Verglichen werden öffentliche Schlüssel. Ein Punkt und sein Negatives sind zwei Schlüssel, bei P-256
+     * Verglichen werden öffentliche Schlüssel. Ein Punkt und sein Negatives sind zwei Schlüssel, bei P-256
      * mit gleichem `x`, bei Ed25519 mit gleichem `y` und gesetztem Vorzeichenbit im letzten Byte (RFC 8032 §5.1.2);
      * unter zwei `keyId` mit zwei Principals ist die Liste gültig.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `ein Punkt und sein Negatives sind zwei Schluessel`() {
@@ -376,8 +438,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1 mit SPEC-463 Nr. 6 c): Punkte der Untergruppe, die nach RFC 8032 §5.1.3 dekodieren, sind gültig —
+     * Punkte der Untergruppe, die nach RFC 8032 §5.1.3 dekodieren, sind gültig —
      * mit und ohne den Schritt mit der Wurzel aus -1 und mit beiden Vorzeichen von `x` (B, 3B, 5B, 10B zum Basispunkt).
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-463 Nr. 6 c)
      */
     @Test
     fun `Ed25519-Punkte dekodieren auf beiden Wegen der Wurzel und mit beiden Vorzeichen`() {
@@ -388,8 +453,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1, SPEC-302: Für einen unbekannten oder gelöschten Mandanten ist das `TENANT_UNKNOWN`, für einen
+     * Für einen unbekannten oder gelöschten Mandanten ist das `TENANT_UNKNOWN`, für einen
      * gesperrten oder zur Löschung anstehenden `TENANT_SUSPENDED`; übernommen wird nichts.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-302
      */
     @Test
     fun `ein nicht aktiver Mandant uebernimmt nichts`() {
@@ -405,7 +473,11 @@ class TenantAllowlistTest {
         assertEquals(0, fixture.stored())
     }
 
-    /** SPEC-336 Nr. 1: Vor der Initialisierung ist die Übergabe `NOT_INITIALIZED`. */
+    /**
+     * Vor der Initialisierung ist die Übergabe `NOT_INITIALIZED`.
+     *
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `vor der Initialisierung ist die Uebergabe NOT_INITIALIZED`() {
         initialized = false
@@ -414,8 +486,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * LH-FA-36, SPEC-336 Nr. 2: Maßgeblich ist der Stand des Mandanten; die Übernahme in einem Mandanten lässt den eines
+     * Maßgeblich ist der Stand des Mandanten; die Übernahme in einem Mandanten lässt den eines
      * anderen leer, und dessen erste Übernahme ist wieder Version 1.
+     *
+     * @spec LH-FA-36
+     * @spec SPEC-336 Nr. 2
      */
     @Test
     fun `der Stand eines Mandanten gilt nicht fuer einen fremden Mandanten`() {
@@ -434,7 +509,12 @@ class TenantAllowlistTest {
         assertEquals(ObjectRef("ALLOWLIST", null, foreign.value, 1), event.objectRef)
     }
 
-    /** LH-FA-36, SPEC-336 Nr. 1: Maßgeblich ist der Zustand des Mandanten, dessen Liste übernommen wird. */
+    /**
+     * Maßgeblich ist der Zustand des Mandanten, dessen Liste übernommen wird.
+     *
+     * @spec LH-FA-36
+     * @spec SPEC-336 Nr. 1
+     */
     @Test
     fun `der Zustand eines fremden Mandanten haelt die Uebernahme nicht auf`() {
         val foreign = TenantId("b")
@@ -445,9 +525,12 @@ class TenantAllowlistTest {
     }
 
     /**
-     * LH-FA-36, SPEC-336 Nr. 5: Eine gescheiterte Übernahme sperrt die Aktivierung im Mandanten, in dem sie scheiterte;
+     * Eine gescheiterte Übernahme sperrt die Aktivierung im Mandanten, in dem sie scheiterte;
      * ein anderer Mandant bleibt aktivierbar. Erst eine gelungene Übergabe im selben Mandanten hebt die Sperre auf, eine
      * in einem anderen Mandanten nicht.
+     *
+     * @spec LH-FA-36
+     * @spec SPEC-336 Nr. 5
      */
     @Test
     fun `die Sperre nach gescheiterter Uebernahme gilt allein im Mandanten der Uebernahme`() {
@@ -474,9 +557,12 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-441 Nr. 2 e), SPEC-336 Nr. 5: Bei `CONFLICT` läuft die Übernahme erneut, insgesamt höchstens
+     * Bei `CONFLICT` läuft die Übernahme erneut, insgesamt höchstens
      * `TRANSACTION_MAX_ATTEMPTS` (5) mal; danach ist sie `PERSISTENCE_UNAVAILABLE`, der Stand bleibt, und die Instanz
      * weist Aktivierungen ab, bis eine Übergabe gelingt.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-336 Nr. 5
      */
     @Test
     fun `nach fuenf CONFLICT ist die Uebernahme PERSISTENCE_UNAVAILABLE und sperrt die Aktivierung bis zur naechsten`() {
@@ -496,9 +582,12 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 3 mit SPEC-441 Nr. 2 e): Die Übernahme schreibt per Compare-and-Set auf die `version`. Hat ein anderer
+     * Die Übernahme schreibt per Compare-and-Set auf die `version`. Hat ein anderer
      * Schreiber die nächste Version nach dem Lesen festgeschrieben, scheitert das Schreiben als `CONFLICT`; der erneute
      * Lauf baut auf dessen Stand auf, der unverändert bleibt.
+     *
+     * @spec SPEC-336 Nr. 3
+     * @spec SPEC-441 Nr. 2 e)
      */
     @Test
     fun `eine schon geschriebene naechste Version ist CONFLICT, der erneute Lauf baut auf ihr auf`() {
@@ -517,8 +606,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-441 Nr. 2 e), SPEC-336 Nr. 5: Ein anderer Fehlschlag als `CONFLICT` läuft nicht erneut; die Transaktion
+     * Ein anderer Fehlschlag als `CONFLICT` läuft nicht erneut; die Transaktion
      * schreibt nichts fest, die Übergabe ist `PERSISTENCE_UNAVAILABLE` und sperrt die Aktivierung.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-336 Nr. 5
      */
     @Test
     fun `ein Fehler beim Schreiben laeuft nicht erneut und sperrt die Aktivierung`() {
@@ -533,9 +625,11 @@ class TenantAllowlistTest {
     }
 
     /**
-     * SPEC-336 Nr. 1: Lässt sich die Abweisung einer ungültigen Liste nicht erfassen, meldet die Übergabe
+     * Lässt sich die Abweisung einer ungültigen Liste nicht erfassen, meldet die Übergabe
      * `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eine Sperre nach Nr. 5 entsteht nicht, der übernommene Stand gilt
      * weiter.
+     *
+     * @spec SPEC-336 Nr. 1
      */
     @Test
     fun `scheitert die Erfassung einer ungueltigen Liste, bleibt die Aktivierung moeglich`() {

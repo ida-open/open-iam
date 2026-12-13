@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** `SchemaQueryPort` über der Typregistratur: ein Fall je Operation und je Fehler (SPEC-255 Nr. 5). */
+/** `SchemaQueryPort` über der Typregistratur: ein Fall je Operation und je Fehler. */
 class SchemaQueryTest {
     private val registry = TypeRegistry.register(listOf(ScalarsModule()))
     private var current: TypeRegistry? = registry
@@ -90,12 +90,14 @@ class SchemaQueryTest {
 
     private fun code(block: () -> Unit) = assertThrows<BlfException> { block() }.code
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `listTypes liefert alle Typen aufsteigend nach typeId`() {
         assertEquals(registry.snapshots, query.listTypes(context()))
         assertEquals(listOf("cardinalities", "destination"), query.listTypes(context()).map { it.typeId }.take(2))
     }
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `getType liefert den Typ mit Version und Attributen, ein unbekannter Typ ergibt nichts`() {
         assertEquals(registry.snapshot("scalars"), query.getType(context(), "scalars"))
@@ -104,6 +106,11 @@ class SchemaQueryTest {
         assertNull(query.getType(context(), "Not A Type Id"))
     }
 
+    /**
+     * Dass die Frage mandantenweit unter geteilter Sperre geschieht, gilt so im Code; Nr. 5 nennt allein `schema.read`.
+     *
+     * @spec SPEC-255 Nr. 5
+     */
     @Test
     fun `beide Operationen fragen schema read mandantenweit unter geteilter Sperre des Mandantensatzes`() {
         query.listTypes(context())
@@ -112,6 +119,7 @@ class SchemaQueryTest {
         assertEquals(List(2) { LockMode.SHARED }, locks)
     }
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `ohne schema read ist die Antwort ACCESS_DENIED, für einen bekannten wie für einen unbekannten Typ`() {
         val without = context(permissions = setOf("object.read"))
@@ -121,6 +129,7 @@ class SchemaQueryTest {
         assertEquals(ErrorCode.ACCESS_DENIED, code { query.listTypes(context(permissions = emptySet())) })
     }
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `die Fehler der Policy erreichen den Aufrufer`() {
         for (failure in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
@@ -130,6 +139,11 @@ class SchemaQueryTest {
         }
     }
 
+    /**
+     * Dass diese Prüfung vor Mandantenkontext und Datenhaltung steht, gilt so im Code; Nr. 5 nennt allein den Code.
+     *
+     * @spec SPEC-255 Nr. 5
+     */
     @Test
     fun `vor der Initialisierung ist NOT_INITIALIZED die erste Prüfung, vor Mandantenkontext und Datenhaltung`() {
         current = null
@@ -141,6 +155,11 @@ class SchemaQueryTest {
         assertEquals(registry.snapshots, query.listTypes(context()))
     }
 
+    /**
+     * Dass keine Transaktion entsteht, gilt so im Code; Nr. 5 nennt allein die Codes.
+     *
+     * @spec SPEC-255 Nr. 5
+     */
     @Test
     fun `ohne Mandant oder mit ungültiger Kennung entsteht keine Transaktion`() {
         assertEquals(ErrorCode.TENANT_CONTEXT_MISSING, code { query.listTypes(context(tenantId = null)) })
@@ -159,6 +178,11 @@ class SchemaQueryTest {
         assertEquals(registry.snapshots, tokenQuery.listTypes(context(correlationId = boundary)))
     }
 
+    /**
+     * Die Zahl der Ausführungen gilt so im Code; Nr. 5 nennt allein den Code `PERSISTENCE_UNAVAILABLE`.
+     *
+     * @spec SPEC-255 Nr. 5
+     */
     @Test
     fun `ein Konflikt der Transaktion führt zu höchstens fünf Ausführungen, UNAVAILABLE zu einer`() {
         failures = MutableList(4) { TransactionFailed.Kind.CONFLICT }
@@ -181,6 +205,7 @@ class SchemaQueryTest {
         assertEquals(1, executions)
     }
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `listTypes und getType liefern denselben Satz, auch nach einer abgewiesenen Anfrage`() {
         val before = registry.snapshots.toList()
@@ -192,6 +217,7 @@ class SchemaQueryTest {
         assertEquals(before.first(), query.getType(context(), before.first().typeId))
     }
 
+    /** @spec SPEC-255 Nr. 5 */
     @Test
     fun `der Port kennt keine Operation, die Typen oder Felder anlegt, ändert oder entfernt`() {
         assertEquals(

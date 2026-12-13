@@ -9,7 +9,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Jede Art Fehler einer Deklaration endet mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad ohne Wert (SPEC-253 Nr. 4 f)). */
+/**
+ * Jede Art Fehler einer Deklaration endet mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad ohne Wert.
+ *
+ * @spec SPEC-253 Nr. 4 f)
+ */
 class TypeRegistryInvalidTest {
     private fun provider(vararg classes: Class<*>) = object : TypeModuleProvider {
         override val types: List<Class<*>> = classes.toList()
@@ -151,6 +155,9 @@ class TypeRegistryInvalidTest {
         assertFalse(message.contains("abc"), message)
     }
 
+    /**
+     * Welcher Fehler bei mehreren gemeldet wird, der kleinste Feldpfad, gilt so im Code; die Spezifikation nennt es nicht.
+     */
     @Test
     fun `mehrere Fehler melden den kleinsten Feldpfad, in jeder Reihenfolge der Klassen`() {
         val messages = listOf(

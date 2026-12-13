@@ -28,7 +28,11 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Vergleich zweier Snapshots nach SPEC-255 Nr. 3: je Regel von a) und b) ein Fall, Grenzen eingeschlossen. */
+/**
+ * Vergleich zweier Snapshots: je Regel von a) und b) ein Fall, Grenzen eingeschlossen.
+ *
+ * @spec SPEC-255 Nr. 3
+ */
 class SnapshotComparatorTest {
     private fun snapshot(
         properties: List<PropertyDefinition> = emptyList(),

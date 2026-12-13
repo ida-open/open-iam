@@ -8,11 +8,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Kennzeichnungen als eigene Sicht neben den Snapshots (SPEC-253 Nr. 12 d)). */
+/** Kennzeichnungen als eigene Sicht neben den Snapshots. */
 class TypeMarkingsTest {
     private val registry = TypeRegistry.register(listOf(MarkedModule()))
     private val markings = registry.markings
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `die gesetzten Kennzeichnungen der Typen stehen in der Sicht`() {
         assertEquals(setOf("role", "account", "org_unit", "access_offer"), markings.managedTypes)
@@ -24,6 +25,7 @@ class TypeMarkingsTest {
         assertFalse(markings.isParticipantRequired("role"))
     }
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `je Relation stehen managed, removedWithTarget und readableViaObjectPorts`() {
         fun marking(typeId: String, relationId: String) = markings.relation(typeId, relationId)
@@ -36,6 +38,7 @@ class TypeMarkingsTest {
         assertEquals(RelationMarking(false, false, true), marking("plain", "plain_to_identity"))
     }
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `eine Relation, die der Typ nicht deklariert, hat keine Kennzeichnung`() {
         assertNull(markings.relation("role", "identity_unit"))
@@ -43,6 +46,7 @@ class TypeMarkingsTest {
         assertNull(markings.relation("unknown", "identity_unit"))
     }
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `die Kennzeichnungen gehen nicht in den Snapshot ein`() {
         val unmarked = TypeRegistry.register(listOf(UnmarkedModule()))
@@ -53,6 +57,7 @@ class TypeMarkingsTest {
         assertEquals(RelationMarking(false, false, true), unmarked.markings.relation("role", "role_assignment"))
     }
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `Löschdeklarationen enthalten eingehende Arten fremder und gleicher Quelltypen samt Markierungen`() {
         val catalog = StaticCatalog(registry.snapshots, registry)
@@ -82,6 +87,7 @@ class TypeMarkingsTest {
         assertNull(StaticCatalog(snapshots).deletionDeclarations("identity"))
     }
 
+    /** @spec SPEC-253 Nr. 12 d) */
     @Test
     fun `die Sicht ist unveränderlich`() {
         assertImmutable(markings.managedTypes)

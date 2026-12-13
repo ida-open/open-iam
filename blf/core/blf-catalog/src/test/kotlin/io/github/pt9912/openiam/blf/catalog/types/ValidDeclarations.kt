@@ -28,7 +28,7 @@ class ScalarsModule : TypeModuleProvider {
 /** Deklaration in der Reihenfolge der Konstanten, die nicht die der Namen ist. */
 enum class Level { LOW, HIGH, MID }
 
-/** Jeder Datentyp nach SPEC-254, ohne Ergänzung außer `@Decimal`, als Pflichtattribut. */
+/** Jeder Datentyp, ohne Ergänzung außer `@Decimal`, als Pflichtattribut. */
 @ObjectType("scalars")
 data class Scalars(
     val text: String,
@@ -62,7 +62,7 @@ data class Optionals(
     val numbers: List<Long>?,
 )
 
-/** Jede Ergänzung nach SPEC-253 Nr. 3 und der Wegfall ihrer Voreinstellungen (SPEC-253 Nr. 12 a)). */
+/** Jede Ergänzung und der Wegfall ihrer Voreinstellungen. */
 @ObjectType("supplements")
 data class Supplements(
     @Unique @Size(min = 1, max = 255) val name: String,
