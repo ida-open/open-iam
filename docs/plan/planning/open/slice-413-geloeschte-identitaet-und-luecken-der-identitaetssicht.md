@@ -11,20 +11,22 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
-**Berührte Spec-Stellen:** `SPEC-346` Nr. 2 und Nr. 3 · `SPEC-348` Nr. 5 bis 7 · `SPEC-339` Nr. 2 · `SPEC-356` Nr. 7
-· `SPEC-440` Nr. 6.
+**Berührte Spec-Stellen:** `SPEC-346` Nr. 2, Nr. 3 und Nr. 10 · `SPEC-348` Nr. 5 bis 7 · `SPEC-339` Nr. 2 · `SPEC-356`
+Nr. 7 · `SPEC-386` Nr. 1 · `SPEC-440` Nr. 6.
 
 **Verantwortlich:** —
 
 **Autor:** Claude (Implementer, aus
-[slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) §3). **Datum:** 2026-12-13.
+[slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) §3); E8 Claude (Planner, aus der
+Verifikation von slice-345, V-1). **Datum:** 2026-12-13.
 
 ---
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die Identitätssicht in `open-iam-identity` tut an sieben Stellen etwas, das die Spezifikation nicht oder
-anders festlegt. Die Punkte stammen aus der Matrix der Stände von slice-345; dort hält kein Fall ein Ist zu ihnen fest.
+**Ziel:** Die Identitätssicht in `open-iam-identity` tut an sieben Stellen (E1 bis E7) etwas, das die Spezifikation
+nicht oder anders festlegt. Die Punkte stammen aus der Matrix der Stände von slice-345; dort hält kein Fall ein Ist zu
+ihnen fest.
 Je Punkt entscheidet der Architect, ob die Spezifikation einen Satz bekommt oder der Code nachzieht, und danach
 bekommt der Punkt einen Fall.
 
@@ -51,6 +53,16 @@ bekommt der Punkt einen Fall.
 - E7: Das Audit einer abgewiesenen Anlage einer Einheit trägt `ORGANISATION_CHANGE` mit `CREATE_UNIT` und keine
   `unitId`; `SPEC-341` Nr. 3 legt die Felder allein für eine erfolgreich erfasste Änderung fest.
 
+Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
+
+- E8 (ohne Fall): `RecordPrincipalIdentity.lockAssignments` ist die einzige Zeile des Gegenstands von slice-345, die
+  unter `make test` kein Fall erreicht; gerufen wird sie allein aus der Komposition der Referenzanwendung für
+  `ModelRightsChangeGuard` und `AssignmentPeople`. Die Zusage steht: Eine Transaktion mit Bedingung oder Vergleich
+  nimmt zuvor den Zähler der Zuordnungen (`SPEC-348` Nr. 7 Satz 3 mit `SPEC-346` Nr. 10), die Prüfung einer
+  rechterelevanten Änderung ebenso (`SPEC-386` Nr. 1, Sperrreihenfolge), und die Abweisung einer Transaktion eines
+  anderen Mandanten geht jedem Zugriff voraus, wie P12 in slice-345 sie für `PrincipalRecords.lock` belegt. Eine
+  Entscheidung braucht E8 nur, wenn der Fall zeigt, dass die Stellen die Sperre nicht festlegen.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Änderung des Lastenhefts — die Punkte schärfen die Spezifikation oder den Code; eine Lesart, die das
@@ -65,6 +77,9 @@ bekommt der Punkt einen Fall.
       ADR und Slice, oder eine Änderung am Code, die der Spezifikation folgt.
 - [ ] Je Punkt ein Fall im Quellsatz `test` von `open-iam-identity` mit Tag `@spec` und eine rot gesehene Mutation im
       Wegwerf-Arbeitsbaum des committeten Stands.
+- [ ] E8: Ein Fall belegt, dass `lockAssignments` den Zähler der Zuordnungen geteilt sperrt und eine Transaktion eines
+      anderen Mandanten vor jedem Zugriff mit `ScopeViolation` abweist; die Mutationen „Sperre entfernt“ und
+      „Prüfung des Mandanten entfernt“ sind je rot gesehen.
 - [ ] `make gates` grün; E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), wenn
       der Diff einen Auslöser ändert.
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
@@ -76,6 +91,7 @@ bekommt der Punkt einen Fall.
 |---|---|---|
 | `spec/specification.md` | update | Sätze zu E1 bis E7, je nach Entscheidung |
 | `iam/application/open-iam-identity/src/` | update | Fälle; bei E1 gegebenenfalls `RecordIdentityDirectory` |
+| `iam/application/open-iam-identity/src/test/` | update | E8: Fall zu `RecordPrincipalIdentity.lockAssignments` über die gebundenen Doubles, mit einer Sicht von `RecordStore`, die Sperrart und Aufrufe festhält (wie P12 in slice-345) |
 
 ## 4. Trigger
 

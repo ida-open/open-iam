@@ -183,8 +183,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-409](done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) geschlossen hat
   (`blf-security` 97,3 %, Untergrenze bleibt 95), ebenso
   [slice-408](done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) mit den offenen
-  Festlegungen der Betreiberbindung aus slice-332 (`blf-security` 97,6 %, Untergrenze bleibt 95); als Nächstes startet
-  Nr. 7 [slice-345](in-progress/slice-345-identitaet-und-verzeichnis-belegen.md).
+  Festlegungen der Betreiberbindung aus slice-332 (`blf-security` 97,6 %, Untergrenze bleibt 95); ebenso Nr. 7
+  [slice-345](in-progress/slice-345-identitaet-und-verzeichnis-belegen.md) (`open-iam-identity` 68,7 %, Untergrenze
+  65), dessen Lücken
+  [slice-413](open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) trägt; als Nächstes startet
+  Nr. 8 [slice-333](open/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
   Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
