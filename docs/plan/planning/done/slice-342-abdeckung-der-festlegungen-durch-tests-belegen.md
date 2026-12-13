@@ -216,7 +216,8 @@ die Drift seit dem Schreiben des Plans.
   Ein Fall, der dort ein Ist ohne
   Festlegung zeigt, bekommt keinen Tag auf die Festlegung, neben der das Ist liegt; die Matrix führt diese Lücken nicht
   ein zweites Mal.
-- Parallel laufen [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) (`blf-policy`) und
+- Parallel laufen [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md)
+  (`blf-policy`) und
   slice-409 (`blf-security`). Das Nachtaggen der Testdateien dieser zwei Module wartet auf deren Closure oder steht hier
   mit Datei, bevor es geschieht.
 
