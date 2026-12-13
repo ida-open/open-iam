@@ -97,18 +97,21 @@ eine Änderung am Hauptcode (Entscheidung je Punkt in §3).
 
 ## 2. Definition of Done
 
-- [ ] Spezifikation: Je E1 bis E19 und L1 bis L8 steht ein Satz in `SPEC-193`, `SPEC-222` oder `SPEC-236` (Tabelle
+- [x] Spezifikation: Je E1 bis E19 und L1 bis L8 steht ein Satz in `SPEC-193`, `SPEC-222` oder `SPEC-236` (Tabelle
       „Entscheidung je Punkt“ in §3), mit einer Zeile in der Historie ohne ADR und Slice; keiner enthält eine neue
       Zusage oder widerspricht dem Lastenheft. Was ein Satz einem anderen Träger zuweist, steht in dessen Ziel oder DoD.
-- [ ] Fälle: Je Satz ein Fall in den Testquellen von `blf-testing` über den gebundenen Doubles, oder ein vorhandener
+- [x] Fälle: Je Satz ein Fall in den Testquellen von `blf-testing` über den gebundenen Doubles, oder ein vorhandener
       Fall, dessen KDoc den Satz statt der Lesart nennt und dessen Zusicherung ihm folgt; die Matrix in §3 steht vor dem
       ersten Fall. Je tragender Bedingung eine rot gesehene Mutation im Wegwerf-Arbeitsbaum des committeten Stands,
       Tabelle in §3; eine grüne trägt ihren Grund.
-- [ ] Reiner Spec- und Test-Slice: Außer Dokumenten unter `docs/` ändern sich nur `spec/specification.md`,
+- [x] Reiner Spec- und Test-Slice: Außer Dokumenten unter `docs/` ändern sich nur `spec/specification.md`,
       `blf/testing/blf-testing/src/test/` und `stempel/`.
-- [ ] `make test` und `make gates` grün; `make stempel-check` nennt keine Integrationseinheit ohne gültigen Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [x] `make test` und `make gates` grün; `make stempel-check` nennt keine Integrationseinheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). E2E-Targets laufen nicht: Der Diff
+      ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Nr. 6 b)).
+- [x] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -237,11 +240,15 @@ den Code zu (M-L4). Die dort grünen Mutationen M43, M47, M63 und M64 sind hier 
 
 ## 5. Closure-Trigger
 
-DoD vollständig, Review-Report liegt vor, `make gates` und die Durchstiche sind grün.
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün. E2E-Targets laufen an der Closure nicht: Der Diff
+ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und nach Nr. 6 b) fährt ein Diff ohne Auslöser keines.
 
 ## 6. Risiken und offene Punkte
 
-- Eine Festlegung zu E2 berührt `SPEC-301` Nr. 5 (Löschlauf) — **Ausgang:** bei Closure.
+- Eine Festlegung zu E2 berührt `SPEC-301` Nr. 5 (Löschlauf) — **Ausgang:** entfallen. Der Satz in `SPEC-222` Nr. 4 f)
+  stützt sich auf Nr. 3, die für `DELETED` wörtlich sagt, dass kein Prüfpunkt im Intervall mehr entsteht; `since` ist
+  der Zeitpunkt im letzten Schritt des Löschlaufs. `SPEC-301` Nr. 5 bleibt unverändert, der Hauptcode ebenso, und
+  M-E2a und M-E2b sind rot (Review I-2, Verifikation V-3).
 
 ## 7. Closure-Notiz
 

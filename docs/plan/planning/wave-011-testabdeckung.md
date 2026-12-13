@@ -176,7 +176,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-331](done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) und Nr. 5
   [slice-332](done/slice-332-betreiberbindung-belegen.md) (`blf-security` 94,9 %, Untergrenze
   90) und Nr. 6 [slice-344](done/slice-344-auditpruefung-und-schluesselbestand-belegen.md) (`blf-security`
-  97,2 %, Untergrenze 95); als Nächstes startet Nr. 7
+  97,2 %, Untergrenze 95), dessen Lücken in der Spezifikation
+  [slice-409](in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) geschlossen hat
+  (`blf-security` 97,3 %, Untergrenze bleibt 95); als Nächstes startet Nr. 7
   [slice-345](open/slice-345-identitaet-und-verzeichnis-belegen.md).
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der

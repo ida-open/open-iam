@@ -3008,10 +3008,10 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      lückenlose `sequence`; Prüfpunkte, deren Kopf bereits durch das Aufbewahrungsverfahren entfernt ist, werden nur
      auf Signatur und `sequence` geprüft. Sie läuft für einen Mandanten in `DELETED` unverändert, solange seine Kette
      besteht.
-     - (1) **Kopf und Position eines Prüfpunkts:** Das Aufbewahrungsverfahren entfernt nur den Kopf eines Prüfpunkts,
-       dem kein Prüfpunkt mit gültiger Signatur und passendem Kopf an seiner Position (c)) vorangeht und der nicht
-       der jüngste lesbare ist; einen strukturell beschädigten (e)) zählt die Kopfprüfung nicht. Fehlt der Kopf eines
-       anderen Prüfpunkts, ist das `CHECKPOINT_HEAD_MISMATCH`. Ebenso ist es ein
+     - (1) **Kopf und Position eines Prüfpunkts:** Als vom Aufbewahrungsverfahren entfernt nimmt die Kopfprüfung
+       allein den fehlenden Kopf eines Prüfpunkts hin, dem kein Prüfpunkt mit gültiger Signatur und passendem Kopf an
+       seiner Position (c)) vorangeht und der nicht der jüngste lesbare ist; einen strukturell beschädigten (e)) zählt
+       sie nicht. Fehlt der Kopf eines anderen Prüfpunkts, ist das `CHECKPOINT_HEAD_MISMATCH`. Ebenso ist es ein
        Prüfpunkt, dessen Kopf vor dem eines solchen älteren Prüfpunkts liegt; derselbe Kopf wie der des älteren ist
        kein Befund.
      - (2) **Kettenkopf:** Nennt er ein anderes Ereignis als das letzte vorhandene oder für dieses einen anderen Hash
@@ -23544,3 +23544,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
+| 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
