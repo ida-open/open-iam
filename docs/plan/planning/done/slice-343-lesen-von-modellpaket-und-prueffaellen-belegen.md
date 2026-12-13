@@ -668,7 +668,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
   `open-iam-access` und `open-iam-identity` heben
   [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
-  [slice-345](../open/slice-345-identitaet-und-verzeichnis-belegen.md).
+  [slice-345](../in-progress/slice-345-identitaet-und-verzeichnis-belegen.md).
 - **Spec-Lücken nach `580d6447f`** (Auflage A-6; „doppelte Berechtigung einer Rolle“ ist keine Lücke mehr, „`typeId`
   genau bei `OBJECT` und `NEW`“ bleibt eine): Form des Feldpfads, `ruleId` außerhalb einer Regel und bei doppelter
   `ruleId`, Bericht bei nicht passendem `PackageRef` →

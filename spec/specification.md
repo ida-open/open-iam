@@ -19658,14 +19658,26 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    ausdrücklich entfernter Bindungen nach jeder Initialisierung und bei jeder Änderung, wie die Allowlist (SPEC-336);
    wer übergeben darf, prüft das Framework nicht. Den Auslöser so abzusichern, dass nur der Betreiber ihn erreicht, ist
    eine Pflicht, die die Anwenderdokumentation nennt (SPEC-101). Kein Principal, keine Konfiguration eines Mandanten,
-   kein Regelpaket und keine Objektdaten ändern eine Bindung.
+   kein Regelpaket und keine Objektdaten ändern eine Bindung. Die gespeicherte Form einer Bindung hängt allein von ihrem
+   Wert ab; die Reihenfolge der Schlüssel von `settings` gehört nicht zum Wert.
 2. **Prüfung bei der Übergabe:** Jede `OperatorBinding.tenantId` gleicht dem `tenantId` des Aufrufs. Eine Abweichung
    weist die gesamte Übergabe mit `OPERATOR_BINDING_INVALID` ab; der Fehler und das Ereignis des Aufrufmandanten
    nennen die andere Kennung nicht. `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant
-   eindeutig. `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)).
-   Jede Bindung nennt den `adapterType` des verwendeten Adapters. Die Kennungen ausgelieferter Adapter sind
+   eindeutig. Dieselbe Form hat jede Kennung in `removedBindingIds`; eine andere ist ungültig, auch wenn sie kein Ziel
+   nennt. `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)).
+   Jede Bindung nennt den `adapterType` des verwendeten Adapters. Jeder Eintrag in `endpoints` nennt `scheme` und `host`
+   und einen `port` von 1 bis 65535. Eine Angabe von `adapterType`, `targetId`, `scope`, `name`, `scheme` oder `host`
+   nennt nichts, wenn sie leer ist oder allein aus Leerraum besteht; Leerraum sind hier die Zeichen U+0009 bis U+000D,
+   U+001C bis U+001F und die der Unicode-Kategorien Zs, Zl und Zp. Enthält `adapterType`, `targetId`, `location`,
+   `scheme` oder `host` eines Endpunkts, `scope` oder `name` einer `SecretRef`, `workloadIdentity`, ein Eintrag von
+   `technicalAccounts` oder ein Schlüssel oder Wert von `settings` ein einzelnes Surrogat (eine UTF-16-Einheit aus
+   U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. Die Kennungen ausgelieferter Adapter sind
    diesen vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter
-   einsetzen. Eine Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
+   einsetzen. Ortsvertrag und Netznutzung eines eigenen Quelladapters übergibt die Komposition `blf-security` als
+   Quellprofil unter seiner Kennung; ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die
+   nichts nennt, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht.
+   Unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors (SPEC-453 Nr. 2). Eine
+   Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
    aus SPEC-506 Nr. 1, sonst nach Vertrag des Adapters. Nutzt der Quelladapter einen Netzdienst, nennt seine Bindung
    auch `endpoints` und `secretRefs` nach Nr. 5; bei `successfactors` gilt zusätzlich SPEC-506 Nr. 1.
    `settings` einer Quellbindung
@@ -19674,8 +19686,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Übernahme nie abweist. Eine Zielbindung
    nennt `targetId` und mindestens einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede
    `SecretRef` (SPEC-095 f)), `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen
-   mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung; sie zählen
-   wie `secretRefs`, und keine gleicht einer in `secretRefs` einer Bindung. Eine Bindung des übernommenen Stands, die
+   mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung, eine
+   Quellbindung führt sie nicht, auch nicht als leere Liste; sie zählen wie `secretRefs`, und keine gleicht einer in
+   `secretRefs` einer Bindung. Eine Bindung des übernommenen Stands, die
    weder in `bindings` noch in `removedBindingIds` steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in
    `removedBindingIds`, zu der kein übernommener Stand besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels
    des Mandanten, das eine wirksame Abbildung oder einen nicht abgeschlossenen Auftrag führt und dessen
@@ -19690,7 +19703,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      `OPERATOR_BINDING_INVALID`, ohne ihn zu nennen. Belegungen, die der neue Stand nicht mehr nennt, entfernt dieselbe
      Transaktion. Von zwei gleichzeitigen Übernahmen desselben Werts gelingt so höchstens eine. Der Löschlauf eines
      Mandanten (SPEC-301 Nr. 5 b)) entfernt seine Belegungen, die `eraseTenant` nicht erreicht (Ausnahme nach SPEC-446
-     Nr. 2), und mit `RestoreNotice` entfallen alle (SPEC-366 Nr. 8).
+     Nr. 2), und mit `RestoreNotice` entfallen alle (SPEC-366 Nr. 8). Die Freigabe für den Löschlauf entfernt je Aufruf
+     höchstens die genannte Zahl ab 1 und nennt die Zahl der entfernten; eine Zahl unter 1 ist ein Programmfehler
+     (Ausnahme ohne Fehlercode), und keine Belegung wird frei.
 3. **Übernahme:** Der Vergleich der Bindungsliste erfolgt anhand der `bindingId` ohne Bedeutung der Listenreihenfolge.
    Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts.
    Sonst schreibt eine Transaktion den neuen Stand mit der
@@ -19706,7 +19721,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Ziels; Weglassen allein entfernt nichts (Nr. 2). Nennt dieselbe Übergabe eine andere Bindung mit derselben
    `targetId`, ist es ein Ersatz und kein Entfernen. In der Transaktion der Übernahme ruft `blf-security` den Vertrag
    `TargetRemovalParticipant.removed(tx, tenantId, targetId, causes)` (`blf-api`, Umsetzung
-   `open-iam-provisioning`, SPEC-440 Nr. 6):
+   `open-iam-provisioning`, SPEC-440 Nr. 6), je Ziel einmal, auch wenn mehrere Kennungen der Übergabe dasselbe Ziel
+   entfernen; das Ereignis nennt jede dieser Kennungen bei den entfernten Bindungen (Nr. 3):
    - a) Die wirksame Abbildung entfällt: `mappingVersion` steigt um 1 ohne `mapping`, wird als `removedVersion`
      festgehalten, und `MAPPING_CHANGE` nennt `transition` `TARGET_REMOVED`.
    - b) Die automatische Erstübernahme ist ausgeschaltet, jede offene Änderung des Ziels, gleich welcher
@@ -19743,7 +19759,12 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Verbindung auf und überträgt keine Zugangsdaten: Ein Quellenlauf scheitert mit `SOURCE_UNAVAILABLE`, ein Auftrag
    endet dauerhaft mit `BINDING_VIOLATION` (SPEC-139). Ist für den Mandanten keine Bindung übernommen, scheitert ein
    Quellenlauf mit `SOURCE_UNAVAILABLE`, und ein Auftrag hat einen vorübergehenden Fehler ohne Zielwirkung
-   (`RETRYABLE`).
+   (`RETRYABLE`). Solange der Mandant nicht `ACTIVE` ist (SPEC-301 Nr. 6 a)), gibt `blf-security` für einen Zielaufruf
+   keine Zielbindung heraus, und eine Übergabe endet mit `TENANT_UNKNOWN` oder `TENANT_SUSPENDED` (SPEC-300 Nr. 3 b)).
+   Ist der Mandant wieder `ACTIVE`, gibt eine Instanz den übernommenen Stand ohne erneute Übergabe heraus, wenn
+   ihr eine Übergabe im Mandanten gelang und seither weder eine Übergabe mit einem dieser Codes oder mit
+   `PERSISTENCE_UNAVAILABLE` endete noch ein Restore folgte (Nr. 3); sonst erst nach der nächsten Übergabe, die ihr
+   gelingt. Eine neu gestartete Instanz hat keine gelungene Übergabe.
 6. **Konfiguration des Ziels:** Die Konfiguration eines Ziels (SPEC-300 Nr. 9 b)) nennt allein die `bindingId` einer
    Zielbindung ihres Mandanten, deren `targetId` dieses Ziel nennt, und Adressen innerhalb ihrer `endpoints`, keine
    `SecretRef`. Eine unbekannte, fremde oder einem anderen Ziel geltende Bindung, eine `SecretRef` oder eine Adresse
@@ -19766,7 +19787,10 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    - c) **Abgeben und Zurücknehmen** geschieht allein durch die Übergabe (Nr. 1), ohne Freigabe; keine Handlung eines
      Mandanten wirkt darauf. Eine Übergabe, die eine Erklärung abgibt oder zurücknimmt, nimmt als erste Anweisung den
      Rechtezähler (SPEC-386 Nr. 6). `OPERATOR_BINDING_CHANGE` führt je abgegebener, geänderter und zurückgenommener
-     Erklärung einen Eintrag (SPEC-366 Nr. 3). Jede angenommene Übergabe, deren Liste eine Erklärung führt, auch eine,
+     Erklärung einen Eintrag (SPEC-366 Nr. 3). An derselben `bindingId` ist eine Erklärung geändert, wenn allein
+     `justification` wechselt; wechselt `targetId` oder `objectClass` (nach a) mit ihr der `adapterType`), ist das die
+     Rücknahme der bisherigen und die Abgabe der neuen Erklärung. Jede angenommene Übergabe, deren Liste eine
+     Erklärung führt, auch eine,
      die nach Nr. 3 nichts ändert, schreibt je Erklärung einen Logeintrag der Stufe `WARN` mit `targetId` und
      `objectClass`.
    - d) **Rücknahme:** Sie wird nie abgewiesen, und bestehende Zuweisungen bleiben; neue folgen SPEC-309 Nr. 8. Eine
@@ -23668,5 +23692,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Matrix der Abdeckung: Der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle; genau einmal steht jede Festlegung in Tabelle, *Ohne Nachweis* oder *Festlegungen eines Werkzeugs* (SPEC-545 Anm. 12 Nr. 3 b)) |
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
 | 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
+| 2026-12-13 | Festlegungen zur Bindung des Betreibers, die dem Ist folgen: gespeicherte Form allein aus dem Wert; Form der Kennungen in `removedBindingIds`; Schema, Host und Port eines Endpunkts; Angaben, die nichts nennen, mit der Menge des Leerraums; einzelnes Surrogat; Quellprofil der Komposition; `referenceSecretRefs` an einer Quelle; Grenze der Freigabe für den Löschlauf; `removed` je Ziel einmal; Zielbindung eines Mandanten, der nicht `ACTIVE` ist, und wann sie danach ohne erneute Übergabe gilt; geänderte gegen zurückgenommene und abgegebene Erklärung (SPEC-357 Nr. 1, Nr. 2, Nr. 2 a), Nr. 4, Nr. 5, Nr. 7 c)) |
 | 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |
 | 2026-12-13 | Struktur einer Regel des Berechtigungsmodells: Form von `ruleId` und `process.definitionId`, `actions` nicht leer und ohne Doppel, geschütztes Attribut höchstens einmal und mit `onDenied`, ein Eintrag für jedes Attribut eines Typs ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)), `path` einer Regel nicht leer, Zieltypen einer Relationsregel für `target.typeId`, `path` und `target.*`; Code der Abweisung bei mehreren Inhaltsfehlern; Ergebnis beim Lesen ohne Eintrag `HIDE`; Feldpfade der neuen Verstöße (SPEC-384 Nr. 1, Nr. 2 b) und f), Nr. 3, Nr. 5, SPEC-385 Nr. 7 a), SPEC-387 Nr. 9 b) (1)) |

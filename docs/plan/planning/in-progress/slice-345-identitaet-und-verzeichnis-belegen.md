@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-224` (Lebenszyklus) · `SPEC-338` · `SPEC-340` (ruhende Beziehungen) · `SPEC-341` ·
 `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-345`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -41,7 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ist und Ziel:** `open-iam-identity` 9,7 % (37 von 382 Zeilen, Untergrenze 5) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 219 Zeilen. Ziel: `open-iam-identity` hebt seine Untergrenze nach der
-Sperrklinke; 80 % erreicht es mit [slice-333](slice-333-identitaeten-und-zugriffssicht-belegen.md). Gemessen wird allein
+Sperrklinke; 80 % erreicht es mit
+[slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md). Gemessen wird allein
 `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -53,7 +54,8 @@ Sperrklinke; 80 % erreicht es mit [slice-333](slice-333-identitaeten-und-zugriff
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zu geschützter Änderung und Revisionen der Identität — die trägt
-  [slice-333](slice-333-identitaeten-und-zugriffssicht-belegen.md); `open-iam-identity` erreicht das Ziel mit ihm.
+  [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md);
+  `open-iam-identity` erreicht das Ziel mit ihm.
 - Keine neuen Anwendungsfälle von `open-iam-identity` — die baut `wave-005-iam`; hier bekommt der vorhandene Code seine
   Fälle.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
