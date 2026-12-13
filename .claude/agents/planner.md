@@ -49,7 +49,8 @@ Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slic
 Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets), fährt die Closure jedes bestehende
 E2E-Target nach Nr. 1 dort (`make help` nennt sie) einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem
 letzten Merge von `main` in den Zweig, vor dem Merge nach `main`; nie zwei Slices zugleich. Exit und Commit stehen in
-§7. Ist einer rot, geht der Slice zurück an den Implementer ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)).
+§7. Ist einer rot, geht der Slice zurück an den Implementer ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+[ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 · seit slice-330 — Durchsetzung: Review; permanent.
 
 Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel

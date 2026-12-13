@@ -8574,8 +8574,10 @@ Anm. 10: Teststufen.
      b) gültig, an jeder Slice-Closure, auch an der eines Diffs allein aus Dateien der Ausnahme. Ist einer ungültig,
      fährt der Implementer `make integration-test` und committet die Stempel, die es schreibt. Beleg sind die gültigen
      Stempel, ohne Docker nachrechenbar (Nr. 5). Gibt es keine Einheit, ist a) ohne Lauf erfüllt.
-   - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) auf dem
-     Stand der Verifikation, nie gestempelt; Beleg ist Exit 0 je Target mit Commit. Ein Diff ohne Auslöser fährt
+   - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) je einmal
+     und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
+     Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
+     bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
      keines.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
@@ -8672,9 +8674,9 @@ Anm. 10: Teststufen.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
-    Slice-Closure mit E2E auf. Die Pflichtläufe nach
-    Nr. 6 und die Bedingung der vollständigen Umstellung hält kein Gate, sondern die Verifikation der
-    Slice- und der Welle-Closure. Das Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
+    Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und die Bedingung der vollständigen
+    Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem Beleg, c) die Welle-Closure. Das
+    Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
     in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
     das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
@@ -23608,3 +23610,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Matrix der Abdeckung: Der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle; genau einmal steht jede Festlegung in Tabelle, *Ohne Nachweis* oder *Festlegungen eines Werkzeugs* (SPEC-545 Anm. 12 Nr. 3 b)) |
 | 2026-12-13 | Festlegungen ohne neue Zusage zu Prüfoperation und Schlüsselbestand: Untergrenze des Signaturintervalls und Prüfung bei der Einrichtung der Prüfoperation; Fenster von `CHECKPOINT_OVERDUE` nach dem Übergang nach `DELETED`; Kopf und Position eines Prüfpunkts, Kettenkopf bei beschädigtem letzten Ereignis; unzulässige Hashes und Zeitpunkte, Ereignis ohne bildbaren Hash, Ereignis einer fremden Kette, beschädigter jüngster Prüfpunkt, Stelle eines Befunds; doppelte `keyId`, `gap` mit `from` nach `to`, `sequence` von 0 oder darunter; `version`, `keyId` und `purpose` des erfassten Stands, Aktivierung bei Marke, Form der Abweisung, Geltungsraum; nicht bestimmbares `activeKeyId`, dieselbe Provider-Sicht für `VAULT`; Schlüssel der Zeile mit `validFrom` und Zweck, Ausgang der unterlegenen Erstbindung, Ziel des Abgleichs, Sperre beim Fortschreiben eines `VAULT`-Schlüssels; was der erfasste Bestand abweist und was der Abgleich selbst hält (SPEC-193, `AUDIT_CONFIGURATION_INVALID`, SPEC-222 Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5, SPEC-236 Nr. 4 b) bis d), Nr. 5, Nr. 7 a), b), d)) |
 | 2026-12-13 | Kopf und Position eines Prüfpunkts als Regel der Kopfprüfung gefasst, ohne Aussage über das Aufbewahrungsverfahren über SPEC-123 c) hinaus; keine neue Zusage (SPEC-222 Nr. 4 b) (1)) |
+| 2026-12-13 | Teststufen: Der E2E-Pflichtlauf der Slice-Closure läuft auf dem Stand, der nach `main` geht, mit Beleg in der Closure-Notiz; Träger der Pflichtläufe je Nr. (SPEC-542 Anm. 10 Nr. 6 b), Nr. 11) |

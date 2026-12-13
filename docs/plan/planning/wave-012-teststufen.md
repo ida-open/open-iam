@@ -62,7 +62,12 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Stand; gelebt wird, dass die Closure sie auf dem Stand fährt, der nach `main` geht, und der Verifier sie nicht fährt
   (`.claude/agents/verifier.md`). Der Durchgang präzisiert Nr. 6 b) und Nr. 11 auf die Closure, im Rahmen von Nr. 4 b)
   der [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) oder mit Folge-ADR (V-2 der Verifikation von
-  `slice-389`).
+  `slice-389`). Erledigt mit der Folge-ADR
+  [ADR-0112](../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Nr. 6 b) und Nr. 11 tragen ihren
+  Wortlaut.
+- Offen aus [ADR-0112](../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 4: Vor einer Annahme
+  der [ADR-0103](../adr/0103-e2e-an-der-slice-closure-je-betroffener-komposition.md) (Proposed) ist ihr Wortlaut „auf
+  dem Stand der Verifikation“ in Nr. 2 an Nr. 1 der 0112 anzugleichen.
 - Trigger-Audit mit gemessenen Werten: [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) (Brüche durch Slices
   ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
   Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),

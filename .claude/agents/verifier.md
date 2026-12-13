@@ -40,7 +40,8 @@ Disziplin.
 
 **In diesem Repo:** Die Verifikation fährt die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help`
 nennt sie) nicht und verlangt keinen Beleg von ihnen; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je
-Slice einmal an der Closure auf dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)). Das geht der Regel vor,
+Slice einmal an der Closure auf dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+[ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Das geht der Regel vor,
 Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330
 An jeder Slice-Closure bestätigt die Verifikation ohne Docker, dass `make stempel-check` keine Integrations- oder
 Generator-Einheit ohne gültigen Stempel nennt; nennt es eine, ist das ein Befund ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
