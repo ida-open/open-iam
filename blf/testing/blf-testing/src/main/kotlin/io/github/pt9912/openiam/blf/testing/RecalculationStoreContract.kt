@@ -52,6 +52,7 @@ object RecalculationStoreContract {
     private fun keysAndPutBlock(subject: RecalculationStoreSubject) {
         RecalculationStoreKeyCases.openEntryKeys(subject)
         RecalculationStoreKeyCases.blockKeys(subject)
+        RecalculationStorePortableCases.portableBaselines(subject)
         RecalculationStandCases.completedSequences(subject)
     }
 

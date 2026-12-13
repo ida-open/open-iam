@@ -41,6 +41,8 @@ class RuleGraphCalculationPreview(
     private val data: PolicyDataSource,
     private val restricted: RestrictedRelationSource,
 ) : CalculatedValuePreview {
+    private val blocks = RecalculationBlockAccess(jobs)
+
     override fun preview(
         tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection,
     ): PreviewResult {
@@ -211,7 +213,7 @@ class RuleGraphCalculationPreview(
         private fun evaluate(
             ref: CalculatedObjectAttributeRef, baseline: Boolean, stored: ObjectInstance,
         ): ObjectValue? {
-            val block = jobs.findBlock(tx, tenantId, ref.objectId, ref.attributeId)
+            val block = blocks.find(tx, tenantId, ref.objectId, ref.attributeId)
             if (baseline && block != null) return block.baseline
             val rule = definitions[ref.attribute()] ?: return stored.properties[ref.attributeId]
             val paths = rule.dependency.readPaths.groupBy { it.path }

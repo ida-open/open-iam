@@ -97,6 +97,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Erwartung nach der Festlegung zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); Q6 ist rot, oder
       die Prüfung entfällt nach der Festlegung und ein Fall mit 39 Stellen belegt das.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
+      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -119,10 +125,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7 a), Historie) | update | Festlegung des Architects |
 | `blf/core/blf-policy/src/main/` (`ModelEvaluation`) | update | fehlendes Argument und gelesener Wert nach der Festlegung |
 | `blf/core/blf-policy/src/test/` (`ModelConditionNestingTest`, `ModelDecisionTest`) | update | 42 Zellen, Fälle zu 38 und 39 Stellen |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: §3 trägt die Matrix der 42 Zellen und der Stände des gelesenen `DECIMAL` mit der Erwartung je Zelle
   und ihrer Spec-Stelle.
+- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
+  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
+  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
+  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  und Abgrenzung bleiben.
 
 ## 4. Trigger
 

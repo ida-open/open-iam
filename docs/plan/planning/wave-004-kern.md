@@ -136,7 +136,7 @@ vergessen wird.
 | [slice-376](open/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
 | [slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
-| [slice-379](in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
+| [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 | [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
@@ -339,7 +339,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf Slice 322
   und belegt die Person einer Dienstidentität ohne wirksame Verantwortung. Slice 326 folgt auf Slice 291, Slice 323
   auf Slice 291 und Slice 300.
-  [slice-379](in-progress/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
+  [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
   folgt auf Slice 326.
 - Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der wellenlose
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
@@ -364,6 +364,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
+- Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
+  prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
+  und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
+  spec-abdeckung` — als Haken der DoD in jedem noch nicht gestarteten Plan. Den Bestand der angefassten Dateien taggt
+  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht der Slice, der Fälle
+  schreibt.
 
 ## 6. Out-of-Scope für diese Welle
 

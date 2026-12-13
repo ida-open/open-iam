@@ -77,7 +77,7 @@ Befunde stehen auf stdout als `befund <grund>: <gegenstand>` und im Block *Befun
 
 Solange die E2E-Fälle des Bestands ungetaggt sind, endet ein Lauf über dem Bestand mit Exit 1: Fast jede Anforderung
 ist `fehlend`, fast jede JUnit-Zeile `ohne-szenario`. Das ist der Stand, kein Bruch des Werkzeugs; das Nachtaggen trägt
-[slice-410](../../docs/plan/planning/open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
+[slice-410](../../docs/plan/planning/done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
 
 ## Aufruf an einer Closure
 

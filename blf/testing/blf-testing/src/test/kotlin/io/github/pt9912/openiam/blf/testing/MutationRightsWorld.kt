@@ -183,7 +183,7 @@ internal class MutationRightsWorld {
     /** Wert von `summary` am Objekt [objectId] und ob ein Vermerk dazu besteht. */
     fun summary(objectId: UUID): Pair<Any?, Boolean> =
         world.state.objects[Triple(TENANT, TYPE, objectId)]?.properties?.get("summary") to
-            world.state.blocks.any { it.objectId == objectId && it.attributeId == "summary" }
+            world.state.blocks.any { it.key.objectId == objectId && it.key.attributeId == "summary" }
 
     private fun causes(author: String) =
         CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(ISSUER, author)))

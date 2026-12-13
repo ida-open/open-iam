@@ -7,7 +7,7 @@ import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -36,7 +36,7 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
     val audit: List<AuditEventDraft> get() = committed("audit")
     val deletions: List<DeletionEntry> get() = committed("deletion-log")
     val openCauses: List<OpenInputCause> get() = committed("opencause")
-    val blocks: List<RecalculationBlock> get() = committed("block")
+    val blocks: List<PortableRecalculationBlock> get() = committed("block")
     val outbox: List<ObservedEvent>
         get() = database.committedEntries("outbox").keys.mapNotNull { it.tenant }.distinct()
             .flatMap { tenant -> outboxRows.entries(TenantId(tenant)) }.map {
@@ -56,7 +56,7 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
         val audit: List<AuditEventDraft>,
         val deletions: List<DeletionEntry>,
         val openCauses: List<OpenInputCause>,
-        val blocks: List<RecalculationBlock>,
+        val blocks: List<PortableRecalculationBlock>,
         val outbox: List<ObservedEvent>,
     )
 
