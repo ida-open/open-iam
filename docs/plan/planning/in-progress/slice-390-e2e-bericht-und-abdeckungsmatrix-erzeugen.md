@@ -15,9 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
 [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Fitness Function „Abdeckungsmatrix“, §Übergang Schritt
-7).
+7) · [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Tag-Form und Fallliste, Nr. 1 f))
+· [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) (Nr. 3) ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) (E2E-Läufe der Closure).
 
-**Berührte Spec-Stellen:** `SPEC-083` · `SPEC-088` · `SPEC-089` · `SPEC-307`.
+**Berührte Spec-Stellen:** `SPEC-088` · `SPEC-089` · `SPEC-280` · `SPEC-283` Nr. 3 und 4 (gelesen, nicht geändert;
+der Slice ändert keine Spec-Stelle).
 
 **Verantwortlich:** Claude (Zweig `slice-390`).
 
@@ -34,20 +37,35 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make e2e-report` erzeugt aus den Berichten der E2E-Targets die Matrix LH-FA → Szenario je Komposition mit den
-Gegenproben von [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) und validiert
-die Berichte nach `SPEC-089`, soweit die Basiskomposition sie trägt; die Fitness Function zu Nr. 1 c) von
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) läuft.
+**Ziel:** `make e2e-report` erzeugt die Matrix LH-FA → Szenario je Komposition (`functionCoverage` nach `SPEC-283`
+Nr. 4) mit den Gegenproben von [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
+soweit die Basiskomposition sie trägt. Es baut auf `make spec-abdeckung` auf: Szenario und Anforderung eines Falls
+kommen aus der Fallliste `build/spec-abdeckung/faelle.tsv` (Tag-Form `@spec` nach
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)), das Ergebnis aus den
+JUnit-Berichten der E2E-Läufe, die Zeilen aus den Überschriften `LH-FA-<NN>` des Lastenhefts und die Ausnahmen aus der
+Spalte „Referenzanwendung“ von `SPEC-280`. Je Lauf und Fall schreibt es den Bericht nach `SPEC-089` mit den Feldern,
+die ein Lauf der Basiskomposition liefert. Die Fitness Function „Abdeckungsmatrix“ von
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) läuft als Selbsttest mit gestellten Berichten in
+`make gates`; `make e2e-report` selbst nach den E2E-Läufen einer Closure.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine neuen Szenarien und kein Schließen der Lücken der Matrix — jede Anforderung ohne Szenario bekommt einen Träger
-  (Folge-Slice oder `wave-007-kompositionen`); die Matrix macht sie sichtbar.
-- Keine Matrix der Festlegungen — `slice-342` (`wave-011-testabdeckung`) trägt Festlegung → Test; diese Matrix nutzt
-  dessen Kennzeichnung der Fälle, wo sie passt, und baut keine zweite.
+- Keine neuen Szenarien, kein Nachtaggen des Bestands und kein Schließen der Lücken der Matrix — das Nachtaggen trägt
+  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md), fehlende Szenarien die Wellen der
+  Kompositionen; die Matrix macht die Lücken sichtbar. Einzige Ausnahme ist der Tag nach
+  [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 (§3).
+- Keine zweite Kennzeichnung und kein zweiter Erzeuger der Tags — Fall, Klasse und Kennungen liest `make e2e-report`
+  aus der Fallliste von `make spec-abdeckung`
+  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)); `make e2e-abdeckung`
+  aus `ai-harness-init` ist ein anderes Werkzeug und bleibt unberührt.
 - Kein `make e2e-report` in `make gates` — er braucht die Berichte eines Laufs mit Docker; sein Ort ist die
-  Welle-Closure und das Release.
-- Keine weitere Komposition und kein Paritätsbericht — `wave-007-kompositionen`.
+  Slice- und Welle-Closure und das Release. In `make gates` läuft allein sein Selbsttest ohne Docker.
+- Keine weitere Komposition, kein Paritätsbericht, kein `normalizedResultDigest` und kein Lauf `distributed` —
+  `wave-007-kompositionen`.
+- Kein Nachweis je Baustein (`componentCoverage`, `SPEC-307`) und kein Abgleich der Spalte „Referenzanwendung“ von
+  `SPEC-280` gegen die Kataloge der Familien — Gegenstand des Release-Nachweises; Liste „Benannt statt gebaut“ in §3.
+- Kein gemeinsamer Runner mit JSON-Fixtures (`SPEC-083`, `SPEC-084`) und kein `tests/e2e/report.schema.json` — die
+  E2E laufen als JUnit-Fälle des Quellsatzes `durchstich`; Liste „Benannt statt gebaut“ in §3.
 
 ## 2. Definition of Done
 
@@ -56,11 +74,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Bericht: Jedes E2E-Target schreibt je Szenario JUnit XML und JSON nach `SPEC-089`, soweit die Felder in der
-      Basiskomposition entstehen; ein Feld, das erst eine weitere Komposition trägt (Parität), nennt §7 mit Träger.
-- [ ] Matrix: `make e2e-report` erzeugt aus den Berichten die Matrix LH-FA → Szenario je Komposition mit den Gegenproben
-      aus [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme); eine Anforderung ohne
-      Szenario erscheint als fehlend, nicht als erfüllt, und eine gestellte Lücke wird rot (Probe ohne Docker).
+- [ ] Bericht: Jedes E2E-Target legt je Lauf die JUnit-Berichte und einen Laufnachweis (Lauf, Komposition, `runId`,
+      `commit`, `artifactDigest`, sauberer Stand, `toolVersion`, Exit) unter `build/e2e/` ab; `make e2e-report` schreibt
+      daraus je Lauf und Fall einen JSON-Bericht nach `SPEC-089` mit den Feldern der Liste in §3. Ein Feld, das erst
+      Runner oder weitere Komposition tragen, nennt §3 unter „Benannt statt gebaut“ mit Träger.
+- [ ] Matrix: `make e2e-report` erzeugt aus Fallliste und Berichten die Matrix LH-FA → Szenario je Komposition mit den
+      Gegenproben aus [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), soweit
+      die Basiskomposition sie trägt (entferntes Szenario, fehlende LH-FA-Zeile, entfernter Lauf); eine Anforderung
+      ohne Szenario erscheint als fehlend, nicht als erfüllt, und jede Zelle der Matrix der Stände in §3 hat ein
+      Beispiel im Selbsttest ohne Docker, jeder Befund- und Exit-Zweig ein rotes, jede Mutation der festen Liste macht
+      eines rot.
 - [ ] Lücken mit Träger: Jede Anforderung, die die Matrix auf dem Closure-Stand als fehlend führt, hat in §7 einen
       Träger (Slice in `open/` oder Zeile einer Welle) oder eine begründete Ausnahme nach
       [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme).
@@ -85,22 +108,111 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/` (E2E-Quellsatz: Szenario-Kennungen, Bericht) | update | Bericht nach `SPEC-089` |
-| `tools/repo/` (Erzeuger von Bericht und Matrix), `repo.mk` | neu, update | `make e2e-report` |
-| `harness/README.md` §Sensors, `harness/sensors/` | update, neu | Zeile und Sensor-Beschreibung |
+| `tools/repo/e2e-lauf.sh` (neu), `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh` | neu, update | Laufnachweis und JUnit-Berichte je Lauf unter `build/e2e/` (DoD 1) |
+| `tools/repo/e2e-report.sh`, `tools/repo/e2e-report/laeufe.tsv` | neu | Erzeuger von Bericht und Matrix (DoD 1, 2) |
+| `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/e2e-report/beispiele.sh`, `repo.mk` | neu, update | `make e2e-report` nach `make spec-abdeckung`, Selbsttest in `GATE_CHECKS` |
+| `ContractGateTest` (`blf-testing`, Unit) | update | nur KDoc: Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 (unten) |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel neu erzeugt, weil der Tag die Fallliste und den Hash von `blf-testing` ändert |
+| `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/durchstich.md` | update, neu | Zeilen, Vertrag, Grenze, Ablage der Läufe |
 
-- Die Zuordnung Szenario → Anforderung steht am Szenario (`SPEC-083`), nicht in einer Liste daneben; hat `slice-342`
-  dafür eine Kennzeichnung der Fälle festgelegt, nimmt dieser Slice sie.
-- Die Gegenproben von [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) stehen als
-  Fälle mit gestelltem Bericht im Erzeuger, ohne Docker.
+Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPEC-399`, `SPEC-542` Anm. 10 Nr. 1 und 7,
+`SPEC-545` Anm. 12.
+
+- **Eingänge.** `make e2e-report` hängt nach `make spec-abdeckung` (das `make test` fährt) und fährt keinen Fall
+  (`SPEC-542` Anm. 10 Nr. 1, letzter Absatz). Es liest:
+  - die Fallliste `build/spec-abdeckung/faelle.tsv`, Art `E2E`. Szenario eines Falls ist jede seiner
+    Katalog-Kennungen (weder `SPEC-` noch `LH-`), Anforderung jede Kennung `LH-FA-<NN>` gleich welchen Kriteriums. Der
+    Fall einer anderen Art mit `LH-FA-<NN>` steht in der Spalte „andere Stufen“ mit seinen Katalog-Kennungen und
+    Freitext, er zählt nicht als Szenario;
+  - je erwartetem Lauf aus `tools/repo/e2e-report/laeufe.tsv` (Komposition, Target, Gradle-Task) den Laufnachweis
+    `build/e2e/<Komposition>/<Task>/lauf.tsv` und die JUnit-Berichte daneben. Der Fall der JUnit-Zeile ist ihr Name ohne
+    die Klammer der Parameter und ohne Index (`name(Path)[2]` → `name`), die Klasse der letzte Teil von `classname`;
+    ein Fall mit mehreren Zeilen (parametrisiert) ist `PASS` nur, wenn jede es ist;
+  - die Überschriften `LH-FA-<NN>` des Lastenhefts als Zeilen und die Spalte „Referenzanwendung“ von `SPEC-280`: „—“
+    mit einer der Klassen Gate, Lieferung, Prozess, Dokumentation ist die Begründung, „ausgenommen“ gilt allein bei
+    [LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und
+    [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)
+    (`SPEC-283` Nr. 3 b) und c)); jeder andere Eintrag verlangt ein Szenario.
+- **Ausgänge** unter `build/e2e-report/`: `matrix.md` (Matrix je Komposition, fehlende Zeilen, Befunde),
+  `bericht.json` mit `functionCoverage` (Kennung → Komposition → bestandene Szenarien, oder Ausnahme mit Klasse) und je
+  Lauf `berichte/<Komposition>-<Task>.json` mit einem Objekt je JUnit-Zeile. Felder nach `SPEC-089`: `schemaVersion`,
+  `runId`, `commit`, `artifactDigest` (Hash des Arbeitsbaums beim Start des Laufs), `scenarioId` (Liste der Szenarien
+  des Falls), `runtime`, `status`, `durationMs`, `evidenceRefs` (JUnit-Bericht), `toolVersion` (Gradle-Distribution),
+  dazu `class` und `case`. Bei Exit 2 vor dem Schreiben entsteht nichts.
+- **Exit nach `SPEC-121` Nr. 4.** `2`: fehlende Fallliste, Spezifikation oder Lastenheft, fehlender Abschnitt
+  `SPEC-280`, fehlende Liste der Läufe, ein erwarteter Lauf ohne Nachweis oder ohne JUnit-Zeile, ein Lauf ohne Exit,
+  ein Lauf auf einem Stand mit Änderungen, ein Lauf eines anderen Commits als `HEAD`, eine Komposition außer
+  `embedded` und `distributed`, ein Lauf mit Exit ungleich 0 ohne roten Fall, eine JUnit-Zeile `error`. `1` (Matrix
+  geschrieben): eine Anforderung ohne bestandenes Szenario in einer Komposition (`fehlend`), ein Szenario-Fall nicht
+  `PASS` (`nicht-bestanden`), ein getaggter E2E-Fall ohne Ergebnis (`nicht-ausgefuehrt`), ein Ergebnis ohne Szenario
+  (`ohne-szenario`), dieselbe JUnit-Zeile in zwei Läufen einer Komposition (`doppelt`), „—“ ohne Klasse
+  (`ohne-klasse`), „ausgenommen“ an einer anderen Kennung (`ausnahme-unzulaessig`), eine Kennung des Lastenhefts ohne
+  Zeile im geschriebenen `functionCoverage` (`zeile-fehlt`, Prüfung des Ausgangs gegen das Lastenheft). `0` sonst.
+- **Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3.** Der Fall „der
+  Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen“ von `ContractGateTest` prüft, dass
+  `OWN-ADAPTER-04` mit `POL-CT-05` rot wird. Er trägt `@spec POL-E2E-019 Vertragsfall OWN-ADAPTER-04` und
+  `@spec LH-FA-50 Negative`. Die Matrix führt ihn bei
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) in „andere Stufen“, nicht als Szenario,
+  und erwartet keinen E2E-Bericht. `OWN-ADAPTER-04` selbst ist kein Tag: Seine Tabelle in `SPEC-299` Nr. 5 ist
+  eingerückt, `make spec-abdeckung` erkennt die Kennung dort nicht als definiert.
 - `POL-E2E-019` (`SPEC-399`) ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit in
-  `make test`; Start-Bedingung R-5 erfüllt, Zeile und Einleitung von `SPEC-399` nachgezogen
-  ([ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md), Proposed). Die Matrix führt ihn bei
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) als Nachweis der Stufe Unit mit Verweis auf
-  `OWN-ADAPTER-04`, nicht als E2E-Szenario und ohne erwarteten Bericht nach `SPEC-089` (Nr. 3 der ADR). Akzeptiertes
-  Negativ: Der Wortlaut „in jeder Komposition“ von
+  `make test` ([ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md), Accepted). Akzeptiertes Negativ: Der
+  Wortlaut „in jeder Komposition“ von
   [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) gilt für dieses Kriterium ohne
   Change Request als erfüllt; Grund in den Konsequenzen der ADR.
+- Der Diff ändert die Skripte der E2E-Targets (Auslöser nach `SPEC-542` Anm. 10 Nr. 7): Alle E2E-Targets laufen an der
+  Closure auf dem Stand, der nach `main` geht
+  ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), danach `make e2e-report`.
+
+### Matrix der Stände (Selbsttest)
+
+| Stand des Eingangs | Erwartung | Stelle |
+|---|---|---|
+| Anforderung mit bestandenem Szenario in `embedded` | Zeile erfüllt, Exit 0 | `SPEC-283` Nr. 4 |
+| Szenario aus dem Lauf entfernt (Fall ohne JUnit-Zeile) | `nicht-ausgefuehrt`, Zeile fehlend, Exit 1 | LH-QA-21 Gegenprobe 1, `SPEC-089` |
+| Anforderung ohne getaggten Fall | `fehlend`, Exit 1 | LH-QA-21 |
+| Zeile im geschriebenen `functionCoverage` entfernt (Mutation) | `zeile-fehlt`, Exit 1 | LH-QA-21 Gegenprobe 2, `SPEC-283` Nr. 4 |
+| erwarteter Lauf fehlt | Exit 2, nichts geschrieben | LH-QA-21 Gegenprobe 3 (Basiskomposition), `SPEC-088` |
+| Fall `failure`, `skipped` | `nicht-bestanden`, Exit 1 | `SPEC-121` Nr. 2, LH-FA-22 Negative |
+| Fall `error` | Exit 2 | `SPEC-121` Nr. 4 |
+| parametrisierter Fall, eine Zeile rot | `nicht-bestanden` | `SPEC-089` |
+| Ergebnis ohne Szenario | `ohne-szenario`, Exit 1 | `SPEC-089` „nicht zugeordnet“ |
+| dieselbe Zeile in zwei Läufen einer Komposition | `doppelt`, Exit 1 | `SPEC-089` „doppelt“ |
+| Lauf ohne Exit, Exit ≠ 0 ohne roten Fall, ohne JUnit-Zeile | Exit 2 | LH-FA-22 Negative (ohne Laufnachweis) |
+| Lauf anderer Commit, Stand mit Änderungen | Exit 2 | LH-QA-21 „einem Commit zugeordnet“ |
+| Komposition außer `embedded`, `distributed` | Exit 2 | `SPEC-089` |
+| „—“ mit Klasse; ohne Klasse | Ausnahme; `ohne-klasse`, Exit 1 | `SPEC-283` Nr. 3 b) |
+| „ausgenommen“ an LH-FA-26; an anderer Kennung | Ausnahme; `ausnahme-unzulaessig`, Exit 1 | `SPEC-283` Nr. 3 c) |
+| Fall einer anderen Stufe mit `LH-FA-<NN>` | „andere Stufen“, nicht erfüllt | [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 |
+| Fallliste, Lastenheft, `SPEC-280` oder Liste der Läufe fehlt | Exit 2 | `SPEC-121` Nr. 4 |
+
+### Kriterien des Bezugs gegen den Weg
+
+- [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) Gegenproben 1 bis 3: je ein
+  Beispiel (Matrix der Stände). Gegenprobe 3 für einen weiteren Lauf der Basiskomposition; „entfernter Lauf gegen eine
+  weitere Komposition“ und Gegenprobe 4 (Baustein ohne E2E-Lauf) sind ungehalten (unten).
+- [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises)
+  Negative: fehlender, nicht ausgeführter oder fehlgeschlagener Lauf und „ohne Laufnachweis als bestanden“ je ein
+  Beispiel; „abweichender fachlicher Effekt einer Komposition“ ist ungehalten (Parität, unten).
+- [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung): Anzeige von `POL-E2E-019` bei
+  LH-FA-50 mit Beispiel „andere Stufe“.
+
+### Benannt statt gebaut
+
+| Gegenstand | Stelle | Träger |
+|---|---|---|
+| Lauf `distributed`, Paritätsbericht, `normalizedResultDigest`, Gegenprobe „entfernter Lauf gegen eine weitere Komposition“, „abweichender Effekt“ von LH-FA-22 | `SPEC-089`, `SPEC-088` | `wave-007-kompositionen` |
+| `assertions`, gemeinsamer Runner mit JSON-Fixtures und `tests/e2e/report.schema.json` | `SPEC-083`, `SPEC-084`, `SPEC-089` | `wave-007-kompositionen` |
+| `componentCoverage` und Gegenprobe „Baustein ohne E2E-Lauf“ | `SPEC-307` a) | `wave-008-release` |
+| Abgleich der Spalte „Referenzanwendung“ von `SPEC-280` gegen die Kataloge und die Felder der Familien (`governanceCoverage`, `identityCoverage`, `policyCoverage`, `lifecycleCoverage`, `pseudonymizationCoverage`, `target`) | `SPEC-283` Nr. 4, `SPEC-089` | `wave-007-kompositionen`; die Familien-Targets bestehen noch nicht |
+| Tags am Bestand der E2E-Fälle | [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5 | [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) |
+
+Die DoD sagt keinen dieser Punkte zu: DoD 1 nennt die Felder der Liste oben, DoD 2 die Gegenproben „soweit die
+Basiskomposition sie trägt“.
+
+### Fall → Ziel
+
+Kein Fall entfällt oder zieht um.
 
 ## 4. Trigger
 
@@ -134,9 +246,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Matrix zeigt fast jede Anforderung als fehlend, weil die Basiskomposition wenige Szenarien hat; `make e2e-report`
-  endet dann rot, und ein Leser hält das für einen Bruch statt für den Stand.
+- Die Matrix zeigt fast jede Anforderung als fehlend, weil die Basiskomposition wenige getaggte Szenarien hat;
+  `make e2e-report` endet dann mit Exit 1, und ein Leser hält das für einen Bruch statt für den Stand.
 - `slice-342` liegt lange offen und hält diesen Slice und damit die Closure der Welle auf.
+- Die Zuordnung JUnit-Zeile → Fall über Klassennamen und Methodennamen trägt nicht, wenn zwei Klassen gleichen Namens
+  im E2E-Quellsatz liegen oder JUnit einen Namen anders bildet als die Erkennung der Fälle; dann erscheint ein Fall als
+  `nicht-ausgefuehrt` und sein Ergebnis als `ohne-szenario`.
+- Der Laufnachweis bindet an `HEAD` und einen sauberen Stand; eine Closure, die zwischen E2E-Läufen und
+  `make e2e-report` committet, bekommt Exit 2 und muss die Läufe wiederholen.
 
 ## 7. Closure-Notiz
 
