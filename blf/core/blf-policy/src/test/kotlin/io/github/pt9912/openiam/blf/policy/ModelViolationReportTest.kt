@@ -278,6 +278,11 @@ class ModelViolationReportTest {
         }
     }
 
+    private fun bad(
+        vararg extra: Pair<String, Any>, actions: Array<String> = arrayOf("object.read"),
+        resource: Any = typed("document"), effect: String = "ALLOWANCE",
+    ) = rule("bad", *actions, resource = resource, effect = effect) + extra.toMap()
+
     private fun process(rule: Map<String, Any>) =
         rule + ("process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"))
 
@@ -289,11 +294,6 @@ class ModelViolationReportTest {
     @Test
     fun `jede Lese-Regel einer Regel schliesst ihren Folgeverstoss aus`() {
         val unknown = typed("nope")
-        val write = "attribute.write"
-        fun bad(
-            vararg extra: Pair<String, Any>, actions: Array<String> = arrayOf("object.read"),
-            resource: Any = typed("document"), effect: String = "ALLOWANCE",
-        ) = rule("bad", *actions, resource = resource, effect = effect) + extra.toMap()
         val relation = arrayOf("relation.create")
         expect(mapOf(
             "attributes liest actions" to
@@ -338,6 +338,16 @@ class ModelViolationReportTest {
             "path liest resource" to
                 ({ withRule(bad("path" to listOf(step("org_unit_parent")), resource = unknown)) } to
                     listOf(violation("$RULE.resource.typeId", "bad"))),
+        ))
+    }
+
+    /** Wie oben für `process`, das jedes seiner sechs Felder liest, und für die Prüfung des obersten Knotens. */
+    @Test
+    fun `jede Lese-Regel des Prozesses und des Ausdrucks schliesst ihren Folgeverstoss aus`() {
+        val unknown = typed("nope")
+        val write = "attribute.write"
+        val relation = arrayOf("relation.create")
+        expect(mapOf(
             "process liest resource" to
                 ({ withRule(process(bad(actions = arrayOf(write), resource = unknown))) } to
                     listOf(violation("$RULE.resource.typeId", "bad"))),

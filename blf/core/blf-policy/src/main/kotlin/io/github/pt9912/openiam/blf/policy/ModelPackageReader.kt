@@ -182,27 +182,32 @@ internal class ModelPackageReader(
         rule: ModelField, actions: Set<String>?, prohibited: Boolean?, resource: RuleResource?,
         relationTypes: Held<Set<String>?>?,
     ): Held<ModelTarget?>? {
-        val violations = rule.violations
-        val field = rule.optional("target")
-        if (field == null) {
-            if (resource == null || actions == null || prohibited == null) return null
-            val missing = !prohibited && actions.any { it in RELATION_ACTIONS }
-            if (missing) violations.add(ErrorCode.POLICY_RELATION_TARGET_MISSING, "${rule.path}.target")
-            return if (missing) null else Held(null)
-        }
-        return violations.value(field.path) {
+        val field = rule.optional("target") ?: return missingTarget(rule, actions, prohibited, resource)
+        return rule.violations.value(field.path) {
             val any = field.value == JsonValue.Str("ANY")
             if (!any) field.only("typeId", "path", "condition")
             if (resource != null && actions != null && !RELATION_ACTIONS.containsAll(actions)) {
                 malformed(field.path, "Relationsfrage erwartet")
             }
             when {
-                resource == null -> null
-                any -> Held(null).takeIf { actions != null }
-                else -> restrictedTarget(field, resource, relationTypes, prohibited)?.takeIf { actions != null }
-                    ?.let { Held(it) }
+                resource == null || actions == null -> {
+                    if (resource != null && !any) restrictedTarget(field, resource, relationTypes, prohibited)
+                    null
+                }
+                any -> Held(null)
+                else -> restrictedTarget(field, resource, relationTypes, prohibited)?.let { Held(it) }
             }
         }
+    }
+
+    /** Fehlendes `target`; ohne Wert von `resource`, `actions` oder `effect` entfällt die Prüfung, ohne Wert. */
+    private fun missingTarget(
+        rule: ModelField, actions: Set<String>?, prohibited: Boolean?, resource: RuleResource?,
+    ): Held<ModelTarget?>? {
+        if (resource == null || actions == null || prohibited == null) return null
+        val missing = !prohibited && actions.any { it in RELATION_ACTIONS }
+        if (missing) rule.violations.add(ErrorCode.POLICY_RELATION_TARGET_MISSING, "${rule.path}.target")
+        return if (missing) null else Held(null)
     }
 
     /**
@@ -227,15 +232,19 @@ internal class ModelPackageReader(
         val condition = conditionField?.checked {
             condition(it, Sources(resource, candidates != null, candidates?.singleOrNull()?.let(snapshot)))
         }
-        val pathEmpty = (pathField?.value as? JsonValue.Arr)?.items?.isEmpty() ?: (pathField == null)
-        val empty = typeField == null && conditionField == null && pathEmpty
-        if (empty) {
-            if (prohibited == false) throw MissingRelationTarget(field.path)
-            if (prohibited == true) malformed(field.path, "leeres Ziel")
-        }
+        val empty = checkEmpty(field, typeField == null && conditionField == null, pathField, prohibited)
         val complete = possible != null && (pathField == null || path != null) &&
-            (conditionField == null || condition != null) && !(empty && prohibited == null)
+            (conditionField == null || condition != null) && empty != null
         return ModelTarget(type?.typeId, path.orEmpty(), condition).takeIf { complete }
+    }
+
+    /** Ein leeres Ziel ist ohne Verbot ein fehlendes, mit Verbot ein Verstoß; ohne Wert von `effect` `null`. */
+    private fun checkEmpty(field: ModelField, bare: Boolean, pathField: ModelField?, prohibited: Boolean?): Boolean? {
+        val pathEmpty = (pathField?.value as? JsonValue.Arr)?.items?.isEmpty() ?: (pathField == null)
+        val empty = bare && pathEmpty
+        if (empty && prohibited == false) throw MissingRelationTarget(field.path)
+        if (empty && prohibited == true) malformed(field.path, "leeres Ziel")
+        return if (empty && prohibited == null) null else empty
     }
 
     /** Ressource einer Regel: [type] ist `null` bei `TENANT`. */
