@@ -11,11 +11,13 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertAll
 
-/** Gespeicherte Form einer Bindung (SPEC-357 Nr. 1): Lesen nach Schreiben liefert dieselbe Bindung. */
+/** Gespeicherte Form einer Bindung: Lesen nach Schreiben liefert dieselbe Bindung. */
 class OperatorBindingCodecTest {
     /**
-     * SPEC-357 Nr. 1: Jedes Feld der Bindung kommt unverändert zurück, auch jeder Eintrag einer Liste; ein Wert, der
+     * Jedes Feld der Bindung kommt unverändert zurück, auch jeder Eintrag einer Liste; ein Wert, der
      * sich in genau einem Feld unterscheidet, ergibt eine andere gespeicherte Form.
+     *
+     * @spec SPEC-357 Nr. 1
      */
     @Test
     fun `jedes Feld uebersteht den Rundweg und aendert die gespeicherte Form`() {
@@ -48,8 +50,10 @@ class OperatorBindingCodecTest {
     }
 
     /**
-     * SPEC-357 Nr. 1: Optionale Angaben fehlen oder sind leer, und beides bleibt getrennt: `referenceSecretRefs` und
+     * Optionale Angaben fehlen oder sind leer, und beides bleibt getrennt: `referenceSecretRefs` und
      * `settings` als `null` und als leere Sammlung, die Pflichtlisten leer.
+     *
+     * @spec SPEC-357 Nr. 1
      */
     @Test
     fun `fehlende und leere optionale Gruppen bleiben getrennt`() {
@@ -63,8 +67,10 @@ class OperatorBindingCodecTest {
     }
 
     /**
-     * SPEC-357 Nr. 1: Die gespeicherte Form hängt allein vom Wert ab, die Reihenfolge der Schlüssel von `settings` gehört
+     * Die gespeicherte Form hängt allein vom Wert ab, die Reihenfolge der Schlüssel von `settings` gehört
      * nicht zum Wert; zwei Einfügereihenfolgen derselben `settings` ergeben dieselbe gespeicherte Form.
+     *
+     * @spec SPEC-357 Nr. 1
      */
     @Test
     fun `settings in anderer Reihenfolge ergeben dieselbe gespeicherte Form`() {

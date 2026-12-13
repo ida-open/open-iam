@@ -7,12 +7,16 @@ import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
 
-/** Auslösendes Objekt, `typeId` und `change` aus Umschlag und Inhalt der Zeile (SPEC-465 Nr. 4, SPEC-440 Nr. 6 h)). */
+/** Auslösendes Objekt, `typeId` und `change` aus Umschlag und Inhalt der Zeile. */
 class EventTriggerTest {
     private val at = Instant.parse("2026-12-03T10:00:00.123Z")
     private val objectId = UUID.fromString("00000000-0000-0000-0000-0000000000a1")
     private val assignmentId = UUID.fromString("00000000-0000-0000-0000-0000000000c1")
 
+    /**
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-440 Nr. 6 h)
+     */
     @Test
     fun `ObjectChanged v2 - das Objekt ist aggregateId, typeId und change stehen in payload`() {
         val entry = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at)
@@ -25,6 +29,10 @@ class EventTriggerTest {
         )
     }
 
+    /**
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-440 Nr. 6 h)
+     */
     @Test
     fun `RoleAssignmentChanged v1 liest das ausloesende Objekt allein aus payload identityId`() {
         val identityId = UUID.fromString("00000000-0000-0000-0000-0000000000b1")
@@ -44,6 +52,10 @@ class EventTriggerTest {
         assertEquals(listOf<Any?>(identityId, "identity", null, "RoleAssignmentChanged.v1"), listOf(trigger.subjectId, trigger.typeId, trigger.change, trigger.type))
     }
 
+    /**
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-440 Nr. 6 h)
+     */
     @Test
     fun `ein Typ ohne Objekt oder ohne Erzeuger hat kein ausloesendes Objekt`() {
         val entry = Events.entry("RecertificationEscalated.v1", assignmentId, mapOf("campaignId" to assignmentId.toString()), "corr", at)

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Grenzen der Typdeklaration genau auf dem erlaubten Wert, Namen ohne Unterschied der Schreibweise, Ursache vor Folge
- * und Java-Klassen (SPEC-253 Nr. 2, Nr. 3, Nr. 4 f) und g), SPEC-262).
+ * und Java-Klassen.
  */
 class TypeRegistryBoundariesTest {
     /** Eine Klasse genau auf einer Grenze: ihre `typeId` und was ihr Snapshot an Attributen und Relationen trägt. */
@@ -27,6 +27,10 @@ class TypeRegistryBoundariesTest {
         val relations: List<RelationDefinition> = emptyList(),
     )
 
+    /**
+     * @spec SPEC-253 Nr. 2 und Nr. 3
+     * @spec SPEC-262
+     */
     @Test
     fun `jede Grenze genau auf dem erlaubten Wert wird angenommen, je Klasse für sich`() {
         assertEquals(40, FORTY.length)
@@ -72,6 +76,10 @@ class TypeRegistryBoundariesTest {
         assertEquals(emptyList<String>(), deviations)
     }
 
+    /**
+     * @spec SPEC-253 Nr. 2 und Nr. 12 b)
+     * @spec SPEC-262
+     */
     @Test
     fun `ein Zeichen über der Grenze oder eine Dezimalzahl ohne Ziffer vor oder nach dem Punkt wird abgewiesen`() {
         assertRejections(
@@ -83,6 +91,7 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 2 */
     @Test
     fun `zwei attributeId, die sich nur in der Schreibweise unterscheiden, weist die Registrierung ab`() {
         assertRejections(
@@ -95,6 +104,11 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /**
+     * Der volle Meldungstext der Fehler gilt so im Code; die Spezifikation nennt Code und Feldpfad, nicht den Text.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `der Fehler einer Klasse steht allein, auch wenn eine Erweiterung oder eine Relation auf sie zeigt`() {
         assertRejections(
@@ -109,6 +123,11 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /**
+     * Die Meldung „kein eindeutiger Konstruktor“ gilt so im Code; die Spezifikation nennt sie nicht.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `zwei Konstruktoren mit gleich vielen Parametern sind kein eindeutiger Konstruktor`() {
         assertRejections(listOf(listOf(TwoConstructors::class.java) to "two_constructors"))
@@ -118,6 +137,7 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 4 g) */
     @Test
     fun `eine Java-Klasse mit Feldern verschiedenen Typs trägt die Annotationen ihrer Parameter`() {
         val snapshot = TypeRegistry.register(listOf(providerOf(JavaClassTypes.Distinct::class.java)))
@@ -133,6 +153,12 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /**
+     * Der Rumpf prüft allein die beiden Meldungstexte, die so im Code gelten; den Code
+     * `TYPE_REGISTRATION_INVALID` der Festlegung prüft er nicht.
+     *
+     * @spec SPEC-253 Nr. 4 g)
+     */
     @Test
     fun `eine Java-Klasse mit vertauschten Parametern gleichen Typs ist nicht eindeutig, bei anderen Typen nicht lesbar`() {
         assertEquals(
@@ -145,6 +171,11 @@ class TypeRegistryBoundariesTest {
         )
     }
 
+    /**
+     * Der Fehlercode eines nicht ladbaren Providers gilt so im Code; die Spezifikation nennt den Fehler der Deklaration.
+     *
+     * @spec SPEC-253 Nr. 4 f)
+     */
     @Test
     fun `ein Provider, dessen Klassen sich nicht laden lassen, scheitert als Ganzes`() {
         val broken = object : TypeModuleProvider {

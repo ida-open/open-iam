@@ -4,3 +4,7 @@
 Kennung je Zeile, und was das Werkzeug nicht annimmt, geht als Träger, nicht als Umlenkung in den Tag
 (`wave-011-testabdeckung` §5, Regeln 6 und 7 des Eintrags „seit slice-424“). Mit slice-424 erreicht der Eintrag
 drei Evidence-Dateien; die Wellen-Closure liest ihn.
+
+**Wirkung seit slice-418:** Trägt eine Klasse gemischte Fälle, steht der Tag am Fall, weil der Klassen-Tag jeden Fall
+mitzählt (`wave-011-testabdeckung` §5, Regel 9 des Eintrags „seit slice-418“). Mit slice-418 vier Evidence-Dateien; die
+Wellen-Closure liest den Eintrag.

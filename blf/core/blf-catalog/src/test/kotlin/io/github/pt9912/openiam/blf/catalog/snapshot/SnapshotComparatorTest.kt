@@ -28,7 +28,11 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Vergleich zweier Snapshots nach SPEC-255 Nr. 3: je Regel von a) und b) ein Fall, Grenzen eingeschlossen. */
+/**
+ * Vergleich zweier Snapshots: je Regel von a) und b) ein Fall, Grenzen eingeschlossen.
+ *
+ * @spec SPEC-255 Nr. 3
+ */
 class SnapshotComparatorTest {
     private fun snapshot(
         properties: List<PropertyDefinition> = emptyList(),
@@ -89,6 +93,10 @@ class SnapshotComparatorTest {
         assertThrows<IllegalArgumentException> { SnapshotComparator.compare(type, snapshot(typeId = "other")) }
     }
 
+    /**
+     * Die zweite Hälfte gilt so im Code: Ohne `version` zählt der Inhalt; die Spezifikation nennt eine leere `version`
+     * nicht.
+     */
     @Test
     fun `gleiche version ist kompatibel mit leerer Liste, ohne version zählt der Inhalt`() {
         val same = SnapshotComparator.compare(

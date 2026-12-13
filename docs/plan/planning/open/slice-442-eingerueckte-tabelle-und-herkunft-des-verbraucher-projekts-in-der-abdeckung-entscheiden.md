@@ -18,7 +18,7 @@ Untergrenze wie [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-i
 Lastenhefts.
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) und die Festlegung zur Herkunft · `SPEC-299` Nr. 5 ·
-`SPEC-513`.
+`SPEC-513` · die Tabelle mit `POL-CT-20`.
 
 **Verantwortlich:** —
 
@@ -47,6 +47,11 @@ Grenze:
    Kennung als erste Spalte einer Tabelle der Spezifikation, ohne die Einrückung auszuschließen. Die Umlenkung
    `@spec SPEC-299 Nr. 5 Vertragsfall OWN-ADAPTER-06` (in `ContractGateTest` und `Vertragsprobe.kt`) ist formal
    zulässig, schreibt aber `SPEC-299` zu, nicht dem Vertragsfall; die Matrix hat keine Zeile `OWN-ADAPTER-06`.
+   Derselbe Rand zeigte sich bei der Katalog-Kennung `POL-CT-20`: Sie steht in einer eingerückten Tabelle der
+   Spezifikation (drei Leerzeichen vor dem `|`), und zwei Fälle in `SecurityTest` („POL CT 20 gibt bei unverstrichener
+   Zeit …“, „POL CT 20 weist Ausfall vor Policy und Lesesicht ab …“) tragen sie als Wort im Namen und keinen Tag
+   (Review und Verifikation von slice-418, F-8, V-5). Der Tag `@spec POL-CT-20` kommt an diese beiden Fälle, sobald
+   die Entscheidung gilt (Lesart A oder B); bei Lesart C bleibt er aus, und die Grenze steht mit beiden Kennungen.
    Lesart A: Das Werkzeug liest die erste Spalte einer eingerückten Tabelle wie die am Zeilenanfang (Spezifikation
    und Werkzeug ändern sich, der Selbsttest bekommt ein Beispiel je Einrückung). Lesart B: Die Spezifikation führt
    die Tabelle am Zeilenanfang. Lesart C: Der Rand bleibt, mit Grund und Träger.
@@ -62,8 +67,8 @@ Der Architect wählt je Nummer vor dem ersten Eingriff (§3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Änderung von Fällen oder Tags außerhalb von `Vertragsprobe.kt` und der Umlenkung zu `OWN-ADAPTER-06` — die
-  Fälle der Module tragen die Slices der Nachtag-Reihe und
+- Keine Änderung von Fällen oder Tags außerhalb von `Vertragsprobe.kt`, der Umlenkung zu `OWN-ADAPTER-06` und der zwei
+  Fälle „POL CT 20 …“ — die Fälle der Module tragen die Slices der Nachtag-Reihe und
   [slice-441](slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 - Keine Aufnahme der Ergebnisse von Integrations- und E2E-Fällen in die Matrix — das trägt
   [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
@@ -115,6 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/spec-abdeckung-selbsttest.sh` | update (bedingt) | Beispiel je Stand des Zustandsraums |
 | `harness/sensors/spec-abdeckung.md`, `harness/README.md` | update (bedingt) | Beschreibung und Zeile folgen dem gebauten Stand |
 | `iam/testing/open-iam-testing/src/test/kotlin/` (`ContractGateTest`) und `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | update (bedingt) | Tag `OWN-ADAPTER-06` statt der Umlenkung; Tag des Verbraucher-Falls nach der Wahl |
+| `blf/core/blf-security/src/test/` (`SecurityTest`, die zwei Fälle „POL CT 20 …“) | update (bedingt) | Tag `POL-CT-20` nach der Wahl zu Nr. 1 |
 | `docs/developer/spec-abdeckung.md`, `docs/developer/` (Anleitung zur Matrix) | update | Matrix nach `make spec-abdeckung`; Anleitung, wo sie die Form nennt |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
