@@ -257,3 +257,11 @@ Anker (Hash, Lauf, Zahl).
   (b) Folge-Slice — `slice-410` und `slice-414` liegen in `open/`, jede in den Slices der Welle genannte Kennung löst
   im Planning-Lifecycle auf. (c) Register — jede in den Slices der Welle und hier genannte `BEO-ALL/<slug>` ist ein
   Verzeichnis mit nicht leerem `evidence/`. Das Kästchen ist in den 19 liefernden Slices gesetzt, die es führen.
+- Archiv: `make archive-welle` nahm die 23 Slices der Welle, den wellenlosen `slice-320`, den Plan und 50
+  Review-Reports nach `done/wave-012-teststufen/archive.zip` (`bb63ffeb7`, `4cd430421`). Danach von Hand: die
+  Umzugs-Stubs für `slice-390`, `slice-396`, `slice-404` und `slice-406` entfernt, die Verweise in der Historie von
+  `docs/plan/adr/0105-trennung-der-gradle-daemons-je-klon.md` (Deprecated),
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) und
+  [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) zeigen auf die Stubs im Archivverzeichnis
+  (Pfad-Nachzug); `Hervorgegangen:` der Stubs gegen das Register abgeglichen und um die fehlenden Einträge ergänzt;
+  lange Zeilen umgebrochen.
