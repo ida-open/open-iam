@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -9,7 +11,9 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -25,6 +29,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -63,10 +68,46 @@ internal class ModelRecalculationTest {
         ),
         ledger = world.ledger { now }, counters = world.counters, relations = world.relations,
     )
-    private val runner = RecalculationRunner(
-        world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, { now }, world.counters,
+    private fun runnerOn(jobs: RecalculationStore) = RecalculationRunner(
+        world.memoryUnitOfWork, world.tenants, jobs, world.objects, stands, component, { now }, world.counters,
         rights, provenanceOutbox = provenance, relations = world.relations,
     )
+
+    private val runner = runnerOn(world.jobs)
+
+    /** Die Erstbestimmung der Anlage, mit Vermerk des berechneten Attributs ([blocked]), über den Speicher [jobs]. */
+    private fun firstDetermination(jobs: RecalculationStore, blocked: Boolean): JobOutcome {
+        val id = create(1)
+        modelReads = setOf("x_display_name")
+        val job = checkNotNull(runner.claim(TENANT)).single { it.objectId == id }
+        if (blocked) {
+            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "autor")))
+            val block = RecalculationBlock(TENANT, id, "x_display_name", TypedValue.Text("alt"), emptyList(), causes,
+                now, 1)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                assertTrue(world.jobs.putBlock(tx, TENANT, block, null))
+            }
+        }
+        return runnerOn(jobs).process(checkNotNull(world.state.jobs[TENANT to job.jobId]))
+    }
+
+    @Test
+    fun `die Erstbestimmung der Anlage gelingt ohne Vermerk`() {
+        assertEquals(JobOutcome.COMPLETED, firstDetermination(world.jobs, blocked = false))
+    }
+
+    /** Rot, wenn der Nachweis der Erstbestimmung einen Vermerk des Attributs über den portablen Zugang nicht sieht. */
+    @Test
+    fun `ein Vermerk des Attributs weist die Erstbestimmung ab`() {
+        assertEquals(JobOutcome.RETRY, firstDetermination(world.jobs, blocked = true))
+    }
+
+    /** Rot, wenn der Nachweis ohne portablen Zugang den Vermerk über den skalaren Zugang nicht sieht. */
+    @Test
+    fun `ein Vermerk des Attributs weist die Erstbestimmung ohne portablen Zugang ab`() {
+        val jobs = TypedOnlyRecalculationStore(world.jobs)
+        assertEquals(JobOutcome.RETRY, firstDetermination(jobs, blocked = true))
+    }
 
     @Test
     fun `identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht`() {

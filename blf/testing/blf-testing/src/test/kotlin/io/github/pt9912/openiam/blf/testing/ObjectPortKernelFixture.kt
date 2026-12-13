@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
@@ -44,11 +45,12 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
 import java.util.UUID
 
 /** Die Vertragsfälle bedienen die echten Ports; Zeit, Policy, Registry und Speicher liegen im Testaufbau. */
-internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, CatalogView {
+internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectPortFixture, AuthorizationStep, CatalogView {
     private val database = MemoryDatabase()
     private val outbox = MemoryOutboxStore(database)
     val state = ObjectPortKernelState(database, outbox.rows)
@@ -68,7 +70,9 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
     val audit = ObjectPortKernelAudit()
     val commands = MemoryCommandStore(null)
-    val jobs = MemoryRecalculationStore(null)
+    val jobs: RecalculationStore = MemoryRecalculationStore(null).let {
+        if (typedOnlyJobs) TypedOnlyRecalculationStore(it) else it
+    }
     val storage: ObjectStore = observedObjects(MemoryObjectStore(null))
     val component = ObjectComponent(
         unitOfWork, storage, OutboxEventWriter(outbox), this, audit, this,

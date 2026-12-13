@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -52,12 +53,14 @@ class RecalculationRightCheckTest {
         override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
             open.filter { it.objectId in objectIds }
 
-        override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = emptyList<RecalculationBlock>()
+        override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = existing.toList()
 
         override fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?) =
-            written.add(block)
+            written.add(block).also { expected += expectedVersion }
     }
     private val written = mutableListOf<RecalculationBlock>()
+    private val expected = mutableListOf<Long?>()
+    private val existing = mutableListOf<RecalculationBlock>()
     private var verdict: RightsCheck? = null
     private val seen = mutableListOf<ObjectInstance?>()
     private val guard = object : RightsChangeGuard {
@@ -119,8 +122,8 @@ class RecalculationRightCheckTest {
     /**
      * Ein Speicher ohne `PortableRecalculationBlocks` führt allein `TypedValue` (SPEC-441 Nr. 6 i)): Das Schreiben
      * eines Vermerks mit einem anderen Ausgangswert endet mit `POLICY_UNAVAILABLE`, ohne dass ein Vermerk entsteht.
-     * Die Wahl ist die der Engine; die Spezifikation legt sie für diesen Speicher nicht fest. Rot, wenn die Engine
-     * den Ausgangswert verkürzt oder den Vermerk ohne den Wert schreibt.
+     * Die Wahl nennt SPEC-441 Nr. 6 i). Rot, wenn die Engine den Ausgangswert verkürzt oder den Vermerk ohne den Wert
+     * schreibt.
      */
     @Test
     fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
@@ -128,11 +131,42 @@ class RecalculationRightCheckTest {
         val single = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("alt")))
         before(stored = single)
         assertEquals(listOf<ObjectValue?>(TypedValue.Text("alt")), written.map { it.baseline })
+        val input = RecalculationBlockInput(objectId, "title", null, null, rewritten = false)
+        val creationInput = RecalculationBlockInput(objectId, null, null, null, rewritten = false)
+        assertEquals(
+            listOf(RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(creationInput, input),
+                creator, Instant.EPOCH, 1)),
+            written,
+        )
+        assertEquals(listOf<Long?>(null), expected)
 
         written.clear()
         val list = stored.copy(properties = stored.properties + ("summary" to ObjectValue.IntegerList(listOf(3, 5))))
         val failure = assertThrows(BlfException::class.java) { before(stored = list) }
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
         assertEquals(emptyList<RecalculationBlock>(), written)
+    }
+
+    /**
+     * Ohne portablen Zugang liest die Engine den bestehenden Vermerk mit allen Feldern und schreibt ihn mit seiner
+     * `baseline`, `since`, den vereinigten Urhebern und `version` + 1 gegen dessen `version` fort. Rot, wenn die
+     * Lesung ein Feld des Vermerks verliert oder ändert.
+     */
+    @Test
+    fun `ein Speicher ohne portablen Zugang führt einen bestehenden Vermerk mit allen Feldern fort`() {
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val input = RecalculationBlockInput(objectId, "title", null, null, rewritten = false)
+        val creationInput = RecalculationBlockInput(objectId, null, null, null, rewritten = false)
+        val since = Instant.parse("2020-01-02T03:04:05Z")
+        existing += RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(input), other,
+            since, 3)
+        before()
+        val expectedCauses = CauseSet.of(creator.origins + other.origins, creator.actors + other.actors)
+        assertEquals(
+            listOf(RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(input, creationInput),
+                expectedCauses, since, 4)),
+            written,
+        )
+        assertEquals(listOf<Long?>(3L), expected)
     }
 }

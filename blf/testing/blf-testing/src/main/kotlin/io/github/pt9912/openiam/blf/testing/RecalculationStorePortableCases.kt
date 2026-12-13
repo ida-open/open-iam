@@ -84,7 +84,9 @@ internal object RecalculationStorePortableCases {
         oracle(listed.toSet() == stored.toSet() && listed.size == stored.size) {
             "portableBlocks führt nicht jeden Vermerk in der Form seines Ausgangswerts"
         }
-        oracle(throwsIllegalState { blocks(A) }) { "blocks mit einem Ausgangswert außerhalb von TypedValue endet nicht" }
+        oracle(throwsIllegalState { blocks(A) }) {
+            "blocks mit einem Ausgangswert außerhalb von TypedValue endet nicht"
+        }
         replacement(portable, stored)
     }
 
