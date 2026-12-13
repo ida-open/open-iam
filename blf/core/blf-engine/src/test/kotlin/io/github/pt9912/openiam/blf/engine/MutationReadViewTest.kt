@@ -46,6 +46,10 @@ class MutationReadViewTest {
     private fun ref(target: UUID, source: UUID = node, type: String = "link") = RelationRef(type, source, target)
 
     /** Lesesicht mit festen Seiten; der Aufruf zählt mit, jede Seite hat höchstens `limit` Einträge. */
+    /**
+     * Lesesicht des Mandanten über Listen: `page` und `relations` liefern aufsteigend nach der Kennung höchstens
+     * `limit` Einträge (`SPEC-441` Nr. 4 e)), `count` zählt die Beziehungen des Knotens.
+     */
     private class Source(
         val tenantId: TenantId,
         val objects: List<ObjectInstance>,
@@ -96,7 +100,7 @@ class MutationReadViewTest {
      * Eine Lesesicht, deren Geltungsraum nicht der Mandant der Operation ist, wird abgewiesen: Objekte und Beziehungen
      * eines anderen Mandanten oder der Installation stehen nie in der Sicht.
      *
-     * @spec SPEC-388 Nr. 4
+     * @spec SPEC-388 Nr. 1
      * @spec LH-FA-36
      */
     @Test
@@ -112,7 +116,7 @@ class MutationReadViewTest {
      * Ein Objekt eines anderen Mandanten in der vorgesehenen Änderung, als Vorher- wie als Nachherstand, wird mit
      * `ScopeViolation` abgewiesen.
      *
-     * @spec SPEC-388 Nr. 4
+     * @spec SPEC-388 Nr. 1
      * @spec LH-FA-36
      */
     @Test

@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -68,16 +70,16 @@ class ObjectAttributeChecksTest {
     private fun created() = checked.create(context, ObjectCreation("c-1", "identity", values)).objectId
 
     /**
-     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`, nach der Kennung
-     * geordnet; ohne aktives Modell fragt es kein Attribut.
+     * Nach `object.create` fragt das Framework je gesetztem Attribut `attribute.write` mit `NEW`; die Reihenfolge der
+     * Fragen legt die Spezifikation nicht fest, der Fall vergleicht sie sortiert. Ohne aktives Modell fragt es keines.
      *
      * @spec SPEC-385 Nr. 7
      */
     @Test
-    fun `create fragt je gesetztem Attribut attribute_write in Reihenfolge der Kennung`() {
+    fun `create fragt je gesetztem Attribut attribute_write mit NEW`() {
         created()
         val writes = asked.filter { it.action == "attribute.write" }
-        assertEquals(listOf("email", "name", "phone"), writes.map { it.resource.attributeId })
+        assertEquals(setOf("email", "name", "phone"), writes.map { it.resource.attributeId }.toSet())
         assertEquals(setOf(ResourceKind.NEW), writes.map { it.resource.kind }.toSet())
         asked.clear()
         plain.create(context, ObjectCreation("c-2", "identity", values))
@@ -91,14 +93,14 @@ class ObjectAttributeChecksTest {
      * @spec SPEC-440 Nr. 4 a)
      */
     @Test
-    fun `get laesst ein Attribut mit HIDE weg und fragt jedes in Reihenfolge der Kennung`() {
+    fun `get laesst ein Attribut mit HIDE weg und fragt jedes Attribut`() {
         val id = created()
         asked.clear()
         hidden = setOf("email")
         val read = checked.get(context, "identity", id)
         assertEquals(mapOf("name" to TypedValue.Text("Ada"), "phone" to TypedValue.Text("1")), read.properties)
         val reads = asked.filter { it.action == "attribute.read" }
-        assertEquals(listOf("email", "name", "phone"), reads.map { it.resource.attributeId })
+        assertEquals(setOf("email", "name", "phone"), reads.map { it.resource.attributeId }.toSet())
         assertEquals(setOf(id), reads.map { it.resource.objectId }.toSet())
         assertEquals(listOf("object.read"), asked.map { it.action }.filter { it == "object.read" })
         hidden = values.keys
@@ -119,5 +121,26 @@ class ObjectAttributeChecksTest {
         hidden = setOf("email")
         assertEquals(3, plain.get(context, "identity", id).properties.size)
         assertEquals(emptyList<Question>(), asked.filter { it.action == "attribute.read" })
+    }
+
+    /**
+     * Die Komposition bindet einen Anwendungsfall des führenden Moduls an den Eingang der Object-Komponente: Der
+     * gebundene Eingang legt das Objekt des Typs mit den Werten des Moduls an.
+     *
+     * @spec SPEC-440 Nr. 6
+     */
+    @Test
+    fun `ein gebundener Eingang eines Moduls legt das Objekt seines Typs an`() {
+        var bound: BoundObjectCreator? = null
+        ObjectComponent(
+            InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)), authorization,
+            InMemoryAudit(state), StubCatalog(listOf(snapshot)), listOf(RecordingParticipant(state)), { Instant.EPOCH },
+            ledger = InMemoryLedger(state), counters = SharedCounter,
+            moduleCreations = listOf(ModuleObjectCreation("identity", "identity.create") { bound = it }),
+        )
+        val creator = checkNotNull(bound)
+        val result = creator.create(context, "c-3", values)
+        val stored = state.objects.getValue(Triple(TenantId("a"), "identity", result.objectId))
+        assertEquals(setOf("name", "email", "phone"), stored.properties.keys)
     }
 }

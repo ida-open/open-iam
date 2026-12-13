@@ -49,6 +49,8 @@ import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -171,6 +173,10 @@ internal class ObjectMutationCommandRightsTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
 
+    /**
+     * Steuert `ObjectStore.delete` des Doubles: `deleteGranted` falsch ist ein Löschen gegen eine andere Version
+     * (`false`, `SPEC-441` Nr. 4 b)), `deleteFailure` ist die Verletzung des Speichers (`SPEC-441` Nr. 4 c)).
+     */
     private var deleteGranted = true
     private var deleteFailure: RuntimeException? = null
     private val memory = InMemoryObjects(state)
@@ -467,7 +473,6 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(AuditRightsChange(listOf("title"), emptyList()), state.audit.last().rightsChange)
     }
 
-    /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
     /**
      * `delete` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Löschen ist
      * `OBJECT_VERSION_CONFLICT`, ohne Objekt-, Ereignis- und Befehlswirkung.
@@ -491,7 +496,6 @@ internal class ObjectMutationCommandRightsTest {
      * Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen bestehen: `OBJECT_REFERENCED` des Speichers
      * wird `OBJECT_REFERENCED`, das Objekt bleibt.
      *
-     * @spec LH-FA-02 Negative
      * @spec SPEC-441 Nr. 4 c)
      */
     @Test
@@ -502,6 +506,7 @@ internal class ObjectMutationCommandRightsTest {
         assertTrue(Triple(tenant, "note", n.id) in state.objects)
     }
 
+    /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
     @Test
     fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
         val withModel = object : CatalogView by catalog {
@@ -526,6 +531,34 @@ internal class ObjectMutationCommandRightsTest {
             assertEquals(relationsBefore, relationRows)
             assertEquals("REJECTED", state.audit.last().outcome)
         }
+    }
+
+    /**
+     * Scheitert das Laden des aktiven Modells, weist die Operation mit `POLICY_UNAVAILABLE` ab, ohne zu schreiben, und
+     * das Audit trägt die Abweisung des Modells als `RULE_PACKAGE_CHANGE` mit `REJECTED`.
+     *
+     * @spec SPEC-041 i)
+     */
+    @Test
+    fun `ein abgewiesenes Laden des Modells weist die Operation ab und steht im Audit`() {
+        val failing = object : CatalogView by catalog {
+            override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent =
+                throw RejectedModelLoad(RejectedStand("policy", "1", "sha256:0"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        }
+        val neutral = ObjectComponent(
+            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
+            failing, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
+            guards = listOf(guard), relations = relationStore,
+        )
+        val objectsBefore = state.objects.toMap()
+        assertEquals(
+            ErrorCode.POLICY_UNAVAILABLE,
+            assertThrows<BlfException> { neutral.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) }.code,
+        )
+        assertEquals(objectsBefore, state.objects)
+        val event = state.audit.last()
+        assertEquals("RULE_PACKAGE_CHANGE", event.action)
+        assertEquals("REJECTED", event.outcome)
     }
 
     /**

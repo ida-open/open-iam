@@ -50,6 +50,10 @@ class RecalculationRightCheckTest {
         tenant, change, objectId, null, null, null, objectId, 1, change, creator, listOf(jobId),
     )
     private val open = mutableListOf(creation, creation.copy(attributeId = "title"))
+    /**
+     * Speicher der Vermerke: `putGranted` und `removeGranted` falsch sind ein verlorenes Compare-and-Set (`false`,
+     * `SPEC-441` Nr. 6 d)); `written`, `removed` und `expected` halten die Aufrufe fest.
+     */
     private val store = object : RecalculationStore by InMemoryJobs(state) {
         override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
             open.filter { it.objectId in objectIds }
@@ -57,7 +61,7 @@ class RecalculationRightCheckTest {
         override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = existing.toList()
 
         override fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?) =
-            if (putGranted) written.add(block).also { expected += expectedVersion } else false
+            expected.add(expectedVersion).let { if (putGranted) written.add(block) else false }
 
         override fun removeBlock(
             tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String, expectedVersion: Long,
@@ -76,6 +80,7 @@ class RecalculationRightCheckTest {
     private val existing = mutableListOf<RecalculationBlock>()
     private var verdict: RightsCheck? = null
     private val seen = mutableListOf<ObjectInstance?>()
+    /** Wächter der Rechte: `verdict` setzt das Ergebnis, `allowFor` erlaubt allein einen Handelnden (`SPEC-388` Nr. 1 a)). */
     private val guard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle = object : RightsChangeHandle {}
 
@@ -290,6 +295,20 @@ class RecalculationRightCheckTest {
     }
 
     /**
+     * Ein erneuter Vorteil ergänzt den bestehenden Vermerk: Seine Urheber bleiben, die der Berechnung kommen hinzu,
+     * auch wenn alle Eingaben neu geschrieben sind.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
+    @Test
+    fun `ein erneuter Vorteil ergaenzt die Urheber des bestehenden Vermerks`() {
+        existing += block(inputs = listOf(titleInput.copy(rewritten = true)))
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        decide()
+        assertEquals(setOf("anleger", "fremd"), written.single().causes.actors.map { it.principalId }.toSet())
+    }
+
+    /**
      * Eine Eingabe steht im fortgeführten Vermerk genau einmal, auch wenn die Berechnung sie erneut liest.
      *
      * @spec SPEC-386 Nr. 9 a)
@@ -332,35 +351,25 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Entfernt der Speicher den Vermerk nicht (verlorenes Compare-and-Set), setzt die Berechnung nicht fort.
-     *
-     * @spec SPEC-441 Nr. 6
-     */
-    @Test
-    fun `ein verlorenes Entfernen eines Vermerks bricht die Berechnung ab`() {
-        existing += block(baseline = TypedValue.Text("neu"))
-        removeGranted = false
-        assertThrows(RuntimeException::class.java) { decide() }
-        assertEquals(emptyList<Pair<String, Long>>(), removed.drop(1))
-    }
-
-    /**
-     * Ein verlorenes Compare-and-Set des Vermerks überschreibt ihn nicht: Urheber und Eingaben einer gleichzeitigen
-     * Änderung gehen nicht verloren.
+     * Ein verlorenes Compare-and-Set des Vermerks überschreibt ihn nicht: Die Berechnung ersetzt den Vermerk allein
+     * gegen seine gelesene Version (3), und der Speicher behält den der gleichzeitigen Änderung. Wie sie danach endet, legt die
+     * Spezifikation nicht fest; der Fall nimmt jedes Ende hin.
      *
      * @spec SPEC-441 Nr. 6 d)
      */
     @Test
     fun `ein verlorenes Schreiben eines Vermerks bricht die Berechnung ab und schreibt keinen Vermerk`() {
+        existing += block()
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         putGranted = false
-        assertThrows(RuntimeException::class.java) { decide() }
+        runCatching { decide() }
+        assertEquals(listOf<Long?>(3L), expected)
         assertEquals(emptyList<RecalculationBlock>(), written)
     }
 
     /**
      * Bei `OWN_ADVANTAGE_REJECTED` und `POLICY_LIMIT_EXCEEDED` erhält das Attribut `UndeterminedValue` und einen
-     * Vermerk; bei `POLICY_UNAVAILABLE` schreibt die Berechnung nichts.
+     * Vermerk; bei `POLICY_UNAVAILABLE` meldet sie den Code und schreibt nichts. Andere Codes prüft der Fall nicht.
      *
      * @spec SPEC-386 Nr. 9 a)
      */

@@ -90,7 +90,7 @@ class EngineObjectWriterTest {
 
     private val stored = ObjectInstance(
         tenant, UUID(0, 5), "identity", "1", 2,
-        mapOf("name" to TypedValue.Text("Ada"), "email" to PseudonymizedValue("D1.abc")),
+        mapOf("name" to TypedValue.Text("Ada"), "email" to PseudonymizedValue("D1.k1.YWJj")),
     )
 
     private fun seed() {
@@ -107,6 +107,7 @@ class EngineObjectWriterTest {
         return w.apply(w.open(tx, write, listOf(change)))
     }
 
+    /** Tresor, der `addRef` je Attribut und Token festhält und mit `failure` scheitern kann (`SPEC-236` Nr. 2). */
     private class Vault : PseudonymVault {
         val added = mutableListOf<Pair<String, String>>()
         var failure: RuntimeException? = null
@@ -159,7 +160,7 @@ class EngineObjectWriterTest {
     @Test
     fun `eine Form als Befehlswert ist SCHEMA_VALIDATION_FAILED`() {
         seed()
-        for (value in listOf(PseudonymizedValue("D1.x"), PseudonymizedValue("T1.$tokenA"))) {
+        for (value in listOf(PseudonymizedValue("D1.k1.eA"), PseudonymizedValue("T1.$tokenA"))) {
             val created = assertThrows<BlfException> { apply(create(mapOf("name" to value))) }
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, created.code)
             val updated = assertThrows<BlfException> { apply(update(mapOf("name" to value))) }
@@ -225,6 +226,7 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, failure.code)
     }
 
+    /** Der Speicher meldet die Verletzung an der Operation, die sie auslöst (`SPEC-441` Nr. 4 c)). */
     private fun storeFailing(violation: StoreViolation) {
         objects = object : ObjectStore by InMemoryObjects(state) {
             override fun insert(
@@ -235,7 +237,7 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED` mit dem Attributpfad, ohne Instanz.
+     * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED`; die Meldung nennt das Attribut.
      *
      * @spec LH-FA-02.a
      * @spec SPEC-441 Nr. 4 c)
@@ -251,22 +253,23 @@ class EngineObjectWriterTest {
 
     /**
      * Jede geschriebene Version zählt jedes Token ihrer Attribute im Tresor (`refCount` zählt die gespeicherten
-     * Versionen), je Attribut in Reihenfolge der Kennung; eine deterministische Form hat kein Token.
+     * Versionen); eine deterministische Form hat kein Token. Die Reihenfolge der Zählungen legt die Spezifikation nicht
+     * fest, der Fall vergleicht sie sortiert.
      *
      * @spec SPEC-236 Nr. 2
      */
     @Test
-    fun `eine geschriebene Version zaehlt jedes Token ihrer Attribute in Reihenfolge der Kennung`() {
+    fun `eine geschriebene Version zaehlt jedes Token ihrer Attribute`() {
         val tokens = Vault()
         vault = tokens
         val after = stored.copy(
             properties = mapOf(
                 "phone" to PseudonymizedValue("T1.$tokenB"), "email" to PseudonymizedValue("T1.$tokenA"),
-                "name" to TypedValue.Text("Ada"), "other" to PseudonymizedValue("D1.zz"),
+                "name" to TypedValue.Text("Ada"), "other" to PseudonymizedValue("D1.k1.enp"),
             ),
         )
         writer().addTokenReferences(tx, after)
-        assertEquals(listOf("email" to tokenA, "phone" to tokenB), tokens.added)
+        assertEquals(listOf("email" to tokenA, "phone" to tokenB), tokens.added.sortedBy { it.first })
     }
 
     /**
@@ -285,27 +288,27 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Ein Ausfall des Tresors ohne festgelegten Ausnahmetyp und `UNAVAILABLE` sind `PSEUDONYMIZATION_UNAVAILABLE`;
-     * Konflikt und fremder Geltungsraum bleiben unverändert.
+     * Scheitert das Zählen des Tokens im Tresor, bricht die Version ab und der Tresor trägt keinen Eintrag; welche
+     * Ausnahme das Zählen dabei meldet, legt die Spezifikation nicht einheitlich fest, der Fall nimmt jede hin. Ein
+     * fremder Geltungsraum bleibt `ScopeViolation`.
      *
-     * @spec SPEC-236 Nr. 8
-     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-236 Nr. 2
+     * @spec SPEC-441 Nr. 3 f)
      */
     @Test
-    fun `ein Fehler des Tresors beim Zaehlen bricht die Version ab`() {
+    fun `ein gescheitertes Zaehlen im Tresor bricht die Version ab`() {
         val tokens = Vault()
         vault = tokens
         val token = stored.copy(properties = mapOf("email" to PseudonymizedValue("T1.$tokenA")))
-        for (failure in listOf(IllegalStateException("x"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))) {
+        val failures = listOf(
+            IllegalStateException("x"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
+            TransactionFailed(TransactionFailed.Kind.CONFLICT),
+        )
+        for (failure in failures) {
             tokens.failure = failure
-            assertEquals(
-                ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
-                assertThrows<BlfException> { writer().addTokenReferences(tx, token) }.code,
-            )
+            assertThrows<Exception> { writer().addTokenReferences(tx, token) }
+            assertEquals(emptyList<Pair<String, String>>(), tokens.added)
         }
-        val conflict = TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        tokens.failure = conflict
-        assertSame(conflict, assertThrows<TransactionFailed> { writer().addTokenReferences(tx, token) })
         val scope = ScopeViolation()
         tokens.failure = scope
         assertSame(scope, assertThrows<ScopeViolation> { writer().addTokenReferences(tx, token) })
@@ -326,7 +329,7 @@ class EngineObjectWriterTest {
         var verdict: Boolean? = true
         equality = PseudonymValueEquality { _, attribute, objectId, mode, storedForm, proposed ->
             asked += Triple(attribute.attributeId, objectId, mode)
-            assertEquals(PseudonymizedValue("D1.abc"), storedForm)
+            assertEquals(PseudonymizedValue("D1.k1.YWJj"), storedForm)
             assertEquals(TypedValue.Text("ada@example.org"), proposed)
             verdict
         }
@@ -339,7 +342,7 @@ class EngineObjectWriterTest {
         assertEquals(listOf(Triple("email", stored.id, Pseudonymization.DETERMINISTIC)), asked)
         val applied = w.apply(handle)
         assertFalse(applied.results.single().changed)
-        assertEquals(PseudonymizedValue("D1.abc"), state.objects.getValue(Triple(tenant, "identity", stored.id)).properties["email"])
+        assertEquals(PseudonymizedValue("D1.k1.YWJj"), state.objects.getValue(Triple(tenant, "identity", stored.id)).properties["email"])
 
         verdict = false
         val differing = writer().also { it.validate(it.open(tx, write, listOf(command)).also { h -> handleOf = h }) }

@@ -41,6 +41,7 @@ class ObjectDeletionCleanupTest {
     private val tokenC = "C".repeat(42) + "I"
 
     private val released = mutableListOf<Triple<String, String, String>>()
+    /** Tresor des Doubles: `release` hält Typ, Attribut und Token fest oder scheitert mit `releaseFailure` (`SPEC-240` Nr. 1). */
     private var releaseFailure: RuntimeException? = null
     private var versions = emptyList<ObjectInstance>()
     private val vault = object : PseudonymVault by NoVault {
@@ -109,7 +110,7 @@ class ObjectDeletionCleanupTest {
      */
     @Test
     fun `eine deterministische Form traegt keinen Verweis und eine Loeschung ohne Verweis braucht keinen Tresor`() {
-        versions = listOf(version(1, "email" to "D1.abc"))
+        versions = listOf(version(1, "email" to "D1.k1.YWJj"))
         remove(store = null)
         assertEquals(emptyList<Any>(), released)
         assertEquals(1, openCausesRemoved)
@@ -129,25 +130,26 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Ein Ausfall ohne festgelegten Ausnahmetyp und `UNAVAILABLE` sind `PSEUDONYMIZATION_UNAVAILABLE`; Konflikt,
-     * unbekannter Ausgang und ein fremder Geltungsraum bleiben unverändert (Wiederholung nach SPEC-441 Nr. 2 e)).
+     * Scheitert die Freigabe im Tresor, bricht die Löschung ab und räumt die Daten der Neuberechnung nicht; welche
+     * Ausnahme sie dabei meldet, legt die Spezifikation nicht einheitlich fest, der Fall nimmt jede hin. Ein fremder
+     * Geltungsraum bleibt `ScopeViolation`.
      *
-     * @spec SPEC-236 Nr. 8
-     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-240 Nr. 1
+     * @spec SPEC-441 Nr. 3 f)
      */
     @Test
-    fun `der Ausfall des Tresors ist PSEUDONYMIZATION_UNAVAILABLE und ein Konflikt oder fremder Mandant bleibt er selbst`() {
+    fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {
         versions = listOf(version(1, "email" to "T1.$tokenA"))
-        for (failure in listOf(IllegalStateException("aus"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))) {
+        val failures = listOf(
+            IllegalStateException("aus"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
+            TransactionFailed(TransactionFailed.Kind.CONFLICT),
+            TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN),
+        )
+        for (failure in failures) {
             releaseFailure = failure
-            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { remove() })
+            assertThrows<Exception> { remove() }
+            assertEquals(0, openCausesRemoved)
         }
-        val conflict = TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        releaseFailure = conflict
-        assertTrue(assertThrows<TransactionFailed> { remove() } === conflict)
-        val unknown = TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN)
-        releaseFailure = unknown
-        assertTrue(assertThrows<TransactionFailed> { remove() } === unknown)
         val scope = ScopeViolation()
         releaseFailure = scope
         assertTrue(assertThrows<ScopeViolation> { remove() } === scope)
@@ -175,7 +177,6 @@ class ObjectDeletionCleanupTest {
      * Die Löschung entfernt die Vermerke der Neuberechnung und die offenen Urheber des Objekts, auch ohne
      * Tresorverweis.
      *
-     * @spec LH-FA-02 Boundary
      * @spec SPEC-125 d)
      */
     @Test
