@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test
  * Lese-Regeln einer Regel aus SPEC-387 Nr. 9 b) (4) in beiden Richtungen: Ohne Wert des gelesenen Felds entfällt die
  * Prüfung, die es liest, und jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die vier
  * Stände aus [assertReadings].
+ *
+ * @spec SPEC-387 Nr. 9 b) (4)
  */
 class ModelRuleReadingTest {
     private fun r(path: String) = violation("$RULE.$path", "bad")
@@ -96,6 +98,39 @@ class ModelRuleReadingTest {
                 "process" to flow(Cell(cause = false, reads = false, free = false)),
             )
         check(model(rules = listOf(readRule(), rule))).rejected(r("effect"))
+    }
+
+    /**
+     * Ohne Wert von `resource` läuft unter `target` die Prüfung der Bedingung, die `resource` nicht liest, und der Weg
+     * der Regel liest `resource`, nicht `actions` (SPEC-387 Nr. 9 b) (4)).
+     */
+    @Test
+    fun `Bedingung des Ziels und Weg der Regel laufen ohne Wert der Aktionen oder der Ressource`() {
+        val target = mapOf("typeId" to "org_unit", "condition" to matches("target"))
+        check(model(rules = listOf(readRule(), rule("bad", "relation.create", resource = typed("nope")) +
+            ("target" to target)))).rejected(r("resource.typeId"), r("target.condition.op"))
+        check(model(rules = listOf(readRule(), rule("bad", "nope") + ("path" to listOf(step("nope"))))))
+            .rejected(r("actions[0]"), r("path[0].relation"))
+    }
+
+    /** Ein `target` mit einem `path` falscher Art ist nicht leer; gemeldet wird allein der `path`. */
+    @Test
+    fun `ein Ziel mit einem Weg falscher Art ist nicht leer`() {
+        check(model(rules = listOf(readRule(), rule("bad", "relation.create") + ("target" to mapOf("path" to "x")))))
+            .rejected(r("target.path"))
+    }
+
+    /** Ein Knoten mit gültiger Funktion und einem Verstoß an sich nimmt den Teilen unter ihm den Typ nicht. */
+    @Test
+    fun `die Teile unter einem Knoten mit Verstoss an sich werden geprueft`() {
+        val unknownField = mapOf("op" to "and", "x" to "1", "args" to listOf(
+            equal("resource", "nope"), equal("resource", "nope2"),
+        ))
+        check(model(rules = listOf(readRule(), rule("bad", "object.read") + ("condition" to unknownField))))
+            .rejected(r("condition.args[0].args[0]"), r("condition.args[1].args[0]"), r("condition.x"))
+        val arity = op("eq", attr("resource", "nope"), attr("resource", "nope2"), text("x"))
+        check(model(rules = listOf(readRule(), rule("bad", "object.read") + ("condition" to arity))))
+            .rejected(r("condition.args"), r("condition.args[0]"), r("condition.args[1]"))
     }
 
     /** Jeder Teil einer Bedingung ohne Verstoß der Form wird geprüft, nicht nur der erste. */

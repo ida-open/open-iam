@@ -3,7 +3,11 @@ package io.github.pt9912.openiam.blf.model
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Teile eines Ausdrucks der Policy ohne Verstoß der Form (SPEC-387 Nr. 9 b) (4)). */
+/**
+ * Teile eines Ausdrucks der Policy ohne Verstoß der Form.
+ *
+ * @spec SPEC-387 Nr. 9 b) (4)
+ */
 class PolicyExpressionPartsTest {
     private val name = """{"op": "attr", "source": "resource", "name": "name"}"""
     private val text = """{"op": "literal", "type": "TEXT", "value": "x"}"""
@@ -32,6 +36,17 @@ class PolicyExpressionPartsTest {
             listOf("$.args[0].args[0]", "$.args[1]") to listOf("$.args[0].args[1].op"),
             parts("""{"op": "and", "args": [$nested, $same]}"""),
         )
+    }
+
+    /** Ein Knoten mit gültiger Funktion und einem Verstoß an sich (unbekanntes Feld, falsche Argumentzahl) hat Teile. */
+    @Test
+    fun `unter einem Knoten mit Verstoss an sich gibt es Teile`() {
+        val (found, reported) = parts("""{"op": "and", "x": "1", "args": [$same, $same]}""")
+        assertEquals(listOf("$.args[0]", "$.args[1]"), found)
+        assertEquals(1, reported.size)
+        val (arityFound, arityReported) = parts("""{"op": "eq", "args": [$name, $name, $text]}""")
+        assertEquals(listOf("$.args[0]", "$.args[1]", "$.args[2]"), arityFound)
+        assertEquals(1, arityReported.size)
     }
 
     /** Unter einer unbekannten Funktion und ohne Verstoß am Knoten selbst gibt es keine Teile. */

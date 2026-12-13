@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test
  * Lese-Regeln eines Prüffalls aus SPEC-387 Nr. 9 b) (4) in beiden Richtungen (Doppel, Verweise, Werte eines Objekts,
  * Felder der Ressource und Aktion der Anfrage): Ohne Wert des gelesenen Felds entfällt die Prüfung, die es liest, und
  * jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die vier Stände aus [assertReadings].
+ *
+ * @spec SPEC-387 Nr. 9 b) (4)
  */
 class ModelCaseReadingTest {
     private val other = UUID.fromString("00000000-0000-4000-8000-000000000099")
