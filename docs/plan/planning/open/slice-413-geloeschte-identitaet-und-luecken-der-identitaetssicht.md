@@ -23,7 +23,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die Identitätssicht in `open-iam-identity` tut an sechs Stellen etwas, das die Spezifikation nicht oder
+**Ziel:** Die Identitätssicht in `open-iam-identity` tut an sieben Stellen etwas, das die Spezifikation nicht oder
 anders festlegt. Die Punkte stammen aus der Matrix der Stände von slice-345; dort hält kein Fall ein Ist zu ihnen fest.
 Je Punkt entscheidet der Architect, ob die Spezifikation einen Satz bekommt oder der Code nachzieht, und danach
 bekommt der Punkt einen Fall.
@@ -48,6 +48,8 @@ bekommt der Punkt einen Fall.
 - E6: Führt eine verknüpfte Identität eine Quelle, die fehlt, `REMOVED` ist, keine wirksame Version hat oder deren
   Abbildung sich nicht lesen lässt, endet das Lesen der geführten Attribute mit `PERSISTENCE_UNAVAILABLE`; `SPEC-356`
   Nr. 1 und Nr. 7 nennen diesen Ausgang nicht.
+- E7: Das Audit einer abgewiesenen Anlage einer Einheit trägt `ORGANISATION_CHANGE` mit `CREATE_UNIT` und keine
+  `unitId`; `SPEC-341` Nr. 3 legt die Felder allein für eine erfolgreich erfasste Änderung fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -59,7 +61,7 @@ bekommt der Punkt einen Fall.
 
 ## 2. Definition of Done
 
-- [ ] Je E1 bis E6 eine Entscheidung: ein Satz in der genannten Stelle der Spezifikation mit Zeile in der Historie ohne
+- [ ] Je E1 bis E7 eine Entscheidung: ein Satz in der genannten Stelle der Spezifikation mit Zeile in der Historie ohne
       ADR und Slice, oder eine Änderung am Code, die der Spezifikation folgt.
 - [ ] Je Punkt ein Fall im Quellsatz `test` von `open-iam-identity` mit Tag `@spec` und eine rot gesehene Mutation im
       Wegwerf-Arbeitsbaum des committeten Stands.
@@ -72,7 +74,7 @@ bekommt der Punkt einen Fall.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Sätze zu E1 bis E6, je nach Entscheidung |
+| `spec/specification.md` | update | Sätze zu E1 bis E7, je nach Entscheidung |
 | `iam/application/open-iam-identity/src/` | update | Fälle; bei E1 gegebenenfalls `RecordIdentityDirectory` |
 
 ## 4. Trigger

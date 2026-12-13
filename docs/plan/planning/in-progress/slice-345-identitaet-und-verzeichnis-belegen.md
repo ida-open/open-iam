@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
-| [`docs/plan/planning/open/slice-413-…`](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | neu | Träger der Abweichung E1 und der Zellen ohne Festlegung (E2 bis E6) |
+| [`docs/plan/planning/open/slice-413-…`](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | neu | Träger der Abweichung E1 und der Zellen ohne Festlegung (E2 bis E7) |
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `RecordPrincipalIdentity` (49), `RecordDormancy` (42), `PrincipalRecords` mit Hilfsfunktionen (35),
@@ -223,7 +223,7 @@ Liefer-Punkt 1 — dieselbe Person (`samePerson`, `belongsTo`, `identitiesOfActo
 | P9 | Änderung der Zuordnung eines Principals | vorher leer, nachher die Person | `SPEC-348` Nr. 7 a) | F |
 | P10 | `personId` ohne geführte Identität; mehrere Handelnde | leere Gruppe; Reihenfolge der Handelnden | `SPEC-348` Nr. 7 a) | F |
 | P11 | Person mit 101 Dienstidentitäten | alle 101 und sie selbst | `SPEC-348` Nr. 5, Nr. 7 a) | F |
-| P12 | Transaktion eines anderen Mandanten | `ScopeViolation` vor Zugriff | `SPEC-348` Nr. 7 a) | F |
+| P12 | Transaktion eines anderen Mandanten | `ScopeViolation` vor jedem Aufruf eines Speichers oder des Ports | `SPEC-348` Nr. 7 a) | F |
 
 Liefer-Punkt 1 — Anlage (`PersonCreation`, `OrganisationRootCreation`):
 
@@ -231,7 +231,7 @@ Liefer-Punkt 1 — Anlage (`PersonCreation`, `OrganisationRootCreation`):
 |---|---|---|---|---|
 | A1 | Anlage einer Person | Typ `identity`, Werte unverändert an die Objektkomponente, Kennung und Version zurück | `SPEC-338` Nr. 2 | F |
 | A2 | Anlage einer Einheit ohne übergeordnete | Typ `org_unit`, `name`, Berechtigung `organisation.manage`, Ergebnis | `SPEC-337` Nr. 1 bis 3 | F |
-| A3 | Audit der Anlage, ausgeführt bzw. abgewiesen | `ORGANISATION_CHANGE`, `CREATE_UNIT`, `unitId` nur bei Erfolg, ohne `parentUnitId` | `SPEC-341` Nr. 3 | F |
+| A3 | Audit der Anlage, ausgeführt bzw. abgewiesen | nach Erfolg `ORGANISATION_CHANGE`, `CREATE_UNIT`, `unitId`, ohne `parentUnitId`; abgewiesen — | `SPEC-341` Nr. 3 (allein Erfolg) | F (Erfolg); abgewiesen: K E7 |
 | A4 | zweite Bindung; Name der Operation | — | — | K E5 |
 
 Liefer-Punkt 2 — Verzeichnis, Ruhe und Quelle:
@@ -254,6 +254,22 @@ Liefer-Punkt 2 — Verzeichnis, Ruhe und Quelle:
 vorhanden (`SPEC-338` Nr. 4, `SPEC-340` Nr. 5 a)); ihre Person ist nach `SPEC-348` Nr. 5 sie selbst. Kein Fall hält
 das Ist fest; die Frage, ob Code oder Spezifikation nachzieht, trägt slice-413 als E1.
 
+#### Nacharbeit des Reviews
+
+[Review-Report](../../../reviews/2026-12-13-slice-345-review.md). Ein Kriterium von
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) oder
+[LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) steht an keinem Fall, der allein
+einen Baustein prüft: R1 und R2/R3 tragen
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) mit Freitext, I10 und P3/P5
+[LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) mit Freitext, die Klasse
+`DormancyTest` keine `LH-*`-Kennung, A1 allein `SPEC-338` Nr. 2. Geprüft sind alle `LH-*`-Tags des Diffs:
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) an Q1,
+[LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) an A2 und
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) an I12 tragen kein Kriterium und nennen
+den Gegenstand des Falls. A3 prüft allein die erfolgreich erfasste Anlage (Abweisung: slice-413 E7). I14 nennt im Namen
+`DISABLED`. P12 belegt mit Sichten, die jeden Aufruf festhalten, dass vor der Abweisung kein Speicher und nicht der Port
+gerufen wird. Die Umbenennungen betreffen Fälle, die es auf `main` nicht gibt; kein Fall entfällt oder zieht um.
+
 #### Fall je Zelle
 
 Die KDoc der Fälle nennen keine Zellen; die Zuordnung steht hier.
@@ -270,7 +286,7 @@ Die KDoc der Fälle nennen keine Zellen; die Zuordnung steht hier.
 | I11 | `PrincipalResolutionTest` | „eine Person in DELETED erfüllt die Bedingung nicht“ |
 | I12 | `PrincipalResolutionTest` | „der Austritt wird am Beginn des Folgetags in der Zone des Mandanten fällig“ |
 | I13 | `PrincipalResolutionTest` | „der Stand einer Handlung hält Identität und Person des Principals“ |
-| I14 | `PrincipalResolutionTest` | „die Zuordnung für Stellungen folgt der Zeile, gleich in welchem Zustand die Identität ist“ |
+| I14 | `PrincipalResolutionTest` | „die Zuordnung für Stellungen folgt der Zeile, auch bei einer Identität in DISABLED“ |
 | S1 | `PrincipalLookupTest` | „der Suchschlüssel ist der mac über das kanonische Array aus Zweck, Mandant, Aussteller und Kennung“ |
 | S2 | `PrincipalLookupTest` | „die Zeile mit Aussteller und Kennung gilt zuerst, ohne Schlüssel“ |
 | S3 | `PrincipalLookupTest` | „ohne Zeilen ohne Aussteller braucht die Auflösung den Port nicht“ |
@@ -286,10 +302,10 @@ Die KDoc der Fälle nennen keine Zellen; die Zuordnung steht hier.
 | P8 | `SamePersonTest` | „die Änderung der Person einer Identität gilt allein in der Nachher-Sicht“ |
 | P9 | `SamePersonTest` | „die Änderung der Zuordnung eines Principals gilt allein in der Nachher-Sicht“ |
 | P11 | `SamePersonTest` | „die Identitäten einer Person werden über alle Seiten gelesen“ |
-| P12 | `SamePersonTest` | „eine fremde Mandantenkennung wird mit ScopeViolation abgewiesen“ |
+| P12 | `SamePersonTest` | „eine fremde Mandantenkennung wird vor jedem Zugriff mit ScopeViolation abgewiesen“ |
 | A1 | `ModuleCreationTest` | „die Anlage einer Person geht mit unveränderten Werten an die Objektkomponente“ |
 | A2 | `ModuleCreationTest` | „die Anlage einer Einheit schreibt org_unit mit name und verlangt organisation_manage“ |
-| A3 | `ModuleCreationTest` | „das Audit der Anlage ist CREATE_UNIT, mit unitId allein nach Erfolg“ |
+| A3 | `ModuleCreationTest` | „das Audit einer erfolgreichen Anlage ist CREATE_UNIT mit der Einheit als unitId“ |
 | R1 | `DormancyTest` | „eine Relation ruht allein bei gleicher Art, Quelle und Ziel“ |
 | R2, R3 | `DormancyTest` | „eine Stellung ruht je Art und ref, gleich ob dem Principal eine Identität zugeordnet ist“ |
 | R4 | `DormancyTest` | „ohne Eintrag ruht die Stellung nicht, auch ohne erreichbaren Port“ |
@@ -302,7 +318,8 @@ Die KDoc der Fälle nennen keine Zellen; die Zuordnung steht hier.
 
 Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands mit `:open-iam-identity:test`;
 die Spalte „Lauf“ nennt das beobachtete Ergebnis. Ein Lauf zu jeder Mutation auf dem Stand der Fälle, ein zweiter
-für M12, M14, M19, M21 und M28 nach der Schärfung von P8 und S8.
+für M12, M14, M19, M21 und M28 nach der Schärfung von P8 und S8, ein dritter für M33 bis M35 nach der Nacharbeit
+des Reviews.
 
 | Nr. | Stelle | Mutation | erwartet rot | Lauf |
 |---|---|---|---|---|
@@ -338,7 +355,9 @@ für M12, M14, M19, M21 und M28 nach der Schärfung von P8 und S8.
 | M30 | `callerIdentity` | Zone UTC statt der des Mandanten | I12 | rot: I12 |
 | M31 | `assignee` | Glied `kind == SERVICE` entfernt | A: `identity_responsible` hat die Quelle `SERVICE` (`SPEC-338` Nr. 3) | grün, wie erwartet |
 | M32 | `RecordSourceAttributes.led` | Filter `led` entfernt; Version nicht die wirksame | Q1 | je Teil rot: Q1 |
-| M33 | `OrganisationRootCreation` | `unitId` auch bei Abweisung | A3 | rot: A3 |
+| M33 | `OrganisationRootCreation` | `unitId` auch bei Abweisung | A: `SPEC-341` Nr. 3 legt die Felder allein für eine erfolgreich erfasste Änderung fest; die Abweisung trägt slice-413 E7 | rot an A3, solange A3 die Abweisung prüfte; nach der Nacharbeit grün, wie erwartet |
+| M34 | `PrincipalRecords.lock` | `requireIdentityScope` entfernt | P12 | rot: P12 |
+| M35 | `PrincipalRecords.find` | `requireIdentityScope` entfernt | A: „vor Zugriff“ sagt `SPEC-348` Nr. 7 a) allein für `identitiesOfActors`, dort prüft `lock` zuerst; sonst weist der Speicher nach `SPEC-441` Nr. 2 g) ab | grün, wie erwartet |
 
 ## 4. Trigger
 
