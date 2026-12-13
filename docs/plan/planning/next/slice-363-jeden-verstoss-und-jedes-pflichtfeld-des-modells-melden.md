@@ -59,7 +59,7 @@ dadurch ändert.
 - Keine weiteren Felder — die Liste in §1 ist der Stand der Nachschau von slice-343 (Frage 2: kein Feld ohne `?` ohne
   Fehlt-Fall und ohne Eintrag in §6).
 - Keine Annahme von Datensätzen — ein Pflichtfeld `records` heißt hier: es fehlt nicht; was darin stehen darf, trägt
-  [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
 
 ## 2. Definition of Done
 
