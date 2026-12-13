@@ -156,6 +156,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
+| [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 3 | 0 | 0 | 0 |
+| [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 1 | 0 | 0 | 0 |
+| [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 1 | 0 | 0 | 0 |
+| [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 1 | 0 | 0 | 0 |
 | `LKP-CT-01` | 0 | 1 | 0 | 0 |
 | `LKP-CT-02` | 0 | 1 | 0 | 0 |
@@ -464,9 +468,18 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
 | `SPEC-095` | 5 | 0 | 0 | 0 |
+| `SPEC-337` | 1 | 0 | 0 | 0 |
+| `SPEC-338` | 3 | 0 | 0 | 0 |
+| `SPEC-339` | 1 | 0 | 0 | 0 |
+| `SPEC-340` | 7 | 0 | 0 | 0 |
+| `SPEC-341` | 2 | 0 | 0 | 0 |
+| `SPEC-346` | 19 | 0 | 0 | 0 |
+| `SPEC-348` | 16 | 0 | 0 | 0 |
+| `SPEC-356` | 1 | 0 | 0 | 0 |
+| `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 10 | 0 | 0 | 0 |
 | `SPEC-385` | 1 | 0 | 0 | 0 |
-| `SPEC-441` | 0 | 0 | 6 | 0 |
+| `SPEC-441` | 1 | 0 | 6 | 0 |
 | `SPEC-460` | 0 | 0 | 0 | 1 |
 | `SPV-CT-01` | 0 | 1 | 0 | 0 |
 | `SPV-CT-02` | 0 | 1 | 0 | 0 |
@@ -1019,18 +1032,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-334` |
 | `SPEC-335` |
 | `SPEC-336` |
-| `SPEC-337` |
-| `SPEC-338` |
-| `SPEC-339` |
-| `SPEC-340` |
-| `SPEC-341` |
 | `SPEC-342` |
 | `SPEC-343` |
 | `SPEC-344` |
 | `SPEC-345` |
-| `SPEC-346` |
 | `SPEC-347` |
-| `SPEC-348` |
 | `SPEC-349` |
 | `SPEC-350` |
 | `SPEC-351` |
@@ -1038,7 +1044,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-353` |
 | `SPEC-354` |
 | `SPEC-355` |
-| `SPEC-356` |
 | `SPEC-357` |
 | `SPEC-358` |
 | `SPEC-359` |
@@ -1064,7 +1069,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-379` |
 | `SPEC-380` |
 | `SPEC-381` |
-| `SPEC-382` |
 | `SPEC-383` |
 | `SPEC-386` |
 | `SPEC-387` |
@@ -1189,7 +1193,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 |---|---|---|
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 1 |
 | `REG-E2E-016` | 0 | 1 |
-| `SPEC-441` | 6 | 0 |
 | `SPEC-460` | 0 | 1 |
 
 ## Festlegungen eines Werkzeugs
