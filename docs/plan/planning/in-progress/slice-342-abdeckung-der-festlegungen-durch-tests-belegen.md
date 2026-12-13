@@ -211,8 +211,9 @@ die Drift seit dem Schreiben des Plans.
   Kennzeichnung der Fälle für die Matrix Anforderung → Szenario. a) legt darum eine Form fest, die auch ein
   E2E-Szenario tragen kann; sonst greift dort die Rückführung nach `open/`.
 - Lesarten und Lücken der Modul-Slices tragen
-  [slice-408](../open/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) und
-  [slice-409](slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md). Ein Fall, der dort ein Ist ohne
+  [slice-408](../in-progress/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) und
+  [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md).
+  Ein Fall, der dort ein Ist ohne
   Festlegung zeigt, bekommt keinen Tag auf die Festlegung, neben der das Ist liegt; die Matrix führt diese Lücken nicht
   ein zweites Mal.
 - Parallel laufen [slice-363](slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) (`blf-policy`) und
