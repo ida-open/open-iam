@@ -165,6 +165,22 @@ class ModelCaseReadingTest {
         },
     ))
 
+    /** Ein Ende einer Beziehung liest das andere nicht: Hat eines keinen Wert, wird das andere weiter geprüft. */
+    @Test
+    fun `die Enden einer Beziehung lesen einander nicht`() {
+        val ends = listOf(v("$STATE.relations[0].sourceId"), v("$STATE.relations[0].targetId"))
+        for (broken in listOf("sourceId", "targetId")) {
+            val relation = edge("document_unit", other, other) + (broken to "x")
+            val report = check(model(
+                rules = listOf(readRule(), rule("create", "object.create")),
+                cases = listOf(case(state = state(
+                    objects = listOf(obj("document", DOCUMENT)), relations = listOf(relation),
+                ))),
+            ))
+            org.junit.jupiter.api.Assertions.assertEquals(ends, report.contentErrors, broken)
+        }
+    }
+
     /** `attributes` und `undetermined` eines Objekts lesen `typeId`, `undetermined` auch `attributes`. */
     @Test
     fun `Werte eines Objekts lesen typeId und attributes`() = assertReadings(listOf(
