@@ -156,12 +156,14 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | `JAV-01` | 22 | 0 | 0 | 0 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
+| [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
-| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 2 | 0 | 0 | 0 |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 6 | 0 | 0 | 0 |
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 2 | 0 | 0 | 0 |
 | [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 2 | 0 | 0 | 0 |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
@@ -475,10 +477,15 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
+| `SPEC-041` | 2 | 0 | 0 | 0 |
+| `SPEC-042` | 8 | 0 | 0 | 0 |
 | `SPEC-081` | 2 | 0 | 0 | 0 |
 | `SPEC-095` | 7 | 0 | 0 | 0 |
 | `SPEC-104` | 5 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
+| `SPEC-123` | 2 | 0 | 0 | 0 |
+| `SPEC-125` | 6 | 0 | 0 | 0 |
+| `SPEC-126` | 1 | 0 | 0 | 0 |
 | `SPEC-135` | 11 | 0 | 0 | 0 |
 | `SPEC-137` | 59 | 0 | 0 | 0 |
 | `SPEC-138` | 23 | 0 | 0 | 0 |
@@ -489,11 +496,15 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-164` | 1 | 0 | 0 | 0 |
 | `SPEC-165` | 5 | 0 | 0 | 0 |
 | `SPEC-166` | 23 | 0 | 0 | 0 |
+| `SPEC-172` | 1 | 0 | 0 | 0 |
 | `SPEC-181` | 1 | 0 | 0 | 0 |
 | `SPEC-210` | 15 | 0 | 0 | 0 |
 | `SPEC-220` | 27 | 0 | 0 | 0 |
 | `SPEC-224` | 1 | 0 | 0 | 0 |
 | `SPEC-225` | 13 | 0 | 0 | 0 |
+| `SPEC-235` | 4 | 0 | 0 | 0 |
+| `SPEC-236` | 4 | 0 | 0 | 0 |
+| `SPEC-240` | 6 | 0 | 0 | 0 |
 | `SPEC-253` | 26 | 0 | 0 | 0 |
 | `SPEC-267` | 17 | 0 | 0 | 0 |
 | `SPEC-293` | 5 | 0 | 0 | 0 |
@@ -506,11 +517,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-337` | 6 | 0 | 0 | 0 |
 | `SPEC-338` | 3 | 0 | 0 | 0 |
 | `SPEC-339` | 1 | 0 | 0 | 0 |
-| `SPEC-340` | 13 | 0 | 0 | 0 |
+| `SPEC-340` | 15 | 0 | 0 | 0 |
 | `SPEC-341` | 13 | 0 | 0 | 0 |
 | `SPEC-346` | 21 | 0 | 0 | 0 |
 | `SPEC-348` | 16 | 0 | 0 | 0 |
-| `SPEC-356` | 6 | 0 | 0 | 0 |
+| `SPEC-356` | 9 | 0 | 0 | 0 |
 | `SPEC-357` | 4 | 0 | 0 | 0 |
 | `SPEC-359` | 5 | 0 | 0 | 0 |
 | `SPEC-360` | 2 | 0 | 0 | 0 |
@@ -519,15 +530,17 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-366` | 6 | 0 | 0 | 0 |
 | `SPEC-382` | 1 | 0 | 0 | 0 |
 | `SPEC-384` | 17 | 0 | 0 | 0 |
-| `SPEC-385` | 1 | 0 | 0 | 0 |
-| `SPEC-386` | 2 | 0 | 0 | 0 |
+| `SPEC-385` | 2 | 0 | 0 | 0 |
+| `SPEC-386` | 15 | 0 | 0 | 0 |
 | `SPEC-387` | 36 | 0 | 0 | 0 |
-| `SPEC-388` | 7 | 0 | 0 | 0 |
-| `SPEC-441` | 9 | 0 | 6 | 0 |
+| `SPEC-388` | 24 | 0 | 0 | 0 |
+| `SPEC-402` | 2 | 0 | 0 | 0 |
+| `SPEC-440` | 26 | 0 | 0 | 0 |
+| `SPEC-441` | 25 | 0 | 6 | 0 |
 | `SPEC-450` | 31 | 0 | 0 | 0 |
 | `SPEC-451` | 11 | 0 | 0 | 0 |
 | `SPEC-452` | 8 | 0 | 0 | 0 |
-| `SPEC-460` | 0 | 0 | 0 | 1 |
+| `SPEC-460` | 14 | 0 | 0 | 1 |
 | `SPEC-486` | 13 | 0 | 0 | 0 |
 | `SPEC-509` | 15 | 0 | 0 | 0 |
 | `SPEC-531` | 10 | 0 | 0 | 0 |
@@ -576,7 +589,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Boundary |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary |
@@ -805,8 +817,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-035` |
 | `SPEC-039` |
 | `SPEC-040` |
-| `SPEC-041` |
-| `SPEC-042` |
 | `SPEC-043` |
 | `SPEC-044` |
 | `SPEC-045` |
@@ -883,10 +893,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-120` |
 | `SPEC-121` |
 | `SPEC-122` |
-| `SPEC-123` |
 | `SPEC-124` |
-| `SPEC-125` |
-| `SPEC-126` |
 | `SPEC-127` |
 | `SPEC-128` |
 | `SPEC-129` |
@@ -922,7 +929,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-169` |
 | `SPEC-170` |
 | `SPEC-171` |
-| `SPEC-172` |
 | `SPEC-173` |
 | `SPEC-174` |
 | `SPEC-175` |
@@ -980,12 +986,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-232` |
 | `SPEC-233` |
 | `SPEC-234` |
-| `SPEC-235` |
-| `SPEC-236` |
 | `SPEC-237` |
 | `SPEC-238` |
 | `SPEC-239` |
-| `SPEC-240` |
 | `SPEC-241` |
 | `SPEC-242` |
 | `SPEC-243` |
@@ -1099,7 +1102,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-399` |
 | `SPEC-400` |
 | `SPEC-401` |
-| `SPEC-402` |
 | `SPEC-403` |
 | `SPEC-404` |
 | `SPEC-405` |
@@ -1135,7 +1137,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-435` |
 | `SPEC-436` |
 | `SPEC-437` |
-| `SPEC-440` |
 | `SPEC-442` |
 | `SPEC-443` |
 | `SPEC-444` |
@@ -1200,7 +1201,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 |---|---|---|
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 1 |
 | `REG-E2E-016` | 0 | 1 |
-| `SPEC-460` | 0 | 1 |
 
 ## Festlegungen eines Werkzeugs
 
