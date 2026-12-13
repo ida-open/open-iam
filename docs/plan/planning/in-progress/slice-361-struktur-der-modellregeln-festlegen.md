@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
 **Berührte Spec-Stellen:** `SPEC-384` Nr. 1 bis 3 (Struktur, Regel, Prüfung des Inhalts) und Nr. 5 ·
-`SPEC-385` Nr. 7 a).
+`SPEC-385` Nr. 7 a) · `SPEC-387` Nr. 9 b) (1) (Feldpfad des doppelten geschützten Attributs und von `target.*` ohne
+genau einen Zieltyp).
 
 **Verantwortlich:** Claude (Zweig `slice-361`).
 
@@ -74,6 +75,10 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
   Sätze an;
   hier geht es um offene Sätze.
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Struktur.
+- Keine Lese-Regeln aus `SPEC-387` Nr. 9 b) (4) und keine Fälle zu ihnen, in keiner Richtung, auch nicht für die neuen
+  Verstöße dieses Slice (etwa was unter einem `target` mit unpassendem `typeId` noch geprüft wird):
+  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) schließt die Klasse
+  vollständig. Der Code folgt (4), wie es steht; dieser Slice belegt je neuer Festlegung den Verstoß bzw. die Annahme.
 
 ## 2. Definition of Done
 
@@ -108,13 +113,88 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-384` Nr. 1 bis 3, `SPEC-385` Nr. 7 a), Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelRelations`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
-| `blf/core/blf-policy/src/test/` (`ModelPackageReadTest`) | update | Fälle zum Satz |
+| `spec/specification.md` (`SPEC-384` Nr. 1 bis 3 und Nr. 5, `SPEC-385` Nr. 7 a), `SPEC-387` Nr. 9 b) (1), Historie) | update | Entscheidung des Architects (unten) |
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`) | update | Feldpfad der Doppel und des unpassenden Zieltyps folgt (1) |
+| `blf/core/blf-policy/src/test/` (`ModelPackageReadTest`, `ModelDecisionTest`) | update | Fälle zum Satz |
+| `blf/testing/blf-testing/src/test/` (`ModellWelt`, `ModellKatalogTest`) | update | Code der Abweisung bei mehreren Verstößen, Übergabe und Aktivierung |
+| `docs/user/autorisierung-einrichten.md` | update | Doku folgt dem Wortlaut der neuen Sätze |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Ausgang: Mutationstabelle in slice-343 §3. Heute weist der Code in jedem Punkt strenger ab, als ein Satz es
   verlangt; ein Punkt, der frei wird, macht den Leser nachsichtiger.
+
+**Entscheidung des Architects** (keine ADR: Jeder Satz legt Form, Feldpfad oder Code einer Abweisung fest und berührt
+weder Modulgrenze noch Abhängigkeit noch eine Eigenschaft des Builds). Kein Punkt wird frei; jeder Satz folgt dem
+Leser, wie er heute abweist, bis auf den Feldpfad dreier Verstöße, den (1) schon festlegt. Damit nimmt der Leser kein
+Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 tritt nicht ein).
+
+| Punkt aus §1 | Satz | Code |
+|---|---|---|
+| `onDenied` | Pflicht in jedem Eintrag (Nr. 1, wie die Struktur ohne `?`); `SPEC-385` Nr. 7 a) „ohne Angabe“ heißt: ein Attribut ohne Eintrag, allein mit `explicit` geschützt, ergibt beim Lesen `HIDE`. Lesart zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) („legt das Modell fest, auch je geschütztem Attribut“): Für ein Attribut, das das Modell nicht führt, legt es nichts fest | unverändert |
+| Form von `ruleId` | `[a-z][a-z0-9_]{0,63}` wie bei Regelpaketen (`SPEC-461` Nr. 1), Verstoß am Feld `ruleId` mit dessen Wert nach (2) | unverändert |
+| Form von `definitionId` | `[a-z][a-z0-9_]{0,63}` wie `id` einer Prozessdefinition (`SPEC-462`) | unverändert |
+| leere und doppelte Aktion | Verstoß; leer nennt `actions`, ein Doppel nach (1) den späteren Eintrag `actions[<Index>]` | Doppel am Eintrag statt an `actions` |
+| doppeltes geschütztes Attribut | Verstoß bei gleichem `typeId` und `attributeId`; (1) nennt den späteren Eintrag `protectedAttributes[<Index>]` | am Eintrag statt an `$.policyModel` |
+| leerer `path` einer Regel | Verstoß an `path`; im `target` zählt ein leerer `path` wie ein fehlender (Nr. 2 f), wie heute) | unverändert |
+| Zieltyp passt nicht zur Relation | Nr. 2 f) bestimmt die Zieltypen der Regel: die der Relationsarten in `relationTypes`, ohne `relationTypes` die aller Relationsarten des Typs der Ressource; `target.typeId` ist einer davon, Verstoß an `target.typeId` | an `target.typeId` statt an `target`; nach (4) hat `typeId` dann keinen Wert |
+| nicht eindeutiger Zieltyp | ohne `typeId` beginnt `path` an einem der Zieltypen, und `target.*` verlangt genau einen; sonst Verstoß am Knoten des `attr` (Ergänzung in (1)) | unverändert |
+| Code der Abweisung bei mehreren Verstößen (aus slice-363) | Nr. 5: Übergabe und Aktivierung weisen mit dem `code` des ersten Eintrags von `contentErrors` in der Ordnung nach `SPEC-387` Nr. 10 c) ab, `ruleId` und Feldpfad in der Meldung — so tut es `RulePackageCatalog` an beiden Stellen (`validateModel`) | unverändert |
+
+**Matrix der Stände** (Erwartung aus dem Satz, nicht aus dem Ist; `R` = `$.policyModel.rules[1]`, `P` =
+`$.policyModel.protectedAttributes`; A = keine Verstöße, V = genau der genannte Verstoß):
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| O1 | Eintrag ohne `onDenied` | V `P[0].onDenied` (Fall der Pflichtfelder, besteht) | `SPEC-384` Nr. 1 |
+| O2 | Lesen, `explicit`, ohne Eintrag, ohne benennende Erlaubnis | `HIDE` (Fall „explicit schuetzt …“, besteht) | `SPEC-385` Nr. 7 a) |
+| O3 | Lesen, `explicit`, Eintrag `DENY`, ohne benennende Erlaubnis | `DENY` | `SPEC-385` Nr. 7 a) |
+| I1 | `ruleId` `a` und 64 Zeichen | A | `SPEC-384` Nr. 1 |
+| I2 | `ruleId` mit 65 Zeichen, leer, `1a`, `Ab`, `a-b` | V `R.ruleId` mit diesem Wert als `ruleId` | Nr. 1, Nr. 3; (1), (2) |
+| D1 | `definitionId` `a` und 64 Zeichen | A | Nr. 1 |
+| D2 | `definitionId` mit 65 Zeichen, leer, `1a`, `Ab` | V `R.process.definitionId` | Nr. 1, Nr. 3 |
+| C1 | `actions` leer | V `R.actions` | Nr. 1, Nr. 3; (1) |
+| C2 | `actions` `[object.read, object.update, object.read]` | V `R.actions[2]` | Nr. 1, Nr. 3; (1) Doppel |
+| C3 | zwei verschiedene Aktionen | A (gültiges Modell, besteht) | Nr. 1 |
+| G1 | zwei Einträge mit gleichem Paar, verschiedenem `onDenied` | V `P[1]` | Nr. 1, Nr. 3; (1) |
+| G2 | drei Einträge, der dritte gleicht dem ersten | V `P[2]` | (1) späteres Vorkommen |
+| G3 | gleicher Typ, verschiedene Attribute; verschiedener Typ, gleiches Attribut | A | Nr. 1 |
+| W1 | `path` `[]` einer Regel | V `R.path` | Nr. 3 |
+| W2 | `target` `{ typeId, path: [] }` einer Erlaubnis | A | Nr. 2 f) |
+| T1 | `document`, ohne `relationTypes`, `target.typeId` `org_unit` bzw. `identity` | A | Nr. 2 f) |
+| T2 | `document`, ohne `relationTypes`, `target.typeId` `role` | V `R.target.typeId` | Nr. 2 f), Nr. 3 |
+| T3 | `document`, `relationTypes` `[document_owner]`, `target.typeId` `org_unit` | V `R.target.typeId` | Nr. 2 f), Nr. 3 |
+| U1 | `org_unit` (eine Relationsart), ohne `relationTypes` und `typeId`, `condition` über `target.name` | A | Nr. 2 f) |
+| U2 | `document` (zwei Zieltypen), ohne `relationTypes` und `typeId`, `condition` über `target.name` | V `R.target.condition.args[0]` | Nr. 2 f), Nr. 3; (1) |
+| U3 | wie U2 mit `relationTypes` `[document_owner]` und `target.department` | A (gültiges Modell, besteht) | Nr. 2 f) |
+| K1 | Übergabe: `a_ziel` ohne `target`, `b_aktion` mit unbekannter Aktion | `POLICY_RELATION_TARGET_MISSING`, Meldung `a_ziel` mit Pfad | Nr. 5, `SPEC-387` Nr. 10 c) |
+| K2 | Übergabe: dieselben Verstöße, Kennungen `b_ziel` und `a_aktion` | `RULE_PACKAGE_REJECTED`, Meldung `a_aktion` mit Pfad | Nr. 5 |
+| K3 | Aktivierung eines entgegengenommenen Stands; `check` nennt `[MISSING, REJECTED]` bzw. `[REJECTED, MISSING]` | Code des ersten; aktiver Stand bleibt | Nr. 5 |
+
+K3 braucht einen Bericht von `check` mit Inhaltsfehlern für einen Stand, den `checkCandidate` angenommen hat; der
+Leser liefert ihn nur bei einer Änderung der Typen. `ModellWelt` bekommt dafür einen Ersatz des Berichts von `check`,
+der allein `contentErrors` setzt; die Ordnung der Liste prüft der Compiler (slice-363), K1 und K2 prüfen beides
+zusammen mit dem echten Leser.
+
+**Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum `open-iam-s361-mut` neben dem Repo, je Probe
+`:blf-policy:test` mit `ModelPackageReadTest` und `ModelDecisionTest` bzw. `:blf-testing:test` mit
+`ModellKatalogTest`: P12 (Doppel geschützter Attribute nicht geprüft), Doppel an `$.policyModel` bzw. am früheren
+Eintrag; P21 (`ruleId` ungeprüft), `{0,62}`, `{0,64}`, erstes Zeichen `[a-z0-9]`; P115 und dieselben drei an
+`definitionId`; P64 (leer zulässig), P65 (Doppel zulässig), Doppel an `actions`; R02 (leerer Weg zulässig), leerer Weg
+im `target` als Weg geprüft; P50 (Zieltyp ungeprüft), Verstoß an `target`; R17 (`targets` ohne Quelltyp),
+`singleOrNull` als `firstOrNull`; `onDenied`-Ersatz `DENY` statt `HIDE`, Eintrag bei `explicit` übergangen; in
+`RulePackageCatalog` `lastOrNull`, Vorrang von `RULE_PACKAGE_REJECTED` bzw. `POLICY_RELATION_TARGET_MISSING`.
+
+**Benannt statt gebaut:** keine Lese-Regel aus (4) und kein Fall dazu (§1, slice-411). Doppelte `caseId` (P14) bleibt
+bei slice-362.
+
+Gelesen wurden: `SPEC-384` Nr. 1 bis 8, `SPEC-385` Nr. 1 und Nr. 7, `SPEC-387` Nr. 9 b) (1) bis (4) und Nr. 10 c) und
+d), `SPEC-461` Nr. 1, `SPEC-462` (Form von `id`), `SPEC-542` Anm. 10 Nr. 7 und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) bis g). Boundary- und Negative-Kriterien
+von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): b) (je geschütztem Attribut
+ausblenden oder verweigern) halten O1 bis O3; e) und c) berührt kein Satz.
+
+Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfad unter `referenzanwendung/` oder
+`tools/repo/`); der Leser nimmt dieselbe Menge an Modellen an wie vorher.
 
 ## 4. Trigger
 
