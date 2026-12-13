@@ -8749,9 +8749,10 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
      `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der Tabelle dieses
      Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht bestanden* und
-     *Befunde*. Jede Festlegung steht damit genau einmal in Tabelle oder Block. Katalog-Kennungen, Verfeinerungen und
-     `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach Nr. 2 b) sie nennt. Eine Kennung des Lastenhefts
-     trägt einen Link auf ihre Überschrift dort.
+     *Befunde*. Jede Festlegung steht damit genau einmal in der Tabelle, unter *Ohne Nachweis* oder unter
+     *Festlegungen eines Werkzeugs*; der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle.
+     Katalog-Kennungen, Verfeinerungen und `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach Nr. 2 b) sie
+     nennt. Eine Kennung des Lastenhefts trägt einen Link auf ihre Überschrift dort.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
    gibt es nicht. Exit 1 sind die Befunde: `@spec` ohne Kennung, eine Kennung, die nach Nr. 1 a) nicht definiert ist,
    und ein Tag in einem KDoc, das vor keiner Klasse und keinem Fall steht. Exit 2 sind eine fehlende Herkunft, auch
@@ -23556,3 +23557,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
 | 2026-12-13 | Abdeckung der Festlegungen: Tag `@spec` im KDoc von Klasse oder Fall, Art und Ergebnis aus Herkunft und Bericht der Vertragsfälle, Fallliste und Matrix, Exit ohne strengen Modus, Selbsttest mit Mutationen in `make gates` (SPEC-545 Anm. 12) |
 | 2026-12-13 | Matrix der Abdeckung: Zeile je genannter Kennung, *Ohne Nachweis* mit `LH-FA` je Kriterium (SPEC-545 Anm. 12 Nr. 3 b)), Erkennung am Text als Grenze (Nr. 6) |
+| 2026-12-13 | Matrix der Abdeckung: Der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle; genau einmal steht jede Festlegung in Tabelle, *Ohne Nachweis* oder *Festlegungen eines Werkzeugs* (SPEC-545 Anm. 12 Nr. 3 b)) |
