@@ -158,7 +158,7 @@ Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 
 | G1 | zwei Einträge mit gleichem Paar, verschiedenem `onDenied` | V `P[1]` | Nr. 1, Nr. 3; (1) |
 | G2 | drei Einträge, der dritte gleicht dem ersten | V `P[2]` | (1) späteres Vorkommen |
 | G3 | gleicher Typ, verschiedene Attribute; verschiedener Typ, gleiches Attribut | A | Nr. 1 |
-| W1 | `path` `[]` einer Regel | V `R.path` | Nr. 3 |
+| W1 | `path` `[]` einer Regel an `document` und an `identity` | V `R.path` | Nr. 3 |
 | W2 | `target` `{ typeId, path: [] }` einer Erlaubnis | A | Nr. 2 f) |
 | T1 | `document`, ohne `relationTypes`, `target.typeId` `org_unit` bzw. `identity` | A | Nr. 2 f) |
 | T2 | `document`, ohne `relationTypes`, `target.typeId` `role` | V `R.target.typeId` | Nr. 2 f), Nr. 3 |
@@ -183,6 +183,16 @@ Eintrag; P21 (`ruleId` ungeprüft), `{0,62}`, `{0,64}`, erstes Zeichen `[a-z0-9]
 im `target` als Weg geprüft; P50 (Zieltyp ungeprüft), Verstoß an `target`; R17 (`targets` ohne Quelltyp),
 `singleOrNull` als `firstOrNull`; `onDenied`-Ersatz `DENY` statt `HIDE`, Eintrag bei `explicit` übergangen; in
 `RulePackageCatalog` `lastOrNull`, Vorrang von `RULE_PACKAGE_REJECTED` bzw. `POLICY_RELATION_TARGET_MISSING`.
+
+**Ergebnis der Mutationsproben** (Wegwerfbaum auf `80de9c131`, Grundläufe beider Test-Tasks grün): Alle 28 Proben
+enden mit Exit 1, jede rot an ihrem Fall — P12 bis P12c an „doppeltes geschuetztes Attribut …“, P21 bis P21f an
+„ruleId folgt …“, P115 bis P115e an „definitionId folgt …“, P64, P65 und P65b an „leere und doppelte Aktion …“, R02
+und R02b an „leerer Weg einer Regel …“ (R02b dazu am bestehenden Fall des leeren Ziels), P50 und P50b an „Zieltyp
+eines Ziels …“, R17 an diesem und „Attribut des Ziels verlangt genau einen Zieltyp“, `firstOrNull` an Letzterem, die
+beiden Proben zu `onDenied` an „beim Lesen gilt onDenied des Eintrags …“ (der Ersatz `DENY` auch an „explicit
+schuetzt …“, das Übergehen des Eintrags an „Verbot neben benannter Erlaubnis …“), die drei Proben in
+`RulePackageCatalog` an beiden Fällen der Übergabe und Aktivierung. R02 an `document` allein bliebe gleichwertig
+(der leere Weg endet nicht bei `identity`, derselbe Feldpfad); die Zelle W1 führt deshalb auch `identity`.
 
 **Benannt statt gebaut:** keine Lese-Regel aus (4) und kein Fall dazu (§1, slice-411). Doppelte `caseId` (P14) bleibt
 bei slice-362.
