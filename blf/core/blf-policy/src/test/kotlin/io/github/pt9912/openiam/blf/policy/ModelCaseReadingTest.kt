@@ -213,7 +213,8 @@ class ModelCaseReadingTest {
             listOf(v("$resource.x"))) { c ->
             val tenant = c.reads && !c.cause
             val kind = if (c.cause) "THING" else if (tenant) "TENANT" else "OBJECT"
-            request(if (tenant) "schema.read" else "object.read", mapOf("kind" to kind, "typeId" to "document") +
+            val typeId = if (c.cause) emptyMap() else mapOf("typeId" to "document")
+            request(if (tenant) "schema.read" else "object.read", mapOf("kind" to kind) + typeId +
                 (if (kind == "OBJECT") mapOf("objectId" to DOCUMENT.toString()) else emptyMap()) + extra(c))
         },
         asking("objectId der Ressource liest kind", listOf(v("$resource.kind")), listOf(v("$resource.objectId")),
