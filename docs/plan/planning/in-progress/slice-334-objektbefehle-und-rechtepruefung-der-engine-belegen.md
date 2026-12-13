@@ -686,44 +686,49 @@ stehen in der Tabelle unter V und E und sind rot.
   den Wert denselben Code
 - G23d `EngineObjectWriter.kt:273` `it is PseudonymizedValue ||` zu `entfernt`: A: die Schemaprüfung danach liefert
   für die Form denselben Code
-- A10 `ObjectWriteBack.kt:56` Geltungsraum `Tenant(job.tenantId)` zu `Installation`: K — die Spezifikation nennt den
-  Geltungsraum eines Audit-Ereignisses des Rückschreibens nicht (slice-434 Nr. 15); kein Fall.
+- A10a bis A10c `ObjectWriteBack.kt:56`, `:70`, `:75` Geltungsraum `Tenant(job.tenantId)` zu `Installation`: rot: das
+  Audit des Rueckschreibens geht in den Geltungsraum des Mandanten des Auftrags (`InMemoryAudit` hält die
+  Geltungsräume fest; `SPEC-441` Nr. 2 g)).
+- N-3 `ObjectComponent.kt:668` `failure.code` zu `POLICY_UNAVAILABLE` (M1): rot: ein abgewiesenes Laden des Modells;
+  der Fall prüft `reasonCode`, `ruleApproval`, `actor` und Korrelationskennung (`SPEC-041` i)).
+- N-4 `ObjectComponent.kt:316` verglichene Pseudonyme zu `emptySet()` (M2), `:318` Schlüssel des Objekts zu einer
+  fremden Kennung (M3), `:317` Zweig der leeren Menge entfernt (M4): je rot: eine Aktualisierung mit Relationen gibt
+  die verglichenen Pseudonyme an den Guard (`SPEC-356` Nr. 7).
 - Z745 `ObjectComponent.kt:745` `INTEGER` zu `DECIMAL` bei einem berechneten Attribut: nicht übersetzbar; K, slice-434
-  Nr. 16.
+  Nr. 15.
 - A9 aus dem Review: Die Mutation `merge(causes, old?.causes)` zu `causes` bleibt grün, wenn die Urheber des Vermerks
   in `comparisonCauses` stehen; der Fall `ein erneuter Vorteil ergaenzt` setzt einen Vermerk mit allen Eingaben neu
   geschrieben, dessen Urheber dort fehlen, und macht N1 rot.
 
 ### Zeilen und Zweige ohne Fall
 
-Messung nach dem Lauf von `make test` auf dem Stand dieses Slice: `blf-engine` 2786 von 3201 Zeilen (87,04 %), Zweige
-1857 von 2584; vorher 2694 und 1708. Je Klasse des Gegenstands die Zeilen (Z) und Zweige (B, in Klammern erreicht von
+Messung nach dem Lauf von `make test` auf dem Stand dieses Slice: `blf-engine` 2787 von 3201 Zeilen (87,07 %), Zweige
+1860 von 2584; vorher 2694 und 1708. Je Klasse des Gegenstands die Zeilen (Z) und Zweige (B, in Klammern erreicht von
 möglich) ohne Fall:
 
 ```text
 MutationReadView.kt lines 55/55 branches 73/88: B23(1/4) B27(5/12) B51(3/6) B77(1/2) B91(2/4) B96(3/6)
 RecalculationRightCheck.kt lines 71/71 branches 79/84: B50(1/6) B89(1/4) B105(1/8) B135(1/4) B140(1/2)
 ObjectWriteBack.kt lines 36/36 branches 14/14:
-ObjectComponent.kt lines 448/455 branches 244/286: Z118 Z119 B139(1/2) B141(1/2) B159(3/6) B171(1/2) B198(1/2)
-  B199(1/2) B203(3/4) B207(1/4) B283(1/2) B287(1/2) Z300 Z301 B305(1/2) B315(1/2) B317(1/2) Z318 B324(2/4) B332(1/2)
-  Z374 B378(1/4) B397(1/4) B418(1/6) B492(1/2) B493(1/2) B532(1/2) B551(2/6) B590(2/4) B591(1/2) B596(1/2) B602(1/2)
-  B603(1/2) B651(2/4) B678(2/4) B720(1/2) B737(1/2) B739(1/2) B744(1/4) Z745
+ObjectComponent.kt lines 449/455 branches 246/286: Z118 Z119 B139(1/2) B141(1/2) B159(3/6) B171(1/2) B198(1/2)
+  B199(1/2) B203(3/4) B207(1/4) B283(1/2) B287(1/2) Z300 Z301 B305(1/2) B315(1/2) B324(2/4) B332(1/2) Z374 B378(1/4)
+  B397(1/4) B492(1/2) B493(1/2) B532(1/2) B551(2/6) B590(2/4) B591(1/2) B596(1/2) B602(1/2) B603(1/2) B651(2/4)
+  B678(2/4) B720(1/2) B737(1/2) B739(1/2) B744(1/4) Z745
 Evaluator.kt lines 128/132 branches 175/186: B69(1/2) Z70 B72(1/2) B78(2/4) Z79 B85(1/4) Z94 B123(1/4) B134(1/4)
   B137(1/2) B139(1/2) Z140 B147(1/2) B215(1/2)
 ObjectDeletionCleanup.kt lines 33/35 branches 34/40: B26(3/6) Z29 B58(3/6) Z59
-EngineObjectWriter.kt lines 261/263 branches 169/200: B70(2/4) B76(2/4) B83(2/4) B84(2/4) B86(1/2) B93(1/2) B98(2/4)
-  B99(2/4) B102(1/2) B112(1/2) B156(1/6) B163(2/8) Z164 B186(1/2) B192(3/6) B222(2/4) B273(1/6) B306(1/2) B309(2/4)
-  B332(2/4) Z417
+EngineObjectWriter.kt lines 261/263 branches 170/200: B70(2/4) B76(2/4) B83(2/4) B84(2/4) B86(1/2) B93(1/2) B98(2/4)
+  B99(2/4) B102(1/2) B112(1/2) B156(1/6) B163(2/8) Z164 B192(3/6) B222(2/4) B273(1/6) B306(1/2) B309(2/4) B332(2/4)
+  Z417
 ```
 
 Grund je Zeile (A nicht erreichbar oder ohne Verhalten, K keine Festlegung mit Träger slice-434, F Fall fehlt):
 
 - `ObjectComponent` Z118, Z119, Z300, Z301, Z374: A, Standardwerte von Parametern (vom Compiler erzeugter Zweig des
   Aufrufs ohne das Argument).
-- `ObjectComponent` Z318: F, slice-434 Nr. 18 — Aktualisierung mit eingebetteten Relationen und Quellschutz.
-- `ObjectComponent` Z745: K, slice-434 Nr. 16 — `INTEGER`-Ergebnis für ein berechnetes `DECIMAL`-Attribut.
+- `ObjectComponent` Z745: K, slice-434 Nr. 15 — `INTEGER`-Ergebnis für ein berechnetes `DECIMAL`-Attribut.
 - `Evaluator` Z70: K, slice-434 Nr. 10 — fehlender vorbereiteter Relationspfad.
-- `Evaluator` Z79 und Z94: K, slice-434 Nr. 17 — unbekanntes Attribut des Zieltyps und Sammlung mit anderem Elementtyp.
+- `Evaluator` Z79 und Z94: K, slice-434 Nr. 16 — unbekanntes Attribut des Zieltyps und Sammlung mit anderem Elementtyp.
 - `Evaluator` Z140: A, Invarianten-Zweig `error(...)` für eine Operation ohne Typprüfung.
 - `ObjectDeletionCleanup` Z29 und Z59: K, slice-434 Nr. 2 — ungültige Form im Tresorverweis.
 - `EngineObjectWriter` Z164: K, slice-434 Nr. 9 — Änderung ohne Rechteprüfung.
@@ -773,10 +778,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen. Ausgang: entfallen — `blf-engine` erreicht 87,04 %
-  (2786 von 3201 Zeilen); die Untergrenze steigt auf 85.
+  tragen oder nur bei einem Fehler des Werkzeugs laufen. Ausgang: entfallen — `blf-engine` erreicht 87,07 %
+  (2787 von 3201 Zeilen); die Untergrenze steigt auf 85.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann. Ausgang: eingetreten — achtzehn Stellen haben keinen Fall, Träger ist
+  erreichen kann. Ausgang: eingetreten — sechzehn Stellen haben keinen Fall, Träger ist
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 
 ## 7. Closure-Notiz

@@ -34,7 +34,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Engine an achtzehn Stellen ihrer Objektpfade tut, an denen sie heute
+**Ziel:** Die Spezifikation legt fest, was die Engine an sechzehn Stellen ihrer Objektpfade tut, an denen sie heute
 schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim
 Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
 
@@ -75,18 +75,11 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
 14. **Reihenfolge der Fragen und Zählungen:** Die Engine stellt `attribute.write` und `attribute.read` je Attribut
     nach Kennung geordnet (`SPEC-385` Nr. 7, `SPEC-440` Nr. 4 a)) und zählt die Token der Attribute einer Version nach
     Kennung geordnet (`SPEC-236` Nr. 2); keine Stelle nennt eine Reihenfolge.
-15. **Geltungsraum des Audits beim Rückschreiben:** `ObjectWriteBack` hängt das Ereignis mit dem Geltungsraum des
-    Mandanten an `AuditWriter.append` (`SPEC-440` Nr. 6 nennt die Signatur `append(tx, scope, events[])`, `SPEC-123`
-    den `tenantId` des Ereignisses); welchen Geltungsraum ein Ereignis eines Mandanten trägt, steht nicht dort.
-16. **Ganzzahl für ein berechnetes `DECIMAL`-Attribut:** Die Engine wandelt ein `INTEGER`-Ergebnis in
+15. **Ganzzahl für ein berechnetes `DECIMAL`-Attribut:** Die Engine wandelt ein `INTEGER`-Ergebnis in
     `DECIMAL` (`ObjectComponent.calculatedChange`); die Spezifikation nennt die Umwandlung nicht.
-17. **Sammlung mit anderem Elementtyp als `TEXT`, `INTEGER`, `DECIMAL`** und unbekanntes Attribut des Zieltyps im
+16. **Sammlung mit anderem Elementtyp als `TEXT`, `INTEGER`, `DECIMAL`** und unbekanntes Attribut des Zieltyps im
     `Evaluator`: `SPEC-460` Nr. 3 c) ordnet „jeden anderen Typ nach der Bytefolge der kanonischen Textform“, die
     Engine endet mit `EVALUATION_ERROR`; zum unbekannten Attribut nennt die Spezifikation die Reaktion nicht.
-18. **Fall fehlt, Festlegung ist da:** Eine Aktualisierung mit eingebetteten Relationen und Quellschutz
-    (`SPEC-356` Nr. 7) reicht die verglichenen Pseudonyme an die Prüfung weiter (`ObjectComponent`); slice-334 belegt
-    den Weg nicht, weil der Aufbau einen vollständigen Aufruf der Aktualisierung mit Relationen und Gleichheitsprüfung
-    braucht. Hier ist die Lücke ein fehlender Fall, keine Lücke der Spezifikation.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
