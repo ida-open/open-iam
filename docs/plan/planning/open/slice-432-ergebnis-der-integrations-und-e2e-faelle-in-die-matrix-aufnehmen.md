@@ -22,8 +22,8 @@ Re-Evaluierungs-Trigger zu Ergebnissen von Integration und E2E) ·
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, benannte Lücke aus dem Anlass von
-[slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md), Schnitt aus
-[slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)). **Datum:** 2026-12-13.
+[slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md), Schnitt aus
+[slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)). **Datum:** 2026-12-13.
 
 ---
 

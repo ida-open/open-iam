@@ -53,7 +53,7 @@ Die Form entscheidet [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-ta
   der Stempel (Nr. 3);
 - d) kein strenger Modus (Nr. 4);
 - e) Probe am Bestand hier, Nachtaggen des Rests in
-  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) (Nr. 5);
+  [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) (Nr. 5);
 - f) Zeilenabdeckung unberührt, Urteil über den Tag im Review (Nr. 6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -70,7 +70,7 @@ Die Form entscheidet [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-ta
 - Kein Schnitt von Fall-Slices — ihn macht der Planner nach der Matrix; die Modul-Slices sind schon geschnitten
   ([Welle](../wave-011-testabdeckung.md) §5).
 - Kein Nachtaggen des Bestands über die Probe hinaus — es trägt
-  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)
+  [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); so wartet der Abnehmer der
   Form nicht auf das Review hunderter Kommentare.
 - Kein strenger Modus und keine Formprüfung der Tags in `make gates` — erst über einem getaggten Bestand zu entscheiden
@@ -138,7 +138,7 @@ lässt. Ergänzt die Tabelle, ersetzt sie nicht:
     der Textform `@spec SPEC-095 f) (3)` (kein Wert in der Textform); die Probe übt damit Klasse, Fall und doppelte
     Kennung am Bestand. `ErrorCodeTest` statt dessen nicht: Seine Klasse nennt sechs Stellen, jeder Fall prüft die
     Codes einer Liste, und welche Stelle die Codes eines Falls festlegt, ist je Fall erst zu lesen; das trägt
-    [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
+    [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
   - Integration: `PostgresCounterStoreIntegrationTest` trägt an der Klasse `@spec SPEC-441 Nr. 3` (Mandantensatz,
     Sperren und Zähler); die Klasse trägt Annotationen zwischen KDoc und Deklaration.
   - E2E: Der Fall „REG-E2E-016 sortiert Werte …“ von `MultiRelationPathDurchstichTest` trägt `@spec REG-E2E-016`
@@ -235,7 +235,7 @@ gemessene Einheit Entscheidung und Ergebnis trägt, auch für übernommene; die 
 `assumeTrue` im Bestand ist ein akzeptiertes Negativ der ADR. Damit entfällt die Rückführung nach `next` wegen eines
 Umbaus. Die Namenskollision löst `make spec-abdeckung`; das Fragment `make e2e-abdeckung` bleibt unberührt. Der
 Unterpunkt ist Freitext, ein Tag an der Klasse gilt für jeden ihrer Fälle. Das Nachtaggen des Rests ist
-[slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md); dieser Slice liefert Form, Erzeuger,
+[slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md); dieser Slice liefert Form, Erzeuger,
 Selbsttest und Probe. Nach der Annahme schreibt der Architect den `SPEC`-Eintrag in §7; erst dann beginnt der Code.
 
 **Geänderte Reihenfolge (Planner, Closure):** Anm. 12 und der Code entstanden mit der ADR im Zustand `Proposed`, nicht
@@ -344,7 +344,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   - Die Matrix zählt Tags, nicht Prüfungen: **weiter offen**, akzeptiert nach
     [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6; das Urteil über einen Tag
     fällt im Review, beim Nachtaggen in
-    [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md). Die Probe-Tags hat das Review
+    [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md). Die Probe-Tags hat das Review
     gegen ihre Stellen gelesen.
   - Übernommene Stempel ohne frischen JUnit-Bericht: **entfallen** — die Herkunft trägt das Ergebnis jeder gemessenen
     Einheit, auch der übernommenen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
