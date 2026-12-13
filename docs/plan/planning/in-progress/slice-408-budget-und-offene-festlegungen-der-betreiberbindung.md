@@ -82,8 +82,8 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 | `spec/specification.md` (`SPEC-357`, Historie) | update | Sätze zu E3 bis E6, E7 b) und E8 bis E13 |
 | `docs/plan/planning/in-progress/roadmap.md` (`wave-005-iam`) | update | Träger von E7 a) |
 | `blf/core/blf-security/src/main/` (`AdoptOperatorBindings`) | update | E1 und E2 |
-| `blf/core/blf-security/src/test/` (`OperatorBindingValidationTest`, `OperatorBindingCodecTest`) | update | Fälle S zu E3, E6, E7 b), E9, E10, E12, E13 |
-| `blf/testing/blf-testing/src/test/` (`OperatorBindingOperationsTest`) | update | Fälle T zu E1, E2, E4, E5, E8, E11 |
+| `blf/core/blf-security/src/test/` (`OperatorBindingValidationTest`, `OperatorBindingCodecTest`) | update | Fälle S zu E3, E6, E7 b), E10, E12, E13 |
+| `blf/testing/blf-testing/src/test/` (`OperatorBindingOperationsTest`) | update | Fälle T zu E1, E2, E4, E5, E8, E9, E11 |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Die Komposition (`referenzanwendung/src/main/`) ändert sich nicht: Sie übergibt kein Budget und erhält den Wert nach
@@ -112,7 +112,7 @@ Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle b
 | E6 | S | einzelnes Surrogat in `adapterType`, `targetId`, `scheme`, `host`, `scope` und `name` beider Rollen, `workloadIdentity`, einem Eintrag von `technicalAccounts`, Schlüssel und Wert von `settings` (`location`: V9); dieselben mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
 | E7 b) | S | Quellbindung mit `referenceSecretRefs` leer; ohne | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
 | E8 | T | Freigabe mit Grenze 0, −1; Grenze 1 bei zwei Belegungen | Ausnahme ohne Fehlercode, keine Belegung frei; eine frei | `SPEC-357` Nr. 2 a) (neu) |
-| E9 | S | Quellprofil unter `csv`, `successfactors`, leer, aus Leerraum; unter `eigen` und `CSV` | Ausnahme ohne Fehlercode beim Aufbau; Aufbau gelingt | `SPEC-357` Nr. 2 (neu), `SPEC-358` Nr. 1 |
+| E9 | T | Quellprofil unter `csv`, `successfactors`, leer, aus Leerraum; unter `eigen` und `CSV` | Ausnahme ohne Fehlercode beim Aufbau; Aufbau gelingt | `SPEC-357` Nr. 2 (neu), `SPEC-358` Nr. 1 |
 | E10 | S | `adapterType` (Ziel und Quelle), `targetId`, `scope` und `name` beider Rollen, `scheme`, `host` je leer und je aus einem Zeichen der Menge an ihren Rändern; je aus U+0008, U+000E, U+001B, U+0085, U+200B | ungültig; gültig (Quelle: kein Profil unter dieser Kennung, ungültig) | `SPEC-357` Nr. 2 (neu) |
 | E11 | T | zwei Kennungen ohne Stand nennen dasselbe Ziel; zwei nennen je ein anderes | `removed` einmal, das Ereignis nennt beide Kennungen; `removed` je Ziel einmal | `SPEC-357` Nr. 4 (neu), Nr. 3 |
 | E12 | S | Kennung in `removedBindingIds` aus 64 und aus 65 Zeichen, mit `.`, leer (V7) | gültig; ungültig | `SPEC-357` Nr. 2 (neu) |
