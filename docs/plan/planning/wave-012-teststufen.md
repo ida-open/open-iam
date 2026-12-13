@@ -72,9 +72,12 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   ohne E2E-Lauf, Messgröße zwei je Welle; Stichprobe nicht `PASS` bei passendem Stempel; Aggregat mit lauter ungültigen
   Stempeln gegen alle E2E-Targets zusammen; Anteil der Slice-Closures mit Code ohne E2E-Lauf),
   [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
-  [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und
-  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md); Messort sind die Dauern, die die Closures der Slices
-  nennen.
+  [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md),
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) und
+  [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Trigger „Ergebnisse der E2E
+  lesbar“, eingetreten mit `make e2e-report` aus `slice-390`; offen, ob die Berichte „ohne Testumgebung lesbar“ sind,
+  da sie erst nach einem Lauf mit Docker unter `build/` entstehen); Messort sind die Dauern, die die Closures der
+  Slices nennen.
 - Closure-Notiz in `wave-012-teststufen-results.md`.
 
 ## 4. Slices in dieser Welle

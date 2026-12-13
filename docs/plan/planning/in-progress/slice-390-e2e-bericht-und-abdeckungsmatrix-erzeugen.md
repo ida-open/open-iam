@@ -74,29 +74,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Bericht: Jedes E2E-Target legt je Lauf die JUnit-Berichte und einen Laufnachweis (Lauf, Komposition, `runId`,
+- [x] Bericht: Jedes E2E-Target legt je Lauf die JUnit-Berichte und einen Laufnachweis (Lauf, Komposition, `runId`,
       `commit`, `artifactDigest`, sauberer Stand, `toolVersion`, Exit) unter `build/e2e/` ab; `make e2e-report` schreibt
       daraus je Lauf und Fall einen JSON-Bericht nach `SPEC-089` mit den Feldern der Liste in §3. Ein Feld, das erst
       Runner oder weitere Komposition tragen, nennt §3 unter „Benannt statt gebaut“ mit Träger.
-- [ ] Matrix: `make e2e-report` erzeugt aus Fallliste und Berichten die Matrix LH-FA → Szenario je Komposition mit den
+- [x] Matrix: `make e2e-report` erzeugt aus Fallliste und Berichten die Matrix LH-FA → Szenario je Komposition mit den
       Gegenproben aus [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), soweit
       die Basiskomposition sie trägt (entferntes Szenario, fehlende LH-FA-Zeile, entfernter Lauf); eine Anforderung
       ohne Szenario erscheint als fehlend, nicht als erfüllt, und jede Zelle der Matrix der Stände in §3 hat ein
       Beispiel im Selbsttest ohne Docker, jeder Befund- und Exit-Zweig ein rotes, jede Mutation der festen Liste macht
       eines rot.
-- [ ] Lücken mit Träger: Jede Anforderung, die die Matrix auf dem Closure-Stand als fehlend führt, hat in §7 einen
+- [x] Lücken mit Träger: Jede Anforderung, die die Matrix auf dem Closure-Stand als fehlend führt, hat in §7 einen
       Träger (Slice in `open/` oder Zeile einer Welle) oder eine begründete Ausnahme nach
       [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme).
-- [ ] `make gates` grün. Nach der vollständigen Umstellung gilt Nr. 4 von
+- [x] `make gates` grün. Nach der vollständigen Umstellung gilt Nr. 4 von
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ohne Übergang: Am Stand der Verifikation ist jeder
       Integrationsstempel gültig (Nr. 4 a)); ändert der Diff eine Datei der Komposition oder der E2E-Quellen, fahren
       alle E2E-Targets auf diesem Stand (Nr. 4 b)), Beleg Exit 0 mit Commit.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags. Beleg: §7 „Doku-Update“.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag. Beleg: §7 „Lerneintrag“.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen). Beleg: §7 „Risiken aus §6“.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -289,10 +289,151 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Geliefert:** `make e2e-report` schreibt aus der Fallliste von `make spec-abdeckung`, den Laufnachweisen und
+  JUnit-Berichten unter `build/e2e/` je Lauf und Fall einen Bericht nach `SPEC-089` und die Matrix LH-FA → Szenario je
+  Komposition (`functionCoverage`, `SPEC-283` Nr. 4). Beide E2E-Targets legen über `tools/repo/e2e-lauf.sh` je Lauf
+  den Laufnachweis an. `make e2e-report-selbsttest` steht in `make gates`: 60 Beispiele, 76 Mutationen, jede rot. Der
+  Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 steht an `ContractGateTest`; die
+  Matrix führt `POL-E2E-019` bei
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) in „andere Stufen“.
+- **Was ging anders als geplant:** `tools/repo/environment-inventory.txt` stand nicht in §3 und kam mit N-4 dazu
+  (`touch`). Die Prüfung des Arbeitsbaums im Bericht nimmt `stempel/` aus (N-1), der Laufnachweis nicht; die
+  Closure committet deshalb die Messdateien vor den E2E-Läufen.
+- **Doku-Update:** `harness/README.md` §Sensors (Zeilen `make e2e-report` und `make e2e-report-selbsttest`),
+  `harness/sensors/e2e-report.md` (neu), `harness/sensors/durchstich.md`, `docs/developer/bauen-und-testen.md`
+  (Ablage der Läufe unter `build/e2e/`), `docs/developer/spec-abdeckung.md` (neu erzeugt). Öffentlicher Vertrag sind
+  die Targets in `make help` und die Felder nach `SPEC-089`.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-390-review.md) mit Nachschau, nicht merge-blockierend. F-1
+  bis F-6 geschlossen (F-3 in der Sache), F-7 (INFO, Soll-Menge der Läufe nur in einer Richtung) angenommen ohne
+  Änderung; N-1 bis N-4 in `133de9236` behoben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-390-verifikation.md), nichts blockiert.
+  V-1 (HIGH, Integrationsstempel ungültig) und V-2 (MEDIUM, `make gates` auf dem Kopf) erledigt in `48c19a55b` und
+  erneut nach dem Merge von `main` (unten). V-3 (LOW, Mutanten `fehlt-rang-null` und `ausgenommen-nur-26`) erledigt in
+  `45701aca4`, Beispiele je Rangstelle und Ausnahmekennung. V-4 (LOW,
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) fehlte in der Liste des
+  Trigger-Audits) erledigt in dieser Closure: §3 von [wave-012-teststufen](../wave-012-teststufen.md) nennt sie.
+  V-5 (INFO, Archivierung mit Build-ID) erledigt: Grenze 7 der Sensor-Beschreibung nennt `wave-008-release`. V-6
+  (INFO, ungleiche Prüfung des Arbeitsbaums) angenommen ohne Änderung; die Closure hielt die Reihenfolge.
+- **Belege mit Commit:** `main` (`cf21f1931`) in `910b417c9` gemergt, ohne Konflikt. Davor `472f38388` (Messdatei aus
+  dem letzten Lauf), danach `make spec-abdeckung` Exit 0 (Matrix der Festlegungen um zwei Zeilen geändert) und
+  `make stempel-check`, das drei Integrationseinheiten ohne gültigen Stempel nannte (Ursache: der Merge bringt
+  `blf-policy` aus `slice-361`); `make contract-test` Exit 0, 556 Fälle PASS (8G); `make integration-test` Exit 0, 5
+  Einheiten PASS (10G); Matrix und Stempel in `fad31c0e3`. Auf `fad31c0e3`, Arbeitsbaum ohne Änderungen, nacheinander
+  und mit Speicherdeckel: `make gates` Exit 0, 6 min 16 s (12G), danach `make stempel-check` ohne Nennung;
+  `make e2e-embedded` Exit 0, 171 Fälle, 0 rot, 4 min 45 s (8G); `make keycloak-e2e-embedded` Exit 0, 12 + 1 Fälle, 0
+  rot, 2 min 50 s (8G). Jeder Laufnachweis nennt `commit fad31c0e3`, `sauber ja` und denselben Hash des Stands
+  `sha256:17c821b9…`. Danach war der Arbeitsbaum unverändert.
+- **`make e2e-report` (DoD 2):** direkt danach auf `fad31c0e3`. Das Skript endet mit Exit 1 (`make` meldet
+  `Fehler 1` und selbst Exit 2): 53 Anforderungen, 41 `fehlend`, 224 Befunde (41 `fehlend`, 183 `ohne-szenario`),
+  kein Befund `nicht-ausgefuehrt`, `nicht-bestanden`, `doppelt`, `ohne-klasse`, `ausnahme-unzulaessig` oder
+  `zeile-fehlt`. Erfüllt ist
+  [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) über
+  `REG-E2E-016`; 9 Zeilen tragen „—“ mit Klasse, 2 „ausgenommen“. Kopf der Matrix: Commit `fad31c0e3`, Stand
+  `sha256:17c821b9…`. Die 183 Ergebnisse ohne Szenario sind die ungetaggten Fälle des Bestands.
+- **Lücken mit Träger (DoD 3):** Pauschal trägt
+  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) das Nachtaggen des Bestands und
+  damit die 183 Ergebnisse ohne Szenario. Je fehlender Anforderung:
+  - [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+    [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+    [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+    [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+    [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
+    [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+    [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
+    [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): Ein Kommentar eines E2E-Falls nennt die
+    Kennung. Träger [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
+  - [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+    [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute): Fälle in `make
+    e2e-embedded` (Bindung der Zeile in `harness/README.md` §Sensors), aber kein Kommentar nennt die Kennung oder ein
+    Szenario aus `SPEC-280`. Lücke der Kennzeichnung, slice-410 formt nur Genanntes um; der Abgleich gegen die Kataloge
+    (`SEC-*`, `PSEUDO-E2E-*`) steht in §3 „Benannt statt gebaut“ bei `wave-007-kompositionen`.
+  - [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code),
+    [LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich),
+    [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+    [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+    [LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
+    [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
+    [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
+    [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+    [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung): Kein Szenario aus `SPEC-085`,
+    `SPEC-057`, `SPEC-488` oder der Parität. Träger `wave-007-kompositionen` (E2E beider Kompositionen, `make
+    e2e-conformance`).
+  - [LH-FA-28](../../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
+    [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
+    [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
+    [LH-FA-31](../../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
+    [LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
+    [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle),
+    [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel): Kein
+    Connector-Szenario, Connector oder Target fehlt. Träger `wave-006-adapter`.
+  - [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
+    [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+    [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung),
+    [LH-FA-40](../../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod),
+    [LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen),
+    [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
+    [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
+    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+    [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
+    [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte),
+    [LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt),
+    [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten),
+    [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
+    [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte): Kein Szenario
+    der Familien `LC`, `TEN`, `GOV`, `QUE`, `BES`, `IDN`, `POL`. Träger `wave-005-iam`, die Felder der Familien
+    `wave-007-kompositionen`.
 
-Übergabe an das Trigger-Audit der Closure von wave-012: Re-Evaluierungs-Trigger von
-[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) eingetreten (§6).
+  Keine Anforderung steht ohne Träger. Eine begründete Ausnahme nach
+  [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ist nicht nötig.
+- **Risiken aus §6:**
+  - Fast jede Anforderung erscheint als fehlend, Exit 1 wirkt wie ein Bruch: **eingetreten** — 41 von 53, Exit 1.
+    Die Sensor-Beschreibung nennt Exit 1 als Stand des ungetaggten Bestands; die Träger stehen oben.
+  - `slice-342` hält diesen Slice auf: **entfallen** — `slice-342` liegt in `done/`.
+  - Zuordnung JUnit-Zeile → Fall über Klasse und Name: **weiter offen** — auf dem Closure-Stand kein Befund
+    `nicht-ausgefuehrt`, der getaggte Fall `REG-E2E-016` ist zugeordnet. Die Form zweier Klassen gleichen Namens
+    bleibt möglich und zeigt sich laut (`nicht-ausgefuehrt` und `ohne-szenario`). Nächster Prüfpunkt ist die Matrix
+    nach [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
+  - Commit zwischen den E2E-Läufen und dem Bericht ergibt Exit 2: **weiter offen** als Kopplung an der Closure in
+    `harness/sensors/e2e-report.md`. In dieser Closure nicht eingetreten: Matrix und Messdateien lagen vor den Läufen
+    im Commit, der Bericht lief auf demselben Commit.
+  - Re-Evaluierungs-Trigger von
+    [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md): **eingetreten** — übergeben an
+    das Trigger-Audit der Closure von wave-012, eingetragen in §3 der
+    [Welle](../wave-012-teststufen.md#3-closure-trigger-welle-schließt).
+- **Lerneintrag (eine Klasse vierfach, zwei benannte Lücken):**
+  - Finding-Klassen aus Review und Verifikation: Sichernde Stelle ohne Fall, der unter ihrem Bruch rot wird (F-1,
+    F-2, N-2, V-3) · Wächter erkennt den Gegenstand an einer engeren Form (F-3) · Eingetretener ADR-Trigger ohne
+    Übergabe (F-4, V-4) · Kommentar sagt mehr als der Code (F-5) · Tag deckt ein Kriterium breiter als der Fall
+    (F-6) · Soll-Menge nur in einer Richtung (F-7) · Kopplung an der Closure unvollständig benannt (N-1) · Grenze
+    enger benannt als das Loch (N-3) · Werkzeug ohne Inventar (N-4).
+  - `BEO-ALL/tragende-stelle-ohne-fall` trat in diesem Slice viermal auf, in Review, Nachschau und Verifikation. Die
+    Regel ist verkörpert (Skill MEDIUM „Tragende Stelle ohne Fall“) und griff im Review; die Nacharbeit deckte jedes
+    Mal die genannten Stellen, nicht die Klasse, und der nächste Durchgang fand die Nachbarstelle. Benannte Lücke im
+    Harness: Der zweite Zielort der Beobachtung, „jeder Teil der Bedingung wird mutiert“ in
+    `.claude/commands/implement-slice.md`, ist geplant, aber nicht geschrieben; sein geplanter Schreiber, die Closure
+    von `wave-004-kern`, steht aus. Übergeben an den Lese-Schritt der Closure von `wave-012-teststufen`.
+  - Benannte Lücke: `make` bildet Exit 1 und Exit 2 von `e2e-report.sh` gleich auf seinen Exit 2 ab; den Unterschied
+    zwischen Stand (Befunde) und Abbruch trägt allein die Zeile `Fehler 1` bzw. `Fehler 2`. Die Sensor-Beschreibung
+    nennt die Exit-Codes des Skripts. Neuer Eintrag `BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make` (1×).
+  - Benannte Lücke: Eine Zeile der Matrix wird nur über einen Tag `LH-FA-<NN>` am E2E-Fall erfüllt. Ein Fall, der
+    allein ein Szenario aus der Spalte „Referenzanwendung“ von `SPEC-280` nennt (etwa `POL-E2E-001`, `E2E-011` im
+    Bestand), füllt die Zeile nicht. Träger des Abgleichs ist `wave-007-kompositionen` (§3 „Benannt statt gebaut“).
+- **Beobachtungs-Register:** Evidenz `slice-390` zu
+  `BEO-ALL/tragende-stelle-ohne-fall`
+  ([Eintrag](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)) für F-1, F-2, N-2 und V-3;
+  `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing`
+  ([Eintrag](../observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/observation.md)) für N-1 und V-6;
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`
+  ([Eintrag](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/observation.md)) für F-3 und N-3;
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code`
+  ([Eintrag](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md)) für F-5;
+  `BEO-ALL/werkzeug-eines-skripts-ohne-inventar`
+  ([Eintrag](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/observation.md)) für N-4. Neue Einträge
+  `BEO-ALL/adr-trigger-ohne-uebergabe-an-das-audit`
+  ([Eintrag](../observations/BEO-ALL/adr-trigger-ohne-uebergabe-an-das-audit/observation.md)) für F-4 und V-4 und
+  `BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make`
+  ([Eintrag](../observations/BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make/observation.md)).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
