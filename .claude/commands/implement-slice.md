@@ -170,7 +170,8 @@ ist eine Lifecycle-Rücksprungkante (11).
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
     **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
     der Implementer nicht; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je Slice einmal an der Closure auf
-    dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)). Seine Belege sind `make test`, die
+    dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+    [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Seine Belege sind `make test`, die
     Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`. Durchsetzung: Review; permanent.
     · seit slice-330
     Jeder Slice belegt an der Closure einen gültigen Stempel jeder Einheit unter `make integration-test`, auch bei einem
