@@ -13,3 +13,8 @@ Abweichungen aus slice-424: slice-440 und slice-441.
 
 **Wirkung seit slice-420:** Träger der Abweichungen aus slice-420: slice-446 (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2,
 `SPEC-336` Nr. 4, `SPEC-087`).
+
+**Wirkung seit slice-419:** Träger der Abweichungen aus slice-419: slice-448 (`SPEC-441` Nr. 2 g) und h), `SPEC-382`
+Nr. 1 h), `SPEC-383`, `SPEC-403` Nr. 3, `SPEC-128`, `SPEC-236` g), `SPEC-446` Nr. 3 h) und i), `SPEC-256` Nr. 2,
+`SPEC-470` Nr. 2). Die fünf verneinenden KDoc-Sätze, die eine Stelle hatten, schließt Regel 9 in der Fassung „seit
+slice-419“ (Suchbegriffe je Satz im Bericht).
