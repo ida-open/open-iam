@@ -321,7 +321,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (jetzt 5 Dateien),
   `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (jetzt 3 Dateien: erreicht die Schwelle, die Wellen-Closure von
   `wave-011-testabdeckung` liest sie),
-  `BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung` (jetzt 2 Dateien, Gegenfall: Kennung in eingerückter Tabelle),
+  `BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung` (jetzt 2 Dateien,
+  Gegenfall: Kennung in eingerückter Tabelle),
   `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (jetzt 10 Dateien)
   und die neue Beobachtung
   `BEO-ALL/review-weist-gegenstand-dem-folge-slice-zu-den-der-plan-nennt` (1 Datei). Der Hinweis

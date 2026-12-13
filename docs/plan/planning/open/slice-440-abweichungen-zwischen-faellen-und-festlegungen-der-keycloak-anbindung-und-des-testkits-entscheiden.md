@@ -186,8 +186,8 @@ dasteht.
 - Eine Entscheidung ändert das Ist des Connectors (Nr. 1 bis 4); dann ändern sich Fälle der Integrationseinheit
   `integration-open-iam-connector-keycloak-jdk21`, und die Closure fährt `make integration-test`.
 - Eine Lesart widerspräche dem Lastenheft
-  ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), Lastenheft sticht); sie wird eine benannte Grenze mit Träger,
-  keine Festlegung.
+  ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), Lastenheft sticht);
+  sie wird eine benannte Grenze mit Träger, keine Festlegung.
 
 ## 7. Closure-Notiz
 
