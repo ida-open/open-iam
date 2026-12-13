@@ -221,6 +221,65 @@ Träger: [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-pru
 Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfad unter `referenzanwendung/` oder
 `tools/repo/`); der Leser nimmt dieselbe Menge an Modellen an wie vorher.
 
+**Nacharbeit nach dem Review** (Report `docs/reviews/2026-12-13-slice-362-review.md`, F-1 bis F-3, I-1):
+
+- F-1: e) (2) und (3) nennen die Arten einzeln und sagen für `RECORD` nichts. (3) zählt allein Verstöße auf, deren
+  Ressource nach `SPEC-383` nicht zur Anfrage passt: `pseudonym.query` außer bei `ALL_OF_TYPE`, eine Aktion außerhalb
+  von `SPEC-383` und eine, deren Ressource allein `T`, `R(art)`, die Installation, `O` mit `attributeId` oder das
+  Quellobjekt mit `relationTypeId` und `targetId` ist. Ob eine Aktion, deren Ressource ein Objekt bestimmter Art ist
+  (`O` Identität, Rolle, Einheit, Angebot, Auftrag), allein an einem Typ dieser Art passt, legt (3) nicht fest. Diese
+  Frage und die Struktur der Ressource `RECORD` (Felder, passende Aktionen `R(art)`) trägt
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md), sein §1 nennt sie. Einen Fall für
+  `RECORD` gibt es nicht: Der Leser weist `RECORD` an `kind` ab, das ist die Abweichung im Profil, und danach hat `kind`
+  keinen Wert, sodass er aus (2) und (3) nichts prüft. `SPEC-387` Nr. 9 b) (1) und die Nutzerdoku ziehen die Arten
+  nach.
+- F-2: Fälle D8 bis D10 für die Richtung, in der eine Kennung ohne Wert das Doppel nicht aufhebt.
+- F-3: K2 nennt U+2029, U+000B, U+000C, U+000D und U+001C.
+- I-1: [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) §6 nennt, dass
+  D7 die Probe N-2 trägt.
+
+**Quantoren der Klasse, Glied für Glied** (Leser: `ModelCaseReader`, `ModelPackageReader`; „hält“ = Leser und
+übrige Spec sagen dasselbe, „Profil“ = der Leser weist strenger ab, Träger
+[slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md)):
+
+| Stelle | Quantor | Gegen | Ergebnis |
+|---|---|---|---|
+| e) (1) | „ohne ein Zeichen außerhalb des Leerraums“ | `isBlank`; `Char.isWhitespace` | hält; K2 nennt jedes Glied der Menge |
+| e) (1) | „ein früherer Fall zeichengleich“ | `duplicates` über `caseId` ohne Verstoß | hält; zwei leere `caseId` tragen ihren Verstoß an demselben Pfad |
+| e) (2) | „bei einer anderen Art“ (`typeId` fehlt, `objectId` steht) | `SPEC-384` Nr. 2 `{ recordKind }`, `SPEC-382` Nr. 1 h) | **zu weit** (F-1): jetzt die Arten einzeln, `RECORD` ausgenommen |
+| e) (2) | „bei einer anderen Art als `NEW`“ (`proposed`) | wie oben | **zu weit**: `RECORD` ausgenommen |
+| e) (3) | „Bei `TENANT` … der Ressource `T`“ | `SPEC-383`; `TENANT_ACTIONS` | hält als Verstoß-Satz; Profil für die übrigen `T`-Aktionen |
+| e) (3) | „bei jeder anderen Art“ | `SPEC-383` `R(art)` | **zu weit** (F-1): `RECORD` ausgenommen |
+| e) (3) | „mit `attributeId` eine der Ressource `O` mit `attributeId`“ | `pseudonym.query` allein `ALL_OF_TYPE` | **zu weit** (F-1): `pseudonym.query` außer bei `ALL_OF_TYPE` ist Verstoß |
+| e) (3) | „ohne beide jede andere der Ressource `O`“ | `SPEC-383` `O` einer bestimmten Art; `T`/`O` je Gebrauch (`organisation.read`, `access.report.read`) | **zu weit**: nur noch Verstöße, die Art-Frage ausdrücklich offen |
+| e) (4) | „eine Zahl“ | `SPEC-254` Nr. 1: `@Range` an `INTEGER` und `DECIMAL` | hält |
+| e) (4) | „ein Element einer `LIST<DECIMAL>`“ | `SPEC-254` Nr. 2; `listValue` | hält |
+| e) (4) | „eine Liste“ (`@Size`) | `LIST<INTEGER>`, `LIST<DECIMAL>`; `LIST<TEXT>` | hält; `LIST<TEXT>` Profil (Leser weist sie im Prüffall ab) |
+| e) (4) | „in `attributes` oder `proposed`“ | Identität, Objekt, `proposed` über `value` | hält |
+| e) (5) | jede der sechs Doppel-Arten | `entries`, `state`, `edges`; `SPEC-387` (4) „Ein Doppel liest die Werte, die es vergleicht“ | hält; D8 bis D10 belegen die Richtung ohne Wert (F-2) |
+| e) (6) | „das `attributes` desselben Objekts führt oder ein früherer Eintrag nennt“ | `objects`; `SPEC-387` (4) „`undetermined` … außerdem `attributes`“ | hält: ohne Wert von `attributes` entfallen beide Glieder |
+| `SPEC-387` (1) | „`typeId` bei einer anderen Art als `TENANT`“ | wie e) (2) | **zu weit**: jetzt die vier Arten |
+| `SPEC-387` (1) | „ein Eintrag …, der einem früheren derselben Liste … gleicht“ | `entries`, `edges` | hält |
+| `SPEC-387` (1) | „ein Eintrag in `objects` des Typs `identity` mit der `identityId` einer Identität“ | `state` | hält |
+| Nutzerdoku | „bei einer Art außer `TENANT`“, „außer bei `OBJECT`“, „außer bei `NEW`“, „sonst … das Objekt“ | e) (2), (3) | **zu weit**: folgt jetzt e) |
+| Nutzerdoku | „bei einer Liste auch ein Element außerhalb von `@Decimal`“ | e) (4) | hält; genauer: Liste von Dezimalzahlen |
+
+**Matrix, Nacharbeit:**
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| K2 | zusätzlich U+2029, U+000B, U+000C, U+000D, U+001C | je V `C[0].caseId` | e) (1) |
+| A6 | `pseudonym.query` an `OBJECT` mit `attributeId`; unbekannte Aktion an `OBJECT`, mit `attributeId`, mit `relationTypeId`, an `TENANT`; `role.assign` und `tenant.manage` an `OBJECT`; `tenant.manage` an `TENANT`; `calculated.value.read` an `OBJECT` ohne `attributeId` | je V `Q.action` | e) (3) |
+| D8 | Identitäten `x` (ungültig), `i`, `i`; Rollen ebenso; Principals mit ungültigem `issuer`, `p`, `p`; Objekte mit unbekanntem Typ, `d`, `u`, `d` | V am ersten Eintrag und am Doppel | e) (5); `SPEC-387` (4) |
+| D9 | Objekt `identity` mit der `identityId` der Identität neben einem Objekt mit unbekanntem Typ; neben einer Identität mit ungültiger Kennung | V am ersten Eintrag und `S.objects[…]` | e) (5); (4) |
+| D10 | Beziehungen: eine mit ungültiger `sourceId`, `e`, `e` | V `S.relations[0].sourceId`, `S.relations[2]` | e) (5); (4) |
+
+Mutationen der Nacharbeit (Wegwerfbaum, 6G): R1 (U+2029 kein Leerraum), R1b (U+000B bis U+000D und U+001C kein
+Leerraum), R2 (Identität gegen Objekt allein bei `objects.complete`), R2b (allein bei `identities.complete`), R3
+(Doppel in `entries` allein, solange jede Kennung einen Wert hatte), R4 (Doppel der Beziehungen allein, solange jede
+frühere verglichen wurde), A6a (`pseudonym.query` passt mit `attributeId`), A6b (ohne beide passt jede Aktion außer
+denen von `TENANT`), A6c (`tenant.manage` passt bei `TENANT`).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

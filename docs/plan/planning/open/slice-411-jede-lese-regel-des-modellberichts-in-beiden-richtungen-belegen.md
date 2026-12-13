@@ -157,6 +157,8 @@ dasteht.
 
 - Die Lesart zu V-3 ändert die Erwartung bestehender Fälle aus slice-363 (K2, K4, „jede Lese-Regel …“); jeder steht vor
   dem Commit der Fälle in der Liste der geänderten Erwartungen.
+- N-2 trägt [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md) mit der Zelle D7 und der
+  Probe C42c, die Gegenrichtung der Doppel aus `SPEC-384` Nr. 4 e) (5) mit D8 bis D10; der Planner gleicht §1 und §2 ab.
 - Die Fälle beider Richtungen vervielfachen die Fälle von `ModelViolationReportTest`; die Komplexitätsschwelle von
   `solid-check` kann Helfer verlangen.
 

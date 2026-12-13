@@ -40,6 +40,13 @@ A-2): Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`,
 `policy.model.simulate` an, kein `recordKind` und keine `records`. Die Mutationen C05 und C44 in slice-343 §3 blieben
 grün. Der Slice gleicht den Code an; kein Architect-Durchgang.
 
+**Übernommen aus [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md)** (Review F-1):
+`SPEC-384` Nr. 4 e) (2) und (3) legen für die Ressource `RECORD` eines Prüffalls nichts fest, und (3) lässt offen, ob
+eine Aktion, deren Ressource in `SPEC-383` ein Objekt einer bestimmten Art ist (`O` Identität, Rolle, Einheit, Angebot,
+Auftrag), allein an einem Typ dieser Art passt. Der Slice legt beides fest: welche Felder die Ressource `RECORD` führt
+(`recordKind`, `recordId` und ob `typeId`, `objectId`, `proposed` und `proposedRelations` dort stehen), welche Aktion zu ihr
+passt (`R(art)` der genannten Art), und die Art-Frage; der Leser folgt, je Glied ein Fall mit roter Mutation.
+
 **Bündelung:** Aktionen und Datensätze gehören zusammen: Eine Regel über `{ recordKind }` braucht die Aktionen dieser
 Datensätze, und ein Prüffall zu ihr braucht `records` in der Ausgangslage. Aus demselben Punkt „Profil des Modells“ in
 slice-343 §6 trägt [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) den Ausdruck.
@@ -56,7 +63,7 @@ einen Datensatz `x` liest (`SPEC-386` Nr. 4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Operatoren und Typen im Ausdruck — [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
-- Keine Struktur der Prüffälle über Nr. 4 b) hinaus —
+- Keine Struktur der Prüffälle über Nr. 4 b) und die Ressource `RECORD` (oben) hinaus —
   [slice-362](../in-progress/slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Weg, auf dem die Anwendungsfälle die Aktionen fragen — der Slice belegt, dass das Modell sie annimmt und
   auswertet; wer sie fragt, legen die Anwendungsfälle fest.
