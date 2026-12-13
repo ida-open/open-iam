@@ -111,6 +111,8 @@ class ModelRuleReadingTest {
             ("target" to target)))).rejected(r("resource.typeId"), r("target.condition.op"))
         check(model(rules = listOf(readRule(), rule("bad", "nope") + ("path" to listOf(step("nope"))))))
             .rejected(r("actions[0]"), r("path[0].relation"))
+        val tenant = rule("bad", "nope", resource = "TENANT") + ("path" to listOf(step("document_owner")))
+        check(model(rules = listOf(readRule(), tenant))).rejected(r("actions[0]"), r("path"))
     }
 
     /** Ein `target` mit einem `path` falscher Art ist nicht leer; gemeldet wird allein der `path`. */
