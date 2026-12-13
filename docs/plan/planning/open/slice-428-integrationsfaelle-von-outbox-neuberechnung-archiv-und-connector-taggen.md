@@ -83,11 +83,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -198,11 +198,19 @@ dasteht.
 - Ein Fall ohne Kennung im Kommentar ist ein Urteil des Laufs, kein Umformen: Ein falscher Tag behauptete einen
   Nachweis, den es nicht gibt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jeden gesetzten Tag
   gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-426](slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
   [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); bis dahin steht
   die Zahl neben dem Hinweis der Matrix.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-426](slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Docker und Speicher: `make integration-test` ist ein schwerer Lauf; er läuft allein und mit gedeckeltem Speicher.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-426](slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-426](slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 
 ## 7. Closure-Notiz
 
@@ -218,7 +226,19 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand:** übernommen von
+  [slice-426](slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+  — Zusammenlegung vom 2026-12-13: drei Gruppen mit 32 Integrationsdateien und 151 Fällen,
+  ein Lauf `make integration-test`. Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts geliefert, die
+  Liefer-Punkte der DoD bleiben leer.
+- **Was ging anders als geplant:** Der Schnitt nach Lieferpunkten ergab einen Slice mit einem Lieferpunkt; er trüge
+  den vollen Prozess (Claim, Review, Verifikation, Closure, mehrere `make gates`) für wenige Dateien.
+- **Steering-Loop-Eintrag:** Ein Nachtag- oder Test-Slice schneidet sich nach Dateien und Fällen, nicht nach
+  Lieferpunkten — liegt in `.claude/commands/plan-welle.md` §In diesem Repo · seit wave-011-testabdeckung.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung folgt dem
+  Auftrag des Nutzers vom 2026-12-13, kein Befund.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** jedes mit Ausgang *entfallen* in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

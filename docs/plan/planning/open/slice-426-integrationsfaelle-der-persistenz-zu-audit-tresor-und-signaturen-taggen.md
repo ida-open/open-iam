@@ -229,7 +229,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` liegt auf `main`; kein Slice dieser Gruppe wartet. Kein Slice in `in-progress/`
 ändert den Quellsatz `src/integration` oder die Testquellen der drei Projekte in großem Umfang (Ort: die Pläne in
-`in-progress/`, derzeit [slice-419](../in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
+`in-progress/`, derzeit
+[slice-419](../in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
 für `blf-persistence-postgresql` und `blf-archive-postgresql`). Docker steht für die Closure bereit; die Closure fährt
 einen Lauf `make integration-test` für alle drei Integrationseinheiten und keinen zweiten schweren Lauf zugleich.
 
