@@ -223,6 +223,11 @@ class ModelCaseReadingTest {
             request(resource = mapOf("kind" to kind, "typeId" to "document", "objectId" to DOCUMENT.toString()) +
                 extra(c))
         },
+    ))
+
+    /** `proposed`, `proposedRelations` und `action` lesen `kind`. */
+    @Test
+    fun `proposed und action lesen kind`() = assertReadings(listOf(
         asking("proposed der Ressource liest kind", listOf(v("$resource.kind")), listOf(v("$resource.proposed")),
             listOf(v("$resource.x"))) { c ->
             val kind = if (c.cause) "THING" else if (c.reads) "OBJECT" else "NEW"
@@ -256,6 +261,11 @@ class ModelCaseReadingTest {
             request("attribute.read", objectResource(type(c))) +
                 ("attributeId" to if (c.reads) "nope" else "rank") + extra(c)
         },
+    ))
+
+    /** `relationTypeId` der Anfrage und einer vorgeschlagenen Beziehung lesen den Typ der Ressource. */
+    @Test
+    fun `relationTypeId liest typeId der Ressource`() = assertReadings(listOf(
         asking("relationTypeId der Anfrage liest typeId der Ressource", listOf(v("$resource.typeId")),
             listOf(v("$REQUEST.relationTypeId")), listOf(v("$REQUEST.x"))) { c ->
             request("relation.create", objectResource(type(c))) + mapOf(
@@ -289,6 +299,11 @@ class ModelCaseReadingTest {
                 ) + extra(c)),
             ))
         },
+    ))
+
+    /** `objectId` und `action` lesen den Typ der Ressource und die Fragen der Anfrage. */
+    @Test
+    fun `objectId und action lesen Typ und Fragen`() = assertReadings(listOf(
         asking("objectId der Ressource liest typeId", listOf(v("$resource.typeId")), listOf(v("$resource.objectId")),
             listOf(v("$resource.x"))) { c ->
             request(resource = objectResource(type(c), if (c.reads) other else DOCUMENT) + extra(c))

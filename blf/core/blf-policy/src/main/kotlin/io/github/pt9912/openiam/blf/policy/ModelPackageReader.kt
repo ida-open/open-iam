@@ -229,11 +229,7 @@ internal class ModelPackageReader(
     ): ModelTarget? {
         val possible = resource?.let { known -> relationTypes?.let { relations.targets(known.type?.typeId, it.value) } }
         val typeField = field.optional("typeId")
-        val type = typeField?.checked { id ->
-            type(id.text(), id.path).also {
-                if (possible != null && it.typeId !in possible) malformed(id.path, "Zieltyp passt nicht zur Relation")
-            }
-        }
+        val type = typeField?.checked { targetType(it, possible) }
         val candidates = if (typeField != null) type?.let { setOf(it.typeId) } else possible
         val pathField = field.optional("path")
         val path = pathField?.checked { steps ->
@@ -245,10 +241,17 @@ internal class ModelPackageReader(
         }
         val bare = typeField == null && conditionField == null
         val empty = resource?.let { checkEmpty(field, bare, pathField, prohibited) }
-        val complete = possible != null && (pathField == null || path != null) &&
-            (conditionField == null || condition != null) && empty != null
+        val complete = possible != null && pathField.has(path) && conditionField.has(condition) && empty != null
         return ModelTarget(type?.typeId, path.orEmpty(), condition).takeIf { complete }
     }
+
+    /** Typ unter `target`; mit Wert von `resource` und `relationTypes` gehört er zu einer der Relationen. */
+    private fun targetType(id: ModelField, possible: Set<String>?) = type(id.text(), id.path).also {
+        if (possible != null && it.typeId !in possible) malformed(id.path, "Zieltyp passt nicht zur Relation")
+    }
+
+    /** Wahr, wenn das optionale Feld fehlt oder [value] hat. */
+    private fun ModelField?.has(value: Any?) = this == null || value != null
 
     /** Ein leeres Ziel ist ohne Verbot ein fehlendes, mit Verbot ein Verstoß; ohne Wert von `effect` `null`. */
     private fun checkEmpty(field: ModelField, bare: Boolean, pathField: ModelField?, prohibited: Boolean?): Boolean? {

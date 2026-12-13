@@ -201,6 +201,11 @@ class ModelRuleReadingTest {
                 "typeId" to if (c.reads) "role" else "org_unit",
             ) + if (c.free) mapOf("path" to listOf(step("nope"))) else emptyMap())
         },
+    ))
+
+    /** `path` und `condition` unter `target` lesen den Typ des Ziels. */
+    @Test
+    fun `path und condition von target lesen den Typ`() = assertReadings(listOf(
         reading("path von target ohne typeId liest relationTypes", listOf(r("relationTypes[0]")),
             listOf(r("target.path[0].relation")), listOf(r("target.path[0].direction"))) { c ->
             val path = if (c.free) step("identity_unit", "SIDEWAYS")
@@ -278,6 +283,11 @@ class ModelRuleReadingTest {
                 (if (c.cause) mapOf("path" to listOf(step("document_owner"))) else emptyMap()) +
                 if (c.cause || c.reads) mapOf("permission" to permission) else emptyMap()
         },
+    ))
+
+    /** `process` liest `path` und `condition` der Regel. */
+    @Test
+    fun `process liest path und condition`() = assertReadings(listOf(
         reading("process liest path", listOf(r("path[0].relation")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
             rule("bad", "attribute.write") + ("process" to flow(c)) + rival(c) + if (c.cause) {
@@ -290,6 +300,11 @@ class ModelRuleReadingTest {
                 mapOf("condition" to equal("subject", "nope"))
             } else if (c.reads) mapOf("condition" to equal("subject", "department")) else emptyMap()
         },
+    ))
+
+    /** `process` liest den Weg und die Bedingung unter `target`. */
+    @Test
+    fun `process liest den Weg und die Bedingung des Ziels`() = assertReadings(listOf(
         reading("process liest target.path", listOf(r("target.path[0].relation")), listOf(r("process")),
             listOf(r("process.definitionId"))) { c ->
             val target: Any = if (c.cause) mapOf("path" to listOf(step("nope")))
