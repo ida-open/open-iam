@@ -43,7 +43,8 @@ Aufruf den Mandanten eines anderen Auftrags oder Aufrufers nennt.
 Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-2.
 Die Klasse „Tragende Stelle ohne Fall“ (F-5, F-6, N-2, N-4 im Review) trat dort wieder auf, an der Mandantenkennung.
 Der Plan sagte „Rechteprüfung ohne Mandant“ als Mutationsprobe zu (§3), die Tabelle führte sie nicht. Die Verifikation
-mutierte elf Aufrufe, und sie blieben in `:blf-engine:test` grün, weil die Doubles die Kennung nicht auswerten:
+mutierte sieben Aufrufe mit Mandantenkennung und fünf Stellen von `checkManaged`; sie blieben in `:blf-engine:test`
+grün, weil die Doubles die Kennung nicht auswerten:
 
 - `RecalculationRightCheck`: fremder Mandant bei `jobs.openCauses`, `blockAccess.of`, `guard.open`, `removeBlock`
   (vier; `:blf-testing:test` fängt sie).
@@ -72,7 +73,8 @@ nichts findet und verzeichnet), statt sie zu ignorieren; die Doubles stehen in `
   — andere Klasse; beide Slices berühren `ObjectWriteBackTest`, deshalb keine gleichzeitige Arbeit.
 - Keine Änderung von `src/main` — fängt ein Fall mit zwei Mandanten einen Mangel des Codes, bekommt er einen Träger
   (Folge-Slice mit Spezifikationsstelle), und der Fall prüft die Zusage.
-- Keine Fälle der Mandantenkennung in den Modulen außerhalb von `blf-engine` — `blf-testing` fängt vier von elf; seine
+- Keine Fälle der Mandantenkennung in den Modulen außerhalb von `blf-engine` — `blf-testing` fängt fünf der sieben
+  Aufrufe; seine
   Fälle bleiben, wie sie sind, und zählen nicht als Beleg dieses Slice.
 - Kein Werkzeug für Mutationsproben (etwa PIT) — ein solches Gate braucht eine ADR und die Entscheidung des Menschen
   (`BEO-ALL/tragende-stelle-ohne-fall`); der Slice belegt mit eigenen Mutationen im Wegwerfbaum.
@@ -90,7 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Ausnahme; die Satztabelle führt jeden Satz von `SPEC-441` Nr. 2 g) und `SPEC-300` Nr. 6 zur Mandantengrenze
       mit Zelle und Fall.
 - [ ] Fälle: Die Doubles werten die Mandantenkennung aus; je Zelle ein Fall, der unter der Mutation „fremder Mandant“
-      in `:blf-engine:test` rot wird — darunter die elf Aufrufe aus der Verifikation V-2 und die fünf `checkManaged`-
+      in `:blf-engine:test` rot wird — darunter die sieben Aufrufe aus der Verifikation V-2 und die fünf `checkManaged`-
       Stellen von `ObjectComponent` (`MANAGED_TYPE_WRITE_REJECTED`, Stelle der Zusage nennt §3 vor dem Fall). Ein
       Fall, der nur in `blf-testing` rot wird, zählt nicht.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt `@spec` mit der Stelle, die er prüft, die Stellennummer ist gegen den
@@ -124,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Vor dem ersten Fall:** Der Implementer schreibt die Liste aus dem Code (`git grep -n tenantId
 blf/core/blf-engine/src/main/`), je Treffer Klasse, Aufruf und Ziel, und hält jede Zeile gegen die Spezifikation. Die
-Liste der Verifikation (elf Aufrufe, fünf `checkManaged`) ist der Anfang, nicht die Grenze. Keine Zeile wird
+Liste der Verifikation (sieben Aufrufe, fünf `checkManaged`) ist der Anfang, nicht die Grenze. Keine Zeile wird
 weggelassen, weil ihre Zeile in `make coverage-check` gedeckt ist.
 
 **Mutationen, geplant (jede einzeln, Erwartung: rot in `:blf-engine:test`):**

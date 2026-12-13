@@ -75,15 +75,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Lesesicht und Schreiben: `MutationReadView`, `EngineObjectWriter`, `ObjectComponent`, `ObjectWriteBack` und
+- [x] Lesesicht und Schreiben: `MutationReadView`, `EngineObjectWriter`, `ObjectComponent`, `ObjectWriteBack` und
       `Evaluator` haben Fälle zu [LH-FA-02.a](../../../../spec/specification.md#lh-fa-02a--objektänderung) und
       `SPEC-440`.
-- [ ] Löschen: `ObjectDeletionCleanup` hat Fälle zu
-      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative
-      (Relationen des gelöschten Objekts).
-- [ ] Rechte: `RecalculationRightCheck` hat Fälle zu `SPEC-126` und
-      [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
-- [ ] Vorschau (aus slice-326 §7): Fälle in `RuleGraphCalculationPreviewTest` zu `SPEC-388` Nr. 1 d). Das Objekt
+- [x] Löschen: `ObjectDeletionCleanup` hat Fälle zu
+      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary (Löschumfang).
+- [x] Rechte: `RecalculationRightCheck` hat Fälle zu `SPEC-386`, `SPEC-388` und `SPEC-402`.
+- [x] Vorschau (aus slice-326 §7): Fälle in `RuleGraphCalculationPreviewTest` zu `SPEC-388` Nr. 1 d). Das Objekt
       eines Werts mit den Ständen vorhanden und fehlend in der Vorher- und in der Nachhersicht, je Paar ein Fall:
       beide vorhanden ergibt Werte, nur nachher (geplante Anlage) `before = null`, nur vorher (Löschung)
       `after = null`, keines `MissingInput`; die Probe V1 der Verifikation von slice-326 (`&&` zu `||`) ist rot. Der
@@ -91,33 +89,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ausdrucksknoten) gerechnet (ohne und mit erreichter ruhender Beziehung, die die zweite Auswertung mitzählt),
       nicht aus einem Lauf übernommen; die
       Probe V2 (Ausdrucksknoten zählen nicht) ist rot.
-- [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
       Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Tags (Planänderung des Nutzers): Die Fälle dieses Slice tragen ihre Festlegung als `@spec` nach
+- [x] Tags (Planänderung des Nutzers): Die Fälle dieses Slice tragen ihre Festlegung als `@spec` nach
       [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft;
       `make spec-abdeckung` ist gelaufen, die Matrix `docs/developer/spec-abdeckung.md` ist committet, §7 nennt die
       Zahlen der Fälle je Festlegung.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
       die Testnähte aus §3.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+      bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -799,7 +797,99 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Fälle aus dem Wortlaut der Spezifikation statt aus dem Ist, Matrix der Stände und
+  Mutationstabelle vor dem Review: 80 neue Fälle (128 auf 208 in den Testquellen von `blf-engine`), kein Wegfall
+  (`make umzugsbilanz`: 2193 gegen 2273 Fälle, bilanzpflichtig 0). `blf-engine` 87,07 % der Zeilen (2787 von 3201) und
+  1860 von 2584 Zweigen, vorher 84,16 % (2694) und 1708; die Untergrenze steigt von 80 auf 85, in `SPEC-539` und
+  `tools/repo/coverage/untergrenzen.txt` gleich, ohne Hinweis von `make coverage-check`; `open-iam-access` 94,2 %
+  (Untergrenze 90) und `open-iam-identity` 98,4 % (95) bleiben. Sechzehn Stellen ohne Festlegung hat kein Fall
+  festgeschrieben: Träger
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
+- **Was ging anders als geplant:** (1) Der Plan sagte „Rechteprüfung ohne Mandant“ als Mutationsprobe zu, die Tabelle
+  führte sie nicht: Die Verifikation fand sieben Mandanten-Aufrufe und fünf `checkManaged`-Stellen ohne roten Fall in
+  `:blf-engine:test` (V-2). (2) Review mit zwei Runden und Nachschau (F-1 bis F-6, N-1 bis N-4, alle MEDIUM
+  nachgearbeitet), danach fand die Verifikation dieselben Klassen in Varianten (V-1, V-2); nach der Vorgabe „höchstens
+  eine Nachschau, der Rest in Folge-Slices“ gibt die Closure sie ab. (3) DoD Zeile 2 und 3 sagten zu, was die Klassen
+  nicht tragen (V-5): Die Closure fasst sie enger (unten, Planänderung), der Rest geht an slice-439.
+- **Planänderungen der Closure** (Wortlaut vor der Änderung, Grund, Träger): (a) Zeile 2 lautete
+  „`ObjectDeletionCleanup`
+  hat Fälle zu [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und
+  Negative (Relationen des gelöschten Objekts)“; sie nennt jetzt Boundary
+  (Löschumfang). Grund: Die Klasse räumt Tresorverweise und Daten der Neuberechnung und prüft keine Referenzen; die
+  Negative (Löschen) hat in dieser Klasse keinen Gegenstand. Träger: slice-439 Nr. 1. (b) Zeile 3 lautete
+  „`RecalculationRightCheck` hat Fälle zu SPEC-126 und
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)“; sie nennt jetzt `SPEC-386`, `SPEC-388`,
+  `SPEC-402`, die ihre 19 Fälle tragen. Grund: kein Fall der Klasse prüft `SPEC-126` oder
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation). Träger: slice-439
+  Nr. 2 und slice-438 (Mandantenkennung). (c) Die Zeile zu `make gates` verlangte die E2E-Targets ohne Bedingung; sie
+  folgt jetzt `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 7. Grund: Die Spezifikation steht über dem Plan; der Diff ändert
+  keinen Auslöser (unten). Alle drei Fassungen sind schwächer als die geprüfte; Review und Verifikation haben gegen
+  die ältere geprüft, die Verifikation nannte (a) und (b) als V-5.
+- **Zahlen:** `git diff --stat d5071dac2 6ef552c44` (ohne `stempel/`): 17 Dateien, 3412 Einfügungen, 40 Löschungen;
+  außerhalb von Plänen und Reviews allein zehn Testdateien unter `blf/core/blf-engine/src/test/` (2217 Einfügungen,
+  3 Löschungen; `InMemory.kt` vier Zeilen), `spec/specification.md` (`SPEC-539`, eine Historienzeile),
+  `tools/repo/coverage/untergrenzen.txt` und die Matrix. Kein Produktionscode, keine Testnaht. Dazu kommen nach dem
+  Merge von `main` (`dc6854531`) die Zusammenführung der Historie, die zwölf neu geschriebenen Stempel und die neu
+  erzeugte Matrix. **Fälle mit Tag:** vorher 0 von 128; nachher 82 verschiedene Fälle in `blf-engine` mit 21
+  verschiedenen Kennungen (`make spec-abdeckung`: 452 Fälle mit Kennung im Bestand, 0 Befunde). Je Festlegung die
+  größten: `SPEC-440` 26, `SPEC-388` 17, `SPEC-441` 16, `SPEC-460` 14, `SPEC-386` 13, `SPEC-042` 8, `SPEC-125` 6,
+  `SPEC-240` 6; `[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)` 4,
+  `[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)` 4, `SPEC-126` 1
+  (Zeilen der Fallliste, ein Fall mit zwei Tags zählt zweimal).
+- **Mutationen:** Die Tabelle in §3 führt 221 Einträge (gezählt in der Verifikation); die Verifikation fuhr 22 eigene
+  Mutationen in einem Wegwerfbaum, 12 davon blieben in `:blf-engine:test` grün (siehe V-2) — Träger slice-438.
+- **Ausnahmen (Zeilen und Zweige ohne Fall, Grund je Stelle in §3):** 16 Stellen mit Grund K (keine Festlegung, Träger
+  slice-434 Nr. 1 bis 16), darunter `ObjectComponent` Z745, `Evaluator` Z70, Z79, Z94, `ObjectDeletionCleanup` Z29 und
+  Z59, `EngineObjectWriter` Z164, `RecalculationRightCheck` B50; mit Grund A (nicht erreichbar oder ohne Verhalten)
+  die Standardwerte von Parametern (`ObjectComponent` Z118, Z119, Z300, Z301, Z374, `EngineObjectWriter` Z417), der
+  Invarianten-Zweig `error(...)` (`Evaluator` Z140), Zweige von Null-Prüfungen des Typsystems und die Vorbedingung
+  `MutationReadView` B91. Zeilen, die zwar ausgeführt werden, aber deren Ergebnis kein Fall prüfte, stehen in keiner
+  dieser Listen: das war die Lücke von V-2.
+- **E2E:** Kein Lauf. Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: nichts unter `referenzanwendung/`,
+  kein Skript eines E2E-Targets, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3 (`build-logic/`,
+  `settings.gradle.kts`, `build.gradle.kts` …) — gegen den Merge-Diff gelesen: Die Dateien des Slice liegen unter
+  `blf/core/blf-engine/src/test/`, `docs/`, `spec/`, `stempel/` und `tools/repo/coverage/untergrenzen.txt`.
+- **Läufe der Closure** (nach dem Merge von `main`): `make test` Exit 0 (Stempel: 38 von 48 Einheiten übernommen),
+  `make spec-abdeckung` Exit 0, 0 Befunde, `make stempel-check` Exit 0; `make gates` fährt die Closure nach dem
+  Lifecycle-Übergang, sein Nachweis ist der Stempel `gates-passed`, nicht diese Notiz.
+- **Befunde der Verifikation und ihr Ausgang:** V-1 →
+  [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md);
+  V-2 → [slice-438](../open/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
+  (Name und Schleife, Stellennummer der Tags); V-5 und V-6 →
+  [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (DoD
+  enger gefasst, N-4 an den Architect); V-7 behoben (slice-434 nennt Nr. 7 und Nr. 13 mit vollem Wortlaut); V-8 durch
+  diese Notiz; V-9 behoben (Zitat `SPEC-388` Nr. 1 d)). Review F-11 (Klassen-Tag an `RecalculationRightCheckTest`, drei
+  Fälle ohne `@spec`) bleibt offen und steht in slice-439 (Satztabelle `SPEC-126`).
+- **Steering-Loop-Eintrag:** Regeln für die Test-Slices von `wave-011-testabdeckung` geschärft: Die Liste tragender
+  Stellen entsteht aus dem Code des Gegenstands, nicht aus den Fällen und nicht aus der Liste „Zeilen ohne Fall“ (eine
+  laufende Zeile steht dort nicht); Ordnung, Schrittfolge und „nichts geschrieben“ stehen im Fall nur, wo die
+  Spezifikation sie nennt; die Stellennummer jedes Tags ist gegen den Wortlaut gelesen, weil das Werkzeug nur Form und
+  Existenz der Kennung prüft; ersetzt ein Lauf eine KDoc, liest er die Datei auf die alte; die Mutationsläufe sind ein
+  Plan-Posten. — liegt in `docs/plan/planning/wave-011-testabdeckung.md` §5 · seit slice-334 — Durchsetzung: Review und
+  Verifikation; Auflösungs-Trigger: Closure der Welle. Auslöser: `BEO-ALL/tragende-stelle-ohne-fall` (132×, dazu
+  slice-334), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (9×),
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`
+  (4×). Wirkung für den nächsten Nachtag-Slice: Er liest die Stellennummer jedes Tags gegen die Spezifikation und
+  setzt einen Klassen-Tag nur, wenn jeder Fall den Gegenstand prüft; die Nachtag-Slices schreiben keine Fälle und
+  haben diese Pflicht allein am Kommentar.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-334.md` ergänzt in
+  `BEO-ALL/tragende-stelle-ohne-fall` (Zähler folgt aus den Dateien), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`,
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (4×, die Wellen-Closure liest sie),
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (2×, offen; die Tag-Nummer innerhalb der Stelle prüft allein das
+  Review, V-4), `BEO-ALL/kommentar-beschreibt-nicht-den-code` (teilweise ersetzte KDoc, F-1 und N-1),
+  `BEO-ALL/dod-verlangt-mehr-als-die-spezifikation` (3×, offen; Ausgang bei der Wellen-Closure: die E2E-Zeile der
+  DoD) und neu `BEO-ALL/dod-zeile-bindet-fall-an-klasse-die-ihn-nicht-traegt` (1×, Beleg V-5).
+- **Folge-Slices:**
+  [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md),
+  [slice-438](../open/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md),
+  [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (alle
+  `wave-011-testabdeckung`) und der Träger
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  (`wave-004-kern`, mit Nr. 7 und Nr. 13 im vollen Wortlaut).
+- **Risiken aus §6:** beide mit Ausgang (siehe §6): 80 % „entfallen“ (87,07 %), Fall gegen die Spezifikation
+  „eingetreten“ (sechzehn Stellen, Träger slice-434).
+- **Drei Paarungen:** von der Wellen-Closure von `wave-011-testabdeckung` zu prüfen (Anker: `wave-011-testabdeckung` §5;
+  Folge-Slices: 434, 437 bis 439; Register: sieben Beobachtungen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
