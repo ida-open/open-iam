@@ -40,7 +40,13 @@ Basis von slice-418 keine Kennung nannte und den ein Satz der Spezifikation trä
 Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-418: 90 von
 257 Fällen ohne Tag, davon `blf-rules` 18 von 18 (`RuleCheckerTest`), `blf-catalog` 16, `blf-process` 18 und
 `blf-security` 38 (Messung aus `build/spec-abdeckung/faelle.tsv` am Kopf von slice-418; die Zahlen misst der Lauf beim
-Start neu). Der Hauptcode nennt die Stellen selbst (`RuleChecker.kt`: `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 a) und b) und
+Start neu). Davon gehören nicht in diesen Slice: zwei Fälle, die zu Recht keinen Tag tragen (`SchemaQueryTest`
+„maxAttempts unter 1“, `SnapshotFormTest` „derive kopiert die enumValues“), der Fall „ein Inhalt ohne payload“ in
+`EventTriggerTest` (Träger
+[slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md))
+und die zwei Fälle „POL CT 20 …“ in `SecurityTest` (Träger
+[slice-442](slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)); es
+bleiben 85. Der Hauptcode nennt die Stellen selbst (`RuleChecker.kt`: `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 a) und b) und
 Nr. 4, `SPEC-462` Nr. 2 bis 4, `SPEC-005` Nr. 2, `SPEC-027`); die Fälle sind darum die Lücke der Matrix, nicht die
 Festlegungen.
 
@@ -113,9 +119,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/test/` (`RuleCheckerTest`) | update | 18 Bestandsfälle: KDoc mit `@spec` |
-| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest`, `FreigabenachweisTest`, `SchemaQueryTest`, `SnapshotFormTest`) | update | Fälle ohne Tag, soweit ein Satz sie trägt |
-| `blf/core/blf-process/src/test/` (`ProcessKernelTest`, `ProcessWorkerTest`, `EventTriggerTest`) | update | wie oben |
-| `blf/core/blf-security/src/test/` (`SecurityTest`, `AuditCheckpointSignaturesTest`, `CommandLedgerTest`, `PseudonymEqualityFormsTest`) | update | wie oben |
+| `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest`, `FreigabenachweisTest`) | update | 13 und 1 Fälle ohne Tag, soweit ein Satz sie trägt |
+| `blf/core/blf-process/src/test/` (`ProcessKernelTest`, `ProcessWorkerTest`) | update | 15 und 2 Fälle, wie oben |
+| `blf/core/blf-security/src/test/` (`SecurityTest`, `AuditCheckpointSignaturesTest`, `CommandLedgerTest`, `PseudonymEqualityFormsTest`) | update | 25, 2, 2 und 7 Fälle, wie oben |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
