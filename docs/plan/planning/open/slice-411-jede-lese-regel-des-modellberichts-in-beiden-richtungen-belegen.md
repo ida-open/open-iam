@@ -71,7 +71,7 @@ der Satztabelle beim Fall genannt.
   `formatVersion`, `packageId` und `version` beide (F-5 aus slice-363); slice-363 nimmt das als bekannt hin, ein
   Änderungsbedarf am Kopf entsteht hier nicht.
 - Kein Code der Abweisung durch `RulePackageCatalog` bei mehreren Verstößen — `SPEC-384` Nr. 3 und Nr. 5, Träger
-  [slice-361](../next/slice-361-struktur-der-modellregeln-festlegen.md).
+  [slice-361](../in-progress/slice-361-struktur-der-modellregeln-festlegen.md).
 - Keine Form des Feldpfads und keine neuen Felder — tragen slice-360 und slice-361 bzw. slice-362.
 
 ## 2. Definition of Done
