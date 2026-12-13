@@ -75,21 +75,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Der Vermerk der Rechteprüfung trägt `baseline` als `ObjectValue?` nach der Entscheidung des
+- [x] Festlegung: Der Vermerk der Rechteprüfung trägt `baseline` als `ObjectValue?` nach der Entscheidung des
       Architects (§3: portabler Zugang, `blf-api` bleibt); der Signaturstand (`make port-signaturen-check`) bleibt.
-- [ ] Vermerk: Fälle zu `RecalculationRightCheck` je Zelle der Matrix aus §1, Erwartungen aus `SPEC-386` Nr. 9; die
+- [x] Vermerk: Fälle zu `RecalculationRightCheck` je Zelle der Matrix aus §1, Erwartungen aus `SPEC-386` Nr. 9; die
       Speicher-Umsetzungen schreiben und lesen einen Listenwert in seiner Form, mit Vertragsfall. Die Verzweigung nach
       der Wertform in `block` ist mutiert und rot, in einem eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-- [ ] Vorschau: Ein Fall in `RecalculationBlockBaselineTest` (`blf-testing`, Ort nach §3) liefert für einen blockierten
+- [x] Vorschau: Ein Fall in `RecalculationBlockBaselineTest` (`blf-testing`, Ort nach §3) liefert für einen blockierten
       Listenwert die `baseline` als `before`, in beiden Sichten.
-- [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+- [x] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b): Der Diff gegen `main` löst nach
+      `SPEC-542` Anm. 10 Nr. 7 nichts aus, kein E2E-Lauf (§7).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -220,6 +221,9 @@ dasteht.
 
 - Bestehende Vermerke tragen eine Kodierung, die die neue Form nicht liest; die Umstellung braucht dann einen Weg für
   den Bestand.
+  **Ausgang: entfallen.** `PostgresRecalculationBlocks` blieb unverändert, der portable Zugang trug die Form schon;
+  der Vertragsfall `PERS-CT-25` läuft gegen ihn und steht im Stempel der Integrationseinheit
+  `integration-blf-persistence-postgresql-jdk21` mit `PASS`. Eine Migration der Kodierung entfällt.
 
 ## 7. Closure-Notiz
 
@@ -236,6 +240,40 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Review mit Nachschau:
+[Report](../../../reviews/2026-12-13-slice-379-review.md), F-1 bis F-6 geschlossen (F-1 und F-5 mit Träger
+slice-417). Verifikation: [Bericht](../../../reviews/2026-12-13-slice-379-verifikation.md), bestanden; V-1 (LOW)
+ist in der Spezifikation behoben: `SPEC-441` Nr. 6 i) nennt je Glied, was über den portablen Zugang läuft (Lesen in
+Rückschreiben, Vorschau, Löschen, Nachweis der Erstbestimmung; Schreiben im Rückschreiben) und dass das Entfernen
+allein `removeBlock` je Attribut und Version ist. Dieser Spec-Commit liegt nach dem Review und braucht den Nachreview
+eines unabhängigen Reviewers (`.claude/commands/implement-slice.md` Schritt 21); sein Bericht nennt den Hash.
+`main` ist nach der Verifikation in den Zweig gemerged (zwei mechanische Konflikte: Zeile `SPEC-539` samt
+`tools/repo/coverage/untergrenzen.txt` und Ende der Historie, beide Seiten übernommen); `make stempel-check` meldet
+danach gültige Stempel, `make test`, `make contract-test` (alle Fälle `PASS`) und `make integration-test` (fünf
+Einheiten `PASS`) liefen auf dem gemergten Stand. E2E: kein Lauf, der Diff gegen `main` berührt nichts unter
+`referenzanwendung/` und kein Skript eines E2E-Targets (`SPEC-542` Anm. 10 Nr. 7).
+
+**Ausgang der Risiken.** §6: Kodierung bestehender Vermerke, entfallen (Beleg dort). Weiter offen allein, was
+slice-417 trägt (unten).
+
+**Lerneintrag.**
+- *Geschärfte Beobachtung, neu:* Die Prüfdichte eines Falls hängt an der Wahl des Doubles. Als das gebundene Double
+  `PortableRecalculationBlocks` bekam, liefen die Zweige ohne diesen Zugang in `make test` in keinem Fall mehr; der
+  Befund F-3 fiel erst im Review auf, weil die Mutation an der Basis rot und am Kopf grün war. Register:
+  `BEO-ALL/wechsel-des-doubles-nimmt-zweigen-den-fall` (neu, offen, ein Beleg; Abgrenzung zu
+  `BEO-ALL/tragende-stelle-ohne-fall`: dort fehlt der Fall von Beginn an, hier nimmt ihn die Änderung des Doubles). Die
+  Regel, die der Beobachtung folgt, wäre: Ändert ein Lauf, was das gebundene Double führt, vergleicht er die Mutationen
+  der Zweige der Aufrufer mit der Basis, bevor er übergibt. Sie steht noch nicht in Schritt 18 des Commands; sie wartet
+  auf die Schwelle von drei Belegen.
+- *Wiederkehr bestehender Klassen, je eine Evidence-Datei:* F-2, ein Zugang mit einem Fall, der ein Feld prüft
+  (`BEO-ALL/tragende-stelle-ohne-fall`); V-1, ein Satz, der weiter quantifiziert, als der Code trägt
+  (`BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`; das Review hatte den Satz ohne Befund gelesen, erst
+  die Verifikation fand das Entfernen und den Nachweis). F-1 und F-5 sind keine
+  eigene Klasse: Beide hält slice-417 als Träger.
+- *Benannte Spec-Lücke mit Träger:* Ob die Ausnahme des Speichers ohne portablen Zugang der Zusage „auch eine Liste“
+  genügt, legt die Spezifikation nicht fest (`SPEC-441` Nr. 6 i) nennt das Verhalten, nicht die Genügung);
+  Träger slice-417.
 
 Träger der offenen Punkte:
 [slice-417](
