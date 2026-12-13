@@ -157,15 +157,17 @@ class PrincipalLookupTest {
     }
 
     /**
-     * Unter 100 Zeilen ohne Aussteller mit lesbarer `keyId` und einer weiteren mit nicht lesbarer endet die
-     * Auflösung mit `PRINCIPAL_KEY_UNAVAILABLE`; die nicht lesbare steht nach den 100 auf der zweiten Seite.
+     * Unter 100 Zeilen ohne Aussteller mit lesbarer `keyId`, darunter die des Principals als erste, und einer weiteren
+     * mit nicht lesbarer endet die Auflösung mit `PRINCIPAL_KEY_UNAVAILABLE`, obwohl seine Zeile unter der lesbaren
+     * `keyId` zu finden ist; die nicht lesbare steht nach den 100 auf der zweiten Seite.
      *
      * @spec SPEC-346 Nr. 2 b)
      */
     @Test
     fun `eine nicht lesbare keyId hinter der ersten Seite ergibt PRINCIPAL_KEY_UNAVAILABLE`() {
-        repeat(IDENTITY_PAGE_SIZE) {
-            welt.detached(Actor("https://idp.example", "gone-$it"), UUID.randomUUID(), linkId = UUID(0, it + 1L))
+        welt.detached(principal, UUID.randomUUID(), linkId = UUID(0, 1))
+        repeat(IDENTITY_PAGE_SIZE - 1) {
+            welt.detached(Actor("https://idp.example", "gone-$it"), UUID.randomUUID(), linkId = UUID(0, it + 2L))
         }
         welt.detached(
             Actor("https://idp.example", "older"), UUID.randomUUID(), "retired", "unreadable", UUID(0, 1000),

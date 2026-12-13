@@ -145,7 +145,8 @@ class SamePersonTest {
 
     /**
      * Wechselt die Person einer Dienstidentität von P zu Q, zählt sie vorher bei P und nachher bei Q; eine
-     * Identität ohne Person nach der Änderung gibt es in der Nachher-Sicht nicht.
+     * Identität ohne Person nach der Änderung gibt es in der Nachher-Sicht nicht. Ein Handelnder, der allein die
+     * gewechselte Identität nennt, hat vorher die Person P und nachher Q.
      *
      * @spec SPEC-348 Nr. 7 a)
      */
@@ -159,12 +160,18 @@ class SamePersonTest {
             IdentityPersonChange(moved, first, second), IdentityPersonChange(dropped, first, null),
         ), emptyList())
 
-        val result = groups(listOf(record(actor("p"), personId = first), record(actor("q"), personId = second)), change)
+        val result = groups(listOf(
+            record(actor("p"), personId = first), record(actor("q"), personId = second),
+            record(actor("s"), identityId = moved),
+        ), change)
 
         assertEquals(ActorIdentities(
             mapOf(first to setOf(first, moved, dropped)), mapOf(first to setOf(first)),
         ), result[0])
         assertEquals(ActorIdentities(mapOf(second to setOf(second)), mapOf(second to setOf(second, moved))), result[1])
+        assertEquals(ActorIdentities(
+            mapOf(first to setOf(first, moved, dropped)), mapOf(second to setOf(second, moved)),
+        ), result[2])
     }
 
     /**
