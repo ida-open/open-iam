@@ -268,6 +268,27 @@ Wert) und B „über die Regel hinaus ausgedehnt“ (eine freie Prüfung entfäl
 Bedingung die Prüfung entfernt. Eine Probe ist „gleichwertig“, wenn kein Fall sie unterscheiden kann, und vom
 Compiler gehalten, wenn sie nicht übersetzt.
 
+**Nacharbeit nach dem Review (F-1 bis F-3, I-1, I-2).** Neue Zellen und Fälle, Gegenseite je Zelle:
+
+| Zelle | Lese-Regel (4) | Fall | Erwartung |
+|---|---|---|---|
+| D01 | Doppel von `ruleId` liest den Wert | `ModelDuplicateReadingTest` | Doppel und weiterer Verstoß der Regel |
+| D02 | Doppel geschützter Attribute liest den Schlüssel | dito | Doppel und Verstoß von `onDenied` |
+| D03 | Doppel von `caseId` liest den Wert | dito | Doppel und weiterer Verstoß des Prüffalls |
+| D04 | Doppel in Objekten, Identitäten, Beziehungen der Ausgangslage | dito | Doppel und weiterer Verstoß des Eintrags |
+| R33 | Bedingung unter `target` liest `resource` nicht | `ModelRuleReadingTest` | unzulässige Funktion neben unbekanntem Typ |
+| R34 | `path` der Regel liest `resource`, nicht `actions` | dito | Verstoß in `path` (Schritt, `TENANT`) neben Aktion |
+| R35 | `target` mit `path` falscher Art ist nicht leer | dito | allein `target.path` |
+| R36 | Knoten mit Verstoß an sich nimmt den Teilen darunter den Typ nicht | dito, `PolicyExpressionPartsTest` | unbekanntes Feld, falsche Argumentzahl |
+
+Die Fälle zu den Lese-Regeln tragen `@spec` der Festlegung auf der Klasse (`SPEC-545` Anm. 12); ein Tag mit
+Kriterium von [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) steht an keinem,
+weil kein Fall genau ein Kriterium prüft.
+
+**Benannt statt gebaut (I-2):** Der dritte Schlüssel der Ordnung nach Nr. 10 c) (`code`) hat keinen Fall. Der Compiler
+stellt `POLICY_RELATION_TARGET_MISSING` und `RULE_PACKAGE_REJECTED` nie an denselben Feldpfad derselben Regel, und die
+Stelle liegt außerhalb des Diffs.
+
 **Ergebnis der Proben** (Wegwerfbaum, `:blf-policy:test` und, wo `RulePackage.kt` berührt war, `:blf-model-tests:test`;
 rot heißt: mindestens ein Fall der genannten Klasse ist rot geworden):
 
@@ -288,6 +309,10 @@ rot heißt: mindestens ein Fall der genannten Klasse ist rot geworden):
 | Tiefengrenze in `partsBelow` | entfällt: das Lesen des Teilbaums prüft sie selbst, die eigene Prüfung war überzählig und ist entfernt |
 | Prüffall: Ende, `targetRef`, `targetId` ohne Wert von `relationTypeId` oder `kind` (`relationId`, `kind`, `objects` je einzeln) | rot (`ModelCaseReadingTest`, `ModelCaseReadTest`) |
 | Prüffall: ein Ende liest das andere (B, `sourceId`, `targetId`) | rot (`die Enden einer Beziehung lesen einander nicht`) |
+| Nacharbeit: `target.condition` entfällt ohne `resource` (U1); `path` der Regel entfällt ohne `actions` (V3, mit `TENANT`-Fall) | rot (R33, R34) |
+| Nacharbeit: Doppel von `protectedAttributes`, `ruleId`, `caseId`, Listen der Ausgangslage und Beziehungen verlangt einen Eintrag ohne anderen Verstoß (U2, U3, U6, U9, U9b) | rot (D01 bis D04) |
+| Nacharbeit: `target` mit `path` falscher Art gilt als leer (U7) | rot (R35) |
+| Nacharbeit: `partsBelow` liefert nichts unter Knoten mit unbekanntem Feld oder falscher Argumentzahl (U4, U8) | rot (R36, `PolicyExpressionPartsTest`) |
 | Prüffall: Bedingung `source`/`target`/`targetId`/`objectId`/`type` (`L328`, `L358`, `L385`, `L432`, `L433`) einzeln entfernt | grün, gleichwertig: der Wert entsteht nur mit dem Leser und die Meldung am selben Pfad bleibt eine; die übrigen vom Compiler gehalten |
 
 
