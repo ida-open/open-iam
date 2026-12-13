@@ -28,14 +28,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Befunde von `StoredAuditVerifier` (`SPEC-222` Nr. 4 bis 6) über der Kette im Speicher ([AuditPruefBestand]).
+ * Befunde von `StoredAuditVerifier` über der Kette im Speicher ([AuditPruefBestand]).
  * Beschädigte Glieder und Prüfpunkte markiert dort eine Lesesicht; der Bestand bleibt dabei unverändert.
  */
 class StoredAuditVerifierTest {
     /**
-     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-03` (`SPEC-222` Nr. 4, `SPEC-482`) gegen `StoredAuditVerifier` über
+     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-03` gegen `StoredAuditVerifier` über
      * [AuditPruefBestand]: Geltungsräume und Prüfbereich, Kopfversatz, fehlender jüngster Prüfpunkt bei bekannter
      * Sequenz, `CHECKPOINT_OVERDUE` als `NOTICE` und Nichtausführung ohne geladenen Schlüsselbestand.
+     *
+     * @spec SPEC-222 Nr. 4
+     * @spec SPEC-482 Nr. 9
      */
     @Test
     fun `Prüfoperation besteht die Vertragsfälle der Betreiberprüfung über der Kette im Speicher`() {
@@ -47,7 +50,12 @@ class StoredAuditVerifierTest {
         assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
     }
 
-    /** `SPEC-222` Nr. 4 b) und e): über mehr als eine Seite bis zum Kopf; Inhalt, Struktur und Verkettung je Glied. */
+    /**
+     * Über mehr als eine Seite bis zum Kopf; Inhalt, Struktur und Verkettung je Glied.
+     *
+     * @spec SPEC-222 Nr. 4 b)
+     * @spec SPEC-222 Nr. 4 e)
+     */
     @Test
     fun `Seiten über hundert Glieder, geänderte und beschädigte Zeile und gelöschtes Glied ergeben OK, HASH_MISMATCH und CHAIN_BROKEN`() {
         val db = AuditPruefBestand()
@@ -82,7 +90,12 @@ class StoredAuditVerifierTest {
         assertEquals(listOf(FindingCode.CHAIN_BROKEN), db.verifier().verifyChain(tenant, cp.sequence).codes())
     }
 
-    /** `SPEC-222` Nr. 4 g); `SPEC-482` Nr. 7. Die Prüfung sperrt und legt keinen Kopf an. */
+    /**
+     * Die Prüfung sperrt und legt keinen Kopf an.
+     *
+     * @spec SPEC-222 Nr. 4 g)
+     * @spec SPEC-482 Nr. 7
+     */
     @Test
     fun `leere Ketten sind OK ohne Kopf-Anlage, ein unbekannter Mandant ist TENANT_UNKNOWN und vor der Initialisierung NOT_INITIALIZED`() {
         val db = AuditPruefBestand()
@@ -103,7 +116,10 @@ class StoredAuditVerifierTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, notInitialized.code)
     }
 
-    /** `SPEC-222` Nr. 4 g) und h). */
+    /**
+     * @spec SPEC-222 Nr. 4 g)
+     * @spec SPEC-222 Nr. 4 h)
+     */
     @Test
     fun `geladener leerer Schlüsselbestand eigener Scope und Nichtausführung sind unterscheidbar`() {
         val db = AuditPruefBestand(AuditDefect.KEYS_IGNORE_SCOPE)
@@ -129,7 +145,13 @@ class StoredAuditVerifierTest {
         assertEquals(unavailable, db.verifier().verifyChain(tenant, null))
     }
 
-    /** `SPEC-222` Nr. 4 e) und f), Nr. 5 d): ein strukturell beschädigter Prüfpunkt an seiner Sequenz. */
+    /**
+     * Ein strukturell beschädigter Prüfpunkt an seiner Sequenz.
+     *
+     * @spec SPEC-222 Nr. 4 e)
+     * @spec SPEC-222 Nr. 4 f)
+     * @spec SPEC-222 Nr. 5 d)
+     */
     @Test
     fun `ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar`() {
         val db = AuditPruefBestand()
@@ -153,7 +175,12 @@ class StoredAuditVerifierTest {
         assertTrue(malformed.findings.all { it.auditId == null && it.severity == FindingSeverity.MANIPULATION })
     }
 
-    /** `SPEC-222` Nr. 4 b) und c): das Fenster beginnt nach dem jüngsten gültigen Prüfpunkt an seiner Position. */
+    /**
+     * Das Fenster beginnt nach dem jüngsten gültigen Prüfpunkt an seiner Position.
+     *
+     * @spec SPEC-222 Nr. 4 b)
+     * @spec SPEC-222 Nr. 4 c)
+     */
     @Test
     fun `ein jüngerer falscher Prüfpunkt schließt das nach dem gültigen Prüfpunkt offene Fenster nicht`() {
         val db = AuditPruefBestand()
@@ -197,7 +224,13 @@ class StoredAuditVerifierTest {
         assertEquals(unprotected, headDamage.unprotectedFromAuditId)
     }
 
-    /** `SPEC-222` Nr. 4 b), Nr. 5 d) und Nr. 6: Restore-Lücke nach regulär gekürztem Anfang der Installationskette. */
+    /**
+     * Restore-Lücke nach regulär gekürztem Anfang der Installationskette.
+     *
+     * @spec SPEC-222 Nr. 4 b)
+     * @spec SPEC-222 Nr. 5 d)
+     * @spec SPEC-222 Nr. 6
+     */
     @Test
     fun `gültig signierter Restore-Gap und regulär gekürzter Anfang bleiben prüfbar`() {
         val db = AuditPruefBestand()
@@ -237,7 +270,12 @@ class StoredAuditVerifierTest {
         assertFalse(FindingCode.RESTORE_GAP in changed.codes())
     }
 
-    /** `SPEC-222` Nr. 5 d): Sequenzen ab 2^53 und Signaturzeit in Nanosekunden, je Verfahren nach Nr. 6. */
+    /**
+     * Sequenzen ab 2^53 und Signaturzeit in Nanosekunden, je Verfahren nach Nr. 6.
+     *
+     * @spec SPEC-222 Nr. 5 d)
+     * @spec SPEC-222 Nr. 6
+     */
     @Test
     fun `große Sequenzen und Signaturzeit in Nanosekunden ergeben für beide Verfahren je ausgewiesener Lücke RESTORE_GAP`() {
         val db = AuditPruefBestand()
@@ -268,7 +306,12 @@ class StoredAuditVerifierTest {
         }
     }
 
-    /** `SPEC-222` Nr. 4 f) und Nr. 6: Fenster zwischen dem letzten unbetroffenen Prüfpunkt und seinem Ersatz. */
+    /**
+     * Fenster zwischen dem letzten unbetroffenen Prüfpunkt und seinem Ersatz.
+     *
+     * @spec SPEC-222 Nr. 4 f)
+     * @spec SPEC-222 Nr. 6
+     */
     @Test
     fun `Kompromittierter Prüfpunkt nennt das Fenster zwischen den unbetroffenen Prüfpunkten`() {
         val db = AuditPruefBestand()
@@ -298,7 +341,12 @@ class StoredAuditVerifierTest {
         assertEquals(beforeCompromise to replacement, finding.windowFrom to finding.windowTo)
     }
 
-    /** `SPEC-222` Nr. 4 b): ein leeres und ein fehlendes Feld der Governance ergeben dieselben Projektionsbytes. */
+    /**
+     * Ein leeres und ein fehlendes Feld der Governance ergeben dieselben Projektionsbytes.
+     *
+     * @spec SPEC-222 Nr. 4 b)
+     * @spec SPEC-314 Nr. 4 c)
+     */
     @Test
     fun `beide gespeicherten Governance-Rohformen führen zu festen Projektionsbytes`() {
         val db = AuditPruefBestand()

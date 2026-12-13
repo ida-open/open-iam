@@ -7,7 +7,13 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Objektbefehl mit eingebetteter Relation unter der Rechteprüfung der Befehle (SPEC-440 Nr. 5 k)). */
+/**
+ * Objektbefehl mit eingebetteter Relation: Wert, Relation, Aufträge, Ereignis und Aufzeichnung der `commandId`
+ * entstehen im selben Versuch, die Wiederholung gibt dasselbe Ergebnis.
+ *
+ * @spec SPEC-440 Nr. 5 l)
+ * @spec SPEC-440 Nr. 5 m)
+ */
 internal class EmbeddedRelationCommandTest {
     private val test = MutationRightsWorld()
 

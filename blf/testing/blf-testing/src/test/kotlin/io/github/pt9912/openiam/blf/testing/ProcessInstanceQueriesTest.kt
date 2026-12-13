@@ -18,7 +18,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Lesesicht der Prozessinstanzen im autorisierten Mandanten (SPEC-491) über den Doubles des Testkits. */
+/**
+ * Lesesicht der Prozessinstanzen im autorisierten Mandanten über den Doubles des Testkits.
+ *
+ * @spec SPEC-491
+ */
 internal class ProcessInstanceQueriesTest {
     private val test = ProcessWorld()
     private val objects = MemoryObjectStore(null)

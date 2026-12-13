@@ -18,8 +18,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Das Löschen eines Objekts entfernt seine Vermerke mit der Version, die der Speicher führt (SPEC-441 Nr. 6 i)):
+ * Das Löschen eines Objekts entfernt seine Vermerke mit der Version, die der Speicher führt:
  * über den portablen Zugang auch einen Vermerk mit Listenwert, ohne ihn einen Vermerk mit einem Einzelwert.
+ *
+ * @spec SPEC-441 Nr. 6 i)
  */
 class ObjectPortBlockDeletionTest {
     private val tenant = TenantId("loeschen")

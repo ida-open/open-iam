@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Arbeit des Prozesskerns je Mandant: Bereinigung, Weckauftrag an den Adapter und Schritte (SPEC-454, SPEC-457). */
+/** Arbeit des Prozesskerns je Mandant: Bereinigung, Weckauftrag an den Adapter und Schritte. */
 internal class ProcessWorkTest {
     private val test = ProcessWorld()
     private val engines = mutableListOf<MemoryProcessEngine>()
@@ -34,6 +34,10 @@ internal class ProcessWorkTest {
     @AfterEach
     fun close() = engines.forEach { it.close() }
 
+    /**
+     * @spec SPEC-486 Nr. 1 b)
+     * @spec SPEC-462 Nr. 6 e)
+     */
     @Test
     fun `Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler`() {
         val (unavailable, healthy) = listOf(test.tenant("aufraeumen-a", ProcessWorld.WAITING),
@@ -58,6 +62,7 @@ internal class ProcessWorkTest {
         assertEquals(0, test.expected(healthy).size)
     }
 
+    /** @spec SPEC-454 Nr. 4 */
     @Test
     fun `alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht`() {
         val tenant = test.tenant("dispatch", ProcessWorld.WAITING)
@@ -92,6 +97,7 @@ internal class ProcessWorkTest {
         assertEquals(1, calls)
     }
 
+    /** @spec SPEC-454 Nr. 7 */
     @Test
     fun `der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus`() {
         val first = test.tenant("erster", ProcessWorld.ASSIGNING)

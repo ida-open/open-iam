@@ -5,10 +5,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `runCases` und `oracle` sind öffentlich (SPEC-299 Nr. 2 e)): Kotlin übersetzt `internal` für Funktionen zu einem
+ * `runCases` und `oracle` sind öffentlich: Kotlin übersetzt `internal` für Funktionen zu einem
  * Namen mit `$`-Suffix, so dass der Modifikator `internal` diesen Test rot färbt. Für `ContractCase` belegt der Test
  * nichts: Eine `internal`-Klasse ist zur Laufzeit öffentlich, und dieser Test liegt im selben Modul. Dass `ContractCase`
  * für ein anderes Modul sichtbar ist, belegt allein die Übersetzung von `open-iam-testing`, das sie nutzt.
+ *
+ * @spec SPEC-299 Nr. 2 e) `runCases` und `oracle`
  */
 class HelpersVisibilityTest {
     private val facade = Class.forName("io.github.pt9912.openiam.blf.testing.ContractCasesKt")

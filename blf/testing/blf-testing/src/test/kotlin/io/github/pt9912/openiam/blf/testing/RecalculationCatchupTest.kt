@@ -56,7 +56,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Das Nachholen bindet offene Eingaben, deren Outbox-Ereignis nicht mehr wirken kann, über dieselbe Planung wie der
- * Brokereingang (SPEC-402 Nr. 3 c), SPEC-486), gegen die Doubles des Testkits.
+ * Brokereingang, gegen die Doubles des Testkits.
  */
 internal class RecalculationCatchupTest {
     private var now = Instant.parse("2026-01-10T12:00:00Z")
@@ -108,6 +108,10 @@ internal class RecalculationCatchupTest {
         observability.close()
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 c)
+     * @spec SPEC-486 Nr. 1
+     */
     @Test
     fun `Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen`() {
         val catchup = catchup(groupSize = 1)
@@ -153,6 +157,7 @@ internal class RecalculationCatchupTest {
         assertTrue(jobs(FOREIGN).isEmpty())
     }
 
+    /** @spec SPEC-486 Nr. 1 */
     @Test
     fun `gesperrter Mandant ruht und ein fälliger Rest wird angezeigt`() {
         val catchup = catchup(groupSize = 1)

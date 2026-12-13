@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Logik von `AdoptOperatorBindings` (SPEC-357) über der Datenhaltung im Speicher ([SatzWelt]): Stand, Claims und
+ * Logik von `AdoptOperatorBindings` über der Datenhaltung im Speicher ([SatzWelt]): Stand, Claims und
  * Zustand in den Tabellen von `blf-security`, Rechtezähler im `CounterStore`, Ereignisse durch `ChainedAuditWriter`.
  */
 class OperatorBindingAdoptionTest {
@@ -52,7 +52,11 @@ class OperatorBindingAdoptionTest {
         welt.tenant(B)
     }
 
-    /** Die Szenarien `OBP-SC-*` gegen die Übernahme mit verketteter Auditschrift, je Szenario ein frischer Aufbau. */
+    /**
+     * Die Szenarien `OBP-SC-*` gegen die Übernahme mit verketteter Auditschrift, je Szenario ein frischer Aufbau.
+     *
+     * @spec SPEC-357
+     */
     @Test
     fun `die Betreiberbindungs-Vertragsfaelle laufen gegen die Uebernahme ueber den Fakes und die verkettete Auditschrift`() {
         OperatorBindingScenarios.run("memory") {
@@ -62,7 +66,11 @@ class OperatorBindingAdoptionTest {
         }.assertPassed()
     }
 
-    /** SPEC-357 Nr. 2: Ein Quelltyp ohne Profil ist `OPERATOR_BINDING_INVALID`; weder Stand noch Claim noch Zustand. */
+    /**
+     * Ein Quelltyp ohne Profil ist `OPERATOR_BINDING_INVALID`; weder Stand noch Claim noch Zustand. `SPEC-357` Nr. 2
+     * nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler der Komposition
+     * und kennt weder diesen Fall noch den Code; der Fall hält Fehlercode und Folge des Ist-Stands fest.
+     */
     @Test
     fun `unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen`() {
         reset()
@@ -76,9 +84,11 @@ class OperatorBindingAdoptionTest {
     }
 
     /**
-     * SPEC-357 Nr. 7: Eine Erklärung mit fremdem Typ wird abgewiesen; Erklären, Ändern und Zurückziehen der Erklärung
+     * Eine Erklärung mit fremdem Typ wird abgewiesen; Erklären, Ändern und Zurückziehen der Erklärung
      * schalten den Rechtezähler erst mit ihrer Wirkung weiter, jede Annahme mit Erklärung warnt mit Ziel und Typ, und die
      * Kette führt die Übergänge, ein Zurückziehen ohne Begründung.
+     *
+     * @spec SPEC-357 Nr. 7
      */
     @Test
     fun `Erklaerungen aendern nach Wirkung den Rechtezaehler und jede Annahme mit Erklaerung warnt`() {

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Modellpakete im Katalog mit der Policy als Compiler und Quelle der Entscheidungen (SPEC-041):
+ * Modellpakete im Katalog mit der Policy als Compiler und Quelle der Entscheidungen:
  * Prüfung beim Einreichen, Integrität beim Laden und deren Audit `LOADED`, Reihenfolge der Abweisungen bei der
  * Aktivierung. Jeder Fall läuft in einem eigenen Mandanten einer frischen [ModellWelt].
  */
@@ -46,6 +46,8 @@ class ModellKatalogTest {
      * einer Entscheidung ohne Modell und schreibt genau ein Audit `LOADED` mit der Korrelation des Aufrufs, dem Akteur
      * `system`/`catalog`, dem Grund `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest; der aktive Stand bleibt. Scheitert
      * dieses Audit, ist das Lesen `PERSISTENCE_UNAVAILABLE` und kein zweites `LOADED` steht in der Kette.
+     *
+     * @spec SPEC-041 i)
      */
     @Test
     fun `ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit`() {
@@ -73,6 +75,8 @@ class ModellKatalogTest {
      * Ein Autorenentwurf ohne Freigabe besteht `check` mit allen Prüffällen. Nach dem Austausch der Signatur des
      * Erstellers in seiner Quittung ist `check` `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest
      * des Entwurfs, bevor ein Prüffall ausgewertet wird; ein aktives Modell gibt es nicht.
+     *
+     * @spec SPEC-041 d)
      */
     @Test
     fun `Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung`() {
@@ -94,6 +98,9 @@ class ModellKatalogTest {
      * `POLICY_UNAVAILABLE` und dem abgewiesenen Stand. Objektlesen und Schemaliste sind je `POLICY_UNAVAILABLE` und
      * schreiben je ein Audit `LOADED` mit dem Grund `RULE_PACKAGE_SCOPE_MISMATCH` und ihrer Korrelation; der aktive
      * Digest bleibt.
+     *
+     * @spec SPEC-041 e)
+     * @spec SPEC-041 i)
      */
     @Test
     fun `ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit`() {
@@ -129,6 +136,9 @@ class ModellKatalogTest {
      * Identität `IDENTITY_CONTEXT_MISMATCH`, mit Recht und ungültigen Feldern `SCHEMA_VALIDATION_FAILED`, mit
      * unbekannter Version `RULE_PACKAGE_INTEGRITY_FAILED`. Ein Nachweis mit ungültiger Fassung der Freigaberegel ist
      * `SCHEMA_VALIDATION_FAILED` mit einem Audit `RECEIVED` und seinem Digest; das aktive Modell bleibt.
+     *
+     * @spec SPEC-041 g) (4)
+     * @spec SPEC-384 Nr. 6 c)
      */
     @Test
     fun `Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt`() {
@@ -154,6 +164,8 @@ class ModellKatalogTest {
      * Prüffälle mit `10000.00` oder `0.001` in `amount` und in `amounts`, beide registriert mit
      * `@Decimal(precision = 6, scale = 2)`: `checkCandidate` nennt genau einen Inhaltsfehler mit dem Feldpfad des
      * Werts, in der Liste des Elements, und `submit` ist `RULE_PACKAGE_REJECTED`.
+     *
+     * @spec SPEC-384 Nr. 4 e)
      */
     @Test
     fun `signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein`() {
@@ -175,6 +187,8 @@ class ModellKatalogTest {
      * Eine Relationsregel ohne `target` und mit leerem `target`: `checkCandidate` nennt genau den Inhaltsfehler
      * `POLICY_RELATION_TARGET_MISSING` mit Regel und Feldpfad, und `submit` weist mit demselben Code ab, Regel und Pfad
      * in der Meldung.
+     *
+     * @spec SPEC-384 Nr. 3
      */
     @Test
     fun `fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad`() {
@@ -217,11 +231,11 @@ class ModellKatalogTest {
 
     /**
      * Nennt der Bericht von `check` bei der Aktivierung eines entgegengenommenen Stands zwei Inhaltsfehler, weist die
-     * Aktivierung mit dem Code des ersten ab, und der aktive Stand bleibt. Beide Berichte sind nach `SPEC-387`
-     * Nr. 10 c) geordnet, einmal steht der fehlende Zielweg vorn, einmal die abgewiesene Aktion. Ohne Inhaltsfehler
-     * aktiviert derselbe Aufruf den Stand.
+     * Aktivierung mit dem Code des ersten ab, und der aktive Stand bleibt. Beide Berichte sind geordnet, einmal steht der fehlende Zielweg vorn, einmal
+     * die abgewiesene Aktion. Ohne Inhaltsfehler aktiviert derselbe Aufruf den Stand.
      *
      * @spec SPEC-384 Nr. 5
+     * @spec SPEC-387 Nr. 10 c)
      */
     @Test
     fun `Aktivierung mit mehreren Inhaltsfehlern weist mit dem Code des ersten ab`() {

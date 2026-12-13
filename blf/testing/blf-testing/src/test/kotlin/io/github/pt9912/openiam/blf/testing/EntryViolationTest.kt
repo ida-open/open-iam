@@ -7,8 +7,8 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 
 /**
- * Jedes Szenario der Einstiegs-Ports des Kerns wird rot, wenn das Testdouble die Zusage bricht, die es prüft
- * (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Szenarien, die rot werden
+ * Jedes Szenario der Einstiegs-Ports des Kerns wird rot, wenn das Testdouble die Zusage bricht, die es prüft:
+ * je Verletzung der Port, in den sie eingespielt ist, und genau die Szenarien, die rot werden
  * müssen. Die Menge ist gleich, nicht Teilmenge: ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein
  * Szenario, das die Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario dieselbe Frage nach einer Änderung
  * wiederholt (`JOB_DISCARD_NOT_APPLIED`: `resume` und `discard` lesen den Zustand nach `discard`) oder ein Mandant die
@@ -213,6 +213,7 @@ class EntryViolationTest {
         life(EntryDefect.LIFE_PARTICIPANT_DELIVERS_LATE_START, "FLC-SC-20"),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
@@ -224,6 +225,7 @@ class EntryViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jedes Szenario jedes Ports ist durch eine Verletzung gedeckt`() = EntryMemoryContracts.ports.keys.map { port ->
         DynamicTest.dynamicTest(port) {

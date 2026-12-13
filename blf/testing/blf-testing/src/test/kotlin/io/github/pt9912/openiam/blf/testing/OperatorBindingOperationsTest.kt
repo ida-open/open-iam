@@ -38,7 +38,7 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Übernahme der Bindungen (SPEC-357) über der Datenhaltung im Speicher ([SatzWelt]), soweit die Szenarien `OBP-SC-*`
+ * Übernahme der Bindungen über der Datenhaltung im Speicher ([SatzWelt]), soweit die Szenarien `OBP-SC-*`
  * und `OperatorBindingAdoptionTest` sie nicht prüfen: Zugang zur Zielbindung, Zustand des Mandanten, Wiederholung bei
  * `CONFLICT`, Rechtezähler, Belegungen im Löschlauf und nach einem Restore. [Anhaengen] spielt vor `ChainedAuditWriter`
  * Fehler ein und zählt die Versuche; [Ziele] nennt Ziele zu Kennungen und hält entfernte Ziele fest.
@@ -51,7 +51,12 @@ class OperatorBindingOperationsTest {
     private val anhaengen = Anhaengen()
     private val ziele = Ziele()
 
-    /** SPEC-357 Nr. 3 Satz 2 und Nr. 5: Eine leere Liste ohne Stand ändert nichts, und keine Bindung gilt. */
+    /**
+     * Eine leere Liste ohne Stand ändert nichts, und keine Bindung gilt.
+     *
+     * @spec SPEC-357 Nr. 3
+     * @spec SPEC-357 Nr. 5
+     */
     @Test
     fun `leere Erstuebergabe schreibt weder Version noch Ereignis und gibt keinen Zugang`() {
         val port = port()
@@ -63,9 +68,12 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 6 mit Nr. 2: Den Zugang erhält allein die Zielbindung des Mandanten, die das Ziel und den Adapter
+     * Den Zugang erhält allein die Zielbindung des Mandanten, die das Ziel und den Adapter
      * nennt; eine unbekannte, eine fremde, eine einem anderen Ziel oder Adapter geltende Bindung und eine Quellbindung,
      * auch mit derselben `targetId` und demselben Adapter, ist `CONNECTOR_CONFIGURATION_INVALID`.
+     *
+     * @spec SPEC-357 Nr. 6
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `Zugang allein zur Zielbindung des Ziels und Adapters im eigenen Mandanten`() {
@@ -91,9 +99,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 3: Scheitert die Transaktion einer Übernahme, bleibt der Stand, die Übergabe meldet
+     * Scheitert die Transaktion einer Übernahme, bleibt der Stand, die Übergabe meldet
      * `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt keinen Zugang, bis eine Übergabe gelingt, auch eine ohne
      * Änderung.
+     *
+     * @spec SPEC-357 Nr. 3
      */
     @Test
     fun `gescheiterte Uebernahme sperrt den Zugang bis eine Uebergabe gelingt`() {
@@ -114,9 +124,13 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 und 3 mit SPEC-441 Nr. 2 e): Kann die Abweisung nicht erfasst werden, meldet die Übergabe
+     * Kann die Abweisung nicht erfasst werden, meldet die Übergabe
      * `PERSISTENCE_UNAVAILABLE` ohne Ereignis, der Stand bleibt, und die Instanz gibt keinen Zugang, bis eine Übergabe
      * gelingt.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-357 Nr. 3
+     * @spec SPEC-441 Nr. 2 e)
      */
     @Test
     fun `nicht erfassbare Abweisung meldet PERSISTENCE_UNAVAILABLE und sperrt den Zugang`() {
@@ -136,8 +150,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-300 Nr. 3 b) und d): Ein unbekannter oder gelöschter Mandant ergibt `TENANT_UNKNOWN`, ein gesperrter
+     * Ein unbekannter oder gelöschter Mandant ergibt `TENANT_UNKNOWN`, ein gesperrter
      * `TENANT_SUSPENDED`, auch bei ungültiger Liste; weder Ereignis noch Stand noch Belegung entstehen.
+     *
+     * @spec SPEC-300 Nr. 3 b)
+     * @spec SPEC-300 Nr. 3 d)
      */
     @Test
     fun `Zustand des Mandanten wird vor der Liste geprueft und hat keine Wirkung`() {
@@ -161,8 +178,10 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-441 Nr. 2 e): Bei `CONFLICT` läuft die Übernahme insgesamt höchstens so oft wie das Budget; danach und bei
+     * Bei `CONFLICT` läuft die Übernahme insgesamt höchstens so oft wie das Budget; danach und bei
      * `UNAVAILABLE` ohne Wiederholung ist das Ergebnis `PERSISTENCE_UNAVAILABLE`, und nichts ist geschrieben.
+     *
+     * @spec SPEC-441 Nr. 2 e)
      */
     @Test
     fun `CONFLICT wird bis zum Budget wiederholt und UNAVAILABLE nicht`() {
@@ -197,8 +216,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-445 mit SPEC-441 Nr. 2 e): Ohne Angabe des Budgets läuft die Übernahme bei `CONFLICT` insgesamt höchstens
+     * Ohne Angabe des Budgets läuft die Übernahme bei `CONFLICT` insgesamt höchstens
      * `TRANSACTION_MAX_ATTEMPTS` = 5 mal; danach ist das Ergebnis `PERSISTENCE_UNAVAILABLE`, und nichts ist geschrieben.
+     *
+     * @spec SPEC-445
+     * @spec SPEC-441 Nr. 2 e)
      */
     @Test
     fun `ohne Angabe wiederholt die Uebernahme CONFLICT bis zu fuenf Versuchen`() {
@@ -218,7 +240,11 @@ class OperatorBindingOperationsTest {
         assertEquals(1, events(A).size)
     }
 
-    /** SPEC-445: Ein Budget unter 1 ist beim Aufbau `INSTALLATION_CONFIGURATION_INVALID`; das Budget 1 ist zulässig. */
+    /**
+     * Ein Budget unter 1 ist beim Aufbau `INSTALLATION_CONFIGURATION_INVALID`; das Budget 1 ist zulässig.
+     *
+     * @spec SPEC-445
+     */
     @Test
     fun `Budget unter 1 ist INSTALLATION_CONFIGURATION_INVALID beim Aufbau`() {
         assertAll(listOf(0, -1).map { budget ->
@@ -228,9 +254,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2: Ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die leer ist oder
+     * Ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die leer ist oder
      * allein aus Leerraum besteht, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme
      * entsteht nicht; unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `Quellprofil unter vorbehaltener oder nichts nennender Kennung verhindert den Aufbau`() {
@@ -246,7 +274,12 @@ class OperatorBindingOperationsTest {
         })
     }
 
-    /** SPEC-357 Nr. 2 mit SPEC-441 Nr. 2 e): Auch die Erfassung der Abweisung wiederholt `CONFLICT` bis zum Budget. */
+    /**
+     * Auch die Erfassung der Abweisung wiederholt `CONFLICT` bis zum Budget.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-441 Nr. 2 e)
+     */
     @Test
     fun `Erfassung der Abweisung wiederholt CONFLICT bis zum Budget`() {
         val port = port(maxAttempts = 3)
@@ -262,8 +295,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 und Nr. 4 h): Nennt `targetsNaming` ein Ziel erst nach der Planung, wiederholt die Übernahme; das
+     * Nennt `targetsNaming` ein Ziel erst nach der Planung, wiederholt die Übernahme; das
      * Ziel ist entfernt, die Kennung steht bei den entfernten, und der Rechtezähler steigt um 1.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-357 Nr. 4 h)
      */
     @Test
     fun `ein spaeter genanntes Ziel wiederholt die Uebernahme und nimmt den Rechtezaehler`() {
@@ -278,7 +314,11 @@ class OperatorBindingOperationsTest {
         assertEquals(vorher + 1, revision(A))
     }
 
-    /** SPEC-357 Nr. 4 h): Entfernen einer Zielbindung nimmt den Rechtezähler weiter, das einer Quellbindung nicht. */
+    /**
+     * Entfernen einer Zielbindung nimmt den Rechtezähler weiter, das einer Quellbindung nicht.
+     *
+     * @spec SPEC-357 Nr. 4 h)
+     */
     @Test
     fun `Entfernen einer Zielbindung nimmt den Rechtezaehler und das einer Quellbindung nicht`() {
         val port = port(removal = ziele)
@@ -294,9 +334,12 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 4 mit Nr. 3: `removed` erhält jedes Ziel einmal, auch wenn zwei Kennungen der Übergabe es entfernen,
+     * `removed` erhält jedes Ziel einmal, auch wenn zwei Kennungen der Übergabe es entfernen,
      * und das Ereignis nennt beide Kennungen bei den entfernten; zwei Kennungen mit verschiedenen Zielen entfernen
      * jedes Ziel einmal.
+     *
+     * @spec SPEC-357 Nr. 4
+     * @spec SPEC-357 Nr. 3
      */
     @Test
     fun `ein Ziel zweier Kennungen wird einmal entfernt und das Ereignis nennt beide`() {
@@ -316,9 +359,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 7 c): Wechselt an derselben `bindingId` die `targetId` oder die Klasse mit dem `adapterType`, nennt
+     * Wechselt an derselben `bindingId` die `targetId` oder die Klasse mit dem `adapterType`, nennt
      * das Ereignis die Rücknahme der bisherigen und die Abgabe der neuen Erklärung, und die Übergabe nimmt den
      * Rechtezähler weiter.
+     *
+     * @spec SPEC-357 Nr. 7 c)
      */
     @Test
     fun `Wechsel von Ziel oder Klasse einer Erklaerung ist Ruecknahme und Abgabe`() {
@@ -345,10 +390,13 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 5 mit SPEC-301 Nr. 6 a): Solange der Mandant nicht `ACTIVE` ist, gibt die Übernahme für einen
+     * Solange der Mandant nicht `ACTIVE` ist, gibt die Übernahme für einen
      * Zielaufruf keine Zielbindung heraus. Gelang der Instanz eine Übergabe und endete seither keine mit
      * `TENANT_SUSPENDED` oder `TENANT_UNKNOWN`, gibt sie den Stand ohne erneute Übergabe heraus, sobald der Mandant
      * wieder `ACTIVE` ist.
+     *
+     * @spec SPEC-357 Nr. 5
+     * @spec SPEC-301 Nr. 6 a)
      */
     @Test
     fun `nicht aktiver Mandant erhaelt keine Zielbindung bis er wieder ACTIVE ist`() {
@@ -370,8 +418,10 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 5: Endet während der Sperre eine Übergabe mit `TENANT_SUSPENDED`, gibt die Instanz nach der Rückkehr
+     * Endet während der Sperre eine Übergabe mit `TENANT_SUSPENDED`, gibt die Instanz nach der Rückkehr
      * zu `ACTIVE` keine Zielbindung heraus, bis ihr eine Übergabe gelingt; eine neu gestartete Instanz ebenso.
+     *
+     * @spec SPEC-357 Nr. 5
      */
     @Test
     fun `Uebergabe waehrend der Sperre verlangt nach ACTIVE eine erneute Uebergabe`() {
@@ -393,8 +443,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 7 c) mit SPEC-366 Nr. 3 b): Ändert sich an einer Zielbindung mit Erklärung allein der Endpunkt,
+     * Ändert sich an einer Zielbindung mit Erklärung allein der Endpunkt,
      * nennt das Ereignis die Bindung als geändert ohne Eintrag zur Erklärung, und der Rechtezähler bleibt.
+     *
+     * @spec SPEC-357 Nr. 7 c)
+     * @spec SPEC-366 Nr. 3 b)
      */
     @Test
     fun `Aenderung neben einer gleichen Erklaerung schreibt keinen Eintrag und laesst den Rechtezaehler`() {
@@ -411,8 +464,10 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 a): Der Löschlauf gibt die Belegungen des Mandanten bis zur Grenze frei, in einer Transaktion des
+     * Der Löschlauf gibt die Belegungen des Mandanten bis zur Grenze frei, in einer Transaktion des
      * Mandanten oder der Installation, und meldet ihre Zahl; danach bindet ein anderer Mandant jeden Wert.
+     *
+     * @spec SPEC-357 Nr. 2 a)
      */
     @Test
     fun `Loeschlauf gibt die Belegungen bis zur Grenze frei`() {
@@ -430,8 +485,10 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 a): Die Freigabe für den Löschlauf entfernt je Aufruf höchstens die genannte Zahl ab 1; eine Zahl
+     * Die Freigabe für den Löschlauf entfernt je Aufruf höchstens die genannte Zahl ab 1; eine Zahl
      * unter 1 ist ein Programmfehler (Ausnahme ohne Fehlercode), und keine Belegung wird frei.
+     *
+     * @spec SPEC-357 Nr. 2 a)
      */
     @Test
     fun `Freigabe mit Grenze unter 1 ist ein Programmfehler und gibt nichts frei`() {
@@ -452,7 +509,11 @@ class OperatorBindingOperationsTest {
         assertEquals(1, claims().size)
     }
 
-    /** SPEC-441 Nr. 2 g): In der Transaktion eines anderen Mandanten gibt der Löschlauf nichts frei. */
+    /**
+     * In der Transaktion eines anderen Mandanten gibt der Löschlauf nichts frei.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     */
     @Test
     fun `Loeschlauf in der Transaktion eines anderen Mandanten ist ScopeViolation`() {
         val port = port()
@@ -465,9 +526,13 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 2 a) und Nr. 3 mit SPEC-366 Nr. 8: Nach `RestoreNotice` gilt kein Stand und keine Belegung, und kein
+     * Nach `RestoreNotice` gilt kein Stand und keine Belegung, und kein
      * Zugang besteht; ein Wert von A ist für B frei, und die erneute Übergabe von A nennt jede Bindung als hinzugefügt
      * und macht den Zugang wirksam.
+     *
+     * @spec SPEC-357 Nr. 2 a)
+     * @spec SPEC-357 Nr. 3
+     * @spec SPEC-366 Nr. 8
      */
     @Test
     fun `Restore entfernt Staende und Belegungen bis zur erneuten Uebergabe`() {
@@ -489,8 +554,11 @@ class OperatorBindingOperationsTest {
     }
 
     /**
-     * SPEC-357 Nr. 3 und Nr. 2 a): Ein Stand mit mehr Bindungen, als eine Seite des Satzspeichers fasst, wird ganz
+     * Ein Stand mit mehr Bindungen, als eine Seite des Satzspeichers fasst, wird ganz
      * gelesen; dieselbe Liste ändert nichts, und ein Restore entfernt jede Bindung und jede Belegung.
+     *
+     * @spec SPEC-357 Nr. 3
+     * @spec SPEC-357 Nr. 2 a)
      */
     @Test
     fun `Stand ueber eine Seite hinaus wird ganz verglichen und ganz entfernt`() {
@@ -508,7 +576,11 @@ class OperatorBindingOperationsTest {
         assertTrue(claims().isEmpty())
     }
 
-    /** SPEC-357 Nr. 2: Ohne Zielpfad trifft eine Kennung ohne Stand auf kein Ziel und bleibt ohne Wirkung. */
+    /**
+     * Ohne Zielpfad trifft eine Kennung ohne Stand auf kein Ziel und bleibt ohne Wirkung.
+     *
+     * @spec SPEC-357 Nr. 2
+     */
     @Test
     fun `ohne Zielpfad bleibt eine Kennung ohne Stand ohne Wirkung`() {
         val port = port(targetPath = false)

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.TestFactory
 
 /**
  * Jeder Fall der Ports von Audit-Prüfpunkten und Ausstellern wird rot, wenn das Testdouble die Zusage bricht, die er
- * prüft (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden
+ * prüft: je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden
  * müssen. Die Menge ist gleich, nicht Teilmenge: ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall,
  * der die Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Fall vor dem Ausfall den Bestand liest (`AKP-CT-03`)
  * oder eine Signatur am Ende des Falls zeigt, dass der Aufbau noch arbeitet (`AKP-CT-02` bis `AKP-CT-04`).
@@ -54,6 +54,7 @@ class AuditViolationTest {
         key(AuditDefect.KEYS_THROW_WITHOUT_KEYS, "AKP-CT-04"),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
@@ -65,6 +66,7 @@ class AuditViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = AuditMemoryContracts.ports.keys.map { port ->
         DynamicTest.dynamicTest(port) {

@@ -7,8 +7,8 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 
 /**
- * Jedes Szenario von `PolicyQueryPort` wird rot, wenn das Testdouble die Zusage bricht, die es prüft
- * (SPEC-299 Nr. 2 c)): je Verletzung genau die Szenarien, die rot werden müssen. Die Menge ist gleich, nicht Teilmenge:
+ * Jedes Szenario von `PolicyQueryPort` wird rot, wenn das Testdouble die Zusage bricht, die es prüft:
+ * je Verletzung genau die Szenarien, die rot werden müssen. Die Menge ist gleich, nicht Teilmenge:
  * ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die Zusage nicht prüft. Eine
  * Kopplung ist gewollt, wo ein Szenario dieselbe Hilfe oder dieselbe Frage nutzt:
  * - `CHECK_PERMISSION_WITHOUT_ACTIVE`: `PQP-SC-01` bis `-04` und `-06` rufen `checkModel` im Mandanten, solange kein
@@ -118,6 +118,7 @@ class PolicyQueryViolationTest {
         v(PolicyQueryDefect.BATCH_EMPTY_REJECTED, 13, 51),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.defect}") {
@@ -128,6 +129,7 @@ class PolicyQueryViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jedes Szenario ist durch eine Verletzung gedeckt`() = listOf(
         DynamicTest.dynamicTest(PolicyQueryScenarios.PORT_ID) {

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Logik von `RecordPseudonymKeyStore` und `PseudonymSealBinding` (SPEC-236 Nr. 4 und 7) über den Tabellen von
+ * Logik von `RecordPseudonymKeyStore` und `PseudonymSealBinding` über den Tabellen von
  * `blf-security` im Satzspeicher im Speicher ([SatzWelt]); die Schlüssel der Verwahrung liefert `MemoryPseudonymKeys`,
  * gebunden an die Fälle von `PseudonymKeyProvider` (`PseudonymContracts`).
  */
@@ -39,6 +39,10 @@ class PseudonymKeyStoreTest {
      * Ein Leser über einem neu aufgebauten Satzspeicher sieht die gebrauchten MAC-Kennungen (abgelöst, kompromittiert),
      * nicht die nie aktivierte und nicht die vernichtete; `compareAndSetKey` setzt nur gegen den erwarteten Stand, und
      * ein fremder Mandant ist außerhalb seines Geltungsraums `ScopeViolation` und in seinem leer.
+     *
+     * @spec SPEC-236 Nr. 4 c)
+     * @spec SPEC-236 Nr. 4 d)
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `MAC Leser behält gebrauchte Kennungen über erneute Komposition und Mandantengrenze`() {
@@ -77,6 +81,9 @@ class PseudonymKeyStoreTest {
      * Die Erstbindung des Siegels rollt mit ihrer Transaktion zurück; eine Verwahrung mit anderem aktiven Schlüssel
      * ersetzt den gebundenen Stand nicht und ist `PSEUDONYMIZATION_UNAVAILABLE`, ohne einen Schlüssel zu vermerken; ist
      * der gebundene Schlüssel als abgelöst vermerkt, ist auch die passende Verwahrung `PSEUDONYMIZATION_UNAVAILABLE`.
+     *
+     * @spec SPEC-236 Nr. 7 a)
+     * @spec SPEC-236 Nr. 7 b)
      */
     @Test
     fun `Erstbindung rollt zurück und ein abweichender Provider ersetzt keinen Siegelstand`() {
