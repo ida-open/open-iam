@@ -11,8 +11,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung).
 
-**Berührte Spec-Stellen:** `SPEC-193` · `SPEC-222` Nr. 2 c), Nr. 4 b), e), Nr. 5 · `SPEC-236` Nr. 3 bis 5 und 7 ·
-`SPEC-441` Nr. 2 g).
+**Berührte Spec-Stellen:** `SPEC-193` · `SPEC-222` Nr. 2 c), Nr. 4 b), e), f), h), Nr. 5 · `SPEC-236` Nr. 4 b), c),
+Nr. 5, Nr. 7 a), b), d) · Fehlercode `AUDIT_CONFIGURATION_INVALID`.
 
 **Verantwortlich:** Claude (Zweig `slice-409`).
 
@@ -24,8 +24,14 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die Spezifikation legt fest, was die Prüfoperation und der Schlüsselbestand in `blf-security` heute ohne
-Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E18); kein Fall dort hält ein Ist zu
-ihnen fest.
+Festlegung tun. Die Punkte stammen aus der Satztabelle von slice-344 (E1 bis E18, Lesarten L1 bis L8); kein Fall dort
+hält ein Ist zu ihnen fest. Jeder Punkt bekommt einen Satz in `SPEC-193`, `SPEC-222` oder `SPEC-236` und danach einen
+Fall. Die Sätze präzisieren, was dort schon steht, gegen
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
+b), c), f),
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) und
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) gelesen; keiner verlangt
+eine Änderung am Hauptcode (Entscheidung je Punkt in §3).
 
 - E1: Ein Signaturintervall von null oder darunter weist `StoredAuditVerifier` mit `AUDIT_CONFIGURATION_INVALID` ab;
   `SPEC-193` nennt allein die Obergrenze.
@@ -69,30 +75,113 @@ ihnen fest.
   `PSEUDONYMIZATION_UNAVAILABLE`; `SPEC-236` Nr. 7 b) verweist dafür auf `SPEC-237` Nr. 4, `SPEC-441` Nr. 2 e) lässt
   den Anwendungsfall bis `TRANSACTION_MAX_ATTEMPTS` wiederholen. Die Bindung endet mit `CONFLICT` (Lesart L8); kein
   Anwendungsfall in `blf-security` ruft sie, und keiner legt fest, wer die Grenze auf eine Wiederholung hält.
+- E19 (beim Lesen der Bindung gefunden): Die Bindung fährt unter einer vorhandenen Zeile nur fort, wenn der Provider
+  deren `keyId` mit deren `validFrom` nennt; `SPEC-236` Nr. 7 a) sagt „den Schlüssel der Zeile“ ohne `validFrom`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Änderung des Lastenhefts — die Punkte schärfen die Spezifikation; eine Lesart, die das Lastenheft berührt,
   geht als Frage an den Operator.
-- Fälle zu den Zusagen, die slice-344 belegt — sie liegen dort.
+- Keine Änderung am Hauptcode — jeder Satz in §3 bestätigt, was `blf-security` tut; ein Satz, der eine Änderung
+  verlangte, wäre eine neue Zusage und ginge zurück an den Planner.
+- Fälle zu den Zusagen, die slice-344 belegt — sie liegen dort; dieser Slice ändert dort allein KDoc und, wo eine
+  Lesart einem Satz weicht, die Zusicherung (L4).
+- Der Abgleich selbst (`SPEC-236` Nr. 4, Nr. 7 d)) und die Grenze der Wiederholung im Anwendungsfall der Mutation —
+  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) tragen sie (§3, benannt statt
+  gebaut).
+- Die Sicht des Providers auf dem Weg der `MAC`-Schlüssel (`PseudonymEqualityForms`) — sie gehört nicht zum
+  Gegenstand von slice-344; E10 gilt für die Bindung des Siegels.
+- Keine E2E-Läufe im Lauf — der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)).
 
 ## 2. Definition of Done
 
-- [ ] E1 bis E18: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
-      mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation, oder die Umsetzung folgt dem Satz.
-- [ ] Die Lesarten L1 bis L8 aus §3 von slice-344 sind bestätigt oder durch einen Satz der Spezifikation ersetzt; die
-      Fälle dort folgen.
-- [ ] `make gates` grün; die Durchstiche nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) an der Closure.
+- [ ] Spezifikation: Je E1 bis E19 und L1 bis L8 steht ein Satz in `SPEC-193`, `SPEC-222` oder `SPEC-236` (Tabelle
+      „Entscheidung je Punkt“ in §3), mit einer Zeile in der Historie ohne ADR und Slice; keiner enthält eine neue
+      Zusage oder widerspricht dem Lastenheft. Was ein Satz einem anderen Träger zuweist, steht in dessen Ziel oder DoD.
+- [ ] Fälle: Je Satz ein Fall in den Testquellen von `blf-testing` über den gebundenen Doubles, oder ein vorhandener
+      Fall, dessen KDoc den Satz statt der Lesart nennt und dessen Zusicherung ihm folgt; die Matrix in §3 steht vor dem
+      ersten Fall. Je tragender Bedingung eine rot gesehene Mutation im Wegwerf-Arbeitsbaum des committeten Stands,
+      Tabelle in §3; eine grüne trägt ihren Grund.
+- [ ] Reiner Spec- und Test-Slice: Außer Dokumenten unter `docs/` ändern sich nur `spec/specification.md`,
+      `blf/testing/blf-testing/src/test/` und `stempel/`.
+- [ ] `make test` und `make gates` grün; `make stempel-check` nennt keine Integrationseinheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
 
 ## 3. Plan (vor Code)
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`) | update | Festlegungen zu E1 bis E18 |
-| `blf/core/blf-security/src/main/` | update | was die Festlegungen verlangen |
-| Testquellen von `blf-testing` | update | Fälle zu den neuen Sätzen |
+| `spec/specification.md` (`SPEC-193`, `SPEC-222`, `SPEC-236`, Fehlercode `AUDIT_CONFIGURATION_INVALID`, Historie) | update | Sätze zu E1 bis E19, L1 bis L8 |
+| `blf/testing/blf-testing/src/test/` (`AuditPruefoperationTest`, `AuditPruefBestand`, `PseudonymSiegelTest`, `PseudonymSchluesselstandTest`) | update | Fälle zu den neuen Sätzen, KDoc der Fälle aus slice-344 |
+| [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | update | übernommene Sätze in der DoD |
+| `stempel/` | update | Stempel, die `make test` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
+
+**Gelesen wurden:** `SPEC-193`, `SPEC-222` Nr. 2 bis 6, `SPEC-236` Nr. 1 bis 5 und 7, `SPEC-237` Nr. 4, `SPEC-441`
+Nr. 2 d), e), g), `SPEC-301` Nr. 5 b), c), `SPEC-207`, `SPEC-244`, `SPEC-480` Nr. 6 f);
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md),
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
+
+**Stufe:** alle Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a). **Doubles:**
+allein die gebundenen (`MemoryAuditKeys`, `MemoryPseudonymKeys`, `MemoryRecordStore`, `MemoryAuditChainStore`); Sichten
+reichen jeden Aufruf weiter und spielen allein Fehler ein: `PruefSchluesselSicht` eine doppelt geführte `keyId` (E6),
+eine Sicht über `MemoryPseudonymKeys` einen Schlüssel mit anderem Zweck in `keys` (E7) und eine Aktivierung durch den
+Betreiber zwischen zwei Aufrufen (E10). **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
+
+**Benannt statt gebaut:** der Abgleich, der `compareAndSetKey` und `compareAndSetSeal` ruft, mit dem, was er beim ersten
+Erfassen eines Schlüssels festhält (Träger slice-280); die Grenze auf eine Wiederholung der unterlegenen Erstbindung und
+`PSEUDONYMIZATION_UNAVAILABLE` danach im Anwendungsfall der Mutation (Träger slice-317).
+
+#### Entscheidung je Punkt
+
+Jeder Satz bestätigt das Verhalten der Umsetzung; „Stelle“ ist der Ort des Satzes in der Spezifikation.
+
+| Punkt | Stelle | Satz (Kurzform) | Fall |
+|---|---|---|---|
+| E1, L7 | `SPEC-193`, Fehlercode | Intervall über null bis 24 h; die Prüfoperation prüft den Wert bei ihrer Einrichtung | neu T1 |
+| E2 | `SPEC-222` Nr. 4 f) | bei `DELETED` endet der Abstand spätestens mit dem Übergang (`since`) | neu T2 |
+| E3 | `SPEC-222` Nr. 4 b) | beschädigtes letztes Ereignis: Kopf allein über die `auditId` | neu T3 |
+| E4, L2 | `SPEC-222` Nr. 4 b) | fehlender Kopf des jüngsten oder nach einem geschützten: `CHECKPOINT_HEAD_MISMATCH`; vor dem älteren ebenso; derselbe Kopf kein Befund | neu T4; L2: vorhandener Fall |
+| L1 | `SPEC-222` Nr. 4 b) | Kopf mit anderem Ereignis oder Hash: `CHAIN_BROKEN` | vorhandener Fall |
+| E5 | `SPEC-222` Nr. 2 c), Nr. 4 e) | Zeit außerhalb 0000 bis 9999 unzulässig; Hash nicht bildbar: `HASH_MISMATCH` | neu T5, T6 |
+| L3 | `SPEC-222` Nr. 2 c) | Hash außerhalb der Form ist unzulässige Zeichenkette | vorhandener Fall |
+| L4 | `SPEC-222` Nr. 4 e) | Ereignis fremder Kette: `CHAIN_BROKEN` an seiner `auditId` | vorhandener Fall, Zusicherung auf den Code |
+| L6 | `SPEC-222` Nr. 4 e) | Stelle: `sequence` bzw. `auditId` | vorhandene Fälle |
+| E16 | `SPEC-222` Nr. 4 e) | beschädigter Prüfpunkt zählt mit seiner `sequence` als vorhanden | neu T7 |
+| E6 | `SPEC-222` Nr. 4 h), Nr. 5 | doppelte `keyId`: Signatur ungültig; `from` nach `to` und `sequence` ≤ 0: `CHECKPOINT_SEQUENCE_GAP` | neu T8 |
+| E12, L5 | `SPEC-236` Nr. 4 c) | `version` 1, je Fortschreibung genau eins mehr | neu T9; L5: vorhandener Fall |
+| E9 | `SPEC-236` Nr. 4 c) | abgewiesen: nichts geändert; Form keine Festlegung | KDoc der vorhandenen Fälle |
+| E14 | `SPEC-236` Nr. 4 b) | Kennung und Zweck bleiben; keine Aktivierung bei Marke im fortgeschriebenen Stand | neu T10 |
+| E15 | `SPEC-236` Nr. 4 | Stand und Zeile allein im Geltungsraum `TENANT` ihres Mandanten | neu T11 |
+| E7, E10, E11 | `SPEC-236` Nr. 5 | nicht bestimmbar: Form, anderer Zweck, nicht in `keys`; für `VAULT` zwei gleiche Antworten | neu T12, T13, T14 |
+| E7, E19 | `SPEC-236` Nr. 7 a) | Schlüssel der Zeile mit `validFrom`; erfasster Stand mit Zweck `VAULT` | neu T12, T15 |
+| E18, L8 | `SPEC-236` Nr. 7 b) | unterlegene endet mit `CONFLICT`; eine Wiederholung durch den Anwendungsfall | vorhandener Fall; Rest slice-317 |
+| E7, E8, E13, E17 | `SPEC-236` Nr. 7 d) | Ziel andere `keyId`, erfasster Stand mit Zweck `VAULT`; Stand eines `VAULT`-Schlüssels unter ausschließlicher Sperre | neu T12, T16, T17 |
+
+#### Matrix der Stände
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| T1 | Intervall 0, −1 ns, 1 ns | `AUDIT_CONFIGURATION_INVALID`, ebenso, eingerichtet | `SPEC-193` |
+| T2 | Intervall 1 h, Prüfpunkte im Abstand 10 h; Übergang nach `DELETED` 1 h und 1 h + 1 ns nach dem älteren, vor beiden | kein Befund; genau `CHECKPOINT_OVERDUE`, Fenster vom älteren bis zum Übergang; kein Befund | `SPEC-222` Nr. 4 f) |
+| T3 | letztes Ereignis beschädigt, Kopf mit seiner `auditId`; mit fremder `auditId` | genau `HASH_MISMATCH` an ihm; dazu `CHAIN_BROKEN` | Nr. 4 b) |
+| T4 | Kopf fehlt nach einem geschützten; beim jüngsten; beim ältesten vor einem geschützten; zwei Prüfpunkte mit demselben Kopf | `CHECKPOINT_HEAD_MISMATCH` an der `sequence`; ebenso; kein Befund; kein Befund | Nr. 4 b) |
+| T5 | `signedAt` im Jahr 10000, −1; 0000-01-01, 9999-12-31T23:59:59.999999999Z; `gap.to` im Jahr 10000 | `CHECKPOINT_SIGNATURE_INVALID`; kein Befund; `CHECKPOINT_SIGNATURE_INVALID` an der `sequence` | Nr. 2 c) |
+| T6 | lesbares Ereignis, dessen Inhalt keinen Hash ergibt | genau `HASH_MISMATCH` an ihm | Nr. 4 e) |
+| T7 | jüngster Prüfpunkt beschädigt, `lastKnownSequence` gleich und eins darüber | allein `CHECKPOINT_SIGNATURE_INVALID`; dazu `CHECKPOINT_NEWEST_MISSING` | Nr. 4 e) |
+| T8 | `keyId` doppelt im Bestand; `gap.from` 1 ns nach und gleich `gap.to`; Prüfpunkte −1, 0, 1 | `CHECKPOINT_SIGNATURE_INVALID`; `CHECKPOINT_SEQUENCE_GAP` bzw. `RESTORE_GAP`; `CHECKPOINT_SEQUENCE_GAP` an −1 und 0 | Nr. 4 h), Nr. 5 |
+| T9 | Anlegen mit `version` 0 und 2; Fortschreibung um zwei | abgewiesen, nichts angelegt bzw. geändert | `SPEC-236` Nr. 4 c) |
+| T10 | Fortschreibung mit anderem Zweck; auf eine andere `keyId` gleichen Inhalts; Aktivierung zugleich mit je einer der vier Marken | abgewiesen, beide Datensätze unverändert | Nr. 4 b) |
+| T11 | Lesen und Schreiben von Stand und Zeile, Bindung im Geltungsraum `INSTALLATION` | `ScopeViolation`, nichts geändert | Nr. 4 |
+| T12 | Provider nennt für `VAULT` einen Schlüssel, den `keys` mit Zweck `MAC` führt; erfasster Stand des Schlüssels der Zeile mit Zweck `MAC`; Abgleich auf einen als `MAC` erfassten | `PSEUDONYMIZATION_UNAVAILABLE` ohne Zeile; ebenso; abgewiesen | Nr. 5, Nr. 7 a), d) |
+| T13 | zwischen `keys` und zweitem `activeKeyId` aktiviert der Betreiber einen späteren Schlüssel | `PSEUDONYMIZATION_UNAVAILABLE`, ohne Zeile; danach bindet die Instanz den späteren | Nr. 5 |
+| T14 | aktive `keyId` mit 64 und 65 Zeichen, mit Leerzeichen | bindet; `PSEUDONYMIZATION_UNAVAILABLE`; ebenso | Nr. 3, Nr. 5 |
+| T15 | Provider nennt die `keyId` der Zeile mit anderem `validFrom` | `PSEUDONYMIZATION_UNAVAILABLE` | Nr. 7 a) |
+| T16 | Abgleich auf einen Schlüssel ohne erfassten Stand; auf dieselbe `keyId` mit späterem `validFrom` | abgewiesen, Zeile bleibt | Nr. 7 d) |
+| T17 | Fortschreiben eines `VAULT`- und eines `MAC`-Schlüssels | Siegelzeile `EXCLUSIVE` gelesen; Siegelzeile nicht gelesen | Nr. 7 d) |
 
 ## 4. Trigger
 

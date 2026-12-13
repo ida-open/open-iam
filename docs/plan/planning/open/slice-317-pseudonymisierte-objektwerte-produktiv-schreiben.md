@@ -52,6 +52,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der produktive Writer pseudonymisiert die registrierten Formen in der UnitOfWork der Mutation und
       verwendet für `DETERMINISTIC` die passenden Gleichheitsformen. `TOKENIZED` bindet die vorgesehene
       Siegelzeile, Tresoroperationen und Objektversion. Zugriffs- und Fehlerpfade nutzen die vorhandene Prüfreihenfolge.
+      Endet die Erstbindung der Siegelzeile mit `CONFLICT` (`SPEC-236` Nr. 7 b)), wiederholt der Writer die Mutation
+      genau einmal und endet bei erneutem Scheitern mit `PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-237` Nr. 4), mit Fall
+      (aus [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
 - [ ] PostgreSQL prüft Anlage, Ersatz und Entfernen, reguläre Wiederfassung desselben ungeführten Werts
       und `commandId`-Replay. Version, Historie, Tresorreferenz und Audit/Outbox folgen der gespeicherten
       Wirkung. Das Abbrechen einer Mutation hinterlässt weder eine Form noch eine Tresorreferenz.

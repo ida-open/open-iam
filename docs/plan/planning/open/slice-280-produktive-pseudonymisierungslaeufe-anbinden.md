@@ -61,6 +61,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       letzten festgeschriebenen Gruppe und die Unterscheidung zwischen verbrauchtem und freigegebenem Versuch.
       Der Schlüsselabgleich bleibt in `SUSPENDED` und vor `erasureStartedAt` in `DELETION_PENDING` wirksam.
       Fälle prüfen dort die erfasste Schlüsseländerung und das Ruhen der Laufgruppen (`SPEC-236`, `SPEC-486`).
+      Was der Abgleich beim ersten Erfassen eines Schlüssels festhält, auch ob ein erster Datensatz `activatedAt`
+      zugleich mit `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt` trägt, steht vor dem Code als Satz in
+      `SPEC-236` Nr. 4 b), mit Fall (offen aus
+      [slice-409](../in-progress/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
 - [ ] Start, Ende und Wiederaufnahme sind auditierbar. Der mehrgruppige Lauf belegt die Migrationszählung nach
       Quarantäne und Wiederaufnahme sowie den unveränderten Objektzustand; Audit und Sicht enthalten keine Werte.
 - [ ] `make gates` grün.
