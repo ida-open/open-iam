@@ -435,6 +435,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Auflage V-4). Nach der Auflage V-4 (Kopf `d6538b0ad`, Lauf des Implementers): `make test`, `make spec-abdeckung`,
   `make gates` und `make integration-test` Exit 0; Matrix weiter 986 Fälle mit Kennung, 577 Festlegungen ohne Nachweis,
   0 Befunde; der Messbefehl für die Fälle mit Tag (oben) ergibt auf der neuen Fallliste weiter 191.
+  `make gates` Exit 0 auf dem verschobenen Stand `96e06d4ee` (`stempel-check: Selbstprobe und Stempel
+  gueltig`, `git status` danach leer).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
