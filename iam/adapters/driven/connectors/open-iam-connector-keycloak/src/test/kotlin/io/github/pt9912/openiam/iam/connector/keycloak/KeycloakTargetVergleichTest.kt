@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 class KeycloakTargetVergleichTest : TargetTestBase() {
     private fun same(a: TargetGrant, b: TargetGrant) = connector.sameGrant(a, b)
 
-    /** @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, soweit das Ziel sie vorsieht */
+    /** @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, die Festlegung legt sie für Keycloak nicht fest */
     @Test
     fun `Rollennamen gelten ohne Groß-Kleinschreibung, in beiden Arten`() {
         assertTrue(same(TargetGrant("REALM_ROLE", "Viewer"), TargetGrant("REALM_ROLE", "viewer")))
