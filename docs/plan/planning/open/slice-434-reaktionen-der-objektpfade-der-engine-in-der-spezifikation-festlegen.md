@@ -9,14 +9,16 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** keine; die Aufnahme entscheidet der Planner.
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Festlegung das Ist ändert,
+den Hauptcode wie die übrigen Träger der Welle; die Fälle zu den Stellen bleiben Sache von
+[slice-334](../in-progress/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-386` Nr. 9 a) ·
+**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 · `SPEC-386` Nr. 6 und Nr. 9 a) ·
 `SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d).
 
 **Verantwortlich:** —
@@ -55,7 +57,10 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
 6. **Andere Ablehnungscodes der Rechteprüfung der Neuberechnung** als `OWN_ADVANTAGE_REJECTED`,
    `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` (etwa `ACCESS_DENIED`): `SPEC-386` Nr. 9 a) (3) nennt nur diese.
 7. **Sperre des Objekts beim Aktualisieren** (`forUpdate`): `SPEC-440` Nr. 5 g) verlangt Existenz und erwartete
-   Version, keine Sperre.
+   Version, keine Sperre; `SPEC-441` Nr. 4 b) sagt „`forUpdate` sperrt die Zeile bis zum Ende der Transaktion“ und
+   `SPEC-386` Nr. 6 nennt die Objektzeilen in der Sperrreihenfolge („aufsteigend nach `typeId` und Kennung“). Ob die
+   Sperre beim Aktualisieren verlangt ist und damit eine Festlegung der Sperre vorliegt, liest der Architect gegen
+   diese drei Stellen.
 8. **Urheber bei einem bestehenden Vermerk:** Die Prüfung nimmt die `causes` der behaltenen Vermerke zu den Handelnden
    hinzu; `SPEC-386` Nr. 9 a) (2) sagt „mit den offenen Urhebern ohne die bisherigen `causes`“.
 9. **Eingabe eines berechneten Attributs ohne Rechteprüfung:** Ohne Prüfung des Aufrufers endet die Änderung mit
@@ -69,7 +74,9 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
 13. **Fehlercode bei Ausfall des Tresors** beim Zählen und Freigeben von Token: `SPEC-236` Nr. 8 sagt „Wo kein
     Ausnahmetyp festgelegt ist, … behandelt das Framework den Ausfall nach Nr. 5 (`PSEUDONYMIZATION_UNAVAILABLE`)“;
     `SPEC-441` Nr. 2 e) sagt „bei `UNAVAILABLE` und bei `OUTCOME_UNKNOWN` ist das Ergebnis
-    `PERSISTENCE_UNAVAILABLE`“. Die Engine bildet `UNAVAILABLE` des Tresors auf `PSEUDONYMIZATION_UNAVAILABLE` ab.
+    `PERSISTENCE_UNAVAILABLE`“; `SPEC-236` Nr. 5 und Nr. 5 c) nennen den Ausfall des Tresors ausdrücklich: „Die
+    erforderlichen Tresoroperationen bleiben Teil derselben Transaktion. Ihr Ausfall führt zu
+    `PSEUDONYMIZATION_UNAVAILABLE`“. Die Engine bildet `UNAVAILABLE` des Tresors auf `PSEUDONYMIZATION_UNAVAILABLE` ab.
     Lesart 1: Nr. 8 geht für den Tresor vor, Nr. 2 e) gilt für den Rest der Transaktion. Lesart 2: Nr. 2 e) gilt für
     jeden Speicher, auch den Tresor. Lesart 3: Beide meinen verschiedene Fehlerwege (Ausnahme der Operation gegen
     Ausfall der Transaktion). Keine ist entschieden; die Fälle von slice-334 prüfen allein, dass der Vorgang abbricht.
@@ -125,7 +132,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`): Der Planner nimmt den Slice in eine Welle auf.
+**Start** (`open` → `next`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+liegt in `done/`; die Stellen, die [slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+dem Architect mit Ausgang `slice-434` übergibt, sind als weitere Nummern in §1 eingetragen.
 
 ## 5. Closure-Trigger
 
