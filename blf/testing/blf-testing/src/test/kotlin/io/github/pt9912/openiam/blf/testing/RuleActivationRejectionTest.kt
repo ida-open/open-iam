@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Aktivierung über `RulePackageCatalog` auf den gebundenen Fakes ([KatalogWelt]) gegen einen vorbestehenden Bestand mit
- * aktivem Stand und Entwurf, deren Prozess die Befehlsdeklarationen nicht mehr tragen (SPEC-457 Nr. 3).
+ * aktivem Stand und Entwurf, deren Prozess die Befehlsdeklarationen nicht mehr tragen.
  */
 class RuleActivationRejectionTest {
     private val welt = KatalogWelt()
@@ -41,6 +41,8 @@ class RuleActivationRejectionTest {
      * Inhalt bleiben, die Kette führt genau diese Abweisung, kein Aktivierungsauftrag entsteht. Ein später empfangener
      * Stand, dessen Regeln mit dem aktiven Paket kollidieren, ist `RULE_PACKAGE_REJECTED` und ändert den aktiven Stand
      * nicht.
+     *
+     * @spec SPEC-457 Nr. 3
      */
     @Test
     fun `Aktivierung weist gespeicherten Entwurf ab und erhaelt den lesbaren Altstand`() {

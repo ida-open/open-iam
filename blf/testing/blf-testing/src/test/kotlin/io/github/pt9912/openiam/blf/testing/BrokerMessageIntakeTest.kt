@@ -49,7 +49,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Nachrichteneingang nach SPEC-429 Nr. 6 und SPEC-402 Nr. 3 gegen die Doubles des Testkits: Abweisungen mit Signal,
+ * Nachrichteneingang gegen die Doubles des Testkits: Abweisungen mit Signal,
  * die Spur der Outbox als Quelle von Urhebern und Prüfwert und die Brokerprüfung vor der Empfangsfreigabe.
  */
 internal class BrokerMessageIntakeTest {
@@ -73,6 +73,11 @@ internal class BrokerMessageIntakeTest {
         observability.close()
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 e)
+     * @spec SPEC-402 Nr. 3 h)
+     * @spec SPEC-429 Nr. 6
+     */
     @Test
     fun `Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung`() {
         val message = message(TENANT, OBJECT, UUID.fromString("abcdef00-0000-0000-0000-000000000001"))
@@ -119,6 +124,10 @@ internal class BrokerMessageIntakeTest {
         assertEquals(before, signals().size)
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 g)
+     * @spec SPEC-402 Nr. 3 h)
+     */
     @Test
     fun `historischer Body Digest bleibt erhalten und wird im Intake abgewiesen`() {
         val pending = stored(TENANT, OBJECT, UUID.randomUUID()) { Sha256.hex(it.body) }
@@ -139,6 +148,7 @@ internal class BrokerMessageIntakeTest {
         assertEquals(1L, committed("process"))
     }
 
+    /** @spec SPEC-429 Nr. 9 c) */
     @Test
     fun `Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe`() {
         val message = message(TENANT, DECLARED, UUID.randomUUID())

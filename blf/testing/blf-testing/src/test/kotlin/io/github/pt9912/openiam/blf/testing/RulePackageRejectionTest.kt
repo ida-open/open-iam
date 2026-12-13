@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Abweisungen von Empfang und Aktivierung eines Regelpakets (SPEC-041) über `RulePackageCatalog` auf den
+ * Abweisungen von Empfang und Aktivierung eines Regelpakets über `RulePackageCatalog` auf den
  * gebundenen Fakes ([KatalogWelt]): Katalogtabellen, Rechtezähler und Kette nach der Abweisung.
  */
 class RulePackageRejectionTest {
@@ -27,6 +27,8 @@ class RulePackageRejectionTest {
     /**
      * Ein Zyklus ist `RULE_CYCLE_DETECTED`, eine Version als Zahl `RULE_PACKAGE_REJECTED`, beide vor der Prüfung des
      * Nachweises; keine Katalogtabelle führt danach eine Zeile, die Kette führt beide Abweisungen und prüft `OK`.
+     *
+     * @spec SPEC-041 h)
      */
     @Test
     fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
@@ -55,6 +57,9 @@ class RulePackageRejectionTest {
      * Ein Nachweis mit fremden Schlüsseln ist beim Empfang `RULE_PACKAGE_INTEGRITY_FAILED`; ein Stand allein mit der
      * Unterschrift des Erstellers wird empfangen, seine Aktivierung ist `RULE_PACKAGE_NOT_APPROVED`, ohne den
      * Rechtezähler weiterzuschalten und ohne aktiven Stand; die Kette führt beide Abweisungen und den Empfang.
+     *
+     * @spec SPEC-041 e)
+     * @spec SPEC-041 h)
      */
     @Test
     fun `ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette`() {

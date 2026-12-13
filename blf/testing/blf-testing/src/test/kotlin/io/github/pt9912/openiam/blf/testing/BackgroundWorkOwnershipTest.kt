@@ -7,8 +7,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Szenarien von `BackgroundWorkPort` laufen je Umsetzung (SPEC-486 Nr. 4, Spalte „Umsetzung“): Jede Umsetzung,
+ * Die Szenarien von `BackgroundWorkPort` laufen je Umsetzung (Spalte „Umsetzung“ der Tabelle): Jede Umsetzung,
  * die allein ihre Arbeit führt, besteht sie, ohne dass eine Arbeit des Kerns vorausgesetzt ist.
+ *
+ * @spec SPEC-486 Nr. 4
  */
 class BackgroundWorkOwnershipTest {
     private fun runFor(owned: Set<BackgroundWork>) =

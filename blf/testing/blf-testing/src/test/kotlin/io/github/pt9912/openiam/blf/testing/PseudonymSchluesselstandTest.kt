@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Erfasster Schlüsselstand nach `SPEC-236` Nr. 4 und 5: die Schlüsselzeilen von `RecordPseudonymKeyStore` über den
- * Tabellen im Satzspeicher im Speicher ([SatzWelt]). „Abgewiesen“ heißt nach `SPEC-236` Nr. 4 c): Der gespeicherte
+ * Erfasster Schlüsselstand: die Schlüsselzeilen von `RecordPseudonymKeyStore` über den
+ * Tabellen im Satzspeicher im Speicher ([SatzWelt]). „Abgewiesen“ heißt: Der gespeicherte
  * Stand bleibt; die Form der Abweisung, hier `false` oder eine Ausnahme der Vorbedingung, legt die Stelle nicht fest.
  */
 class PseudonymSchluesselstandTest {
@@ -29,9 +29,11 @@ class PseudonymSchluesselstandTest {
     private val second = first.plusNanos(1)
 
     /**
-     * `SPEC-236` Nr. 4 b): Der Stand wächst allein. Je Feld `activatedAt`, `retiredAt`, `revokedAt` und `destroyedAt`
+     * Der Stand wächst allein. Je Feld `activatedAt`, `retiredAt`, `revokedAt` und `destroyedAt`
      * wird ein bisher fehlender Wert erfasst und ein erfasster beibehalten; ihn zu überschreiben oder zu entfernen ist
      * abgewiesen.
+     *
+     * @spec SPEC-236 Nr. 4 b)
      */
     @Test
     fun `je Zeitfeld wird ein fehlender Wert erfasst und ein erfasster weder überschrieben noch entfernt`() {
@@ -55,8 +57,10 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 b): Erfasst werden ein bisher fehlendes und ein früheres `compromisedFrom`; derselbe Wert
+     * Erfasst werden ein bisher fehlendes und ein früheres `compromisedFrom`; derselbe Wert
      * bleibt; ein späteres oder das Entfernen ist abgewiesen.
+     *
+     * @spec SPEC-236 Nr. 4 b)
      */
     @Test
     fun `compromisedFrom wird erfasst und vorverlegt, nicht später gesetzt und nicht entfernt`() {
@@ -74,8 +78,10 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 c): Compare-and-Set auf `version`; eine Fortschreibung um genau eins wirkt, eine mit derselben
+     * Compare-and-Set auf `version`; eine Fortschreibung um genau eins wirkt, eine mit derselben
      * `version` ist abgewiesen.
+     *
+     * @spec SPEC-236 Nr. 4 c)
      */
     @Test
     fun `eine Fortschreibung ohne neue version ist abgewiesen, eine um eins wirkt`() {
@@ -89,8 +95,10 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 b): Ein Schlüssel mit erfasstem `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt`
+     * Ein Schlüssel mit erfasstem `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt`
      * wird nicht mehr als aktiviert erfasst. Eine Marke wird dagegen erfasst, ob der Schlüssel aktiviert war oder nie.
+     *
+     * @spec SPEC-236 Nr. 4 b)
      */
     @Test
     fun `nach einer erfassten Marke wird keine Aktivierung erfasst, eine Marke nach der Aktivierung schon`() {
@@ -114,10 +122,13 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 und Nr. 5 mit 5 a): Der Bestand führt einen Datensatz je `keyId`. Als gebraucht führt das
+     * Der Bestand führt einen Datensatz je `keyId`. Als gebraucht führt das
      * Framework einen `MAC`-Schlüssel ohne `destroyedAt`, mit `activatedAt`, `retiredAt`, `revokedAt` oder
      * `compromisedFrom`; diese liest der Leser vollständig, auch über mehr Schlüssel als eine Seite. Ein bloß
      * eingeführter, ein vernichteter und ein `VAULT`-Schlüssel gehören nicht dazu.
+     *
+     * @spec SPEC-236 Nr. 4 c)
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `Bestand und gebrauchte Kennungen werden über mehr als eine Seite vollständig gelesen`() {
@@ -147,8 +158,10 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 c): Der erste Datensatz eines Schlüssels trägt `version` 1, jede Fortschreibung genau eins mehr;
+     * Der erste Datensatz eines Schlüssels trägt `version` 1, jede Fortschreibung genau eins mehr;
      * ein erster mit `version` 0 oder 2 und eine Fortschreibung um zwei sind abgewiesen und ändern nichts.
+     *
+     * @spec SPEC-236 Nr. 4 c)
      */
     @Test
     fun `der erste Datensatz trägt version 1, eine Fortschreibung genau eins mehr`() {
@@ -164,10 +177,12 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-236` Nr. 4 b): `keyId` und `purpose` eines erfassten Schlüssels ändern sich nicht. Eine Fortschreibung, die
+     * `keyId` und `purpose` eines erfassten Schlüssels ändern sich nicht. Eine Fortschreibung, die
      * auf einen Stand mit anderer `keyId`, aber gleichem Inhalt zielt, oder den Zweck wechselt, ist abgewiesen; beide
      * Datensätze bleiben. Eine Fortschreibung erfasst die erste Aktivierung nur, wenn der fortgeschriebene Stand keine
      * Marke trägt, auch keine, die sie zugleich erfasst.
+     *
+     * @spec SPEC-236 Nr. 4 b)
      */
     @Test
     fun `Kennung und Zweck bleiben, und eine Aktivierung zugleich mit einer Marke ist abgewiesen`() {
@@ -195,8 +210,12 @@ class PseudonymSchluesselstandTest {
     }
 
     /**
-     * `SPEC-441` Nr. 2 g) mit LH-FA-36: Der erfasste Stand eines Mandanten ist aus dem Geltungsraum eines anderen weder
+     * Der erfasste Stand eines Mandanten ist aus dem Geltungsraum eines anderen weder
      * zu lesen noch zu schreiben (`ScopeViolation`); keiner der beiden Bestände ändert sich.
+     *
+     * @spec SPEC-236 Nr. 4 d)
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec LH-FA-36 b)
      */
     @Test
     fun `der erfasste Stand eines Mandanten bleibt aus dem Geltungsraum eines anderen unerreichbar`() {

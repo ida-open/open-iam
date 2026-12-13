@@ -13,8 +13,8 @@ import org.junit.jupiter.api.TestFactory
 import java.time.Duration
 
 /**
- * Jeder Fall der Ports von Pseudonymisierung und Ablage wird rot, wenn das Testdouble die Zusage bricht, die er prüft
- * (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden müssen.
+ * Jeder Fall der Ports von Pseudonymisierung und Ablage wird rot, wenn das Testdouble die Zusage bricht, die er prüft:
+ * je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden müssen.
  * Die Menge ist gleich, nicht Teilmenge: ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall, der die
  * Zusage nicht prüft.
  */
@@ -472,6 +472,7 @@ class PseudonymViolationTest {
         Violation(portId, defect, failing, Verdict.FAIL)
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
@@ -482,6 +483,7 @@ class PseudonymViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = PseudonymContracts.ports.keys.map { port ->
         DynamicTest.dynamicTest(port) {

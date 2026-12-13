@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /**
- * Jeder Fall der Policy-Ports und der Systemrollen wird rot, wenn das Testdouble die Zusage bricht, die er prüft
- * (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden müssen.
+ * Jeder Fall der Policy-Ports und der Systemrollen wird rot, wenn das Testdouble die Zusage bricht, die er prüft:
+ * je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden müssen.
  * Die Menge ist gleich, nicht Teilmenge: ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall, der die
  * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Fall dieselbe Frage nach einer Änderung wiederholt
  * (`POLICY_DECISION_CACHED`) oder dieselbe Hilfe nutzt (`KEY_SHORT`: die Länge prüft jeder Abruf eines Schlüssels).
@@ -272,6 +272,7 @@ class PolicyViolationTest {
         ),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
@@ -299,6 +300,7 @@ class PolicyViolationTest {
         assertTrue(isolation.partial.orEmpty().contains("Herkunft des ausgewerteten Modellstands"))
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = PolicyMemoryContracts.all.keys.map { port ->
         DynamicTest.dynamicTest(port) {

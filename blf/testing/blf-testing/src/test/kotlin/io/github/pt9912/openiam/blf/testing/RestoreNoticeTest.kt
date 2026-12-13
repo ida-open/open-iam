@@ -6,7 +6,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-/** Grenzen der Restore-Angabe am Werttyp (SPEC-428 Nr. 6). */
+/**
+ * Grenzen der Restore-Angabe am Werttyp.
+ *
+ * @spec SPEC-428 Nr. 6
+ */
 class RestoreNoticeTest {
     @Test
     fun `restoreId erlaubt die Randlängen und nur Zeichen ihrer Form`() {

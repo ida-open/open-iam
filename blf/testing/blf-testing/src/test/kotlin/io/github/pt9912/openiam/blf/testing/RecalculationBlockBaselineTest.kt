@@ -26,9 +26,9 @@ import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
 
 /**
- * Der Vermerk eines abgewiesenen berechneten Attributs trägt `baseline` als letzten bestimmten Wert in seiner Form
- * (SPEC-386 Nr. 9 a)), und die Vorschau liefert ihn als Vorherwert (SPEC-388 Nr. 1 d)). Je Zelle der Matrix der Stände
- * des Vorherwerts: abwesend, `UndeterminedValue`, jede Wertform nach SPEC-001, ohne und mit bestehendem Vermerk.
+ * Der Vermerk eines abgewiesenen berechneten Attributs trägt `baseline` als letzten bestimmten Wert in seiner Form,
+ * und die Vorschau liefert ihn als Vorherwert. Je Zelle der Matrix der Stände des Vorherwerts: abwesend,
+ * `UndeterminedValue`, jede Wertform, ohne und mit bestehendem Vermerk.
  */
 internal class RecalculationBlockBaselineTest {
     /** Eine Zelle: Datentyp von `src` und `calc`, Vorherwert, ein Wert der Eingabe und ein anderer. */
@@ -36,7 +36,7 @@ internal class RecalculationBlockBaselineTest {
         val name: String, val type: DataType, val element: DataType?, val value: ObjectValue?,
         val src: ObjectValue, val other: ObjectValue,
     ) {
-        /** `baseline` ist der Vorherwert, bei abwesendem und bei unbestimmtem `null` (SPEC-386 Nr. 9 a)). */
+        /** `baseline` ist der Vorherwert, bei abwesendem und bei unbestimmtem `null`. */
         val baseline: ObjectValue? get() = value.takeUnless { it == UndeterminedValue }
     }
 
@@ -67,7 +67,11 @@ internal class RecalculationBlockBaselineTest {
     private fun each(cells: List<Cell>, check: (Cell) -> Unit): List<DynamicTest> =
         cells.map { cell -> dynamicTest(cell.name) { check(cell) } }
 
-    /** Rot, wenn der Vermerk den Vorherwert nicht in seiner Form führt, auch einer Liste (Zellen ohne Vermerk). */
+    /**
+     * Rot, wenn der Vermerk den Vorherwert nicht in seiner Form führt, auch einer Liste (Zellen ohne Vermerk).
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @TestFactory
     fun `ein neuer Vermerk führt den Vorherwert in seiner Form als baseline`() = each(cells) { cell ->
         val test = world(cell).apply { verdict = reject }
@@ -79,7 +83,11 @@ internal class RecalculationBlockBaselineTest {
         assertEquals(UndeterminedValue, test.value())
     }
 
-    /** Rot, wenn die Überschreitung der Grenze den Listenwert nicht als `baseline` führt (Nr. 9 a) Satz 1). */
+    /**
+     * Rot, wenn die Überschreitung der Grenze den Listenwert nicht als `baseline` führt.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @TestFactory
     fun `die Überschreitung der Grenze führt den Vorherwert in seiner Form als baseline`() = each(forms) { cell ->
         val test = world(cell).apply { verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED) }
@@ -88,7 +96,11 @@ internal class RecalculationBlockBaselineTest {
         assertEquals(cell.baseline, test.block()?.baseline)
     }
 
-    /** Rot, wenn ein weiterer abgewiesener Vorteil `baseline` ersetzt oder den Vermerk einer Liste nicht liest. */
+    /**
+     * Rot, wenn ein weiterer abgewiesener Vorteil `baseline` ersetzt oder den Vermerk einer Liste nicht liest.
+     *
+     * @spec SPEC-386 Nr. 9 a)
+     */
     @TestFactory
     fun `ein bestehender Vermerk behält seine baseline`() = each(cells) { cell ->
         val test = world(cell).apply { verdict = reject }
@@ -101,7 +113,11 @@ internal class RecalculationBlockBaselineTest {
         assertEquals(UndeterminedValue, test.value())
     }
 
-    /** Rot, wenn der Vermerk einer Liste beim Vergleich der Berechnung nicht gelesen wird oder verloren geht. */
+    /**
+     * Rot, wenn der Vermerk einer Liste beim Vergleich der Berechnung nicht gelesen wird oder verloren geht.
+     *
+     * @spec SPEC-386 Nr. 9 a) (2)
+     */
     @TestFactory
     fun `ein bestehender Vermerk bleibt, solange die Berechnung nicht seine baseline ergibt`() = each(cells) { cell ->
         val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet()) }
@@ -112,7 +128,11 @@ internal class RecalculationBlockBaselineTest {
         assertEquals(UndeterminedValue, test.value())
     }
 
-    /** Rot, wenn eine Berechnung, die `baseline` ergibt, den Vermerk nicht beendet; die Gleichheit folgt dem Wert. */
+    /**
+     * Rot, wenn eine Berechnung, die `baseline` ergibt, den Vermerk nicht beendet; die Gleichheit folgt dem Wert.
+     *
+     * @spec SPEC-386 Nr. 9 a) (2)
+     */
     @TestFactory
     fun `eine Berechnung gleich baseline beendet den Vermerk`() = each(forms) { cell ->
         val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet()) }
@@ -123,7 +143,11 @@ internal class RecalculationBlockBaselineTest {
         assertEquals(cell.value, test.value())
     }
 
-    /** Rot, wenn die zweite Kodierung desselben Dezimalwerts den Vermerk nicht beendet (Wertsemantik, `AGENTS.md`). */
+    /**
+     * Rot, wenn die zweite Kodierung desselben Dezimalwerts den Vermerk nicht beendet (Wertsemantik, `AGENTS.md`).
+     *
+     * @spec SPEC-386 Nr. 9 a) (2)
+     */
     @TestFactory
     fun `eine Berechnung mit anderer Kodierung desselben Dezimalwerts beendet den Vermerk`() = listOf(
         "Decimal" to ObjectValue.Decimal(BigDecimal("1.50")),
@@ -139,7 +163,11 @@ internal class RecalculationBlockBaselineTest {
         }
     }
 
-    /** Rot, wenn die Vorschau eines blockierten Werts nicht die `baseline` in ihrer Form als `before` liefert. */
+    /**
+     * Rot, wenn die Vorschau eines blockierten Werts nicht die `baseline` in ihrer Form als `before` liefert.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     */
     @TestFactory
     fun `die Vorschau liefert für einen blockierten Wert die baseline als before in beiden Sichten`() =
         each(cells) { cell ->

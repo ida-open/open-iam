@@ -38,7 +38,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Erstbestimmung eines rechtewirksamen berechneten Attributs aus der Anlage im neutralen Profil ohne
- * Identitätszuordnungen (SPEC-386 Nr. 4 e)), gegen die Doubles des Testkits.
+ * Identitätszuordnungen, gegen die Doubles des Testkits.
+ *
+ * @spec SPEC-386 Nr. 4 e)
  */
 internal class ModelRecalculationTest {
     private val now = Instant.parse("2026-01-10T12:00:00Z")

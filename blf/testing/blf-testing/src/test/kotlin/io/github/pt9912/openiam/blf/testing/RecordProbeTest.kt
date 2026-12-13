@@ -19,8 +19,8 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Probetabellen tragen die Fälle des `RecordStore` (SPEC-441 Nr. 9), und das Double weist beim Laden jede Form ab,
- * für die keine Probetabelle läuft (SPEC-446 Nr. 2).
+ * Die Probetabellen tragen die Fälle des `RecordStore`, und das Double weist beim Laden jede Form ab,
+ * für die keine Probetabelle läuft.
  */
 class RecordProbeTest {
     /** Zeichnet die Tabellen auf, die die Fälle schreiben und lesen, und reicht jeden Aufruf weiter. */
@@ -38,6 +38,7 @@ class RecordProbeTest {
             inner.insert(tx, tenantId, table, record).also { written += table }
     }
 
+    /** @spec SPEC-441 Nr. 9 */
     @Test
     fun `die Faelle des RecordStore schreiben und lesen jede Probetabelle`() {
         val recorders = Collections.synchronizedList(ArrayList<Recorder>())
@@ -54,6 +55,7 @@ class RecordProbeTest {
         assertTrue(read.containsAll(probes), "nicht gelesen: ${probes - read}")
     }
 
+    /** @spec SPEC-441 Nr. 9 */
     @Test
     fun `die Probe-Deklaration deklariert die Tabellen der Faelle und die Probetabellen`() {
         val declared = RecordDeclarations.of(mapOf("probe" to RecordStoreContract.probeDeclaration())).tables.keys
@@ -62,6 +64,7 @@ class RecordProbeTest {
         assertEquals(expected.toSet(), declared)
     }
 
+    /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `das Double laedt die Schemaressourcen des Classpath, hier die von blf-security`() {
         val tables = RecordDeclarations.load().tables
@@ -151,6 +154,7 @@ class RecordProbeTest {
             ),
     )
 
+    /** @spec SPEC-446 Nr. 2 */
     @TestFactory
     fun `eine Form ohne Probetabelle weist das Laden ab`() = unprobed.map { (form, tables) ->
         DynamicTest.dynamicTest(form) {
@@ -158,6 +162,7 @@ class RecordProbeTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `die Gegenprobe jeder abgewiesenen Deklaration mit einer belegten Form laedt`() {
         val probed = table(
@@ -173,6 +178,7 @@ class RecordProbeTest {
         assertEquals(emptyList<String>(), tables.getValue("blf_x_single").key)
     }
 
+    /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `eine Tabelle aus zwei Quellen weist das Laden ab`() {
         val text = document(table("blf_x", "      id: { required: true, type: text }"))

@@ -40,8 +40,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Logik von `AdoptOperatorBindings` (SPEC-357) über der Datenhaltung im Speicher ([SatzWelt]): Stand, Claims und
+ * Logik von `AdoptOperatorBindings` über der Datenhaltung im Speicher ([SatzWelt]): Stand, Claims und
  * Zustand in den Tabellen von `blf-security`, Rechtezähler im `CounterStore`, Ereignisse durch `ChainedAuditWriter`.
+ *
+ * @spec SPEC-357
  */
 class OperatorBindingAdoptionTest {
     private var welt = SatzWelt(INSTALLATION)
@@ -62,7 +64,12 @@ class OperatorBindingAdoptionTest {
         }.assertPassed()
     }
 
-    /** SPEC-357 Nr. 2: Ein Quelltyp ohne Profil ist `OPERATOR_BINDING_INVALID`; weder Stand noch Claim noch Zustand. */
+    /**
+     * Ein Quelltyp ohne Profil ist `OPERATOR_BINDING_INVALID`; weder Stand noch Claim noch Zustand. Die Spezifikation
+     * nennt für diesen Fall keinen Fehlercode; der Fall hält den Code fest.
+     *
+     * @spec SPEC-357 Nr. 2
+     */
     @Test
     fun `unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen`() {
         reset()
@@ -76,9 +83,11 @@ class OperatorBindingAdoptionTest {
     }
 
     /**
-     * SPEC-357 Nr. 7: Eine Erklärung mit fremdem Typ wird abgewiesen; Erklären, Ändern und Zurückziehen der Erklärung
+     * Eine Erklärung mit fremdem Typ wird abgewiesen; Erklären, Ändern und Zurückziehen der Erklärung
      * schalten den Rechtezähler erst mit ihrer Wirkung weiter, jede Annahme mit Erklärung warnt mit Ziel und Typ, und die
      * Kette führt die Übergänge, ein Zurückziehen ohne Begründung.
+     *
+     * @spec SPEC-357 Nr. 7
      */
     @Test
     fun `Erklaerungen aendern nach Wirkung den Rechtezaehler und jede Annahme mit Erklaerung warnt`() {
