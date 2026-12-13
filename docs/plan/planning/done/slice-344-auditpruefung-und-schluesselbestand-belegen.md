@@ -204,7 +204,7 @@ und 3 über `canBeActive` und `requiredMac` mit.
   `StoredAuditVerifier` läuft er nur im Durchstich. Bindet der Lauf ihn über `AuditPruefBestand` an
   `StoredAuditVerifier`, zählen diese Fälle ohne zweite Formulierung; sonst schreibt er sie in
   `StoredAuditVerifierTest`. Die Wahl steht im Plan des Laufs vor dem ersten Fall.
-- **Matrix der Festlegungen:** [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) liegt in
+- **Matrix der Festlegungen:** [slice-342](../next/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) liegt in
   `open/`; seine Matrix gibt es noch nicht. Die Zeilen oben stammen aus der Zeilenabdeckung und den Stellen der
   Spezifikation, die die Klassen umsetzen.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
