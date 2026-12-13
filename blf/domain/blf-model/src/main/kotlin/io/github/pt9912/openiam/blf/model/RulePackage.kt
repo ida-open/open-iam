@@ -329,14 +329,7 @@ object RulePackageReader {
         val fields = obj(json, path)
         val before = sink?.count ?: 0
         val result = when (val op = str(fields, "op", path)) {
-            "literal" -> {
-                sink.knownFields(fields, setOf("op", "type", "value"), path)
-                val type = sink.check { str(fields, "type", path) }
-                val value = sink.check { fields["value"] ?: throw PackageFormatException("$path.value", "fehlt") }
-                if (type != null && value != null) {
-                    sink.check { literal(type, value, path, policy = policyOperations != null) }
-                } else null
-            }
+            "literal" -> literalExpression(fields, path, policyOperations != null, sink)
             "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths, sink)
             in operations -> {
                 sink.knownFields(fields, setOf("op", "args"), path)
@@ -349,12 +342,7 @@ object RulePackageReader {
                             throw PackageFormatException("$path.args", "falsche Zahl")
                         }
                     }
-                    val parsed = items.mapIndexed { index, arg ->
-                        sink.check {
-                            expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths, sink)
-                        }
-                    }
-                    Expr.Call(op, parsed.filterNotNull())
+                    Expr.Call(op, arguments(items, path, policyOperations, level, allowRelationPaths, sink))
                 }
             }
             in NOT_SUPPORTED -> throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt")
@@ -362,6 +350,23 @@ object RulePackageReader {
         }
         sink.settle(before)
         return checkNotNull(result)
+    }
+
+    private fun arguments(
+        items: List<JsonValue>, path: String, policyOperations: Map<String, IntRange>?, level: Int,
+        allowRelationPaths: Boolean, sink: ExpressionSink?,
+    ): List<Expr> = items.mapIndexedNotNull { index, arg ->
+        sink.check { expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths, sink) }
+    }
+
+    private fun literalExpression(
+        fields: Map<String, JsonValue>, path: String, policy: Boolean, sink: ExpressionSink?,
+    ): Expr? {
+        sink.knownFields(fields, setOf("op", "type", "value"), path)
+        val type = sink.check { str(fields, "type", path) }
+        val value = sink.check { fields["value"] ?: throw PackageFormatException("$path.value", "fehlt") }
+        if (type == null || value == null) return null
+        return sink.check { literal(type, value, path, policy = policy) }
     }
 
     private fun attributeExpression(

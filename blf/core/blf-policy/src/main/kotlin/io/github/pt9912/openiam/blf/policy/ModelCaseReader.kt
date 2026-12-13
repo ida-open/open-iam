@@ -52,21 +52,30 @@ internal class ModelCaseReader(
             caseId.text().also { if (it.isBlank()) malformed(caseId.path, "leere Fallkennung") }
         }
         val state = violations.attempt { field.required("state").also { it.children() } }?.let(::state)
-        val request = violations.attempt { field.required("request").also { it.children() } }
-        request?.only("principal", "process", "action", "resource", "attributeId", "relationTypeId", "targetRef")
-        val subject = request?.let { requestSubject(it, state) }
-        val resource = request?.let { resource(it, state) }
-        val action = request?.field("action") { action -> action.text().also { checkAction(action, resource) } }
+        val asked = violations.attempt { field.required("request").also { it.children() } }?.let { request(it, state) }
         val expected = field.field("expected") { expected ->
             TestExpectation.entries.firstOrNull { it.name == expected.text() }
                 ?: malformed(expected.path, "unbekannte erwartete Entscheidung")
         }
         val call = field.held("call") { call(it, id.orEmpty()) }
-        if (!violations.clean(field.path) || id == null || state == null || subject == null || action == null ||
-            expected == null || call == null
-        ) return null
-        val target = resource?.resource ?: return null
-        return ModelCase(id, subject, call.value, action, target, ModelCaseState(state.objects, state.edges), expected)
+        if (!violations.clean(field.path)) return null
+        val request = checkNotNull(asked)
+        return ModelCase(
+            checkNotNull(id), checkNotNull(request.subject), checkNotNull(call).value, checkNotNull(request.action),
+            checkNotNull(request.resource), ModelCaseState(checkNotNull(state).objects, state.edges),
+            checkNotNull(expected),
+        )
+    }
+
+    /** Anfrage eines Prüffalls; jedes Feld ist `null`, wenn es keinen Wert hat. */
+    private class AskedRequest(val subject: Subject?, val resource: Resource?, val action: String?)
+
+    private fun request(request: ModelField, state: CaseState?): AskedRequest {
+        request.only("principal", "process", "action", "resource", "attributeId", "relationTypeId", "targetRef")
+        val subject = requestSubject(request, state)
+        val resource = resource(request, state)
+        val action = request.field("action") { action -> action.text().also { checkAction(action, resource) } }
+        return AskedRequest(subject, resource.resource, action)
     }
 
     /** Ausgangslage; `objectKeys` und `identityKeys` sind `null`, wenn eine Kennung keinen Wert hat. */
@@ -259,36 +268,11 @@ internal class ModelCaseReader(
         val field = violations.attempt { request.required("resource").also { it.children() } }
             ?: return RequestResource(null, null)
         field.only("kind", "typeId", "objectId", "proposed", "proposedRelations")
-        val kind = field.field("kind") { kind ->
-            ResourceKind.entries.firstOrNull { it.name == kind.text() && it != ResourceKind.RECORD }
-                ?: malformed(kind.path, "Ressource im Profil unzulässig")
-        }
-        val type = field.held("typeId") { type(it.text(), it.path) }
-        val objectField = field.optional("objectId")
-        val objectId = objectField?.checked(::uuid)
-        if (kind != null && (field.optional("typeId") == null) != (kind == ResourceKind.TENANT)) {
-            field.violated()
-        }
-        if (kind != null && (objectField != null) != (kind == ResourceKind.OBJECT)) {
-            violations.add(REJECTED, "${field.path}.objectId")
-        }
+        val (kind, type) = kindAndType(field)
         val objects = state?.objectKeys
-        if (objectField != null && objectId != null && type != null && objects != null &&
-            (type.value?.typeId to objectId) !in objects
-        ) violations.add(REJECTED, objectField.path)
-        val proposed = field.optional("proposed")?.let { proposed ->
-            if (kind != null && kind != ResourceKind.NEW) {
-                violations.add(REJECTED, proposed.path)
-                null
-            } else proposed.checked { attributes -> type?.value?.let { attributes(attributes, it) } }
-        }
-        val attribute = request.held("attributeId") { attribute ->
-            when {
-                type == null -> attribute.text()
-                else -> property(type.value ?: malformed(attribute.path, "Ressource führt keine Attribute"),
-                    attribute.text(), attribute.path).attributeId
-            }
-        }
+        val objectId = objectReference(field, kind, type, objects)
+        val proposed = proposedValues(field, kind, type)
+        val attribute = attributeQuestion(request, type)
         val (relation, targetId) = relationQuestion(request, type, objects)
         val proposedRelations = proposedRelations(field, kind, type, objects)
         val shape = if (kind != null && attribute != null && relation != null) {
@@ -301,6 +285,52 @@ internal class ModelCaseReader(
                 targetId = targetId)
         } else null
         return RequestResource(resource, shape)
+    }
+
+    /** `kind` und `typeId` der Ressource; `typeId` steht genau dann, wenn sie nicht `TENANT` ist. */
+    private fun kindAndType(field: ModelField): Pair<ResourceKind?, Held<SchemaSnapshot?>?> {
+        val kind = field.field("kind") { kind ->
+            ResourceKind.entries.firstOrNull { it.name == kind.text() && it != ResourceKind.RECORD }
+                ?: malformed(kind.path, "Ressource im Profil unzulässig")
+        }
+        val type = field.held("typeId") { type(it.text(), it.path) }
+        if (kind != null && (field.optional("typeId") == null) != (kind == ResourceKind.TENANT)) {
+            field.violated()
+        }
+        return kind to type
+    }
+
+    /** `attributeId` der Anfrage; ein Attribut des Typs der Ressource. */
+    private fun attributeQuestion(request: ModelField, type: Held<SchemaSnapshot?>?): Held<String?>? =
+        request.held("attributeId") { attribute ->
+            if (type == null) attribute.text()
+            else property(type.value ?: malformed(attribute.path, "Ressource führt keine Attribute"),
+                attribute.text(), attribute.path).attributeId
+        }
+
+    /** `objectId` der Ressource; steht allein bei `OBJECT` und nennt ein geführtes Objekt ihres Typs. */
+    private fun objectReference(
+        resource: ModelField, kind: ResourceKind?, type: Held<SchemaSnapshot?>?, objects: Set<Pair<String, UUID>>?,
+    ): UUID? {
+        val field = resource.optional("objectId")
+        val objectId = field?.checked(::uuid)
+        if (kind != null && (field != null) != (kind == ResourceKind.OBJECT)) {
+            resource.violations.add(REJECTED, "${resource.path}.objectId")
+        }
+        if (field != null && objectId != null && type != null && objects != null &&
+            (type.value?.typeId to objectId) !in objects
+        ) resource.violations.add(REJECTED, field.path)
+        return objectId
+    }
+
+    /** `proposed` der Ressource; steht allein bei `NEW`, seine Werte liest der Typ der Ressource. */
+    private fun proposedValues(
+        resource: ModelField, kind: ResourceKind?, type: Held<SchemaSnapshot?>?,
+    ): Map<String, ObjectValue>? = resource.optional("proposed")?.let { proposed ->
+        if (kind != null && kind != ResourceKind.NEW) {
+            resource.violations.add(REJECTED, proposed.path)
+            null
+        } else proposed.checked { attributes -> type?.value?.let { attributes(attributes, it) } }
     }
 
     private fun relationQuestion(
@@ -405,15 +435,7 @@ internal class ModelCaseReader(
             DataType.TEXT -> TypedValue.Text(value.text())
             DataType.INTEGER -> NumericExpressions.integerLiteral(value.text(), value.path)
             DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
-            DataType.LIST -> when (property.elementType) {
-                DataType.INTEGER -> ObjectValue.IntegerList(value.list().mapNotNull { item ->
-                    item.checked { NumericExpressions.integerLiteral(it.text(), it.path).value }
-                })
-                DataType.DECIMAL -> ObjectValue.DecimalList(value.list().mapNotNull { item ->
-                    item.checked { NumericExpressions.decimalLiteral(it.text(), it.path).value }
-                })
-                else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
-            }
+            DataType.LIST -> listValue(value, property.elementType)
             DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
             DataType.BOOLEAN -> when (value.text()) {
                 "true" -> TypedValue.Bool(true)
@@ -426,6 +448,17 @@ internal class ModelCaseReader(
             malformed(value.path, "Attributgrenze im Prüffall verletzt")
         }
         return parsed
+    }
+
+    /** Liste mit Elementen vom Typ [element]; jeder Eintrag ist eine eigene Prüfung. */
+    private fun listValue(value: ModelField, element: DataType?): ObjectValue = when (element) {
+        DataType.INTEGER -> ObjectValue.IntegerList(value.list().mapNotNull { item ->
+            item.checked { NumericExpressions.integerLiteral(it.text(), it.path).value }
+        })
+        DataType.DECIMAL -> ObjectValue.DecimalList(value.list().mapNotNull { item ->
+            item.checked { NumericExpressions.decimalLiteral(it.text(), it.path).value }
+        })
+        else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
     }
 
     private fun call(field: ModelField, id: String): Call? {

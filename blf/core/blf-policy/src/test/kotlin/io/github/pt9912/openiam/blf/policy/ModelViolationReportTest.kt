@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.CASE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PARENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.REQUEST
 import io.github.pt9912.openiam.blf.policy.ModelFixture.RULE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.STATE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
@@ -128,6 +129,17 @@ class ModelViolationReportTest {
         )
         val doubled = broken.replace("\"policyModel\":{", "\"policyModel\":{\"protectedAttributes\":[],")
         checkContent(doubled, ref).rejected(violation("$.policyModel.protectedAttributes"))
+    }
+
+    /**
+     * Zwei Bedingungen über die Felder der Anfrage, beide verletzt (Principal und Prozess, Relation ohne Ziel): Der
+     * gleiche Verstoß an `request` steht einmal im Bericht (SPEC-387 Nr. 9 b) (4)).
+     */
+    @Test
+    fun `ein gleicher Verstoss steht einmal im Bericht`() {
+        val flow = mapOf("packageId" to "flow.v1", "definitionId" to "approve")
+        val both = request("relation.create") + mapOf("process" to flow, "relationTypeId" to "document_unit")
+        check(model(cases = listOf(case(request = both)))).rejected(violation(REQUEST))
     }
 
     /** Ein Verstoß in `principals` steht im Bericht, auch bei einer Anfrage mit Prozess (SPEC-387 Nr. 9 b) (4)). */
