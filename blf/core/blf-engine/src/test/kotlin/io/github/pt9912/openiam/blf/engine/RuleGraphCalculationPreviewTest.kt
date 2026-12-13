@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -75,6 +76,8 @@ class RuleGraphCalculationPreviewTest {
         """.trimIndent())
     }
 
+    private var dormant = emptySet<UUID>()
+
     private val preview = RuleGraphCalculationPreview(
         RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
         UnusedRelations, NoOpenJobs, { _, _, _ -> View() }, { _, _, relations -> relations.map { false } },
@@ -109,6 +112,79 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(PreviewResult.LimitExceeded, belowLimit)
     }
 
+    private val createdId = UUID(0, 11)
+    private val created = ObjectInstance(tenant, createdId, "team", "", 1, emptyMap())
+
+    /**
+     * SPEC-388 Nr. 1 d): `null` bedeutet abwesender Wert, vorher bei Anlage. Das Objekt fehlt in der Vorher- und
+     * steht in der Nachhersicht; die Beziehung der Anlage zu `first` gibt dem Wert den Eintrag 3.
+     */
+    @Test
+    fun `eine geplante Anlage hat keinen Vorherwert und den berechneten Nachherwert`() {
+        val link = PlannedRelationChange(RelationRef("member", createdId, firstId), null, RelationState(false))
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), listOf(link))
+        val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
+        val value = PreviewValues(null, ObjectValue.IntegerList(listOf(3)))
+        assertEquals(PreviewedValue(points.copy(objectId = createdId), value, value, false), entry)
+    }
+
+    /** SPEC-388 Nr. 1 d): `null` bedeutet abwesender Wert, nachher bei Löschung; das Objekt steht nur vorher. */
+    @Test
+    fun `eine geplante Loeschung hat den Vorherwert und keinen Nachherwert`() {
+        val change = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
+        val value = PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), null)
+        assertEquals(PreviewedValue(points, value, value, false), entry)
+    }
+
+    /**
+     * SPEC-388 Nr. 1 d): Eine Referenz auf ein Objekt, das in keiner der beiden Sichten steht, ist `MissingInput`;
+     * eine geplante Anlage und eine Löschung gelten nicht als fehlende Referenz.
+     */
+    @Test
+    fun `ein Objekt, das in keiner Sicht steht, ist MissingInput, neben einer Anlage`() {
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        val candidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, candidate))
+        val deletion = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, deletion, candidate))
+    }
+
+    /**
+     * SPEC-388 Nr. 1 d) und SPEC-172: Eine Anlage ohne Beziehung prüft keine Beziehung und wertet einen Ausdrucksknoten
+     * (`attr`) einmal aus, nachher; vorher fehlt das Objekt. Der Aufwand ist 1, zwei Schritte über der Grenze nicht.
+     */
+    @Test
+    fun `eine Anlage ohne Beziehung kostet genau einen Ausdrucksknoten`() {
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        assertEquals(1L, values(preview.preview(tx, tenant, change, selection)).effort)
+        assertEquals(1L, values(preview.preview(tx, tenant, change, selection.copy(remainingEffort = 1))).effort)
+        assertEquals(PreviewResult.LimitExceeded, preview.preview(tx, tenant, change, selection.copy(remainingEffort = 0)))
+    }
+
+    /**
+     * SPEC-388 Nr. 1 d): Wird bei der ersten Auswertung eine ruhende Beziehung erreicht, zählt auch die zweite
+     * Auswertung ohne sie, und `withoutDormant` trägt ihre Werte; ohne ruhende Beziehung sind beide Paare gleich und
+     * die Werte zählen einmal.
+     */
+    @Test
+    fun `eine erreichte ruhende Beziehung trennt die Paare und zaehlt die zweite Auswertung mit`() {
+        val plain = values(preview.preview(tx, tenant, raised, selection))
+        val entry = plain.entries.single()
+        assertEquals(entry.all, entry.withoutDormant)
+        dormant = setOf(secondId)
+        val withDormant = values(preview.preview(tx, tenant, raised, selection))
+        val split = withDormant.entries.single()
+        assertEquals(PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), ObjectValue.IntegerList(listOf(5, 7))), split.all)
+        assertEquals(PreviewValues(ObjectValue.IntegerList(listOf(3)), ObjectValue.IntegerList(listOf(7))),
+            split.withoutDormant)
+        assertTrue(withDormant.effort > plain.effort, "${withDormant.effort} gegen ${plain.effort}")
+        val atLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort))
+        assertEquals(withDormant.effort, values(atLimit).effort)
+        val below = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort - 1))
+        assertEquals(PreviewResult.LimitExceeded, below)
+    }
+
     private fun values(result: PreviewResult) =
         assertInstanceOf(PreviewResult.Values::class.java, result, "Vorschau ergibt $result")
 
@@ -137,7 +213,7 @@ class RuleGraphCalculationPreviewTest {
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
         ): List<ViewRelation> = matching(relationTypeId, nodeId, end)
             .filter { after == null || it.relationId.toString() > after.toString() }
-            .sortedBy { it.relationId.toString() }.take(limit).map { ViewRelation(it, false) }
+            .sortedBy { it.relationId.toString() }.take(limit).map { ViewRelation(it, it.targetId in dormant) }
 
         private fun matching(relationTypeId: String, nodeId: UUID, end: RelationEnd) = edges.filter {
             it.relationTypeId == relationTypeId && nodeId == if (end == RelationEnd.SOURCE) it.sourceId else it.targetId
