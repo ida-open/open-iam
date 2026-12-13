@@ -43,6 +43,13 @@ internal class AccessMemory {
     fun addObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>) =
         storedObjects.insert(tx, tenantId, ObjectInstance(tenantId, id, type, SCHEMA_VERSION, 1, values))
 
+    /** Ersetzt die Werte eines gespeicherten Objekts und erhöht seine Version um 1. */
+    fun replaceObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>) {
+        val stored = checkNotNull(storedObjects.find(tx, tenantId, type, id, forUpdate = true))
+        val next = stored.copy(version = stored.version + 1, properties = values)
+        check(storedObjects.update(tx, tenantId, next, stored.version))
+    }
+
     fun hasObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID): Boolean =
         storedObjects.find(tx, tenantId, type, id, forUpdate = false) != null
 
