@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:**
 [SPEC-357](../../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
-(Nr. 1, 2, 2 a), 5, 6, 7 c)) · `SPEC-445` (`TRANSACTION_MAX_ATTEMPTS`) · `SPEC-441` Nr. 2 e).
+(Nr. 1, 2, 2 a), 4, 5, 7 c)) · `SPEC-445` (`TRANSACTION_MAX_ATTEMPTS`) · `SPEC-441` Nr. 2 e) · `SPEC-440` Nr. 6 g).
 
 **Verantwortlich:** Claude (Zweig `slice-408`).
 
@@ -26,54 +26,51 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Ziel:** Die Übernahme der Bindungen in `blf-security` folgt `SPEC-445`, und die Spezifikation legt fest, was die
 Prüfung und die Übernahme heute ohne Festlegung tun. Die Punkte stammen aus §3 von slice-332 (E1 bis E13). Die Fälle,
 die dort das Ist zu E6 außerhalb von `location` und zu E9 festschrieben, sind entfernt. Drei Fälle von slice-332 halten
-eine Lesart und sind mit der Festlegung anzupassen: V9 (E6, einzelnes Surrogat in `location`), V7 (E12) und K2 (E13).
+eine Lesart und folgen der Festlegung: V9 (E6, einzelnes Surrogat in `location`), V7 (E12) und K2 (E13).
 
-- E1 Abweichung: `AdoptOperatorBindings` wiederholt bei `CONFLICT` ohne Angabe höchstens dreimal, `SPEC-445` nennt 5;
-  die Komposition der Referenzanwendung übergibt kein Budget.
-- E2 Abweichung: Ein Budget unter 1 endet mit `IllegalArgumentException`, `SPEC-445` nennt
-  `INSTALLATION_CONFIGURATION_INVALID`.
-- E3 Lücke: Die Prüfung weist einen Endpunkt mit leerem Schema, leerem Host oder einem Port außerhalb von 1 bis 65535
-  ab; `SPEC-357` Nr. 1 nennt allein `port: Int`.
-- E4 Lücke: Wechselt an derselben `bindingId` Ziel, Adaptertyp oder Klasse der Erklärung, schreibt die Übernahme
-  `WITHDRAWN` und `DECLARED`, bei geänderter Begründung `CHANGED`; `SPEC-357` Nr. 7 c) nennt „geänderte“ Erklärungen
-  ohne diese Abgrenzung.
-- E5 Lücke: Ob ein gesperrter Mandant Zugang zu einer Zielbindung erhält (`SPEC-357` Nr. 5 und 6); das Ist verweigert
-  ihn.
-- E6 Lücke: Die Prüfung weist jede Bindung ab, deren kanonisches JSON ein einzelnes Surrogat trägt, auch außerhalb der
-  Werte, die `SPEC-357` Nr. 2 a) als kanonisches JSON belegt. Anzupassen: V9 in slice-332 verlangt die Abweisung für
-  `location`.
-- E7 Lücke: Eine Übernahme ohne `TargetRemovalParticipant` mit Zielpfad (Kennung ohne Stand in `removedBindingIds`,
-  Entfernen einer Zielbindung) endet mit `PERSISTENCE_UNAVAILABLE`; eine Quellbindung mit leerer Liste
-  `referenceSecretRefs` ist ungültig. Beides legt `SPEC-357` Nr. 2 nicht fest.
-- E8 Lücke: `AdoptOperatorBindings.releaseClaims` weist eine Grenze unter 1 mit `IllegalArgumentException` ab;
-  `SPEC-357` Nr. 2 a) nennt für den Löschlauf keine Grenze.
-- E9 Lücke: Ein eigenes Quellprofil unter `csv`, `successfactors` oder einer Kennung ohne andere Zeichen als
-  Leerzeichen (`isBlank`, auch die leere) verweigert `OperatorBindingValidation` mit `IllegalArgumentException`;
-  `SPEC-357` Nr. 2 nennt die Kennungen vorbehalten, aber keine Folge.
-- E10 Lücke: Ein `adapterType` oder eine `targetId` aus Leerzeichen gilt als nicht genannt, ebenso `scope` oder `name`
-  einer `SecretRef` aus Leerzeichen; `SPEC-357` Nr. 2 sagt nicht, ob eine solche Angabe „nennt“.
-- E11 Lücke: Nennen zwei Kennungen einer Übergabe dasselbe Ziel, ruft `AdoptOperatorBindings` den
-  `TargetRemovalParticipant` für das Ziel einmal (`distinct()`); kein Fall prüft das, eine Mutation ohne `distinct()`
-  bleibt grün. `SPEC-357` Nr. 4 sagt nicht, ob je Ziel oder je Kennung entfernt wird.
-- E12 Lücke: `SPEC-357` Nr. 2 legt die Form einer `bindingId` fest und sagt zugleich, eine Kennung in
-  `removedBindingIds` ohne übernommenen Stand, die kein Ziel nennt, bleibe ohne Wirkung. Das Ist weist eine Kennung
-  unzulässiger Form dort mit `OPERATOR_BINDING_INVALID` ab. Anzupassen: V7 in slice-332.
-- E13 Lücke: Ob derselbe Wert einer Bindung stets dieselbe gespeicherte Form hat (`settings` in anderer
-  Einfügereihenfolge); `SPEC-357` Nr. 3 vergleicht nach `bindingId` und verlangt es nicht. Anzupassen: K2 in
-  slice-332.
+Je Punkt ist entschieden, ob gebaut, festgelegt oder mit Träger offen gelassen wird:
+
+| Punkt | Ausgang | Gegenstand |
+|---|---|---|
+| E1 | gebaut | `AdoptOperatorBindings` wiederholt ohne Angabe insgesamt höchstens 5 Mal (`SPEC-445`); die Komposition übergibt kein Budget und erhält diesen Wert. |
+| E2 | gebaut | Ein Budget unter 1 ist `INSTALLATION_CONFIGURATION_INVALID` beim Aufbau (`SPEC-445`, Fehlercode-Tabelle). |
+| E3 | festgelegt | `SPEC-357` Nr. 2: Schema und Host eines Endpunkts nennen etwas, der Port liegt in 1 bis 65535. |
+| E4 | festgelegt | `SPEC-357` Nr. 7 c): Wechsel allein der Begründung ist eine geänderte Erklärung; Wechsel von `targetId` oder Klasse ist Rücknahme und Abgabe. |
+| E5 | festgelegt | `SPEC-357` Nr. 5: Ist der Mandant nicht `ACTIVE`, gibt die Übernahme für Zielaufrufe keine Bindung heraus; der Stand bleibt. |
+| E6 | festgelegt | `SPEC-357` Nr. 2: ein einzelnes Surrogat in einer der aufgezählten Angaben macht die Bindung ungültig. |
+| E7 a) | offen, Träger | Abweichung der Komposition von `SPEC-440` Nr. 6 g): Die Referenzanwendung bindet keinen `TargetRemovalParticipant`; Träger ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md). |
+| E7 b) | festgelegt | `SPEC-357` Nr. 2: Eine Quellbindung führt `referenceSecretRefs` nicht, auch nicht leer. |
+| E8 | festgelegt | `SPEC-357` Nr. 2 a): Die Freigabe der Belegungen nimmt eine Höchstzahl ab 1; darunter Programmfehler. |
+| E9 | festgelegt | `SPEC-357` Nr. 2: Ein eigenes Quellprofil unter vorbehaltener oder nichts nennender Kennung ist ein Programmfehler der Komposition. |
+| E10 | festgelegt | `SPEC-357` Nr. 2: Was „nennt“ heißt, mit der Menge der Leerraumzeichen. |
+| E11 | festgelegt | `SPEC-357` Nr. 4: `removed` je Ziel einmal, auch wenn mehrere Kennungen es nennen. |
+| E12 | festgelegt | `SPEC-357` Nr. 2: Jede Kennung in `removedBindingIds` hat die Form einer `bindingId`, sonst ungültig. |
+| E13 | festgelegt | `SPEC-357` Nr. 1: Die gespeicherte Form hängt allein vom Wert ab, ohne Reihenfolge der Schlüssel von `settings`. |
+
+„Festgelegt“ heißt: ein Satz der Spezifikation, der dem Code folgt, mit Zeile in ihrer Historie, und je aufgezählter
+Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Eine Änderung des Lastenhefts — die Punkte schärfen die Spezifikation; eine Lesart, die das Lastenheft berührt,
-  geht als Frage an den Operator.
+- Eine Änderung des Lastenhefts — die Punkte schärfen die Spezifikation; keiner berührt einen Satz von
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i) oder
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a).
 - Fälle zu den Zusagen, die slice-332 belegt — sie liegen dort.
+- `TargetRemovalParticipant` in `open-iam-provisioning` und seine Bindung in der Komposition (E7 a)) — eigener Bau
+  eines anderen Moduls; Träger ist `wave-005-iam`.
+- Der Weg von „keine Bindung“ zum vorübergehenden Fehler des Auftrags in `BetreibergebundenesZiel` — ihn belegt
+  [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md); der Satz zu E5
+  sagt allein, was `blf-security` herausgibt.
+- Der Löschlauf eines Mandanten (`SPEC-301` Nr. 5 b)) — nicht gebaut; der Satz zu E8 gilt der Freigabe, die er ruft.
 
 ## 2. Definition of Done
 
-- [ ] E1 und E2: Budget nach `SPEC-445` in Übernahme und Komposition, mit Fall und Mutation.
-- [ ] E3 bis E13: je Punkt ein Satz der Spezifikation mit Zeile in ihrer Historie oder eine Entscheidung des Architects
-      mit Kennung; danach je Satz ein Fall und eine rot gesehene Mutation. V7, V9 und K2 in slice-332 folgen der
-      Festlegung.
+- [ ] E1 und E2: Budget nach `SPEC-445` in der Übernahme, die Komposition erhält es ohne Angabe; je ein Fall und eine
+      rot gesehene Mutation.
+- [ ] E3 bis E6, E7 b) und E8 bis E13: je Punkt ein Satz in `SPEC-357` mit Zeile in der Historie der Spezifikation;
+      je aufgezählter Regel ein Fall in beiden Richtungen und eine rot gesehene Mutation oder ihr Ausgang (äquivalent,
+      mit Grund). V7, V9 und K2 aus slice-332 folgen dem Satz.
+- [ ] E7 a): Träger mit Kennung in der Zeile `wave-005-iam` der Roadmap.
 - [ ] `make gates` grün; die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) an der Closure.
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
@@ -82,10 +79,59 @@ eine Lesart und sind mit der Festlegung anzupassen: V9 (E6, einzelnes Surrogat i
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-357`) | update | Festlegungen zu E3 bis E13 |
-| `blf/core/blf-security/src/main/` | update | Budget nach `SPEC-445` und, was die Festlegungen verlangen |
-| `referenzanwendung/src/main/` | update | Budget in der Komposition |
-| Testquellen von `blf-security` und `blf-testing` | update | Fälle zu den neuen Sätzen |
+| `spec/specification.md` (`SPEC-357`, Historie) | update | Sätze zu E3 bis E6, E7 b) und E8 bis E13 |
+| `docs/plan/planning/in-progress/roadmap.md` (`wave-005-iam`) | update | Träger von E7 a) |
+| `blf/core/blf-security/src/main/` (`AdoptOperatorBindings`) | update | E1 und E2 |
+| `blf/core/blf-security/src/test/` (`OperatorBindingValidationTest`, `OperatorBindingCodecTest`) | update | Fälle S zu E3, E6, E7 b), E9, E10, E12, E13 |
+| `blf/testing/blf-testing/src/test/` (`OperatorBindingOperationsTest`) | update | Fälle T zu E1, E2, E4, E5, E8, E11 |
+| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+- Die Komposition (`referenzanwendung/src/main/`) ändert sich nicht: Sie übergibt kein Budget und erhält den Wert nach
+  `SPEC-445`, wie bei `RulePackageCatalog` und `AuditIssuerKeyRecord`.
+- Gelesen wurden `SPEC-357` Nr. 1 bis 7, `SPEC-445`, `SPEC-441` Nr. 2 e) und g), `SPEC-440` Nr. 6 g), `SPEC-301`
+  Nr. 5 b) und Nr. 6 a), `SPEC-306`, `SPEC-358` Nr. 1, `SPEC-446` Nr. 3 h), `SPEC-095` f), die Zeile
+  `INSTALLATION_CONFIGURATION_INVALID` der Fehlercodes, `SPEC-300` Nr. 2 e) (Gebrauch von „Leerraum“).
+- Kein Fall wird entfernt oder verlegt; V7, V9 und K2 behalten Ort und Namen, ihr KDoc folgt dem Satz.
+- Doubles: `Anhaengen` (`AuditWriter`) und `Ziele` (`TargetRemovalParticipant`) bestehen in
+  `OperatorBindingOperationsTest`; kein neues Double.
+- `@spec`-Tags nach `SPEC-545` Anm. 12 entfallen: die Stelle steht nicht auf `main`.
+- Leerraum folgt dem Code (`isBlank` in Kotlin): die Zeichen U+0009 bis U+000D, U+001C bis U+001F und die der
+  Unicode-Kategorien Zs, Zl und Zp. Die Unicode-Eigenschaft `White_Space` ist eine andere Menge (U+0085 gehört dazu,
+  U+001C bis U+001F nicht); der Satz nennt deshalb die Menge, nicht die Eigenschaft.
+
+Matrix der Stände aus der DoD, je Zelle Erwartung und Spec-Stelle; jede Zelle bekommt einen Fall. S ist
+`blf-security`, T ist `blf-testing`.
+
+| Zelle | Ort | Stand | Erwartung | Stelle |
+|---|---|---|---|---|
+| E1 | T | Übernahme ohne Angabe des Budgets: `CONFLICT` beim Anhängen viermal; fünfmal | angenommen nach 5 Versuchen; `PERSISTENCE_UNAVAILABLE` nach genau 5, nichts geschrieben | `SPEC-445`, `SPEC-441` Nr. 2 e) |
+| E2 | T | Budget 0, −1; Budget 1 | `INSTALLATION_CONFIGURATION_INVALID` beim Aufbau; Aufbau gelingt | `SPEC-445`, Fehlercode `INSTALLATION_CONFIGURATION_INVALID` |
+| E3 | S | Endpunkt einer Ziel- und einer Quellbindung: Schema bzw. Host leer oder aus Leerraum; Port 0, 65536, −1; Port 1 und 65535 | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
+| E4 | T | Erklärung an derselben `bindingId`: andere `targetId`; `kubernetes`/`User` nach `vault`/`entity` | je `WITHDRAWN` der alten und `DECLARED` der neuen, Rechtezähler +1 (allein neue Begründung: `CHANGED`, ohne Zähler, `OperatorBindingAdoptionTest`) | `SPEC-357` Nr. 7 c) (neu) |
+| E5 | T | Stand übernommen; Mandant `SUSPENDED`, `DELETION_PENDING`, `DELETED`; danach wieder `ACTIVE` | keine Bindung; nach `ACTIVE` die Bindung ohne neue Übergabe | `SPEC-357` Nr. 5 (neu), `SPEC-301` Nr. 6 a) |
+| E6 | S | einzelnes Surrogat in `adapterType`, `targetId`, `scheme`, `host`, `scope` und `name` beider Rollen, `workloadIdentity`, einem Eintrag von `technicalAccounts`, Schlüssel und Wert von `settings` (`location`: V9); dieselben mit einem Paar | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
+| E7 b) | S | Quellbindung mit `referenceSecretRefs` leer; ohne | ungültig; gültig | `SPEC-357` Nr. 2 (neu) |
+| E8 | T | Freigabe mit Grenze 0, −1; Grenze 1 bei zwei Belegungen | Ausnahme ohne Fehlercode, keine Belegung frei; eine frei | `SPEC-357` Nr. 2 a) (neu) |
+| E9 | S | Quellprofil unter `csv`, `successfactors`, leer, aus Leerraum; unter `eigen` und `CSV` | Ausnahme ohne Fehlercode beim Aufbau; Aufbau gelingt | `SPEC-357` Nr. 2 (neu), `SPEC-358` Nr. 1 |
+| E10 | S | `adapterType` (Ziel und Quelle), `targetId`, `scope` und `name` beider Rollen, `scheme`, `host` je leer und je aus einem Zeichen der Menge an ihren Rändern; je aus U+0008, U+000E, U+001B, U+0085, U+200B | ungültig; gültig (Quelle: kein Profil unter dieser Kennung, ungültig) | `SPEC-357` Nr. 2 (neu) |
+| E11 | T | zwei Kennungen ohne Stand nennen dasselbe Ziel; zwei nennen je ein anderes | `removed` einmal, das Ereignis nennt beide Kennungen; `removed` je Ziel einmal | `SPEC-357` Nr. 4 (neu), Nr. 3 |
+| E12 | S | Kennung in `removedBindingIds` aus 64 und aus 65 Zeichen, mit `.`, leer (V7) | gültig; ungültig | `SPEC-357` Nr. 2 (neu) |
+| E13 | S | `settings` in anderer Einfügereihenfolge (K2) | gleiche gespeicherte Form | `SPEC-357` Nr. 1 (neu) |
+
+Mutationen, je eine im Wegwerfbaum auf dem committeten Stand, Filter `*OperatorBinding*` in `:blf-security:test` und
+`:blf-testing:test`: Budget 3 und 6 statt 5 (E1); `< 1` als `< 0`, `IllegalArgumentException` statt Code (E2); Prüfung
+von Schema bzw. Host entfernt, Portbereich ab 0 bzw. bis 65536 (E3); `targetId` aus dem Schlüssel der Erklärung,
+Begründung in den Schlüssel (E4); Prüfung des Zustands in `activeTarget` entfernt (E5); `canEncode` durch wahr ersetzt
+(E6); leere `referenceSecretRefs` an einer Quelle zugelassen (E7 b)); `limit > 0` als `limit >= 0` (E8); vorbehaltene
+bzw. nichts nennende Kennung angenommen (E9); `isNotBlank` als `isNotEmpty` je Angabe (E10); `distinct()` entfernt
+(E11); Form der Kennungen in `removedBindingIds` nicht geprüft, Länge 65 (E12); `settings` in Einfügereihenfolge (E13).
+
+**Benannt statt gebaut:**
+
+- E7 a): Ohne `TargetRemovalParticipant` endet eine Übergabe, die ein Ziel entfernen würde, mit
+  `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt im Mandanten keinen Zugang, bis eine Übergabe gelingt. `SPEC-440`
+  Nr. 6 g) verlangt den Teilnehmer mit `open-iam-provisioning`; die Referenzanwendung bindet keinen, weil keine
+  Umsetzung besteht. Kein Fall hält das Ist; Träger ist `wave-005-iam`.
 
 ## 4. Trigger
 
