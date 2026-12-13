@@ -1,4 +1,4 @@
-# ADR-0111: Stand und Träger des E2E-Laufs an der Slice-Closure
+# ADR-0112: Stand und Träger des E2E-Laufs an der Slice-Closure
 
 **Status:** Proposed
 
@@ -88,8 +88,8 @@ C hält am meisten mit einem Lauf und ändert keinen Träger. A hielte den Wortl
   ([ADR-0102](0102-teststufen-unit-integration-e2e.md) Nr. 4 c)) und ein fehlender oder falscher Slice-Beleg dort als
   Bruch auffällt; ein eigener Prüfer lohnt erst mit dem Trigger unten.
 - Folgepflicht (bei Annahme): Die Schärfung nach §Folgen für die Spezifikation landet; der Index führt die 0102 als
-  „teils abgelöst durch 0111 (Nr. 4 b), Stand)“; die Verweise der Rollen-Typen von Planner und Verifier und des
-  Workflows des Implementers auf „ADR-0102 Nr. 4 b)“ nennen die 0111 daneben. Ihr Inhalt bleibt.
+  „teils abgelöst durch 0112 (Nr. 4 b), Stand)“; die Verweise der Rollen-Typen von Planner und Verifier und des
+  Workflows des Implementers auf „ADR-0102 Nr. 4 b)“ nennen die 0112 daneben. Ihr Inhalt bleibt.
 
 ## Folgen für die Spezifikation
 
