@@ -135,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (Folge-ADR, falls der Architect sie verlangt), `docs/plan/adr/README.md` | neu, update | Schärfung von ADR-0111 zur Stelle des Tags; Index nur mit der ADR |
+| `docs/plan/adr/` (Folge-ADR, falls der Architect sie verlangt), `docs/plan/adr/README.md` | neu, update | Schärfung von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) zur Stelle des Tags; Index nur mit der ADR |
 | `spec/specification.md` (`SPEC-545` Anm. 12 Nr. 1 c), Nr. 4, Nr. 5, Nr. 6, Historie) | update | Befund `stelle-nicht-definiert` und Gliederung, die das Werkzeug liest; ohne ADR- oder Slice-Kennung |
 | `tools/repo/spec-abdeckung.sh` | update | Gliederung der Festlegung lesen (`gueltig(k)` und `def[]` kennen heute nur die Kennung), Stelle aus dem Freitext lesen, Befundzeile `B pfad zeile stelle-nicht-definiert <Kennung und Stelle>` |
 | `tools/repo/spec-abdeckung/beispiele.sh` | update | je Zelle des Zustandsraums ein gestellter Baum (`b_nicht_definiert` und `b_randformen` sind die Nachbarn) |
