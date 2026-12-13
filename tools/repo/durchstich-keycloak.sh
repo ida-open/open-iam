@@ -10,6 +10,9 @@
 # (ADR-0063 Nr. 4). Den SecretProvider der Komposition speist die Datei, das Geheimnis allein die Kontrolle des Tests.
 # Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume, Datei und Zertifikat. Exit-Code ist der
 # von gradle.sh.
+# Laufnachweis: tools/repo/e2e-lauf.sh legt ihn vor dem Start unter build/e2e/embedded/<Task>/ an (Task keycloakTest bzw.
+# ganzerWegTest, runId ist der Projektname) und schliesst ihn nach gradle.sh mit dessen Exit und den JUnit-Berichten;
+# bricht der Lauf vorher ab, fehlt die Zeile exit.
 # Kopplung: Im Aufruf `keycloak` haelt ein Test den Dienst keycloak dieses Projekts mit `docker compose pause` an und setzt
 # ihn fort; Projekt und Compose-Dateien bekommt er ueber gradle.sh. Im Aufruf `ganzer-weg` haelt kein Test Keycloak an. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
 # lokal, holt Compose es beim Start.
@@ -26,6 +29,9 @@ keycloak | ganzer-weg) ;;
 	;;
 esac
 project="openiam-keycloak-$$-$RANDOM"
+task=keycloakTest
+[ "$aufruf" = keycloak ] || task=ganzerWegTest
+bash "$root/tools/repo/e2e-lauf.sh" beginn embedded keycloak-e2e-embedded "$task" "$project"
 base="$root/referenzanwendung/compose.yaml"
 extra="$root/referenzanwendung/compose-keycloak.yaml"
 compose=(docker compose -p "$project" -f "$base" -f "$extra")
@@ -80,10 +86,13 @@ keycloak="$("${compose[@]}" port keycloak 8443)"
 	echo "durchstich-keycloak: kein Port fuer postgres oder keycloak" >&2
 	exit 2
 }
+rc=0
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$postgres/durchstich?user=postgres" \
 	OPENIAM_KEYCLOAK_URL="https://$keycloak" \
 	OPENIAM_KEYCLOAK_CA_FILE="$tls/server.pem" \
 	OPENIAM_KEYCLOAK_SECRET_FILE="$secret_file" \
 	OPENIAM_KEYCLOAK_COMPOSE_PROJECT="$project" \
 	OPENIAM_KEYCLOAK_COMPOSE_FILES="$base:$extra" \
-	bash "$root/tools/repo/gradle.sh" "$aufruf"
+	bash "$root/tools/repo/gradle.sh" "$aufruf" || rc=$?
+bash "$root/tools/repo/e2e-lauf.sh" ende embedded "$task" "$rc"
+exit "$rc"

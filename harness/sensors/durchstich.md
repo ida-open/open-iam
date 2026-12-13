@@ -217,13 +217,18 @@ der Referenzkomposition scheitert jede Prozess-Zuweisung der registrierten Rolle
 bleibt `RUNNING`; Träger ist slice-246. Ein Prozessbefehl auf eine Beziehung des Objektmodells ist nicht belegt, die
 Objektkomponente bindet für Prozesse keinen Relationsbefehl.
 Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
-Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` und
-Szenario-Kennungen nach `SPEC-083` schreibt der Lauf nicht; der Release-Nachweis folgt den zugehörigen E2E-Fällen und
-Gates.
+Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` schreibt der Lauf
+nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-report.md)); Szenario-Fixtures nach
+`SPEC-083` hat er nicht.
 
 ## Ausgabe und Ausgänge
 
-Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`.
+Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`. Vor dem Start legt
+[`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) den Laufnachweis `build/e2e/embedded/durchstichTest/lauf.tsv` an (Lauf,
+Target, Komposition, `runId` gleich dem Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand ohne Änderungen
+ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach Gradle kopiert es die JUnit-Berichte
+nach `junit/` daneben und hängt den Exit an. Bricht das Skript vor Gradle ab, fehlt die Zeile `exit`. Dasselbe tut
+`make keycloak-e2e-embedded` je Lauf unter `build/e2e/embedded/keycloakTest/` und `build/e2e/embedded/ganzerWegTest/`.
 Exit 0 gilt für einen abgeschlossenen erfolgreichen Lauf. Bei Fehlern in Schemaaufbau oder Compose
 endet das Skript mit dem Status der fehlgeschlagenen Anweisung. Testfehler meldet Gradle mit Fall
 und Fehlerursache.

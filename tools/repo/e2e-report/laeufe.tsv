@@ -1,0 +1,7 @@
+# laeufe.tsv — die Laeufe, deren Berichte make e2e-report erwartet: je Zeile Komposition, Target und Gradle-Task der
+# Referenzanwendung, durch Tabulator getrennt. Ein bestehendes E2E-Target (SPEC-542 Anm. 10 Nr. 1) steht hier mit jedem
+# Lauf, den es faehrt; tools/repo/e2e-report-selbsttest.sh haelt jedes Target gegen repo.mk und jeden Task gegen
+# referenzanwendung/build.gradle.kts.
+embedded	e2e-embedded	durchstichTest
+embedded	keycloak-e2e-embedded	keycloakTest
+embedded	keycloak-e2e-embedded	ganzerWegTest

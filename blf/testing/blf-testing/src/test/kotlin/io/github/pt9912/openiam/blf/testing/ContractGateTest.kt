@@ -106,6 +106,13 @@ class ContractGateTest {
             AuditMemoryContracts.expectedFixtures + AuditDrivingMemoryContracts.expectedFixtures
     }
 
+    /**
+     * Die Ergebnisdatei des Maven-Verbrauchers nennt genau drei rote Gegenfälle, darunter `OWN-ADAPTER-04` mit
+     * `POL-CT-05`, dem Gegenfall der eigenen Umsetzung des Policy-Ports.
+     *
+     * @spec POL-E2E-019 Vertragsfall OWN-ADAPTER-04
+     * @spec LH-FA-50 Negative Vertrag des Ports
+     */
     @Test
     fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {
         val result = Path.of(checkNotNull(System.getProperty("openiam.vertragsverbraucher.ergebnisse")))

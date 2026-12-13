@@ -156,6 +156,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative | 1 | 0 | 0 | 0 |
 | `LKP-CT-01` | 0 | 1 | 0 | 0 |
 | `LKP-CT-02` | 0 | 1 | 0 | 0 |
 | `LKP-CT-03` | 0 | 1 | 0 | 0 |
@@ -297,6 +298,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `POL-CT-17` | 0 | 1 | 0 | 0 |
 | `POL-CT-18` | 0 | 1 | 0 | 0 |
 | `POL-CT-19` | 0 | 1 | 0 | 0 |
+| `POL-E2E-019` | 1 | 0 | 0 | 0 |
 | `POR-SC-01` | 0 | 1 | 0 | 0 |
 | `POR-SC-02` | 0 | 1 | 0 | 0 |
 | `POR-SC-03` | 0 | 1 | 0 | 0 |
@@ -652,7 +654,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Negative |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Happy |
-| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Boundary |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Happy |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Negative |

@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
 [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Fitness Function „Abdeckungsmatrix“, §Übergang Schritt
-7) · [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Tag-Form und Fallliste, Nr. 1 f))
-· [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) (Nr. 3) ·
+7) · [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Tag-Form und Fallliste,
+Nr. 1 f)) · [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) (Nr. 3) ·
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) (E2E-Läufe der Closure).
 
 **Berührte Spec-Stellen:** `SPEC-088` · `SPEC-089` · `SPEC-280` · `SPEC-283` Nr. 3 und 4 (gelesen, nicht geändert;
@@ -151,8 +151,8 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 - **Tag nach [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3.** Der Fall „der
   Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen“ von `ContractGateTest` prüft, dass
   `OWN-ADAPTER-04` mit `POL-CT-05` rot wird. Er trägt `@spec POL-E2E-019 Vertragsfall OWN-ADAPTER-04` und
-  `@spec LH-FA-50 Negative`. Die Matrix führt ihn bei
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) in „andere Stufen“, nicht als Szenario,
+  einen Tag mit [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und dem Kriterium `Negative`.
+  Die Matrix führt ihn dort in „andere Stufen“, nicht als Szenario,
   und erwartet keinen E2E-Bericht. `OWN-ADAPTER-04` selbst ist kein Tag: Seine Tabelle in `SPEC-299` Nr. 5 ist
   eingerückt, `make spec-abdeckung` erkennt die Kennung dort nicht als definiert.
 - `POL-E2E-019` (`SPEC-399`) ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit in
@@ -169,20 +169,20 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 | Stand des Eingangs | Erwartung | Stelle |
 |---|---|---|
 | Anforderung mit bestandenem Szenario in `embedded` | Zeile erfüllt, Exit 0 | `SPEC-283` Nr. 4 |
-| Szenario aus dem Lauf entfernt (Fall ohne JUnit-Zeile) | `nicht-ausgefuehrt`, Zeile fehlend, Exit 1 | LH-QA-21 Gegenprobe 1, `SPEC-089` |
-| Anforderung ohne getaggten Fall | `fehlend`, Exit 1 | LH-QA-21 |
-| Zeile im geschriebenen `functionCoverage` entfernt (Mutation) | `zeile-fehlt`, Exit 1 | LH-QA-21 Gegenprobe 2, `SPEC-283` Nr. 4 |
-| erwarteter Lauf fehlt | Exit 2, nichts geschrieben | LH-QA-21 Gegenprobe 3 (Basiskomposition), `SPEC-088` |
-| Fall `failure`, `skipped` | `nicht-bestanden`, Exit 1 | `SPEC-121` Nr. 2, LH-FA-22 Negative |
+| Szenario aus dem Lauf entfernt (Fall ohne JUnit-Zeile) | `nicht-ausgefuehrt`, Zeile fehlend, Exit 1 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) Gegenprobe 1, `SPEC-089` |
+| Anforderung ohne getaggten Fall | `fehlend`, Exit 1 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) |
+| Zeile im geschriebenen `functionCoverage` entfernt (Mutation) | `zeile-fehlt`, Exit 1 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) Gegenprobe 2, `SPEC-283` Nr. 4 |
+| erwarteter Lauf fehlt | Exit 2, nichts geschrieben | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) Gegenprobe 3 (Basiskomposition), `SPEC-088` |
+| Fall `failure`, `skipped` | `nicht-bestanden`, Exit 1 | `SPEC-121` Nr. 2, [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) Negative |
 | Fall `error` | Exit 2 | `SPEC-121` Nr. 4 |
 | parametrisierter Fall, eine Zeile rot | `nicht-bestanden` | `SPEC-089` |
 | Ergebnis ohne Szenario | `ohne-szenario`, Exit 1 | `SPEC-089` „nicht zugeordnet“ |
 | dieselbe Zeile in zwei Läufen einer Komposition | `doppelt`, Exit 1 | `SPEC-089` „doppelt“ |
-| Lauf ohne Exit, Exit ≠ 0 ohne roten Fall, ohne JUnit-Zeile | Exit 2 | LH-FA-22 Negative (ohne Laufnachweis) |
-| Lauf anderer Commit, Stand mit Änderungen | Exit 2 | LH-QA-21 „einem Commit zugeordnet“ |
+| Lauf ohne Exit, Exit ≠ 0 ohne roten Fall, ohne JUnit-Zeile | Exit 2 | [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) Negative (ohne Laufnachweis) |
+| Lauf anderer Commit, Stand mit Änderungen | Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit zugeordnet“ |
 | Komposition außer `embedded`, `distributed` | Exit 2 | `SPEC-089` |
 | „—“ mit Klasse; ohne Klasse | Ausnahme; `ohne-klasse`, Exit 1 | `SPEC-283` Nr. 3 b) |
-| „ausgenommen“ an LH-FA-26; an anderer Kennung | Ausnahme; `ausnahme-unzulaessig`, Exit 1 | `SPEC-283` Nr. 3 c) |
+| „ausgenommen“ an [LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries); an anderer Kennung | Ausnahme; `ausnahme-unzulaessig`, Exit 1 | `SPEC-283` Nr. 3 c) |
 | Fall einer anderen Stufe mit `LH-FA-<NN>` | „andere Stufen“, nicht erfüllt | [ADR-0110](../../adr/0110-stufe-des-vertragsfalls-pol-e2e-019.md) Nr. 3 |
 | Fallliste, Lastenheft, `SPEC-280` oder Liste der Läufe fehlt | Exit 2 | `SPEC-121` Nr. 4 |
 
@@ -195,13 +195,13 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
   Negative: fehlender, nicht ausgeführter oder fehlgeschlagener Lauf und „ohne Laufnachweis als bestanden“ je ein
   Beispiel; „abweichender fachlicher Effekt einer Komposition“ ist ungehalten (Parität, unten).
 - [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung): Anzeige von `POL-E2E-019` bei
-  LH-FA-50 mit Beispiel „andere Stufe“.
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit Beispiel „andere Stufe“.
 
 ### Benannt statt gebaut
 
 | Gegenstand | Stelle | Träger |
 |---|---|---|
-| Lauf `distributed`, Paritätsbericht, `normalizedResultDigest`, Gegenprobe „entfernter Lauf gegen eine weitere Komposition“, „abweichender Effekt“ von LH-FA-22 | `SPEC-089`, `SPEC-088` | `wave-007-kompositionen` |
+| Lauf `distributed`, Paritätsbericht, `normalizedResultDigest`, Gegenprobe „entfernter Lauf gegen eine weitere Komposition“, „abweichender Effekt“ von [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | `SPEC-089`, `SPEC-088` | `wave-007-kompositionen` |
 | `assertions`, gemeinsamer Runner mit JSON-Fixtures und `tests/e2e/report.schema.json` | `SPEC-083`, `SPEC-084`, `SPEC-089` | `wave-007-kompositionen` |
 | `componentCoverage` und Gegenprobe „Baustein ohne E2E-Lauf“ | `SPEC-307` a) | `wave-008-release` |
 | Abgleich der Spalte „Referenzanwendung“ von `SPEC-280` gegen die Kataloge und die Felder der Familien (`governanceCoverage`, `identityCoverage`, `policyCoverage`, `lifecycleCoverage`, `pseudonymizationCoverage`, `target`) | `SPEC-283` Nr. 4, `SPEC-089` | `wave-007-kompositionen`; die Familien-Targets bestehen noch nicht |
