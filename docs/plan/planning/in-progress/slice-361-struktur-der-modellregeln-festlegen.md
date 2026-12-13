@@ -163,6 +163,7 @@ Modell an, das er bisher abwies, und weist keines ab, das er annahm (Risiko §6 
 | T1 | `document`, ohne `relationTypes`, `target.typeId` `org_unit` bzw. `identity` | A | Nr. 2 f) |
 | T2 | `document`, ohne `relationTypes`, `target.typeId` `role` | V `R.target.typeId` | Nr. 2 f), Nr. 3 |
 | T3 | `document`, `relationTypes` `[document_owner]`, `target.typeId` `org_unit` | V `R.target.typeId` | Nr. 2 f), Nr. 3 |
+| T4 | `document`, ohne `relationTypes` und `typeId`, `target.path` `[document_unit, identity_unit REVERSE]` (beginnt bei `document`) | V `R.target.path[0].relation` | Nr. 2 f) |
 | U1 | `org_unit` (eine Relationsart), ohne `relationTypes` und `typeId`, `condition` über `target.name` | A | Nr. 2 f) |
 | U2 | `document` (zwei Zieltypen), ohne `relationTypes` und `typeId`, `condition` über `target.name` | V `R.target.condition.args[0]` | Nr. 2 f), Nr. 3; (1) |
 | U3 | wie U2 mit `relationTypes` `[document_owner]` und `target.department` | A (gültiges Modell, besteht) | Nr. 2 f) |
@@ -199,6 +200,12 @@ drei Proben in `RulePackageCatalog` laufen im Wegwerfbaum auf `d689e8f50` erneut
 beide Vorränge enden mit Exit 1, rot an beiden Fällen der Übergabe und Aktivierung. Ein Katalog, der selbst nach
 `SPEC-387` Nr. 10 c) ordnet, erfüllt den Satz und bleibt grün. Das Übergehen des Eintrags bei `explicit` ist rot an
 „beim Lesen gilt onDenied des Eintrags …“ und am umbenannten Fall.
+
+Nach der Verifikation (V-1) belegt T4 den Satz „Ohne `typeId` beginnt `path` an einem der Zieltypen“ mit dem Fall „Weg
+des Ziels ohne Zieltyp beginnt an einem Zieltyp der Regel“. Probe V1 (in `restrictedTarget` wird der Anfang des Wegs
+ohne `typeId` um den Typ der Ressource erweitert) läuft im Wegwerfbaum auf `feb7c079d` (Grundlauf grün): Exit 1, rot
+am neuen Fall, dazu an „Attribut des Ziels verlangt genau einen Zieltyp“ und „gueltiges Modell mit jedem Regelteil hat
+keinen Verstoss“.
 
 ### Fall → Ziel
 
