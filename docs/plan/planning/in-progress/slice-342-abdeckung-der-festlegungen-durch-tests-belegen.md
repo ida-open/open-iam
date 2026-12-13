@@ -147,9 +147,14 @@ lässt. Ergänzt die Tabelle, ersetzt sie nicht:
     [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Zeile
     der Rückverfolgung). Der zweite
     Fall der Klasse prüft anderes und bleibt ohne Tag.
-- Lesart von Anm. 12 Nr. 3 b) „eine Tabelle je Festlegung“: Die Tabelle hat eine Zeile je genannter Kennung; eine
-  Festlegung ohne Fall steht nicht mit Nullen dort, sondern unter *Ohne Nachweis* bzw. *Festlegungen eines Werkzeugs*.
+- Anm. 12 Nr. 3 b) sagt nach dem Review ausdrücklich: Die Tabelle hat eine Zeile je genannter Kennung; eine
+  Festlegung ohne Fall steht unter *Ohne Nachweis* bzw. *Festlegungen eines Werkzeugs*, `LH-FA-<NN>` je Kriterium.
   So steht jede Festlegung genau einmal.
+- Nacharbeit nach dem Review (`docs/reviews/2026-12-13-slice-342-review.md`): *Ohne Nachweis* je Kriterium (F-1);
+  `gueltig` liest allein die Definitionen, je Form der Kennung und der Definition ein rotes Beispiel samt Mutation
+  (F-2); Fallname in Backticks und Rest der Schlusszeile einer mehrzeiligen Annotation erkannt, mit Beispiel (F-3);
+  `Schärft:` der ADR auf `SPEC-545` (F-4); Nr. 3 b) präzisiert (F-5); Sensor-Doku zur Herkunft allein bei Unit (F-6);
+  jeder scheiternde Schritt mit Exit 2, Beispiel mit scheiterndem `tr` (F-7).
 - Weil die Probe nur Kommentare ändert, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
   `make gates` schreibt (`AGENTS.md` §3.8). Die Integrationseinheit fährt dann vor der Closure neu
   ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), der E2E-Quellsatz löst die E2E-Läufe aus

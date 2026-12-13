@@ -52,18 +52,22 @@ Fall und umgebende Klasse liefert die Erkennung von `make umzugsbilanz`
 | `src/integration` | Integration | `nicht bewertet` |
 | `src/durchstich` | E2E | `nicht bewertet` |
 
-Ein Tag in einem anderen Quellsatz und an einem Fall eines Projekts ohne Zeile in der Herkunft zählt nicht; der Lauf
-nennt ihn als Hinweis, ebenso einen Tag an einer Klasse ohne erkannten Fall.
+Ein Tag in einem anderen Quellsatz zählt nicht, ebenso ein Tag an einem Fall der Art Unit, dessen Projekt keine Zeile
+in der Herkunft hat; der Lauf nennt ihn als Hinweis, ebenso einen Tag an einer Klasse ohne erkannten Fall. Integration
+und E2E lesen die Herkunft nicht.
 
 ## Die Matrix
 
 Die Tabelle *Festlegungen mit Fällen* hat eine Zeile je Kennung, die ein Fall oder ein Vertragsfall nennt, bei
-`LH-FA-<NN>` je Kriterium: Unit und Contract zählen bestandene Fälle, Integration und E2E getaggte. Danach die Blöcke
-*Ohne Nachweis* (jede `SPEC-<NNN>`, `LH-FA-<NN>` und `LH-QA-<NN>`, die kein Fall nennt, außer denen der Tabelle in §7
-der Spezifikation), *Allein außerhalb von `make test`*, *Festlegungen eines Werkzeugs* (die Kennungen der Tabelle in
-§7, die kein Fall nennt), *Getaggt, nicht bestanden* und *Befunde*. Jede Festlegung steht damit genau einmal: in der
-Tabelle, unter *Ohne Nachweis* oder unter *Festlegungen eines Werkzeugs*. Eine Kennung des Lastenhefts verweist auf
-ihre Überschrift dort, eine Verfeinerung auf ihre Überschrift in der Spezifikation.
+`LH-FA-<NN>` je Kriterium und ohne Kriterium in einer eigenen Zeile: Unit und Contract zählen bestandene Fälle,
+Integration und E2E getaggte. Danach die Blöcke *Ohne Nachweis* (jede `SPEC-<NNN>` außer denen der Tabelle in §7 der
+Spezifikation, jedes `LH-FA-<NN>` je Kriterium `Happy`, `Boundary` und `Negative` und jedes `LH-QA-<NN>`, das kein
+Fall nennt), *Allein außerhalb von `make test`*, *Festlegungen eines Werkzeugs* (die Kennungen der Tabelle in §7, die
+kein Fall nennt), *Getaggt, nicht bestanden* und *Befunde*. Jede Festlegung steht damit genau einmal: in der Tabelle,
+unter *Ohne Nachweis* oder unter *Festlegungen eines Werkzeugs*. Eine Zeile `LH-FA-<NN>` ohne Kriterium ist keine
+dieser Festlegungen und deckt keine; ihre drei Kriterien stehen unter *Ohne Nachweis*, bis ein Fall sie nennt.
+Eine Kennung des Lastenhefts verweist auf ihre Überschrift dort, eine Verfeinerung auf ihre Überschrift in der
+Spezifikation.
 
 Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setzt oder die Matrix liest, fährt
 `make spec-abdeckung` und committet die Matrix.
@@ -77,9 +81,12 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Integration und E2E haben kein Ergebnis in
    der Matrix. Heilbar mit einer Ablage je Fall neben dem Stempel (Re-Evaluierungs-Trigger der ADR).
 3. **Erkennung über Text** — Ein Ziel erkennt das Werkzeug zeilenweise: Klasse an `class`, `interface`, `object`,
-   `enum` oder `record` mit Namen, Fall an einer der drei Fall-Annotationen vor `fun` bzw. vor einer Java-Methode.
-   Ein KDoc vor einem `companion object` ohne Namen ist `ohne-ziel`. KDoc-Zeichen in Zeichenketten, auch in
-   mehrzeiligen, liest es wie Quelltext. Zwei Klassen gleichen einfachen Namens in derselben Datei teilen ihre Tags.
+   `enum` oder `record` mit Namen, Fall an einer der drei Fall-Annotationen vor `fun` bzw. vor einer Java-Methode. Ein
+   Fallname in Backticks ist nie eine Klasse, auch mit einem dieser Wörter darin; nach einer Annotation über mehrere
+   Zeilen liest es den Rest ihrer Schlusszeile weiter (`) @Disabled`, `) fun x()`). Klammern in Zeichenketten einer
+   Annotation zählt es mit. Ein KDoc vor einem `companion object` ohne Namen ist `ohne-ziel`. KDoc-Zeichen in
+   Zeichenketten, auch in mehrzeiligen, liest es wie Quelltext. Zwei Klassen gleichen einfachen Namens in derselben
+   Datei teilen ihre Tags.
 4. **Anker** — Der Verweis auf eine Überschrift des Lastenhefts bildet den Anker nach: Kleinbuchstaben, `Ä`, `Ö`, `Ü`
    klein, Satzzeichen außer `-` und `_` entfallen, Leerzeichen werden `-`. Andere Satzzeichen außerhalb von ASCII als
    die Striche und Anführungszeichen bleiben stehen; einen falschen Anker meldet `make docs-check` an der Matrix.
@@ -110,7 +117,9 @@ nicht definiert, auch mit angehängtem Satzzeichen) und `ohne-ziel` (das KDoc st
 Wegwerfverzeichnis, mit Lastenheft, Spezifikation, Herkunft und Bericht der Vertragsfälle, und fährt das Werkzeug
 darin. Verglichen werden Exit, die Fallliste, die genaue Menge der Befundzeilen, genannte Zeilen von Ausgabe und Matrix
 und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf; bei Exit 2 darf weder Fallliste noch Matrix
-entstehen. Je Form des Tags, je Art und je Befund und Exit 2 gibt es ein Beispiel. Danach fährt der Selbsttest die
+entstehen. Je Form des Tags, je Art, je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund
+`nicht-definiert` je Form der Kennung und je Form der Definition; ein scheiterndes Werkzeug stellt ein Beispiel mit
+einem `tr`, das mit 1 endet, vorn im `PATH`. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
 muss mindestens ein Beispiel rot machen; eine, die keines rot macht, ist Exit 1, eine, deren Muster im Werkzeug nicht
 steht, Exit 2. Kein Stempel: Der Selbsttest fährt in jedem `make gates`.

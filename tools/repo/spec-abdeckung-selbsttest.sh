@@ -58,7 +58,19 @@ spec-mitten-in-der-zeile|s/if (s !~ \/^@spec(\[ \\t\]|\$)\/) return/if (s !~ \/@
 annotation-bricht-ab|s/if (substr(s, 1, 1) == "@") {/if (0) {/
 mehrzeilige-annotation|s/if (t > 0) { klammer = t; return "" }/if (t > 0) return ""/
 freitext-fehlt|s/kf\[kn\] = (r == "" ? "-" : r)/kf[kn] = "-"/
-allein-aussen-fehlt|s/if (f\[9\] == 0) z\["A"/if (0) z["A"/'
+allein-aussen-fehlt|s/if (f\[9\] == 0) z\["A"/if (0) z["A"/
+ohne-nachweis-als-ganzes|s/if (f !~ \/^LH-FA-\/) {/if (1) {/
+ohne-nachweis-ohne-kriterium|s/kennung(f\[2\]) (f\[3\] == "-" ? "" : " " f\[3\])/kennung(f[2])/
+katalog-immer-gueltig|s/function gueltig(k) { return (k in def) }/function gueltig(k) { return 1 }/
+lastenheft-uebersehen|s/printf "L\\t%s\\t%s\\n", id, anker(\$0)/id = id/
+lh-ueberschrift-der-spezifikation|s/^datei == "L" \&\& \/\^#+/\/^#+/
+tabelle-des-lastenhefts-als-katalog|/^datei != "S" { next }$/d
+spec-ueberschrift-uebersehen|/^\tprintf "S\\t%s\\n", id$/d
+spec-tabellenzeile-uebersehen|s/{ printf "S\\t%s\\n", id; if (werkzeug/{ if (werkzeug/
+lh-in-tabelle-als-katalog|s/else if (id !~ \/^LH-\/ \&\& /else if (/
+fallname-als-klasse|/gsub(\/(^|\[^A-Za-z0-9_\])fun\[ \\t\]+`/d
+schlusszeile-verworfen|s/^\t\tif (klammer > 0) next$/\t\tnext/
+quellenliste-ohne-exit-2|s/>"\$arbeit\/quellen" ||$/>"$arbeit\/quellen" || true ||/'
 
 # Helfer der Beispiele.
 datei() { mkdir -p "$(dirname "$1")"; cat >"$1"; }
@@ -84,6 +96,10 @@ basis() {
 		#### LH-QA-01 — Qualität
 
 		#### LH-RB-01 — Rand
+
+		| ID | Zeile |
+		|---|---|
+		| LAS-01 | Tabellenzeile im Lastenheft |
 	MD
 	datei spec/specification.md <<-'MD'
 		# Spezifikation
@@ -92,12 +108,15 @@ basis() {
 
 		### LH-FA-01.a — Verfeinerung Eins
 
+		### LH-FA-03 — Überschrift in der Spezifikation
+
 		### SPEC-001 — Eins
 
 		| ID | Ablauf |
 		|---|---|
 		| `REG-E2E-016` | Szenario |
 		| SEC-01 | Prüffall |
+		| LH-FA-77 | Anforderung in einer Tabelle |
 		| `SPEC-002` | Tabellenzeile |
 
 		```text
@@ -145,7 +164,9 @@ pruefe() {
 	[ ! -e "$SOLL/vertrag" ] || MIT_VERTRAG=1
 	[ -s "$SOLL/faelle" ] || : >"$SOLL/faelle"
 	out="$dir/ausgabe"
-	(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >"$out" 2>&1 || rc=$?
+	local pfad="$PATH"
+	[ ! -d "$SOLL/bin" ] || pfad="$SOLL/bin:$PATH"
+	(cd "$dir/baum" && PATH="$pfad" bash "$werkzeug" --wurzel .) >"$out" 2>&1 || rc=$?
 	melde() { fehl=1; [ "$still" = 1 ] || echo "spec-abdeckung-selbsttest: $name: $*"; }
 	[ "$rc" = "$SOLL_EXIT" ] || melde "Exit $rc, Soll $SOLL_EXIT"
 	local tsv="$dir/baum/build/spec-abdeckung/faelle.tsv" md="$dir/baum/docs/developer/spec-abdeckung.md"

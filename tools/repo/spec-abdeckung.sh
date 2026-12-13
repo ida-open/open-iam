@@ -13,9 +13,13 @@
 # `LH-FA-<NN>` ein Wort Happy, Boundary oder Negative als Kriterium, der Rest Freitext. Ein Tag der Klasse gilt fuer
 # jeden ihrer Faelle; eine Kennung, die Klasse und Fall beide tragen, zaehlt einmal, mit Freitext des Falls.
 # Fall und Klasse eines Falls liefert die Erkennung von make umzugsbilanz (SPEC-544 Anm. 11 Nr. 2).
-# Art (Nr. 2): src/test Unit, src/integration Integration, src/durchstich E2E; ein anderer Quellsatz und ein Projekt
-# ohne Zeile in der Herkunft zaehlen nicht und stehen als Hinweis. Ergebnis Unit: das der Einheit, bei PASS fuer einen
-# Fall mit @Disabled (am Fall oder an der Klasse) `nicht gelaufen`; Integration und E2E `nicht bewertet`.
+# Art (Nr. 2): src/test Unit, src/integration Integration, src/durchstich E2E; ein anderer Quellsatz und ein Fall der
+# Art Unit eines Projekts ohne Zeile in der Herkunft zaehlen nicht und stehen als Hinweis. Ergebnis Unit: das der
+# Einheit, bei PASS fuer einen Fall mit @Disabled (am Fall oder an der Klasse) `nicht gelaufen`; Integration und E2E
+# `nicht bewertet`.
+# Matrix (Nr. 3 b)): die Tabelle hat eine Zeile je Kennung, die ein Fall oder ein Bericht nennt, bei LH-FA-<NN> je
+# Kriterium; Ohne Nachweis fuehrt jede SPEC-<NNN> ausser denen der Tabelle in §7, jedes LH-FA-<NN> je Kriterium und
+# jedes LH-QA-<NN>, das kein Fall nennt.
 # Zusage: Exit 0 ohne Befund, auch mit Festlegungen ohne Nachweis. Exit 1 mit Befund: `ohne-kennung` (`@spec` ohne
 # Wort), `nicht-definiert` (Kennung nach Nr. 1 a) nicht definiert), `ohne-ziel` (KDoc vor keiner Klasse und keinem
 # Fall). Exit 2 vor Exit 1: fehlende Spec-Datei, fehlende Herkunft, fehlender oder unlesbarer Bericht der
@@ -130,13 +134,14 @@ AWK
 	awk -v datei=L "$DEFINITIONEN" "$lastenheft"
 	awk -v datei=S "$DEFINITIONEN" "$spezifikation"
 } >"$arbeit/definitionen" || die "das Lesen der Spezifikation scheitert"
-cat "$arbeit/definitionen" >>"$arbeit/eingang"
+cat "$arbeit/definitionen" >>"$arbeit/eingang" || die "die Ablage der Definitionen scheitert"
 
 # Quelltext: `pfad SOH zeile SOH inhalt` je Zeile jeder Datei unter src/.
 git ls-files -z -c -o --exclude-standard -- '*.kt' '*.java' >"$arbeit/liste" 2>"$arbeit/fehler" ||
 	die "git ls-files scheitert: $(head -n 1 "$arbeit/fehler")"
-tr '\000' '\n' <"$arbeit/liste" | awk '/(^|\/)src\//' | tr '\n' '\000' >"$arbeit/quellen"
-: >"$arbeit/dump"
+tr '\000' '\n' <"$arbeit/liste" | awk '/(^|\/)src\//' | tr '\n' '\000' >"$arbeit/quellen" ||
+	die "die Liste der Quellen scheitert"
+: >"$arbeit/dump" || die "die Ablage der Quellen scheitert"
 if [ -s "$arbeit/quellen" ]; then
 	xargs -0 awk '{ printf "%s\001%d\001%s\n", FILENAME, FNR, $0 }' <"$arbeit/quellen" >"$arbeit/dump" ||
 		die "das Lesen der Quellen scheitert"
@@ -144,7 +149,8 @@ fi
 
 # Faelle und Klassen aus der Erkennung von umzugsbilanz: `X F klasse methode ort pfad zeile`, `A pfad zeile grund`.
 [ -f "$umzugsbilanz" ] || die "$umzugsbilanz fehlt"
-ERKENNUNG="$(awk '/^read -r -d .. ERKENNUNG <<.AWK. \|\| true$/ { p = 1; next } p && /^AWK$/ { exit } p' "$umzugsbilanz")"
+ERKENNUNG="$(awk '/^read -r -d .. ERKENNUNG <<.AWK. \|\| true$/ { p = 1; next } p && /^AWK$/ { exit } p' "$umzugsbilanz")" ||
+	die "$umzugsbilanz ist unlesbar"
 [ -n "$ERKENNUNG" ] || die "die Erkennung fehlt in $umzugsbilanz"
 awk -v stand=X -v praefix="" "$ERKENNUNG" "$arbeit/dump" | awk -F '\t' '$1 == "X" && $2 == "F" || $1 == "A"' \
 	>>"$arbeit/eingang" || die "die Erkennung scheitert"
@@ -203,6 +209,7 @@ function annotationen(s,   name, rest, i, c, t) {
 }
 function deklaration(d,   name, i, fall) {
 	name = ""
+	gsub(/(^|[^A-Za-z0-9_])fun[ \t]+`[^`]*`/, " fun f", d)
 	if (match(d, /(^|[^A-Za-z0-9_])(class|interface|object|enum|record)[ \t]+`?[A-Za-z_][A-Za-z0-9_]*/)) {
 		name = substr(d, RSTART, RLENGTH); sub(/^.*[ \t]`?/, "", name)
 	}
@@ -234,9 +241,14 @@ function deklaration(d,   name, i, fall) {
 	}
 	if (imC) { if (index(s, "*/")) imC = 0; next }
 	if (klammer > 0) {
-		klammer += gsub(/\(/, "(", s) - gsub(/\)/, ")", s)
-		if (klammer < 0) klammer = 0
-		next
+		for (i = 1; i <= length(s) && klammer > 0; i++) {
+			c = substr(s, i, 1)
+			if (c == "(") klammer++
+			else if (c == ")") klammer--
+		}
+		if (klammer > 0) next
+		s = trim(substr(s, i))
+		if (s == "") next
 	}
 	if (substr(s, 1, 3) == "/**" && substr(s, 1, 4) != "/**/") {
 		if (offen) verwaist()
@@ -276,11 +288,8 @@ $1 == "T" {
 	getaggt[$2] = 1
 	next
 }
-function gueltig(k) {
-	if (k ~ /^LH-(FA|QA|RB)-[0-9]+$/ || k ~ /^LH-FA-[0-9]+\.[a-z]$/ || k ~ /^SPEC-[0-9]+$/) return (k in def)
-	if (k ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) return (k in def)
-	return 0
-}
+# Definiert ist allein, was DEFINITIONEN als L, V, S oder K liefert; die Form der Kennung haelt DEFINITIONEN.
+function gueltig(k) { return (k in def) }
 function sammeln(schl,   i, d) {
 	for (i = 1; i <= tn[schl]; i++) {
 		d = tk[schl, i] SUBSEP tr[schl, i]
@@ -325,9 +334,9 @@ mkdir -p build/spec-abdeckung docs/developer || die "die Ablage ist nicht anlegb
 {
 	printf 'Datei\tKlasse\tFall\tQuellsatz\tArt\tKennung\tKriterium\tFreitext\tErgebnis\n'
 	awk -F '\t' '$1 == "R" { sub(/^R\t/, ""); print }' "$arbeit/zusammen" | sort
-} >"$arbeit/faelle.tsv"
+} >"$arbeit/faelle.tsv" || die "die Fallliste scheitert"
 awk -F '\t' '$1 == "B" { printf "%s\t%s\t%s\t%s\n", $2, $3, $4, $5 }' "$arbeit/zusammen" | sort -t "$(printf '\t')" \
-	-k1,1 -k2,2n -k3,3 -k4,4 >"$arbeit/befunde"
+	-k1,1 -k2,2n -k3,3 -k4,4 >"$arbeit/befunde" || die "die Befundliste scheitert"
 
 # Matrix, Schritt 1: Zeilen und Bloecke als sortierbare Saetze.
 read -r -d '' ZEILEN <<'AWK' || true
@@ -343,7 +352,7 @@ FNR == 1 { next }
 {
 	schl = $6 ($7 == "-" ? "" : " " $7)
 	if (!(schl in sk)) { sk[schl] = 1; sid[schl] = $6; skr[schl] = $7 }
-	genannt[$6] = 1
+	genannt[$6] = 1; genanntK[$6, $7] = 1
 	if ($5 == "Unit" || $5 == "Contract") {
 		innen[schl] = 1
 		if ($9 == "PASS") n[schl, $5]++
@@ -353,8 +362,13 @@ FNR == 1 { next }
 END {
 	for (s in sk) printf "Z\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n", s, sid[s], skr[s], n[s, "Unit"], n[s, "Contract"],
 		n[s, "Integration"], n[s, "E2E"], (s in innen)
-	for (f in spec) if (!(f in genannt)) print (f in wz ? "W" : "O"), f
-	for (f in lh) if (!(f in genannt)) print "O", f
+	for (f in spec) if (!(f in genannt)) print (f in wz ? "W" : "O"), f, "-"
+	for (f in lh) {
+		if (f !~ /^LH-FA-/) { if (!(f in genannt)) print "O", f, "-"; continue }
+		if (!((f, "Happy") in genanntK)) print "O", f, "Happy"
+		if (!((f, "Boundary") in genanntK)) print "O", f, "Boundary"
+		if (!((f, "Negative") in genanntK)) print "O", f, "Negative"
+	}
 }
 AWK
 awk "$ZEILEN" "$arbeit/definitionen" "$arbeit/faelle.tsv" "$arbeit/befunde" | sort >"$arbeit/zeilen" ||
@@ -377,7 +391,7 @@ function block(t, titel, kopf, trenn,   i, f) {
 	print kopf; print trenn
 	for (i = 1; i <= zn[t]; i++) {
 		split(z[t, i], f, "\t")
-		if (t == "O" || t == "W") printf "| %s |\n", kennung(f[2])
+		if (t == "O" || t == "W") printf "| %s |\n", kennung(f[2]) (f[3] == "-" ? "" : " " f[3])
 		else if (t == "A") printf "| %s | %d | %d |\n", kennung(f[3]) (f[4] == "-" ? "" : " " f[4]), f[7], f[8]
 		else if (t == "N") printf "| %s | %s | %s | %s | %s | %s |\n", f[2], zelle(f[3]), zelle(f[4]), zelle(f[5]),
 			kennung(f[6]), f[7]
@@ -417,11 +431,12 @@ awk "$MATRIX" "$arbeit/definitionen" "$arbeit/zeilen" >"$arbeit/matrix.md" || di
 mv "$arbeit/faelle.tsv" build/spec-abdeckung/faelle.tsv || die "die Fallliste ist nicht ablegbar"
 mv "$arbeit/matrix.md" docs/developer/spec-abdeckung.md || die "die Matrix ist nicht ablegbar"
 
-awk -F '\t' '$1 == "I" { print "spec-abdeckung: Hinweis: " $2 }' "$arbeit/zusammen" | sort
-awk -F '\t' '{ printf "%s:%s: %s: %s\n", $1, $2, $3, $4 }' "$arbeit/befunde"
-faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' build/spec-abdeckung/faelle.tsv | sort -u | wc -l)"
-ohne="$(awk -F '\t' '$1 == "O"' "$arbeit/zeilen" | wc -l)"
-befunde="$(wc -l <"$arbeit/befunde")"
+awk -F '\t' '$1 == "I" { print "spec-abdeckung: Hinweis: " $2 }' "$arbeit/zusammen" | sort || die "die Ausgabe scheitert"
+awk -F '\t' '{ printf "%s:%s: %s: %s\n", $1, $2, $3, $4 }' "$arbeit/befunde" || die "die Ausgabe scheitert"
+faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' build/spec-abdeckung/faelle.tsv | sort -u |
+	wc -l)" || die "die Summe scheitert"
+ohne="$(awk -F '\t' '$1 == "O"' "$arbeit/zeilen" | wc -l)" || die "die Summe scheitert"
+befunde="$(wc -l <"$arbeit/befunde")" || die "die Summe scheitert"
 echo "spec-abdeckung: $((faelle)) Faelle mit Kennung, $((ohne)) Festlegungen ohne Nachweis, $((befunde)) Befunde;" \
 	"Matrix docs/developer/spec-abdeckung.md, Fallliste build/spec-abdeckung/faelle.tsv"
 [ "$befunde" -eq 0 ] || exit 1

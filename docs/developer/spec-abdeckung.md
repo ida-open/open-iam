@@ -506,58 +506,165 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 
 | Festlegung |
 |---|
-| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
-| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
-| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) |
-| [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
-| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
-| [LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) |
-| [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) |
-| [LH-FA-10](../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
-| [LH-FA-11](../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) |
-| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
-| [LH-FA-13](../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) |
-| [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
-| [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) |
-| [LH-FA-16](../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) |
-| [LH-FA-17](../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) |
-| [LH-FA-18](../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) |
-| [LH-FA-19](../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) |
-| [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) |
-| [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
-| [LH-FA-22](../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) |
-| [LH-FA-23](../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) |
-| [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
-| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
-| [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) |
-| [LH-FA-27](../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) |
-| [LH-FA-28](../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) |
-| [LH-FA-29](../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) |
-| [LH-FA-30](../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) |
-| [LH-FA-31](../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) |
-| [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) |
-| [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
-| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
-| [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) |
-| [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
-| [LH-FA-39](../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
-| [LH-FA-40](../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod) |
-| [LH-FA-41](../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) |
-| [LH-FA-42](../../spec/lastenheft.md#lh-fa-42--rezertifizierung) |
-| [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) |
-| [LH-FA-44](../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
-| [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) |
-| [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) |
-| [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) |
-| [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) |
-| [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) |
-| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
-| [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) |
-| [LH-FA-52](../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) |
-| [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) |
-| [LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) |
+| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Boundary |
+| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy |
+| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative |
+| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary |
+| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Happy |
+| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative |
+| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) Boundary |
+| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) Happy |
+| [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) Negative |
+| [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary |
+| [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Happy |
+| [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Negative |
+| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Boundary |
+| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy |
+| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative |
+| [LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) Boundary |
+| [LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) Happy |
+| [LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) Negative |
+| [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) Boundary |
+| [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) Happy |
+| [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) Negative |
+| [LH-FA-10](../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) Boundary |
+| [LH-FA-10](../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) Happy |
+| [LH-FA-10](../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) Negative |
+| [LH-FA-11](../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) Boundary |
+| [LH-FA-11](../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) Happy |
+| [LH-FA-11](../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) Negative |
+| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) Boundary |
+| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) Happy |
+| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) Negative |
+| [LH-FA-13](../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) Boundary |
+| [LH-FA-13](../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) Happy |
+| [LH-FA-13](../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) Negative |
+| [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary |
+| [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Happy |
+| [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Negative |
+| [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Boundary |
+| [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Happy |
+| [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Negative |
+| [LH-FA-16](../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) Boundary |
+| [LH-FA-16](../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) Happy |
+| [LH-FA-16](../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) Negative |
+| [LH-FA-17](../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) Boundary |
+| [LH-FA-17](../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) Happy |
+| [LH-FA-17](../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) Negative |
+| [LH-FA-18](../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) Boundary |
+| [LH-FA-18](../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) Happy |
+| [LH-FA-18](../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) Negative |
+| [LH-FA-19](../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) Boundary |
+| [LH-FA-19](../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) Happy |
+| [LH-FA-19](../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) Negative |
+| [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) Boundary |
+| [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) Happy |
+| [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) Negative |
+| [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Boundary |
+| [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Happy |
+| [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Negative |
+| [LH-FA-22](../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) Boundary |
+| [LH-FA-22](../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) Happy |
+| [LH-FA-22](../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) Negative |
+| [LH-FA-23](../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) Boundary |
+| [LH-FA-23](../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) Happy |
+| [LH-FA-23](../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) Negative |
+| [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) Boundary |
+| [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) Happy |
+| [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) Negative |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Boundary |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative |
+| [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Boundary |
+| [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Happy |
+| [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Negative |
+| [LH-FA-27](../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) Boundary |
+| [LH-FA-27](../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) Happy |
+| [LH-FA-27](../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) Negative |
+| [LH-FA-28](../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) Boundary |
+| [LH-FA-28](../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) Happy |
+| [LH-FA-28](../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) Negative |
+| [LH-FA-29](../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) Boundary |
+| [LH-FA-29](../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) Happy |
+| [LH-FA-29](../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) Negative |
+| [LH-FA-30](../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) Boundary |
+| [LH-FA-30](../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) Happy |
+| [LH-FA-30](../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) Negative |
+| [LH-FA-31](../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) Boundary |
+| [LH-FA-31](../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) Happy |
+| [LH-FA-31](../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) Negative |
+| [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Boundary |
+| [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy |
+| [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Negative |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative |
+| [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Boundary |
+| [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy |
+| [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Happy |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Negative |
+| [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Boundary |
+| [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Happy |
+| [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Negative |
+| [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) Boundary |
+| [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) Happy |
+| [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) Negative |
+| [LH-FA-39](../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) Boundary |
+| [LH-FA-39](../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) Happy |
+| [LH-FA-39](../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) Negative |
+| [LH-FA-40](../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod) Boundary |
+| [LH-FA-40](../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod) Happy |
+| [LH-FA-40](../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod) Negative |
+| [LH-FA-41](../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) Boundary |
+| [LH-FA-41](../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) Happy |
+| [LH-FA-41](../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) Negative |
+| [LH-FA-42](../../spec/lastenheft.md#lh-fa-42--rezertifizierung) Boundary |
+| [LH-FA-42](../../spec/lastenheft.md#lh-fa-42--rezertifizierung) Happy |
+| [LH-FA-42](../../spec/lastenheft.md#lh-fa-42--rezertifizierung) Negative |
+| [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) Boundary |
+| [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) Happy |
+| [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) Negative |
+| [LH-FA-44](../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) Boundary |
+| [LH-FA-44](../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) Happy |
+| [LH-FA-44](../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) Negative |
+| [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Boundary |
+| [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Happy |
+| [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Negative |
+| [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Boundary |
+| [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Happy |
+| [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Negative |
+| [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Boundary |
+| [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Happy |
+| [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Negative |
+| [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) Boundary |
+| [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) Happy |
+| [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) Negative |
+| [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Boundary |
+| [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Happy |
+| [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Negative |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Happy |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative |
+| [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Boundary |
+| [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Happy |
+| [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Negative |
+| [LH-FA-52](../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) Boundary |
+| [LH-FA-52](../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) Happy |
+| [LH-FA-52](../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) Negative |
+| [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) Boundary |
+| [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) Happy |
+| [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) Negative |
+| [LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) Boundary |
+| [LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) Happy |
+| [LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) Negative |
 | [LH-QA-01](../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) |
 | [LH-QA-02](../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | [LH-QA-03](../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) |

@@ -10,10 +10,13 @@
 #   matrix <zeile>           <zeile> ist eine Zeile der Matrix
 #   nicht_matrix <zeile>     <zeile> ist keine Zeile der Matrix
 #   voll                     die Matrix ist genau stdin
+#   $SOLL/bin                Verzeichnis, das vorn im PATH des Laufs steht
 # Bei Exit 2 entsteht weder Fallliste noch Matrix.
-# Basisbaum: Lastenheft LH-FA-01 (Anker mit Ö und Satzzeichen), LH-FA-02, LH-QA-01, LH-RB-01; Spezifikation
-# LH-FA-01.a, SPEC-001 (Ueberschrift), SPEC-002 (Tabellenzeile), Katalog REG-E2E-016 (Code-Span) und SEC-01, SPEC-998
-# und SPEC-997 im Zaun, §7 mit SPEC-003 und SPEC-004 in der ersten Tabelle, danach SPEC-005 und SPEC-006. Herkunft:
+# Basisbaum: Lastenheft LH-FA-01 (Anker mit Ö und Satzzeichen), LH-FA-02, LH-QA-01, LH-RB-01, Tabellenzeile LAS-01;
+# Spezifikation LH-FA-01.a, Ueberschrift LH-FA-03, SPEC-001 (Ueberschrift), SPEC-002 (Tabellenzeile), Katalog
+# REG-E2E-016 (Code-Span) und SEC-01, Tabellenzeile LH-FA-77, SPEC-998 und SPEC-997 im Zaun, §7 mit SPEC-003 und
+# SPEC-004 in der ersten Tabelle, danach SPEC-005 und SPEC-006; definiert sind davon allein die nach Anm. 12 Nr. 1 a)
+# definierenden, nicht LAS-01, LH-FA-03, LH-FA-77, SPEC-998 und SPEC-997. Herkunft:
 # a PASS (uebernommen), f FAIL, g PASS (gelaufen, jdk25). Vertragsfaelle des Moduls k: K-CT-01 PASS, K-CT-02 FAIL.
 
 A=a/src/test/kotlin/p
@@ -108,7 +111,11 @@ b_voll() {
 
 		| Festlegung |
 		|---|
-		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) |
+		| $LINK Happy |
+		| $LINK Negative |
+		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Boundary |
+		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Happy |
+		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Negative |
 		| \`SPEC-002\` |
 		| \`SPEC-005\` |
 		| \`SPEC-006\` |
@@ -192,6 +199,38 @@ b_vereinigung() {
 	TSV
 	matrix "| $LINK Happy | 2 | 0 | 0 | 0 |"
 	matrix "| $LINK Negative | 1 | 0 | 0 | 0 |"
+}
+
+# Form: LH-FA-<NN> je Kriterium unter Ohne Nachweis; ein Tag ohne Kriterium hat eine eigene Zeile und deckt keines.
+b_kriterium_ohne_nachweis() {
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec LH-FA-02 Happy
+		     * @spec LH-FA-01
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LH-FA-01;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LH-FA-02;Happy;-;PASS
+	TSV
+	local zwei='[LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung)'
+	matrix "| $LINK | 1 | 0 | 0 | 0 |"
+	matrix "| $zwei Happy | 1 | 0 | 0 | 0 |"
+	matrix "| $zwei Boundary |"
+	matrix "| $zwei Negative |"
+	matrix "| $LINK Happy |"
+	matrix "| $LINK Boundary |"
+	matrix "| $LINK Negative |"
+	nicht_matrix "| $zwei Happy |"
+	nicht_matrix "| $zwei |"
+	nicht_matrix "| $LINK |"
+	zeile "spec-abdeckung: 1 Faelle mit Kennung, 10 Festlegungen ohne Nachweis, 0 Befunde"
 }
 
 # Form: Kriterium allein nach LH-FA-<NN> und allein in der Schreibweise der Spezifikation; LH-RB-<NN> steht, wenn
@@ -373,6 +412,40 @@ b_zaehlt_nicht() {
 	matrix "| \`SPEC-001\` |"
 }
 
+# Form: Fallname in Backticks mit einem Schluesselwort einer Klasse; Rest der Schlusszeile einer mehrzeiligen
+# Annotation (weitere Annotation, Deklaration).
+b_randformen() {
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /** @spec SPEC-001 */
+		    @Test
+		    fun `enum Wert bleibt`() {
+		    }
+
+		    /** @spec SPEC-002 */
+		    @ParameterizedTest
+		    @ValueSource(
+		        strings = ["a"],
+		    ) @Disabled
+		    fun zwei(s: String) {
+		    }
+
+		    /** @spec SPEC-005 */
+		    @Test
+		    @Tag(
+		        "x",
+		    ) fun drei() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;drei;test;Unit;SPEC-005;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;enum Wert bleibt;test;Unit;SPEC-001;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;zwei;test;Unit;SPEC-002;-;-;nicht gelaufen
+	TSV
+}
+
 # Befund: @spec ohne Kennung, auch einzeilig.
 b_ohne_kennung() {
 	datei "$A1" <<-'KT'
@@ -400,18 +473,26 @@ b_ohne_kennung() {
 	matrix "| $A1 | 3 | ohne-kennung | - |"
 }
 
-# Befund: Kennung nicht definiert — unbekannt, im Zaun, mit Satzzeichen, klein, unbekannte Verfeinerung.
+# Befund: Kennung nicht definiert — unbekannt je Form (SPEC, LH-FA, LH-QA, LH-RB, Verfeinerung, Katalog), im Zaun, mit
+# Satzzeichen, klein, Tabellenzeile im Lastenheft, LH-Ueberschrift in der Spezifikation, LH-Kennung in einer Tabelle
+# der Spezifikation.
 b_nicht_definiert() {
 	datei "$A1" <<-'KT'
 		class AlphaTest {
 		    /**
 		     * @spec SPEC-999
 		     * @spec LH-FA-99
+		     * @spec LH-QA-99
+		     * @spec LH-RB-99
 		     * @spec SPEC-001,
 		     * @spec SPEC-998
 		     * @spec SPEC-997
 		     * @spec spec-001
 		     * @spec LH-FA-02.a
+		     * @spec POL-E2E-091
+		     * @spec LAS-01
+		     * @spec LH-FA-03
+		     * @spec LH-FA-77
 		     * @spec SEC-01
 		     */
 		    @Test
@@ -422,11 +503,17 @@ b_nicht_definiert() {
 	soll 1
 	befund "$A1:3: nicht-definiert: SPEC-999"
 	befund "$A1:4: nicht-definiert: LH-FA-99"
-	befund "$A1:5: nicht-definiert: SPEC-001,"
-	befund "$A1:6: nicht-definiert: SPEC-998"
-	befund "$A1:7: nicht-definiert: SPEC-997"
-	befund "$A1:8: nicht-definiert: spec-001"
-	befund "$A1:9: nicht-definiert: LH-FA-02.a"
+	befund "$A1:5: nicht-definiert: LH-QA-99"
+	befund "$A1:6: nicht-definiert: LH-RB-99"
+	befund "$A1:7: nicht-definiert: SPEC-001,"
+	befund "$A1:8: nicht-definiert: SPEC-998"
+	befund "$A1:9: nicht-definiert: SPEC-997"
+	befund "$A1:10: nicht-definiert: spec-001"
+	befund "$A1:11: nicht-definiert: LH-FA-02.a"
+	befund "$A1:12: nicht-definiert: POL-E2E-091"
+	befund "$A1:13: nicht-definiert: LAS-01"
+	befund "$A1:14: nicht-definiert: LH-FA-03"
+	befund "$A1:15: nicht-definiert: LH-FA-77"
 	faelle <<-'TSV'
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;SEC-01;-;-;PASS
 	TSV
@@ -463,6 +550,20 @@ b_ohne_ziel() {
 	befund "$A1:9: ohne-ziel: SPEC-002"
 	befund "$A1:15: ohne-ziel: SPEC-005"
 	befund "$A1:21: ohne-ziel: SPEC-006"
+}
+
+# Exit 2: ein Werkzeug scheitert (tr endet mit 1), auch mit Befund; bin/ im Soll steht vorn im PATH des Laufs.
+b_werkzeug_scheitert() {
+	mkdir -p "$SOLL/bin"
+	printf '#!/bin/sh\nexit 1\n' >"$SOLL/bin/tr"
+	chmod +x "$SOLL/bin/tr"
+	datei "$A1" <<-'KT'
+		/** @spec */
+		class AlphaTest {
+		}
+	KT
+	soll 2
+	zeile "die Liste der Quellen scheitert"
 }
 
 # Exit 2: Herkunft fehlt, auch mit Befund (Exit 2 vor Exit 1).
