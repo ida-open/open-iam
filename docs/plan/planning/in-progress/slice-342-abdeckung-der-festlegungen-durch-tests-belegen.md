@@ -14,12 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
-[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md). Keine Anforderung des Lastenhefts: Die
-Abdeckung ist ein Werkzeug der Entwicklung; gemessen wird, welche Festlegungen aus Lastenheft und Spezifikation ein Test
-nachweist.
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Proposed). Keine Anforderung des
+Lastenhefts: Die Abdeckung ist ein Werkzeug der Entwicklung; gemessen wird, welche Festlegungen aus Lastenheft und
+Spezifikation ein Test nachweist.
 
-**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>`) · `SPEC-024` ·
-`SPEC-513`.
+**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>`).
 
 **Verantwortlich:** Claude (Zweig `slice-342`).
 
@@ -44,29 +45,16 @@ ohne Nachweis sind. Die Welle braucht beide Messgrößen: Die Zeilenabdeckung
 Matrix sagt, welche Festlegung ein Test meint. Aus ihren Festlegungen ohne Nachweis schneidet der Planner eigene
 Fall-Slices; die Modul-Slices der Welle warten nicht auf sie.
 
-Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
+Die Form entscheidet [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Proposed):
 
-- **a) Tag-Form am Test.** `@spec SPEC-<NNN>` im KDoc der Testfunktion und die Form für `LH-FA-<NN>`, `LH-QA-<NN>` und
-  ihr Kriterium.
-- **b) Erzeuger und Matrix.** Nach dem Muster des Schwesterrepos tdswire: `make spec-abdeckung` liest die Tags,
-  gleicht sie mit den JUnit-Berichten desselben Laufs ab und schreibt je Festlegung die Zahl der bestandenen getaggten
-  Tests nach Art, die Festlegungen ohne Nachweis und die getaggten, nicht bestandenen Tests;
-  `make spec-abdeckung-selbsttest` prüft den Erzeuger mit Mutationen; `make e2e-abdeckung` deklariert je E2E-Stufe ihre
-  Kennungen und einen Block „Nicht belegt“. Quellen dort, nur lesend: `tools/spec-abdeckung.sh`,
-  `spec-abdeckung.md` und `e2e-abdeckung.md` unter `docs/plan/`, `harness/README.md` (§Sensors).
-- **c) Testarten und Stempel.** Welche Arten zählen — Unit (`make test`), Integration, E2E, Contract
-  (`make contract-test`) — und wie Bestanden-Ergebnisse übernommener Stempel einfließen: Eine übernommene Einheit fährt
-  nicht und schreibt keinen neuen JUnit-Bericht ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md));
-  die Stempel bleiben, sonst dauert `make gates` zu lange. Vorbild im Repo ist der Bericht von `make contract-test` aus
-  dem gestempelten Test-Task ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)).
-- **d) Gate oder Werkzeug.** Ob die Matrix ein Gate in `make gates` oder ein Werkzeug wird, und ob ein strenger Modus
-  bei Festlegungen ohne Nachweis bricht (tdswire: `SPEC_ABDECKUNG_STRENG=1`).
-- **e) Bestand.** Wie die vorhandenen Kommentare nachgetaggt werden: Die Tests unter `blf/`, `iam/` und
-  `referenzanwendung/` nennen schon 212 verschiedene `SPEC-*`-Kennungen, ohne Tag-Form; die Spezifikation führt rund
-  278 Festlegungen.
-- **f) Grenze.** tdswire hält fest: Der Tag nennt die gemeinte Festlegung, ob die Assertions sie belegen, urteilt der
-  Leser. Die ADR sagt, wer hier urteilt, und ob gezielte Mutationsproben je Modul dort ergänzen, wo die Läufe mit
-  Testumgebung Code nur ausführen.
+- a) Tag `@spec <Kennung>` im KDoc von Klasse oder Fall (Nr. 1);
+- b) `make spec-abdeckung` als Werkzeug, `make spec-abdeckung-selbsttest` in `make gates` (Nr. 2, Nr. 4);
+- c) Ergebnisse aus der Herkunft der Einheiten und dem Bericht der Vertragsfälle des letzten `make test`, ohne Umbau
+  der Stempel (Nr. 3);
+- d) kein strenger Modus (Nr. 4);
+- e) Probe am Bestand hier, Nachtaggen des Rests in
+  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) (Nr. 5);
+- f) Zeilenabdeckung unberührt, Urteil über den Tag im Review (Nr. 6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -81,6 +69,17 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
   prüfbares Kriterium ist eine benannte Spec-Lücke, kein Gegenstand dieses Slice.
 - Kein Schnitt von Fall-Slices — ihn macht der Planner nach der Matrix; die Modul-Slices sind schon geschnitten
   ([Welle](../wave-011-testabdeckung.md) §5).
+- Kein Nachtaggen des Bestands über die Probe hinaus — es trägt
+  [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)
+  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); so wartet der Abnehmer der
+  Form nicht auf das Review hunderter Kommentare.
+- Kein strenger Modus und keine Formprüfung der Tags in `make gates` — erst über einem getaggten Bestand zu entscheiden
+  (Re-Evaluierungs-Trigger der [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)).
+- Kein Umbau von `tools/repo/stempel.sh` und keine Ablage „Fall und Ergebnis“ neben dem Stempel — die Ergebnisse kommen
+  aus dem, was `make test` schon ablegt
+  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3).
+- Kein Ergebnis für Integration und E2E — ihre Läufe liegen außerhalb von `make gates`; die Matrix zählt ihre Fälle als
+  getaggt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)).
 
 ## 2. Definition of Done
 
@@ -95,8 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Zeile in der Historie; der ADR-Index nennt die ADR.
 - [ ] Erzeuger und Selbsttest sind nach der ADR gebaut, mit Zeile in `harness/README.md` §Sensors und Beschreibung
       unter `harness/sensors/`; der Selbsttest wird mit jeder Mutation des Erzeugers rot.
-- [ ] Der Bestand ist nach e) nachgetaggt, und die erste Matrix liegt mit Commit vor: je Festlegung Nachweise nach Art,
-      Festlegungen ohne Nachweis, getaggte und nicht bestandene Tests.
+- [ ] Probe am Bestand nach Nr. 5 der ADR: je Art Unit, Integration und E2E mindestens eine Testklasse in Tag-Form,
+      außerhalb von `blf-policy` und `blf-security`; die erste Matrix liegt mit Commit vor, mit den Blöcken nach
+      Nr. 2 c) und ohne Befund der Form.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -117,11 +117,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (neue ADR, Index) | neu | Form der Matrix nach a) bis f); Rolle: Architect |
+| `docs/plan/adr/` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), Index) | neu | Form der Matrix nach a) bis f); Rolle: Architect; liegt vor |
 | `spec/specification.md` §7 und Historie | update | neue `SPEC-<NNN>`: Tag-Form, Eingänge, Ausgänge und Exit des Erzeugers |
-| `tools/repo/` (Erzeuger, Selbsttest), `repo.mk` | neu | Erzeuger der Matrix und Selbsttest mit Mutationen |
-| Matrix unter `docs/plan/` | neu | erzeugt, mit Commit |
-| Tests unter `blf/`, `iam/`, `referenzanwendung/` | update | Kommentare mit `SPEC-*` in Tag-Form, nur Kommentare, kein Testcode |
+| `tools/repo/` (Erzeuger, Selbsttest, Beispiele), `repo.mk` | neu | Nr. 2 und 4 der ADR; Selbsttest in `GATE_CHECKS` |
+| `spec-abdeckung.md` unter `docs/developer/` | neu | Matrix, erzeugt, mit Commit (Nr. 2 b)) |
+| je Art eine Testklasse (Unit, Integration, E2E) | update | Probe nach Nr. 5, nur KDoc; Kandidaten unten |
 | `harness/README.md`, `harness/sensors/`, `docs/developer/bauen-und-testen.md` | update | Zeile, Vertrag, Grenze |
 
 **Optional: Ansatz als Liste, wenn eine Zeile pro Datei nicht trägt** — z. B.
@@ -129,13 +129,16 @@ eine Schnittstellenänderung über viele gleichrangige Dateien mit derselben
 Begründung, oder ein Ansatz, der sich nicht auf eine Datei herunterbrechen
 lässt. Ergänzt die Tabelle, ersetzt sie nicht:
 
-- Das Nachtaggen ist eine Gruppen-Änderung über viele Testdateien mit derselben Begründung: Ein Kommentar, der eine
-  `SPEC-*` schon nennt, bekommt die Tag-Form; ob der Test die Festlegung prüft, liest der Reviewer gegen ihren Wortlaut
-  (`AGENTS.md` §3.7, letzter Absatz). Eine Kennung, die der Test nicht prüft, verliert den Tag statt ihn zu behalten.
-- c) wird am Bestand gemessen, bevor die ADR entscheidet: welche Einheiten in einem typischen `make gates` übernommen
-  werden und ob ihre JUnit-Berichte dann noch vorliegen.
-- Weil Tests nur Kommentare ändern, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
-  `make gates` schreibt (`AGENTS.md` §3.8).
+- Probe nach Nr. 5: Kandidaten sind `ErrorCodeTest` in `blf-api` (Unit), `PostgresCounterStoreIntegrationTest` in
+  `blf-persistence-postgresql` (Integration) und eine Klasse unter `referenzanwendung/src/durchstich` (E2E) mit
+  Anforderung und Katalog-Kennung. Ob der Test die Festlegung prüft, liest der Reviewer gegen ihren Wortlaut
+  (`AGENTS.md` §3.7, letzter Absatz); eine Kennung, die der Test nicht prüft, bekommt keinen Tag.
+- Weil die Probe nur Kommentare ändert, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
+  `make gates` schreibt (`AGENTS.md` §3.8). Die Integrationseinheit fährt dann vor der Closure neu
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), der E2E-Quellsatz löst die E2E-Läufe aus
+  (Nr. 4 b) dort).
+- Der Selbsttest stellt Bäume mit Quelltext, Spec-Ausschnitt, Herkunft und Bericht der Vertragsfälle; je Form, Art und
+  Befund ein Beispiel; die Mutationen des Erzeugers stehen als feste Liste im Selbsttest.
 
 ### Abgleich vor dem Code (Implementer, Stand `f667c39ad`)
 
@@ -195,6 +198,18 @@ zeigt diesen Umbau, sobald die Matrix Ergebnisse übernommener Einheiten zählen
 einen ohne Umbau (die Matrix zählt allein Tags, oder sie liest allein gelaufene Einheiten), entscheidet sie; über die
 Zerlegung entscheidet der Planner nach der Annahme.
 
+### Entscheidung (Architect, Stand `7812f377c`)
+
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Proposed) wählt den Weg ohne Umbau:
+Die Ergebnisse der Stufe Unit kommen aus `build/stempel/abdeckung/herkunft` des letzten `make test`, das für jede
+gemessene Einheit Entscheidung und Ergebnis trägt, auch für übernommene; die Vertragsfälle aus dem Bericht von
+`make contract-test`. Ein `PASS` der Einheit gilt für jeden ihrer Fälle außer `@Disabled`; der eine Fall mit
+`assumeTrue` im Bestand ist ein akzeptiertes Negativ der ADR. Damit entfällt die Rückführung nach `next` wegen eines
+Umbaus. Die Namenskollision löst `make spec-abdeckung`; das Fragment `make e2e-abdeckung` bleibt unberührt. Der
+Unterpunkt ist Freitext, ein Tag an der Klasse gilt für jeden ihrer Fälle. Das Nachtaggen des Rests ist
+[slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md); dieser Slice liefert Form, Erzeuger,
+Selbsttest und Probe. Nach der Annahme schreibt der Architect den `SPEC`-Eintrag in §7; erst dann beginnt der Code.
+
 ## 4. Trigger
 
 
@@ -206,9 +221,10 @@ Unabhängig von slice-328.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Nachtaggen des Bestands wächst über einen Liefer-Punkt
-  oder c) braucht einen Umbau von `openiam.stempel`; dann trägt ein eigener Slice diesen Teil, und die Fall-Slices
-  nach der Matrix warten auf ihn.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Erzeuger und Selbsttest passen nicht in einen Lauf; dann
+  teilt der Planner den Selbsttest mit seinen Mutationen ab. Ein Umbau von `openiam.stempel` ist nach
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 e) nicht Teil
+  dieses Slice.
 - `in-progress` → `open` (blockiert): Ein Slice außerhalb dieser Welle ändert dieselben Testdateien in großem Umfang
   (`in-progress/`); das Nachtaggen wartet auf dessen Closure.
 
