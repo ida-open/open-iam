@@ -67,6 +67,9 @@ internal object RecalculationStorePortableCases {
                 oracle(blockOf(A, id, ATTRIBUTE) == block.scalar()) {
                     "findBlock führt den Ausgangswert $name nicht wie der portable Zugang"
                 }
+                oracle(blocksOf(A, id) == listOf(block.scalar())) {
+                    "blocksOf führt den Ausgangswert $name nicht wie der portable Zugang"
+                }
             } else {
                 oracle(throwsIllegalState { blockOf(A, id, ATTRIBUTE) }) {
                     "findBlock mit dem Ausgangswert $name endet nicht mit IllegalStateException"
