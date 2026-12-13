@@ -578,12 +578,12 @@ Lücken (die Spezifikation sagt nichts, der Code entscheidet):
 Abweichungen (der Code weicht von einer Spec-Stelle ab; der Träger gleicht den Code an die Spezifikation an):
 
 - „je Verstoß“ in `SPEC-387` Nr. 9 b): `contentErrors` nennt je Verstoß Code, Regel und Feldpfad, der Bericht nennt nur
-  den ersten. Träger: [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
+  den ersten. Träger: [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Pflichtfelder, die der Code optional liest: `testCases` in `SPEC-384` Nr. 1; in Nr. 4 die Listen `identities`,
   `principals`, `objects`, `relations`, `roles` und `records` der Ausgangslage, `undetermined` eines Objekts,
   `systemRoles` eines Principals und `owners` einer Rolle. Alle stehen dort ohne `?`. Die Standardstrukturen der Fälle
   führen sie, auch leer; kein Fall lässt eines weg. Träger:
-  [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md).
 - Profil des Modells: Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
   `policy.model.simulate` an, kein `recordKind` und keine `records`, im Ausdruck nur die Operatoren der Policy statt
   `SPEC-186` Nr. 2 und 3 (eine Probe auf 00674a911 zeigt `startsWith` und `if` mit passender Signatur nach `SPEC-460`
@@ -656,12 +656,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:** - F-1, V-1: behoben, Fehlt-Fälle je Pflichtfeld und zwei Fälle zu `SPEC-384` Nr. 3; die
   Proben `F*`, `G*`, `E*`, V6 bis V7c und W1 bis W4 sind rot oder als Paar äquivalent. - F-2, F-3, F-5, F-8, F-9, V-2:
   behoben laut Nachschau bzw. Nachverifikation. - F-4: behoben, beide Punkte stehen unter den Abweichungen; Träger
-  [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart der Fälle
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md). - F-6: Die Lesart der Fälle
   trägt (Nachschau, Frage 4); die Entscheidung über `onDenied` trägt
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md). - F-7: hingenommen (INFO); Hinweis in §3 von
   [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) (Auflage A-4). - H-1:
   äquivalent, ohne Handlung; ein Fall zum Filter gehört, wenn überhaupt, zur Auswertung in slice-330. - H-2: steht in §1
-  von [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“ trägt.
+  von [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md), der „je Verstoß“ trägt.
   - H-3: übernommen, Fall zu `SPEC-308` Nr. 1 a); kein Punkt mehr in §6. - H-4: nicht Gegenstand; die Hinweise zu
   `open-iam-access` und `open-iam-identity` heben
   [slice-333](../open/slice-333-identitaeten-und-zugriffssicht-belegen.md) und
@@ -677,7 +677,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   eines Attributs, leere und doppelte `caseId`, doppelte Kennungen der Ausgangslage, Identität und Objekt mit gleicher
   Kennung, Wert zugleich konkret und unbestimmt → [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md).
 - **Abweichungen:** „je Verstoß“ und Pflichtfelder, die der Code optional liest →
-  [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale und
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) · Ausdruck, Literale und
   Typen des Profils, pseudonymisierte Attribute, `BOOLEAN` im Prüffall →
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) · Aktionen, `recordKind` und `records`
   des Profils → [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) · Quellen `principal.*`
@@ -717,7 +717,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md),
   [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md),
   [slice-362](../open/slice-362-struktur-der-prueffaelle-festlegen.md),
-  [slice-363](../next/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
+  [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md),
   [slice-364](../open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) und
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md) in `wave-004-kern`; Hinweis F-7 in §3 von
