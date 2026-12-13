@@ -4,7 +4,8 @@
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** keine; die Aufnahme in eine Welle entscheidet der Planner.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md); Träger aus
+[slice-332](../done/slice-332-betreiberbindung-belegen.md) §3.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i) ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a) ·
@@ -71,9 +72,12 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
       je aufgezählter Regel ein Fall in beiden Richtungen und eine rot gesehene Mutation oder ihr Ausgang (äquivalent,
       mit Grund). V7, V9 und K2 aus slice-332 folgen dem Satz.
 - [ ] E7 a): Träger mit Kennung: CO-008 R-45, Zeile `wave-005-iam` der Roadmap.
-- [ ] `make gates` grün; die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) an der Closure.
+- [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). E2E-Targets laufen nicht: Der Diff
+      ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Nr. 6 b)).
 - [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -86,6 +90,11 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 | `blf/testing/blf-testing/src/test/` (`OperatorBindingOperationsTest`) | update | Fälle T zu E1, E2, E4, E5, E8, E9, E11 |
 | `docs/developer/bauen-und-testen.md` | update | Sensor-Beschreibung von `make test` nennt die neuen Fälle (`AGENTS.md` §4) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` (R-45, R-46, Auflösungs-Trigger, Geschichte) | update | Träger von E7 a) und der Budgets unter 1 außerhalb des Gegenstands (Review F-3, F-5; Verifikation V-1) |
+| `docs/plan/planning/wave-004-kern.md` | update | Träger von R-46 in der Kernwelle (Review F-5) |
+| `docs/plan/planning/wave-011-testabdeckung.md` (§4, §5) | update | Aufnahme des Slice in die Welle, Stand nach der Closure |
+| `docs/plan/planning/open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md` | add | Träger der Fragen zu E9 und zur Reaktivierung (§6) |
+| `docs/plan/planning/observations/BEO-ALL/` | update | Belege der Closure |
 
 - Die Komposition (`referenzanwendung/src/main/`) ändert sich nicht: Sie übergibt kein Budget und erhält den Wert nach
   `SPEC-445`, wie bei `RulePackageCatalog` und `AuditIssuerKeyRecord`.
@@ -172,20 +181,32 @@ liegt in `in-progress/`.
 
 ## 5. Closure-Trigger
 
-DoD vollständig, Review-Report liegt vor, `make gates` und die bestehenden E2E-Targets sind grün.
+DoD vollständig, Review-Report und Verifikation liegen vor, `make gates` ist grün. E2E-Targets laufen an dieser
+Closure nicht: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)).
 
 ## 6. Risiken und offene Punkte
 
 - Ein Budget unter 1 weisen `ObjectTransactions`, `RecalculationRunner`, `RulePackageCatalog`, `SchemaQuery` und
   `ProcessKernel` mit `require` ab, nicht mit `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-445`; Review F-5) —
-  **Ausgang:** Träger [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-46 und der Plan von
-  [wave-004-kern](../wave-004-kern.md).
+  **Ausgang:** weiter offen, Träger [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-46
+  und der Plan von [wave-004-kern](../wave-004-kern.md).
 - Ob ein Quellprofil auch unter der Kennung eines ausgelieferten Connectors (`SPEC-453` Nr. 2) abgewiesen werden soll,
   ist nicht entschieden; der Satz zu E9 folgt dem Code und nimmt es an (Review F-2) — **Ausgang:** bei Closure, Frage an
-  den Architect; wird die Abweisung gewollt, bekommt sie einen Slice in `open/`.
-
-- Eine Festlegung zu E5 berührt die Sperre des Mandanten für Zielaufrufe außerhalb der Bindung — **Ausgang:** bei
-  Closure.
+  den Architect; wird die Abweisung gewollt, bekommt sie einen Slice in `open/`. **Ausgang an der Closure:** weiter
+  offen, Träger [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1. Der Satz zu E9
+  folgt dem Code; der Satz davor behält die Kennungen ausgelieferter Adapter vor. Das ist kein Widerspruch, der eine
+  Satz sagt, was der Betreiber darf, der andere, was die Prüfung tut (Verifikation V-4).
+- Eine Festlegung zu E5 berührt die Sperre des Mandanten für Zielaufrufe außerhalb der Bindung — **Ausgang:**
+  entfallen. Der Satz in `SPEC-357` Nr. 5 sagt allein, was `blf-security` herausgibt; der Weg darüber hinaus steht
+  unter „Ausdrücklich NICHT“ bei
+  [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) (Verifikation
+  V-4).
+- Ob die Rückkehr eines Mandanten zu `ACTIVE` eine Übergabe auslöst: Endete in der Sperre eine Übergabe mit `TENANT_*`
+  oder `PERSISTENCE_UNAVAILABLE`, oder startete die Instanz neu, gibt `blf-security` bis zur nächsten gelungenen
+  Übergabe keine Zielbindung heraus; `SPEC-357` Nr. 1 nennt die Reaktivierung nicht als Anlass (Review F-1) —
+  **Ausgang:** weiter offen, Träger [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
+  Q2. Der Satz in Nr. 5 sagt das Ist mit seinen Bedingungen, und ein Fall mit M30 belegt es.
 
 ## 7. Closure-Notiz
 

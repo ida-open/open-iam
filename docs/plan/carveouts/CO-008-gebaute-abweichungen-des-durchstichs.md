@@ -86,7 +86,7 @@ Wird die Entscheidung vor der Umsetzung ersetzt, trägt
 [`slice-059`](../planning/done/wave-003-persistenz/slice-059-werte-und-typen-der-datenhaltung.md) R-15,
 wie in der Geschichte festgehalten. Der Träger für R-23 folgt dann der geltenden Festlegung.
 
-Bei R-3, R-6b, R-12, R-13, R-34b, R-37, R-39, R-40, R-41b und R-44 nennt die Tabelle die
+Bei R-3, R-6b, R-12, R-13, R-34b, R-37, R-39, R-40, R-41b, R-44, R-45 und R-46 nennt die Tabelle die
 Roadmap-Auslöser. Die Trägerwelle schneidet daran den ausführenden Slice. Jeder Rest gilt mit dessen belegter
 Umsetzung in `done/` als aufgelöst. Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
@@ -204,3 +204,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-09 | Weiter aktiv für die offenen Einzelpunkte. R-44 trennt Snapshot-Bindung in Wave 004 und Gültigkeitsschreiber in Wave 005. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |
 | 2026-12-09 | R-21 aufgelöst. Die Fälle bestätigen die Abweisung fremder Arbeitsarten nach SPEC-486 Nr. 3. R-1, R-19 und R-20 führen ihre weiteren Pfade in der Tabelle. | [Verifikation von Slice 062](../../reviews/2026-12-09-slice-062-verifikation.md) |
 | 2026-12-13 | R-45 und R-46 aufgenommen: Die Referenzkomposition bindet keinen `TargetRemovalParticipant` (Träger `wave-005-iam`); fünf Klassen weisen ein Budget unter 1 mit `require` ab (Träger `wave-004-kern`) | [Review von `slice-408`](../../reviews/2026-12-13-slice-408-review.md) F-3, F-5 |
+| 2026-12-13 | R-45 und R-46 in die Aufzählung der Roadmap-Auslöser unter „Auflösungs-Trigger“ aufgenommen | [Verifikation von `slice-408`](../../reviews/2026-12-13-slice-408-verifikation.md) V-1 |
