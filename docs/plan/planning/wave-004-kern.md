@@ -141,7 +141,7 @@ vergessen wird.
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
-| [slice-411](open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
+| [slice-411](next/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
 
 ### Anschlussbedingungen aus der Roadmap

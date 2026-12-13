@@ -78,7 +78,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Struktur.
 - Keine Lese-Regeln aus `SPEC-387` Nr. 9 b) (4) und keine Fälle zu ihnen, in keiner Richtung, auch nicht für die neuen
   Verstöße dieses Slice (etwa was unter einem `target` mit unpassendem `typeId` noch geprüft wird):
-  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) schließt die Klasse
+  [slice-411](../next/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) schließt die Klasse
   vollständig. Der Code folgt (4), wie es steht; dieser Slice belegt je neuer Festlegung den Verstoß bzw. die Annahme.
 
 ## 2. Definition of Done
@@ -302,7 +302,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Closure schrieb ihn `make integration-test` nach dem Merge von `main` erneut (Belege unten).
 - **Risiko aus §6:** entfallen (Ausgang dort).
 - **Übergaben mit Träger:** die Lese-Regeln nach `SPEC-387` Nr. 9 b) (4) für die neuen Verstöße (§1) an
-  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), das die Klasse
+  [slice-411](../next/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), das die Klasse
   vollständig schließt und die Passung von `target.typeId` in V-3 nennt; die doppelte `caseId` (P14) an
   [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md),
   das P14 und `testCases[<Index>].caseId` nennt.
