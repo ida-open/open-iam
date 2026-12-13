@@ -6,7 +6,8 @@
 # der Referenzanwendung (referenzanwendung/build/test-results/<task>/).
 # Zusage: `beginn` entfernt die Ablage des Laufs und die JUnit-Berichte des Tasks und schreibt lauf.tsv mit den Zeilen
 # `<feld>\t<wert>`: lauf, target, runtime (die Komposition), runId, commit (HEAD), artifactDigest (`sha256:` vor der
-# Ausgabe von tools/harness/working-tree-hash.sh), sauber (`ja`, wenn git status ohne Eintrag ist, sonst `nein`) und
+# Ausgabe von tools/harness/working-tree-hash.sh), sauber (`ja`, wenn git status ohne Eintrag ausserhalb
+# von stempel/ ist, sonst `nein`; wie in tools/repo/e2e-report.sh) und
 # toolVersion (Name der Gradle-Distribution aus dem Wrapper). `ende` kopiert die JUnit-Berichte nach junit/ und haengt
 # die Zeile `exit\t<exit>` an; ein Lauf ohne diese Zeile ist abgebrochen. Exit 0, sonst 2.
 # Kopplung: die Aufrufer tools/repo/durchstich.sh und tools/repo/durchstich-keycloak.sh, der Leser
@@ -38,7 +39,7 @@ if [ "$aufruf" = beginn ]; then
 	rm -rf "$ablage" "$junit" || die "die Ablage von $task ist nicht leerbar"
 	mkdir -p "$ablage/junit" || die "die Ablage von $task ist nicht anlegbar"
 	commit="$(git -C "$root" rev-parse HEAD)" || die "kein Commit"
-	status="$(git -C "$root" status --porcelain)" || die "git status scheitert"
+	status="$(git -C "$root" status --porcelain -- . ':(exclude)stempel')" || die "git status scheitert"
 	sauber=ja
 	[ -z "$status" ] || sauber=nein
 	digest="$(cd "$root" && bash tools/harness/working-tree-hash.sh)" || die "der Hash des Arbeitsbaums scheitert"

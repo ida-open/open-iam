@@ -191,6 +191,9 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 | JUnit-Zeile ohne `classname` | Exit 2 | `SPEC-089` |
 | Exit ≠ 0 mit Fall `skipped` bzw. `error` | gezählt: Exit 1 bzw. 2 | `SPEC-121` Nr. 2 und 4 |
 | Fall mit Zeilen `failure` vor `skipped`, `error` vor `failure` | `FAIL` bzw. `ERROR` | `SPEC-121` Nr. 2 |
+| Szenario mit einem fehlenden Fall vor einem `PASS`, mit `error` und einem fehlenden Fall | Szenario `fehlt`, Zeile fehlend | `SPEC-283` Nr. 4 |
+| „—“ mit jeder der vier Klassen; „ausgenommen“ an [LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) | Ausnahme, Exit 0 | `SPEC-283` Nr. 3 b) und c) |
+| Tag `SPEC-*` oder `LH-QA-*` an einem E2E-Fall; Strich im Gegenstand eines Befunds | kein Szenario; Tabelle bleibt ganz | `SPEC-089` |
 | Arbeitsbaum mit Änderungen gegen `HEAD` (neue, geänderte, gelöschte Datei); Fallliste älter als `HEAD`; kein Commit; geänderter Stempel | Exit 2; Stempel: Exit 0 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit zugeordnet“ |
 | Laufnachweis (`e2e-lauf.sh`) auf Stand ohne Änderungen; mit geänderter, mit neuer Datei; `ende` ohne `beginn` | genau `HEAD`, Hash des Stands, `sauber` ja bzw. nein, nur neue Berichte, Zeile `exit`; Exit 2 | [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) „einem Commit/Artefakt-Digest zugeordnet“ |
 
@@ -212,6 +215,7 @@ Gelesen wurden: `SPEC-083`, `SPEC-084`, `SPEC-121` Nr. 2 bis 4, `SPEC-307`, `SPE
 | Lauf `distributed`, Paritätsbericht, `normalizedResultDigest`, Gegenprobe „entfernter Lauf gegen eine weitere Komposition“, „abweichender Effekt“ von [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | `SPEC-089`, `SPEC-088` | `wave-007-kompositionen` |
 | `assertions`, gemeinsamer Runner mit JSON-Fixtures und `tests/e2e/report.schema.json` | `SPEC-083`, `SPEC-084`, `SPEC-089` | `wave-007-kompositionen` |
 | `componentCoverage` und Gegenprobe „Baustein ohne E2E-Lauf“ | `SPEC-307` a) | `wave-008-release` |
+| Archivierung der Berichte mit Build-ID | `SPEC-089` | `wave-008-release` |
 | Abgleich der Spalte „Referenzanwendung“ von `SPEC-280` gegen die Kataloge und die Felder der Familien (`governanceCoverage`, `identityCoverage`, `policyCoverage`, `lifecycleCoverage`, `pseudonymizationCoverage`, `target`) | `SPEC-283` Nr. 4, `SPEC-089` | `wave-007-kompositionen`; die Familien-Targets bestehen noch nicht |
 | Tags am Bestand der E2E-Fälle | [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5 | [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) |
 

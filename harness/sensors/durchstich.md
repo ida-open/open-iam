@@ -225,8 +225,8 @@ nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-re
 
 Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`. Vor dem Start legt
 [`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) den Laufnachweis `build/e2e/embedded/durchstichTest/lauf.tsv` an (Lauf,
-Target, Komposition, `runId` gleich dem Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand ohne Änderungen
-ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach Gradle kopiert es die JUnit-Berichte
+Target, Komposition, `runId` gleich dem Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
+`stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach Gradle kopiert es die JUnit-Berichte
 nach `junit/` daneben und hängt den Exit an. Bricht das Skript vor Gradle ab, fehlt die Zeile `exit`. Dasselbe tut
 `make keycloak-e2e-embedded` je Lauf unter `build/e2e/embedded/keycloakTest/` und `build/e2e/embedded/ganzerWegTest/`.
 Exit 0 gilt für einen abgeschlossenen erfolgreichen Lauf. Bei Fehlern in Schemaaufbau oder Compose

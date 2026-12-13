@@ -87,7 +87,19 @@ spalte-zu-viel-ok|s/\[ -n "\$task" \] \&\& \[ -z "\$rest" \]/[ -n "$task" ]/
 lauf-name-ungeprueft|s/\[ "\$(feld lauf)" = "\$task" \] \&\& //
 runtime-ungeprueft|s/ \&\& \[ "\$(feld runtime)" = "\$komposition" \]//
 name-ungeprueft|s/if (nm == "" || kl == "") { fehler = 1; exit }/if (0) { fehler = 1; exit }/
-stempel-geprueft|s/ -- \. .:(exclude)stempel.)"/)"/'
+stempel-geprueft|s/ -- \. .:(exclude)stempel.)"/)"/
+fehlt-rang-null|s/rang\["fehlt"\] = 5/rang["fehlt"] = 0/
+fehlt-unter-error|s/rang\["fehlt"\] = 5/rang["fehlt"] = 3.5/
+szenario-letzter-fall|s/|| rang\[e\] > rang\[sz\[komp\[q\], s\]\]) sz/|| 1) sz/
+ausgenommen-nur-26|s/if (\$2 == "LH-FA-26" || \$2 == "LH-FA-27")/if ($2 == "LH-FA-26")/
+ausgenommen-nur-27|s/if (\$2 == "LH-FA-26" || \$2 == "LH-FA-27")/if ($2 == "LH-FA-27")/
+klasse-ohne-gate|s/if (k == "Gate" || /if (/
+klasse-ohne-lieferung|s/ || k == "Lieferung"//
+klasse-ohne-prozess|s/ || k == "Prozess"//
+klasse-ohne-dokumentation|s/ || k == "Dokumentation"//
+lh-als-szenario|s/else if (\$7 !~ \/\^(SPEC|LH)-\/) { if (!((fall, \$7) in fs))/else if ($7 !~ \/^SPEC-\/) { if (!((fall, $7) in fs))/
+spec-als-szenario|s/else if (\$7 !~ \/\^(SPEC|LH)-\/) { if (!((fall, \$7) in fs))/else if ($7 !~ \/^LH-\/) { if (!((fall, $7) in fs))/
+pipe-ungeschuetzt|s/g = \$2; gsub(\/\\|\/, "\\\\|", g);/g = $2;/'
 
 # Mutationen von tools/repo/e2e-lauf.sh: je Zeile `<Name>|<sed-Ausdruck>`; jede muss die Beispiele des Laufnachweises
 # rot machen.
@@ -103,7 +115,8 @@ exit-fest|s/^printf .exit\\t%s\\n. "\$code"/printf "exit\\t0\\n"/
 alte-berichte-bleiben|s/rm -rf "\$ablage" "\$junit"/rm -rf "$ablage"/
 alte-ablage-bleibt|s/rm -rf "\$ablage" "\$junit"/rm -rf "$junit"/
 kopie-fehlt|s/-exec cp {} "\$ablage\/junit\/" \\;/-print/
-ende-ohne-beginn|s/\[ -f "\$ablage\/lauf.tsv" \] || die/true || die/'
+ende-ohne-beginn|s/\[ -f "\$ablage\/lauf.tsv" \] || die/true || die/
+stempel-geprueft-lauf|s/ -- \. .:(exclude)stempel.)"/)"/'
 
 # Helfer der Beispiele.
 datei() { mkdir -p "$(dirname "$1")"; cat >"$1"; }
@@ -201,6 +214,7 @@ basis() {
 		printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\teins\tdurchstich\tE2E\tLH-FA-01\t-\t-\tnicht bewertet\n'
 		printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\teins\tdurchstich\tE2E\tE2E-001\t-\t-\tnicht bewertet\n'
 		printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\teins\tdurchstich\tE2E\tSPEC-001\t-\tNr. 1\tnicht bewertet\n'
+		printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\teins\tdurchstich\tE2E\tLH-QA-01\t-\t-\tnicht bewertet\n'
 		printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\tdrei\tdurchstich\tE2E\tE2E-003\t-\t-\tnicht bewertet\n'
 		printf 'b/src/durchstich/p/BetaTest.kt\tBetaTest\tzwei\tdurchstich\tE2E\tLH-FA-02\tHappy\t-\tnicht bewertet\n'
 		printf 'b/src/durchstich/p/BetaTest.kt\tBetaTest\tzwei\tdurchstich\tE2E\tE2E-002\t-\t-\tnicht bewertet\n'
@@ -339,6 +353,7 @@ done
 #   sauber: beginn auf einem Stand ohne Aenderungen schreibt lauf.tsv genau mit HEAD, `sha256:` vor der Ausgabe von
 #     working-tree-hash.sh, sauber ja und der Distribution des Wrappers, entfernt die Ablage und die JUnit-Berichte
 #     eines frueheren Laufs; ende kopiert genau die neuen Berichte und haengt `exit 3` an.
+#   stempel: ein geaenderter committeter Stempel ergibt sauber ja.
 #   geaendert, neu: eine geaenderte und eine nicht verfolgte Datei ergeben je sauber nein und den Hash dieses Stands.
 #   ohne_beginn: ende in einer Ablage ohne lauf.tsv endet mit Exit 2 und legt keine an.
 laufnachweis() {
@@ -356,6 +371,8 @@ laufnachweis() {
 			>gradle/wrapper/gradle-wrapper.properties
 		printf 'build/\nreferenzanwendung/build/\n' >.gitignore
 		printf 'eins\n' >README
+		mkdir -p stempel
+		printf 'hash 1\n' >stempel/test-a
 		git add -A
 		git -c user.name=probe -c user.email=probe@example.invalid commit -q -m basis
 	) >/dev/null 2>&1 || return 3
@@ -387,6 +404,14 @@ laufnachweis() {
 	[ "$(cat "$ablage/lauf.tsv")" = "$soll"$'\n'"exit	3" ] || melde_lauf "sauber: nach ende fehlt genau die Zeile exit 3"
 	[ "$(ls -A "$ablage/junit")" = TEST-neu.xml ] && cmp -s "$ablage/junit/TEST-neu.xml" "$ergebnisse/TEST-neu.xml" ||
 		melde_lauf "sauber: junit/ hat nicht genau den neuen Bericht"
+
+	# stempel: ein committeter Stempel, neu geschrieben, laesst den Stand ohne Aenderungen
+	printf 'hash 2\n' >"$d/stempel/test-a"
+	rc=0; beginn r-stempel || rc=$?
+	soll="$(soll_lauf r-stempel ja)"
+	[ "$rc" = 0 ] && [ "$(cat "$ablage/lauf.tsv" 2>/dev/null)" = "$soll" ] ||
+		melde_lauf "stempel: Exit $rc, lauf.tsv:$(printf '\n%s' "$(cat "$ablage/lauf.tsv" 2>/dev/null)")"
+	git -C "$d" checkout -q -- stempel
 
 	# geaendert, neu
 	for f in geaendert neu; do

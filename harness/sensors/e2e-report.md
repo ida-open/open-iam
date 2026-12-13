@@ -105,6 +105,7 @@ sie im Commit steht; dann gehört sie vor die Läufe committet.
 6. **Zuordnung über Namen** — Zwei Klassen gleichen Namens im E2E-Quellsatz oder ein Name, den JUnit anders bildet
    als die Erkennung der Fälle, ergeben `nicht-ausgefuehrt` und `ohne-szenario` statt eines Ergebnisses.
 7. **Ablage** — `build/e2e-report/` liegt nicht im Repository; den Beleg einer Closure nennt ihre Notiz mit Commit.
+   Die Archivierung der Berichte mit Build-ID (`SPEC-089`) trägt `wave-008-release`.
 8. **Zeit der Fallliste** — An `HEAD` bindet die Fallliste allein ihre Zeit. Eine Fallliste, die nach dem Commit aus
    einem geänderten und danach zurückgesetzten Baum entstand, erkennt das Werkzeug nicht, ebenso wenig eine Fallliste
    aus einem anderen Commit, wenn sie jünger ist als die Commit-Zeit von `HEAD` und das Skript direkt aufgerufen wird
@@ -129,7 +130,8 @@ Die Beispiele des Laufnachweises fahren [`e2e-lauf.sh`](../../tools/repo/e2e-lau
 git-Repository mit `tools/harness/working-tree-hash.sh` und einem Gradle-Wrapper, ohne Gradle: Auf einem Stand ohne
 Änderungen stimmt `lauf.tsv` genau (`HEAD`, `sha256:` vor dem Hash des Stands, `sauber` ja, Distribution), Ablage und
 JUnit-Berichte eines früheren Laufs sind weg, `ende` kopiert genau den neuen Bericht und hängt die Zeile `exit` an; mit
-einer geänderten und mit einer neuen Datei steht `sauber` nein mit dem Hash dieses Stands; `ende` ohne `lauf.tsv` endet
+einer geänderten und mit einer neuen Datei steht `sauber` nein mit dem Hash dieses Stands, mit einem geänderten Stempel
+`sauber` ja (dieselbe Ausnahme `stempel/` wie im Bericht); `ende` ohne `lauf.tsv` endet
 mit Exit 2 und legt keine an.
 
 Danach fährt der Selbsttest die Mutationen der Listen `MUTATIONEN` (gegen `e2e-report.sh`) und `MUTATIONEN_LAUF` (gegen

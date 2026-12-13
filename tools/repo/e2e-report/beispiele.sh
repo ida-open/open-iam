@@ -12,7 +12,7 @@
 # Bei Exit 2 vor dem Schreiben entsteht kein build/e2e-report/; mit `geschrieben` entsteht er auch bei Exit 2.
 # Basisbaum: Lastenheft LH-FA-01, LH-FA-02, LH-FA-03, LH-FA-26, LH-QA-01; SPEC-280 mit LH-FA-01 und LH-FA-02 (Szenario),
 # LH-FA-03 „— (Gate)“, LH-FA-26 „ausgenommen“; Laeufe embedded/e2e-a/taskA und embedded/e2e-b/taskB. Fallliste:
-# AlphaTest „eins“ (LH-FA-01, E2E-001) und „drei“ (E2E-003) in taskA, BetaTest „zwei“ (LH-FA-02 Happy, E2E-002) in
+# AlphaTest „eins“ (LH-FA-01, E2E-001, SPEC-001, LH-QA-01) und „drei“ (E2E-003) in taskA, BetaTest „zwei“ (LH-FA-02 Happy, E2E-002) in
 # taskB mit Parameter, dazu der Unit-Fall UnitTest „u“ mit LH-FA-02 und POL-E2E-019; alle PASS, Exit 0.
 
 # Eine Anforderung mit bestandenem Szenario, Ausnahme mit Klasse, ausgenommen, andere Stufe: die ganze Ausgabe.
@@ -415,4 +415,57 @@ b_datei_geloescht() {
 	aenderungen
 	soll 2
 	zeile 'der Arbeitsbaum hat Aenderungen gegen HEAD'
+}
+
+# Ein Szenario mit zwei Faellen: der erste fehlt in der Komposition, der zweite ist PASS; das Szenario besteht nicht.
+b_szenario_fall_fehlt_zuerst() {
+	printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\tdrei\tdurchstich\tE2E\tE2E-001\t-\t-\tnicht bewertet\n' \
+		>>build/spec-abdeckung/faelle.tsv
+	junit taskA p.AlphaTest 'drei()|PASS'
+	soll 1
+	befund 'befund nicht-ausgefuehrt: embedded a/src/durchstich/p/AlphaTest.kt AlphaTest "eins"'
+	befund 'befund fehlend: LH-FA-01 embedded'
+	matrix '| LH-FA-01 | fehlend; E2E-001 (fehlt) | — |'
+}
+
+# Ein Szenario mit einem Fall ERROR und einem fehlenden: das Szenario steht als fehlt, das schlechteste Ergebnis.
+b_szenario_error_und_fehlt() {
+	printf 'a/src/durchstich/p/AlphaTest.kt\tAlphaTest\tdrei\tdurchstich\tE2E\tE2E-001\t-\t-\tnicht bewertet\n' \
+		>>build/spec-abdeckung/faelle.tsv
+	junit taskA p.AlphaTest 'eins()|ERROR'
+	soll 2
+	geschrieben
+	befund 'befund fehler: embedded taskA AlphaTest "eins" ERROR'
+	befund 'befund nicht-ausgefuehrt: embedded a/src/durchstich/p/AlphaTest.kt AlphaTest "drei"'
+	befund 'befund fehlend: LH-FA-01 embedded'
+	matrix '| LH-FA-01 | fehlend; E2E-001 (fehlt) | — |'
+}
+
+# Jede Klasse von „—“ und „ausgenommen“ an LH-FA-27.
+b_klassen_und_27() {
+	printf '\n#### LH-FA-04 — Vier\n\n#### LH-FA-05 — Fuenf\n\n#### LH-FA-06 — Sechs\n\n#### LH-FA-27 — Weitere\n' \
+		>>spec/lastenheft.md
+	awk '{ print } /^\| \[LH-FA-26\]/ {
+		print "| [LH-FA-04](lastenheft.md#lh-fa-04--vier) | SPEC-001 | — | — (Lieferung) |"
+		print "| [LH-FA-05](lastenheft.md#lh-fa-05--fuenf) | SPEC-001 | — | — (Prozess) |"
+		print "| [LH-FA-06](lastenheft.md#lh-fa-06--sechs) | SPEC-001 | — | — (Dokumentation) |"
+		print "| [LH-FA-27](lastenheft.md#lh-fa-27--weitere) | SPEC-001 | — | ausgenommen nach LH-QA-21 |"
+	}' spec/specification.md >x && mv x spec/specification.md
+	soll 0
+	matrix '| LH-FA-03 | — (Gate) | — |'
+	matrix '| LH-FA-04 | — (Lieferung) | — |'
+	matrix '| LH-FA-05 | — (Prozess) | — |'
+	matrix '| LH-FA-06 | — (Dokumentation) | — |'
+	matrix '| LH-FA-26 | ausgenommen | — |'
+	matrix '| LH-FA-27 | ausgenommen | — |'
+}
+
+# Ein senkrechter Strich im Gegenstand eines Befunds bricht die Tabelle der Matrix nicht.
+b_strich_im_befund() {
+	junit taskB p.BetaTest 'zwei(Path)[1]|PASS' 'zwei(Path)[2]|PASS'
+	printf '%s\n' '<testsuite name="p.StrichTest">' '<testcase name="a|b()" classname="p.StrichTest" time="0"/>' \
+		'</testsuite>' >build/e2e/embedded/taskB/junit/TEST-p.StrichTest.xml
+	soll 1
+	befund 'befund ohne-szenario: embedded taskB StrichTest "a|b"'
+	matrix '| ohne-szenario | embedded taskB StrichTest "a\|b" |'
 }
