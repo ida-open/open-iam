@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) · `SPEC-384` Nr. 1 und Nr. 4 (Struktur).
+**Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b), darin neu (4), und Nr. 10 c) · `SPEC-384` Nr. 1 und Nr. 4 (Struktur).
 
 **Verantwortlich:** Claude (Zweig `slice-363`).
 
@@ -92,12 +92,97 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`, `TenantModelPolicy`) | update | Bericht je Verstoß, Pflichtfelder |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | Präzisierung „je Verstoß“ (unten) |
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`, `ModelRelations`, `TenantModelPolicy`, neu `ModelViolations`) | update | Bericht je Verstoß, Pflichtfelder |
+| `blf/domain/blf-model/src/main/` (`RulePackage.kt`: Ausdruck der Policy) | update | Form eines Ausdrucks je Verstoß; Regelpakete unverändert |
 | `blf/core/blf-policy/src/test/` (`ModelFixture`, `ModelPackageReadTest`, `ModelCaseReadTest`) | update | Fälle; Helfer `rejected` |
+| `blf/testing/blf-testing/src/test/` (`ModellKatalogTest`) | update | Prüffälle mit jedem Pflichtfeld |
+| `referenzanwendung/src/main/` (`BlfModelMeasurement`), `referenzanwendung/src/durchstich/` (Modelle der E2E) | update | Prüffälle mit jedem Pflichtfeld; Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 |
+| `docs/user/autorisierung-einrichten.md` | update | Bericht je Verstoß, Pflichtfelder der Ausgangslage |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: im Repo nach Modellen suchen, die eines der Felder aus §1 weglassen (Durchstiche, Referenzanwendung,
-  Beispiele); jedes bekommt das Feld, sonst wird es nicht mehr aktivierbar.
+  Beispiele); jedes bekommt das Feld, sonst wird es nicht mehr aktivierbar. Ergebnis der Suche (`testCases`, `state`,
+  `undetermined`, `systemRoles`, `owners` in Kotlin- und JSON-Dateien): Ausgangslagen nur mit `objects` und Objekte
+  ohne `undetermined` in `BlfModelMeasurement`, `ModelWritePermissionFixture`, `ProzessRechteFixture`,
+  `MutationRightsModel`, `TenantModelPostgresTest`, `TenantPolicyRuleDurchstichTest` und `ModellKatalogTest`;
+  `TenantPolicyGraphModel` führt jede Liste, aber `principals` ohne `systemRoles`. Die Seeds in `blf-testing`
+  (`PolicyQueryModelCases`, `PolicyModelCompilerContract`) laufen gegen das Double, nicht gegen den Leser;
+  `DecisionFixture` liest ohne Prüffälle. Kein Modell liegt als Datei im Repo.
+
+**Präzisierung des Architects** (Wortlaut in `SPEC-387` Nr. 9 b) (4), keine ADR: Der Satz legt fest, welche Verstöße
+der Bericht einer Operation nennt, und berührt weder Modulgrenze noch Abhängigkeit noch eine Eigenschaft des Builds).
+„Je Verstoß“ verlangt, nach dem ersten weiterzuprüfen; ohne Regel nennte der Bericht Folgeverstöße, etwa nach einer
+unbekannten Relation in einem Weg auch dessen Ende (H-2 aus slice-343), und welche er nennt, hinge von der Reihenfolge
+der Prüfungen ab (F-6 aus slice-360). (4) legt deshalb nicht die Reihenfolge fest, sondern, welche Prüfung entfällt:
+die, deren Gegenstand fehlt oder nicht die verlangte Art hat, und die, die den Wert eines Felds mit Verstoß liest. Je
+Fall gibt es so genau eine Menge; die Ordnung der Liste steht schon in Nr. 10 c). Ausgenommen bleiben die Form der Datei
+(ohne lesbares JSON gibt es kein Feld) und der Kopf (endet vor dem Abgleich nach (3)).
+
+**Helfer `rejected`:** Er vergleicht `contentErrors` als Liste mit der erwarteten Liste ganzer Verstöße (`code`,
+`ruleId`, Feldpfad) in der Ordnung nach Nr. 10 c); mit einem Verstoß ist sie einelementig wie bisher. Ein Fall mit
+zusätzlichem Verstoß wird damit rot, ebenso ein fehlender und eine andere Ordnung.
+
+**Matrix der Stände** (Erwartung aus (4), nicht aus dem Ist; `R` = `$.policyModel.rules[1]`, `C` = `$.policyModel
+.testCases[0]`, `S` = `C.state`, `Q` = `C.request`):
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| J1 | zwei Regeln mit je einem Verstoß, dazu ein Verstoß im Prüffall | alle drei, geordnet nach `ruleId`, Pfad | (4), Nr. 10 c) |
+| J2 | eine Regel: unbekannte Aktion und unbekanntes Attribut in `condition` | beide | (4) |
+| J3 | zwei unbekannte Felder in einem Objekt | beide | (4) |
+| J4 | Ausdruck: unzulässige Funktion in `args[0]` und `args[1]`; `add` mit zwei Argumenten `TEXT` | je beide | (4), (1) |
+| J5 | Kopf: `formatVersion` und `packageId` ungültig, Stand passt nicht | beide, nicht `$` | (4), (3) |
+| J6 | Datei kein JSON; doppelter Schlüssel und ungültige Regel | allein der Verstoß der Form | (4) |
+| J7 | Beziehung mit zwei nicht geführten Enden (`PARENT`, `PARENT`) | `sourceId` und `targetId` | (4), (1) |
+| J8 | Verstoß in `principals` bei einer Anfrage mit `process` | der Verstoß | (4) |
+| J9 | ein Verstoß in jeder der drei Listen von `policyModel` | alle drei | (4) |
+| K1 | fehlendes Feld, Feld an unzulässiger Stelle (`path` bei `TENANT`) mit ungültigem Inhalt, unbekanntes Feld mit ungültigem Inhalt, `rules` keine Liste | allein das Feld | (4) erster Punkt |
+| K2 | unbekannter Typ der Ressource einer Regel mit `attributes`, `path`, `condition` über `resource.*` und einer Aktion der anderen Art | allein `R.resource.typeId` | (4) dritter Punkt |
+| K3 | Ressource ohne Wert, Aktion keiner Art | Aktion und `resource` | (4) dritter Punkt |
+| K4 | Schritt mit unbekannter Relation, Weg endet sonst nicht bei `identity` | allein `….path[0].relation` | (4) vierter Punkt |
+| K5 | Argument mit Verstoß unter `and` | allein das Argument | (4) vierter Punkt |
+| K6 | doppelte `ruleId`, eine davon ungültig | allein die ungültige | (4) fünfter Punkt |
+| K7 | Objekt mit unbekanntem Typ, auf das Ressource und Beziehung zeigen | allein `typeId` des Objekts | (4) sechster Punkt |
+| K8 | Beziehung mit unbekannter Relationsart und nicht geführten Enden | allein `relationTypeId` | (4) sechster Punkt |
+| K9 | `assignedTo` bei Identität mit ungültiger `identityId` | allein die `identityId` | (4) sechster Punkt |
+| K10 | Effekt ungültig bei Relationsregel ohne `target` | allein `effect` | (4) dritter Punkt |
+| P1 | je Feld aus §1 fehlend: `testCases`; `identities`, `principals`, `objects`, `relations`, `roles`, `records`; `undetermined`; `systemRoles`; `owners` | allein das fehlende Feld | `SPEC-384` Nr. 1, Nr. 4; (1) |
+
+Abgleich und Pfadform aus slice-360 (P0 bis P7, F1 bis F8, R1 bis R4) bleiben; ihre Fälle laufen mit dem neuen Helfer.
+
+**Fälle mit geänderter Erwartung** (Ist vor dem Code gegen (4); was der Lauf darüber hinaus findet, kommt vor dem Commit
+der Fälle in diese Liste): `ModelCaseReadTest` „Verweise der Ausgangslage auf nicht gefuehrte Objekte werden
+abgewiesen“ (Zelle J7: beide Enden statt `sourceId`, F-6 aus slice-360); der Fall der Pflichtfelder des Prüffalls
+verliert seine Grenze im KDoc (P1).
+
+**Code** (ein Grund für alle: Der Leser endete am ersten Verstoß): Ein Sammler `ModelViolations` nimmt jeden Verstoß
+mit Pfad auf, `ModelField` meldet jedes unbekannte Feld; jede Prüfung läuft in einem eigenen Versuch, und eine
+abhängige Prüfung läuft nur, wenn ihr gelesenes Feld nach (4) einen Wert hat (kein Verstoß an oder unter seinem Pfad).
+Der Ausdruck der Policy bekommt in `blf-model` eine sammelnde Form neben der bisherigen; Regelpakete lesen unverändert
+bis zum ersten Verstoß. `TenantModelPolicy` prüft den Kopf vor `PackageEnvelope.read` je Feld, ordnet nach Nr. 10 c)
+und entfernt gleiche Einträge. `principals` liest der Leser mit der Ausgangslage, nicht erst mit der Anfrage.
+
+**Benannt statt gebaut** — abschließend gegen jede Meldestelle der Leser gelesen: Die Meldungen ohne Festlegung aus
+slice-360 §3 (doppeltes geschütztes Attribut, doppelte Aktion, Zieltyp, doppelte `caseId`, Identität, Rolle, Objekt,
+Identität und Objekt mit gleicher Kennung, doppelte Beziehung, `typeId` zur Art der Ressource, Grenze eines Listenwerts)
+behalten ihren Pfad und ihre Träger slice-361 und slice-362; dieser Slice meldet sie je Vorkommen mit. Nicht gebaut:
+`RulePackageCatalog` weist bei der Übergabe mit dem ersten Eintrag der geordneten Liste ab (`SPEC-384` Nr. 3 und Nr. 5
+legen den Code der Abweisung bei mehreren Verstößen nicht fest); dazu der offene Punkt aus slice-360 §6 zu Nr. 10 c)
+und dem optionalen `fieldPath` (Risiko unten).
+
+Gelesen wurden: `SPEC-384` Nr. 1 bis 4, `SPEC-387` Nr. 9 b) (1) bis (3) und Nr. 10 c) und d), `SPEC-388` Nr. 1 c),
+`SPEC-460` Nr. 5 und 6, `SPEC-463` Nr. 1 und 2, `SPEC-542` Anm. 10 Nr. 6 und 7, und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) bis k). Keines ihrer Boundary- und
+Negative-Kriterien nennt die Zahl der gemeldeten Verstöße; e) („Ein Stand ohne Prüffälle … wird nicht aktiviert“)
+hält P1 für `testCases`.
+
+**Mutationsproben** nach dem Commit der Fälle im Wegwerfbaum `open-iam-s363-mut` neben dem Repo, je Probe
+`:blf-policy:test` mit `ModelPackageReadTest` und `ModelCaseReadTest`: „nur der erste“ (Sammler gibt nach dem ersten
+auf), je Feld aus §1 „optional mit gültigem Ersatzwert“, je Lese-Regel aus (4) die Abhängigkeit entfernt (K2 bis K10),
+die Prüfung unter einem Feld nach dem ersten Punkt von (4) nicht ausgelassen (K1), Ordnung nach Nr. 10 c) entfernt,
+Doppel nicht entfernt, Kopf beim ersten Verstoß beendet (J5), sammelnde Form des Ausdrucks durch die bisherige ersetzt
+(J4).
 
 ## 4. Trigger
 
@@ -130,6 +215,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein gespeicherter oder ausgelieferter Stand ohne eines der Felder wird nach der Angleichung abgewiesen.
+- Mehrere Verstöße bei der Übergabe: `RulePackageCatalog` nennt den ersten der geordneten Liste; welcher Code die
+  Übergabe bei `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich abweist, legt die Spezifikation
+  nicht fest.
+- Aus slice-360 §6 übernommen: Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional,
+  obwohl der Compiler nach (1) stets einen nennt; (4) ändert daran nichts, die Seeds in `PolicyQueryModelCases` bleiben.
+- Der Diff ändert Dateien unter `referenzanwendung/`; die Closure fährt die E2E-Targets (`SPEC-542` Anm. 10 Nr. 6 b)).
 
 ## 7. Closure-Notiz
 
