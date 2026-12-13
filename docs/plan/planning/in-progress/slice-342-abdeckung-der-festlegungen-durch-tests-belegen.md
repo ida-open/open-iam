@@ -21,7 +21,7 @@ nachweist.
 **Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>`) · `SPEC-024` ·
 `SPEC-513`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-342`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
