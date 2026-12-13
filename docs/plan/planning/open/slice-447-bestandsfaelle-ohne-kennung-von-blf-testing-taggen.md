@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-420](../in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
+[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -135,7 +135,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-420](../in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist
+[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist
 auf `main` gemergt (Tags und KDocs der Dateien stehen dort), und kein Slice in `in-progress/` ändert Testdateien von
 `blf-testing` in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
 [slice-407](slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md),

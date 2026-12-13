@@ -103,7 +103,7 @@ vergessen wird.
 | [slice-410](done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) | Bestand der Testkommentare in Tag-Form bringen | Kommentare der Testquellen unter `blf/`, `iam/`, `referenzanwendung/` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-418](done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md) | Testkommentare von blf-catalog, blf-process, blf-rules und blf-security in Tag-Form bringen | Testquellen von `blf-catalog`, `blf-process`, `blf-rules`, `blf-security` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-419](in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) | Testkommentare von blf-api, blf-persistence-postgresql und blf-archive-postgresql in Tag-Form bringen | Testquellen von `blf-api`, `blf-persistence-postgresql`, `blf-archive-postgresql` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-420](in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) | Testkommentare von blf-testing in Tag-Form bringen | Testquellen von `blf-testing` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-420](done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) | Testkommentare von blf-testing in Tag-Form bringen | Testquellen von `blf-testing` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-421](open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) | Testkommentare von blf-engine in Tag-Form bringen | Testquellen von `blf-engine` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-422](open/slice-422-testkommentare-von-blf-policy-und-blf-model-tests-in-tag-form-bringen.md) | Testkommentare von blf-policy und blf-model-tests in Tag-Form bringen | Testquellen von `blf-policy`, `blf-model-tests` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-423](done/slice-423-testkommentare-von-open-iam-provisioning-in-tag-form-bringen.md) | Testkommentare von open-iam-provisioning in Tag-Form bringen | Testquellen von `open-iam-provisioning` | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
@@ -338,7 +338,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Aufzählung: Der Review nannte „neun“ Fälle und zählte sieben auf; Review 157, Verifikation 159 und der Kopf 167 Fälle
   mit Tag. · seit slice-418 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Ein Nachtag-Slice trägt eine weitere Regel (Lerneintrag von
-  [slice-420](in-progress/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md): Die Befunde F-1 bis F-8 des
+  [slice-420](done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md): Die Befunde F-1 bis F-8 des
   Reviews kehrten nach der Nacharbeit als V-1 bis V-5 der Verifikation wieder): (11) Eine Nacharbeit zu einem Befund
   an einem Tag liest danach jeden Tag desselben Falls und jeden Klassen-Tag der Datei gegen den Rumpf und ergänzt, wo
   der Rumpf mehr als eine Festlegung prüft, den Tag für den Teil, den die korrigierte Stelle nicht trägt, statt den
