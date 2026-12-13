@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; er trägt die DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; er trägt die
+DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
@@ -37,11 +38,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 an der Klasse, die sie trägt, und der Fall zu `comparedPseudonymAttributes` hängt an einer Stelle der Spezifikation oder
 entfällt.
 
-Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-5 und
+Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-5
+und
 V-6.
 
 1. **Löschen, Negative:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative
-   (Löschen)“: Solange ein anderes Objekt auf O verweist, wird die Löschung mit eindeutiger Fehlerkennung abgelehnt, O und
+   (Löschen)“: Solange ein anderes Objekt auf O verweist, wird die Löschung mit eindeutiger Fehlerkennung abgelehnt, O
+   und
    die Referenzierer bleiben unverändert. Die DoD von slice-334 band die Zeile an `ObjectDeletionCleanup`; die Klasse
    räumt Tresorverweise und Daten der Neuberechnung, sie prüft keine Referenzen. Den Fall trägt der Pfad, der
    `OBJECT_REFERENCED` aus dem Speicher auf die Abweisung abbildet (`ObjectComponent`, Löschen). Der Slice liest zuerst,
@@ -51,7 +54,8 @@ V-6.
 2. **Rechteprüfung der Neuberechnung:** `SPEC-126` und
    [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) haben an `RecalculationRightCheck` keinen
    Tag: Die 19 Fälle tragen `SPEC-386`, `SPEC-388`, `SPEC-402`, `SPEC-126` trägt allein ein Fall in
-   `ObjectAttributeChecksTest`, LH-QA-07 keiner. Der Slice liest, welche Sätze von `SPEC-126` die Rechteprüfung der
+   `ObjectAttributeChecksTest`, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) keiner. Der
+   Slice liest, welche Sätze von `SPEC-126` die Rechteprüfung der
    Neuberechnung berühren (Deny-by-default, `ACCESS_DENIED`, geschützte Werte in Fehlermeldungen und Payloads,
    Mandantengrenze), und taggt die Fälle, die sie prüfen, oder schreibt die fehlenden; die Sätze, die sie nicht
    berühren, stehen als Ausnahme mit Grund in der Satztabelle.
@@ -69,7 +73,8 @@ V-6.
 - Keine Änderung von `src/main` — ein Fall zu Nr. 1 oder Nr. 2, der gegen die Spezifikation rot wird, bekommt einen
   Träger.
 - Keine Fälle der Mandantenkennung ([slice-438](slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und der
-  Reihenfolgen ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
+  Reihenfolgen
+  ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
   — andere Klassen.
 
 ## 2. Definition of Done
@@ -79,8 +84,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Löschen: Satztabelle der Kriterien von [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
-      zum Löschen (Boundary, Negative) mit Zelle und Fall; ein Fall `LH-FA-02 Negative` für „referenziert“ in der
+- [ ] Löschen: Satztabelle der Kriterien von
+      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
+      zum Löschen (Boundary, Negative) mit Zelle und Fall; ein Fall
+      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative für „referenziert“
+      in der
       Klasse, die `OBJECT_REFERENCED` abbildet; der Fall wird unter der Mutation „Löschung trotz Referenz zugelassen“
       und „Referenzierer verändert“ rot.
 - [ ] Rechte: Satztabelle von `SPEC-126` (jeder Satz: Zelle mit Fall an `RecalculationRightCheck` oder Ausnahme mit
@@ -92,7 +100,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Wegfall mit Grund geführt (Fall → Ziel, Entscheidung als Ziel).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
-      `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen 1 und 2 prüfen die Zusage, nicht das Ist.
+      `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen
+      1 und 2 prüfen die Zusage, nicht das Ist.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -112,14 +121,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` (Test des Löschpfads in `ObjectComponent`) | update | Fall `LH-FA-02 Negative` für das Löschen mit Referenz |
-| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`, `ObjectAttributeChecksTest`) | update | `@spec` `SPEC-126` und LH-QA-07, fehlende Fälle |
+| `blf/core/blf-engine/src/test/` (Test des Löschpfads in `ObjectComponent`) | update | Fall [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative für das Löschen mit Referenz |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`, `ObjectAttributeChecksTest`) | update | `@spec` `SPEC-126` und [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), fehlende Fälle |
 | `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | update oder Fall entfernt | N-4 nach der Entscheidung des Architect |
 | `docs/plan/planning/open/slice-434-*.md` | update, falls N-4 eine Stelle bekommt | Nummer mit Wortlaut |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-**Vor dem ersten Fall:** (1) Der Implementer liest `SPEC-126` Satz für Satz und `LH-FA-02` Boundary und Negative des
+**Vor dem ersten Fall:** (1) Der Implementer liest `SPEC-126` Satz für Satz und
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative des
 Löschens und legt die Satztabelle an (Satz, Klasse, Fall oder Ausnahme mit Grund). (2) Er sucht für Nr. 1 die Klasse
 mit `OBJECT_REFERENCED` (`git grep -n OBJECT_REFERENCED blf/core/blf-engine/src/main/`) und nennt sie. (3) Der
 Architect entscheidet N-4. Erst dann Fälle.
@@ -146,7 +156,8 @@ Mandanten-Mutationen selbst trägt slice-438).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+**Start** (`open` → `next` → `in-progress`):
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und gemergt auf `main`; der Architect hat N-4 entschieden (Nr. 3 aus §1); kein Slice in
 `in-progress/` ändert Testdateien von `blf-engine` in großem Umfang.
 
@@ -172,7 +183,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Klasse mit `OBJECT_REFERENCED` ist nicht `ObjectComponent`, und der Fall braucht einen Aufbau, den keine Testklasse
+- Die Klasse mit `OBJECT_REFERENCED` ist nicht `ObjectComponent`, und der Fall braucht einen Aufbau, den keine
+  Testklasse
   hat. — **Ausgang:** weiter offen, bis der Lauf es zeigt; ein Aufbau über Sichtbarkeit oder Konstruktor hinaus geht
   zurück zur Zerlegung.
 - Die Entscheidung zu N-4 bleibt aus. — **Ausgang:** der Fall zählt nicht als Beleg und steht in §7 als benannte Grenze

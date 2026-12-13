@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice schließt die Klasse, die slice-334 hinterlässt.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+schließt die Klasse, die slice-334 hinterlässt.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
@@ -51,7 +52,8 @@ und „weder Ereignis noch Audit“** nach einer Ausnahme (gescheiterte Freigabe
 hängt an der Reihenfolge der Schritte; die Transaktion rollt nach `SPEC-441` Nr. 2 a) alles zurück. Nr. 14 in slice-434
 deckt (a) bis (c) nicht ab (sie nennt die Fragen und Zählungen).
 
-Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (Basis `d5071dac2` gegen den Closure-Stand)
+Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (Basis `d5071dac2` gegen den
+Closure-Stand)
 nach der Klasse, nicht nur die drei Stellen: je Fall die Assertions, die eine Folge, eine Ordnung oder einen
 „nichts“-Zustand nach einer Ausnahme festhalten; je Stelle Wortlaut der Spezifikation und Lesart. Er stellt die Fälle
 auf das ein, was die Spezifikation trägt (etwa Vergleich als Menge, Ergebnis statt Schrittfolge, Rollback durch
@@ -147,7 +149,8 @@ Spezifikation, nicht aus einem Lauf.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+**Start** (`open` → `next` → `in-progress`):
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
 Umfang (bei Konflikt mit [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
 läuft zuerst die Zusammenführung der Nummern, weil beide `ObjectWriteBackTest` berühren).

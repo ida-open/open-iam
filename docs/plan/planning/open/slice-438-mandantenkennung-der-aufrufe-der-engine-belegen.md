@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice schließt die Klasse „Tragende Stelle ohne Fall“ an der Mandantenkennung.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+schließt die Klasse „Tragende Stelle ohne Fall“ an der Mandantenkennung.
 
 **Bezug:** [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -17,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) · `SPEC-300` Nr. 3 und Nr. 6 · `SPEC-126` (Mandantengrenze) · `SPEC-388` Nr. 1.
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) · `SPEC-300` Nr. 3 und Nr. 6 · `SPEC-126` (Mandantengrenze) · `SPEC-388`
+Nr. 1.
 
 **Verantwortlich:** —
 
@@ -55,7 +57,8 @@ Die Liste „Zeilen und Zweige ohne Fall“ in slice-334 §3 führt die `checkMa
 Die Zeilenabdeckung findet keine tragende Stelle, die ein Lauf ausführt, ohne ihr Ergebnis zu prüfen. **Die Liste
 dieses Slice entsteht darum aus dem Code, nicht aus den Fällen:** jede Stelle mit einem Mandanten-Argument in
 `blf/core/blf-engine/src/main/` (`git grep -n tenantId`), gehalten gegen die Spezifikation (`SPEC-441` Nr. 2 g), Mandant
-des Aufrufs nach `SPEC-300` Nr. 3 und Nr. 6, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+des Aufrufs nach `SPEC-300` Nr. 3 und Nr. 6,
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)), je Stelle ein Fall oder
 eine Zeile mit Grund (kein Mandant im Aufruf, Konstante).
 
@@ -64,7 +67,8 @@ nichts findet und verzeichnet), statt sie zu ignorieren; die Doubles stehen in `
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Fall der Reihenfolge und Schrittfolge ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
+- Kein Fall der Reihenfolge und Schrittfolge
+  ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
   — andere Klasse; beide Slices berühren `ObjectWriteBackTest`, deshalb keine gleichzeitige Arbeit.
 - Keine Änderung von `src/main` — fängt ein Fall mit zwei Mandanten einen Mangel des Codes, bekommt er einen Träger
   (Folge-Slice mit Spezifikationsstelle), und der Fall prüft die Zusage.
@@ -154,7 +158,8 @@ Slice wiederholt sie auf dem Stand mit den neuen Fällen und führt jede Zeile d
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+**Start** (`open` → `next` → `in-progress`):
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
 Umfang; [slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 liegt nicht zugleich in `in-progress/`.
