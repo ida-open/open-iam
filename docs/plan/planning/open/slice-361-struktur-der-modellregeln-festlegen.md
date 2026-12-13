@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 1 bis 3 (Struktur, Regel, Prüfung des Inhalts) · `SPEC-385` Nr. 7 a).
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 1 bis 3 (Struktur, Regel, Prüfung des Inhalts) und Nr. 5 ·
+`SPEC-385` Nr. 7 a).
 
 **Verantwortlich:** —
 
@@ -47,6 +48,12 @@ gebaut“): Legt der Satz einen dieser Verstöße fest, nennt sein Fall den Feld
 Leser folgt: beim doppelten geschützten Attribut den späteren Eintrag `protectedAttributes[<Index>]` (heute
 `$.policyModel`), bei der doppelten Aktion den späteren Eintrag `actions[<Index>]` (heute `actions`), beim Zieltyp, der
 nicht zur Relation passt, `target.typeId` (heute `target`).
+
+**Übernommen aus [slice-363](../in-progress/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md)**
+§6: Seit der Bericht je Verstoß meldet, weist `RulePackageCatalog` bei der Übergabe mit dem ersten Eintrag der nach
+`SPEC-387` Nr. 10 c) geordneten Liste ab. `SPEC-384` Nr. 3 und Nr. 5 legen nicht fest, welcher Code die Übergabe
+abweist, wenn `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich anstehen; der Durchgang legt es fest
+oder hält die Freiheit ausdrücklich fest.
 
 **Bündelung:** Alle Punkte liegen in der Struktur einer Regel (Nr. 1 bis 3) und in den Lesern `ModelPackageReader` und
 `ModelRelations`; ein Architect-Durchgang über diese Struktur entscheidet sie zusammen. Die Prüffälle (Nr. 4) trägt

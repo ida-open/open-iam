@@ -68,19 +68,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Verstoß: `checkCandidate` meldet jeden Verstoß nach `SPEC-387` Nr. 9 b); ein Fall zu
+- [x] Je Verstoß: `checkCandidate` meldet jeden Verstoß nach `SPEC-387` Nr. 9 b); ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit zwei Verstößen in einem Paket nennt
       beide, und die Mutation „nur der erste“ wird rot; `rejected` prüft die Menge, wie §3 sie vor dem Code festlegt.
-- [ ] Pflichtfelder: Jedes Feld aus §1 fehlt einzeln in den Pflichtfeld-Fällen aus slice-343 und wird abgewiesen; die
+- [x] Pflichtfelder: Jedes Feld aus §1 fehlt einzeln in den Pflichtfeld-Fällen aus slice-343 und wird abgewiesen; die
       Mutation „optional mit gültigem Ersatzwert“ wird je Feld rot, in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -265,16 +265,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein gespeicherter oder ausgelieferter Stand ohne eines der Felder wird nach der Angleichung abgewiesen.
+- Ein gespeicherter oder ausgelieferter Stand ohne eines der Felder wird nach der Angleichung abgewiesen. Ausgang:
+  **entfallen** — jedes Modell im Repo führt die Felder (Suche in §3, Verifikation), und beide E2E-Targets aktivieren
+  ihre Modelle grün (§7); ein ausgelieferter Stand außerhalb des Repos besteht nicht.
 - Mehrere Verstöße bei der Übergabe: `RulePackageCatalog` nennt den ersten der geordneten Liste; welcher Code die
   Übergabe bei `RULE_PACKAGE_REJECTED` und `POLICY_RELATION_TARGET_MISSING` zugleich abweist, legt die Spezifikation
-  nicht fest.
+  nicht fest. Ausgang: **weiter offen**, Träger
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md) (§1 „Übernommen aus slice-363“).
 - Aus slice-360 §6 übernommen: Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional,
   obwohl der Compiler nach (1) stets einen nennt; (4) ändert daran nichts, die Seeds in `PolicyQueryModelCases` bleiben.
+  Ausgang: **weiter offen**, Träger
+  [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (§1, erste Zeile
+  der DoD).
 - Der Diff ändert Dateien unter `referenzanwendung/`; die Closure fährt die E2E-Targets (`SPEC-542` Anm. 10 Nr. 6 b)).
+  Ausgang: **eingetreten**, beide E2E-Targets liefen an der Closure grün (§7).
 - Der Kopf der Datei steht an zwei Stellen, in `TenantModelPolicy.header` und in `PackageEnvelope.read`; eine Änderung
-  an `formatVersion`, `packageId` oder `version` muss beide treffen (F-5 des Reviews, INFO). Träger: ein Folge-Slice,
-  der den Kopf an einer Stelle liest, oder die Closure dieses Slices nimmt es als bekannt hin.
+  an `formatVersion`, `packageId` oder `version` muss beide treffen (F-5 des Reviews, INFO). Ausgang: **akzeptiert**
+  von der Closure. `PackageEnvelope.read` liest den Kopf auch der Regelpakete und endet am ersten Verstoß, wie
+  `checkedActive` es braucht; `TenantModelPolicy.header` meldet je Verstoß, wie (4) es für den Bericht verlangt. Eine
+  Änderung am Kopf ist eine Änderung von `SPEC-463`, deren Slice beide Leser nennt; J5 hält den Kopf im Bericht. Ein
+  Träger entsteht erst, wenn der Kopf sich ändert; slice-411 schließt den Punkt in §1 aus.
 
 ## 7. Closure-Notiz
 
@@ -290,7 +300,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** Die Matrix in §3 vor dem ersten Fall und der Helfer `rejected`, der die ganze Liste
+  vergleicht, machten jede der 28 Proben des ersten Laufs und der 38 der Nacharbeit rot; die Pflichtfelder hielten in
+  der Verifikation je Feld (V-M3 bis V-M12). Die Präzisierung (4) kam ohne ADR aus.
+- **Was ging anders als geplant:** Die Matrix nannte die Lese-Regeln aus (4) als Zellen K2 bis K10, nicht je Regel in
+  beiden Richtungen. Das Review fand vier nicht umgesetzte Lese-Regeln (F-1) und Regeln ohne Fall (F-2); die Nacharbeit
+  schloss sie, öffnete aber unter `target` ohne Wert von `resource` eine neue Lücke (N-1), und das Doppel der
+  Beziehungen blieb ohne Fall (N-2). (4) ließ die Lesart zum Wert nach entfallener Prüfung offen (F-3, in (4)
+  entschieden) und lässt die Körnung „bekannt“ gegen „passt“ offen (V-3).
+- **Doku-Update:** `SPEC-387` Nr. 9 b) (4) mit Zeilen in der Historie; `docs/user/autorisierung-einrichten.md` nennt
+  Bericht je Verstoß, Ordnung, Form der Datei, Kopf und Pflichtfelder der Ausgangslage.
+- **Review:** [Review](../../../reviews/2026-12-13-slice-363-review.md) mit einer Nachschau.
+  - F-1 und F-2 (MEDIUM): behoben in `92d12ba89`, `61c6badcb` und `1034d325f`; Fälle „jede Lese-Regel …“.
+  - F-3 (MEDIUM): in (4) entschieden, ein Feld mit entfallener Prüfung hat keinen Wert; Fall „relationTypeId ohne Typ
+    der Ressource hat keinen Wert“.
+  - F-4 (LOW): behoben in der Nutzerdoku.
+  - F-5 (INFO): akzeptiert, Begründung in §6.
+  - N-1 und N-2 (MEDIUM, nicht blockierend nach der einen Nachschau): Träger
+    [slice-411](../open/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md), mit der Auflage
+    der Nachschau, die Klasse vollständig abzudecken, jede Lese-Regel in beiden Richtungen mit Fall.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-363-verifikation.md), DoD bis zur Closure erfüllt,
+  nicht blockierend.
+  - V-1 (MEDIUM): behoben an dieser Closure, `make integration-test` fuhr die drei Integrationseinheiten mit `PASS`,
+    Stempel in `6a8af01cf`.
+  - V-2 (LOW) und V-3 (INFO): Träger slice-411; V-3 legt der Architect dort vor den Fällen zu N-1 fest.
+- **Benannt statt gebaut, mit Träger:** der Code der Abweisung durch `RulePackageCatalog` bei mehreren Verstößen in
+  [slice-361](../open/slice-361-struktur-der-modellregeln-festlegen.md); Nr. 10 c) und der optionale `fieldPath` in
+  slice-411.
+- **Belege mit Commit:** Dreimal `git merge main`, Konflikte nur in der Historie der Spezifikation, beide Seiten
+  behalten: `872c3559a` (slice-409, Claim von slice-408), `a57a6c6e9` (slice-342; ändert
+  `referenzanwendung/src/durchstich/` und eine Integrationseinheit, daher alle Läufe erneut) und `4877f4651`
+  (die Folge-ADR zu Stand und Träger des E2E-Laufs, Integrationsstempel nach slice-342; allein Dokumente und
+  `stempel/`, ohne Konflikt; nach
+  [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 kein erneuter E2E-Lauf).
+  Die Läufe zwischen dem ersten und zweiten Merge (`make gates`, `make contract-test` mit 556 Fällen,
+  `make integration-test`, beide E2E-Targets, `make stempel-check`, alle Exit 0) belegen einen Stand, der nicht nach
+  `main` geht. Die tragenden Läufe, nacheinander, je mit `systemd-run`-Deckel:
+  - `make gates` (12G) auf `a57a6c6e9`: Exit 0, contract-test 556 Fälle `PASS`; Stempel in `1a8f655ea`. Er nannte die
+    drei ungültigen Integrationsstempel aus V-1.
+  - `make integration-test` (8G) auf `1a8f655ea`: Exit 0, 5 Einheiten `PASS` — die drei Integrationseinheiten
+    gelaufen, `ddl-blf-archive-postgresql` übernommen, `ddl-blf-persistence-postgresql` als Stichprobe; Stempel in
+    `6a8af01cf`.
+  - `make e2e-embedded` (8G) auf `6a8af01cf`: Exit 0, 171 Fälle in 42 Klassen, 0 Fehler, 0 übersprungen.
+  - `make keycloak-e2e-embedded` (8G) auf `4877f4651`: Exit 0, Provisionierung 12 Fälle, ganzer Weg 1 Fall, 0 Fehler.
+  - `make stempel-check` (8G) auf `4877f4651`: Exit 0, „Selbstprobe und Stempel gueltig“, keine Integrations- oder
+    Generator-Einheit ohne gültigen Stempel; kein Lauf danach änderte `stempel/`.
+  Auslöser nach `SPEC-542` Anm. 10 Nr. 7 sind `referenzanwendung/src/main/` und `src/durchstich/`; die E2E liefen
+  nach dem letzten Merge von `main`, der einen Auslöser ändert, und vor dem Merge nach `main`.
+- **Lerneintrag (geschärfte Regel, benannt, nicht verkörpert):** Schreibt ein Slice eine Lese- oder Abhängigkeitsregel
+  in die Spezifikation, bekommt jede Regel in §3 zwei Zellen: Das gelesene Feld ohne Wert lässt die lesende Prüfung
+  entfallen, und eine Prüfung am selben Ort, die es nicht liest, läuft weiter. Eine Zelle je Regel prüft nur die erste
+  Richtung; die Nacharbeit schloss sie und öffnete die zweite (N-1). Die Regel steht als Auflage in slice-411 und wird
+  verkörpert, sobald `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` an der Closure von wave-004 gelesen wird.
+  Benannte Spec-Lücke: die Körnung „bekannt“ gegen „passt“ in (4) (V-3), Träger slice-411.
+- **Beobachtungs-Register:**
+  - neu `BEO-ALL/praezisierung-laesst-lesart-offen`
+    ([Eintrag](../observations/BEO-ALL/praezisierung-laesst-lesart-offen/observation.md)), Beleg `evidence/slice-363.md`
+    (F-3, V-3); ein Beleg, unter der Schwelle. `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger` passt nicht,
+    dort legt ein Satz einem fremden Träger ein Verhalten bei.
+  - `evidence/slice-363.md` ergänzt in
+    [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md) (F-2, N-2),
+    [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/observation.md)
+    (F-1 und F-2 kehren als N-1 und N-2 wieder),
+    [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md)
+    (N-1 aus `61c6badcb`),
+    [`BEO-ALL/festlegung-folgt-dem-code-ohne-lesung`](../observations/BEO-ALL/festlegung-folgt-dem-code-ohne-lesung/observation.md)
+    (F-1, N-1: Regel im Code nicht umgesetzt) und
+    [`BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht`](../observations/BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht/observation.md)
+    (F-4, V-2).
+- **Paarungen:** prüft nach der DoD die Closure der Welle; das Kästchen bleibt offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
