@@ -4973,9 +4973,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          mit unbekannter oder unzulässiger Funktion oder jenseits von `MAX_EXPRESSION_DEPTH`.
        - Ein Feld, an dem oder unter dem ein Verstoß liegt, hat keinen Wert, ein fehlendes Pflichtfeld ebenso; ein
          fehlendes Wahlfeld hat den Wert, dass es fehlt. Eine Prüfung, die den Wert eines Felds ohne Wert liest,
-         entfällt; jede andere läuft, auch an demselben Objekt und an jedem Eintrag derselben Liste. Was eine Prüfung
-         über ihr Feld hinaus liest, nennen die folgenden Punkte; jede andere liest allein das Feld, an dem sie steht,
-         und die Felder darunter.
+         entfällt, und das Feld, an dem sie steht, hat dann ebenfalls keinen Wert; jede andere läuft, auch an demselben
+         Objekt und an jedem Eintrag derselben Liste. Was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
+         Punkte; jede andere liest allein das Feld, an dem sie steht, und die Felder darunter.
        - In einer Regel lesen die Aktionen `resource`; ohne deren Wert ist eine Aktion nur ein Verstoß, wenn sie zu
          keiner Art von Ressource passt. `attributes`, `relationTypes` und `target` lesen `resource` und `actions`,
          ihre Einträge allein `resource`; `path` und jedes `attr` mit der Quelle `resource` lesen `resource`. Ob
@@ -23531,4 +23531,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
-| 2026-12-13 | Bericht der Modellprüfung je Verstoß: weiterprüfen nach dem ersten, Form der Datei als einziger Verstoß, jeder Verstoß des Kopfs vor dem Abgleich, kein Folgeverstoß (keine Prüfung unter einem fehlenden, unzulässigen oder artfremden Feld, keine Prüfung, die den Wert eines Felds mit Verstoß liest), was jede Prüfung liest, ohne Relationsart entfällt der Verweis von `targetRef` (SPEC-387 Nr. 9 b) (4)) |
+| 2026-12-13 | Bericht der Modellprüfung je Verstoß: weiterprüfen nach dem ersten, Form der Datei als einziger Verstoß, jeder Verstoß des Kopfs vor dem Abgleich, kein Folgeverstoß (keine Prüfung unter einem fehlenden, unzulässigen oder artfremden Feld, keine Prüfung, die den Wert eines Felds mit Verstoß liest), was jede Prüfung liest, ohne Relationsart entfällt der Verweis von `targetRef`, ein Feld mit entfallener Prüfung hat keinen Wert (SPEC-387 Nr. 9 b) (4)) |

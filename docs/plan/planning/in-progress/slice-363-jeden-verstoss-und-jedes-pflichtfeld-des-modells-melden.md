@@ -203,6 +203,32 @@ mit dem roten Fall ihrer Zelle — „nur der erste“ (zwölf Fälle), `testCas
 (J5), Ausdruck (J4) und Doppel an `caseId` (K6). Die Probe am Doppel der `ruleId` wird allein über „ein Verstoss ohne
 ruleId als Zeichenkette nennt keine Regel“ rot; ein Fall in `ModelViolationReportTest` kann sie nicht sehen (K6).
 
+**Nacharbeit nach dem Review** (F-1 bis F-5 des Reviews vom 2026-12-13): Vier Lese-Regeln aus (4) waren nicht
+umgesetzt (F-1): Die Relationsfrage von `relationTypes` und `target` und das Fehlen von `target` lasen `resource` nicht,
+das Doppel der Beziehungen verglich Enden mit Verstoß. Die Klasse wird geschlossen, indem jede Lese-Regel aus (4) einen
+Fall bekommt, der ihren Folgeverstoß ausschließt (F-2), in `ModelViolationReportTest` „jede Lese-Regel einer Regel …“
+und „jede Lese-Regel eines Prueffalls …“: `attributes`, `relationTypes` und `target` lesen `resource` und `actions`,
+Einträge von `relationTypes` lesen `resource`, das Fehlen von `target` liest `resource`, `actions` und (K10) `effect`,
+ein leeres `target` liest `effect`, `typeId`, `path` und `target.*` des Ziels lesen `relationTypes`, `path` liest
+`resource`, `process` liest jedes seiner sechs Felder, `attributeId` eines geschützten Attributs liest `typeId`, die
+Prüfung auf ein boolesches Ergebnis liest den obersten Knoten; im Prüffall das Doppel von Objekten und Beziehungen,
+`attributes` und `undetermined` lesen `typeId`, `undetermined` liest `attributes`, `objectId`, `targetRef` und
+`targetId` einer vorgeschlagenen Beziehung lesen ihr Feld, `proposed` und `objectId` lesen `kind`, `proposed` und
+`attributeId` lesen `typeId`, `action` liest `kind`, `attributeId` und `relationTypeId`. Die übrigen Lese-Regeln halten
+K2 bis K10 und J7.
+
+F-3 ist in (4) entschieden, der Lesart des Codes folgend: Entfällt eine Prüfung, hat das Feld, an dem sie steht, keinen
+Wert. Der Fall „relationTypeId ohne Typ der Ressource hat keinen Wert“ hält es (unbekannter Typ, `relationTypeId` `foo`,
+`targetRef` auf ein geführtes Objekt, `object.read`: allein `typeId`). Der Code folgt dem Satz auch an `attributes`,
+`relationTypes`, `path`, `target` und der Bedingung einer Regel und an `attributeId` und `relationTypeId` der Anfrage.
+F-4: Die Doku nennt die Form nach `SPEC-463` Nr. 1 und 2 und das Feld an unzulässiger Stelle. F-5 (Kopf an zwei
+Stellen) bleibt, unten in §6.
+
+**Mutationsproben der Nacharbeit** (Wegwerfbaum, je Probe die drei Testklassen): je Lese-Regel aus der Liste oben die
+Abhängigkeit entfernt, so dass die Prüfung ohne den Wert läuft — darunter Mutation A des Reviews (`target` ohne Wert von
+`actions`) —, dazu die vier Stellen aus F-1 in ihrer Form vor der Nacharbeit und der Satz aus F-3 (`relationTypeId`
+ohne Typ mit Wert).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -240,6 +266,9 @@ dasteht.
 - Aus slice-360 §6 übernommen: Nr. 10 c) ordnet Verstöße ohne Feldpfad, und `ModelContentError.fieldPath` ist optional,
   obwohl der Compiler nach (1) stets einen nennt; (4) ändert daran nichts, die Seeds in `PolicyQueryModelCases` bleiben.
 - Der Diff ändert Dateien unter `referenzanwendung/`; die Closure fährt die E2E-Targets (`SPEC-542` Anm. 10 Nr. 6 b)).
+- Der Kopf der Datei steht an zwei Stellen, in `TenantModelPolicy.header` und in `PackageEnvelope.read`; eine Änderung
+  an `formatVersion`, `packageId` oder `version` muss beide treffen (F-5 des Reviews, INFO). Träger: ein Folge-Slice,
+  der den Kopf an einer Stelle liest, oder die Closure dieses Slices nimmt es als bekannt hin.
 
 ## 7. Closure-Notiz
 
