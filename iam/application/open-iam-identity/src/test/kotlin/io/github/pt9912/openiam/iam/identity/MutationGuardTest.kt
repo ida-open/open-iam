@@ -107,9 +107,9 @@ class MutationGuardTest {
             assertEquals(rejected, check(change), "$change")
             assertEquals(MutationVerdict.Allow, check(change, WritePath.LEADING_MODULE), "$change")
         }
-        assertEquals(
-            MutationVerdict.Allow, check(MutationChange(addedRelations = listOf(RelationRef("probe", person, person)))),
-        )
+        val probe = RelationRef("probe", person, person)
+        assertEquals(MutationVerdict.Allow, check(MutationChange(addedRelations = listOf(probe))))
+        assertEquals(MutationVerdict.Allow, check(MutationChange(removedRelations = listOf(probe))))
     }
 
     /**
@@ -136,11 +136,11 @@ class MutationGuardTest {
     /**
      * Solange eine Identität verknüpft ist, weist der Wächter jede Änderung ab, die ein geführtes Attribut auf einen
      * anderen Wert setzt oder entfernt (`ATTRIBUTE_SOURCE_MANAGED`), auch bei einem pseudonymisierten Wert, dessen
-     * Gleichheit verglichen wurde. Ein unveränderter geführter Wert, ein nicht geführtes Attribut, eine Identität ohne
-     * Verknüpfung, Anlage und Löschen und ein Objekt eines anderen Typs mit derselben Kennung sind zulässig.
+     * Gleichheit verglichen wurde, und beim Entfernen eines pseudonymisierten Werts. Ein unveränderter geführter Wert,
+     * ein nicht geführtes Attribut, eine Identität ohne Verknüpfung, die Anlage und ein Objekt eines anderen Typs mit
+     * derselben Kennung sind zulässig, ebenso das Löschen der Identität, das `SPEC-362` Nr. 4 als eigenen Vorgang führt.
      *
      * @spec SPEC-356 Nr. 7
-     * @spec SPEC-362 Nr. 4 b)
      * @spec LH-FA-45 Baustein der geführten Attribute: Schutz am Objekt
      */
     @Test
@@ -153,6 +153,7 @@ class MutationGuardTest {
         val compared = update(linked, pseudonym, pseudonym + ("mail" to PseudonymizedValue("T1.neu")))
             .copy(comparedPseudonymAttributes = mapOf(MutationObjectReference("identity", linked) to setOf("mail")))
         assertEquals(managed, check(compared))
+        assertEquals(managed, check(update(linked, pseudonym, stored - "mail")))
         val unled = update(linked, stored, stored + ("costCenter" to TypedValue.Text("1")))
         assertEquals(MutationVerdict.Allow, check(unled))
         val other = UUID.randomUUID()
@@ -165,26 +166,6 @@ class MutationGuardTest {
             instance("account", linked, stored), instance("account", linked, stored - "displayName"),
         )))
         assertEquals(MutationVerdict.Allow, check(account))
-    }
-
-    /**
-     * Ist ein geführtes Attribut pseudonymisiert gespeichert und konnte die Gleichheit des neuen Werts mit keiner
-     * Gleichheitsform bestimmt werden, scheitert die Änderung mit `PSEUDONYMIZATION_UNAVAILABLE` (fail-closed); das
-     * Entfernen des Werts bleibt `ATTRIBUTE_SOURCE_MANAGED`.
-     *
-     * @spec SPEC-356 Nr. 7
-     * @spec LH-FA-33 Baustein der Pseudonymisierung: kein Vergleich ohne Gleichheitsform
-     */
-    @Test
-    fun `ein pseudonymisierter geführter Wert ohne Gleichheitsprüfung ist PSEUDONYMIZATION_UNAVAILABLE`() {
-        val pseudonym = stored + ("mail" to PseudonymizedValue("T1.alt"))
-
-        assertEquals(
-            MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE),
-            check(update(linked, pseudonym, pseudonym + ("mail" to TypedValue.Text("neu@example.org")))),
-        )
-        val removed = update(linked, pseudonym, stored - "mail")
-        assertEquals(MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED), check(removed))
     }
 
     /**

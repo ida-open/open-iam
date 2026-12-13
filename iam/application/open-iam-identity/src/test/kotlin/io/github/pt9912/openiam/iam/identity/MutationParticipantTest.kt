@@ -19,13 +19,13 @@ import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.domain.IdentityKind
 import io.github.pt9912.openiam.iam.domain.LifecycleReason
 import io.github.pt9912.openiam.iam.domain.LifecycleState
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -35,8 +35,6 @@ import org.junit.jupiter.api.Test
  * Schreibvorgänge festhält. Der Katalog nennt die Relationen der IAM-Typartefakte mit ihrer Kennzeichnung als verwaltet
  * (SPEC-253 Nr. 10 d)) und zwei Relationen eines Typmoduls: `probe_link` (nicht verwaltet, Ziel `identity`) und
  * `managed_probe` (verwaltet, Quelle `identity`).
- *
- * @spec SPEC-341 Nr. 1 c)
  */
 class MutationParticipantTest {
     private val now = Instant.parse("2099-12-13T08:00:00Z")
@@ -78,6 +76,7 @@ class MutationParticipantTest {
      *
      * @spec SPEC-337 Nr. 4
      * @spec SPEC-341 Nr. 5
+     * @spec SPEC-341 Nr. 1 c)
      */
     @Test
     fun `die Anlage einer Einheit erhöht den Organisationszähler in lock`() {
@@ -116,6 +115,7 @@ class MutationParticipantTest {
      * @spec SPEC-346 Nr. 10
      * @spec SPEC-341 Nr. 9
      * @spec SPEC-386 Nr. 6
+     * @spec SPEC-341 Nr. 1 c)
      */
     @Test
     fun `das Löschen einer Identität sperrt und erhöht Organisations- und Zuordnungszähler`() {
@@ -188,6 +188,7 @@ class MutationParticipantTest {
      *
      * @spec SPEC-341 Nr. 11 b)
      * @spec SPEC-386 Nr. 6
+     * @spec SPEC-341 Nr. 1 c)
      */
     @Test
     fun `vor den Objektzeilen sperrt der Teilnehmer allein die Zähler der Identitäten, aufsteigend`() {
@@ -207,11 +208,11 @@ class MutationParticipantTest {
     }
 
     /**
-     * Die Anlage einer Identität über die Objektports schreibt in derselben Transaktion ihren Datensatz des
-     * Lebenszyklus; die Anlage einer Einheit schreibt keinen.
+     * Mit der Anlage einer Identität entsteht in derselben Transaktion ihr Datensatz des Lebenszyklus, ohne andere
+     * Angabe im Zustand `ACTIVE`; die Anlage einer Einheit schreibt keinen.
      *
      * @spec SPEC-224 Nr. 2
-     * @spec SPEC-338 Nr. 2
+     * @spec SPEC-341 Nr. 1 c)
      */
     @Test
     fun `die Anlage einer Identität schreibt ihren Datensatz des Lebenszyklus`() {
@@ -219,7 +220,7 @@ class MutationParticipantTest {
         val unit = instance(ORG_UNIT)
         applied(MutationChange(objects = listOf(PlannedObjectChange(null, identity), PlannedObjectChange(null, unit))))
 
-        assertNotNull(welt.tx { welt.directory.lifecycle(it, welt.tenant, identity.id) })
+        assertEquals(DirectoryState.ACTIVE, welt.tx { welt.directory.lifecycle(it, welt.tenant, identity.id) }?.state)
         assertNull(welt.tx { welt.directory.lifecycle(it, welt.tenant, unit.id) })
     }
 
@@ -299,6 +300,7 @@ class MutationParticipantTest {
      * Ein Entwurf zu einem anderen Typ bleibt unverändert.
      *
      * @spec SPEC-341 Nr. 3 b)
+     * @spec SPEC-341 Nr. 1 c)
      */
     @Test
     fun `die Abweisung eines verwalteten Schreibversuchs erhält die Aktion seines Typs`() {

@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Test
 /**
  * Die Zähler `assignmentRevision` über [RecordAssignmentRevision] mit dem gebundenen Double von `RecordStore`
  * ([IdentityWelt]) und einer [RecordSicht], die jeden Aufruf festhält.
- *
- * @spec SPEC-341 Nr. 11 b)
  */
 class AssignmentRevisionTest {
     private val welt = IdentityWelt()
@@ -38,6 +36,8 @@ class AssignmentRevisionTest {
     /**
      * Ein noch nie erhöhter Zähler steht auf 0; `advance` erhöht ihn je genannter Identität um 1, auch wenn die Liste
      * sie zweimal nennt. Eine nicht genannte Identität bleibt ohne Zähler.
+     *
+     * @spec SPEC-341 Nr. 11 b)
      */
     @Test
     fun `advance erhöht je genannter Identität um eins, ab null`() {
@@ -49,7 +49,11 @@ class AssignmentRevisionTest {
         assertNull(counter(c))
     }
 
-    /** `advance` nimmt je Identität eine ausschließliche Sperre, aufsteigend nach `identityId`. */
+    /**
+     * `advance` nimmt je Identität eine ausschließliche Sperre, aufsteigend nach `identityId`.
+     *
+     * @spec SPEC-341 Nr. 11 b)
+     */
     @Test
     fun `advance sperrt die Zähler ausschließlich und aufsteigend nach identityId`() {
         advance(c, a, b)
@@ -62,6 +66,8 @@ class AssignmentRevisionTest {
     /**
      * Gewährt die Datenhaltung das Compare-and-Set nicht, ist das `TransactionFailed` mit `CONFLICT` — beim Erhöhen
      * eines bestehenden Zählers ebenso wie beim Anlegen des ersten.
+     *
+     * @spec SPEC-341 Nr. 11 b)
      */
     @Test
     fun `ein verlorenes Compare-and-Set ist CONFLICT`() {
