@@ -7949,6 +7949,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
 | `SPEC-542` | `make test`, `make integration-test`, `make integration-test-<Name des Gradle-Projekts>`, `make integration-ddl-schreiben-<Name des Gradle-Projekts>`, `make stempel-check`, die Targets mit Testumgebung (Anm. 10 Nr. 1) | Anm. 10 |
 | `SPEC-544` | `make umzugsbilanz`, `make umzugsbilanz-fixtures` | Anm. 11 |
+| `SPEC-545` | `make spec-abdeckung`, `make spec-abdeckung-selbsttest` | Anm. 12 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -8710,6 +8711,60 @@ einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Pl
    ohne wegzufallen, bleibt unsichtbar. Ein Umzug in mehreren direkten Commits auf `main` prüft je Commit allein
    dessen Vorgänger. Fälle unter anderen Annotationen, in anderen Sprachen und dynamisch erzeugte erkennt das Gate
    nicht.
+
+Anm. 12: Abdeckung der Festlegungen. `make spec-abdeckung` ist ein Werkzeug außerhalb von `make gates` und schreibt,
+welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er bestanden hat;
+`make spec-abdeckung-selbsttest` läuft in `make gates` und prüft das Werkzeug an gestellten Eingängen.
+1. **Tag:** Eine Zeile `@spec <Kennung>` in einem KDoc (`/** … */`), das unmittelbar vor einer Klasse oder einem Fall
+   steht; nach dem `*` und Leerraum beginnt die Zeile mit `@spec`. Ein Fall ist eine Methode mit `@Test`,
+   `@TestFactory` oder `@ParameterizedTest` wie in Anm. 11 Nr. 2. Je Zeile genau eine Kennung.
+   - a) **Kennung:** `SPEC-<NNN>`, `LH-FA-<NN>`, `LH-QA-<NN>`, `LH-RB-<NN>`, eine Verfeinerung `LH-FA-<NN>.<a>` oder
+     eine Katalog-Kennung: ein Wert der Form `<PRÄFIX>-<Nummer>`, in Code-Span oder ohne, in der ersten Spalte einer
+     Tabelle dieser Spezifikation. Definiert ist eine Kennung des Lastenhefts durch ihre Überschrift dort, eine
+     `SPEC-<NNN>` durch ihre Überschrift oder ihre Zeile in einer Tabelle dieser Spezifikation.
+   - b) **Kriterium:** Folgt einer Kennung `LH-FA-<NN>` eines der Wörter `Happy`, `Boundary` oder `Negative`, ist es
+     ihr Kriterium; nach jeder anderen Kennung ist es Freitext.
+   - c) **Freitext:** Was nach Kennung und Kriterium steht (etwa `Nr. 9`), gehört nicht zum Schlüssel der Matrix; es
+     steht in der Fallliste.
+   - d) **Geltung:** Ein Tag an der Klasse gilt für jeden ihrer Fälle. Die Kennungen eines Falls sind die Vereinigung
+     der Tags von Klasse und Fall. Eine Kennung in einem Zeilenkommentar, im Rumpf oder im Namen zählt nicht.
+2. **Art und Ergebnis:** Die Art folgt dem Quellsatz (SPEC-542 Anm. 10 Nr. 1).
+   - a) **Unit** (`src/test`): Ergebnis ist das der Einheit `test-<Projekt>-jdk<z>` in
+     `build/stempel/abdeckung/herkunft` des letzten `make test` (Anm. 8 Nr. 3), gleich mit welcher Entscheidung. Bei
+     `PASS` gilt jeder Fall der Einheit als bestanden, ein Fall mit `@Disabled` als nicht gelaufen. Ein Fall eines
+     Projekts ohne Zeile in der Herkunft zählt nicht und steht als Hinweis.
+   - b) **Contract:** je Eintrag des Berichts unter `build/reports/contract-test/<modul>/contract-test.json` desselben
+     `make test` (Anm. 6) die `ruleId` als Kennung und `ergebnis` als Ergebnis; ein Tag ist dafür nicht nötig.
+   - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der
+     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet`, nie als bestanden.
+   - d) Ein Tag in einem anderen Quellsatz zählt nicht und steht als Hinweis.
+3. **Ausgaben:** Bei gleichem Eingang byte-gleich, ohne Datum, Rechner und Commit.
+   - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
+     Quellsatz, Art, Kennung, Kriterium, Freitext und Ergebnis, durch Tabulator getrennt; die Vertragsfälle mit `-`
+     für Datei, Klasse und Fall.
+   - b) **Matrix** `spec-abdeckung.md` unter `docs/developer/`: eine Tabelle je Festlegung (`SPEC-<NNN>`,
+     `LH-FA-<NN>` je Kriterium, `LH-QA-<NN>`) mit der Zahl bestandener Fälle je Art Unit und Contract und der Zahl
+     getaggter Fälle je Art Integration und E2E. Danach die Blöcke *Ohne Nachweis* (Festlegungen ohne jeden Fall),
+     *Allein außerhalb von `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der
+     Tabelle dieses Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht
+     bestanden* und *Befunde*. Katalog-Kennungen und `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach
+     Nr. 2 b) sie nennt. Eine Kennung des Lastenhefts trägt einen Link auf ihre Überschrift dort.
+4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
+   gibt es nicht. Exit 1 sind die Befunde: `@spec` ohne Kennung, eine Kennung, die nach Nr. 1 a) nicht definiert ist,
+   und ein Tag in einem KDoc, das vor keiner Klasse und keinem Fall steht. Exit 2 sind eine fehlende Herkunft, auch
+   nach einem `make test`, der nicht mit `PASS` endete, ein fehlender oder unlesbarer Bericht nach Nr. 2 b) und eine
+   fehlende Spec-Datei. Exit 2 geht vor Exit 1. Das Skript liest mit Werkzeugen der Inventare (Anm. 4: bash, git,
+   awk, sed), ohne Gradle und ohne Parser.
+5. **Selbsttest:** `make spec-abdeckung-selbsttest` fährt das Werkzeug über gestellte Bäume aus Quelltexten,
+   Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
+   ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Danach fährt er eine
+   feste Liste von Mutationen des Werkzeugs; eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er braucht weder
+   Docker noch Netz noch Gradle, trägt keinen Stempel und liest den Bestand nicht.
+6. **Grenze:** Ob ein Fall die Festlegung prüft, die sein Tag nennt, prüft das Werkzeug nicht; das hält das Review.
+   Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden. Ein
+   Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen. Integration und E2E haben kein
+   Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits; kein Gate hält sie gleich mit dem
+   Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -23495,3 +23550,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-12 | Abweisung eines Stempels und einer Herkunft ohne Einheit aus `make test` nennen den E2E-Lauf statt des abgelösten Laufs, keine neue Zusage (SPEC-513 Anm. 6 Nr. 8, SPEC-537 Anm. 8 Nr. 6) |
 | 2026-12-12 | `POL-E2E-019` ist kein Szenario, sondern der Vertragsfall `OWN-ADAPTER-04` der Stufe Unit (SPEC-299 Nr. 5); Kompositionen, Uhr, E2E-Targets und Bericht gelten für ihn nicht, keine neue Zusage (SPEC-399, SPEC-542 Anm. 10 Nr. 1 d)) |
 | 2026-12-12 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-security` 95 (SPEC-539) |
+| 2026-12-13 | Abdeckung der Festlegungen: Tag `@spec` im KDoc von Klasse oder Fall, Art und Ergebnis aus Herkunft und Bericht der Vertragsfälle, Fallliste und Matrix, Exit ohne strengen Modus, Selbsttest mit Mutationen in `make gates` (SPEC-545 Anm. 12) |
