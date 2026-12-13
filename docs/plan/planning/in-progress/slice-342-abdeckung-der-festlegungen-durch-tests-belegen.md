@@ -155,6 +155,10 @@ lässt. Ergänzt die Tabelle, ersetzt sie nicht:
   (F-2); Fallname in Backticks und Rest der Schlusszeile einer mehrzeiligen Annotation erkannt, mit Beispiel (F-3);
   `Schärft:` der ADR auf `SPEC-545` (F-4); Nr. 3 b) präzisiert (F-5); Sensor-Doku zur Herkunft allein bei Unit (F-6);
   jeder scheiternde Schritt mit Exit 2, Beispiel mit scheiterndem `tr` (F-7).
+- Nacharbeit nach der Verifikation (`docs/reviews/2026-12-13-slice-342-verifikation.md`): Satz „genau einmal“ in
+  Anm. 12 Nr. 3 b) berichtigt, der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle (V-1; die
+  ADR trägt den Satz nicht); Beispiele `bericht_ohne_eintrag` und `maskierung` mit den Mutationen
+  `bericht-ohne-eintrag` und `zelle-ohne-maskierung` (V-2).
 - Weil die Probe nur Kommentare ändert, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
   `make gates` schreibt (`AGENTS.md` §3.8). Die Integrationseinheit fährt dann vor der Closure neu
   ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), der E2E-Quellsatz löst die E2E-Läufe aus

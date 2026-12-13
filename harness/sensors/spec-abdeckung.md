@@ -109,7 +109,7 @@ nicht definiert, auch mit angehängtem Satzzeichen) und `ohne-ziel` (das KDoc st
 |---|---|
 | 0 | Kein Befund; Festlegungen ohne Nachweis und Hinweise sind möglich |
 | 1 | Mindestens ein Befund; Fallliste und Matrix sind geschrieben, ohne die Tags der Befunde |
-| 2 | Lastenheft oder Spezifikation fehlt, die Herkunft fehlt (auch nach einem `make test` ohne `PASS`), die Herkunft der Vertragsfälle oder ein Bericht eines ihrer Module fehlt oder ist unlesbar, oder ein Werkzeug scheitert; geht Exit 1 vor, Fallliste und Matrix bleiben unberührt |
+| 2 | Lastenheft oder Spezifikation fehlt, die Herkunft fehlt (auch nach einem `make test` ohne `PASS`), die Herkunft der Vertragsfälle oder ein Bericht eines ihrer Module fehlt oder ist unlesbar (fremder Kopf, Eintrag ohne `ruleId` oder `ergebnis`, kein Eintrag), oder ein Werkzeug scheitert; geht Exit 1 vor, Fallliste und Matrix bleiben unberührt |
 
 ## Beispiele
 
@@ -118,8 +118,9 @@ Wegwerfverzeichnis, mit Lastenheft, Spezifikation, Herkunft und Bericht der Vert
 darin. Verglichen werden Exit, die Fallliste, die genaue Menge der Befundzeilen, genannte Zeilen von Ausgabe und Matrix
 und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf; bei Exit 2 darf weder Fallliste noch Matrix
 entstehen. Je Form des Tags, je Art, je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund
-`nicht-definiert` je Form der Kennung und je Form der Definition; ein scheiterndes Werkzeug stellt ein Beispiel mit
-einem `tr`, das mit 1 endet, vorn im `PATH`. Danach fährt der Selbsttest die
+`nicht-definiert` je Form der Kennung und je Form der Definition, für einen unlesbaren Bericht je Form; ein
+scheiterndes Werkzeug stellt ein Beispiel mit einem `tr`, das mit 1 endet, vorn im `PATH`. Ein Beispiel hält die
+Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
 muss mindestens ein Beispiel rot machen; eine, die keines rot macht, ist Exit 1, eine, deren Muster im Werkzeug nicht
 steht, Exit 2. Kein Stempel: Der Selbsttest fährt in jedem `make gates`.

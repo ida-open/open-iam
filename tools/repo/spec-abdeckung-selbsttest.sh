@@ -70,7 +70,9 @@ spec-tabellenzeile-uebersehen|s/{ printf "S\\t%s\\n", id; if (werkzeug/{ if (wer
 lh-in-tabelle-als-katalog|s/else if (id !~ \/^LH-\/ \&\& /else if (/
 fallname-als-klasse|/gsub(\/(^|\[^A-Za-z0-9_\])fun\[ \\t\]+`/d
 schlusszeile-verworfen|s/^\t\tif (klammer > 0) next$/\t\tnext/
-quellenliste-ohne-exit-2|s/>"\$arbeit\/quellen" ||$/>"$arbeit\/quellen" || true ||/'
+quellenliste-ohne-exit-2|s/>"\$arbeit\/quellen" ||$/>"$arbeit\/quellen" || true ||/
+bericht-ohne-eintrag|s/END { if (n == 0 \&\& NR > 0) exit 3 }/END { }/
+zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
 # Helfer der Beispiele.
 datei() { mkdir -p "$(dirname "$1")"; cat >"$1"; }

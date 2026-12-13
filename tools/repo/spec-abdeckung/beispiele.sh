@@ -446,6 +446,24 @@ b_randformen() {
 	TSV
 }
 
+# Ausgabe: `|` in Datei, Klasse und Fall einer Zeile der Matrix steht maskiert.
+b_maskierung() {
+	datei f/src/test/kotlin/p/DeltaTest.kt <<-'KT'
+		class DeltaTest {
+		    /** @spec LH-QA-01 */
+		    @Test
+		    fun `a | b`() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		f/src/test/kotlin/p/DeltaTest.kt;DeltaTest;a | b;test;Unit;LH-QA-01;-;-;FAIL
+	TSV
+	local qa='[LH-QA-01](../../spec/lastenheft.md#lh-qa-01--qualität)'
+	matrix "| Unit | f/src/test/kotlin/p/DeltaTest.kt | DeltaTest | a \\| b | $qa | FAIL |"
+}
+
 # Befund: @spec ohne Kennung, auch einzeilig.
 b_ohne_kennung() {
 	datei "$A1" <<-'KT'
@@ -603,6 +621,13 @@ b_bericht_fremder_kopf() {
 b_bericht_ohne_ergebnis() {
 	sed -i 's/"ruleId":"K-CT-02","portId":"port-k","modul":"memory","ergebnis":"FAIL"/"ruleId":"K-CT-02"/' \
 		build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile "contract-test.json ist unlesbar"
+}
+
+# Exit 2: Bericht mit Kopf und ohne Eintrag.
+b_bericht_ohne_eintrag() {
+	sed -i '/"ruleId":/d' build/reports/contract-test/k/contract-test.json
 	soll 2
 	zeile "contract-test.json ist unlesbar"
 }
