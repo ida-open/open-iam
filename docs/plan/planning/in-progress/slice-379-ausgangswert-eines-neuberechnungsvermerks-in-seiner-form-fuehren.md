@@ -34,7 +34,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Neuberechnungsvermerk trägt als `baseline` den letzten bestimmten Wert in seiner Form nach `SPEC-001`,
 wie `SPEC-386` Nr. 9 es sagt, auch eine Liste. `RecalculationRightCheck.block` legt für einen blockierten Listenwert
-einen Vermerk an, statt mit `POLICY_UNAVAILABLE` abzubrechen, und die Vorschau nach `SPEC-388` Nr. 1 d) liefert für
+einen Vermerk an, statt mit `POLICY_UNAVAILABLE` abzubrechen — für jeden Speicher mit `PortableRecalculationBlocks`;
+für einen Speicher ohne ihn bleibt es bei `POLICY_UNAVAILABLE` (§3, Träger der Frage
+[slice-417](
+../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md)) —,
+und die Vorschau nach `SPEC-388` Nr. 1 d) liefert für
 diesen Wert die `baseline` als Vorherwert.
 
 Herkunft: [slice-326](../done/slice-326-vorschauvertrag-berechneter-objektwerte-festlegen.md) §7, Verifikation
@@ -55,6 +59,11 @@ Eine ADR nur, wenn der Weg Modulgrenzen oder Schichtung ändert.
 
 - Keine Änderung der Bedingungen, unter denen ein Vermerk entsteht oder endet — `SPEC-386` Nr. 9 (1) bis (4) bleiben;
   der Slice ändert allein die Form des Ausgangswerts.
+- Kein Ende des Vermerks des Verwerfens mit der nächsten Berechnung nach `SPEC-386` Nr. 9 a) (4) — die Engine behält
+  ihn heute (Bedingung `block.inputs.isEmpty()` in `retained`), der Zweig ist Bestand und ein Erzeuger des Vermerks
+  fehlt im Hauptcode; Träger
+  [slice-417](
+  ../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md).
 - Kein `toString` der Listenwerte — `BEO-ALL/fehlermeldung-ohne-werte`, ohne Träger unter der Schwelle.
 - Keine Fälle am Guard über die Vorschau —
   [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
@@ -93,10 +102,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/` (neu `RecalculationBlockAccess`, `RecalculationRightCheck`, `RuleGraphCalculationPreview`) | update | Vermerk über den portablen Zugang, wenn der Speicher ihn bietet |
-| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Speicher ohne portablen Zugang |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRecalculationStoreBlocks`, `MemoryStores`, `MemoryRecalculationStoreInputs`, `Defect`) | update | Speicher führt `PortableRecalculationBlocks`; zwei Verletzungen |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Zugang ohne portablen Speicher: Schreiben und Fortschreiben mit allen Feldern |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRecalculationStoreBlocks`, `MemoryStores`, `MemoryRecalculationStoreInputs`, `Defect`, `MemoryPersistence`; neu `TypedOnlyRecalculationStore`) | update | Speicher führt `PortableRecalculationBlocks`; zwei Verletzungen; ein Aufbau ohne den Zugang, der den Vertragslauf besteht |
 | `blf/testing/blf-testing/src/main/` (neu `RecalculationStorePortableCases`, `RecalculationStoreContract`) | update | Vertragsfall `PERS-CT-25` für den portablen Zugang |
-| `blf/testing/blf-testing/src/test/` (neu `BlockBaselineWorld`, `RecalculationBlockBaselineTest`; `ContractViolationTest`, `ObjectPortKernelState`, `MutationRightsWorld`) | update | Fälle je Zelle der Matrix; Verletzungen im Vertragsfall |
+| `blf/testing/blf-testing/src/test/` (neu `BlockBaselineWorld`, `RecalculationBlockBaselineTest`; `ContractViolationTest`, `ObjectPortKernelState`, `MutationRightsWorld`, `ObjectPortKernelFixture`, `ModelRecalculationTest`; neu `ObjectPortBlockDeletionTest`, `TypedOnlyStoreContractTest`) | update | Fälle je Zelle der Matrix; Verletzungen im Vertragsfall; die Zweige ohne portablen Zugang in Löschen und Nachweis der Erstbestimmung |
 | `spec/specification.md` (`SPEC-441` Nr. 6 i), Historie) | update | Zugang der Engine zu den Vermerken |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -137,6 +146,10 @@ Zugang führt. `RuleGraphCalculationPreviewTest` bleibt unverändert.
 | B4 | `Decimal` und `DecimalList`, Berechnung mit anderer Kodierung desselben Werts | Vermerk endet | `SPEC-001`, `AGENTS.md` §3.9 |
 | V1 | je Form A1 bis A8 mit Vermerk, Vorschau | `all` und `withoutDormant`: `before` gleich `baseline`, `after` die Berechnung | `SPEC-388` Nr. 1 d) |
 | S1 | Speicher ohne portablen Zugang: `Text`, `IntegerList` | Vermerk mit `Text`; bei `IntegerList` `POLICY_UNAVAILABLE`, kein Vermerk | `SPEC-441` Nr. 6 i) |
+| S2 | Speicher ohne portablen Zugang, bestehender Vermerk mit `Text`, `inputs`, `causes`, `since`, `version` 3 | Fortschreiben mit allen Feldern des Vermerks, `version` 4 gegen `expectedVersion` 3; Schreiben eines neuen Vermerks mit `inputs`, `causes`, `since`, `version` 1 und ohne `expectedVersion` | `SPEC-441` Nr. 6 i), `SPEC-386` Nr. 9 a) |
+| D1 | Löschen eines Objekts mit Vermerk: ohne portablen Zugang `Text`; mit ihm `IntegerList` | Vermerk entfernt, kein Vermerk bleibt | `SPEC-441` Nr. 6 i) |
+| D2 | Erstbestimmung der Anlage: ohne Vermerk; mit Vermerk des Attributs, mit und ohne portablen Zugang | gelingt; mit Vermerk abgewiesen (Wiederholung) | `SPEC-386` Nr. 4 e) |
+| T1 | Vertragslauf `RecalculationStore` über den Aufbau ohne portablen Zugang | alle Fälle `PASS`; die Fälle des portablen Zugangs entfallen, weil er fehlt | `SPEC-441` Nr. 6 i) |
 | P1 | Vertragsfall `PERS-CT-25`: je Form mit `Date`, `DateTime`, abwesend | portabler Zugang erhält den Wert; skalarer Zugang endet bei Nicht-`TypedValue` mit `IllegalStateException` | `SPEC-441` Nr. 6 i) |
 
 `Date` und `DateTime` stehen nur in P1: Keine Regel wertet ein Attribut dieser Typen aus („Attributtyp wird nicht
@@ -146,10 +159,26 @@ Negative-Kriterien von
 und [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) zu diesem Weg: keines nennt die Form der
 `baseline`.
 
-**Benannt statt gebaut:** Der Speicher ohne portablen Zugang führt weiter allein `TypedValue` (S1 hält das bisherige
-Verhalten, Lesart der Engine, Nr. 6 i) nennt es); ob eine Ausnahme bei einem Speicher ohne den Zugang der Zusage „auch
-eine Liste“ genügt, entscheidet die Spezifikation nicht. `PostgresRecalculationBlocks` bleibt unverändert: Der portable
+**Benannt statt gebaut:** Der Speicher ohne portablen Zugang führt weiter allein `TypedValue` (S1 hält das Verhalten,
+`SPEC-441` Nr. 6 i) nennt es); ob diese Ausnahme der Zusage „auch eine Liste“ genügt, entscheidet die Spezifikation
+nicht, und die Frage trägt
+[slice-417](
+../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md).
+Ebenso der Vermerk des Verwerfens (§1).
+`PostgresRecalculationBlocks` bleibt unverändert: Der portable
 Zugang trägt die Form schon, und der Vertragsfall P1 läuft in `PersistenzVertragsfaelleTest` gegen ihn.
+
+**Mutationen am Zugang ohne portablen Speicher und an den Zweigen ohne ihn** (Wegwerfbaum des committeten Stands; je
+Lauf `RecalculationRightCheckTest`, `ObjectPortBlockDeletionTest`, `ModelRecalculationTest`):
+
+| Stelle | Mutation | Ergebnis |
+|---|---|---|
+| `portableOf` | `inputs` leer · `since` `EPOCH` · `version` + 1 · `baseline` `null` · `attributeId` fremd · `causes` leer | je rot (S2) |
+| `portableOf` | `objectId` oder Mandant des Schlüssels fremd | grün, begründet: Die Engine liest an einem Vermerk allein `key.attributeId`; Mandant und Objekt wählt schon die Abfrage des Speichers (`blocksOf` je Objekt) |
+| `scalarOf` | `version` 99 · `inputs` leer · `since` `EPOCH` · `causes` leer · `baseline` `null` · `attributeId`, `objectId`, Mandant fremd | je rot (S2, S1) |
+| `put` ohne portablen Zugang | `expectedVersion` entfällt | rot (S2) |
+| `removeDeletedObjectData` | Zweig ohne Zugang leer · Version `0` · Zweig mit Zugang leer | je rot (D1) |
+| `InitialCalculationProof.hasBlock` | Zweig ohne Zugang `false` · Zweig mit Zugang `false` | je rot (D2) |
 
 Gelesen wurden: `SPEC-386` Nr. 4 a), f), g) und Nr. 9, `SPEC-388` Nr. 1 d), `SPEC-441` Nr. 6, `SPEC-001`, und
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
@@ -207,6 +236,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+Träger der offenen Punkte:
+[slice-417](
+../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) —
+das Ende des Vermerks des Verwerfens nach `SPEC-386` Nr. 9 a)
+(4) und die Frage, ob die Ausnahme des Speichers ohne portablen Zugang der Zusage „auch eine Liste“ genügt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
