@@ -12,7 +12,6 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
-[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
@@ -184,13 +183,16 @@ der Relationsports und `RoleOwnerSource` sind Funktionstypen bzw. schmale Schnit
 Tabelle.
 
 **Stufe:** alle neuen Fälle Unit nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 a) im
-Quellsatz `test` der beiden Module. **Testnähte:** keine. **Fall → Ziel:** kein Fall entfällt oder zieht um.
-**Tags:** jeder neue Fall trägt `@spec` nach `SPEC-545` Anm. 12 Nr. 1 an Klasse oder Fall; ein `LH-*`-Tag steht als
-Baustein ohne Kriterium.
+Quellsatz `test` der beiden Module. **Testnähte:** keine. **Fall → Ziel:** kein Fall auf `main` entfällt oder zieht um;
+der Fall W4 dieses Zweigs entfiel vor dem Merge (K G13).
+**Tags:** jeder neue Fall trägt `@spec` nach `SPEC-545` Anm. 12 Nr. 1 am Fall, nicht an der Klasse; ein Tag steht
+allein an einem Fall, der die genannte Stelle prüft, ein `LH-*`-Tag als Baustein ohne Kriterium. Eine Stelle, die der
+Fall nur voraussetzt, nennt das KDoc ohne Tag.
 
 **Neue Testquellen:** in `open-iam-identity` `RecordSicht`, `AssignmentRevisionTest` (Z-Zellen),
 `MutationParticipantTest` (T-Zellen), `MutationGuardTest` (W-Zellen); in `open-iam-access`
-`RoleResponsibilitiesContractTest` (V-Zellen), dazu `AccessMemory.replaceObject`.
+`RoleResponsibilitiesContractTest` (V1 bis V4), dazu `AccessMemory.replaceObject`; `AccessSourcesContractTest` bekommt
+V8.
 
 #### Matrix der Stände
 
@@ -205,7 +207,7 @@ Liefer-Punkt 1 — Zähler `assignmentRevision` (`RecordAssignmentRevision`, `ad
 | Zelle | Stand | Erwartung | Stelle | Ausgang |
 |---|---|---|---|---|
 | Z1 | erster und zweiter `advance`, eine Identität doppelt genannt | ohne Zeile 0, je genannter Identität um 1 | `SPEC-341` Nr. 11 b) | F |
-| Z2 | drei Identitäten in ungeordneter Folge | ausschließliche Sperre je Identität, aufsteigend | `SPEC-341` Nr. 11 b) | F |
+| Z2 | drei Identitäten in ungeordneter Folge | ausschließliche Sperre je Identität, aufsteigend | `SPEC-341` Nr. 11 b) | F; welche Ordnung der UUID „aufsteigend“ meint: K G7 |
 | Z3 | Compare-and-Set nicht gewährt, beim Anlegen und beim Erhöhen | `TransactionFailed` `CONFLICT`, kein Zähler geändert | `SPEC-341` Nr. 11 b), `SPEC-441` Nr. 2 e) | F |
 | Z4 | Transaktion eines anderen Mandanten | `ScopeViolation`, kein Zähler | `SPEC-441` Nr. 2 g) | F |
 
@@ -224,18 +226,21 @@ Liefer-Punkt 1 — Teilnehmer (`IdentityMutationParticipant`):
 | T9 | Erhöhung in `applied` statt in `lock`; Erhöhung bei Änderung ohne Löschen | — | `SPEC-337` Nr. 4, `SPEC-341` Nr. 1 c) | K G3 (Lesart: gleichwertig, die Sperre hält ab `lock`) |
 | T10 | Relation zu Identität in `DISABLED`/`LEFT`, `DELETED`, `ACTIVE`, `PLANNED`, `DISABLED`/`SECURITY_HOLD`, `DISABLED`/`TEMPORARY_ABSENCE`; entfernte Relation; `role_assignment`, `account_of` | Ruheeintrag mit Personen der beteiligten Identitäten und Zeitpunkt der Uhr allein für die ersten beiden | `SPEC-340` Nr. 1, Nr. 2 | F |
 | T11 | `identity_unit`, `identity_manager`, andere verwaltete Relation, `identity_responsible` mit ausgetretener Dienstidentität | Eintrag für die ersten beiden und je ausgetretene beteiligte Identität, keiner für die verwaltete, bei der Verantwortlichen allein für sie mit ihrer Person | `SPEC-340` Nr. 1 a), d) | F |
-| T12 | `rejected` je verwaltetem Typ und für einen fremden Typ | `ORGANISATION_CHANGE` bzw. `RESPONSIBLE_CHANGE` mit `MANAGED_WRITE`, ohne Felder des angestrebten Stands, sonst unverändert; fremder Typ unverändert | `SPEC-341` Nr. 3 b) | F |
+| T12 | `rejected` je verwaltetem Typ und für einen fremden Typ | `ORGANISATION_CHANGE` bzw. `RESPONSIBLE_CHANGE` mit `MANAGED_WRITE`, ohne Felder des angestrebten Stands, sonst unverändert; fremder Typ unverändert | `SPEC-341` Nr. 3 b) | F; `relationTypeId` im Ereignis: K G8 |
 | T13 | `rejected` in Transaktion eines anderen Mandanten | — | — | K G2 |
+| T14 | Relation, zu der die Relationsports keinen Zugang nennen, beim Ruheeintrag | — | — | K G10 |
+| T15 | Relation ohne Eintrag im Katalog; beteiligte Identität ohne Datensatz des Lebenszyklus | — | — | A: eine Relation entsteht allein mit registrierter Art (`SPEC-125` a)), jede Identität hat ihren Datensatz (`SPEC-224` Nr. 2) |
 
 Liefer-Punkt 1 — Wächter (`IdentityMutationGuard`):
 
 | Zelle | Stand | Erwartung | Stelle | Ausgang |
 |---|---|---|---|---|
-| W1 | Anlage, Änderung, Löschen einer Einheit; Anlage und Entfernen jeder verwalteten Relation; nicht verwaltete Relation | über `OBJECT_COMMAND` `MANAGED_TYPE_WRITE_REJECTED`, über `LEADING_MODULE` zulässig; nicht verwaltete zulässig | `SPEC-253` Nr. 10 d) | F |
+| W1 | Anlage, Änderung, Löschen einer Einheit; Anlage und Entfernen jeder verwalteten Relation; nicht verwaltete Relation angelegt und entfernt | über `OBJECT_COMMAND` `MANAGED_TYPE_WRITE_REJECTED`, über `LEADING_MODULE` zulässig; nicht verwaltete zulässig | `SPEC-253` Nr. 10 d) | F |
 | W2 | Löschen einer Identität mit ausgehender `identity_unit` und eingehender `identity_manager` | zulässig | `SPEC-125` b), `SPEC-337` Nr. 7 | F |
-| W3 | verknüpfte Identität: geführtes Attribut geändert, entfernt, pseudonymisiert verglichen und ungleich; nicht geführtes geändert; ohne Verknüpfung; Anlage; Löschen; anderer Typ mit derselben Kennung | `ATTRIBUTE_SOURCE_MANAGED` für die ersten drei, sonst zulässig | `SPEC-356` Nr. 7 | F |
-| W4 | pseudonymisiertes geführtes Attribut, Gleichheit nicht geprüft; entfernt | `PSEUDONYMIZATION_UNAVAILABLE`; entfernt `ATTRIBUTE_SOURCE_MANAGED` | `SPEC-356` Nr. 7, Zeile `PSEUDONYMIZATION_UNAVAILABLE` | F |
+| W3 | verknüpfte Identität: geführtes Attribut geändert, entfernt, pseudonymisiert verglichen und ungleich, pseudonymisiert entfernt; nicht geführtes geändert; ohne Verknüpfung; Anlage; Löschen; anderer Typ mit derselben Kennung | `ATTRIBUTE_SOURCE_MANAGED` für die ersten vier, sonst zulässig | `SPEC-356` Nr. 7; das Löschen setzt `SPEC-362` Nr. 4 voraus, ohne Tag | F |
+| W4 | pseudonymisiertes geführtes Attribut, Gleichheit nicht geprüft | — | `SPEC-356` Nr. 7 nennt keinen Code | K G13 |
 | W5 | `isSourceManaged`: geführt, nicht geführt, anderer Typ, ohne Verknüpfung | allein das erste | `SPEC-356` Nr. 7 | F |
+| W7 | `check` in Transaktion eines anderen Mandanten | — | `SPEC-366` Nr. 1 a) nennt keine Prüfung | K G9 |
 | W6 | Fehlercodes nach `SPEC-345` | — | `SPEC-345` | A: keine der vier Klassen wirft einen Code aus `SPEC-345`; sie entstehen in den Use Cases (etwa `ORGANISATION_CYCLE`, `SPEC-337` Nr. 4). Die Codes des Wächters stehen in W1, W3, W4 |
 
 Liefer-Punkt 2 — Zugriffssicht (`RoleResponsibilities`, `AccessReadStore`, `RecordEffectiveRoles`,
@@ -250,12 +255,16 @@ Liefer-Punkt 2 — Zugriffssicht (`RoleResponsibilities`, `AccessReadStore`, `Re
 | V5 | Eintrag in `owners`, den `RoleOwnerPrincipal.read` nicht liest (R07); Rolle ohne `owners` | — | — | K G5; der vorhandene Fall in `RoleResponsibilitiesTest` hält das Ist für die nicht kanonische Schreibweise |
 | V6 | Rollenkennung in nicht kanonischer Schreibweise einer UUID | — | — | K G6 |
 | V7 | Rollen- und Vormerkungsquelle: ISO-01, Gültigkeit am Beginn und Ende, unbekannte Identität, Zustandsfilter | nach dem Katalog | `SPEC-388` Nr. 1 e) (1), (2), (4) | V (`AccessSourcesContractTest`) |
+| V8 | 101 Zuweisungen bzw. Vormerkungen einer Identität | `effective`, `unended` und `planned` je vollständig | `SPEC-388` Nr. 1, Nr. 1 e) (1), (2) | F |
+| V9 | Zuweisung oder offene Anfrage auf eine Rolle, die im Lesestand fehlt | — | — | K G11 |
+| V10 | Rollen- oder Vormerkungsquelle ohne gebundene Antragsverwaltung | — | — | K G12 |
 
 #### Mutationen
 
 Je tragender Bedingung jeder Teil, im Wegwerf-Arbeitsbaum des committeten Stands (4d240ba37) mit
 `:open-iam-identity:test` bzw. `:open-iam-access:test`; die Spalte „Lauf“ nennt das beobachtete Ergebnis. Ein Lauf je
-Mutation; M46 für `after == null` ein zweiter, weil die erste Form nicht kompilierte.
+Mutation; M46 für `after == null` ein zweiter, weil die erste Form nicht kompilierte. Nach dem Review M59 bis M96 und
+erneut M44 bis M49 auf dem Stand a7f0db594, in dem die Fälle zu Seiten (V8) und zum Wächter nachgearbeitet sind.
 
 | Nr. | Stelle | Mutation | erwartet rot | Lauf |
 |---|---|---|---|---|
@@ -305,8 +314,8 @@ Mutation; M46 für `after == null` ein zweiter, weil die erste Form nicht kompil
 | M44 | `touchesManagedData` | je Teil entfernt: Einheit, angelegte, entfernte Relation | W1 | je Teil rot: W1 |
 | M45 | `touchesManagedData` | je Glied der Kaskade entfernt: Quelle, Ziel | W2 | je Glied rot: W2 |
 | M46 | `check` | je Glied des Übergehens entfernt: `before == null`, `after == null`, Typ | W3 | je Glied rot: `before == null` W1, W3; `after == null` W2, W3 (als Abbruch ohne Nachher, die bloße Streichung kompiliert nicht); Typ W3 |
-| M47 | `check` | Vergleich `former == proposed` entfernt | W3 | rot: W3, W4 |
-| M48 | `check` | je Glied der Pseudonym-Bedingung entfernt: `PseudonymizedValue`, `proposed != null`, `!in compared` | W3, W4 | je Glied rot: `PseudonymizedValue` W3; `proposed != null` W4; `!in compared` W3 |
+| M47 | `check` | Vergleich `former == proposed` entfernt | W3 | rot: W3, W4; nach der Nacharbeit rot: W3 |
+| M48 | `check` | je Glied der Pseudonym-Bedingung entfernt: `PseudonymizedValue`, `proposed != null`, `!in compared` | W3 | je Glied rot: `PseudonymizedValue` W3; `proposed != null` W4, nach der Nacharbeit W3; `!in compared` W3 |
 | M49 | `isSourceManaged` | Glied des Typs entfernt | W5 | rot: W5 |
 | M50 | `RoleResponsibilities` | `requireAccessScope` je Operation entfernt | V1 | je Operation rot: V1 |
 | M51 | `rolesOf` | Prüfung `hasIdentity` entfernt | A: das Ergebnis ist ohne sie gleich, keine Rolle nennt die Identität | grün, wie erwartet |
@@ -317,6 +326,64 @@ Mutation; M46 für `after == null` ein zweiter, weil die erste Form nicht kompil
 | M56 | `RoleOwnerPrincipal.read` | wirft statt `null` (R07) | K G5; rot durch den vorhandenen Fall in `RoleResponsibilitiesTest` | je Form: Parsefehler wirft grün (kein Fall liest einen unlesbaren Eintrag); `null` wirft rot durch den vorhandenen Fall |
 | M57 | `AccessReadStore.role` | `IllegalArgumentException` nicht abgefangen | V4 | rot: V4 |
 | M58 | `AccessReadStore.role` | Vergleich der kanonischen Schreibweise entfernt | K G6 | grün, wie erwartet |
+| M59 | `accessRows` | allein die erste Seite (`after = null`) | V8 | rot: V8 (`effective`, `unended`, `planned`) |
+| M60 | `accessRows` | Abfrage ohne Kennung der Identität | V7 | rot: V7 |
+| M61 | `hasIdentity` | Vergleich umgekehrt | V7 | rot: V7, V8 |
+| M62 | `effective` | `validFrom <= at` durch `<` | V7 | rot: V7 |
+| M63 | `effective` | `at < validTo` durch `<=` | V7 | rot: V7 |
+| M64 | `effective` | unbefristete Zuweisung ausgeschlossen | V7 | rot: V7, V8 |
+| M65 | `effective` | Glied `validFrom` entfernt | V7 | rot: V7 |
+| M66 | `effective` | Glied `validTo` entfernt | V7 | rot: V7 |
+| M67 | `effective` | Prüfung `hasIdentity` entfernt | A: ohne Identität keine Zeilen; das Ergebnis ist gleich | grün, wie erwartet |
+| M68 | `unended` | Prüfung `hasIdentity` entfernt | A: wie M67, offene Anfragen nennen allein Identitäten des Mandanten | grün, wie erwartet |
+| M69 | `entries` | Filter `ENDED` entfernt | V | rot: V („Rollenquelle übergeht beendete Zuweisungen“) |
+| M70 | `unended` | offene Anfragen weggelassen | V7 | rot: V7 |
+| M71 | `effective` | `requireAccessScope` entfernt | V7 | rot: V7 |
+| M72 | `unended` | `requireAccessScope` entfernt | V7 | rot: V7 |
+| M73 | `effective` | Berechtigungen der Rolle nicht übernommen | V7 | rot: V7, V |
+| M74 | `planned` | `requireAccessScope` entfernt | V7 | rot: V7 |
+| M75 | `planned` | Prüfung `hasIdentity` entfernt | A: wie M67 | grün, wie erwartet |
+| M76 | `planned` | Filter `SCHEDULED` durch „nicht `ENDED`“ | V | rot: V („Vormerkungsquelle liefert allein geplante …“) |
+| M77 | `planned` | `at < validTo` durch `<=` | V | rot: V |
+| M78 | `planned` | ohne Ende ausgeschlossen | V | rot: V, V7, V8 |
+| M79 | `planned` | `distinct` entfernt | V7 | rot: V7 |
+| M80 | `planned` | offene Anfragen weggelassen | V7 | rot: V7 |
+| M81 | `planned` | `excludedRequestId` nicht weitergereicht | V7 | rot: V7 |
+| M82 | `owners` | unlesbarer Eintrag übergangen statt Fehler | K G5 | rot durch den vorhandenen Fall in `RoleResponsibilitiesTest`, dessen Erwartung keine Stelle trägt |
+| M83 | `rolesOf` | Paar einer anderen Identität | V1 | rot: V1 |
+| M84 | `ordered` | `sorted()` statt Textform | K G7 | grün, wie erwartet |
+| M85 | `rejected` | `relationTypeId` auf `null` | K G8 | grün, wie erwartet |
+| M86 | `check` | `requireIdentityScope` entfernt | K G9 | grün, wie erwartet |
+| M87 | `isSourceManaged` | `requireIdentityScope` entfernt | A: der Speicher weist ab (`SPEC-441` Nr. 2 g)) | grün, wie erwartet |
+| M88 | `touchesManagedData` | Glied der verwalteten Art bei entfernten Relationen entfernt | W1 | rot: W1 |
+| M89 | `check` | verglichene Attribute unter falschem Objektbezug gelesen | W3 | rot: W3 |
+| M90 | `RecordAssignmentRevision.lock` | `requireIdentityScope` entfernt | A: der Speicher weist ab | grün, wie erwartet |
+| M91 | `advanceRevision` | ohne Zeile nie anlegen | Z1 | rot: Z1, Z2, Z3 |
+| M92 | `advanceRevision` | Compare-and-Set mit dem neuen statt dem alten Wert | Z1 | rot: Z1, T3 |
+| M93 | `applied` | `super.applied` entfernt (kein Datensatz des Lebenszyklus) | T7 | rot: T7 |
+| M94 | `recordDormancy` | Relation ohne Katalogeintrag als Fehler | A: T15 | grün, wie erwartet |
+| M95 | `recordDormancy` | ohne Zugang der Relationsports als verwaltet | K G10 | grün, wie erwartet |
+| M96 | `check` | `ATTRIBUTE_SOURCE_MANAGED` statt `PSEUDONYMIZATION_UNAVAILABLE` | K G13 | grün, wie erwartet |
+
+#### Zeilen und Zweige ohne Fall
+
+Je nicht gedeckter Zeile oder nicht genommenem Zweig der berührten Klassen in den Messdateien von `make test` ein Grund
+(A) oder ein Träger in slice-416 (K); jede andere Zeile trägt ein Fall der Matrix.
+
+| Klasse | Stelle | Grund |
+|---|---|---|
+| `RecordAssignmentRevision` | `version?.value` ohne Wert | A: eine bestehende Zeile trägt ihre Version (`SPEC-341` Nr. 11 b)) |
+| `IdentityMutationParticipant` | Sperren bei Anlage und Änderung einer Identität | K G4 |
+| `IdentityMutationParticipant` | Erhöhung bei Änderung ohne Löschen | K G3 |
+| `IdentityMutationParticipant` | Relation ohne Katalogeintrag; Identität ohne Datensatz des Lebenszyklus | A: T15 |
+| `IdentityMutationParticipant` | Relation ohne Zugang der Relationsports | K G10 |
+| `IdentityMutationParticipant` | Konstanten des Begleitobjekts | A: kein Zweig, Zeile ohne Verhalten |
+| `IdentityMutationGuard` | weder Vorher noch Nachher | A: ein `PlannedObjectChange` hat wenigstens eine Seite |
+| `AccessReadStore` | Rollenkennung in nicht kanonischer Schreibweise | K G6 |
+| `RecordEffectiveRoles`, `RecordPlannedAccess` | Erzeugung ohne Antragsverwaltung | K G12 |
+| `RecordEffectiveRoles` | Rolle fehlt im Lesestand | K G11 |
+| `RoleResponsibilities` | Rolle ohne Objekt; leere Seite | A: `rolesOf` liest allein Rollen aus dem Bestand derselben Transaktion |
+| `RoleResponsibilities` | `owners` fehlt oder unlesbar | K G5 |
 
 ## 4. Trigger
 
