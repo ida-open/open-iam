@@ -168,12 +168,20 @@ internal class ModelPackageReader(
         val resource: RuleResource?, val targetKnown: Boolean = true, val target: SchemaSnapshot? = null,
     )
 
-    /** Bedingung; entfällt ihre Typprüfung, weil eine Quelle keinen Wert hat, hat sie keinen Wert. */
+    /**
+     * Bedingung; entfällt ihre Typprüfung, weil eine Quelle keinen Wert hat, hat sie keinen Wert. Mit einem Verstoß der
+     * Form läuft die Typprüfung in den Teilbäumen weiter, die keinen tragen, und die Bedingung hat keinen Wert.
+     */
     private fun condition(field: ModelField, sources: Sources): Expr? {
         val violations = field.violations
-        val expression = RulePackageReader.readPolicyExpression(field.value, field.path) {
+        val parts = RulePackageReader.readPolicyExpressionParts(field.value, field.path) {
             violations.add(REJECTED, it.path)
-        } ?: return null
+        }
+        val expression = parts.singleOrNull()?.takeIf { it.path == field.path }?.expr
+        if (expression == null) {
+            parts.forEach { expressionType(it.expr, sources, it.path, violations) }
+            return null
+        }
         val type = expressionType(expression, sources, field.path, violations)
         if (type != null && type != ExpressionType.BOOLEAN) malformed(field.path, "Bedingung ist nicht boolesch")
         return expression.takeIf { type != null }
@@ -192,7 +200,7 @@ internal class ModelPackageReader(
             }
             when {
                 resource == null || actions == null -> {
-                    if (resource != null && !any) restrictedTarget(field, resource, relationTypes, prohibited)
+                    if (!any) restrictedTarget(field, resource, relationTypes, prohibited)
                     null
                 }
                 any -> Held(null)
@@ -212,13 +220,14 @@ internal class ModelPackageReader(
     }
 
     /**
-     * Eingeschränktes Ziel; es hat keinen Wert, wenn eine seiner Prüfungen entfällt, weil `relationTypes`, `effect`,
-     * sein Weg oder seine Bedingung keinen Wert hat.
+     * Eingeschränktes Ziel; es hat keinen Wert, wenn eine seiner Prüfungen entfällt, weil `resource`, `relationTypes`,
+     * `effect`, sein Weg oder seine Bedingung keinen Wert hat. Ohne Wert von `resource` laufen die Prüfungen, die es
+     * nicht lesen (SPEC-387 Nr. 9 b) (4)).
      */
     private fun restrictedTarget(
-        field: ModelField, resource: RuleResource, relationTypes: Held<Set<String>?>?, prohibited: Boolean?,
+        field: ModelField, resource: RuleResource?, relationTypes: Held<Set<String>?>?, prohibited: Boolean?,
     ): ModelTarget? {
-        val possible = relationTypes?.let { relations.targets(resource.type?.typeId, it.value) }
+        val possible = resource?.let { known -> relationTypes?.let { relations.targets(known.type?.typeId, it.value) } }
         val typeField = field.optional("typeId")
         val type = typeField?.checked { id ->
             type(id.text(), id.path).also {
@@ -234,7 +243,8 @@ internal class ModelPackageReader(
         val condition = conditionField?.checked {
             condition(it, Sources(resource, candidates != null, candidates?.singleOrNull()?.let(snapshot)))
         }
-        val empty = checkEmpty(field, typeField == null && conditionField == null, pathField, prohibited)
+        val bare = typeField == null && conditionField == null
+        val empty = resource?.let { checkEmpty(field, bare, pathField, prohibited) }
         val complete = possible != null && (pathField == null || path != null) &&
             (conditionField == null || condition != null) && empty != null
         return ModelTarget(type?.typeId, path.orEmpty(), condition).takeIf { complete }

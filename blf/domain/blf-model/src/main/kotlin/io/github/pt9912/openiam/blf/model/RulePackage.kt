@@ -286,6 +286,36 @@ object RulePackageReader {
         return sink.attempt { expr(json, path, POLICY_OPERATIONS, sink = sink) }
     }
 
+    /** Ein Teilbaum eines Ausdrucks ohne Verstoß der Form mit seinem Feldpfad. */
+    class ExpressionPart(val path: String, val expr: Expr)
+
+    /**
+     * Wie [readPolicyExpression], aber mit einem Verstoß der Form liefert es jeden größten Teilbaum ohne Verstoß mit
+     * seinem Feldpfad, damit die Prüfung der Typen in den Teilbäumen weiterläuft, die keinen Verstoß tragen. Jeden
+     * Verstoß der Form meldet es einmal an [report]. Unter einem Knoten mit unbekannter oder unzulässiger Funktion
+     * und jenseits der Tiefe liefert es nichts; ohne Verstoß der Form ist der Ausdruck selbst der einzige Teil.
+     */
+    fun readPolicyExpressionParts(
+        json: JsonValue, path: String, report: (PackageFormatException) -> Unit,
+    ): List<ExpressionPart> {
+        readPolicyExpression(json, path, report)?.let { return listOf(ExpressionPart(path, it)) }
+        return partsBelow(json, path, 1)
+    }
+
+    private fun partsBelow(json: JsonValue, path: String, level: Int): List<ExpressionPart> {
+        val fields = (json as? JsonValue.Obj)?.fields ?: return emptyList()
+        val items = (fields["args"] as? JsonValue.Arr)?.items
+        if ((fields["op"] as? JsonValue.Str)?.value !in POLICY_OPERATIONS || items == null) return emptyList()
+        return items.flatMapIndexed { index, arg ->
+            val argPath = "$path.args[$index]"
+            val sink = ExpressionSink {}
+            val part = if (level + 1 > MAX_EXPRESSION_DEPTH) null else {
+                sink.attempt { expr(arg, argPath, POLICY_OPERATIONS, level + 1, sink = sink) }
+            }
+            if (part != null) listOf(ExpressionPart(argPath, part)) else partsBelow(arg, argPath, level + 1)
+        }
+    }
+
     /** Sammelt Verstöße eines Ausdrucks; ohne Sammler endet das Lesen am ersten. */
     private class ExpressionSink(private val report: (PackageFormatException) -> Unit) {
         var count = 0

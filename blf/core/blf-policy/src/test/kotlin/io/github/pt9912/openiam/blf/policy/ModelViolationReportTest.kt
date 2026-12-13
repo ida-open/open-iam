@@ -309,7 +309,7 @@ class ModelViolationReportTest {
                 ({ withRule(bad("relationTypes" to listOf("nope"), "target" to "ANY", actions = relation,
                     resource = unknown)) } to listOf(violation("$RULE.resource.typeId", "bad"))),
             "target liest resource" to
-                ({ withRule(bad("target" to mapOf("typeId" to "nope"), resource = unknown)) } to
+                ({ withRule(bad("target" to mapOf("typeId" to "role"), resource = unknown)) } to
                     listOf(violation("$RULE.resource.typeId", "bad"))),
             "target liest actions" to
                 ({ withRule(bad("target" to "ANY", actions = arrayOf("nope"))) } to
