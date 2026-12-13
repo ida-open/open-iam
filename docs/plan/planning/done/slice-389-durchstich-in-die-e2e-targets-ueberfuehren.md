@@ -396,7 +396,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `make gates` auf dem Endstand im Commit danach.
 - **Risiken aus §6:**
   - Die E2E-Targets versprechen mehr, als die Basiskomposition liefert: **weiter offen** — der Bericht nach `SPEC-089`
-    trägt [slice-390](../in-progress/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md), weitere Kompositionen
+    trägt [slice-390](../done/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md), weitere Kompositionen
     `wave-007-kompositionen`; nach dem Ergebnis zu R-8 besteht ein Target erst mit seinem ersten Fall, das Release
     fährt jedes Target der Tabelle.
   - Ein Bruch der Verdrahtung aus einem Core-Slice fällt erst an der Welle-Closure auf: **weiter offen** — akzeptiert
