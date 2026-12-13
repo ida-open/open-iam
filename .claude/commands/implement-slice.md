@@ -313,6 +313,12 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
 22. **→ Verifier (Modul 11):** in getrenntem Kontext die DoD-/Spec-Behauptung und den
     Plan-vs-Code-Diff **bestätigen**, dazu ADR-Konformität. Das fängt, was Tests übersehen und der
     Reviewer nicht sieht (DoD-Verletzung).
+    **Befunde von Review, Nachschau und Verifikation gehen an den Implementer zurück, nicht in einen Folge-Slice,
+    solange der Slice sie mit seinen Mitteln schließen kann:** ein fehlender Fall, eine Mutation ohne roten Fall, ein
+    falscher Tag oder eine falsche Stellennummer. Der Implementer schließt sie vor der Closure; die Nachschau bleibt
+    auf eine begrenzt. Als Folge-Slice gehen nur Entscheidungen über die Spezifikation (Architect) und Gegenstand
+    weiter, den der Plan in §1 ausschließt; die Closure legt dafür wenige Träger an, nicht einen je Befund.
+    · seit wave-011-testabdeckung — Durchsetzung: Review; permanent.
 23. **→ Validator (Modul 8):** falls der Slice End-Nutzer-Wert liefert, gegen den realen Bedarf
     validieren („das Richtige bauen"). Meist n/a bei interner Wartung — dann explizit sagen statt
     still überspringen.
