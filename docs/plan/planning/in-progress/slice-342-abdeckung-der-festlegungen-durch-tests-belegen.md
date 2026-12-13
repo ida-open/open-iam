@@ -119,20 +119,37 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `docs/plan/adr/` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), Index) | neu | Form der Matrix nach a) bis f); Rolle: Architect; liegt vor |
 | `spec/specification.md` §7 und Historie | update | neue `SPEC-<NNN>`: Tag-Form, Eingänge, Ausgänge und Exit des Erzeugers |
-| `tools/repo/` (Erzeuger, Selbsttest, Beispiele), `repo.mk` | neu | Nr. 2 und 4 der ADR; Selbsttest in `GATE_CHECKS` |
+| `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung-selbsttest.sh`, `tools/repo/spec-abdeckung/beispiele.sh`, `repo.mk` | neu, update | Nr. 2 und 4 der ADR; Selbsttest in `GATE_CHECKS`, `spec-abdeckung` nach `make test` |
+| `tools/repo/umzugsbilanz.sh` | update | nur Kommentar: Kopplung, `spec-abdeckung.sh` liest das Programm der Erkennung der Fälle (Anm. 12 Nr. 1: Fall wie in Anm. 11 Nr. 2) |
+| `tools/repo/environment-inventory.txt` | update | Zeile `xargs`: genutzt von `spec-abdeckung.sh` |
 | `spec-abdeckung.md` unter `docs/developer/` | neu | Matrix, erzeugt, mit Commit (Nr. 2 b)) |
-| je Art eine Testklasse (Unit, Integration, E2E) | update | Probe nach Nr. 5, nur KDoc; Kandidaten unten |
-| `harness/README.md`, `harness/sensors/`, `docs/developer/bauen-und-testen.md` | update | Zeile, Vertrag, Grenze |
+| `SecretValueTest` (`blf-api`, Unit), `PostgresCounterStoreIntegrationTest` (`blf-persistence-postgresql`, Integration), `MultiRelationPathDurchstichTest` (`referenzanwendung`, E2E) | update | Probe nach Nr. 5, nur KDoc; unten |
+| `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
+| `harness/README.md`, `harness/sensors/spec-abdeckung.md`, `docs/developer/bauen-und-testen.md` | update, neu | Zeile, Vertrag, Grenze |
 
 **Optional: Ansatz als Liste, wenn eine Zeile pro Datei nicht trägt** — z. B.
 eine Schnittstellenänderung über viele gleichrangige Dateien mit derselben
 Begründung, oder ein Ansatz, der sich nicht auf eine Datei herunterbrechen
 lässt. Ergänzt die Tabelle, ersetzt sie nicht:
 
-- Probe nach Nr. 5: Kandidaten sind `ErrorCodeTest` in `blf-api` (Unit), `PostgresCounterStoreIntegrationTest` in
-  `blf-persistence-postgresql` (Integration) und eine Klasse unter `referenzanwendung/src/durchstich` (E2E) mit
-  Anforderung und Katalog-Kennung. Ob der Test die Festlegung prüft, liest der Reviewer gegen ihren Wortlaut
-  (`AGENTS.md` §3.7, letzter Absatz); eine Kennung, die der Test nicht prüft, bekommt keinen Tag.
+- Probe nach Nr. 5, außerhalb von `blf-policy` und `blf-security`, je Tag gegen den Wortlaut der Stelle gelesen; der
+  Reviewer liest ihn erneut (`AGENTS.md` §3.7, letzter Absatz):
+  - Unit: `SecretValueTest` trägt an der Klasse `@spec SPEC-095 f)` (vier Arten und ihre Felder), an den vier Fällen
+    der Textform `@spec SPEC-095 f) (3)` (kein Wert in der Textform); die Probe übt damit Klasse, Fall und doppelte
+    Kennung am Bestand. `ErrorCodeTest` statt dessen nicht: Seine Klasse nennt sechs Stellen, jeder Fall prüft die
+    Codes einer Liste, und welche Stelle die Codes eines Falls festlegt, ist je Fall erst zu lesen; das trägt
+    [slice-410](../open/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md).
+  - Integration: `PostgresCounterStoreIntegrationTest` trägt an der Klasse `@spec SPEC-441 Nr. 3` (Mandantensatz,
+    Sperren und Zähler); die Klasse trägt Annotationen zwischen KDoc und Deklaration.
+  - E2E: Der Fall „REG-E2E-016 sortiert Werte …“ von `MultiRelationPathDurchstichTest` trägt `@spec REG-E2E-016`
+    (Szenario in `SPEC-466`), `@spec SPEC-460 Nr. 3 c)` (Ordnung der Elemente eines Pfads mit Mehrfachschritt, dort
+    mit Nachweis REG-E2E-016) und einen Tag mit
+    [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Zeile
+    der Rückverfolgung). Der zweite
+    Fall der Klasse prüft anderes und bleibt ohne Tag.
+- Lesart von Anm. 12 Nr. 3 b) „eine Tabelle je Festlegung“: Die Tabelle hat eine Zeile je genannter Kennung; eine
+  Festlegung ohne Fall steht nicht mit Nullen dort, sondern unter *Ohne Nachweis* bzw. *Festlegungen eines Werkzeugs*.
+  So steht jede Festlegung genau einmal.
 - Weil die Probe nur Kommentare ändert, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
   `make gates` schreibt (`AGENTS.md` §3.8). Die Integrationseinheit fährt dann vor der Closure neu
   ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), der E2E-Quellsatz löst die E2E-Läufe aus
