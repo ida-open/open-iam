@@ -1,6 +1,6 @@
 # ADR-0110: Stufe des Vertragsfalls `POL-E2E-019` in den Fitness Functions der Autorisierung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-12
 
@@ -129,6 +129,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-12 | Proposed | [slice-390](../planning/open/slice-390-e2e-bericht-und-abdeckungsmatrix-erzeugen.md) §4, Start-Bedingung R-5 |
+| 2026-12-13 | Accepted durch den Menschen; Index führt ADR-0043 und ADR-0044 als teils abgelöst | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
