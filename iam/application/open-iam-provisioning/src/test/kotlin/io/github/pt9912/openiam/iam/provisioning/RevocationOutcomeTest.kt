@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.util.UUID
 
-/** Pflichtfälle `PROV-E2E-019` und `PROV-E2E-022` der Provisionierung, gegen das Ziel-Double. */
+/** Pflichtfälle der Provisionierung zu Entzügen neben einem Fehler und zum Ausgang bei ausstehendem Entzug, gegen das Ziel-Double. */
 class RevocationOutcomeTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
     private val auditor = TargetGrant("REALM_ROLE", "auditor")
@@ -45,7 +45,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     private fun assertReadAfterLastWrite() = assertTrue(target.lastCallIsRead(), "letztes Lesen nach dem letzten Schreiben: ${target.calls}")
 
     /**
-     * PROV-E2E-019, Teil Deaktivieren neben (a) eine Zuordnung außerhalb der Positivliste: Das Konto mit zwei Zuordnungen ist
+     * Teil Deaktivieren neben (a) eine Zuordnung außerhalb der Positivliste: Das Konto mit zwei Zuordnungen ist
      * deaktiviert und beide sind entzogen, `admin` nie zugeordnet, der Auftrag endet mit `PRIVILEGE_EXCEEDED`, nie `VERIFIED`.
      * Der Auftrag `DISABLED` entsteht hier ohne Identitätsverwaltung; `SECURITY_HOLD` über den Sollzustand des Wegs führt der
      * Fall weiter unten. Als `notApplicable` geführt, weil das Ziel keine Attribute führt: (c) ein abgelehnter Attributwert,
@@ -53,6 +53,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
      *
      * @spec SPEC-137 Nr. 8
      * @spec SPEC-137 Nr. 11 c)
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer Zuordnung außerhalb der Positivliste wirken, der Auftrag ist nie verifiziert`() {
@@ -69,13 +70,14 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     private val editorGrant = TargetGrant("REALM_ROLE", "editor")
 
     /**
-     * PROV-E2E-019, `SECURITY_HOLD` mit (a): Die Identität ist `DISABLED` mit Grund `SECURITY_HOLD`, ihre Rolle führt `viewer`,
+     * `SECURITY_HOLD` mit (a): Die Identität ist `DISABLED` mit Grund `SECURITY_HOLD`, ihre Rolle führt `viewer`,
      * `editor` und `admin` (außerhalb der Positivliste) zu. Der Sollzustand des Wegs behält die Zuordnungen und verlangt
      * `DISABLED`; im Ziel ist das Konto deaktiviert, beide Zuordnungen bleiben, `admin` ist nie zugeordnet, der Auftrag
      * endet mit `PRIVILEGE_EXCEEDED`, nie `VERIFIED`.
      *
      * @spec SPEC-137 Nr. 8
      * @spec SPEC-225 Nr. 2
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 bei SECURITY_HOLD neben einer Zuordnung außerhalb der Positivliste ist das Konto deaktiviert, die Zuordnungen bleiben`() {
@@ -102,10 +104,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Teil Entzug einer Zuordnung neben (a): die andere bleibt, das Konto bleibt aktiv.
+     * Teil Entzug einer Zuordnung neben (a): die andere bleibt, das Konto bleibt aktiv.
      *
      * @spec SPEC-137 Nr. 8
      * @spec SPEC-137 Nr. 11 c)
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 der Entzug einer Zuordnung neben einer Zuordnung außerhalb der Positivliste wirkt, die andere bleibt`() {
@@ -119,10 +122,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils; der Auftrag liest
+     * Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils; der Auftrag liest
      * nach dem letzten Schreiben, bevor er endet. Dass das Lesen die Entzüge als wirksam zeigt, prüft der Test nicht.
      *
      * @spec SPEC-137 Nr. 11 c) (1)
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag liest vor dem Ende und ist nie verifiziert`() {
@@ -138,9 +142,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition; wie oben mit Lesen vor dem Ende.
+     * Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition; wie oben mit Lesen vor dem Ende.
      *
      * @spec SPEC-137 Nr. 11 c) (1)
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 der Entzug einer Zuordnung neben einer nicht vorhandenen Definition wirkt, der Auftrag liest vor dem Ende, die andere bleibt`() {
@@ -170,10 +175,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Teil (d): Die neue Zuordnung läuft bis zur Erschöpfung der Versuche in ein Timeout; die Entzüge stehen.
+     * Teil (d): Die neue Zuordnung läuft bis zur Erschöpfung der Versuche in ein Timeout; die Entzüge stehen.
      *
      * @spec SPEC-137 Nr. 11 c)
      * @spec SPEC-165
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 läuft die Zuordnung neben dem Entzug bis zur Erschöpfung in ein Timeout, bleibt der Entzug wirksam, nie verifiziert`() {
@@ -187,10 +193,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Teil (d) für den Entzug einer Zuordnung: `editor` entzogen, `viewer` bleibt, `auditor` läuft in das Timeout.
+     * Teil (d) für den Entzug einer Zuordnung: `editor` entzogen, `viewer` bleibt, `auditor` läuft in das Timeout.
      *
      * @spec SPEC-137 Nr. 11 c)
      * @spec SPEC-165
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 läuft die Zuordnung neben dem Entzug einer Zuordnung bis zur Erschöpfung in ein Timeout, bleibt der Entzug wirksam`() {
@@ -204,12 +211,13 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem Aktivieren: der
+     * Zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem Aktivieren: der
      * zweite wirkt, die neue Zuordnung und das Aktivieren unterbleiben, der Auftrag liest vor dem Ende und trägt den Grund der
      * Abweisung.
      *
      * @spec SPEC-137 Nr. 11 c)
      * @spec SPEC-137 Nr. 11 e)
+     * @spec PROV-E2E-019 Entzug neben scheiterndem Teil
      */
     @Test
     fun `PROV-E2E-019 weist das Ziel den ersten von zwei Entzügen ab, wirkt der zweite, der Auftrag liest vor dem Ende, ohne neue Zuordnung und ohne Aktivieren`() {
@@ -224,7 +232,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         assertReadAfterLastWrite()
     }
 
-    /** Konto `u-1` mit zwei Zuordnungen, ein Auftrag `DISABLED` ohne beide und mit `admin` (PROV-E2E-022). */
+    /** Konto `u-1` mit zwei Zuordnungen, ein Auftrag `DISABLED` ohne beide und mit `admin`. */
     private fun pendingRevocations() = managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(adminGrant))
 
     private fun assertNeverPrivilegeExceeded() {
@@ -240,9 +248,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, erster Fall: Das Deaktivieren geht mit Zeitüberschreitung aus, mit Wirkung, Antwort verloren.
+     * Erster Fall: Das Deaktivieren geht mit Zeitüberschreitung aus, mit Wirkung, Antwort verloren.
      *
      * @spec SPEC-137 Nr. 11 c) (2)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 ging das Deaktivieren mit Wirkung in eine Zeitüberschreitung, folgen die Entzüge, die Wiederholung liest und sendet nichts doppelt`() {
@@ -268,9 +277,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, zweiter Fall: Ein Entzug geht vorübergehend aus und wird danach angenommen.
+     * Zweiter Fall: Ein Entzug geht vorübergehend aus und wird danach angenommen.
      *
      * @spec SPEC-137 Nr. 11 c) (2)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 geht ein Entzug vorübergehend aus, folgen die übrigen, die Wiederholung sendet allein ihn`() {
@@ -294,7 +304,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, dritter Fall, in beiden Reihenfolgen: Ein Entzug wird dauerhaft abgewiesen, ein anderer geht vorübergehend
+     * Dritter Fall, in beiden Reihenfolgen: Ein Entzug wird dauerhaft abgewiesen, ein anderer geht vorübergehend
      * aus. Der erste Versuch hält den Auftrag offen; der zweite sendet den anderen Entzug, liest danach und endet mit dem Grund
      * der Abweisung. `lastErrorCode` und der Zustand nach dem ersten Versuch (offen, nicht `PRIVILEGE_EXCEEDED`) legt die
      * Spezifikation nicht fest, den Zustand prüft der Test allein als offen.
@@ -321,6 +331,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
     /**
      * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem Lesen des anderen Entzugs, erste Reihenfolge`() {
@@ -329,6 +340,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
     /**
      * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem Lesen des anderen Entzugs, zweite Reihenfolge`() {
@@ -372,12 +384,13 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, vorübergehend gescheitert: Der Auftrag bleibt offen und endet nicht mit
+     * Ausgang des zusätzlichen Lesens, vorübergehend gescheitert: Der Auftrag bleibt offen und endet nicht mit
      * dem Grund der Abweisung. Das Lesen zählt als Versuch, nicht gegen `PROVISIONING_MAX_READ_RETRIES`. Der
      * nächste Versuch sendet und liest wieder und endet mit dem Grund der Abweisung.
      *
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-210
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 scheitert das Lesen nach einem abgewiesenen Entzug vorübergehend, bleibt der Auftrag offen und zählt nicht als lesende Wiederholung`() {
@@ -401,9 +414,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, ohne Ergebnis: Das Ziel zeigt das Konto nicht, der Auftrag bleibt offen.
+     * Ausgang des zusätzlichen Lesens, ohne Ergebnis: Das Ziel zeigt das Konto nicht, der Auftrag bleibt offen.
      *
      * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 liefert das Lesen nach einem abgewiesenen Entzug kein Ergebnis, bleibt der Auftrag offen`() {
@@ -419,7 +433,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, dauerhaft gescheitert: Der Auftrag endet mit dem `reasonCode` des Lesens.
+     * Ausgang des zusätzlichen Lesens, dauerhaft gescheitert: Der Auftrag endet mit dem `reasonCode` des Lesens.
      *
      * @spec SPEC-137 Nr. 11 c) (1)
      */
@@ -457,10 +471,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Eintritt des zusätzlichen Lesens: Ein vorübergehend ausgegangener Entzug lässt den Auftrag offen. Das Lesen
+     * Eintritt des zusätzlichen Lesens: Ein vorübergehend ausgegangener Entzug lässt den Auftrag offen. Das Lesen
      * danach findet nicht statt, ein dauerhafter Lesefehler beendet ihn nicht, solange der Entzug aussteht.
      *
      * @spec SPEC-137 Nr. 11 c) (2)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 geht ein Entzug vorübergehend aus, liest der Versuch nicht zusätzlich und der Auftrag bleibt offen`() {
@@ -473,7 +488,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Eintritt des zusätzlichen Lesens: Weist das Ziel vor jedem schreibenden Aufruf ab, endet der Auftrag ohne Lesen.
+     * Eintritt des zusätzlichen Lesens: Weist das Ziel vor jedem schreibenden Aufruf ab, endet der Auftrag ohne Lesen.
      *
      * @spec SPEC-119 Nr. 3
      */
@@ -490,7 +505,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, mehrere Treffer: Der Auftrag endet wie nach dem ersten Lesen mit `MATCH_AMBIGUOUS`.
+     * Ausgang des zusätzlichen Lesens, mehrere Treffer: Der Auftrag endet wie nach dem ersten Lesen mit `MATCH_AMBIGUOUS`.
      *
      * @spec SPEC-139
      */
@@ -508,9 +523,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, unbekannter Ausgang: gilt wie vorübergehend, der Auftrag liest im nächsten Versuch zuerst.
+     * Ausgang des zusätzlichen Lesens, unbekannter Ausgang: gilt wie vorübergehend, der Auftrag liest im nächsten Versuch zuerst.
      *
      * @spec SPEC-139
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 endet das Lesen nach einem abgewiesenen Entzug mit unbekanntem Ausgang, bleibt der Auftrag RETRYABLE`() {
@@ -525,6 +541,8 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     /**
      * Ein Aufruf, der nach seinen schreibenden Aufrufen mit `FAILED` ohne Fehler endet, gilt als unbekannter Ausgang: Der Auftrag
      * liest nicht zusätzlich und bleibt `RECONCILING`, nicht beendet.
+     *
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 endet apply nach den Entzügen mit FAILED ohne Fehler, bleibt der Ausgang unbekannt und der Auftrag offen`() {
@@ -542,6 +560,8 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     /**
      * Das Konto hat im Auftrag keine Kennung (kein `account`, allein der Nachweis der Anlage): Das zusätzliche Lesen geht mit der
      * Kennung des Treffers und findet das Konto, auch wenn das Ziel nach dem Aufruf allein über die Kennung antwortet.
+     *
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 liest der Auftrag nach einem abgewiesenen Entzug mit der Kennung des Treffers, endet er mit dem Grund der Abweisung`() {

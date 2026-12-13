@@ -40,7 +40,7 @@ class KontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c) Konto und Übergang nach VERIFIED in einer Transaktion
+     * @spec SPEC-253 Nr. 10 c) Konto und Übergang nach VERIFIED in einer Transaktion, ohne den Zustand nach dem Scheitern
      * @spec SPEC-451 Nr. 4
      */
     @Test

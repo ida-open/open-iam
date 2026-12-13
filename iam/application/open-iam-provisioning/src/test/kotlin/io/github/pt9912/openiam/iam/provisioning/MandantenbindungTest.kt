@@ -25,9 +25,9 @@ import java.util.UUID
 
 /**
  * Ein gebundenes Ziel gilt allein in seinem Mandanten: Zwei Mandanten führen dieselbe `targetId` und dieselbe Referenz
- * auf Zugangsdaten, jeder mit einem eigenen Ziel-Double und eigener Bindung. In einer Installation ist eine doppelte
- * `targetId` ungültig; die Fälle halten, dass die Bindung selbst den Mandanten trennt. Ein Auftrag, dessen Mandant das
- * Ziel nicht bindet, ist ohne Zielwirkung `RETRYABLE`, und der Worker läuft mit den übrigen Mandanten weiter.
+ * auf Zugangsdaten, jeder mit einem eigenen Ziel-Double und eigener Bindung. Die Fälle halten, dass die Bindung
+ * selbst den Mandanten trennt. Ein Auftrag, dessen Mandant das Ziel nicht bindet, ist ohne Zielwirkung `RETRYABLE`,
+ * und der Worker läuft mit den übrigen Mandanten weiter.
  */
 class MandantenbindungTest : ProvisioningFixture() {
     private val other = TenantId("t-2")

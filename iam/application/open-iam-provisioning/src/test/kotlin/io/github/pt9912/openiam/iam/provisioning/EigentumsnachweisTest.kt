@@ -153,6 +153,9 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         assertEquals(0, target.writes)
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 der Nachweis der Anlage gilt je Paar, nicht je Auftrag
+     */
     @Test
     fun `der Nachweis der Anlage bleibt je Paar, ein anderer wird nie ersetzt`() {
         val accounts = Accounts(objects, relations, records, clock)

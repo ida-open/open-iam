@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test
 import java.time.Duration
 
 /**
- * Pflichtfall `PROV-E2E-022` (vierter und fünfter Fall) und die Wertung von `rejectedRevocations` durch das Lesen vor dem
- * Ende des Auftrags, gegen das Ziel-Double.
+ * Vierter und fünfter Fall des Pflichtfalls zum Ausgang bei ausstehendem Entzug und die Wertung von
+ * `rejectedRevocations` durch das Lesen vor dem Ende des Auftrags, gegen das Ziel-Double.
  */
 class RejectedRevocationsTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
@@ -67,12 +67,13 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     private fun assertReadAfterLastWrite() = assertTrue(target.lastCallIsRead(), "letztes Lesen nach dem letzten Schreiben: ${target.calls}")
 
     /**
-     * PROV-E2E-022, vierter Fall (P-1): `editor` wird abgewiesen, `viewer` angenommen und am Ziel wieder gesetzt. Der Auftrag
+     * Vierter Fall (P-1): `editor` wird abgewiesen, `viewer` angenommen und am Ziel wieder gesetzt. Der Auftrag
      * bleibt `RETRYABLE` und endet nicht mit `INSUFFICIENT_RIGHTS`; die Wiederholung sendet `viewer` erneut, und mit dem
      * verifizierten Entzug endet er mit dem `reasonCode` der Abweisung von `editor`.
      *
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-450 Nr. 2 h)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 ein abgewiesener und ein angenommener, am Ziel wieder gesetzter Entzug, der Auftrag bleibt offen, bis dieser verifiziert ist`() {
@@ -120,7 +121,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
+     * Fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
      * bleibt offen (`RECONCILING`), ruft im Fenster nicht erneut, die Wiederholungen dort zählen nicht als Versuch; nach dem
      * Fenster endet er mit dem `reasonCode` der Abweisung. Im Fenster setzt der Prozessor `RECONCILING` (`visibilityWait`).
      * `CONNECTOR_RETRYABLE` ist die Klassifikation, kein gespeichertes Feld;
@@ -129,6 +130,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-138 Nr. 5
      * @spec SPEC-210
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 zeigt das Ziel einen angenommenen Entzug im Fenster noch nicht, bleibt der Auftrag bis zum Ende des Fensters offen`() {
@@ -167,6 +169,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      *
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-210
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 außerhalb des Fensters hält ein nicht abgewiesener Entzug den Auftrag als Versuch offen, die Wiederholung ruft erneut`() {
@@ -193,6 +196,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      *
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-450 Nr. 2 h)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 bei leerer Liste endet der Auftrag mit dem Grund aus failure erst, wenn das Lesen keinen Entzug mehr zeigt`() {
@@ -278,6 +282,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      *
      * @spec SPEC-165
      * @spec SPEC-137 Nr. 11 c)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 bleibt der angenommene Entzug wirkungslos, läuft der Auftrag bis zur Erschöpfung der Versuche`() {
@@ -311,13 +316,14 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         managedGrants(true, setOf("ops"), setOf(clientOps), TargetObjectState.DISABLED, listOf(adminGrant))
 
     /**
-     * PROV-E2E-022, dritter Fall von P-3: Realm-Rolle und Client-Rolle heißen `ops`. Das Ziel weist den Entzug der Realm-Rolle ab,
+     * Dritter Fall von P-3: Realm-Rolle und Client-Rolle heißen `ops`. Das Ziel weist den Entzug der Realm-Rolle ab,
      * nimmt den der Client-Rolle an und setzt sie wieder. Der Auftrag bleibt `RETRYABLE`, nicht `QUARANTINED` mit
      * `INSUFFICIENT_RIGHTS`; nach dem verifizierten Entzug endet er mit dem `reasonCode` der Realm-Rolle.
      *
      * @spec SPEC-137 Nr. 11 c) (3)
      * @spec SPEC-138 Nr. 7
      * @spec SPEC-450 Nr. 2 h)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 die Abweisung der Realm-Rolle ops weist den Entzug der gleichnamigen Client-Rolle ops nicht ab`() {
@@ -377,6 +383,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
      * bis das Lesen ihn nicht mehr zeigt. Das Ziel-Double führt die Differenz; kein Ziel im Repo liefert `ATTRIBUTE`.
      *
      * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec PROV-E2E-022 Ausgang bei ausstehendem Entzug
      */
     @Test
     fun `PROV-E2E-022 fällt aus einem mehrwertigen Feld ein Wert weg, bleibt der Auftrag offen, bis der Wegfall verifiziert ist`() {

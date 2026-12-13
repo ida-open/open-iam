@@ -117,7 +117,7 @@ class RevocationsTest {
     }
 
     /**
-     * @spec SPEC-137 Nr. 11 c) (3)
+     * @spec SPEC-137 Nr. 11 c) (3) allein die Hälfte: ein Wegfall aus einem Feld zählt als ausstehender Entzug
      */
     @Test
     fun `Grenze - ein Wert, der aus einem Feld fällt, ist ein Entzug nach outstanding, nicht nach pending`() {

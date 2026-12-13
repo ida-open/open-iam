@@ -36,10 +36,9 @@ import java.util.UUID
  * Weg von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel, gegen Testdoubles von Speicher und Ziel.
  * Die Meldung übernimmt hier der Test als Double der Zuweisungsschranke: Er setzt die Relation
  * `role_assignment` und ruft `changed` in derselben Transaktion.
- *
- * @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel
  */
 class ProvisioningTest : ProvisioningFixture() {
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `Zuweisung legt Konto und Recht an, verifiziert erst nach dem Lesen`() {
         assign()
@@ -64,6 +63,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(1, done.attempts)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `scheitert die Transaktion der Meldung, entsteht weder Paar noch Auftrag`() {
         assertThrows<IllegalStateException> {
@@ -77,6 +77,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertTrue(records.all(tenant, ProvisioningRecords.PAIR_TABLE).isEmpty())
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `Ende der Zuweisung entfernt das Recht, das Konto bleibt`() {
         assign()
@@ -91,6 +92,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertTrue(target.user("ada@example.org") != null)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `eine Meldung ohne Änderung des Sollzustands erzeugt keinen Auftrag und keinen Aufruf`() {
         assign()
@@ -104,6 +106,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(writes, target.writes)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach`() {
         target.unavailable = true
@@ -125,6 +128,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(setOf("viewer"), roles())
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `die Zufallsquelle des Prozessors bestimmt die Frist des Auftrags im Jitter-Band`() {
         target.unavailable = true
@@ -143,6 +147,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderState.VERIFIED, orders().single().state)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `retryAfter des Ziels bestimmt die Frist des Auftrags beim Lesen`() {
         target.unavailable = true
@@ -158,6 +163,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(0, worker.runOnce(), "vor Ablauf von retryAfter nicht fällig")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `retryAfter über der Höchstwartezeit wartet genau sie`() {
         target.unavailable = true
@@ -169,6 +175,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(clock.now.plusSeconds(300), orders().single().nextRunAt)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `retryAfter einer Antwort auf den schreibenden Aufruf bestimmt die Frist`() {
         target.failOn["assign:REALM_ROLE:viewer"] = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(45))
@@ -182,6 +189,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(clock.now.plusSeconds(45), waiting.nextRunAt, "r 45 s über dem Backoff 2 s")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `retryAfter einer Antwort vor dem ersten schreibenden Aufruf bestimmt die Frist`() {
         target.rejectApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(90))
@@ -195,6 +203,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(clock.now.plusSeconds(90), waiting.nextRunAt, "r 90 s über dem Backoff 2 s")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `retryAfter des Lesefehlers nach ACCEPTED bestimmt die Frist`() {
         target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(45))
@@ -207,6 +216,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(clock.now.plusSeconds(45), waiting.nextRunAt)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `unbekannter Ausgang wird durch Lesen geklärt, ohne zweites Schreiben`() {
         managed()
@@ -227,6 +237,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(writes, target.writes, "kein zweites Schreiben")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein Ziel, das annimmt und nicht wirkt, verifiziert nicht`() {
         target.acceptWithoutEffect = true
@@ -239,6 +250,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertNull(order.verification)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein überholter Auftrag wird ohne Zielwirkung verworfen, ein Paar ohne Kontobedarf legt nichts an`() {
         assign()
@@ -253,6 +265,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(0, target.writes)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein vorhandener, nicht verwalteter Benutzer wird nicht übernommen`() {
         target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf())
@@ -266,6 +279,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(0, target.writes)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein jüngerer Auftrag wartet, bis der ältere mit unbekanntem Ausgang geklärt ist`() {
         managed()
@@ -288,6 +302,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(emptySet<String>(), roles())
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein Auftrag in RETRYABLE mit unbekanntem Ausgang wird nicht sofort verworfen`() {
         managed()
@@ -306,6 +321,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.RETRYABLE, OrderState.PENDING), orders().map { it.state })
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ohne Rest der Lease für ein Schreiben sendet der Versuch nichts`() {
         managed()
@@ -321,6 +337,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertTrue(roles().isEmpty())
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `eine verlangte Zuordnung außerhalb der Positivliste wird nie aufgerufen, nach den Entzügen PRIVILEGE_EXCEEDED`() {
         val outside = binding.copy(
@@ -345,6 +362,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(setOf("fremd"), roles(), "admin nie zugeordnet, editor aus der Positivliste entzogen")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ohne Konto legt eine Zuordnung außerhalb der Positivliste nichts an`() {
         val outside = binding.copy(
@@ -373,6 +391,7 @@ class ProvisioningTest : ProvisioningFixture() {
     private fun managedOrder(enabled: Boolean, roles: Set<String>, state: TargetObjectState, wanted: List<String>) =
         managedGrants(enabled, roles, emptySet(), state, wanted.map { TargetGrant("REALM_ROLE", it) })
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `neben einer verbotenen Zuordnung wird ein verlangtes Deaktivieren ohne Rollenentzug gesendet`() {
         managedOrder(enabled = true, roles = setOf("fremd"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
@@ -389,6 +408,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `neben einer verbotenen Zuordnung entzieht der Auftrag allein, ohne Aktivieren und ohne neue Zuordnung`() {
         managedOrder(enabled = false, roles = setOf("editor", "fremd"), state = TargetObjectState.ACTIVE, wanted = listOf("viewer", "admin"))
@@ -403,6 +423,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `steht neben einer verbotenen Zuordnung kein Entzug aus, endet der Auftrag ohne Aufruf`() {
         managedOrder(enabled = false, roles = setOf("fremd"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
@@ -414,6 +435,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `Deaktivieren und Entzug neben einer verbotenen Zuordnung, der Auftrag gilt nicht als erfolgreich`() {
         managedOrder(enabled = true, roles = setOf("editor"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
@@ -433,6 +455,7 @@ class ProvisioningTest : ProvisioningFixture() {
     private val allKinds = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + clientRole + group))
     private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds), clock, audit, activeTenants(tenant), random = NO_JITTER))
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `eine Zuordnung in anderer Art als die der Positivliste wird nie aufgerufen, auch bei gleichem Namen`() {
         managedGrants(true, emptySet(), emptySet(), null, listOf(TargetGrant("CLIENT_ROLE", "viewer", "app")))
@@ -444,6 +467,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `eine Client-Rolle eines anderen Clients als in der Positivliste wird nie aufgerufen`() {
         managedGrants(true, emptySet(), emptySet(), null, listOf(TargetGrant("CLIENT_ROLE", "viewer", "anderer")))
@@ -454,6 +478,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `Zuordnung und Entzug einer Client-Rolle und einer Gruppe sind erst nach dem Lesen verifiziert`() {
         managedGrants(true, emptySet(), emptySet(), null, listOf(clientRole, group))
@@ -463,6 +488,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(listOf(clientRole, group), orders().single().verification!!.assignments)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `der Entzug einer Client-Rolle und einer Gruppe, deren Recht danach im Ziel fehlt, ist verifiziert`() {
         managedGrants(true, emptySet(), setOf(clientRole, group), null, emptyList())
@@ -473,6 +499,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(emptyList<TargetGrant>(), order.verification!!.assignments)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein Entzug, der nicht wirkt, ist nie verifiziert, gleich in welcher Art`() {
         managedGrants(true, emptySet(), setOf(clientRole, group), null, emptyList())
@@ -484,6 +511,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(setOf(clientRole, group), target.users.getValue("u-1").other)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `steht neben einer verbotenen Zuordnung ein Entzug aus, endet der Auftrag nicht mit PRIVILEGE_EXCEEDED`() {
         managedGrants(true, emptySet(), setOf(clientRole), null, listOf(TargetGrant("REALM_ROLE", "admin")))
@@ -496,6 +524,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertNull(order.lastReasonCode)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `neben einer verbotenen Zuordnung trägt der Auftrag den Grund des abgewiesenen Entzugs, nie PRIVILEGE_EXCEEDED`() {
         managedGrants(true, emptySet(), setOf(clientRole), null, listOf(TargetGrant("REALM_ROLE", "admin")))
@@ -509,6 +538,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(setOf(clientRole), target.users.getValue("u-1").other)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `scheitert das Lesen nach dem Entzug dauerhaft, endet der Auftrag mit dessen Grund, der Entzug ist verifiziert gelesen`() {
         managedGrants(true, emptySet(), setOf(clientRole), null, emptyList())
@@ -522,6 +552,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertTrue(target.users.getValue("u-1").other.isEmpty(), "der Entzug ging vorher raus")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `scheitert das Lesen nach dem Entzug vorübergehend, bleibt der Auftrag offen`() {
         managedGrants(true, emptySet(), setOf(clientRole), null, emptyList())
@@ -540,6 +571,7 @@ class ProvisioningTest : ProvisioningFixture() {
         kindsWorker.runOnce()
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ging das Deaktivieren mit unbekanntem Ausgang aus, folgt der Entzug im selben Aufruf, die Wiederholung wirkt nicht doppelt`() {
         disableUnknown(takesEffect = true)
@@ -556,6 +588,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(2, target.writes, "Deaktivieren und Entzug nicht ein zweites Mal gesendet")
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `hat das Deaktivieren trotz unbekanntem Ausgang nicht gewirkt, holt die Wiederholung es nach, der Entzug bleibt einmalig`() {
         disableUnknown(takesEffect = false)
@@ -573,6 +606,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(2, target.writes)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `nach einem fehlgeschlagenen Deaktivieren schreibt der Entzug nur im Schreibbudget`() {
         managedGrants(true, emptySet(), setOf(group), TargetObjectState.DISABLED, emptyList())
@@ -608,18 +642,21 @@ class ProvisioningTest : ProvisioningFixture() {
         return target.writes
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `das Schreibbudget ist die Summe der Zeitgrenzen des Ziels, mit Rest darüber wird geschrieben`() {
         assertEquals(1, writeWithRest(Duration.ofMillis(3500)))
         assertEquals(setOf("viewer"), roles())
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `mit einem Rest unter der Summe der Zeitgrenzen wird nicht geschrieben`() {
         assertEquals(0, writeWithRest(Duration.ofMillis(2500)))
         assertEquals(OrderState.RETRYABLE, orders().single().state)
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `die Lease wird mit jedem Schreiben verlängert, ein Versuch über mehr als eine Lease schreibt zu Ende`() {
         managed().also { target.users.getValue("u-1").roles += "editor" }
@@ -672,6 +709,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), groupSize = 0, random = NO_JITTER) }
     }
 
+    /** @spec LH-FA-05 Weg von der Meldung bis zur Wirkung im Ziel */
     @Test
     fun `ein Versuch, dessen Lease ein anderer Worker übernommen hat, schreibt nichts mehr`() {
         managed()

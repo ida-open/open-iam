@@ -19,9 +19,9 @@ import java.util.UUID
 
 /**
  * Eigentum am Objekt `account`: Der Auftrag führt die Kennung des Paars, das `account` zählt nur als geltendes, und
- * ein anderes schreibt der nächste `VERIFIED` neu und meldet `ACCOUNT_REPLACED`. Je Bedingung von „geltend“ ein Fall: `everManaged` (g), `account_of`
- * (d), `externalId` (b), `stableId` (e); dazu die Gegenproben (h) und (i). Leser ohne Code im Modul (Bestandsaufnahme,
- * Löschen der Identität) haben hier keinen Fall.
+ * ein anderes schreibt der nächste `VERIFIED` neu und meldet `ACCOUNT_REPLACED`. Je Bedingung von „geltend“
+ * ein Fall: `everManaged`, `account_of`, `externalId`, `stableId`; dazu die Gegenproben. Leser ohne Code im Modul
+ * (Bestandsaufnahme, Löschen der Identität) haben hier keinen Fall.
  */
 class KontoEigentumTest : ProvisioningFixture() {
     private val foreign = FakeTarget.User("fremd", "fremd@example.org", true, mutableSetOf("admin"))

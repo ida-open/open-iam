@@ -69,7 +69,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     // Ein Konto, das sich nicht schreiben lässt, lässt den Auftrag nicht in IN_PROGRESS stehen.
 
     /**
-     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
      * @spec SPEC-210
      */
     @Test
@@ -118,7 +118,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
      * @spec SPEC-210
      */
     @Test
@@ -126,7 +126,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         verifiedFailsWith(IllegalArgumentException("ungültig"))
 
     /**
-     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
      * @spec SPEC-210
      */
     @Test
@@ -148,7 +148,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-253 Nr. 10 c) nach Erschöpfung der lesenden Wiederholungen QUARANTINED, ohne den Zustand davor
      * @spec SPEC-210
      */
     @Test
