@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-access-jdk21
-hash df8808b20860dd63fc1c09a28881945b5093a979b9e31639444241ae9ad97457
+hash e6a69ce51726b2f24c4193aed9e39cca39246e1a1c089c041743dca3e9c6867a
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000100001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101111101111111110000000000000000000000001010111011000000000
 klasse f9eb6c0c32c01db1 io/github/pt9912/openiam/blf/api/AssignmentState 111000100000101010101101000000000000
@@ -52,7 +52,7 @@ klasse 2c539c69f0331ed4 io/github/pt9912/openiam/blf/api/RecordPage 110111100000
 klasse 8bb3316dafdfc3d0 io/github/pt9912/openiam/blf/api/RecordQuery 1110100010101111111111111100000000101101010011001011000000000000000000000
 klasse dc16a68ae207429e io/github/pt9912/openiam/blf/api/RecordValue$DateTime 11100000000000
 klasse 89b64037c0f40a40 io/github/pt9912/openiam/blf/api/RelationInstance 110100000000000000000000000000000000000
-klasse 9d5e9feb45ae32b7 io/github/pt9912/openiam/blf/api/RelationRef 111010000000000001100001
+klasse 9d5e9feb45ae32b7 io/github/pt9912/openiam/blf/api/RelationRef 111010000000000001000001
 klasse 228d88b0fbd234e2 io/github/pt9912/openiam/blf/api/Responsible 1111000000000100001
 klasse e890ead84c4d182c io/github/pt9912/openiam/blf/api/ResponsibleRole 1100000000000100001
 klasse 22b632fac2053dcf io/github/pt9912/openiam/blf/api/RightsChange 1101111000000000000000000000000000000000000000000000000000

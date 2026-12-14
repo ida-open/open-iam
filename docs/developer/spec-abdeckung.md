@@ -562,7 +562,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-302` | 3 | 0 | 0 | 1 |
 | `SPEC-304` | 4 | 0 | 0 | 0 |
 | `SPEC-308` | 4 | 0 | 0 | 0 |
-| `SPEC-314` | 4 | 0 | 1 | 0 |
+| `SPEC-314` | 6 | 0 | 1 | 0 |
 | `SPEC-315` | 0 | 0 | 0 | 1 |
 | `SPEC-336` | 45 | 0 | 0 | 4 |
 | `SPEC-337` | 10 | 0 | 0 | 0 |
