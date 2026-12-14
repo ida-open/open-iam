@@ -1,13 +1,13 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -30,14 +30,25 @@ internal class CalculationEventTest {
     private val relation = UUID(1, 33)
     private val occurred = Instant.parse("2026-12-01T10:00:00Z")
     private val actor = ActorRecord("https://idp.example", "ada")
-    private val person = SchemaSnapshot("person", mapOf("name" to AttributeDeclaration("name", AttributeType.TEXT, true)))
+    // Die Versionen sind SHA-256 über die kanonische Form der jeweiligen Typdeklaration (SPEC-255 Nr. 2).
+    private val person = SchemaSnapshot(
+        "person", "sha256:788fc712be366fe6eb46e0dadda6e002c01bc8fc5bfcf6b74f188ada9f6989a4",
+        listOf(PropertyDefinition("name", DataType.TEXT, required = true)),
+        listOf(RelationDefinition("unit", "organisation", 0, 1)),
+    )
+    private val organisation = SchemaSnapshot(
+        "organisation", "sha256:8d153c96920f05d4fc1e22efa66d1591760fdb15358d87b4cecafaf897cc3c2d", emptyList(), emptyList(),
+    )
     private val stands = RuleStands(object : CatalogView {
-        override fun snapshot(typeId: String) = person.takeIf { it.typeId == typeId }
-
-        override fun relation(relationTypeId: String): RegisteredRelation? = when (relationTypeId) {
-            "unit" -> RegisteredRelation("person", RelationDefinition("unit", "organisation", 0, 1))
+        override fun snapshot(typeId: String) = when (typeId) {
+            person.typeId -> person
+            organisation.typeId -> organisation
             else -> null
         }
+
+        override fun relation(relationTypeId: String): RegisteredRelation? = person.relationDefinitions
+            .find { it.relationId == relationTypeId }
+            ?.let { RegisteredRelation(person.typeId, it) }
     }, ProcessDeclarations(emptyList()))
 
     private data class Envelope(val verified: VerifiedBrokerEvent, val fields: Map<String, Any>)
