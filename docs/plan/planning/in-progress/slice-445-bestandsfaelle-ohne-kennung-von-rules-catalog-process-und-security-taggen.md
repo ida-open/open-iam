@@ -91,24 +91,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 trägt einen `@spec`-Tag mit der Nummer, die der Wortlaut der
+- [x] Zuordnen: Jeder Fall der Gegenstandsliste in §3 trägt einen `@spec`-Tag mit der Nummer, die der Wortlaut der
       Festlegung trägt, oder steht in §7 mit Grund (kein Satz trägt ihn · der Rumpf prüft ihn nicht); die Liste der
       Kandidaten aus §1 ist abgearbeitet.
-- [ ] Umzug: Die zehn Audit-Ketten-Fälle von `SecurityTest` stehen unverändert in `ChainedAuditWriterTest`, `make
+- [x] Umzug: Die zehn Audit-Ketten-Fälle von `SecurityTest` stehen unverändert in `ChainedAuditWriterTest`, `make
       umzugsbilanz` endet mit Exit 0, und `make solid-check` endet mit Exit 0 ohne neue Ausnahme; je Umzug liegt eine
       Mutationsprobe vor, die den umgezogenen Fall rot macht (§3).
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Satztabelle und Zustandsraum der DoD eines Test-Slice entfallen hier: Der Slice schreibt keinen Fall, er formt
@@ -370,6 +370,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Evidence zu `BEO-ALL/commit-loescht-stempel-seiner-einheiten` (V-1 aus slice-447 kehrte nicht wieder: kein Stempel
   gelöscht) und zu `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (der Fallname „… und kein Ereignis“ ist F-1 und dort
   gezählt).
+- **Belege:** Läufe des Implementers auf `8382fadf9`: `make gates` Exit 0, `make spec-abdeckung` Exit 0,
+  `make umzugsbilanz` Exit 0 (2309 gegen 2309). Läufe der Verifikation: `make umzugsbilanz`, `make solid-check` (Exit 0,
+  keine neue Ausnahme), `make stempel-check`, `make spec-abdeckung-selbsttest` (24 Beispiele, 47 Mutationen). Lauf des
+  Planners auf dem Kopf vor dem Move: `make spec-abdeckung` Exit 0 (46 von 48 Einheiten übernommen, 1196 Fälle mit
+  Kennung, 552 Festlegungen ohne Nachweis, 0 Befunde), Matrix und Stempel byte-gleich zum Commit, `git status` ohne
+  Änderung. Die Läufe nach dem Move stehen im Bericht dieser Closure (`make gates`, `make docs-check-host`).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
