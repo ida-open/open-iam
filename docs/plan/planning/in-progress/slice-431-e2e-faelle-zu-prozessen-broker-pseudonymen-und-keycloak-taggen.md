@@ -205,9 +205,10 @@ dasteht.
 - Die Zuordnung zu Szenarien ist ein Urteil: Ein falsches Szenario lässt `make e2e-report` ein bestandenes Szenario
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
   Katalog-Kennung gegen die Szenario-Zeile der Spezifikation.
-- Viele Fälle des Bestands können ohne Szenario bleiben, weil der Durchstich Verhalten prüft, das der Katalog nicht
-  als Szenario führt. Das ist kein Fehler des Slice, sondern eine benannte Spec-Lücke mit Träger (Architect); §7 zählt
-  sie je Datei.
+- Die Durchstiche des Bestands prüfen Teilorakel, deren vollständiger Katalognachweis offen ist.
+  **Ausgang:** eingetreten. Die [Trägerzuordnung in §7](#träger-der-offenen-nachweise) übernimmt die vorhandenen
+  Produkt- und Portbelege. [Slice 463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
+  trägt die noch offenen Entscheidungen zu den formalen Nachweisen.
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
   der teuerste Teil des Slice.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
@@ -226,13 +227,20 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Belegstand für die Planung:** Der Implementer-Stand `18447f523` trägt die technische Fallliste aus §7.
+  Die Zuordnung zu den Folgeträgern ist vorbereitet.
+- **Review und Verifikation:** Die Berichtsverweise für die Closure sind einzutragen.
+- **Läufe auf dem Stand für `main`:** Exit, Commit und Beleg für beide seriellen E2E-Targets, `make e2e-report`,
+  Stempelprüfung und Gates sind in der Closure einzutragen. Der Bericht gleicht die 56 erwarteten Befunde
+  aus diesem Slice mit den ausgeführten Fällen ab.
+- **Steering-Loop und Beobachtungs-Register:** Der Closure-Eintrag folgt aus den Vorfällen und bestätigten Belegen.
 
 ### Fallzuordnung aus der Implementierung
 
 Die 56 Fälle der elf Testdateien tragen technische Festlegungen mit ihrem beobachteten Teilorakel. Für die
-folgenden Fälle fehlt ein vollständig belegtes Katalogszenario, auch bei gemeinsam gelesenen Fällen. Die Closure
-gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise zur Entscheidung über den Träger.
+folgenden Fälle fehlt in diesem Zuschnitt ein vollständig belegtes Katalogszenario. Die Closure gleicht die Liste
+mit den JUnit-Befunden ab. Die Träger der offenen formalen Nachweise und die vorhandenen Teilbelege stehen
+[unter der Fallliste](#träger-der-offenen-nachweise).
 
 **`ProzessTest.kt`**
 
@@ -421,6 +429,29 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
   mandantenübergreifenden Claim.
 - „der Dateiprovider benötigt nur die tatsächlich übernommene Referenz“ (`ohne-szenario`). Für `KC-E2E-006` fehlen die
   Ausführung und der Drift-Abgleich am echten Keycloak-Server. Beobachtet werden Auswahl und Prüfung der Zugangsdaten.
+
+### Träger der offenen Nachweise
+
+Die Tabelle ordnet die Fallmengen aus §7 ihren vorhandenen technischen Trägern und den verbleibenden
+Katalognachweisen zu. Der Entscheid für die offenen formalen Orakel liegt bei
+[slice-463 §3](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md#3-plan-vor-code)
+in [wave-007-kompositionen](../in-progress/roadmap.md#nächste-wellen). Dessen Ergebnis trägt danach je offenem
+Orakel den konkreten Prüfausgang und die erforderliche Komposition.
+
+| Fallgruppe | Vorhandene Träger und Gegenprobe | Offener Nachweis |
+|---|---|---|
+| Prozess und Worker (`ProzessTest`, `ProzessArbeitsTest`, `ProzessLadeauditDurchstichTest`) | Der Ladeaudit mit Rollback und erneuter Ausführung steht in [slice-311 §7](../done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md#7-closure-notiz). [Slice 153 §2](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md#2-definition-of-done) verlangt die vier `advance`-Wartezustände mit unverändertem Zustand und die Portfälle zu Status und Leserechten. Den Wirkbeginn und Abbruch, die Ereignisdeklaration und die registrierte Activity tragen [289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md), [296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). | Slice 463 übernimmt die formale Zuordnung vor allem für externe Activity-Wirkung, Crash nach Commit und Replay, Standwechsel und Doppelzustellung sowie die Warte-, Frist- und Parallelfälle. Fehlgeschlagener Ladeversuch, entziehender Rollenbefehl und CAS-Rollback bleiben an ihrem beobachteten Übergang lesbar. |
+| Korrelationskennung (`ProzessKorrelationDurchstichTest`) | [Slice 310 §7](../done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md#7-closure-notiz) und seine Verifikation belegen auch die ungültigen Installationswerte, den Wechsel der konfigurierten Tokenform und den zeichengetreuen UUID-Vergleich am Produktpfad. | Slice 463 übernimmt den Nachweis der formalen Profile für E2E-046 mit den bereits beobachteten Teilorakeln. |
+| Broker (`ProzessBrokerDurchstichTest`, `BrokerIntakePostgresTest`) | [Slice 336 §3](../done/slice-336-nachrichteneingang-der-engine-belegen.md#3-plan-vor-code) hält die Unit-Gegenproben zu Aufnahme, Prüfwert und Abschaltzuständen. [Slice 315 §2](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md#2-definition-of-done) trägt die Archivwiederanwendung bei Initialisierung. | Slice 463 übernimmt den Nachweis der Zustellung um die Frist, den Ausfall und das Nachholen am Broker, die Verbraucher- und Lebenszyklusvarianten und die vollständige Hüllenprüfung. |
+| Tresor und Siegelzeile (`PseudonymKeyStoreDurchstichTest`, `PostgresPseudonymVaultDurchstichTest`) | [Slice 317 §2](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md#2-definition-of-done) trägt die UnitOfWork am produktiven Writer, seine Fehlerversuche und PSEUDO-E2E-011. [Slice 280 §2](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md#2-definition-of-done) trägt Schlüsselabgleich und die transaktionale Aufnahme der `REKEY_VAULT`-Läufe. | Slice 463 übernimmt den formalen Vergleich von Fehler- und Wiederanlauforakeln sowie den Katalognachweis der Konkurrenz beim Schlüsselwechsel. Objektversionskonflikt und Mandantenlöschlauf haben die eigenen Nachweise aus [456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md) und [458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md). |
+| IAM-Ziel (`KeycloakDurchstichTest`, `GanzerWegTest`, `BetreibergebundenesKeycloakZielTest`) | Der installierte Connector und der verifizierte Zielzustand in den vorhandenen Läufen sind Teilbelege. [Slice 440 §1](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md#1-ziel-und-abgrenzung) trägt die Entscheidungen am Connectorvertrag, etwa zu Mehrdeutigkeit und am Eigentumskennzeichen. | Slice 463 übernimmt die Zuordnung für die gemeinsamen Ziel- und Auditläufe mit Rollen und Gruppen, tatsächlich verlorener Antwort, Fehlerklassen, Drift, Fremdbestand und den Service-Account-Gegenfällen. |
+
+[Slice 455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#trägerabgleich) trägt
+die Planung der Nachweise zu Objektkonflikt und Objektlöschung, Regelaktivierung und Rückschreibvorrang
+([slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md)) sowie Mandantenlöschung.
+Die Form von Vertragsfall-Tags trägt
+[slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
+Die Fallliste beschreibt den beobachteten Prüfausgang. Eine Zuordnung allein ergänzt keinen formalen Laufbeleg.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
