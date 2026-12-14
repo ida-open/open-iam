@@ -69,7 +69,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Bindung und Aufnahme: Fälle belegen die gebundenen Rollen und Typen samt Fehlern der Konfiguration, die
+- [x] Bindung und Aufnahme: Fälle belegen die gebundenen Rollen und Typen samt Fehlern der Konfiguration, die
       Freigabe durch Broker-Prüfung und Lifecycle sowie das Verhalten aufgenommener Arbeit beim Abschalten
       (`SPEC-354`, `SPEC-418`, `SPEC-429` Nr. 5, 6 und 9 c) bis e), `SPEC-428` Nr. 1, 3 und 7,
       `SPEC-492` Nr. 1 und 8 a)).
@@ -77,12 +77,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfwert einschließlich der Abweisungsreihenfolge sowie die Quittung und Fehler der erklärten Verbraucher
       mit den zugesagten Signalen (`SPEC-429` Nr. 3, 4 und 6, `SPEC-402` Nr. 3, `SPEC-300` Nr. 8, `SPEC-421`,
       `SPEC-492` Nr. 8 c) bis g), `SPEC-493`).
-- [ ] Neuberechnung: Fälle belegen das verifizierte Objekt- und Relationsereignis, Wiederholung ohne doppelte
+- [x] Neuberechnung: Fälle belegen das verifizierte Objekt- und Relationsereignis, Wiederholung ohne doppelte
       Auftragsanlage und Quittung nach dem Commit. Bei gescheiterter Transaktion bleibt die Zustellung offen, bei einem
       gesperrten Mandanten ruht die Neuberechnung (`SPEC-026`, `SPEC-094`, `SPEC-301` Nr. 6 a),
       [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation)
       und [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)).
-- [ ] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
+- [x] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
       unzulässigen Stände je Eingang und die Paare an jeder festgelegten Rangfolge. Die Satztabelle ordnet jedem
       Satz der zitierten Spec-Stellen einen Fall, eine Probe mit Träger oder eine begründete Ausnahme zu. Der
       Sollausgang folgt aus Spezifikation und Lastenheft.
@@ -108,16 +108,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, fährt die Closure `make integration-test` und committet die entstandenen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
+- [x] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
       das zu, fährt sie nach dem letzten Merge von `main` in den Zweig die bestehenden E2E-Targets nacheinander
       und hält je Target Exit und Commit fest
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Unit-Nachweise).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -469,13 +469,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Fixture kann einen Pflichtzustand an der Transaktions- oder Lifecycle-Grenze nicht herstellen. Die
-  Satztabelle hält Aufbau und Träger der Probe fest.
+  Satztabelle hält Aufbau und Träger der Probe fest. **Ausgang: eingetreten.** F-1 und F-4 fanden
+  unzulässige Vorzustände. Die Nachschau bestätigt getrennte Kennungen und vollständige Hüllen.
 - Zeigt ein Fall eine Vertragsabweichung, führt §7 den Befund und seinen Träger auf.
+  **Ausgang: eingetreten.** §7 verankert die Hülle beim Produktversand aus Slice 145.
 - `OutboxEventWriter` setzt derzeit kein `schemaVersion` auf `ObjectChanged.v2` (`SPEC-465` Nr. 1).
   Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen den Befund
   aus `slice-145`. Der Trigger ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur.
-  Die Empfangs-Fixture verwendet die
-  registrierte Snapshot-Version und beobachtet separat die festgeschriebene Objektänderung mit ihrem offenen Eintrag.
+  **Ausgang: weiter offen.** Die Empfangs-Fixture verwendet die registrierte Snapshot-Version
+  und beobachtet separat die festgeschriebene Objektänderung mit ihrem offenen Eintrag.
 
 ## 7. Closure-Notiz
 
@@ -491,7 +493,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Ergebnis und unabhängige Prüfung
+
+- **Lieferung:** Vier Unit-Testklassen und die Empfangs-Fixture in `blf-testing` belegen Rollenbindung, Aufnahme,
+  Prüfung der Nachricht, Quittung, Fehlersignale und die atomare Übernahme der Neuberechnungsursache. Nach der
+  Review-Nacharbeit bestanden je 21 Broker-Fälle auf JDK 21 und 25. Die Nachweise stehen in §3.
+- **Mutationsbelege:** Die Erstprüfung beobachtete 87 verschiedene rote Proben. Die Review-Nacharbeit belegt
+  13 gezielte rote Nachläufe auf `9cbaf411c`, darunter Wiederholungen von Proben der Erstprüfung. Die zusätzliche
+  WARN-Gegenprobe auf `87587c296` wurde am isoliert übernommenen `payload.targetId` im Freitext rot. Das JUnit-XML
+  führt genau einen Fehler bei drei Fällen, der fokussierte Make-Aufruf meldet Exit 2.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-14-slice-336-review.md),
+  [Nachschau](../../../reviews/2026-12-14-slice-336-review-nachschau.md) und
+  [Erstverifikation](../../../reviews/2026-12-14-slice-336-verifikation.md) sind in `049ae5892` übernommen.
+  Die Nachschau bestätigt F-1 bis F-5. Die Erstverifikation bestätigt den technischen Stand `f41a772de` mit V-1
+  zum Freitext-Orakel. Die Korrektur und ihr roter Nachweis stehen in §3.
+- **Offener Beleg zur Verifikations-Nachrunde:** Verdikt und Report zu V-1 auf `8b694db75` stehen aus. Die Closure
+  übernimmt diesen Beleg vor dem Lifecycle-Wechsel.
+
+### Schnitt und Sensorbelege
+
+- **Schnittbeleg:** `dc37976f9` ist der Startstand. Der Merge `09a47519d` bindet `565b9e0c4` ein, sodass
+  `git diff --stat 565b9e0c4 8b694db75` den isolierten Lieferdiff mit 27 Dateien zeigt. Der Code-Diff liegt in fünf
+  Dateien unter `blf-testing/src/test`. Dazu kommen Plan, Spec-Matrix, Sensorindex, Test-Sensor, drei
+  Integrationsstempel sowie Unit-Stempel und deren Coverage-Messdateien. Der Reportimport in `049ae5892` ergänzt
+  drei Dateien. Die Closure ergänzt Plan und Register sowie den Diff-Beleg zum endgültigen Stand.
+- **Gemeinsame Läufe:** Die Erstverifikation bestätigt für `f41a772de` das Vollgate und gültige Integrations- und
+  Generator-Stempel. Die Wiederholung nach V-1 ergibt auf `2ba7db649` 1.902 getaggte Fälle, 0 Formbefunde und 558
+  Vertragsfälle `PASS`. `blf-engine` erreicht 94,2 % Zeilen (3.016 von 3.201) und 81,3 % Zweige (2.103 von 2.584)
+  bei 90 % Zeilenuntergrenze. `make integration-test` endet auf `dab56eb73` mit Exit 0. Die drei Integrations- und
+  zwei Generator-Einheiten sind gültig. Die beobachteten Integrationsstempel liegen in `8b694db75`.
+- **Hauptzweig-Gates:** Commit, Exit des Vollgates, Stempelabgleich und Coverage-Beleg des endgültigen gemeinsamen
+  Stands auf `main` stehen aus. Der Abgleich nach dem letzten Hauptzweig-Merge verankert die endgültige Matrix.
+- **E2E:** Der Pfadabgleich für den Lieferdiff ergibt nach `SPEC-542` Anm. 10 Nr. 7 keinen Auslöser. Die
+  Slice-Closure kommt damit ohne E2E-Lauf aus.
+
+### Steering Loop und offene Produktzusage
+
+- **Steering-Loop-Eintrag:** Positiv-Fixtures für bereits geschriebene Broker-Ereignisse übernehmen die
+  Invarianten des schreibenden Pfads. Die Broker-Fälle verwenden installationsweit eindeutige Objektkennungen und
+  vollständige, typgerechte Hüllen. Das Log-Orakel prüft einen einzelnen vorhandenen Payload-Wert im WARN-Freitext
+  als eigene Grenze. Die Gegenprobe behält Stufe, Häufigkeit und strukturierte Felder bei.
+- **Beobachtungs-Register:**
+  [Herstellbarkeit der Fixtures](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-336.md)
+  und [Gegenprobe zum WARN-Orakel](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-336.md).
+- **Produktbefund:** `OutboxEventWriter` setzt für `ObjectChanged.v2` die Snapshot-Version nach `SPEC-465` Nr. 1
+  noch nicht. Der Befund aus `slice-145` steht in den
+  [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) §4. Der Trigger
+  ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
