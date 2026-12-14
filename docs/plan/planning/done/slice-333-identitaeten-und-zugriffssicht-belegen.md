@@ -128,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-access/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
-| [`docs/plan/planning/open/slice-416-…`](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | neu | Träger der Abweichung G1 und der Zellen ohne Festlegung (G2 bis G6) |
+| [`docs/plan/planning/open/slice-416-…`](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | neu | Träger der Abweichung G1 und der Zellen ohne Festlegung (G2 bis G6) |
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `IdentityMutationParticipant` (71), `IdentityMutationGuard` (26), `RecordAssignmentRevision` (14),
@@ -202,7 +202,7 @@ V8.
 #### Matrix der Stände
 
 Erwartung je Zelle aus der genannten Stelle. **F** neuer Fall, **V** vorhandener Fall, **K** keine Festlegung, Träger
-[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 (G-Nummer), **A**
 nach der Spezifikation nicht erreichbarer oder gleichwertiger Stand, mit Grund. Ein Zähler „erhöht“ heißt: nach den
 Änderungen des Falls höher als vorher; wie oft und in welcher Phase, legen die Stellen außer für `advance` nicht fest
@@ -437,7 +437,7 @@ dasteht.
   Grund A oder einen Träger in slice-416 (K), das Ziel hing an keiner von ihnen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten, Träger
-  [slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) G1.** Das
+  [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) G1.** Das
   Löschen einer Identität erhöht `iam_source_revision` nicht, `SPEC-362` Nr. 4 verlangt es; kein Fall hält das Ist
   fest. Das Modul erreichte das Ziel, ohne dass G1 entschieden ist.
 
@@ -480,7 +480,7 @@ Exit 0).
 
 **Spec-Lücken mit Träger.** Dreizehn Stellen, an denen der Code etwas tut, das die Spezifikation nicht oder anders
 festlegt, stehen in
-[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 (G1 bis G13), je mit Bezug, Fallzeile und Entscheidung des Architects. G1 ist eine Abweichung (das Löschen einer
 Identität erhöht den Quellenzähler nicht, `SPEC-362` Nr. 4), G2 bis G13 sind Zellen ohne Festlegung. Zu den
 Zusagen der DoD: G5 trägt die Mutation R07 aus der DoD (ein Eintrag in `owners`, aus dem `RoleOwnerPrincipal.read`
