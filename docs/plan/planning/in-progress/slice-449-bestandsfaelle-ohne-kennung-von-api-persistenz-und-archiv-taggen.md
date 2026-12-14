@@ -150,6 +150,27 @@ Dateien des Gegenstands, gemessen am Kopf von slice-419 (`c814ee360`; Fälle: Ze
 Summe: 68 Fälle in 13 Dateien (45 in `blf-api`, 23 in der Persistenz); `blf-archive-postgresql` trägt keinen Fall
 ohne Tag.
 
+Erwartete Festlegungen je Datei (Messung im Arbeitsbaum von slice-449: dieselben Zahlen wie in der Tabelle; 74 Fälle
+ohne Tag, davon 6 bei slice-448, bleiben 68):
+
+| Datei | ohne Tag | erwartete Festlegungen |
+|---|---|---|
+| `AuditEventDraftTest.kt` | 13 | SPEC-123, -301 Nr. 4, -227, -267 Nr. 11, -336, -352, -403, -411, -429, -492, -222 |
+| `AuditIdentityChangesTest.kt` | 13 | SPEC-123, -341 Nr. 3, -349 Nr. 3, -239, -241, -484, -501 |
+| `AuditSourceAndTargetChangesTest.kt` | 14 | SPEC-123, -366 Nr. 3, -359, -408 Nr. 9, -357, -483 Nr. 9 |
+| `RecalculationJobTest.kt` | 2 | SPEC-463 Nr. 1 a) für den ersten Fall |
+| `CauseSetTest.kt` | 1 | keine; die Gleichheit steht nicht in SPEC-402 Nr. 1 |
+| `ErrorCodeTest.kt` | 2 | keine; die Namensform hält `make usability-check` nicht in diesem Repo, die Meldung steht nicht |
+| `CommandRecordJsonTest.kt` | 2 | SPEC-443 Nr. 4 und Nr. 8 |
+| `PersistenceSettingsTest.kt` | 3 | SPEC-514, -515, -530; der dritte Fall (Meldung) ohne |
+| `PostgresPolicyBudgetTest.kt` | 2 | SPEC-382 Nr. 1 b) für den ersten Fall |
+| `PostgresUnitOfWorkTest.kt` | 4 | SPEC-441 Nr. 2 a), d), h) |
+| `PostgresVaultSetupTest.kt` | 3 | keine; die Form der Bezeichner steht nicht in der Spezifikation |
+| `PostgresConnectionPoolTest.kt` | 8 | keine; SPEC-441 Nr. 2 h) nennt diese Zweige nicht |
+| `BindTest.kt` | 1 | keine; die JDBC-Bindung steht nicht in der Spezifikation |
+
+Die Zuordnung ist vor dem Lesen der Rümpfe geschätzt; was der Rumpf nicht trägt, bleibt ohne Tag.
+
 - Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf die Zahlen neu und trägt
   je Datei die Zeile „Datei, Fälle ohne Tag, erwartete Festlegungen“ in diese Liste nach.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
