@@ -10,7 +10,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** ohne Welle. Vorgesehen für `wave-005-iam` (Zeile der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet) (Messung vor dem Bau der Organisationsbefehle).
+[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet); die Messung geht dem Bau der
+Organisationsbefehle voraus.
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
