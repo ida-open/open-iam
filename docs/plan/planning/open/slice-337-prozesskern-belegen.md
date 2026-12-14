@@ -14,12 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
-[ADR-0021](../../adr/0021-workflow-engine.md) ·
+[ADR-0021](../../adr/0021-workflow-engine.md) Nr. 1 bis 5 ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b).
 
 **Berührte Spec-Stellen:** [LH-FA-04.a](../../../../spec/specification.md#lh-fa-04a--prozessausführung) · `SPEC-454` ·
-`SPEC-457` · `SPEC-491` · `SPEC-124` · `SPEC-539` (Untergrenzen).
+`SPEC-457` Nr. 1 und 2 · `SPEC-491` · `SPEC-124` · `SPEC-288` (Seitengrenzen) ·
+`SPEC-486` (Hintergrundarbeit) · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -36,10 +37,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Zuteilung, Kern und Abfragen der Prozessinstanzen in `blf-process` und die Auswertung eines Prozessschritts in
-`blf-engine` sind mit Unit-Tests zu
-[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
-[LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) belegt.
+**Ziel:** Unit-Fälle belegen Zuteilung, Fortsetzung und Abfragen der Prozessinstanzen in `blf-process` sowie die
+schreibfreie Schrittauswertung am gebundenen Stand in `blf-engine`. Sie ergänzen die Produktnachweise aus
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) an den in §2 benannten Stellen.
 
 **Ist und Ziel:** Die Vorabmessung `make coverage-check` auf `f4a6dcbb2` endete mit Exit 0. `blf-process` erreicht
 85,7 % (794 von 926 Zeilen, Untergrenze 65, Hinweis auf 85), `blf-engine` erreicht 94,2 % (3016 von 3201 Zeilen,
@@ -53,9 +53,13 @@ Gemessen wird allein `make test` nach
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
-  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
-  Zeilen als Diagnose, sein Ergebnis zählt nicht.
+- Die Unit-Fälle im Quellsatz `test` prüfen den gebundenen Core-Vertrag und gemessene Zeilen aus `make test`.
+  `make durchstich-abdeckung` liefert die ergänzende Diagnose. Der tatsächliche Prozessabbruch vor oder nach Commit
+  mit Wiederzustellung nach
+  [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) und die vollständige
+  Wirkungskette nach [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)
+  brauchen die Integrations- beziehungsweise E2E-Orakel. Die fehlenden Orakel zu `E2E-004` und `E2E-005` führt
+  [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Broker-Eingang, Hüllenprüfung und Quittung trägt
@@ -66,10 +70,12 @@ Gemessen wird allein `make test` nach
 - Deklarierte Ereignisse, Activities und produktive Prozessausdrücke tragen
   [slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md),
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-  [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Kandidatengrundlagen für Prozessbefehle führt
-  [slice-057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md). Der vorhandene Unterschied zwischen
-  `StepInputs.trace` und `decisionId` bleibt bei den
-  [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap).
+  [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Den Wirksamkeitsbeginn und Abbruch bei
+  Paketaktivierung belegt [slice-289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  Kandidatengrundlagen für Prozessbefehle führt [slice-057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen die
+  Angleichung von `StepInputs.trace` und `decisionId`. Die Fälle zur Auswertung prüfen bis dahin den gemeinsamen
+  Vertrag aus `SPEC-457` Nr. 1 und 2: Standbindung, `matched`, benannte Befehlsfelder und Fehler am Auswertungsport.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -84,12 +90,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuteilung und Kern: `ProcessDispatch`, `ProcessKernel`, `ProcessClaimPlanner` und `ProcessWorker` haben Fälle zu
-      [LH-FA-04.a](../../../../spec/specification.md#lh-fa-04a--prozessausführung), `SPEC-454` und
-      [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) (Lease, Wiederanlauf).
-- [ ] Abfragen: `ProcessInstanceQueries` und `ProcessPageCursor` haben Fälle zu `SPEC-491` und `SPEC-124`.
-- [ ] Schritt: `ProcessStepEvaluation` in `blf-engine` hat Fälle zu `SPEC-457` und
-      [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen).
+- [ ] Zuteilung und Kern. `ProcessKernel` und `ProcessWorker` haben Fälle zur fälligen Übernahme, Fortsetzung aus
+      dem gespeicherten Stand und Wiederholung offener Adapteraufrufe (`SPEC-124`, `SPEC-454`, `SPEC-486`).
+      Die Werte und Portaufrufe in den Fällen beobachten die Entscheidungen von `ProcessDispatch` und
+      `ProcessClaimPlanner` über den öffentlich gebundenen Kern.
+- [ ] Abfragen. Fälle durch `ProcessInstanceQueryPort` prüfen Mandanten- und Objektlesegrenzen, Ergebnisform,
+      Filter und Seiten mit Cursor (`SPEC-491`, `SPEC-124`, `SPEC-288`).
+- [ ] Schrittauswertung. Fälle zu `ProcessStepEvaluation` in `blf-engine` beobachten die schreibfreie Bindung an
+      Paket, Version, Digest, Definition und auslösendes Objekt sowie die Rückgabewerte und Fehler der im
+      Gegenstand gebundenen Schritte (`SPEC-457` Nr. 1 und 2).
 - [ ] Untergrenze: `blf-process` hält mindestens 80 % Zeilen, `blf-engine` mindestens seine geltenden 90 %.
       Meldet `make coverage-check` auf dem Closure-Stand für eines der beiden Module eine höhere Untergrenze nach
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7, zieht der Lauf
@@ -113,9 +122,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
-      Stempel, fährt die Closure `make integration-test` und committet die entstandenen Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] `make gates` ist grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
+      Stempel, fährt der Implementer `make contract-test` und `make integration-test` und committet die entstandenen
+      Stempel. Die Verifikation prüft die Stempel auf ihrem Stand
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a), `SPEC-542` Anm. 10 Nr. 4 und 6 a)).
 - [ ] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
       das zu, fährt sie nach dem letzten Hauptzweig-Merge die bestehenden E2E-Targets nacheinander und
       hält je Target Exit und Commit fest
@@ -151,20 +161,31 @@ Aussagen-Berührung steht hier gar nicht.
   `ProcessInstanceQueriesTest` prüft bereits Freigabe der Objektkennung, Fremd- und unbekannte Kennung, Sortierung,
   Filterbindung des Cursors und unveränderte Instanzen. `NumericRecalculationTest` hält den numerischen Fehler des
   Schritts. [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
-  führt die offenen Vertragsentscheide zu bestehenden Prozessfällen. Die neuen Fälle ergänzen die Zellen aus der
-  Satztabelle. Der Startabgleich hält den Umfang je Klasse fest.
-- Für die Zustandsmatrix zählen unter anderem Mandant und Instanzzustand, Fälligkeit, Lease und erneuter Aufruf,
-  `wake`/`cancel` nach Commit mit Fehler und Wiederholung; bei Abfragen Berechtigung und Filter, Grenzwerte von
-  `limit` und Cursor je Mandant und Filter; bei der Schrittauswertung gebundener Stand, Digest, Objekt und Wirkung.
-  Bei Bedarf zeigt `make durchstich-abdeckung` zusätzlich je Modul die über `make test` hinaus erreichte Abdeckung
-  der Läufe mit Testumgebung als Diagnose.
+  führt die offenen Vertragsentscheide zur Mandantenauswahl, zu Bereinigungsfehlern und zur Sperrfolge (Nr. 9 bis 11).
+  Die neuen Fälle ergänzen die Zellen aus der Satztabelle. Der Startabgleich hält den Umfang je Klasse fest.
+- Die Kernfälle laufen über `BackgroundWorkPort.runDue` (`PROCESS_STEP`, `PROCESS_WAKE`) oder
+  `ProcessStepPort.advance`. Sie unterscheiden Mandant und Instanzzustand, Fälligkeit und gültige Lease, erneute
+  Übernahme sowie `wake` und `cancel` nach dem Commit mit Fehler und Wiederholung. Beim `ProcessWorker` beobachtet
+  ein Double von `BackgroundWorkPort` die gewählte Arbeit über ein begrenztes Beobachtungsfenster.
+- Die Abfragefälle gehen über `ProcessInstanceQueryPort`. Sie beobachten Wirkungslosigkeit und Sicht, die
+  Verknüpfung aller drei Filter und die Grenzen von `limit`. Auch ein Cursor aus einer anderen Abfrage darf keine
+  Treffer außerhalb des Mandanten oder der verlangten Filter liefern. Form und Bindung des opaken Cursors bleiben
+  Teil der Implementierung.
+- `StepEvaluation.evaluate` belegt im Testkit den gebundenen Stand und die Digest-Prüfung, das Objekt der
+  Definition und das Ergebnis eines gebundenen `EVALUATE_RULE` oder `APPLY_COMMAND`. Die Probe hält beobachtbare
+  Schreibfreiheit und die fachlich definierten Fehlzustände. Befehl, Activity und externer Effekt laufen an
+  ihren eigenen Trägern aus §1. `make durchstich-abdeckung` zeigt bei Bedarf die zusätzlichen Zeilen als Diagnose.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Keine erwartet.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Lease nicht verlängert; Abfrage ohne Filter des
-  Mandanten; Schritt ohne Nachweis der Wirkung; in jeder Bedingung der Zuteilung jedes Glied einzeln.
+- Die öffentlichen Ports und die gebundenen Doubles im Testkit tragen die Fälle ohne neue Testnaht
+  ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 b)). Der direkte `StepEvaluation`-Fall bindet die Auswertung aus `blf-engine` separat vom Prozesskern.
+- Einzelproben vor Review: Vergleich an der Fälligkeits- oder Lease-Grenze ändern, die alte Quittung trotz
+  neuer Vormerkung übernehmen, einen Abfragefilter oder das Mandantenprädikat auslassen. Die Probe zur
+  Auswertung lässt eine Digest-Prüfung weg oder reicht einen abweichenden Feldwert weiter. Jede Änderung
+  steht mit dem erwarteten Port- oder Zustandsorakel in der Mutationstabelle.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
