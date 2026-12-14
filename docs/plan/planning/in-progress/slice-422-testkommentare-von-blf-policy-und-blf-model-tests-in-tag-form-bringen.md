@@ -77,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Umformen: Die Testquellen von `blf-policy` und `blf-model-tests` nennen keine Kennung aus Lastenheft oder
       Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; §7 nennt je Datei die verbleibenden Fälle ohne Tag
       und die Kennungen, die der vorhandene Fall nicht belegt.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
 - [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
@@ -325,13 +325,17 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
   Projekte liegen mit Commit vor. `make stempel-check` meldete bei der Nachverifikation von `e2b338b67` gültige Stempel
   für alle Integrations- und Generator-Einheiten. Der vollständige Gate-Lauf bleibt `231397cb5` zugeordnet.
   Laufbelege im Implementer-Arbeitsbaum unter `.harness/state/runs/slice-422/nachschau-fix/` und `verifier-fix/`.
+- **Kombinierter Stand.** Nach der Integration von `main` endete `make spec-abdeckung` auf `f01ddc314` mit Exit 0
+  und null Formbefunden. Die Matrix enthält die Zuordnungen dieses Slice zusammen mit dem Stand des Tabellenlesers.
+  `5eca372da` und `cd088bd90` tragen dieselben Dateibäume wie `231397cb5` und `e2b338b67`. Zwischen den jeweiligen
+  Paaren änderte sich bei der Korrektur der Lifecycle-Nachrichten keine Datei.
 - **E2E und Validator.** Der Slice-Diff enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Validator
   entfällt bei einem internen Testnachweis ohne Änderung am öffentlichen Vertrag.
 - **Risiken aus §6.** (1) Zuordnung über Klassen-Tags: entfallen. F-3 und N-1 wurden im Slice bereinigt, die fünf
   tragenden Audit-Fälle sind einzeln getaggt. (2) Ausstehende Läufe für geänderte Testeingänge:
   entfallen. Die betroffenen Einheiten sind gelaufen und ihre Stempel sind committet. (3) Matrix nach Integration
-  veraltet: weiter offen bis zum Lauf auf dem kombinierten Stand. Der Matrixlauf nach dem letzten Merge von `main`
-  steht in §2. Die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md) liest
+  veraltet: entfallen. Der Matrixlauf auf `f01ddc314` erzeugte die gemeinsame Matrix nach dem letzten Merge von `main`.
+  Die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md) liest
   `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
 - **Beobachtungs-Register.** Evidence `slice-422.md` liegt in `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`,
   `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`, `BEO-ALL/abschliessende-liste-unvollstaendig` und
