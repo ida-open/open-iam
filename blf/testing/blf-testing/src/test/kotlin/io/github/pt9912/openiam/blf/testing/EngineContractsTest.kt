@@ -66,7 +66,8 @@ class EngineContractsTest {
     /**
      * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
      * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf die Freigabe, die der Aufrufer der
-     * Uhr meldet; die Uhr stellt [RELEASE] erst vor, wenn kein Faden mehr läuft, und das Warten ist dann gescheitert.
+     * Uhr meldet. Die Uhr stellt [RELEASE] vor, sobald alle über sie gestarteten Fäden auf ihr warten oder fertig sind;
+     * ist die Bedingung dann falsch, endet das Warten des Falls mit `false`.
      *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
@@ -98,28 +99,41 @@ class EngineContractsTest {
     /**
      * Ein voller Puffer hält vor `close` den Aufrufer, der ihn überläuft, und zählt ihn; danach zählt kein Durchlauf
      * mehr, auch nicht für die Dauer des Durchlaufs. Das Testdouble trägt die Zählung, keine Festlegung der
-     * Spezifikation.
+     * Spezifikation. Der gehaltene Aufrufer meldet seine Freigabe selbst an die Uhr (`changed`); der Fall zählt die
+     * Meldungen aus seinem Faden.
      */
     @Test
     fun `nach close zaehlt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
         val wall = ContractClock.wall()
         val seen = AtomicInteger()
+        val reportedByCaller = AtomicInteger()
         lateinit var adapter: MemoryObservability
+        lateinit var caller: Thread
         val clock = object : ContractClock by wall {
             override fun awaitUntil(timeout: Duration, condition: () -> Boolean): Boolean {
                 seen.accumulateAndGet(adapter.blocked(), ::maxOf)
                 return wall.awaitUntil(timeout, condition)
             }
+
+            override fun changed() {
+                if (Thread.currentThread() === caller) reportedByCaller.incrementAndGet()
+                wall.changed()
+            }
         }
         adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL, clock)
         repeat(MemoryObservability.CAPACITY) { adapter.count("blf.events.rejected", 1, emptyMap()) }
-        val caller = clock.start("memory-held-caller") { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        caller = Thread { adapter.count("blf.events.rejected", 1, emptyMap()) }.apply {
+            name = "memory-held-caller"
+            isDaemon = true
+        }
+        caller.start()
         val holding = wall.awaitUntil(RELEASE) { adapter.blocked() == 1 }
         assertTrue(holding, "der volle Puffer hält den Aufrufer vor close")
 
         adapter.close()
         caller.join(JOIN_LIMIT_MILLIS)
         assertFalse(caller.isAlive, "der Aufrufer ist nach close frei")
+        assertEquals(1, reportedByCaller.get(), "Meldungen der Freigabe aus dem Faden des Aufrufers")
         assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach close")
 
         seen.set(0)
