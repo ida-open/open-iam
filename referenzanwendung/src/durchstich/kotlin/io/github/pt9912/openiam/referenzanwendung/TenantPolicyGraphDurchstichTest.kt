@@ -35,7 +35,7 @@ class TenantPolicyGraphDurchstichTest {
         url = installDerivedSchema("tenant_policy_graph", TenantPolicyGraphFixture.schema(), work)
     }
 
-    /** @spec SPEC-384 Nr. 2 */
+    /** @spec SPEC-384 Nr. 2 a), b) und f) Rolle, Beziehungsweg und Zielbedingung */
     @Test
     fun `signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus`() {
         val app = prepare("graph")
@@ -99,7 +99,7 @@ class TenantPolicyGraphDurchstichTest {
         assertEquals(Outcome.ALLOW, app.decide().outcome)
     }
 
-    /** @spec SPEC-441 Nr. 2 e) */
+    /** @spec SPEC-441 Nr. 2 d) Sperrzeitgrenze der Transaktion */
     @Test
     fun `Sperrkonflikt im Graphen behält das Signal des Transaktionsträgers`() {
         val app = active("conflict")

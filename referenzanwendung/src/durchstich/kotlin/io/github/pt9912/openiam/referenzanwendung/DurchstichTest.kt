@@ -189,7 +189,7 @@ class DurchstichTest {
         return rows.map { it.first }
     }
 
-    /** @spec SPEC-382 Nr. 2 Identitätsprüfung beim Lesen */
+    /** @spec SPEC-382 Nr. 2 c) Leseabweisung bei inaktiver Identität */
     @Test
     fun `Objektlesen mit inaktiver Identitaet wird im Log und ohne Audit abgewiesen`() {
         val tenant = tenant()
@@ -334,7 +334,7 @@ class DurchstichTest {
         assertEquals(listOf(listOf(created.objectId.toString(), "PERSON", "ACTIVE", true, 1L)), lifecycle)
     }
 
-    /** @spec SPEC-441 Nr. 7 Rollback einer Mutation */
+    /** @spec SPEC-441 Nr. 2 a) und c) Rollback nach Fehler des Mutationsteilnehmers */
     @Test
     fun `ein Fehler nach dem Schreiben hinterlaesst nichts, eine Abweisung ebenso`() {
         val tenant = tenant()
@@ -354,7 +354,7 @@ class DurchstichTest {
         assertEquals(0, count("blf_audit_head", tenant))
     }
 
-    /** @spec SPEC-300 Isolation eines fremden Objekts */
+    /** @spec SPEC-300 Nr. 6 Fremdes Objekt wirkt wie unbekannt */
     @Test
     fun `ein zweiter Mandant kann die Identitaet weder lesen noch aendern`() {
         val owner = tenant()
@@ -412,10 +412,7 @@ class DurchstichTest {
         tables.forEach { assertEquals(0, count(it, suspended), it) }
     }
 
-    /**
-     * @spec E2E-007
-     * @spec LH-FA-02 Boundary Konkurrierende Objektversionen
-     */
+    /** @spec SPEC-440 Nr. 3 und Nr. 5 g) Versionskonflikt am Objektport */
     @Test
     fun `zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT`() {
         val tenant = tenant()

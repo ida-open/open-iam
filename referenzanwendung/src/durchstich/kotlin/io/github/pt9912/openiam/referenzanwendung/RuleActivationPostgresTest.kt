@@ -122,7 +122,7 @@ class RuleActivationPostgresTest {
         assertEquals(WorkResult(0, false), group(fresh))
     }
 
-    /** @spec SPEC-441 Nr. 7 Rollback von Aktivierung und Gruppe */
+    /** @spec SPEC-441 Nr. 7 Rollback der Aktivierung bei abgewiesenem Audit */
     @Test
     fun `Audit und Abbruch vor dem Commit lassen Aktivierung und Gruppe vollstaendig zurueckrollen`() =
         with(Scene("activation-rollback")) {

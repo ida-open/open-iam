@@ -76,7 +76,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
-    /** @spec SPEC-336 Nr. 4 Übernommene Schlüsselhistorie */
+    /** @spec SPEC-185 Anm. 2 Signaturprüfung mit gemischter Schlüsselhistorie nach Rotation */
     @Test
     fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
         app(legacyKeys = freigabe.eintraege).use { application ->
@@ -178,7 +178,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
-    /** @spec SPEC-185 Anm. 2 Historienstand beim Paketladen */
+    /** @spec SPEC-185 Anm. 2 Schlüsselhistorie zwischen zwei Paketladeaufrufen */
     @Test
     fun `parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar`() {
         val history = HistoryReads()

@@ -235,7 +235,6 @@ class ModelRecalculationPostgresTest {
         assertEquals(listOf(job), listed())
     }
 
-    /** @spec SPEC-386 Nr. 8 e) Offene Ursachen einer gelesenen Eingabe */
     @Test
     fun `fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung`() {
         setup.initialize()

@@ -122,7 +122,7 @@ class PrincipalIdentityDurchstichTest {
         assertEquals("DurableMarkArchive", missingMarks.port)
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Anwendung vorhandener Vermerke */
+    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei Archivvermerk und fehlendem ArchiveRestore */
     @Test
     fun `vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen`() {
         val tenant = tenant()
@@ -160,7 +160,7 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Voraussetzung bei archivierter Löschung */
+    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei archivierter Löschung und fehlendem ArchiveRestore */
     @Test
     fun `vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen`(@TempDir work: Path) {
         val tenant = tenant()
@@ -360,7 +360,7 @@ class PrincipalIdentityDurchstichTest {
         )))
     }
 
-    /** @spec SPEC-349 Prüfung der Principal-Zuordnung */
+    /** @spec SPEC-346 Nr. 3 Mandantengebundene Auflösung und Audit bei widersprechendem Kontext */
     @Test
     fun `Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten`() {
         val tenant = tenant(zone = "America/Los_Angeles")
@@ -424,7 +424,7 @@ class PrincipalIdentityDurchstichTest {
         assertNull(page.nextCursor)
     }
 
-    /** @spec SPEC-346 Auflösung einer anonymisierten Zuordnung */
+    /** @spec SPEC-346 Nr. 3 Auflösung einer anonymisierten Zuordnung und fehlender Schlüssel */
     @Test
     fun `anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel`() {
         val tenant = tenant()
@@ -444,7 +444,7 @@ class PrincipalIdentityDurchstichTest {
         assertEquals(2, rejectedContexts(tenant))
     }
 
-    /** @spec SPEC-348 Personenvergleich unter einem Lesestand */
+    /** @spec SPEC-348 Nr. 5 Personenprojektion mit Dienstidentität und paralleler Zuordnung */
     @Test
     fun `Personenprojektion enthält Dienstidentität und wartet auf eine konkurrierende Zuordnung`() {
         val tenant = tenant()

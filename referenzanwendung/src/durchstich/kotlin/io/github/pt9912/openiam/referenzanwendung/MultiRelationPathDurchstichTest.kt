@@ -62,7 +62,7 @@ class MultiRelationPathDurchstichTest {
     /**
      * @spec REG-E2E-016
      * @spec SPEC-460 Nr. 3 c)
-     * @spec LH-FA-03 Happy Rückschreiben über Mehrfachpfade
+     * @spec LH-FA-03 Rückschreiben typisierter Listen über Mehrfachpfade
      */
     @Test
     fun `REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse`(@TempDir work: Path) {

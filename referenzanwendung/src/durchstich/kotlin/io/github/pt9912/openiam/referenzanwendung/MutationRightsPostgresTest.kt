@@ -75,7 +75,7 @@ class MutationRightsPostgresTest {
         }
     }
 
-    /** @spec SPEC-386 Nr. 6 Wiederholung bis zur Versuchsschranke */
+    /** @spec SPEC-386 Nr. 6 Neuer Versuch nach erkanntem Standwechsel ohne Fachschreibvorgang */
     @Test
     fun `wiederholter Standwechsel endet an der Versuchsschranke ohne Fachschreibvorgang`() {
         fixture("rights-attempts").use { test ->

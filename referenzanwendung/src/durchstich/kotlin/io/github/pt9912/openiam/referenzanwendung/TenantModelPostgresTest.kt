@@ -84,7 +84,7 @@ class TenantModelPostgresTest {
 
     /**
      * @spec SPEC-384 Nr. 4 Prüffälle ausführen
-     * @spec SPEC-386 Nr. 1 Rechterelevanz
+     * @spec SPEC-386 Nr. 1 Ausgewiesene Rechterelevanz des gelesenen Namens
      */
     @Test
     fun `ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert`() {
@@ -126,7 +126,7 @@ class TenantModelPostgresTest {
         }
     }
 
-    /** @spec SPEC-384 Aktivierungsreihenfolge und Geltungsraum */
+    /** @spec SPEC-041 d), e) und f) Signatur, Mandantenbindung und abgelöster Modellstand */
     @Test
     fun `Mandant Signatur Paketart und hoechste Aktivierungssequenz bleiben an ihren Geltungsraum gebunden`() {
         val older = submit(packageBytes("frueher"))
@@ -225,12 +225,12 @@ class TenantModelPostgresTest {
         rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(reader, TYPE, OBJECT_ID) }
     }
 
-    /** @spec SPEC-386 Nr. 6 Lesestand nach der exklusiven Sperre */
+    /** @spec SPEC-441 Nr. 3 a) Rechtezähler nach früherer exklusiver Sperre */
     @Test
     fun `wartende Liste sieht den Rechteentzug nach der regulären exklusiven Sperre`() =
         assertReaderSeesRevocation(initialCounter = true)
 
-    /** @spec SPEC-386 Nr. 6 Erstbindung des Rechtezählers */
+    /** @spec SPEC-441 Nr. 3 a) Geteiltes Lesen wartet bei der ersten Erhöhung des Rechtezählers */
     @Test
     fun `wartende Liste sieht Rechteentzug auch beim ersten Eintrag des Rechtezählers`() =
         assertReaderSeesRevocation(initialCounter = false)

@@ -175,7 +175,7 @@ class NeuberechnungTest {
     }
 
     /**
-     * @spec LH-FA-03 Happy Anzeigename nach Änderung eines Quellfelds
+     * @spec LH-FA-03.a Nr. 2 Neuer Anzeigename nach Änderung des gelesenen Familiennamens
      * @spec SPEC-249 Verkettung und Hash des Rückschreibens
      */
     @Test
@@ -430,7 +430,7 @@ class NeuberechnungTest {
         assertEquals(1, chain(tenant).count { it.rulePackageId != null })
     }
 
-    /** @spec SPEC-301 Nr. 6 Ruhen bei Mandantensperre */
+    /** @spec SPEC-301 Nr. 6 a) Übernommener Auftrag ruht bei Mandantensperre */
     @Test
     fun `nach der Sperre des Mandanten schreibt ein uebernommener Auftrag nicht zurueck`() {
         val tenant = tenant()

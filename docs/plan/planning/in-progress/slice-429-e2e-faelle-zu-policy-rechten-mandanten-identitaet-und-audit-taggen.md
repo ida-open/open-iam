@@ -94,9 +94,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Tags: Für alle 128 Fälle aus §3 ist die Zuordnung geprüft. Trägt ein Katalog-Szenario den Fall, nennt `@spec`
-      die Anforderung (`LH-FA-<NN>` mit Kriterium) und die Katalog-Kennung des Szenarios
-      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Jeder Fall ohne Szenario steht mit Datei und
-      Fallname in §7.
+      die Anforderung (`LH-FA-<NN>`) und seine Katalog-Kennung
+      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Ein Kriterium steht am Tag, wenn der Fall den
+      zugehörigen Akzeptanzfall vollständig belegt. Jeder Fall ohne Szenario steht mit Datei und Fallname in §7.
 - [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
       `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
       keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
@@ -152,7 +152,7 @@ Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor d
 |---|---|---|---|---|
 | `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | `SPEC-384` · `SPEC-385` · `SPEC-441` |
 | `TenantPolicyRuleDurchstichTest.kt` | 2 | 0 | — | `SPEC-384` · `SPEC-460` |
-| `TenantModelPostgresTest.kt` | 10 | 0 | — | `SPEC-384` · `SPEC-386` · `SPEC-042` · `SPEC-041` · `SPEC-385` |
+| `TenantModelPostgresTest.kt` | 10 | 0 | — | `SPEC-384` · `SPEC-386` · `SPEC-042` · `SPEC-041` · `SPEC-385` · `SPEC-441` |
 | `TenantAllowlistPostgresTest.kt` | 6 | 0 | SPEC-336 | `SPEC-336` · `SPEC-185` |
 | `MutationRightsPostgresTest.kt` | 3 | 0 | — | `SPEC-386` |
 | `MutationRightsBackgroundPostgresTest.kt` | 2 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | `SPEC-386` |
@@ -161,9 +161,9 @@ Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor d
 | `AccessSourcesContractDurchstichTest.kt` | 1 | 0 | `ISO-01` (Vertragskatalog der Verantwortungsquelle) | Fallliste in §7 |
 | `OperatorBindingPostgresTest.kt` | 6 | 0 | — | `SPEC-357` |
 | `AuditVerifierDurchstichTest.kt` | 3 | 0 | `AVR-SC-01`, `AVR-SC-02`, `AVR-SC-03` (Literale im ersten Fall) | `SPEC-482` · `SPEC-222` |
-| `AustrittUeberAlleModuleTest.kt` | 1 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-301 SPEC-446 | `SPEC-446` · `SPEC-301` |
-| `PrincipalIdentityDurchstichTest.kt` | 13 | 0 | — | `SPEC-428` · `SPEC-349` · `SPEC-346` · `SPEC-348` |
-| `SourcePseudonymEqualityDurchstichTest.kt` | 1 | 0 | — | `SPEC-443` · `SPEC-361` |
+| `AustrittUeberAlleModuleTest.kt` | 1 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-301 SPEC-446 | `SPEC-446` |
+| `PrincipalIdentityDurchstichTest.kt` | 13 | 0 | — | `SPEC-428` · `SPEC-346` · `SPEC-348` |
+| `SourcePseudonymEqualityDurchstichTest.kt` | 1 | 0 | — | `SPEC-443` · `SPEC-356` |
 | `AuditVerifierPostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `MutationRightsFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `MutationRightsModel.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
@@ -172,8 +172,8 @@ Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor d
 | `TenantPolicyGraphModel.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `ArchivePostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `Mandanten.kt` | 0 | — | SPEC-453 | kein Fall, kein Tag-Ziel |
-| `DurchstichTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-249 | `SPEC-042` · `SPEC-382` · `SPEC-443` · `SPEC-249` · `SPEC-441` · `SPEC-300` · `SPEC-440` · `SPEC-302` · `E2E-007` · [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
-| `NeuberechnungTest.kt` | 11 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) SPEC-249 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-249` · `SPEC-461` · `SPEC-041` · `SPEC-004` · `SPEC-386` · `SPEC-301` · `SPEC-300` |
+| `DurchstichTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-249 | `SPEC-042` · `SPEC-382` · `SPEC-443` · `SPEC-249` · `SPEC-441` · `SPEC-300` · `SPEC-440` · `SPEC-302` |
+| `NeuberechnungTest.kt` | 11 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) SPEC-249 | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-249` · `SPEC-461` · `SPEC-041` · `SPEC-004` · `SPEC-386` · `SPEC-301` · `SPEC-300` |
 | `CalculationMessagingDurchstichTest.kt` | 4 | 0 | `E2E-002` | `E2E-002` · [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-386` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) |
 | `RecalculationCatchupDurchstichTest.kt` | 4 | 0 | — | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-486` · `SPEC-441` |
 | `RecalculationPriorityPostgresTest.kt` | 2 | 0 | `E2E-053` | `SPEC-004` |
@@ -182,8 +182,8 @@ Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor d
 | `RuleActivationPostgresTest.kt` | 7 | 0 | `E2E-053` | `SPEC-441` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-428` · `SPEC-386` · `SPEC-041` |
 | `RuleActivationProcessTest.kt` | 1 | 0 | `E2E-053` | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) |
 | `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) `REG-E2E-016` `SPEC-460` | `REG-E2E-016` · `SPEC-460` · [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-340` |
-| `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | `E2E-011` · SPEC-256 | `SPEC-125` · `SPEC-443` · `SPEC-386` |
-| `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | `SPEC-386` |
+| `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | `E2E-011` · SPEC-256 | `SPEC-125` · `SPEC-443` |
+| `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | Fallliste in §7 |
 | `ObjectMutationLockDurchstichTest.kt` | 3 | 0 | SPEC-386 | `SPEC-386` · `SPEC-443` |
 | `ObjectVersionProvenancePostgresTest.kt` | 3 | 0 | — | `SPEC-441` |
 | `ProvenanceUpgradeCatalogTest.kt` | 2 | 0 | — | Fallliste in §7 |
@@ -213,11 +213,10 @@ fehlende Szenarien je Anforderung. Die Zuordnung der übrigen E2E-Fälle trägt
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
-  E2E-Stufe trägt `@spec LH-FA-<NN>` mit Kriterium und die Katalog-Kennung seines Szenarios (`<PRÄFIX>-E2E-<NNN>`,
-  Tabellen der Spezifikation; `make e2e-report` liest das Szenario aus der Kennung, die weder mit `SPEC-` noch mit
-  `LH-` beginnt). Der Lauf liest je Fall: Welches Szenario des Katalogs führt dieser Fall aus? Der Bestand nennt
-  Szenarien fast nie (nur zwei Dateien), also ist das Zuordnung, nicht Umformen: Szenario und Anforderung folgen dem
-  Wortlaut der Szenario-Zeile, nicht dem Ist des Falls.
+  E2E-Stufe trägt `@spec LH-FA-<NN>` und die Tabellenkennung seines Szenarios. Der Anforderungs-Tag nennt ein
+  Kriterium, wenn die Assertions den zugehörigen Akzeptanzfall vollständig belegen. `make e2e-report` liest das
+  Szenario aus der Kennung, die weder mit `SPEC-` noch mit `LH-` beginnt. Der Wortlaut der Szenario-Zeile bestimmt,
+  welche Schritte und Orakel der Lauf im Fall sucht. Die vorliegenden Hinweise stehen unter „Kennungen im Bestand“.
 - Katalog-Kennungen im Bestand: `POL-E2E-001`, `-004`, `-006` und `-011` im KDoc von `TenantPolicyGraphDurchstichTest`
   und `REG-E2E-016` in `MultiRelationPathDurchstichTest` stehen in der ersten Spalte einer Szenarien-Tabelle der
   Spezifikation. `AVR-SC-01` bis `-03` im ersten Fall von `AuditVerifierDurchstichTest` bezeichnen Prüffälle aus der
@@ -306,16 +305,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 ### Fallzuordnung des Implementers
 
-Die Startprüfung ordnet 3 Fällen eine Katalogkennung zu. Die übrigen 125 Fälle
-stehen unten mit ihren jeweiligen Prüfgegenständen und Kataloglücken. Davon bleiben 16 vollständig ohne Tag.
+Die Zuordnung führt zwei Katalogszenarien. §7 nennt die Prüfgegenstände und Kataloglücken der übrigen 126 Fälle.
+Davon bleiben 18 ohne Tag.
 Soweit ein Fall eine einzelne Festlegung belegt, nennt sein KDoc die belegte Klausel. Das Urteil über neue
 oder enger geschnittene Szenarien trägt der Architect nach der Closure.
 
 | Datei | Fall | vollständiges Szenario |
 |---|---|---|
-| `DurchstichTest.kt` | „zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT“ | `E2E-007` |
 | `CalculationMessagingDurchstichTest.kt` | „lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte“ | `E2E-002` |
 | `MultiRelationPathDurchstichTest.kt` | „REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse“ | `REG-E2E-016` |
+
+Die Nacharbeit zu den vier Reviewbefunden prüft dieselbe Klasse über sämtliche Tags in §3. Der Calculation-Fall
+belegt die wiederholte Zustellung. Die Registry-Listen bleiben mit der funktionalen Anforderung verknüpft. Beim
+Anzeigenamen prüft der Fall den Zielwert nach Namensänderung und die Regelversion. Die `causeVersion` des Auftrags
+ist bei der Anlage geprüft. Für den Konkurrenzfall fehlt die Rückleseprüfung des Gewinnerwerts. Die Modulprobe
+beobachtet die direkten Aufrufe von `RecordStore.eraseTenant`. Die Quellschutzprobe verwendet Objektbefehle einer
+verknüpften Identität. Die übrigen Klausel-Tags folgen dem jeweils aufgerufenen Port und den geprüften Ergebnissen.
 
 #### Fälle ohne Szenario
 
@@ -477,6 +482,7 @@ oder enger geschnittene Szenarien trägt der Architect nach der Closure.
 - „eraseTenant auf jedem Speicher der Komposition leert die Modultabellen von A und lässt B stehen“ (`ohne-szenario`).
   TEN-E2E-004 verlangt einen Aufruf der Mandantenverwaltung mit Frist und kleinen Gruppen über mehrere Arten von
   Beständen. Der Fall ruft die einzelnen Speicher direkt auf.
+  Ob der Löschlauf sämtliche Speicher aufruft, bleibt offen.
 
 **`PrincipalIdentityDurchstichTest.kt`**
 
@@ -520,8 +526,8 @@ oder enger geschnittene Szenarien trägt der Architect nach der Closure.
 **`SourcePseudonymEqualityDurchstichTest.kt`**
 
 - „geführte gleiche Werte behalten Form, Version und Tresorverweis“ (`ohne-szenario`). PSEUDO-E2E-001 vergleicht
-  mehrere Anlagen und Leseergebnisse; der Fall vergleicht geschützte Werte bestehender Attribute und beobachtet
-  Version, Tresor sowie Audit.
+  mehrere Anlagen und Leseergebnisse. Der Fall prüft geführte Werte über Objektbefehle und beobachtet Version,
+  Tresor und Audit. Ein Quelllauf mit zurückgehaltenem Wert fehlt.
 
 **`DurchstichTest.kt`**
 
@@ -550,12 +556,18 @@ oder enger geschnittene Szenarien trägt der Architect nach der Closure.
   neben der unbekannten Attributkennung einen vollständigen Ablauf für Objekte und Relationen.
 - „gesperrter und unbekannter Mandant werden vor jedem Schreiben abgewiesen“ (`ohne-szenario`). E2E-020 verlangt
   zusätzlich fehlenden und widersprüchlichen Kontext sowie den Verwaltungskontext am Datenport.
+- „zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT“
+  (`ohne-szenario`). Der Fall prüft den Erfolg eines Aufrufs, den strukturierten Konflikt des anderen und die Zahl
+  der Einträge in Historie und Audit. Das Rücklesen des Gewinnerwerts aus der aktuellen Objektzeile fehlt für
+  E2E-007 und das Boundary-Kriterium aus
+  [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung).
 
 **`NeuberechnungTest.kt`**
 
 - „Paket aktivieren, dann rechnen Anlage und Aenderung eines gelesenen Attributs den Anzeigenamen neu“
   (`ohne-szenario`). E2E-002 verlangt zusätzlich einen Mehrfachpfad mit Löschung, Neuanlage und doppelt zugestelltem
-  Ereignis in beiden Kompositionen.
+  Ereignis in beiden Kompositionen. Die Ursachenversion ist für den Anlageauftrag erfasst. Für den Happy Path
+  fehlt ihr Nachweis am Auftrag aus der Änderung des Familiennamens.
 - „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“
   (`ohne-szenario`). E2E-018 verlangt direkte und transitive Zyklen mit einem bereits aktiven bisher gültigen Stand.
 - „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“
@@ -627,9 +639,10 @@ oder enger geschnittene Szenarien trägt der Architect nach der Closure.
 - „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ (`ohne-szenario`). Ursache und
   Replay beim Anlegen werden beobachtet. E2E-034 fordert zusätzlich Löschung, versuchte Inhaltsänderung und weitere
   Gegenfälle.
-- „fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung“ (`ohne-szenario`).
-  POL-E2E-037 verlangt zwei verschiedene Handelnde und einen erst gemeinsamen Vorteil; hier wird zwischen gelesener
-  und irrelevanter Eingabe unterschieden.
+- „fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung“
+  (`ohne-szenario, ohne Tag`). Der Fall unterscheidet Rückstellung bei fehlenden Belegen von erfolgreichem Abschluss
+  bei irrelevanter Eingabe. Die Vereinigung von Urhebern verschiedener Änderungen bleibt offen. POL-E2E-037
+  verlangt zwei verschiedene Handelnde und einen erst gemeinsamen Vorteil.
 - „verlorene Lease und abgewiesenes Audit lassen Ursachen und rechtenrelevanten Wert stehen“ (`ohne-szenario`). Die
   Sperre der Ursachen bei zwei Ausfallarten ist kein Katalogablauf; E2E-053 misst primär die Aktivierungsaufträge.
 - „Abschluss entfernt allein das erledigte Token und erhaelt den zweiten Bezug“ (`ohne-szenario`). Die zwei offenen
@@ -681,8 +694,9 @@ oder enger geschnittene Szenarien trägt der Architect nach der Closure.
 
 **`ObjectDeletionCauseLockDurchstichTest.kt`**
 
-- „Löschen und Auftragsabschluss warten in derselben Urheberreihenfolge“ (`ohne-szenario`). Geprüft wird die
-  gemeinsame Sperrordnung über verschiedene Objekte. E2E-011 enthält keine Konkurrenz mit einem Auftragsabschluss.
+- „Löschen und Auftragsabschluss warten in derselben Urheberreihenfolge“ (`ohne-szenario, ohne Tag`). Geprüft wird die
+  gemeinsame Sperrordnung über verschiedene Objekte. Die Löschung kann die beobachteten Urheberzeilen selbst
+  entfernen. E2E-011 enthält keine Konkurrenz mit einem Auftragsabschluss.
 
 **`ObjectMutationLockDurchstichTest.kt`**
 

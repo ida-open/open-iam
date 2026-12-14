@@ -24,7 +24,7 @@ class TenantPolicyRuleDurchstichTest {
         url = installDerivedSchema("tenant_policy_rules", TenantPolicyGraphFixture.schema(), work)
     }
 
-    /** @spec SPEC-384 Nr. 2 f) Zeitvergleich */
+    /** @spec SPEC-384 Nr. 2 d) Vergleich von call.time */
     @Test
     fun `Compiler und echter Aufruf vergleichen Zeitpunkte an der Mikrosekundengrenze`() {
         val app = prepare("datetime")

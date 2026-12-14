@@ -150,7 +150,7 @@ class ProzessRechtePostgresTest {
         }
     }
 
-    /** @spec SPEC-441 Nr. 7 Rollback eines Mitschreibers */
+    /** @spec SPEC-441 Nr. 2 a) und c) Rollback nach Fehler des Zuweisungsteilnehmers */
     @Test
     fun `ein scheiternder Mitschreiber rollt Zuweisung, Relation, Revision, Ereignis und Audit zurueck`() {
         fixture("prozess-rollback").use { test ->
