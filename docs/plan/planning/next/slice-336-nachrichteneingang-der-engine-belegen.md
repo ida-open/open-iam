@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
 `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-336`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
