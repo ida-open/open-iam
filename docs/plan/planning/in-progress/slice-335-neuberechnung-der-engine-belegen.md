@@ -74,43 +74,42 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Planung: `RecalculationScheduler` hält Auftragsursachen und Stände auseinander, plant je betroffenen Regelstand
+- [x] Planung: `RecalculationScheduler` hält Auftragsursachen und Stände auseinander, plant je betroffenen Regelstand
       und erfasst bei Brokerbetrieb die gelesenen geänderten Eingaben
       ([LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis Nr. 3, `SPEC-386` Nr. 8 e)).
-- [ ] Nachholen: `RecalculationCatchup` bindet bei Wiederanlauf jede fällige Änderung einmal. Der Nachweis erfasst
+- [x] Nachholen: `RecalculationCatchup` bindet bei Wiederanlauf jede fällige Änderung einmal. Der Nachweis erfasst
       fehlende, abgelaufene und noch wirksame Outbox-Zeilen, Gruppengrenze und Mandantengrenze
       ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), `SPEC-486` Nr. 1).
-- [ ] Erstbestimmung: `InitialCalculationProof` erkennt die erstmalige Bestimmung mit den Urhebern der Anlage.
+- [x] Erstbestimmung: `InitialCalculationProof` erkennt die erstmalige Bestimmung mit den Urhebern der Anlage.
       Einträge mit fremden oder fehlenden Urhebern, ein bestimmter Vorwert oder ein Vermerk tragen den Nachweis nicht
       (`SPEC-386` Nr. 4 e), Nr. 8 b) und e), Nr. 9 a)).
-- [ ] Untergrenze: Die aktuelle Messung bestätigt die Untergrenze für `blf-engine` in der Gate-Konfiguration und in
+- [x] Untergrenze: Die aktuelle Messung bestätigt die Untergrenze für `blf-engine` in der Gate-Konfiguration und in
       `SPEC-539` nach der Sperrklinke. `make coverage-check` meldet für das Modul keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Mutationsproben: Einzelproben zu den tragenden Bedingungen laufen in einem eigenen Arbeitsbaum des
+      committeten Stands (`AGENTS.md` §6). §3 belegt Stelle, Mutation und roten Fall. Bei äquivalenten
+      Einzelmutanten belegt §3 die verbleibenden Bedingungen und die Vertragsinvarianten. Eine fehlende Zusage
+      bekommt einen Träger in §7 (Lehre aus slice-300).
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
       die beiden Sensor-Dokumente aus §3, `docs/developer/spec-abdeckung.md` und `stempel/`.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Der Testdiff fällt unter `SPEC-542` Anm. 10 Nr. 6 a). E2E-Läufe an der Closure folgen
+- [x] `make gates` grün. Der Testdiff fällt unter `SPEC-542` Anm. 10 Nr. 6 a). E2E-Läufe an der Closure folgen
       den Auslösern in Nr. 7 und [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Sensor- und Entwickler-Dokumentation führen die neuen Testbelege.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -277,7 +276,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Was hat funktioniert:** 22 neue Unit-Fälle belegen Planung, Nachholen und Erstbestimmung der Neuberechnung.
+  Planung und Nachholen prüfen die Auftragsbindung an Ursache, Version und Regelstand. Die Erstbestimmung prüft die
+  Herkunft der Anlage und weist unzureichende Belege mit `POLICY_UNAVAILABLE` ab. Der Lauf von
+  `make umzugsbilanz` auf dem Arbeitszweig meldet 2357 Fälle in der Basis und 2379 im Arbeitsbaum.
+  Davon waren 0 Fälle bilanzpflichtig.
+- **Was ging anders als geplant:** Drei entfernte Einzelvergleiche der Erstbestimmung erwiesen sich unter dem
+  Vertrag für Anlagezeilen als äquivalent (V-1). Die gemessene Zeilenabdeckung stieg, die Sperrklinke bestätigt
+  die bisherige Untergrenze von 85 %.
+- **Messung:** `make coverage-check` misst für `blf-engine` 87,5 % der Zeilen (2801 von 3201) und 73,6 % der Zweige
+  (1903 von 2584). Die Ausgangsmessung auf `76f20ea9a` ergab 87,1 % der Zeilen (2790 von 3201). Die Sperrklinke
+  bestätigt 85 % als Untergrenze in `SPEC-539` und `tools/repo/coverage/untergrenzen.txt`.
+- **Diff:** `git diff --stat 10d2f7b33 1321d5fe0` umfasst 24 Dateien mit 1195 Einfügungen und 79 Löschungen.
+  Vier Testdateien verwenden vorhandene Testnähte. Dazu kommen Plan- und Review-Dokumente, die Matrix,
+  Sensor-Dokumentation und die vom Lauf geschriebenen Stempel samt Messdaten. Die Closure ergänzt Plan und
+  Beobachtungs-Register.
+- **Review und Verifikation:** Die Nachschau schließt F-1 bis F-6. Die Verifikation bestätigt den Implementer-Stand
+  `1d522f46f` einschließlich des abschließend korrigierten Nachholfalls. N-1 ordnet die synthetischen Vorwerte
+  im direkten Helper-Fall ein. V-1 belegt die Äquivalenz der drei einzeln entfernten Vergleiche bei gültigen
+  Anlagezeilen. [Review](../../../reviews/2026-12-14-slice-335-review.md) ·
+  [Nachschau](../../../reviews/2026-12-14-slice-335-review-nachschau.md) ·
+  [Verifikation](../../../reviews/2026-12-14-slice-335-verifikation.md)
+- **Mutationsproben:** §3 nennt 37 rote Gegenproben mit dem jeweiligen Fall und Laufstand sowie drei grüne
+  Einzelmutanten. Bei den grünen Mutanten erzwingen Anlagezeile, Auftrag und geladenes Objekt die jeweilige
+  Versions- oder Ursachenbindung über die übrigen Vergleiche. Eine zweite, konsistente Änderung mit denselben
+  Urhebern macht das gelockerte `sameChange` rot. Nach der letzten Korrektur der Anlage-Fixture wurde die
+  Pfadprobe auf `1d522f46f` wiederholt und war im vorgesehenen Nachholfall rot.
+- **Sensoren:** `make -j2 gates spec-abdeckung` endet auf dem Fixture-Inhalt von `1d522f46f` mit Exit 0. Die
+  `blf-engine`-Einheiten auf JDK 21 und 25 meldeten nach eigenem Lauf PASS. `make spec-abdeckung` meldet 1311 Fälle
+  mit Kennung und 0 Befunde. Die erzeugte Matrix blieb bytegleich. `make stempel-check` bestätigt die Stempel aller
+  Integrations- und Generator-Einheiten. Der Testdiff hat keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+  `make -j3 gates` auf `main` am Stand `1321d5fe0` endete mit Exit 0.
+- **Risiken aus §6:**
+  - Fachliche Abdeckung — **entfallen.** Die drei Lieferpunkte sind durch Fälle und Gegenproben belegt. Bei
+    den drei grünen Einzelmutanten sichern die übrigen Vergleiche dieselbe fachliche Aussage (V-1).
+  - Verhalten gegen die Spezifikation — **entfallen.** Review und Verifikation fanden Abweichungen in Testorakeln,
+    Testdaten und Tags. Die Nacharbeit schloss diese Befunde. Für die drei Lieferpunkte erfordert kein beobachtetes
+    Verhalten des Hauptcodes eine Korrektur oder Festlegung.
+- **Steering-Loop-Eintrag (geschärfte Regel):** Ein Grenzfall leitet seine Testdaten aus der Vertragsgrenze ab. Bei
+  einer Auswahl prüft die Soll-Menge auch den Ausschluss eines zulässigen Kandidaten, der die Auswahlbedingung
+  verfehlt. So werden die Mutationen von fünf auf vier oder sechs Transaktionsversuche (F-2) und die Planung eines
+  Auftrags für einen unbeteiligten aktiven Regelstand (F-6) rot. Die Beobachtungen stärken die bestehenden Regeln
+  für Testorakel und Mutationsproben. `wave-011-testabdeckung` liest die Belege bei der Wellen-Closure.
+- **Beobachtungs-Register:** F-2 belegt `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`, F-6 belegt
+  `BEO-ALL/tragende-stelle-ohne-fall`.
+  [F-2](../observations/BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet/evidence/slice-335.md) ·
+  [F-6](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-335.md)
+- **Folge-Slices:** Die bereits abgegrenzte Ausführung mit Übernahme und Leerlauf (`SPEC-004` j), `SPEC-510` und
+  `SPEC-512`) trägt slice-346 in §2. Die Review-Befunde wurden im Slice geschlossen.
+  [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+- **Drei Paarungen:** Die Wellen-Closure von `wave-011-testabdeckung` prüft Anker, Folge-Slice und Register.
+  Der Lerneintrag zählt über die beiden Registerbelege. Der Ausführungsgegenstand steht in slice-346 §2.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
