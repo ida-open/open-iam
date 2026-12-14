@@ -205,7 +205,8 @@ Ausdrucks; die Doubles nehmen allein den Mandanten des Geltungsraums, `requireOw
 | `RelationExpressionReads`, `ReverseRelationReads` | 3 Bedingungen | Prüfung der Zeilen, die der Speicher liefert | `RelationRowsOfForeignTenantTest` |
 
 Nicht in der Liste, mit Träger: `RecalculationScheduler` (Fälle der Neuberechnung:
-[slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`, `RecalculationCatchup`,
+[slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`,
+`RecalculationCatchup`,
 `RuleActivationWork` ([slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
 `ProcessStepEvaluation` ([slice-337](../open/slice-337-prozesskern-belegen.md)),
 `InitialCalculationProof` ([slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md)).
