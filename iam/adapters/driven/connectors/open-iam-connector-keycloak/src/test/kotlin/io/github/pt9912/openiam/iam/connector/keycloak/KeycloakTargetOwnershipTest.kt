@@ -41,7 +41,12 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(listOf(proof.marker), attributes(bodies.first())["openiam_owner"])
     }
 
-    /** @spec SPEC-365 Nr. 3 c) Zufallswert */
+    /**
+     * Zwei Anlagen wählen verschiedene Kennzeichen. Verschiedenheit zweier Werte ist für einen Zufallswert notwendig,
+     * nicht hinreichend; die Länge von 128 Bit prüft der Fall davor.
+     *
+     * @spec SPEC-365 Nr. 3 c) zwei Anlagen, zwei verschiedene Kennzeichen
+     */
     @Test
     fun `jede Anlage wählt ein anderes Kennzeichen`() {
         created()

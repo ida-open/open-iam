@@ -9,7 +9,14 @@ import org.junit.jupiter.api.Test
 class KeycloakTargetVergleichTest : TargetTestBase() {
     private fun same(a: TargetGrant, b: TargetGrant) = connector.sameGrant(a, b)
 
-    /** @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, die Festlegung legt sie für Keycloak nicht fest */
+    /**
+     * SPEC-220 Nr. 6 verweist für den Vergleich der Zuordnungen auf SPEC-138 Nr. 7, und dieser überlässt die
+     * Groß-/Kleinschreibung dem Standard der Familie. Für Keycloak nennt SPEC-220 sie beim Benutzernamen (Nr. 3), beim
+     * Realm `master` (Nr. 1 a)) und bei der Standard-Rolle (Nr. 6 a)), nicht bei anderen Rollennamen. Der Fall hält das
+     * Ist für Realm- und Client-Rollen fest.
+     *
+     * @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, die SPEC-220 für Keycloak nicht nennt
+     */
     @Test
     fun `Rollennamen gelten ohne Groß-Kleinschreibung, in beiden Arten`() {
         assertTrue(same(TargetGrant("REALM_ROLE", "Viewer"), TargetGrant("REALM_ROLE", "viewer")))

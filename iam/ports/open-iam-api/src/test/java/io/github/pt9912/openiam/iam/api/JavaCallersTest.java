@@ -32,14 +32,16 @@ import org.junit.jupiter.api.Test;
  * {@code OperatorBindingPort} über einen aufzeichnenden Proxy auf und bildet die Parameter mit {@code new} und
  * {@code Set.of}, darunter {@code new TenantId("t1")} und {@code new PermittedTenants.Only(...)}. Eine Operation, die
  * ein Aufrufer nur mit Kotlin-Mitteln erreicht ({@code suspend}, eine {@code @JvmInline} Value Class), übersetzt hier
- * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
- * Test hält außerdem, dass keine Operation der unten gelisteten Ports und Verträge eine Voreinstellung trägt und dass
- * {@code SourcePort} allein aus drei Teilen besteht. Eine Operation zählt mit Name und
- * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die dreizehn Ports von Zugriff, Governance und
- * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision},
- * {@code MatchAttributeDirectory}, {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}. Höchstens elf
- * Operationen prüft der Test allein für diese dreizehn Ports. Nicht in der Probe: {@code IdentitySource},
- * {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
+ * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Eine
+ * Operation zählt mit Name und Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die Verträge
+ * {@code DormancyRecorder}, {@code AssignmentRevision}, {@code MatchAttributeDirectory},
+ * {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}; sie belegt dort den Parametertyp und
+ * {@code suspend}, nicht die Java-Nutzbarkeit, die SPEC-104 den Ports zusagt.
+ *
+ * <p>Der Test hält außerdem: Keine Operation der unten gelisteten Ports und Verträge trägt eine Voreinstellung (die
+ * Spezifikation nennt das für vierzehn der neunundzwanzig Typen, die Einzelheiten stehen am Fall), dreizehn Ports ohne
+ * Teil-Interface tragen höchstens elf Operationen, und {@code SourcePort} besteht allein aus drei Teilen. Nicht in der
+ * Probe: {@code IdentitySource}, {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -173,7 +175,15 @@ class JavaCallersTest {
         assertEquals(declared(OperatorBindingPort.class), calls);
     }
 
-    /** @spec SPEC-300 Nr. 2 b) TenantId mit Wertgleichheit, ohne die Finalität der Klasse */
+    /**
+     * Gleiche Werte sind gleich und haben gleiche Hashwerte, verschiedene Werte sind verschieden, und das Leerzeichen
+     * gehört nicht zum Bezeichner. Der Fall fordert außerdem verschiedene Hashwerte für {@code t1} und {@code t2}, was
+     * Wertgleichheit nicht verlangt. Nicht geprüft: die Finalität der Klasse, ein {@code null} aus Java, Länge und
+     * übrige Zeichen des Bezeichners.
+     *
+     * @spec SPEC-300 Nr. 2 b) TenantId mit Wertgleichheit
+     * @spec SPEC-301 Nr. 1 a) ein Leerzeichen gehört nicht zum Bezeichner
+     */
     @Test
     void tenantIdIsAClassWithValueEquality() {
         assertEquals(new TenantId("t1"), new TenantId("t1"));
@@ -402,7 +412,7 @@ class JavaCallersTest {
         assertEquals(declared(TargetAdoptionPort.class), calls);
     }
 
-    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
+    /** @spec SPEC-104 kein Parametertyp des Vertrags ist eine JvmInline Value Class, keine Operation ist suspend */
     @Test
     void dormancyRecorder() {
         Set<String> calls = new HashSet<>();
@@ -412,7 +422,7 @@ class JavaCallersTest {
         assertEquals(declared(DormancyRecorder.class), calls);
     }
 
-    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
+    /** @spec SPEC-104 kein Parametertyp des Vertrags ist eine JvmInline Value Class, keine Operation ist suspend */
     @Test
     void assignmentRevision() {
         Set<String> calls = new HashSet<>();
@@ -421,7 +431,7 @@ class JavaCallersTest {
         assertEquals(declared(AssignmentRevision.class), calls);
     }
 
-    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
+    /** @spec SPEC-104 kein Parametertyp des Vertrags ist eine JvmInline Value Class, keine Operation ist suspend */
     @Test
     void multiUserTargetPermissions() {
         Set<String> calls = new HashSet<>();
@@ -431,7 +441,7 @@ class JavaCallersTest {
         assertEquals(declared(MultiUserTargetPermissions.class), calls);
     }
 
-    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
+    /** @spec SPEC-104 kein Parametertyp des Vertrags ist eine JvmInline Value Class, keine Operation ist suspend */
     @Test
     void unapprovedAssignments() {
         Set<String> calls = new HashSet<>();
@@ -440,7 +450,7 @@ class JavaCallersTest {
         assertEquals(declared(UnapprovedAssignments.class), calls);
     }
 
-    /** @spec SPEC-104 Java-Nutzbarkeit eines Vertrags, außerhalb der Ports von JAV-01 */
+    /** @spec SPEC-104 kein Parametertyp des Vertrags ist eine JvmInline Value Class, keine Operation ist suspend */
     @Test
     void matchAttributeDirectory() {
         Set<String> calls = new HashSet<>();
@@ -454,7 +464,13 @@ class JavaCallersTest {
             RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
             InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class);
 
-    /** @spec SPEC-181 höchstens elf Operationen, für die dreizehn Ports ohne ihre Teile */
+    /**
+     * Die dreizehn Ports der Liste sind die Auswahl des Falls; keiner trägt ein Teil-Interface, die Zählung ist die der
+     * Operationen, die das Interface selbst deklariert. Der Fall hält außerdem die Zahl zehn für
+     * {@code AccessRequestPort} fest; SPEC-181 legt sie nicht fest.
+     *
+     * @spec SPEC-181 höchstens elf Operationen je Interface, gezählt an dreizehn Ports ohne Teil-Interface
+     */
     @Test
     void keinPortTraegtMehrAlsElfOperationen() {
         for (Class<?> port : NEW_PORTS) {
@@ -474,8 +490,17 @@ class JavaCallersTest {
             UnapprovedAssignments.class);
 
     /**
-     * @spec SPEC-301 Nr. 8 ohne Voreinstellung eines Parameters
-     * @spec SPEC-314 Nr. 8 ohne Voreinstellung eines Parameters
+     * Die Schleife läuft über neunundzwanzig Typen und prüft an jedem, dass keine Operation eine Voreinstellung trägt.
+     * Die Spezifikation nennt das für vierzehn: {@code TenantAdministrationPort}, die vier Driving Ports von Identität,
+     * Organisation, Ruhe und Lebenszyklus und die neun Ports von Zugriff und Governance. Für die übrigen fünfzehn
+     * ({@code PrincipalLinkPort}, {@code PrincipalBootstrapPort}, {@code SourcePort} samt drei Teilen,
+     * {@code ProvisioningOrderPort}, {@code InventoryPort}, {@code TargetMappingPort}, {@code TargetAdoptionPort} und
+     * die fünf Verträge) hält der Fall das Ist; kein Tag nennt sie.
+     *
+     * @spec SPEC-301 Nr. 8 TenantAdministrationPort ohne Voreinstellung eines Parameters
+     * @spec SPEC-301 Nr. 3 c) permitted von list ohne Voreinstellung
+     * @spec SPEC-314 Nr. 8 die neun Ports nach Nr. 1 ohne Voreinstellung eines Parameters
+     * @spec SPEC-341 Nr. 10 die vier Driving Ports ohne Voreinstellung eines Parameters
      */
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {

@@ -18,7 +18,7 @@ schließt die Klasse, die slice-424 in der Nachschau hinterlässt.
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
 
 **Berührte Spec-Stellen:** `SPEC-104` · `SPEC-181` · `SPEC-300` Nr. 2 b) · `SPEC-301` Nr. 1 a), Nr. 3 c) und Nr. 8 ·
-`SPEC-314` Nr. 8 · `SPEC-341` Nr. 10 · `SPEC-220` Nr. 1 a) · `SPEC-365` Nr. 3 c) · `SPEC-450` Nr. 10 ·
+`SPEC-314` Nr. 8 · `SPEC-341` Nr. 10 · `SPEC-220` Nr. 1 a), Nr. 3 und Nr. 6 · `SPEC-365` Nr. 3 c) · `SPEC-450` Nr. 10 ·
 `SPEC-138` Nr. 7 · `SPEC-452`.
 
 **Verantwortlich:** Claude (Zweig `slice-441`).
@@ -171,36 +171,36 @@ Fall „Realm master ist kein Ziel“ (Stelle 6 c)) liegt in `KeycloakTargetTest
 die Zeilen der Tabelle sind danach geführt. Keine Datei des Gegenstands ist ausgeschlossen, kein Fall entfällt oder
 zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 
-**Zustandsraum** (Wortlaut der Spezifikation gelesen, je Stelle geöffnet; Ausgang `trägt` · `umgestellt`):
+**Zustandsraum** (Wortlaut der Spezifikation gelesen, je Stelle geöffnet; Ausgang `trägt` · `Tag gestellt` · `Ist im KDoc genannt`):
 
 | Typ des Ports | Aussage des Falls | Wortlaut | Erwartung | Ausgang |
 |---|---|---|---|---|
-| `TenantAdministrationPort` (Driving Port mit Stelle) | Voreinstellung | `SPEC-301` Nr. 8 und Nr. 3 c): „ohne Voreinstellung“ | keine Operation mit `$default` | trägt, Nr. 3 c) kommt als Tag hinzu |
+| `TenantAdministrationPort` (Driving Port mit Stelle) | Voreinstellung | `SPEC-301` Nr. 8 und Nr. 3 c): „ohne Voreinstellung“ | keine Operation mit `$default` | trägt; Tag `SPEC-301` Nr. 3 c) kommt hinzu |
 | neun Ports von `SPEC-314` Nr. 1 | Voreinstellung | `SPEC-314` Nr. 8 „Jede Operation der Ports nach Nr. 1 … ohne Voreinstellung“ | wie oben | trägt |
-| `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort` (Driving Ports von `SPEC-341` Nr. 1) | Voreinstellung | `SPEC-341` Nr. 10 „Jede Operation der Driving Ports … ohne Voreinstellung“ | wie oben | umgestellt: Tag `SPEC-341` Nr. 10 kommt hinzu |
-| `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` und seine drei Teile, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort` (Driving Port ohne Stelle) | Voreinstellung | `SPEC-349` Nr. 7, `SPEC-366` Nr. 10, `SPEC-363`/`SPEC-364`: Kontext als erster Parameter; „Typen und Kennungen nach `SPEC-341` Nr. 10“ führt die Typen, nicht den Satz zur Voreinstellung | keine Festlegung | umgestellt: die Typen verlassen die Schleife |
-| fünf Verträge (`DormancyRecorder` u. a.) | Voreinstellung | `SPEC-341` Nr. 11, `SPEC-366` Nr. 12, `SPEC-309` Nr. 8 f): `tx` als erster Parameter, nichts zur Voreinstellung | keine Festlegung | umgestellt: die Typen verlassen die Schleife |
-| dreizehn Ports ohne Teile | Anzahl | `SPEC-181`: höchstens elf, Schwelle je Interface | jede Zahl bis elf zulässig | umgestellt: die Zahl 10 entfällt |
-| fünf Verträge | Übersetzung | `SPEC-104`: „kein Typ in der Signatur eines Ports oder eines Vertrags ist eine `@JvmInline` Value Class, keine Operation ist `suspend`“; die Java-Nutzbarkeit sagt der Absatz Ports zu | kleinere Zusage: Parametertyp und `suspend` | umgestellt: Tag auf die kleinere Zusage |
+| `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort` (Driving Ports von `SPEC-341` Nr. 1) | Voreinstellung | `SPEC-341` Nr. 10 „Jede Operation der Driving Ports … ohne Voreinstellung“ | wie oben | Tag `SPEC-341` Nr. 10 kommt hinzu |
+| `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` und seine drei Teile, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort` (Driving Port ohne Stelle) | Voreinstellung | `SPEC-349` Nr. 7, `SPEC-366` Nr. 10, `SPEC-363`/`SPEC-364`: Kontext als erster Parameter; „Typen und Kennungen nach `SPEC-341` Nr. 10“ führt die Typen, nicht den Satz zur Voreinstellung | keine Festlegung | Ist im KDoc genannt, kein Tag; die Schleife bleibt (Grenze 4) |
+| fünf Verträge (`DormancyRecorder` u. a.) | Voreinstellung | `SPEC-341` Nr. 11, `SPEC-366` Nr. 12, `SPEC-309` Nr. 8 f): `tx` als erster Parameter, nichts zur Voreinstellung | keine Festlegung | Ist im KDoc genannt, kein Tag; die Schleife bleibt (Grenze 4) |
+| dreizehn Ports ohne Teile | Anzahl | `SPEC-181`: höchstens elf, Schwelle je Interface | jede Zahl bis elf zulässig | Tag nennt die Auswahl; die Zahl 10 steht als Ist im KDoc (Grenze 4) |
+| fünf Verträge | Übersetzung | `SPEC-104`: „kein Typ in der Signatur eines Ports oder eines Vertrags ist eine `@JvmInline` Value Class, keine Operation ist `suspend`“; die Java-Nutzbarkeit sagt der Absatz Ports zu | kleinere Zusage: Parametertyp und `suspend` | Tag gestellt: kleinere Zusage |
 
 | Tag | Rumpf | Ausgang |
 |---|---|---|
-| `SPEC-104` „Java-Nutzbarkeit eines Vertrags“ (fünf Fälle) | ruft jede Operation mit `new`, `Set.of` auf; ein `@JvmInline`-Parametertyp oder `suspend` bricht die Übersetzung; die aufgezeichnete Menge gleicht der Menge der Operationen | nennt mehr: Tag auf die kleinere Zusage |
-| `SPEC-181` „für die dreizehn Ports ohne ihre Teile“ | zählt dreizehn Interfaces je auf höchstens elf | Freitext: die dreizehn sind die Auswahl des Falls |
-| `SPEC-300` Nr. 2 b) und `SPEC-301` Nr. 1 a) (`TenantId`) | Wertgleichheit, `isValid`; Hash-Ungleichheit; Finalität und `null` nicht geprüft | umgestellt: Tags nennen, was geprüft ist |
-| `SPEC-138` Nr. 7 Rollennamen | `sameGrant` ohne Groß-/Kleinschreibung | trägt, Freitext nennt `SPEC-220` Nr. 3 |
-| `SPEC-452` Nr. 3 und Nr. 2 e) (Gruppenpfad, drei Fälle) | Pfad als Name; Gleichheit nach Pfad | umgestellt: Nr. 2 e) regelt die Gleichheit, Nr. 3 den Namen |
-| `TGT-CT-12` zweiter Fall | zweiter Entzug, keine neue Zuordnung, kein Aktivieren, `failure`; „Feld ungeschrieben“ nicht | Freitext nennt den ungeprüften Teil |
-| `SPEC-365` Nr. 3 c) „Zufallswert“ | zwei Anlagen, zwei Kennzeichen | umgestellt: Verschiedenheit ist notwendig, nicht hinreichend |
-| `SPEC-220` Nr. 1 a) „Realm master“ | `readState` mit `Master`: `failure`, kein Token | umgestellt: Wortlaut ohne Gegenlesart |
+| `SPEC-104` „Java-Nutzbarkeit eines Vertrags“ (fünf Fälle) | ruft jede Operation mit `new`, `Set.of` auf; ein `@JvmInline`-Parametertyp oder `suspend` bricht die Übersetzung; die aufgezeichnete Menge gleicht der Menge der Operationen | nannte mehr: Tag gestellt auf die kleinere Zusage |
+| `SPEC-181` „für die dreizehn Ports ohne ihre Teile“ | zählt dreizehn Interfaces je auf höchstens elf | Tag und KDoc: die dreizehn sind die Auswahl des Falls |
+| `SPEC-300` Nr. 2 b) und `SPEC-301` Nr. 1 a) (`TenantId`) | Wertgleichheit, `isValid("a b")`; Hash-Ungleichheit, Finalität, `null`, Länge nicht gefordert oder nicht geprüft | Tags nennen Wertgleichheit und das Leerzeichen, KDoc das Übrige (Grenze 4) |
+| `SPEC-138` Nr. 7 Rollennamen | `sameGrant` ohne Groß-/Kleinschreibung | Tag nennt, dass `SPEC-220` für Keycloak die Schreibweise von Rollennamen nicht nennt |
+| `SPEC-452` Nr. 3 und Nr. 2 e) (Gruppenpfad, drei Fälle) | Pfad als Name; Gleichheit nach Pfad | Tag gestellt: Nr. 2 e) regelt die Gleichheit, Nr. 3 den Namen |
+| `TGT-CT-12` zweiter Fall | zweiter Entzug, keine neue Zuordnung, kein Aktivieren, `failure`; „Feld ungeschrieben“ nicht | Tag nennt den ungeprüften Teil |
+| `SPEC-365` Nr. 3 c) „Zufallswert“ | zwei Anlagen, zwei Kennzeichen | Tag gestellt: Verschiedenheit ist notwendig, nicht hinreichend |
+| `SPEC-220` Nr. 1 a) „Realm master“ | `readState` mit `Master`: `failure`, kein Token | Tag gestellt: Wortlaut ohne Gegenlesart |
 
 **Satztabelle** (jeder Satz der Stellen, Zelle = Zeile des Zustandsraums oder Tag-Tabelle):
 
 | Stelle und Satz | Zelle | Fall | Probe oder Ausnahme |
 |---|---|---|---|
-| `SPEC-301` Nr. 1 a) „Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen“ | Tag `SPEC-301` Nr. 1 a) | `tenantIdIsAClassWithValueEquality` mit Grenzen 0, 1, 64, 65 und Zeichenmenge | Mutation der Länge und der Zeichenmenge |
+| `SPEC-301` Nr. 1 a) „Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen“ | Tag `SPEC-301` Nr. 1 a) | `tenantIdIsAClassWithValueEquality` mit `isValid("a b")` | Länge und übrige Zeichen: Ausnahme, kein Fall (Grenze 4) |
 | `SPEC-301` Nr. 1 a) „sonst `TENANT_ID_INVALID`“, „ändert sich nie, nie wiederverwendet“ | — | keiner | Ausnahme: gehört dem Port und der Mandantenverwaltung, nicht dem Typ; die Fälle von `open-iam-identity` tragen sie |
-| `SPEC-301` Nr. 8 „Jede Operation … ohne Voreinstellung“ und Nr. 3 c) „ohne Voreinstellung“ | Zeile 1 | `keineOperationTraegtEineVoreinstellung` | Mutation: Voreinstellung an einer Operation des Ports |
+| `SPEC-301` Nr. 8 „Jede Operation … ohne Voreinstellung“ und Nr. 3 c) „ohne Voreinstellung“ | Zeile 1 | `keineOperationTraegtEineVoreinstellung` | Mutation: Voreinstellung an einer Operation des Ports, rot |
 | `SPEC-301` Nr. 8 „Sicherheitskontext als ersten Parameter“, `IamPage<T>`, Verweis auf die übrigen Ports | — | `tenantAdministrationPort` (JAV-01) übersetzt nur mit Kontext als erstem Argument | Ausnahme: nicht dieser Fall, der Tag nennt allein die Voreinstellung |
 | `SPEC-314` Nr. 8 „Voreinstellung“ | Zeile 2 | `keineOperationTraegtEineVoreinstellung` | Mutation an einem der neun Ports |
 | `SPEC-314` Nr. 8 „Kontext erster Parameter“, `commandId`, `BlfException` | — | JAV-01 je Port | Ausnahme wie oben |
@@ -209,8 +209,8 @@ zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 | `SPEC-181` „11“ je Interface | Zeile 6 | `keinPortTraegtMehrAlsElfOperationen` | Mutation: zwölfte Operation rot, elfte grün |
 | `SPEC-104` Absatz Ports, `JAV-01` | — | 22 Fälle `JAV-01`, nicht dieser Slice | Ausnahme: bleibt wie in slice-424 |
 | `SPEC-104` „Vertrag“, kein `@JvmInline`-Typ, kein `suspend` | Zeile 7 | fünf Vertragsfälle | Mutation: `suspend` an einer Operation eines Vertrags rot |
-| `SPEC-300` Nr. 2 b) „finale Klasse mit Wertgleichheit“ | Tag `SPEC-300` Nr. 2 b) | `tenantIdIsAClassWithValueEquality` mit `Modifier.isFinal` | Mutation: `open class TenantId` rot |
-| `SPEC-300` Nr. 2 b) „ein `null` aus Java ist ein Programmfehler“ | Tag `SPEC-300` Nr. 2 b) | derselbe Fall: `new TenantId(null)` wirft, keine `BlfException` | Mutation: Typ nimmt `null` an, rot |
+| `SPEC-300` Nr. 2 b) „finale Klasse mit Wertgleichheit“ | — | keiner | Ausnahme: Finalität nicht geprüft, KDoc nennt es (Grenze 4) |
+| `SPEC-300` Nr. 2 b) „ein `null` aus Java ist ein Programmfehler“ | — | keiner | Ausnahme: `null` aus Java nicht geprüft, KDoc nennt es (Grenze 4) |
 | `SPEC-300` Nr. 2 b) „keinen Nullwert“, „ohne Mandant nicht ausdrückbar“ | — | keiner | Ausnahme: Übersetzungszeit der Kotlin-Aufrufer, kein Lauf |
 
 **Gelesen wurden** (nicht im Kopf als Änderung): `SPEC-349` Nr. 7, `SPEC-366` Nr. 10 bis Nr. 12, `SPEC-363`,
@@ -222,7 +222,11 @@ Wortlaut. (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects (slice
 Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt: `sourcePortBestehtAusDreiTeilenOhneEigeneOperation`
 (Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7); `TGT-CT-12` zweiter Fall (der Connector führt kein freischaltbares
 Feld, das `SPEC-450` Nr. 10 für `keycloak` nennt; `emailVerified` kommt im Hauptcode nicht vor); `readState` mit
-`Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und Gruppenpfad (slice-440 Nr. 5).
+`Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und Gruppenpfad (slice-440 Nr. 5). (4) Der Auftrag des Laufs lautet „nur Kommentare und Tags in Testquellen“. Fünf Stellen der Fälle brauchen eine
+Änderung des Rumpfs und stehen deshalb offen: die Schleife von `keineOperationTraegtEineVoreinstellung` auf die vierzehn
+Typen mit Stelle, die Zahl 10 in `keinPortTraegtMehrAlsElfOperationen`, die Hash-Ungleichheit in
+`tenantIdIsAClassWithValueEquality` und dort Finalität, `null` aus Java und die Grenzen von `isValid`. Der Lauf nennt sie
+in Tag oder KDoc als Ist; die DoD-Zeile „Fälle und Tags“ ist dafür nicht erfüllt.
 
 **Mutationen (Wegwerfkopie, je Zeile die erwartete Farbe):**
 
