@@ -7,13 +7,10 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.CompletableFuture
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 
 class ProcessWorkerTest {
     /**
@@ -24,17 +21,14 @@ class ProcessWorkerTest {
     @Test
     fun `Worker waehlt Arbeit fuer beide Adapterbindungen`() {
         for ((bound, expected) in listOf(false to BackgroundWork.PROCESS_STEP, true to BackgroundWork.PROCESS_WAKE)) {
-            val began = CountDownLatch(1)
-            val observed = AtomicReference<Pair<BackgroundWork, WorkScope>>()
+            val observed = CompletableFuture<Pair<BackgroundWork, WorkScope>>()
             val port = BackgroundWorkPort { work, scope ->
                 if (work != BackgroundWork.PROCESS_CLEANUP) {
-                    observed.compareAndSet(null, work to scope)
-                    began.countDown()
+                    observed.complete(work to scope)
                 }
                 WorkResult(0, false)
             }
             ProcessWorker(port, withAdapter = bound).start().use {
-                assertTrue(began.await(2, TimeUnit.SECONDS))
                 assertEquals(expected to WorkScope.AllTenants, observed.get())
             }
         }
@@ -65,17 +59,15 @@ class ProcessWorkerTest {
     }
 
     private fun runsRegularWorkAfterCleanupFailure(activity: BackgroundWork, withAdapter: Boolean) {
-        val processed = CountDownLatch(1)
+        val processed = CompletableFuture<Pair<BackgroundWork, WorkScope>>()
         val failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
         val port = BackgroundWorkPort { work, scope ->
-            assertEquals(WorkScope.AllTenants, scope)
             if (work == BackgroundWork.PROCESS_CLEANUP) throw failure
-            assertEquals(activity, work)
-            processed.countDown()
+            processed.complete(work to scope)
             WorkResult(1, false)
         }
         ProcessWorker(port, Duration.ofMillis(10), withAdapter).start().use { worker ->
-            assertTrue(processed.await(2, TimeUnit.SECONDS))
+            assertEquals(activity to WorkScope.AllTenants, processed.get())
             assertSame(failure, worker.lastFailure.get())
         }
     }
