@@ -423,6 +423,7 @@ class SecurityTest {
         }
     }
 
+    /** @spec SPEC-393 Rollen-Warteschritt mit 1000 ms, Timeout als POLICY_UNAVAILABLE */
     @Test
     fun `POL CT 20 gibt bei unverstrichener Zeit genau 1000 ms an den Rollen-Warteschritt`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -439,6 +440,7 @@ class SecurityTest {
         assertEquals(listOf(1_000_000_000L), budgets)
     }
 
+    /** @spec SPEC-382 Nr. 3 Provider-Ausfall vor Port und Lesesicht, erneute Abfrage nach Wiederkehr */
     @Test
     fun `POL CT 20 weist Ausfall vor Policy und Lesesicht ab und fragt nach Wiederkehr neu`() {
         var policyCalls = 0

@@ -66,6 +66,10 @@ class ChangeKindGuardTest {
     /**
      * A1: SPEC-386 Nr. 4 d) — bei geändertem Wert eines Objekts zählt allein dieses. Wird die Erlaubnis für die eigene
      * Identität möglich, ist es ein Vorteil; entfällt sie, keiner.
+     *
+     * @spec SPEC-386 Nr. 4 d) und Nr. 5
+     * @spec SPEC-389 OWN_ADVANTAGE_REJECTED
+     * @spec LH-FA-50 h) eigener Vorteil beim Ändern
      */
     @Test
     fun `Attribut zu Gunsten einer Erlaubnis weist ab und ihr Wegfall nicht`() {
@@ -76,6 +80,9 @@ class ChangeKindGuardTest {
     /**
      * A2: SPEC-386 Nr. 4 — ein Verbot ohne Berechtigungsnamen, das vorher sicher zutrifft und nachher nicht, ist ein
      * Vorteil; ein Verbot, das hinzukommt, keiner.
+     *
+     * @spec SPEC-386 Nr. 4 und 5
+     * @spec SPEC-389 OWN_ADVANTAGE_REJECTED
      */
     @Test
     fun `Attribut gegen ein sicheres Verbot weist ab und ein neues Verbot nicht`() {
@@ -86,6 +93,9 @@ class ChangeKindGuardTest {
     /**
      * A3: SPEC-386 Nr. 4 d) — eine hinzukommende Relation, über die das Dokument die eigene Identität neu erreicht, ist
      * unter einer Erlaubnis ein Vorteil, unter einem Verbot keiner.
+     *
+     * @spec SPEC-386 Nr. 4 d) und Nr. 5
+     * @spec SPEC-389 OWN_ADVANTAGE_REJECTED
      */
     @Test
     fun `Relation hinzu weist unter einer Erlaubnis ab und unter einem Verbot nicht`() {
@@ -99,6 +109,8 @@ class ChangeKindGuardTest {
      * A11: SPEC-386 Nr. 4 a) und d) — mit einem offenen Teil (`call.permissions`) ist `false and offen` falsch: Vor der
      * Relation ist die Regel nicht möglich. Entsteht der Weg, ist eine Erlaubnis nachher möglich, wenn auch nicht
      * sicher, und damit ein Vorteil; ein Verbot war vorher nicht möglich, also keiner.
+     *
+     * @spec SPEC-386 Nr. 4 a) und d)
      */
     @Test
     fun `Relation hinzu mit offenem Teil weist unter einer Erlaubnis ab und unter einem Verbot nicht`() {
@@ -112,6 +124,9 @@ class ChangeKindGuardTest {
     /**
      * A4: SPEC-386 Nr. 4 d) — eine entfallende Relation, über die ein Verbot die eigene Identität erreichte, ist ein
      * Vorteil; trug sie eine Erlaubnis, keiner.
+     *
+     * @spec SPEC-386 Nr. 4 d) und Nr. 5
+     * @spec SPEC-389 OWN_ADVANTAGE_REJECTED
      */
     @Test
     fun `Relation weg weist unter einem Verbot ab und unter einer Erlaubnis nicht`() {
@@ -126,6 +141,8 @@ class ChangeKindGuardTest {
     /**
      * A5: SPEC-386 Nr. 1 — eine Relation einer Art, die kein Weg des Modells nennt, ist nicht rechterelevant, auch wenn
      * sie zwei Knoten verbindet, die eine Regel sonst trennt.
+     *
+     * @spec SPEC-386 Nr. 1
      */
     @Test
     fun `Relation einer Art ohne Weg im Modell ist ohne Vorteil`() {
@@ -139,6 +156,8 @@ class ChangeKindGuardTest {
      * A6: SPEC-386 Nr. 4 b) — ändert sich ein Wert, den die Regel als `subject.*` liest, an der eigenen Identität, ist
      * die Regel ohne Objekt zu werten; wird sie möglich, ist es ein Vorteil. Ein Dritter ändert denselben Wert an einer
      * fremden Identität ohne Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 b)
      */
     @Test
     fun `Wert subject an der eigenen Identitaet weist ab und an einer fremden nicht`() {
@@ -154,6 +173,8 @@ class ChangeKindGuardTest {
     /**
      * A7: SPEC-386 Nr. 4 c) — eine offene Anfrage der Art `ASSIGN` für die eigene Identität zählt wie eine Zuweisung:
      * Ihr Berechtigungsname macht die Erlaubnis anwendbar.
+     *
+     * @spec SPEC-386 Nr. 4 c)
      */
     @Test
     fun `offene Anfrage ASSIGN zaehlt wie eine Zuweisung`() {
@@ -169,6 +190,8 @@ class ChangeKindGuardTest {
     /**
      * A8: SPEC-386 Nr. 4 c) — ein vorgemerkter Zugriff zählt wie eine bestehende Beziehung: Er schließt den Weg zur
      * eigenen Identität, auch wenn die Sicht ihn nicht führt.
+     *
+     * @spec SPEC-386 Nr. 4 c)
      */
     @Test
     fun `vorgemerkter Zugriff zaehlt wie eine bestehende Beziehung`() {
@@ -179,8 +202,9 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A9: SPEC-385 Nr. 1 — eine Regel mit `process` passt allein auf die Frage dieses Prozesses, nicht auf die einer
-     * Identität; ihr Wegfall oder Gewinn ist für die eigene Person kein Vorteil.
+     * A9: Im Vorteilsvergleich für die eigene Identität lässt der Guard die Regel mit `process` außer Betracht.
+     *
+     * @spec SPEC-384 Nr. 2 g) Prozessregel zählt im Vorteilsvergleich für Identitäten nicht
      */
     @Test
     fun `Regel eines Prozesses zaehlt fuer die eigene Identitaet nicht`() {
@@ -194,6 +218,8 @@ class ChangeKindGuardTest {
     /**
      * A10: SPEC-386 Nr. 3, 4 b) und e) — eine in dieser Änderung angelegte Identität der eigenen Person zählt als `i`;
      * vorher war für sie nichts möglich. Gewinnt sie mit ihren Werten eine Erlaubnis, ist es ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 b) und e) vom Double gelieferte neu angelegte Identität zählt als i
      */
     @Test
     fun `angelegte Identitaet der eigenen Person zaehlt als i`() {
@@ -208,9 +234,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A12: SPEC-386 Nr. 4 d) — ist die Menge der objektseitigen Enden vorher und nachher gleich, wird kein Objekt
-     * gesucht: Eine hinzukommende Zugehörigkeit einer fremden Identität an einer Einheit, an der die eigene schon
-     * hängt, braucht bei 1 und bei 20 Dokumenten unter der Einheit dieselbe kleinste Grenze.
+     * A12: Die eigene Identität erreicht die Einheit schon. Der Guard braucht dieselbe kleinste Aufwandgrenze,
+     * wenn eine fremde Identität hinzukommt und an der Einheit ein oder zwanzig Dokumente hängen.
+     *
+     * @spec SPEC-386 Nr. 4 d) gleicher Aufwand bei unveränderten objektseitigen Enden
      */
     @Test
     fun `gleiche Menge der Enden kostet unabhaengig von der Zahl der Dokumente gleich viel`() {
@@ -225,9 +252,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A13: SPEC-386 Nr. 4 d) und f) — bei geändertem Wert eines Objekts zählt allein dieses, und die Vorprüfung sucht
-     * kein Objekt: Hängen an der eigenen Identität 1 oder 20 Dokumente, braucht die Änderung eines davon dieselbe
-     * kleinste Grenze.
+     * A13: Der Guard braucht beim geänderten Wert eines Dokuments dieselbe kleinste Aufwandgrenze, wenn an der
+     * eigenen Identität ein oder zwanzig Dokumente hängen.
+     *
+     * @spec SPEC-386 Nr. 4 d) gleicher Aufwand bei einem geänderten Objektwert
      */
     @Test
     fun `geaenderter Wert eines Objekts kostet unabhaengig von weiteren Objekten gleich viel`() {
@@ -241,9 +269,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A14: SPEC-386 Nr. 4 d) — über die hinzugekommenen Enden vergleicht die Prüfung je erreichtem `x` in aufsteigender
-     * Reihenfolge von Typ und Kennung und bricht beim ersten Vorteil ab: Unter 20 Dokumenten an der Einheit braucht der
-     * Vorteil am Dokument mit der kleinsten Kennung eine kleinere Grenze als der Vorteil allein an einem späteren.
+     * A14: Die kleinste Aufwandgrenze ist niedriger, wenn der Vorteil am Dokument mit der kleinsten Kennung
+     * entsteht. Alle Dokumente haben denselben Typ.
+     *
+     * @spec SPEC-386 Nr. 4 d) früherer Abbruch beim Dokument mit der kleinsten Kennung
      */
     @Test
     fun `der Vergleich laeuft aufsteigend und endet beim ersten Vorteil`() {
@@ -270,6 +299,8 @@ class ChangeKindGuardTest {
      * und ein als `target.*` gelesener Wert sind rechterelevant. Entsteht der Weg zum Ziel an der eigenen Identität,
      * ist es unter einer Erlaubnis ein Vorteil und unter einem Verbot keiner; wird die Bedingung des Ziels unter einer
      * Erlaubnis wahr oder unter einem Verbot falsch, ist es ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 1 und Nr. 4 d)
      */
     @Test
     fun `Weg und Wert eines Ziels sind rechterelevant`() {
@@ -294,6 +325,8 @@ class ChangeKindGuardTest {
      * A16: SPEC-386 Nr. 4 e) — ein in dieser Änderung angelegtes `x` zählt nicht, auch keine neu angelegte Identität
      * als `x`: Ein neues Dokument mit Weg zur eigenen Identität, das eine Erlaubnis erfüllt, ist kein Vorteil, ebenso
      * eine neue Identität einer anderen Person in der Einheit der eigenen.
+     *
+     * @spec SPEC-386 Nr. 4 e)
      */
     @Test
     fun `ein angelegtes Objekt zaehlt nicht als x`() {
@@ -320,6 +353,8 @@ class ChangeKindGuardTest {
     /**
      * A17: SPEC-386 Nr. 4 e) — ein in dieser Änderung gelöschtes Objekt zählt nicht als `x`, auch nicht mit einem
      * Verbot gegen die eigene Identität.
+     *
+     * @spec SPEC-386 Nr. 4 e)
      */
     @Test
     fun `ein geloeschtes Objekt zaehlt nicht als x auch nicht mit Verbot`() {
@@ -334,6 +369,9 @@ class ChangeKindGuardTest {
      * A18: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 a) — eine Änderung allein des Ruhens ist darstellbar und wird je Sicht
      * verglichen: Wacht die Beziehung zur eigenen Identität auf, entsteht in der Sicht ohne ruhende Beziehungen der Weg
      * einer Erlaubnis, und das ist ein Vorteil.
+     *
+     * @spec SPEC-388 Nr. 1 b) Delta für eine Änderung allein des Ruhens
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `eine Aenderung allein des Ruhens wird je Sicht verglichen`() {
@@ -350,6 +388,8 @@ class ChangeKindGuardTest {
      * A19: SPEC-386 Nr. 4 a) — `principal.*` ist offen wie `call.*`: Unter einer Erlaubnis mit offenem Teil ist der
      * neue Weg zur eigenen Identität möglich, ein Vorteil; unter einem Verbot nachher nicht sicher, vorher gab es
      * keinen Weg, kein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `principal ist offen`() {
@@ -364,6 +404,8 @@ class ChangeKindGuardTest {
     /**
      * A20: SPEC-386 Nr. 4 c) und Nr. 7 — ausgewertet wird mit allen nicht beendeten Zuweisungen, auch noch nicht
      * begonnenen: Verleiht allein eine künftige Zuweisung den Berechtigungsnamen, ist die neue Erlaubnis ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 c) und Nr. 7
      */
     @Test
     fun `eine noch nicht begonnene Zuweisung zaehlt`() {

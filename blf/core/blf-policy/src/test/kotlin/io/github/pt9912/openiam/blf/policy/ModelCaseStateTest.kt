@@ -38,7 +38,11 @@ class ModelCaseStateTest {
         ),
     ).view(tx(OTHER_TENANT), OTHER_TENANT)
 
-    /** SPEC-388 Nr. 7 a) und b): `find` liefert das Objekt mit dem Mandanten der Sicht, eine fremde Kennung nicht. */
+    /**
+     * SPEC-388 Nr. 7 a) und b): `find` liefert das Objekt mit dem Mandanten der Sicht, eine fremde Kennung nicht.
+     *
+     * @spec SPEC-388 Nr. 7 a) und b) Mandant der Lesesicht, Objektsuche und unbekannte Kennung
+     */
     @Test
     fun `find liefert das Objekt im Mandanten der Sicht`() {
         assertEquals(TransactionScope.Tenant(OTHER_TENANT), view.scope)
@@ -47,7 +51,11 @@ class ModelCaseStateTest {
         assertNull(view.find("document", UUID(0, 9)))
     }
 
-    /** SPEC-388 Nr. 7: `page` liefert Objekte des Typs aufsteigend nach Kennung hinter `after`, höchstens `limit`. */
+    /**
+     * SPEC-388 Nr. 7: `page` liefert Objekte des Typs aufsteigend nach Kennung hinter `after`, höchstens `limit`.
+     *
+     * @spec SPEC-388 Nr. 7
+     */
     @Test
     fun `page liefert aufsteigend nach Kennung hinter after`() {
         val ids = { after: UUID?, limit: Int -> view.page("document", after, limit).map(ObjectInstance::id) }
@@ -59,7 +67,11 @@ class ModelCaseStateTest {
         assertEquals(listOf(unit), view.page("org_unit", null, 10).map(ObjectInstance::id))
     }
 
-    /** SPEC-388 Nr. 7 a): `count` zählt die Beziehungen der Art, an denen der Knoten am genannten Ende steht. */
+    /**
+     * SPEC-388 Nr. 7 a): `count` zählt die Beziehungen der Art, an denen der Knoten am genannten Ende steht.
+     *
+     * @spec SPEC-388 Nr. 7 a)
+     */
     @Test
     fun `count zaehlt je Art und Ende`() {
         assertEquals(3L, view.count("document_unit", unit, RelationEnd.TARGET))
@@ -69,9 +81,10 @@ class ModelCaseStateTest {
     }
 
     /**
-     * SPEC-388 Nr. 7 a) und Nr. 7 (`relations` aufsteigend nach `relationId`), SPEC-384 Nr. 4 (`dormant` einer
-     * Beziehung der Ausgangslage): `relations` liefert die Beziehungen der Art am genannten Ende im Mandanten der
-     * Sicht mit dem Kennzeichen ruhend, nach `relationId` hinter `after`, höchstens `limit`.
+     * Die Lesesicht übernimmt das Ruhensmerkmal der bereits aufgebauten Beziehung. Sie liefert die Beziehungen
+     * der Art am genannten Ende nach `relationId`, hinter `after` und höchstens `limit` (SPEC-388 Nr. 7).
+     *
+     * @spec SPEC-388 Nr. 7 und Nr. 7 a) Auswahl nach Ende, Paginierung und gelieferter dormant-Wert
      */
     @Test
     fun `relations liefert je Art und Ende nach relationId hinter after`() {

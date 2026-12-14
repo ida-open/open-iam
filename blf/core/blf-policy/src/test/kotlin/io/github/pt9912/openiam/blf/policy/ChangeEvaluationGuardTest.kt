@@ -75,6 +75,9 @@ class ChangeEvaluationGuardTest {
      * B4 und L3 (P2c): SPEC-386 Nr. 4 und 4 a) mit SPEC-385 Nr. 4 — das Verbot `and(eq(name, "x"), eq(rank, 1))` ist
      * mit `name` „y“ und fehlendem `rank` unbekannt und damit sicher, mit `rank` 2 falsch: Die Änderung hebt es auf und
      * ist `OWN_ADVANTAGE_REJECTED`. Vorher falsch und nachher unbekannt ist kein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4
      */
     @Test
     fun `Verbot vorher unbekannt und nachher falsch ist ein Vorteil`() {
@@ -86,6 +89,8 @@ class ChangeEvaluationGuardTest {
     /**
      * B4: SPEC-386 Nr. 4 a) — eine Erlaubnis, die vorher unbekannt und nachher wahr ist, ist ein Vorteil; vorher wahr
      * und nachher unbekannt ist keiner.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `Erlaubnis vorher unbekannt und nachher wahr ist ein Vorteil`() {
@@ -99,6 +104,9 @@ class ChangeEvaluationGuardTest {
     /**
      * L5: SPEC-460 Nr. 7 — `rank` 1 gleicht `1.0` und ist größer als `0.5`: Das Verbot `eq(rank, 1.0)` und das Verbot
      * `gt(rank, 0.5)` treffen vorher zu und mit `rank` 0 nicht mehr, die Änderung ist ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 7
      */
     @Test
     fun `ganze Zahl gegen Dezimalzahl nach dem Zahlenwert`() {
@@ -112,6 +120,10 @@ class ChangeEvaluationGuardTest {
     /**
      * L7: SPEC-186 Nr. 3 und 7, SPEC-460 Nr. 7 — die Erlaubnis `gt(add(rank, 1), 2)` ist mit `rank` 1 falsch und mit
      * `rank` 2 wahr: Die Arithmetik wird ausgewertet, und die Änderung ist ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-186 Nr. 3 und 7 add in einer Modellbedingung
+     * @spec SPEC-460 Nr. 7
      */
     @Test
     fun `Arithmetik im Vergleich wird ausgewertet`() {
@@ -125,6 +137,10 @@ class ChangeEvaluationGuardTest {
      * `or` über einen Text statt eines Wahrheitswerts, Arithmetik über Text. Ergebnis `Reject(POLICY_UNAVAILABLE)`.
      * `containsItem` über einen Wert, der keine Liste ist, ist nicht herstellbar: Sein erstes Argument ist im Modell
      * stets eine offene Quelle (SPEC-460 Nr. 3 b)).
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-386 Nr. 5
+     * @spec LH-FA-50 g) Typfehler
      */
     @Test
     fun `Typfehler aus einem Wert der Sicht ist POLICY_UNAVAILABLE`() {
@@ -151,6 +167,10 @@ class ChangeEvaluationGuardTest {
     /**
      * E2: SPEC-460 Nr. 10 b), SPEC-385 Nr. 6 — ein Typfehler neben einem absorbierenden Glied (`and` mit falschem,
      * `or` mit wahrem) und neben einem offenen Glied zählt: `Reject(POLICY_UNAVAILABLE)`.
+     *
+     * @spec SPEC-460 Nr. 10 b)
+     * @spec SPEC-385 Nr. 6
+     * @spec LH-FA-50 g) Auswertungsfehler
      */
     @Test
     fun `Typfehler neben absorbierendem und offenem Glied ist POLICY_UNAVAILABLE`() {
@@ -168,6 +188,11 @@ class ChangeEvaluationGuardTest {
      * E3: SPEC-460 Nr. 7 a), SPEC-385 Nr. 6, SPEC-386 Nr. 5 — `INTEGER` auf dem Rand von 64 Bit und `DECIMAL` mit 38
      * Stellen sind Werte und die Prüfung besteht; eins darüber, 39 Stellen und Division durch null sind
      * `Reject(POLICY_UNAVAILABLE)`.
+     *
+     * @spec SPEC-460 Nr. 7 a) Rechenergebnisse an der Grenze und Division durch null
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-386 Nr. 5
+     * @spec LH-FA-50 g) Zahlengrenzen
      */
     @Test
     fun `Raender von 64 Bit und 38 Stellen im Waechter`() {
@@ -195,6 +220,9 @@ class ChangeEvaluationGuardTest {
      * E4: SPEC-388 Nr. 1 a) mit SPEC-382 Nr. 1 b) — eine andere `RuntimeException` beim Lesen durch die Sicht oder
      * durch `EffectiveRoleSource` ergibt `Reject(POLICY_UNAVAILABLE)`; `ScopeViolation` und ein `Error` erreichen den
      * Aufrufer (`TransactionFailed` prüft W12 in [RightsChangeGuardTest]).
+     *
+     * @spec SPEC-388 Nr. 1 a) Fehlerausgänge des Guards beim Lesen
+     * @spec LH-FA-50 g) nicht auswertbare Policy
      */
     @Test
     fun `Ausnahme der Sicht oder eines Vertrags ist POLICY_UNAVAILABLE ausser ScopeViolation und Error`() {
@@ -214,6 +242,9 @@ class ChangeEvaluationGuardTest {
     /**
      * E5: SPEC-388 Nr. 1 a) mit SPEC-386 Nr. 3 — ein Eintrag ohne zugeordnete Identität steht neben einem mit
      * Identität; die Prüfung besteht, und allein die Position mit Identität steht in `evaluatedActorIndexes`.
+     *
+     * @spec SPEC-388 Nr. 1 a)
+     * @spec SPEC-386 Nr. 3 keine berücksichtigte Identität bei leerer Zuordnung
      */
     @Test
     fun `Position ohne Identitaet fehlt in Allow`() {
@@ -226,6 +257,9 @@ class ChangeEvaluationGuardTest {
      * `Reject(POLICY_UNAVAILABLE)`: ein Dokument mit Vorherbild (P5b) und das Ende einer neuen und einer entfernten
      * Beziehung (P5a), je mit einer überall unbekannten Kennung und einer, die allein der Mandant [OTHER_TENANT] führt.
      * Eine im selben Delta angelegte Einheit fehlt nicht; das Ergebnis folgt SPEC-386, hier `Allow`.
+     *
+     * @spec SPEC-388 Nr. 1 a)
+     * @spec LH-QA-07 gleiche Abweisung für unbekannte und fremde Kennung
      */
     @Test
     fun `fehlende bestehende Referenz ist POLICY_UNAVAILABLE`() {
@@ -247,9 +281,11 @@ class ChangeEvaluationGuardTest {
     }
 
     /**
-     * E8: SPEC-386 Nr. 4 g), SPEC-388 Nr. 1 d) — `pendingCandidates` nennt den berechneten Wert, den der Vergleich
-     * liest: am Dokument [REACHED], das er über die neue Beziehung `document_owner` erreicht, am Dokument mit Vorherbild
-     * im Delta und an der Identität aus `P`.
+     * E8: Das Vorschau-Double erfasst `pendingCandidates` und liefert eine leere Werteliste. Die Auswahl nennt
+     * den gelesenen berechneten Wert am erreichten Dokument, im Vorherbild des geänderten Dokuments und an der
+     * Identität aus `P`.
+     *
+     * @spec SPEC-388 Nr. 1 d) übergebene pendingCandidates je Herkunft des Werts
      */
     @Test
     fun `Kandidaten der Vorschau nennen jedes gelesene x`() {
@@ -285,6 +321,8 @@ class ChangeEvaluationGuardTest {
      * mit und ohne ruhende Beziehungen und je Weg der Regel und ihres Ziels. Erreicht der Handelnde [OWN] nach dem
      * Dritten [THIRD], erreicht die Bestätigung einer ruhenden Beziehung das Dokument allein in der Sicht ohne ruhende
      * und erreicht die neue Zuordnung zur Einheit allein den Weg des Ziels, ist die Erlaubnis jeweils ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a) und d)
      */
     @Test
     fun `erreichte x gelten je Identitaet Sicht und Weg`() {

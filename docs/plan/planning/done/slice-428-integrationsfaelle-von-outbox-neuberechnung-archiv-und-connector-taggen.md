@@ -157,7 +157,7 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 - Der Fall `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16` in `PersistenzVertragsfaelleTest`
   prüft, dass der Bericht den Vertragsfall `PERS-CT-16` enthält; die Kennung ist als Katalog-Kennung nicht taggbar, weil
   die Tabelle in `SPEC-441` eingerückt ist (Träger der Entscheidung:
-  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)).
+  [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)).
   Der Fall braucht den Tag nicht; ein Tag mit `SPEC-`-Kennung nennt nur, was er über die `ruleId` hinaus prüft.
 - Messung am Start: Zahl der Fälle und Kennungen je Datei mit `grep`; Stand der Messung 2026-12-13: siehe §1.
 
@@ -198,18 +198,18 @@ dasteht.
   Nachweis, den es nicht gibt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jeden gesetzten Tag
   gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
   [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); bis dahin steht
   die Zahl neben dem Hinweis der Matrix.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Docker und Speicher: `make integration-test` ist ein schwerer Lauf; er läuft allein und mit gedeckeltem Speicher.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 
 ## 7. Closure-Notiz
 
@@ -226,7 +226,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
   — Zusammenlegung vom 2026-12-13: drei Gruppen mit 32 Integrationsdateien und 151 Fällen,
   ein Lauf `make integration-test`. Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts geliefert, die
   Liefer-Punkte der DoD bleiben leer.

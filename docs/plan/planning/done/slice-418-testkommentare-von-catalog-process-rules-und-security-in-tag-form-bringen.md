@@ -316,7 +316,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `POL-CT-20` steht in einer eingerückten Tabelle (Spezifikation, `POL-CT-20` mit drei Leerzeichen vor dem `|`), das
     Werkzeug erkennt es nicht; die zwei Fälle „POL CT 20 …“ in `SecurityTest` tragen keinen Tag. Das ist eine dritte
     Klasse der Ausnahme, die DoD 1 nicht kennt (V-5); Träger
-    [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+    [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
   - Zwei Klassen-Tags: `TypeRegistryInvalidTest` (`SPEC-253` Nr. 4 f), 10 Fälle) und `SnapshotComparatorTest`
     (`SPEC-255` Nr. 3, 17 Fälle). Der Review las alle Rümpfe und die Verifikation 24 von 36 Fällen; beide Klassen tragen
     bis auf je einen Fall („mehrere Fehler melden den kleinsten Feldpfad“, „ohne version zählt der Inhalt“, V-2, V-3).
@@ -400,7 +400,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (wave-004-kern, Architect: sechs Fälle, die das Ist festschreiben, F-2, V-2, V-3, Abweichung 1),
   [slice-445](../done/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
   (wave-011-testabdeckung, Test-Slice: 85 Bestandsfälle ohne Kennung, F-7, V-6) und die Erweiterung von
-  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: `POL-CT-20` als zweiter Fall des Rands, F-8, V-5).
 - **Steering-Loop-Eintrag (Lerneintrag):** Achte, neunte und zehnte Regel für einen Nachtag-Slice, `liegt in`
   `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regeln 8 bis 10 des Eintrags „seit slice-418“) · seit slice-418:

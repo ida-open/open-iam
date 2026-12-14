@@ -40,7 +40,7 @@ Bestand liegt bei 27 Testdateien mit 158 Fällen (`blf-api` 15 Dateien mit 96 F�
 mit `@spec`; Persistenz 11 mit 60, dazu vier Hilfsdateien ohne Fall; Archiv 1 mit 2). Ohne Kennung im Kommentar sind in
 `blf-api` vier Dateien mit 42 Fällen und in der Persistenz fünf mit 14. Der Quellsatz `src/integration` dieser Module
 gehört den Slices
-[slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
+[slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
 [slice-428](../done/slice-428-integrationsfaelle-von-outbox-neuberechnung-archiv-und-connector-taggen.md).
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der

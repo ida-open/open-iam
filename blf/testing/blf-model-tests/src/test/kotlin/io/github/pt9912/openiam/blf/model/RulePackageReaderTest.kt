@@ -95,6 +95,7 @@ class RulePackageReaderTest {
         return calculated.replace(from, to)
     }
 
+    /** @spec SPEC-464 Digest des Beispiels onboarding.json */
     @Test
     fun `kanonische Form und Digest gleichen dem Beispiel aus SPEC-464`() {
         val json = PackageJson.parse(onboarding.toByteArray(Charsets.UTF_8))
@@ -181,6 +182,7 @@ class RulePackageReaderTest {
         "",
     )
 
+    /** @spec SPEC-464 DECIDE und Prozessschritte aus onboarding.json */
     @Test
     fun `liest Regel DECIDE und Prozessdefinition aus SPEC-464`() {
         val content = RulePackageReader.read(decide.toByteArray(), declarations).content

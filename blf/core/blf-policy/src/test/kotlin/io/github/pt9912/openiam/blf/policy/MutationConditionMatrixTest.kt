@@ -57,6 +57,9 @@ class MutationConditionMatrixTest {
     /**
      * B1: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `and` und `or` über jedes Paar der fünf Stände in beiden
      * Reihenfolgen: mit `M` oder `U` unbekannt, auch neben einem absorbierenden Glied; sonst nach den drei Werten.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4
      */
     @Test
     fun `and und or ueber jedes Paar der fuenf Staende`() {
@@ -66,7 +69,13 @@ class MutationConditionMatrixTest {
         }
     }
 
-    /** B2: SPEC-386 Nr. 4 a), SPEC-385 Nr. 4, SPEC-340 Nr. 7 — `not` über W, F, O, M, U. */
+    /**
+     * B2: SPEC-386 Nr. 4 a), SPEC-385 Nr. 4, SPEC-340 Nr. 7 — `not` über W, F, O, M, U.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-340 Nr. 7 b)
+     */
     @Test
     fun `not ueber die fuenf Staende`() {
         val expected = mapOf(
@@ -79,6 +88,9 @@ class MutationConditionMatrixTest {
     /**
      * B3: SPEC-460 Nr. 10 c) und d), SPEC-340 Nr. 7 und 7 b) — `exists`, `isNull` und `coalesce(·, x)` bestimmen einen
      * fehlenden Wert als falsch, wahr und `x`; ein unbestimmter ist in allen drei unbekannt.
+     *
+     * @spec SPEC-460 Nr. 10 c) und d)
+     * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `exists isNull und coalesce ueber fehlend und unbestimmt`() {
@@ -97,6 +109,8 @@ class MutationConditionMatrixTest {
      * B5: SPEC-460 Nr. 7 und `AGENTS.md` §3.9 — `eq`, `ne`, `lt`, `le`, `gt`, `ge` über jede Paarung aus `INTEGER` und
      * `DECIMAL`, je kleiner, gleich und größer, vergleichen den Zahlenwert; gleich auch in zwei Kodierungen (`1` und
      * `1.0`, `1.5` und `1.50`).
+     *
+     * @spec SPEC-460 Nr. 7
      */
     @Test
     fun `Vergleiche ueber INTEGER und DECIMAL nach dem Zahlenwert`() {
@@ -128,6 +142,9 @@ class MutationConditionMatrixTest {
      * B7: SPEC-186 Nr. 3 und 7, SPEC-460 Nr. 7 und 7 b) — `add`, `sub`, `mul`, `div` über (INTEGER, INTEGER),
      * (INTEGER, DECIMAL) und (DECIMAL, DECIMAL) in einem Vergleich, aus Literalen und aus gelesenen Werten; `div` rundet
      * genau die Hälfte an der 19. Nachkommastelle von null weg, positiv und negativ.
+     *
+     * @spec SPEC-186 Nr. 3 und 7
+     * @spec SPEC-460 Nr. 7 und 7 b)
      */
     @Test
     fun `Arithmetik im Vergleich nach dem Zahlenwert`() {
@@ -153,6 +170,9 @@ class MutationConditionMatrixTest {
     /**
      * B7: SPEC-460 Nr. 10 a) und e), SPEC-340 Nr. 7 — fehlt ein Argument der Arithmetik, fehlt ihr Ergebnis und der
      * Vergleich ist unbekannt; ein unbestimmtes Argument macht ihn ebenso unbekannt.
+     *
+     * @spec SPEC-460 Nr. 10 a) und e)
+     * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `Arithmetik mit fehlendem oder unbestimmtem Argument ist unbekannt`() {
@@ -164,6 +184,9 @@ class MutationConditionMatrixTest {
     /**
      * B8: SPEC-460 Nr. 10 b), SPEC-385 Nr. 6, SPEC-386 Nr. 5 — neben einem absorbierenden Glied wird jedes Argument
      * ausgewertet und jeder seiner Knoten gezählt: bei einem Knoten drei, bei drei Knoten fünf Schritte.
+     *
+     * @spec SPEC-460 Nr. 10 b)
+     * @spec SPEC-385 Nr. 6 Zählung ausgewerteter Knoten im Vergleich
      */
     @Test
     fun `absorbierendes Glied zaehlt jeden Knoten des anderen`() {
@@ -184,6 +207,8 @@ class MutationConditionMatrixTest {
      * E3 (Werte): SPEC-460 Nr. 7 a) — ein `INTEGER`-Ergebnis auf den Rändern von 64 Bit und ein `DECIMAL`-Ergebnis mit
      * 38 Stellen sind Werte; eins darüber bzw. darunter, 39 Stellen und die Division durch null sind
      * `EVALUATION_ERROR`.
+     *
+     * @spec SPEC-460 Nr. 7 a)
      */
     @Test
     fun `Raender von 64 Bit und 38 Stellen`() {
@@ -212,6 +237,10 @@ class MutationConditionMatrixTest {
      * `eq` einen unbekannten; ein unbestimmter macht jede Funktion unbekannt, auch `and` und `or` neben einem
      * absorbierenden Glied (B1 mit drei Gliedern); ein bestimmtes Glied von `and`, das kein
      * Wahrheitswert ist, ist ein Typfehler (SPEC-385 Nr. 6).
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4 übernommene Behandlung fehlender und unbestimmter Werte
+     * @spec SPEC-460 Nr. 10 a)
      */
     @Test
     fun `offener Teil neben fehlendem und unbestimmtem Wert`() {
@@ -231,9 +260,11 @@ class MutationConditionMatrixTest {
     }
 
     /**
-     * Frage 1 mit SPEC-385 Nr. 6 und SPEC-460 Nr. 7 a) — die Grenzen je Knoten gelten auch für einen gelesenen Wert im
-     * Vergleich: ein `DECIMAL` mit 39 Stellen ist `EVALUATION_ERROR`, ein Text über `ENGINE_MAX_VALUE_BYTES`
-     * `POLICY_LIMIT_EXCEEDED`; mit 38 Stellen und genau der Grenze ist er ein Wert.
+     * Die Probe liest direkt einen Wert. Text auf der Grenze bleibt ein Wert, darüber folgt `POLICY_LIMIT_EXCEEDED`
+     * (SPEC-385 Nr. 6). Bei 39 Stellen folgt für den gelesenen `DECIMAL` `EVALUATION_ERROR`. Die Festlegung für
+     * gelesene Zahlen gegenüber Rechenergebnissen in SPEC-460 Nr. 7 a) trägt slice-375.
+     *
+     * @spec SPEC-385 Nr. 6 Grenze der Textgröße beim Lesen eines Knotens
      */
     @Test
     fun `Grenzen je Knoten gelten fuer gelesene Werte`() {

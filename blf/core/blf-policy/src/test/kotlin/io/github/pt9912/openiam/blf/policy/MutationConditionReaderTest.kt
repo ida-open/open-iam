@@ -57,6 +57,8 @@ class MutationConditionReaderTest {
     /**
      * L1: SPEC-386 Nr. 4 a) — `false and offen` ist falsch in beiden Reihenfolgen, `true or offen` wahr; sonst bleibt
      * der offene Teil als Rest stehen.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `offene Teile folgen der Logik der drei Werte`() {
@@ -71,6 +73,10 @@ class MutationConditionReaderTest {
      * L3: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `exists`, `isNull` und `coalesce` bestimmen einen fehlenden Wert;
      * außerhalb von ihnen ist eine Bedingung über ihn unbekannt. `exists` über eine leere Liste ist falsch
      * (SPEC-460 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4 Behandlung fehlender und unbestimmter Werte im Vergleich
+     * @spec SPEC-460 Nr. 10 c)
      */
     @Test
     fun `fehlender Wert ist in exists isNull und coalesce bestimmt und sonst unbekannt`() {
@@ -89,6 +95,8 @@ class MutationConditionReaderTest {
     /**
      * L5: SPEC-460 Nr. 8 — Text vergleicht Codepunkte: U+FFFF liegt vor U+1F600, obwohl seine UTF-16-Einheit größer ist
      * als das erste Surrogat von U+1F600.
+     *
+     * @spec SPEC-460 Nr. 8
      */
     @Test
     fun `Ordnung von Text vergleicht Codepunkte`() {
@@ -101,6 +109,8 @@ class MutationConditionReaderTest {
      * L5: SPEC-460 Nr. 7 und `AGENTS.md` §3.9 — Dezimalzahlen gleichen sich bei zwei Kodierungen desselben Werts, ganze
      * Zahlen vergleichen ihren Zahlenwert. SPEC-460 Nr. 6 mit SPEC-001 — `lt` bis `ge` vergleichen zwei `DATETIME`, und
      * ein `DATETIME` ist ein UTC-Zeitpunkt: der frühere liegt vor dem späteren. Je Grenze gleich und eins daneben.
+     *
+     * @spec SPEC-460 Nr. 6 und 7
      */
     @Test
     fun `Zahlen und Zeitpunkte vergleichen ihren Wert`() {
@@ -120,6 +130,8 @@ class MutationConditionReaderTest {
     /**
      * L6: SPEC-172 — jeder ausgewertete Ausdrucksknoten zählt einen Schritt, `containsItem` zusätzlich einen je
      * verarbeitetem Element: drei Knoten und drei Elemente.
+     *
+     * @spec SPEC-172 Zählung der Knoten und Sammlungselemente
      */
     @Test
     fun `containsItem zaehlt je Element einen Schritt`() {
@@ -142,6 +154,8 @@ class MutationConditionReaderTest {
      * L2: SPEC-386 Nr. 4 a) — ein Verbot mit `call.permissions` bleibt vorher und nachher offen. Ist der Restausdruck
      * gleich, ist es kein Vorteil; hängt er am geänderten Wert, ist er ein anderer, und das Verbot ist nachher nicht
      * mehr sicher.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `gleicher Restausdruck ist kein Vorteil und ein geaenderter einer`() {
@@ -161,6 +175,8 @@ class MutationConditionReaderTest {
     /**
      * L4: SPEC-386 Nr. 4 a) — bei einem Verbot zählt unbekannt als sicher: Trifft es vorher über einen fehlenden Wert
      * zu und nachher nicht, ist es ein Vorteil. Eine Erlaubnis, die nachher unbekannt ist, ist nicht möglich.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `unbekannt ist im Verbot sicher und in der Erlaubnis nicht moeglich`() {
