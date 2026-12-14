@@ -220,11 +220,15 @@ Er ordnet die fehlenden Orakel für Versionskonflikt, Löschumfang, Aktivierungs
 Katalogzeilen oder einer Klausel und einem auflösbaren Träger zu. Er schreibt keine Abdeckungsuntergrenzen und gehört
 zur Nachtag-Gruppe, weil deren Fallinventur die offenen Nachweise trägt.
 
-Der G1-Teil aus [slice-416](next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
-belegt den Quellenzähler im Teilnehmer mit der Sperrfolge (G3).
-[slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt den produktiven
-IAM-Quellenlöschpfad mit Ablage und Restore in der geplanten IAM-Welle. Die Closure der Testabdeckungswelle
-prüft den isolierten Zählerbeleg und den auflösbaren Träger.
+[slice-416](next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) belegt für G1/G3
+die echte Wurzelanlage, die Grenze der Endpunktsperren beim Relationsabgleich und die frühe Zählerfolge im
+isolierten Identitätslöschanlass. In der geplanten IAM-Welle trägt
+[slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) die produktive Identitätslöschung
+mit Quellenvermerken, früher Erhöhung der Identitätszähler, Ablage und Restore.
+[slice-461](open/slice-461-organisationsport-mit-zaehlern-anbinden.md) trägt die Organisationsbefehle und
+[slice-462](open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) die Identitätsanlage und die Benennung
+einer Verantwortlichen am jeweiligen Fachport. Die Closure der Testabdeckungswelle prüft die lokalen Fälle und
+die auflösbaren Träger.
 
 ## 5. Abhängigkeiten
 

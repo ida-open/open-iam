@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
 
-**Berührte Spec-Stellen:** `SPEC-125` f) bis i) · `SPEC-341` Nr. 7 · `SPEC-362` Nr. 1 bis Nr. 7 ·
+**Berührte Spec-Stellen:** `SPEC-125` f) bis i) · `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b) ·
+`SPEC-362` Nr. 1 bis Nr. 7 ·
 `SPEC-366` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-411` Nr. 1, Nr. 8 und Nr. 10 · `SPEC-428` Nr. 3 f).
 
 **Verantwortlich:** —
@@ -46,7 +47,8 @@ Vermerkarchiv als gesperrt ab.
 **Übernimmt:** Aus
 [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 G1 den produktiven Verknüpfungs- und Vermerkschreiber sowie die Bindung der vollständigen IAM-Identitätslöschung
-mit Ablage, Restore und anschließendem Quellenlauf.
+mit Ablage, Restore und anschließendem Quellenlauf. G3 steuert die Erhöhung der betroffenen
+`assignmentRevision` vor den Prüfungen in der produktiven Löschung und ihrer Wiederanwendung bei.
 
 **Abgrenzung**
 
@@ -74,13 +76,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
       nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung.
 - [ ] Die produktive Identitätslöschung ruft den Zählerteilnehmer und die nach `SPEC-125` h) und i) zuständigen
-      Teilnehmer in derselben Transaktion auf. Sie entfernt eine Quellverknüpfung und schreibt den Sperrvermerk
+      Teilnehmer in derselben Transaktion auf. Die organisatorischen und IAM-Teilnehmer halten die Sperrfolge
+      und erhöhen die tatsächlich betroffenen `assignmentRevision` in vorzeichenloser UUID-Reihenfolge pro
+      Identität einmal vor den einschlägigen fachlichen Prüfungen. Die Löschung entfernt eine Quellverknüpfung
+      und schreibt den Sperrvermerk
       `DELETED` oder wandelt eine bestehende Sperre in ihn um. Dieselbe Transaktion speichert den ausstehenden
       Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
       entsteht kein Quellenvermerk.
 - [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
       Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
-      Wiederanlauf belegt `CLEAR` vor `SET`, `DELETED` vor `UNLINKED` und verhindert Neuanlage und
+      Wiederanlauf hält bei erneut wirksamer Löschung dieselbe Zählerfolge und die Idempotenz bei Wiederholung.
+      Er belegt `CLEAR` vor `SET`, `DELETED` vor `UNLINKED` und verhindert Neuanlage und
       Neuverknüpfung zum gesperrten Datensatz. Bei unlesbarer Ablage werden keine Anfragen bedient.
       Klartext des synthetischen Korrelationsmerkmals erscheint weder in den Vermerken noch in Logs,
       Audit, Berichten oder Archivnutzlast. Die Fälle prüfen die Beschränkung auf den betroffenen Mandanten.
@@ -129,6 +135,7 @@ gebunden. Dieser Slice verbindet sie und belegt ihre Wirkung im Löschpfad der I
 |---|---|
 | `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-386` Nr. 6 | Der Quellenlauf legt die Verknüpfung im Mandanten an. Entknüpfen, `UNLINKED`, Aufheben und berechtigtes erneutes Verknüpfen halten die Schutzwirkung. Ein gleiches Merkmal in der anderen Quelle oder im anderen Mandanten prüft den jeweiligen Geltungsbereich der Sperre bzw. des Vermerks. Fehlende Prüfung, falsche Suchwertdomäne, Entknüpfen für die eigene Person, unberechtigtes Aufheben und Weiterarbeiten trotz fehlender Verifizierbarkeit müssen auffallen. |
 | `SPEC-125` f), h) und i), `SPEC-341` Nr. 7, `SPEC-362` Nr. 4 b) | Löschen ohne Quelle, mit Verknüpfung und mit bereits bestehender Sperre. Beobachtet werden das entfernte Objekt samt dem für die Identität zuständigen Modulbestand, der Quellenzähler in der richtigen Transaktionsphase, `DELETED` und der ausstehende Archiveintrag. Aktive Zuweisung oder ein nach i) hinderndes Ziel weist ab. Eine erzwungene Rücknahme nach begonnener Änderung lässt Objekt, Daten, Quelle und Archivauftrag im Vorzustand. Weglassen eines Pflichtteilnehmers, von Verknüpfungsabbau, von Vermerk oder ausstehendem Eintrag bricht die jeweilige Probe. |
+| `SPEC-337` Nr. 4 und Nr. 7, `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b), `SPEC-386` Nr. 6 | Die produktive Löschung und ihre wirksame Wiederanwendung erhöhen nach Organisations-, Zuordnungs- und Quellenzähler die tatsächlich betroffenen Identitätsenden einmal in vorzeichenloser UUID-Reihenfolge vor den Prüfungen. Zählererhöhungen gelten in der Löschtransaktion. Fall mit mehreren betroffenen Enden und einem unbeteiligten Ende, Abweisung, erzwungenem Rollback, serialisiertem Retry und Replay ohne neue Wirkung. Eine bloße Sperre oder eine Erhöhung erst nach den Prüfungen bricht die Probe. |
 | `SPEC-125` g), `SPEC-362` Nr. 5 bis Nr. 7, `SPEC-411` Nr. 1, Nr. 8 und Nr. 10, `SPEC-428` Nr. 3 f) | Ausstehender Eintrag bei fehlender Ablage, Nachholen nach Wiederverfügbarkeit und erneute Zustellung. Nach Sicherung verknüpfte und gelöschte Identität sowie eine entknüpfte Identität bleiben nach Restore gesperrt. Ein bereits in der Sicherung vorhandenes Objekt wird erneut samt IAM-Quellenzustand entfernt. Der zweite Restore-Lauf verliert keinen Vermerk, offene Anfragen werden erst nach Wiederanwendung angenommen. `CLEAR` verhindert Wiederauferstehen, `DELETED` bleibt vor `UNLINKED`, die Quellenentfernung lässt Vermerke bestehen. Unlesbare Ablage und die umgekehrte Reihenfolge von Löschprotokoll und Vermerken sind Gegenproben. |
 
 Die Kriterien „Negative (Sperrvermerk)“ und „Boundary (Vermerke nach Restore)“ aus

@@ -40,13 +40,11 @@ Festlegung trägt, die Spezifikation ergänzt wird oder der Code nachzieht. Dara
 - G2: `rejected` weist eine Transaktion eines anderen Mandanten mit `ScopeViolation` ab, ohne dass ein Speicher gerufen
   würde. `SPEC-341` Nr. 1 c) und Nr. 3 b) nennen für `rejected` keine Prüfung des Mandanten; wegen der Mutation
   „Prüfung entfernt“ bleibt der Ausgang ohne Fall.
-- G3: Zeitpunkt und Anlass der Erhöhung. `SPEC-337` Nr. 4 lässt den Organisationszähler „vor dem ersten Lesen von
-  Objekten und Relationen“ erhöhen, `SPEC-341` Nr. 1 c) nennt die Erhöhung von `assignmentRevision` in `lock`. Der
-  Teilnehmer erhöht bei der Anlage einer Einheit bereits in `lock`. Bei der Löschung einer Einheit oder Identität
-  und bei Organisationsrelationen sperrt er dort ausschließlich und erhöht in `applied`. Lesart in slice-333:
-  gleichwertig, weil die Sperre ab `lock` bis zum Commit hält. Ob eine Änderung einer
-  Einheit oder einer Identität ohne Löschen einen der Zähler erhöht, legt keine der Stellen fest; die Listen in
-  `SPEC-337` Nr. 4, `SPEC-346` Nr. 10 und `SPEC-341` Nr. 9 nennen, was erhöht, nicht, was es nicht tut.
+- G3: Der gebundene Wurzelanlagepfad erhöht den Organisationszähler nach Rechten und Ledger vor dem ersten
+  fachlichen Lesen. Der eindeutige Löschanlass im IAM-Teilnehmer erhöht vor dem Lesen Organisations- und
+  Zuordnungszähler sowie den Quellenzähler. Die vorhandene Relationsplanung unterscheidet reine Attributänderung
+  und einen erneut gewünschten vorhandenen Bezug anhand der Endpunktsperren und des Deltas. Die Produktfälle
+  mit `OrganisationPort`, `IdentityPort` und Identitätslöschung tragen die in §3 verankerten IAM-Slices.
 - G4: Bei Anlage und Änderung einer Identität sperrt `lock` den Zähler der Zuordnungen und den Quellenzähler bei
   Änderung gemeinsam, bei Anlage nicht. `SPEC-341` Nr. 9, `SPEC-346` Nr. 10 und `SPEC-362` Nr. 4 legen die erhöhenden
   Übergänge fest, keine Lesesperre.
@@ -88,17 +86,24 @@ Festlegung trägt, die Spezifikation ergänzt wird oder der Code nachzieht. Dara
 - Fälle zu den Zusagen, die slice-333 belegt — sie liegen dort.
 - Den produktiven Quellenlöschpfad einschließlich Verknüpfung, Sperrvermerk, Ablage und Restore trägt
   [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in der geplanten IAM-Welle.
-  Der lokale Teilnehmerfall liefert allein den Beleg für Quellenzähler und Sperrfolge.
+  Der lokale Teilnehmerfall liefert den Beleg für die drei frühen Zählererhöhungen und ihre Sperrfolge.
+- Die produktiven Organisationsbefehle und die Identitätsanlage mit Organisations- oder Verantwortungsbezug
+  benötigen den tatsächlichen Fachschreiber für wirksame Deltas. Sie liegen bei
+  [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) und
+  [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md).
 - Die Punkte E1 bis E8 der Identitätssicht — Träger ist
   [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md).
 
 ## 2. Definition of Done
 
-- [ ] Zähler und Schreibreihenfolge (verbleibender Teil von G1, G3, G4, G7). Die Transaktionsprobe erfasst Erwerb,
-      Modus und frühe Erhöhung je Zähler vor der betroffenen Leseoperation bzw. Prüfung. Bei Identitätslöschung
-      steigt der Quellenzähler genau einmal zwischen Zuordnungen und `assignmentRevision`. Abweisung, Rollback und
-      Replay ohne neue Wirkung lassen den Zähler unverändert. Mehrere Identitätszähler folgen der
-      vorzeichenlosen UUID-Ordnung.
+- [ ] Zähler und Schreibreihenfolge (verbleibender Teil von G1 und G3, G4, G7). Die gebundene Wurzelanlage erhöht
+      ausschließlich den Organisationszähler, genau einmal nach Rechten und Ledger und vor dem ersten Fachlesen.
+      Der eindeutige Identitätslöschanlass im Teilnehmer erhöht ausschließlich Organisations-, Zuordnungs- und
+      Quellenzähler in dieser Reihenfolge jeweils einmal vor dem Fachlesen, auch bei einer neuen Quellenzählerzeile.
+      `applied` erhöht diese Zähler kein zweites Mal. Abweisung, Rollback und Replay ohne neue Wirkung lassen
+      die Zählerstände unverändert. Die Attributänderung umgeht Endpunktsperren. Beim erneut gewünschten Bezug
+      beobachtet der Fall die Endpunktsperren und das leere Delta. G7 prüft `advance` separat und einmal je
+      betroffener Identität in vorzeichenloser UUID-Ordnung.
 - [ ] Grenzen von Teilnehmer und Wächter (G2, G8, G9, G10, G13). Die Fälle prüfen den fremden Geltungsraum vor
       Portzugriff, das zulässige Audit-Feld, den Ruheeintrag für registrierte unverwaltete Relationen und die
       Zustände der pseudonymisierten Gleichheit einschließlich des ausbleibenden Effekts bei technischem Fehler.
@@ -127,7 +132,8 @@ Festlegung trägt, die Spezifikation ergänzt wird oder der Code nachzieht. Dara
 | `spec/specification.md` | update | Technische Präzisierungen der Teilnehmer- und Zugriffsverträge aus der Satztabelle |
 | `iam/application/open-iam-identity/src/` | update | Teilnehmer, Zähler und Wächter samt Fällen für G1 bis G4 sowie G7 bis G10 und G13 |
 | `iam/application/open-iam-access/src/` | update | Rollen-/Vormerkungsquelle und Verantwortlichkeiten samt Fällen für G5, G6, G11 und G12 |
-| `blf/core/blf-engine/src/test/` | update bei Bedarf | G13 am vorhandenen Aufrufer der pseudonymisierten Vergleichsoperation belegen |
+| `blf/core/blf-engine/src/test/` | update bei Bedarf | Gebundene Wurzelanlage und Relationsplanung belegen |
+| `blf/testing/blf-testing/src/test/` | update bei Bedarf | G13 im `ObjectPortMutationBoundaryTest` am vorhandenen Objektport mit gebundenem Vergleich und gespeichertem Vorzustand belegen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -183,7 +189,7 @@ die Transaktionsführung und die Serialisierung bleiben im Rahmen von
 **G1 und Rückführung.** `SPEC-362` Nr. 4 verlangt die Quellenzählererhöhung für jede Identitätslöschung.
 `IdentityMutationParticipant.lock` hält den Quellenzähler geteilt; `applied` erhöht ihn nicht. Der Zähler und
 seine Vorordnung sind als eigener Teilnehmervertrag lieferbar. Die Probe erfasst in derselben Transaktion
-Organisationszähler, Zuordnungszähler, Quellenzähler, Zähler der betroffenen Identitäten und die erste Objektzeile.
+Organisationszähler, Zuordnungszähler, Quellenzähler und das erste fachliche Lesen.
 Eine erfolgreiche Löschung erhöht den Quellenzähler genau einmal; Abweisung, Rollback und Wiederholung ohne neue
 Wirkung lassen den Zähler unverändert. Ein Teilnehmerfall prüft diese Zusage am Übergang. Der Vollpfad
 muss den Teilnehmer im tatsächlichen Löschen einschließlich der Wiederanwendung nach Restore aufrufen.
@@ -204,41 +210,46 @@ Die produktive Abnahme erhält
 Teilnehmersperre und Zählererhöhung mit G3 im vorhandenen Schreibvertrag der Identität und die Nachweise
 der Zugriffssicht. Die Satztabelle bindet den isolierten Zählerfall und den separaten Produktträger.
 
-**G3 und tatsächliche Phase.** Die registrierte Wurzelanlage erhöht den Organisationszähler im frühen `lock`.
-Beim Löschen einer Einheit oder Identität und beim Änderungsanlass einer Organisationsrelation nimmt `lock` heute
-nur die ausschließliche Sperre. `ObjectComponent.commandAccess` ruft `lock` nach dem Ledger auf und vor den
-Objekt- und Relationszugriffen. Zum Beispiel liest `ObjectRelationWriter.prepareObjectRemoval` in der
-Löschvorbereitung, während `IdentityMutationParticipant.applied` die Zähler erst beim ausgeführten Delta erhöht.
-Die Zeilensperre serialisiert die Transaktionen. Sie erfüllt den in `SPEC-337` Nr. 4 und `SPEC-346` Nr. 10
-geforderten frühen Schreibzeitpunkt noch nicht. `lockBeforeObjects` sperrt die Zähler der Identitäten,
-`applied` erhöht sie erst nach den Prüfungen. Auch hier reicht die frühere Sperre gegenüber `SPEC-341` Nr. 11 b)
-für die vor den Prüfungen verlangte Erhöhung nicht aus. Die vorhandenen Helfer in `MutationParticipantTest`
-führen `lock` und `applied` in getrennten Transaktionen aus. Ein Aufrufabgleich im gemeinsamen
-Transaktionsablauf belegt den Zeitpunkt.
+**G3 und tatsächliche Phase.** Die registrierte Wurzelanlage läuft über `OrganisationRootCreation` und
+`ObjectComponent`. Der Fall beobachtet Rechte und Ledger vor der ausschließlichen Erhöhung des Organisationszählers,
+das erste fachliche Lesen danach und die ausbleibende Erhöhung der übrigen Zähler. Erfolgreicher Replay verwendet den
+vorhandenen Ledgereintrag. Abweisung und erzwungene Rücknahme nach begonnener Arbeit lassen die Zählerstände bestehen.
 
-Die geltende Reihenfolge für wirksame Anlässe bleibt bestehen. Der Organisationszähler steigt vor der ersten
-fachlichen Leseoperation, die Zuordnungen folgen für die in `SPEC-346` Nr. 10 genannten Anlässe zu Beginn,
-danach der Quellenzähler bei Identitätslöschung, dann die betroffenen `assignmentRevision` vor den Prüfungen nach
-`SPEC-341` Nr. 11 b). Die Probe verfolgt
-Lesezugriffe, Sperren und Zählerschreibvorgänge im selben Transaktionsablauf. Ein gleicher Organisationswert nach
-`SPEC-337` Nr. 2, eine gewöhnliche Attributänderung und ein Replay bleiben ohne fachliche Fortschreibung.
-Lässt sich die Früherhöhung beim vorhandenen Auftrag verlässlich erst nach Kenntnis eines tatsächlichen Deltas
-von einem wirkungslosen Aufruf trennen, gehört dessen produktiver Aufrufer in denselben Schnitt. Der Plan setzt
-die frühe Sperre nicht mit der geforderten frühen Erhöhung gleich. Die Sperrordnung der Zähler richtet sich
-nach `SPEC-386` Nr. 6, `SPEC-341` Nr. 1 c) und Nr. 9 sowie `SPEC-362` Nr. 4.
+Der Teilnehmerfall führt nach einem eindeutig feststehenden Identitätslöschanlass `lock`, den ersten fachlichen
+Lesezugriff und `applied` im selben Transaktionsablauf aus. Ausschließlicher Erwerb und Erhöhung folgen in der
+Reihenfolge Organisationszähler, Zuordnungszähler (`PrincipalState.revision`), Quellenzähler. Für jede Zeile
+gilt einmal +1, auch wenn sie in diesem Lauf erstmals angelegt wird. Der Fall schließt eine zweite Erhöhung in
+`applied` aus und beobachtet Rollback und Replay. G1 trägt daran den exklusiven Quellenzugriff.
+
+Eine gewöhnliche Attributänderung ohne Relationsangabe umgeht die Endpunktsperren der Relationsplanung. Fordert
+ein Aufruf einen bestehenden Bezug erneut an, nimmt die Planung die Endpunktsperren vor dem Deltaabgleich und
+ermittelt ein leeres Relationsdelta. Die Endpunkte stehen beim Sperren fest, ihre wirksame Änderung erst nach dem
+Abgleich. Ein frühes `lockBeforeObjects` dient der Sperrung. Ein pauschales frühes `assignmentRevision` würde
+wirkungslose Aufrufe mitzählen. Die separate G7-Probe beobachtet die tatsächliche Zählerschreibung in `advance`
+für eine bekannte betroffene Menge.
+
+Die Produktabnahme für wirksame Befehle trägt [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md)
+für die Organisationsbefehle einschließlich Löschung einer Einheit und
+[slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) für die Anlage und Benennung einer
+Verantwortlichen über `IdentityPort`. [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)
+beobachtet die frühe Erhöhung der tatsächlich betroffenen `assignmentRevision` bei produktiver
+Identitätslöschung und ihrer Wiederanwendung. Die Sperrordnung folgt `SPEC-386` Nr. 6, `SPEC-341` Nr. 1 c),
+Nr. 9 und Nr. 11 b) sowie `SPEC-362` Nr. 4.
 
 ### Zustands- und Satztabelle
 
 | Punkt und Festlegung | Entscheidung für den Träger | Zustände und rote Gegenprobe |
 |---|---|---|
-| G1 · `SPEC-362` Nr. 4 Satz nach d), `SPEC-386` Nr. 6, `SPEC-341` Nr. 9 | Der Teilnehmer erhöht `iam_source_revision` ausschließlich nach den Zuordnungen und vor `assignmentRevision`. Die Probe hält diese Folge bis zum ersten Objektlesen einer gemeinsamen Transaktion. | Löschung mit vorhandenem und mit erstmals angelegtem Zähler, Rollback und Wiederholung. Eine ausgelassene, doppelte oder zu spät gestellte Erhöhung bzw. ein gemeinsamer statt ausschließlicher Quellenzugriff macht die passende Probe rot. |
+| G1/G3 · `SPEC-362` Nr. 4 Satz nach d), `SPEC-386` Nr. 6, `SPEC-341` Nr. 9, `SPEC-346` Nr. 10 | Eindeutiger Löschanlass im Teilnehmer. In derselben Transaktion vor erstem Fachlesen Organisationszähler → Zuordnungszähler → Quellenzähler exklusiv und jeweils genau +1. `applied` erhöht diese Zähler kein zweites Mal. | Vorhandene und neue Zählerzeile, Rollback und Replay. Eine ausgelassene, doppelte, zu späte oder geteilte Zählererhöhung bricht die passende Probe. |
 | G1 · `SPEC-362` Nr. 4 b), Nr. 5 und Nr. 6, `SPEC-125` g) und h) | Träger [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) §2 und §3. Dessen Abnahme hält atomare Entknüpfung, Umwandlung zu `DELETED`, dauerhafte Ablage und Wiederanwendung aus dem Löschprotokoll. | Ohne Verknüpfung oder Sperre kein erfundener Vermerk. Verknüpft und gesperrt: Löschung oder Wiederanwendung, Rollback, anschließender Quellenlauf. Weglassen eines Vermerks, der Entknüpfung oder der ausstehenden Ablage macht die jeweilige Probe rot. |
 | G2 · `SPEC-341` Nr. 1 c) und Nr. 3 b), Mandantenbindung nach Nr. 6 | Die technische Grenze von `rejected` präzisieren: Tenant-Transaktion des Aufrufs, `ScopeViolation` bei Widerspruch vor Zugriff oder Rückgabe des Entwurfs. Form des Aufruferfehlers nach `SPEC-441` Nr. 2 g). | Eigener Mandant, fremder Tenant-Kontext und `INSTALLATION`. Verwalteter und anderer Typ. Entfernt die Implementierung die Eingangskontrolle, wird die Probe am speicherlosen Rückgabepfad rot. |
-| G3 · `SPEC-337` Nr. 2 und Nr. 4, `SPEC-346` Nr. 10, `SPEC-341` Nr. 1 c) und Nr. 9 | Code folgt den frühen Erhöhungen und deren Reihenfolge. Prüfpunkte im Absatz zu G3. Eine Bestandsprobe, die erst nach `applied` liest, deckt den Zeitpunkt nicht ab. | Anlage/Löschung einer Einheit, Identitätslöschung, wirksames Anlegen/Entfernen einer Organisationsrelation und Benennung einer Verantwortlichen, gleiche Zielangabe, reine Attributänderung, Replay/Abweisung. Pro Mutation die frühe Erhöhung nach das erste Lesen verschieben oder einen unbeteiligten Zähler erhöhen. |
+| G3 · `SPEC-337` Nr. 2 und Nr. 4, `SPEC-386` Nr. 6 | Die gebundene Wurzelanlage erhöht ausschließlich den Organisationszähler genau einmal zwischen Rechten/Ledger und dem ersten Fachlesen. | Erfolg, Abweisung, Rollback nach der Erhöhung und Replay. Verspätete Erhöhung oder ein weiterer Zähler brechen den Fall. |
+| G3 · `SPEC-337` Nr. 2 und Nr. 4, `SPEC-341` Nr. 11 b) | Reine Attributänderung umgeht Endpunktsperren. Beim erneut gewünschten vorhandenen Bezug stehen Endpunktsperren vor dem leeren Relationsdelta. | Attributänderung ohne Relationsangabe sowie wiederholte explizite Zielangabe. Eine Erhöhung allein wegen der vor dem Delta bekannten Endpunkte bricht den Fall. |
+| G3 · `SPEC-337` Nr. 2 und Nr. 4 bis Nr. 7, `SPEC-338` Nr. 2 und Nr. 4, `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b) | Produktive Deltas und frühe Erhöhung vor den Prüfungen: [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) für Organisationsbefehle, [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) für Anlage und Verantwortung über `IdentityPort`, [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) für produktive Identitätslöschung und Restore. | Die Träger prüfen wirksame und wirkungslose Aufträge, Abweisung, Rollback und Replay im jeweiligen Produktpfad. |
 | G4 · `SPEC-386` Nr. 6, `SPEC-346` Nr. 10, `SPEC-362` Nr. 4, `SPEC-356` Nr. 7 | Die Sperre beim Lesen der Schutzvorgaben einer vorhandenen Identität als geteilte Sperre für den gewöhnlichen Änderungsweg präzisieren. Die exklusiven Anlässe bleiben bei G1/G3. Die reine Anlage ohne beteiligte Zuordnung hat keine bestehende Quellenbindung zu lesen. | Anlage ohne Zuordnung, gewöhnliches Update, Löschung als Sonderfall. Die Probe erfasst pro Zähler Reihenfolge und Modus vor der Quellenabfrage, einschließlich Quellenwechsel unter demselben Zähler. Mutation lässt eine Sperre weg bzw. fordert sie im Anlagenfall ohne Anlass an. |
 | G5 · `SPEC-388` Nr. 1 e) (3) und (4), `SPEC-308` Nr. 1 b) | In der Zugriffssicht bleibt eine ungültige Owner-Definition leseseitig ein Fehler `POLICY_UNAVAILABLE`. Code zieht bei explizit leerem `owners` nach; der Fehler gilt auch bei fehlendem Feld oder nicht kanonischem Eintrag. Ein gültiger Owner ohne zugeordnete Identität trägt kein Paar. Die technische Unterscheidung ist im Zugriffsvertrag zu präzisieren. | Fehlend, leer, unlesbar, kanonischer Owner ohne Identität sowie zugeordnet. Vorhandenes kanonisch ungültiges Beispiel aus `RoleResponsibilitiesTest` übernimmt den Nachweis, eigener Leerlistenfall fängt das Übergehen der ungültigen Definition; der Vertragsfall behält die gültige Abwesenheit. |
 | G6 · `SPEC-314` Nr. 8 b), `SPEC-388` Nr. 1 e) (4) | Die interne Rollenkennungsform der Zugriffssicht ist kanonischer UUID-Text. Eine nicht kanonische Eingabe an `ownersOf` ist vor dem Rollen-Speicherzugriff ungültig und liefert eine leere Antwort mit `count = 0`. Gespeicherte fehlerhafte Verweise fallen unter G11. | Kanonisches Pendant findet im selben Mandanten tatsächlich ein Paar. Die Großbuchstabenform und eine syntaktisch ungültige Form liefern leer ohne Rollen-Speicheraufruf. Eine Mutation akzeptiert die alternative Kodierung und lässt die Probe rot werden. |
-| G7 · `SPEC-341` Nr. 9 und Nr. 11 b), Ordnungsvergleich `SPEC-441` Nr. 4 e) und `SPEC-446` Nr. 3 f) | Aufsteigend meint vorzeichenlose UUID-Bytefolge. Die Sortierung des kanonischen Texts hat dieselbe Ordnung; im Spec-Satz für den Zähler präzisieren. `DesiredStateRecorder` sortiert bei anderen Sperrmengen. Sein Pfad ist von der Entscheidung unberührt. | UUIDs beiderseits `7f…`/`80…`, Dublette und vertauschte Eingabe. Sowohl Erwerb als auch Erhöhung der betroffenen Zähler in vorzeichenloser Reihenfolge, jede Zeile einmal. Wechsel zu vorzeichenbehafteter natürlicher UUID-Ordnung bzw. fehlende Deduplizierung machen die Probe rot. |
+| G7 · `SPEC-341` Nr. 9 und Nr. 11 b), Ordnungsvergleich `SPEC-441` Nr. 4 e) und `SPEC-446` Nr. 3 f) | Aufsteigend meint vorzeichenlose UUID-Bytefolge. Die Sortierung des kanonischen Texts hat dieselbe Ordnung; im Spec-Satz für den Zähler präzisieren. `DesiredStateRecorder` sortiert bei anderen Sperrmengen. Sein Pfad ist von der Entscheidung unberührt. | UUIDs beiderseits `7f…`/`80…`, Dublette und vertauschte Eingabe. `lock` belegt den Sperrerwerb; `advance` belegt separat die Erhöhung der betroffenen Zähler in vorzeichenloser Reihenfolge, jede Zeile einmal. Wechsel zu vorzeichenbehafteter natürlicher UUID-Ordnung bzw. fehlende Deduplizierung machen die Probe rot. |
 | G8 · `SPEC-341` Nr. 3 b), `SPEC-337` Nr. 3 und Nr. 7, `SPEC-300` Nr. 6 | Der Audit-Entwurf trägt `relationTypeId`, wenn eine bekannte verwaltete Relation Anlass der Abweisung ist. Der verwaltete Typ `org_unit` trägt dieses Relationsfeld nicht. Andere Ergebnis- oder Standsfelder bleiben nach Nr. 3 b) begrenzt. | Bekannte Organisationsrelation, `identity_responsible`, `org_unit`, anderer Typ und vorhandener Zielentwurf. Die Mutation vertauscht die Fallunterscheidung oder übernimmt eine angestrebte Kennung. Der bestehende Entwurfstest ergänzt das genaue `relationTypeId`-Orakel. |
 | G9 · `SPEC-366` Nr. 1 a), `SPEC-341` Nr. 6, `SPEC-300` Nr. 5 und Nr. 6 | Für den `MutationGuard` dieselbe technische Scope-Grenze wie G2 festlegen. Ein widersprüchlicher Aufruf endet vor den fachlichen Verzweigungen und vor Quellenzugriff. | Eigener Mandant behält die fachliche Abweisung des verwalteten Typs. In fremdem Tenant oder `INSTALLATION` wirft derselbe Aufruf `ScopeViolation` ohne Speicherzugriff. Entfernen der Eingangskontrolle macht die Probe auch am speicherlosen Pfad rot. |
 | G10 · `SPEC-340` Nr. 1 a), `SPEC-253` Nr. 12 d) | Im gebundenen Registry-Paar ist ein registrierter Typ ohne `managed`-Kennzeichnung als nicht verwaltet markiert. Fehlende Relationsdeklaration erzeugt keinen Ruheeintrag. Die Kombination aus registrierter Relation und fehlendem Zugriffseintrag ist kein Zustand dieser Bindung und begründet keine negative fachliche Erlaubnis. | Eine nicht verwaltete, tatsächlich registrierte Relation erhält den Ruheeintrag im passenden Lebenszyklusstand. Die systemgeführte bleibt ausgenommen, die nicht deklarierte erzeugt keinen Eintrag. Der Mutant behandelt die normale Relation als verwaltet oder schreibt ohne Deklaration. Ein isoliert fehlender Registry-Eintrag einer sonst registrierten Relation gehört nicht zur Abnahme. |
@@ -257,7 +268,7 @@ sind in der folgenden Zuordnung begrenzt. Der produktive Löschpfad trägt seine
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative (Zusatzwissen nicht verfügbar) | G13 hält den Fehler im aufrufenden Mutationspfad ohne Änderung oder Ausgabe von Werten. Vollständigen Schlüssel-Lifecycle und Rückführung tragen die Pseudonymisierungsfälle außerhalb dieses Schnitts. |
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary (Vertragsfälle), Negative (Mandantenkontext) und Negative (mandantenübergreifende Operation) | G2/G9 prüfen falschen Geltungsraum ohne Speicherzugriff. G11 hält fehlende und fremde erforderliche Verweise ununterscheidbar. Authentisierung, Aussteller und Driving-Adapter sind außerhalb dieses Schnitts. |
 | [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Negative (geführtes Attribut und Berechtigung), Negative (Sperrvermerk), Boundary (Vermerke nach Restore) | G13 hält den Schutz des geführten Attributs im vorhandenen Mutationspfad. Die beiden Lösch- und Archivkriterien liegen bei slice-460. |
-| [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Boundary (Löschen), Negative (Zyklen und Mandant) | G3/G4 halten die Serialisierung vor den fachlichen Prüfungen und die Abwesenheit einer Wirkung bei Abweisung. Der Organisationsport und seine fachlichen Entscheidungen sind außerhalb dieses Schnitts. |
+| [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Boundary (Löschen), Negative (Zyklen und Mandant) | G3/G4 halten die Serialisierung im gebundenen Wurzelpfad und den Teilnehmervertrag. Die Lösch-, Zyklus- und Referenzfälle am Organisationsport trägt slice-461. |
 | [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Boundary (Seiten und Stand), Negative (Mandant) | G5/G6/G11/G12 halten die Beiträge im Lesestand und die leere fachliche Antwort beim fremden Lookup. Die öffentliche Entscheidung samt Seitenbildung und Aufwand gehören zur Berechtigungsabfrage. |
 
 **Gates.** Vorgesehen sind `make test`, getrennte Mutationsproben, `make spec-abdeckung`, `make stempel-check`,
@@ -270,7 +281,8 @@ Referenzkomposition, deren Fixtures oder einen dort genannten Skripteingang, gel
 
 **Start** (`next` → `in-progress`): [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) liegt
 in `done/` und der WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
-Der isolierte Teilnehmerfall nutzt den vorhandenen Mutations- und Speichervertrag.
+Der isolierte Teilnehmerfall nutzt den vorhandenen Mutations- und Speichervertrag. Wurzelanlage und G13 sind
+in der bestehenden Komposition aufrufbar. Die offenen IAM-Träger liegen außerhalb der Startbedingungen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -278,11 +290,10 @@ Der isolierte Teilnehmerfall nutzt den vorhandenen Mutations- und Speichervertra
   Teilnehmer-, Wächter- oder Lesevertrag belegen. §3 benennt den fehlenden Aufrufer und seine Abnahmegrenze.
 - **Rückführungsbeleg:** Der produktive Quellenpfad löste die Rückführung aus. Schnitt und Träger stehen in §3.
 
-- **Rückführungsbeleg G3:** Die Wurzelanlage hat einen produktiven Aufrufer. Die übrigen Organisationsbefehle
-  haben bislang ausschließlich den deklarierten Port. Bei einem wiederholt gewünschten Relationsbezug nimmt
-  die Planung die Endpunktsperren vor dem Abgleich mit dem vorhandenen Bezug. Der isolierte Teilnehmerfall
-  belegt hier weder den produktiven Aufrufer noch die Absicherung des Zählers gegen einen wirkungslosen Aufruf.
-  Der Neuschnitt ordnet die Pflichtorakel der produktiven Organisations- und Identitätsbefehle ihren Trägern zu.
+- **Rückführungsbeleg G3:** Die Wurzelanlage und der vorhandene Objektmutationspfad decken die lokalen Proben ab.
+  Für die übrigen Organisationsbefehle gibt es den deklarierten Port. Die wirksamen Deltas und ihre
+  Erhöhungsanlässe belegen die in §3 verankerten IAM-Träger. Die Sperre einer beim Deltaabgleich unveränderten
+  Relationskante bleibt im lokalen Fall beobachtbar.
 
 ## 5. Closure-Trigger
 
@@ -292,8 +303,10 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
 
 - G1/G3 berühren die Sperrfolge und den Zeitpunkt der Zählererhöhung. Die Transaktionsprobe aus §3 beobachtet
   beide Grenzen vor dem Lesen oder Prüfen und hält die folgenlose Wiederholung.
-- Die Produktbindung lag außerhalb des isolierten Teilnehmers. **Ausgang:** eingetreten. Die Abnahme trägt
-  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
+- Für die wirksamen Produktdeltas fehlen Aufrufer. **Ausgang:** eingetreten. Die Produktabnahme liegt bei
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md),
+  [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) und
+  [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md).
 
 ## 7. Closure-Notiz
 
