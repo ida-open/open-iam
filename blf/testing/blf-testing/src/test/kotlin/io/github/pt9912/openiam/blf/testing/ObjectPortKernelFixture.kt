@@ -58,6 +58,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
+import java.util.Collections
 import java.util.UUID
 
 /** Die Vertragsfälle bedienen die echten Ports; Zeit, Policy, Registry und Speicher liegen im Testaufbau. */
@@ -80,7 +81,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     private var sequence = 0L
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
     val audit = ObjectPortKernelAudit()
-    val visits = mutableListOf<Pair<Transaction, String>>()
+    val visits = Collections.synchronizedList(mutableListOf<Pair<Transaction, String>>())
     private val commandStorage = MemoryCommandStore(null)
     val commands: CommandStore = object : CommandStore by commandStorage {
         override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey) =

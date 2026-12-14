@@ -262,7 +262,8 @@ class AccessSourcesContractTest {
         }
     }
 
-    /** @spec SPEC-388 Nr. 1 e) (1)
+    /**
+     * @spec SPEC-388 Nr. 1 e) (1)
      * @spec SPEC-314 Nr. 1
      */
     @Test
@@ -294,7 +295,8 @@ class AccessSourcesContractTest {
         }
     }
 
-    /** @spec SPEC-388 Nr. 1 e) (2)
+    /**
+     * @spec SPEC-388 Nr. 1 e) (2)
      * @spec SPEC-314 Nr. 1
      */
     @Test
