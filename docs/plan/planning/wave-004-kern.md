@@ -153,6 +153,7 @@ vergessen wird.
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
 | [slice-453](open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) | Zeitzonen und Principals ohne UTF-8-Form der Identitätssicht | SPEC-339, SPEC-346, SPEC-340 |
+| [slice-454](open/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
 
 ### Anschlussbedingungen aus der Roadmap
 

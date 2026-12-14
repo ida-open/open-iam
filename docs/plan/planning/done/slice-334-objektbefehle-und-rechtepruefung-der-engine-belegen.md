@@ -45,7 +45,7 @@ dem Closure-Stand von slice-326 am 2026-12-11; die Zahlen von 2026-12-10 (2020 v
 Fällen der Vorschau überholt (Nachschau N-1 und Verifikation H-4 von slice-326). Ungedeckt im Gegenstand waren beim
 Neuschnitt rund 182 Zeilen; der Lauf misst beim Start neu. Ziel: `blf-engine` hebt seine Untergrenze nach der
 Sperrklinke; 80 % erreicht es mit
-[slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein
+[slice-336](../in-progress/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein
 `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 

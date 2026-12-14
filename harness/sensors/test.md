@@ -1,0 +1,38 @@
+# `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
+
+## Vertrag
+
+`make test` übersetzt die Projekte und ihre gebundenen Quellsätze und fährt die Unit-Testeinheiten je JDK nach
+`gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
+Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
+Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
+entstehen im selben Lauf.
+
+## Testbindung der Neuberechnung
+
+Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
+Lifecycle-Koordination sowie Bindungen, Fäden und Leerlauf des Workers. Der Testquellsatz von `blf-testing`
+prüft Claim, ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung
+der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
+
+## Grenze
+
+Unit-Tests verwenden hier die gebundenen Speicher im Prozess. Adapter gegen ihre Testumgebungen prüft
+[`make integration-test`](integration-test.md). Kompositionen mit echten Infrastrukturadaptern belegen die
+[Durchstiche](durchstich.md). Die Auswahl der JDKs und Berichte beschreibt die
+[Bauanleitung](../../docs/developer/bauen-und-testen.md#tests).
+
+## Ausgabe und Ausgänge
+
+`make test` nennt pro Testeinheit Ausführung, Übernahme oder Stichprobe und das Ergebnis. Ein Fehlschlag des Builds,
+einer Prüfung oder eines Belegabgleichs färbt das Target rot. `make stempel-check` prüft die Belege im weiteren
+Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
+[Stempel der Test-Tasks](../../docs/developer/bauen-und-testen.md#stempel-der-test-tasks).
+
+## Bindung
+
+[`SPEC-024`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) ·
+[ADR-0057](../../docs/plan/adr/0057-laufzeitversionen-je-baustein.md) ·
+[ADR-0063](../../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) ·
+[ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
+[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
