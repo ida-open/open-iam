@@ -41,7 +41,7 @@ Integration und E2E ein Ergebnis führt statt `nicht bewertet`. Anlass: Die Matr
 nicht bestandene ([SPEC-545](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Grenze 2
 des Sensors); danach tragen die Nachtag-Slices
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-[slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) Tags in diese Arten,
+[slice-431](../next/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) Tags in diese Arten,
 ohne dass die Spalte einen Lauf zeigt. Zwei Lesarten stehen zur Entscheidung: Für Integration schreibt jeder Lauf nach
 `PASS` einen Stempel je Einheit (`integration-<Projekt>-jdk<z>`), den die Matrix wie die Herkunft der Unit-Einheiten
 lesen könnte, ohne Docker; für E2E liegen die Laufnachweise unter `build/e2e/` und sind erst nach einem Lauf mit
@@ -51,7 +51,7 @@ Testumgebung vorhanden, `make e2e-report` liest sie bereits.
 
 - Kein Nachtaggen — Tags in Integrations- und E2E-Quellen tragen
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-  [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
+  [slice-431](../next/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
   ändert keinen Testquelltext.
 - Kein strenger Modus und keine Aufnahme der Matrix in `make gates` — das ist der erste Re-Evaluierungs-Trigger der
   ADR (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`) und folgt der Closure der Nachtag-Slices.
