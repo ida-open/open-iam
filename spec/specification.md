@@ -18812,9 +18812,10 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor dem ersten Lesen von Objekten und Relationen (SPEC-440 Nr. 5
      d)), `apply` vor dem Commit (Mitschreiben) und `rejected` nach einer Abweisung mit
-     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442). `rejected` verlangt die
-     Tenant-Transaktion des Aufrufs. Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g)) vor
-     einem Speicherzugriff oder der Rückgabe des Entwurfs.
+     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442).
+     `IdentityMutationParticipant.rejected` in `open-iam-identity` verlangt die Tenant-Transaktion des Aufrufs.
+     Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g)) vor einem Speicherzugriff oder der
+     Rückgabe des Entwurfs.
      `open-iam-identity` nimmt je Anlass den Organisationszähler, den Zähler der Zuordnungen, den Quellenzähler
      und die `assignmentRevision` in der Reihenfolge nach SPEC-386 Nr. 6. Für den feststehenden Löschanlass einer
      Identität erhöht der Teilnehmer die ersten drei Zähler vor dem Lesen exklusiv je einmal, auch wenn eine
@@ -23802,7 +23803,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-14 | Festlegungen zur Identitätssicht: Zeitzone des Mandanten fehlt oder ist unbekannt (SPEC-339 Nr. 2); `mac` ohne 32 Bytes (SPEC-346 Nr. 2 b)); Principal ohne UTF-8-Form (SPEC-346 Nr. 3 g)); Name der Operation und zweite Bindung der Anlage (SPEC-440 Nr. 6 j)); Quelle einer Verknüpfung nicht lesbar (SPEC-356 Nr. 7); Audit der abgewiesenen Anlage einer Einheit (SPEC-341 Nr. 3 b)) |
 | 2026-12-14 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 90 (SPEC-539) |
 | 2026-12-14 | Kennungen der Abdeckungsmatrix auch aus eingerückten Tabellen; Textform, Zitate und Codezäune auch an Listenmarkern; Verbraucher-Beispiele der Testkits ohne eigene Herkunft (SPEC-545 Anm. 12 Nr. 1 a), Nr. 2 a), Nr. 6) |
-| 2026-12-14 | Tenant-Grenze der Audit-Umformung und des Mutationswächters (SPEC-341 Nr. 1 c), SPEC-366 Nr. 1 a)) |
+| 2026-12-14 | Tenant-Grenze der Audit-Umformung des Identitätsmoduls und des Mutationswächters (SPEC-341 Nr. 1 c), SPEC-366 Nr. 1 a)) |
 | 2026-12-14 | Exklusive Reihenfolge und einmalige Erhöhung der Zähler beim Identitätslöschanlass (SPEC-341 Nr. 1 c), SPEC-362 Nr. 4) |
 | 2026-12-14 | Geteilte Zuordnungs- und Quellzählersperren vor dem Lesen der Schutzvorgaben bei gewöhnlicher Identitätsänderung (SPEC-341 Nr. 1 c)) |
 | 2026-12-14 | Reihenfolge und Eindeutigkeit der Zähler `assignmentRevision` nach vorzeichenloser UUID-Bytefolge (SPEC-341 Nr. 9 und Nr. 11 b)) |
