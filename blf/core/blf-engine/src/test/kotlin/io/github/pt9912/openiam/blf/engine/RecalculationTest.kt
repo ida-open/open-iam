@@ -174,7 +174,9 @@ internal class RecalculationTest : RecalculationFixture() {
         val inputs = object : RecalculationStore by jobs {
             override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
                 requireOwnTenant(tx, tenantId)
-                return listOf(input).filter { it.tenantId == tenantId && it.objectId in objectIds }
+                return listOf(input, input.copy(attributeId = "given_name")).filter {
+                    it.tenantId == tenantId && it.objectId in objectIds
+                }
             }
 
             override fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>) {
