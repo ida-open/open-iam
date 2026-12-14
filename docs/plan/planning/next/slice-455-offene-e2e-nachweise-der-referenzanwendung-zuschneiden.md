@@ -26,7 +26,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 2 f) ·
 `SPEC-004` j) · `SPEC-545` Anm. 12 Nr. 6.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect, Zweig `slice-455`).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
