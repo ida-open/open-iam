@@ -256,9 +256,10 @@ Befehlsfelder über seinen Aufrufer. Der erste Lauf wies das Testpaket ohne dess
 
 Jede Zeile steht für einen isolierten `make test`-Lauf mit genau einem Eingriff in die bezeichnete Hauptquelle.
 Die Prozesskern- und Adapteraufrufproben liefen auf `338387809`, die beiden genauen Fälligkeitsgrenzen und die
-Worker- und Auswertungsproben auf `176e77085`. Die Instanzsicht lief auf `eace2d723`. Auf JDK 21 und JDK 25
-meldete JUnit den jeweils genannten Fall als fehlgeschlagen. Jeder Make-Aufruf endete mit Exit 2. Die Patches,
-Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
+Worker- und Auswertungsproben auf `176e77085`. Die Instanzsicht lief auf `eace2d723`. Die vier Gegenproben aus dem
+Review zu zusätzlichem `PROCESS_STEP`, übergangenem Cancel-Retry und beiden Schreibvarianten liefen auf `f14e9f5d`.
+Auf JDK 21 und JDK 25 meldete JUnit den jeweils genannten Fall als fehlgeschlagen. Jeder Make-Aufruf endete mit
+Exit 2. Die Patches, Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
 `.harness/state/runs/slice-337/mutationen/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
 | Stelle | Einzelner Eingriff | Roter Fall auf beiden JDKs |
@@ -288,6 +289,10 @@ Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
 | Schrittauswertung (`ProcessStepEvaluation`) | Nur auf leeren Digest prüfen | `ProcessStepEvaluationTest` „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“ |
 | Schrittauswertung (`ProcessStepEvaluation`) | Erste statt der benannten Definition auswählen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
 | Schrittauswertung (`ProcessStepEvaluation`) | Die Identitätskennung aus den Befehlsfeldern entfernen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
+| Hintergrundfaden (`ProcessWorker`) | Nach `PROCESS_WAKE` zusätzlich `PROCESS_STEP` anfordern | `ProcessWorkerTest` „Worker waehlt Arbeit fuer beide Adapterbindungen“ |
+| Adapteraufruf (`ProcessDispatch`) | Bei wiederholtem `CANCEL` ohne Adapteraufruf quittieren | `ProcessDispatchTest` „alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Objektwerte unter derselben Versionsnummer überschreiben | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Ein Objekt unter einer neuen Kennung anlegen | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
 
 ## 4. Trigger
 
