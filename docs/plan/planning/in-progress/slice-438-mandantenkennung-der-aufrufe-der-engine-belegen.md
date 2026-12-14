@@ -21,7 +21,7 @@ schließt die Klasse „Tragende Stelle ohne Fall“ an der Mandantenkennung.
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) · `SPEC-300` Nr. 3 und Nr. 6 · `SPEC-126` (Mandantengrenze) · `SPEC-388`
 Nr. 1.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-438`).
 
 **Autor:** Claude (Planner, Closure von slice-334). **Datum:** 2026-12-13.
 
