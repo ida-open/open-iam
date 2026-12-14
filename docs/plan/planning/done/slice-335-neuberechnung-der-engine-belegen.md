@@ -52,7 +52,7 @@ Nr. 7. Gemessen wird allein `make test` nach [ADR-0101](../../adr/0101-abdeckung
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Übernahme und Leerlauf (`SPEC-004` j), `SPEC-510` und `SPEC-512`) gehören zur Ausführung in
-  [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
+  [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
 - `SPEC-489` führt den Driving Port zum Auflisten, Wiederaufnehmen und Verwerfen. Dessen Verhalten tragen die
   Vertragsfälle des Testkits. Die hier geprüfte Planung legt Aufträge aus Änderungen an.
 - Die Zyklenprüfung bei Veröffentlichung nach
@@ -324,7 +324,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [F-6](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-335.md)
 - **Folge-Slices:** Die bereits abgegrenzte Ausführung mit Übernahme und Leerlauf (`SPEC-004` j), `SPEC-510` und
   `SPEC-512`) trägt slice-346 in §2. Die Review-Befunde wurden im Slice geschlossen.
-  [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+  [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
 - **Drei Paarungen:** Die Wellen-Closure von `wave-011-testabdeckung` prüft Anker, Folge-Slice und Register.
   Der Lerneintrag zählt über die beiden Registerbelege. Der Ausführungsgegenstand steht in slice-346 §2.
 

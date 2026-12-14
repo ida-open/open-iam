@@ -40,6 +40,8 @@ import org.junit.jupiter.api.Test
  * geänderten Träger und der eingebetteten Relation, Relationsbefehl mit der Relation, Löschen mit dem Objekt ohne
  * Nachherbild und jeder seiner Relationen. Die Person des Handelnden trägt seine Identität und die von ihm
  * verantwortete Dienstidentität; `operator`, der zweite Principal und der Dienstprincipal gehören ihr.
+ *
+ * @spec SPEC-386 Nr. 4 und 5 Vorteilsvergleich für die vom Double gelieferten Identitäten
  */
 class OwnAdvantageSourcesTest {
     @Test

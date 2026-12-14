@@ -125,11 +125,16 @@ class ModelConditionNestingTest {
     )
 
     /**
-     * SPEC-460 Nr. 10 a) bis e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 2, 4 und 6: Der Wrapper reicht den Wert des
-     * vorhandenen inneren Arguments weiter (`isNull` falsch, `coalesce` vorn der innere Wert, hinten das erste
-     * Argument, `not` verneint). Ein unbestimmtes inneres Argument macht jede Schachtelung unbekannt, auch unter
-     * `isNull`, `coalesce` und `not`; ein Fehler ergibt `FAILED` mit seiner Kennung, auch hinter dem gewählten Argument
-     * von `coalesce`. Ein fehlendes inneres Argument macht `not` unbekannt.
+     * Mit vorhandenem innerem Ergebnis ist `isNull` falsch, `coalesce` nimmt das erste Argument und `not` verneint.
+     * Ein unbestimmtes Argument macht die Schachtelung unbekannt, ein Fehler ergibt `FAILED` mit Fehlerkennung,
+     * auch hinter dem gewählten Argument von `coalesce`. Ein fehlendes inneres Ergebnis macht `not` unbekannt.
+     * Bei `isNull` und beiden Stellungen von `coalesce` entfällt dieser Stand im Test. Träger der Abweichung A1 aus
+     * slice-330 ist slice-375.
+     *
+     * @spec SPEC-460 Nr. 10 a), b), c) und e) fehlendes unter not, vorhandenes und fehlerhaftes Argument
+     * @spec SPEC-340 Nr. 7 b) unbestimmtes Argument in der Schachtelung
+     * @spec SPEC-385 Nr. 2, 4 und 6 unbekannte Bedingung sowie Auswertungs- und Grenzfehler
+     * @spec LH-FA-50 g) Auswertungsfehler in geschachtelten Bedingungen
      */
     @Test
     fun `Schachtelungsmatrix unter isNull coalesce und not`() {

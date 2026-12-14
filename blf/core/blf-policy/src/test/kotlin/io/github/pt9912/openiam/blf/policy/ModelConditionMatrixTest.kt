@@ -105,6 +105,11 @@ class ModelConditionMatrixTest {
      * SPEC-460 Nr. 10 a), b) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 4: Logik und Vergleich an jeder Stelle.
      * Ein fehlendes Argument macht die Bedingung unbekannt, auch hinter dem Glied, das `and` (falsch) oder `or` (wahr)
      * schon entscheidet, und unter `not`; ein unbestimmtes ebenso; ein Fehler ergibt `FAILED`.
+     *
+     * @spec SPEC-460 Nr. 10 a), b) und e)
+     * @spec SPEC-340 Nr. 7 b)
+     * @spec SPEC-385 Nr. 4
+     * @spec LH-FA-50 c) fehlender Bedingungswert
      */
     @Test
     fun `Logik und Vergleich zaehlen jedes Argument`() {
@@ -141,6 +146,11 @@ class ModelConditionMatrixTest {
      * SPEC-460 Nr. 10 a) bis c), SPEC-340 Nr. 7 b), SPEC-385 Nr. 2 und 6: Rechnen an jeder Stelle und `isNull`. Ein
      * fehlendes Argument lässt das Ergebnis fehlen (`isNull` wahr), ein unbestimmtes macht es unbekannt, auch unter
      * `isNull`; ein Fehler ergibt `FAILED`.
+     *
+     * @spec SPEC-460 Nr. 10 a) bis c)
+     * @spec SPEC-340 Nr. 7 b)
+     * @spec SPEC-385 Nr. 2 und 6
+     * @spec LH-FA-50 g) Auswertungsfehler in Argumenten
      */
     @Test
     fun `Rechnen und isNull zaehlen jedes Argument`() {
@@ -167,6 +177,9 @@ class ModelConditionMatrixTest {
      * SPEC-460 Nr. 10 b) und c), SPEC-340 Nr. 7 b): `coalesce` überspringt ein fehlendes Argument und liefert das erste
      * nicht fehlende; fehlen alle, fehlt das Ergebnis. Ein unbestimmter Wert und ein Fehler zählen an jeder Stelle,
      * auch hinter dem gewählten Argument.
+     *
+     * @spec SPEC-460 Nr. 10 b) bis d)
+     * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `coalesce zaehlt Fehler und unbestimmte Werte auch hinter dem gewaehlten Argument`() {
@@ -182,6 +195,8 @@ class ModelConditionMatrixTest {
     /**
      * SPEC-460 Nr. 10 b): Neben einem fehlenden Argument wird jedes andere ausgewertet, und sein Fehler zählt, an jeder
      * Stelle. Die Kontrolle mit `d` = 1 hat den Wert nach Nr. 10 a) und c).
+     *
+     * @spec SPEC-460 Nr. 10 a) bis c)
      */
     @Test
     fun `neben einem fehlenden Argument zaehlt der Fehler an jeder Stelle`() {
@@ -218,6 +233,9 @@ class ModelConditionMatrixTest {
      * `containsItem` und `toNumber` sind bei fehlendem Text unbekannt bzw. fehlen, `min` und `max` über einer fehlenden
      * oder leeren Liste fehlen; ein unbestimmter Wert macht jede unbekannt. `toNumber` über einem nicht lesbaren Text
      * ergibt `FAILED`, mit einem lesbaren als Kontrolle.
+     *
+     * @spec SPEC-460 Nr. 7 a) und Nr. 10 a), c) und d)
+     * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `Stellen mit attr-Knoten folgen fehlendem und unbestimmtem Wert`() {
@@ -300,6 +318,10 @@ class ModelConditionMatrixTest {
      * SPEC-460 Nr. 10 a), b), d) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 2 und 4: `and` und `or` über alle 16 Paare,
      * mit wahren, falschen und gemischten Gliedern; ein fehlendes Glied macht sie unbekannt, auch neben dem
      * entscheidenden.
+     *
+     * @spec SPEC-460 Nr. 10 a), b), d) und e)
+     * @spec SPEC-340 Nr. 7 b)
+     * @spec SPEC-385 Nr. 2 und 4
      */
     @Test
     fun `Paarmatrix der Logik`() {
@@ -324,7 +346,12 @@ class ModelConditionMatrixTest {
         assertEquals(128, pairs(conditions, value))
     }
 
-    /** SPEC-460 Nr. 10 a), b), d) und e), SPEC-340 Nr. 7 b): Vergleiche in beiden Argumentfolgen über alle 16 Paare. */
+    /**
+     * SPEC-460 Nr. 10 a), b), d) und e), SPEC-340 Nr. 7 b): Vergleiche in beiden Argumentfolgen über alle 16 Paare.
+     *
+     * @spec SPEC-460 Nr. 10 a), b), d) und e)
+     * @spec SPEC-340 Nr. 7 b)
+     */
     @Test
     fun `Paarmatrix der Vergleiche`() {
         val results = mapOf("eq" to (false to false), "ne" to (true to true), "lt" to (true to false),
@@ -342,7 +369,12 @@ class ModelConditionMatrixTest {
         assertEquals(192, pairs(conditions, value))
     }
 
-    /** SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): Rechenarten unter `isNull` in beiden Argumentfolgen. */
+    /**
+     * SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): Rechenarten unter `isNull` in beiden Argumentfolgen.
+     *
+     * @spec SPEC-460 Nr. 10 a), b) und d)
+     * @spec SPEC-340 Nr. 7 b)
+     */
     @Test
     fun `Paarmatrix der Rechenarten`() {
         val conditions = listOf("add", "sub", "mul", "div").flatMap { name ->
@@ -357,6 +389,9 @@ class ModelConditionMatrixTest {
     /**
      * SPEC-460 Nr. 10 b) bis d), SPEC-340 Nr. 7 b): `coalesce` liefert das erste nicht fehlende Argument; ein
      * unbestimmter Wert und ein Fehler zählen auch neben dem gewählten.
+     *
+     * @spec SPEC-460 Nr. 10 b) bis d)
+     * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `Paarmatrix von coalesce`() {
@@ -382,7 +417,12 @@ class ModelConditionMatrixTest {
         assertEquals(64, pairs(conditions, value))
     }
 
-    /** SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): `min` und `max` mit zwei Argumenten über alle 16 Paare. */
+    /**
+     * SPEC-460 Nr. 10 a), b) und d), SPEC-340 Nr. 7 b): `min` und `max` mit zwei Argumenten über alle 16 Paare.
+     *
+     * @spec SPEC-460 Nr. 10 a), b) und d)
+     * @spec SPEC-340 Nr. 7 b)
+     */
     @Test
     fun `Paarmatrix von min und max`() {
         val conditions = listOf("min", "max").flatMap { name ->

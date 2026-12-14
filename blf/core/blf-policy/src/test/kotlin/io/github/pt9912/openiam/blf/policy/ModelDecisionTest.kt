@@ -77,7 +77,11 @@ class ModelDecisionTest {
     private val rank = attr("resource", "rank")
     private val five = TypedValue.Integer(5)
 
-    /** SPEC-385 Nr. 1: Eine Regel trifft nur bei genannter Aktion und passendem Typ der Ressource. */
+    /**
+     * SPEC-385 Nr. 1: Eine Regel trifft nur bei genannter Aktion und passendem Typ der Ressource.
+     *
+     * @spec SPEC-385 Nr. 1
+     */
     @Test
     fun `Regel greift allein bei genannter Aktion und gleichem Typ`() {
         val roleState = state().put("role", ROLE)
@@ -89,6 +93,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 1, SPEC-384 Nr. 1 (Ressource `TENANT` einer Regel): Eine Regel mit `TENANT` passt allein auf die
      * Frage nach dem Mandanten.
+     *
+     * @spec SPEC-385 Nr. 1
+     * @spec SPEC-384 Nr. 1 Ressource TENANT
      */
     @Test
     fun `Regel des Mandanten passt allein auf die Frage nach dem Mandanten`() {
@@ -102,6 +109,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 1, SPEC-384 Nr. 2 e): `attributes` und `relationTypes` begrenzen, auf welche Frage eine Regel passt;
      * das Verbot eines nicht geschützten Attributs ergibt beim Lesen `HIDE` (SPEC-385 Nr. 7 b)).
+     *
+     * @spec SPEC-385 Nr. 1 und 7 b)
+     * @spec SPEC-384 Nr. 2 e) Wirkung der angegebenen Attribut- und Relationsarten
      */
     @Test
     fun `attributes und relationTypes begrenzen die Regel`() {
@@ -122,6 +132,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 1: Bei der Frage eines Prozesses passt eine Erlaubnis nur mit gleichem `process`, ein Verbot ohne
      * `process` oder mit gleichem; bei jeder anderen Frage passt keine Regel mit `process`.
+     *
+     * @spec SPEC-385 Nr. 1
      */
     @Test
     fun `Regeln mit process passen allein auf die Frage desselben Prozesses`() {
@@ -142,7 +154,12 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(link("allow_plain")), principal))
     }
 
-    /** SPEC-385 Nr. 2: Ein zutreffendes Verbot schlägt jede Erlaubnis; ohne zutreffende Erlaubnis ist es `DENY`. */
+    /**
+     * SPEC-385 Nr. 2: Ein zutreffendes Verbot schlägt jede Erlaubnis; ohne zutreffende Erlaubnis ist es `DENY`.
+     *
+     * @spec SPEC-385 Nr. 2
+     * @spec LH-FA-50 c) Vorrang des Verbots und Verweigerung ohne Erlaubnis
+     */
     @Test
     fun `Verbot schlaegt Erlaubnis und ohne Erlaubnis ist es DENY`() {
         val deny = rule("deny_read", "object.read", effect = "PROHIBITION")
@@ -150,7 +167,13 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(rule("update_all", "object.update"))))
     }
 
-    /** SPEC-385 Nr. 2, SPEC-382 Nr. 1 c): Bei `identity.active` falsch ist das Ergebnis `DENY`. */
+    /**
+     * Das Fixture übergibt `identity.active` in beiden Ständen. Die Policy entscheidet bei `false` mit `DENY`
+     * (SPEC-385 Nr. 2).
+     *
+     * @spec SPEC-385 Nr. 2
+     * @spec LH-FA-50 d) Verweigerung bei als inaktiv übergebener Identität
+     */
     @Test
     fun `inaktive Identitaet ergibt DENY`() {
         assertEquals(Outcome.DENY, outcome(model(readAll), request(subject = subject(active = false))))
@@ -160,6 +183,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 2 und Nr. 6: Scheitert die Auswertung einer Regel (Division durch null), ist das Ergebnis `FAILED`
      * mit `POLICY_UNAVAILABLE`, auch neben einer zutreffenden Erlaubnis oder einem zutreffenden Verbot.
+     *
+     * @spec SPEC-385 Nr. 2 und 6
+     * @spec LH-FA-50 g) Auswertungsfehler trotz Erlaubnis
      */
     @Test
     fun `Scheitern einer Regel ergibt FAILED auch neben Erlaubnis und Verbot`() {
@@ -176,6 +202,10 @@ class ModelDecisionTest {
      * SPEC-385 Nr. 3: Ohne Identität treffen `permission` und `path` nicht zu, auch nicht bei einem Verbot, und eine
      * Bedingung mit `subject.*` ist unbekannt, auch unter `isNull`. Eine Erlaubnis ohne `permission`, `path` und
      * `condition` trifft zu, weil alle angegebenen Teile zutreffen (SPEC-384 Nr. 2).
+     *
+     * @spec SPEC-385 Nr. 3
+     * @spec LH-FA-50 d) fehlende Identität
+     * @spec SPEC-384 Nr. 2 angegebene Regelteile
      */
     @Test
     fun `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt`() {
@@ -194,7 +224,11 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(allowIf(unknown))))
     }
 
-    /** SPEC-385 Nr. 3: Ohne `call` ist jede Bedingung mit `call.*` unbekannt, auch unter `exists`. */
+    /**
+     * SPEC-385 Nr. 3: Ohne `call` ist jede Bedingung mit `call.*` unbekannt, auch unter `exists`.
+     *
+     * @spec SPEC-385 Nr. 3
+     */
     @Test
     fun `ohne call ist eine Bedingung mit call unbekannt`() {
         val exists = op("exists", attr("call", "time"))
@@ -207,9 +241,12 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 3: Ohne `principal` ist jede Bedingung mit `principal.*` unbekannt, auch unter `exists`; die Frage
-     * eines Prozesses führt keinen `principal` (SPEC-382 Nr. 1 i)), ein Verbot ohne `process` mit
+     * eines Prozesses kommt aus dem Fixture ohne `principal` (SPEC-382 Nr. 1 i)), ein Verbot ohne `process` mit
      * `exists(principal.issuer)` trifft dort zu. Mit `principal` liest `principal.issuer` den Aussteller
      * (SPEC-460 Nr. 3 b)).
+     *
+     * @spec SPEC-385 Nr. 3
+     * @spec SPEC-460 Nr. 3 b) principal.issuer
      */
     @Test
     fun `ohne principal ist eine Bedingung mit principal unbekannt`() {
@@ -229,6 +266,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 4, SPEC-460 Nr. 10 d): Ein unbestimmter Wert macht die Bedingung unbekannt, auch unter `exists`
      * und `coalesce`; eine Erlaubnis trifft dann nicht zu, ein Verbot zu.
+     *
+     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-460 Nr. 10 d)
      */
     @Test
     fun `unbestimmter Wert macht die Bedingung unbekannt`() {
@@ -246,6 +286,9 @@ class ModelDecisionTest {
      * SPEC-385 Nr. 4, SPEC-460 Nr. 10 a) bis c): Ein fehlender Wert macht die Bedingung außerhalb von `exists`,
      * `isNull` und `coalesce` unbekannt, ohne Kurzschluss; eine Rechnung mit fehlendem Argument fehlt, mit
      * vorhandenen liefert sie ihren Wert.
+     *
+     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-460 Nr. 10 a) bis c)
      */
     @Test
     fun `fehlender Wert macht die Bedingung ausserhalb von exists isNull und coalesce unbekannt`() {
@@ -267,6 +310,10 @@ class ModelDecisionTest {
      * ein Verbot zu und eine Erlaubnis nicht: `and(falsch, fehlend)` und `not(or(wahr, fehlend))` unter einem Verbot
      * ergeben `DENY`, `or(wahr, fehlend)` und `not(and(falsch, fehlend))` unter einer Erlaubnis ebenso; mit
      * vorhandenem Wert `ALLOW`.
+     *
+     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-460 Nr. 10 b)
+     * @spec LH-FA-50 c) fehlender Bedingungswert
      */
     @Test
     fun `ohne Kurzschluss zaehlt ein fehlender Wert hinter dem entscheidenden Glied`() {
@@ -289,6 +336,9 @@ class ModelDecisionTest {
      * SPEC-460 Nr. 10 b) (jedes Argument wird ausgewertet, ein Fehler darin zählt), SPEC-385 Nr. 2 und Nr. 6: Hinter
      * einem fehlenden Argument scheitert die Division durch null; die Entscheidung ist `FAILED` mit
      * `POLICY_UNAVAILABLE`, nicht die Verweigerung einer unbekannten Bedingung.
+     *
+     * @spec SPEC-460 Nr. 10 b)
+     * @spec SPEC-385 Nr. 2 und 6
      */
     @Test
     fun `ein Fehler hinter einem fehlenden Argument ergibt FAILED`() {
@@ -298,7 +348,11 @@ class ModelDecisionTest {
         assertEquals(failed, decide(failing, view = values).copy(model = null))
     }
 
-    /** SPEC-460 Nr. 10 c): `exists` ist bei einer leeren Sammlung falsch, bei einem Element wahr. */
+    /**
+     * SPEC-460 Nr. 10 c): `exists` ist bei einer leeren Sammlung falsch, bei einem Element wahr.
+     *
+     * @spec SPEC-460 Nr. 10 c)
+     */
     @Test
     fun `exists ist bei leerer Sammlung falsch`() {
         val codes = op("exists", attr("resource", "codes"))
@@ -312,7 +366,11 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, allowedIf(permissions, call("doc.write")))
     }
 
-    /** SPEC-460 Nr. 8: Die Ordnung von Text vergleicht Codepunkte. */
+    /**
+     * SPEC-460 Nr. 8: Die Ordnung von Text vergleicht Codepunkte.
+     *
+     * @spec SPEC-460 Nr. 8
+     */
     @Test
     fun `Ordnung von Text vergleicht Codepunkte`() {
         val below = { value: String, bound: String ->
@@ -325,7 +383,11 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, below("a", "a"))
     }
 
-    /** SPEC-460 Nr. 6: `lt` und `gt` ordnen zwei `DATETIME`. */
+    /**
+     * SPEC-460 Nr. 6: `lt` und `gt` ordnen zwei `DATETIME`.
+     *
+     * @spec SPEC-460 Nr. 6
+     */
     @Test
     fun `Zeitpunkte sind geordnet`() {
         val due = "due" to ObjectValue.DateTime(Instant.parse("2026-06-01T00:00:00Z"))
@@ -338,6 +400,9 @@ class ModelDecisionTest {
     /**
      * SPEC-460 Nr. 6, SPEC-186 Nr. 2 und Nr. 3: `eq`, `ne`, `not`, `and`, `or` und `containsItem` liefern ihren
      * Wahrheitswert.
+     *
+     * @spec SPEC-460 Nr. 6
+     * @spec SPEC-186 Nr. 2 und 3 benutzte Operatoren und containsItem
      */
     @Test
     fun `Vergleich und Verknuepfung liefern ihren Wahrheitswert`() {
@@ -361,6 +426,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 6, SPEC-460 Nr. 6: Ein Wert der Sicht, der nicht zur Signatur passt, ist ein Typfehler und ergibt
      * `FAILED` mit `POLICY_UNAVAILABLE`, beim Ordnen wie beim Verknüpfen.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-460 Nr. 6
      */
     @Test
     fun `Typfehler ueber einen Wert der Sicht ergibt FAILED`() {
@@ -387,6 +455,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 7 a): Mit `explicit` ist ein Attribut geschützt; beim Lesen gilt `ALLOW` allein mit einer
      * Erlaubnis, die es nennt, und ohne Verbot, sonst ohne Eintrag in `protectedAttributes` `HIDE`.
+     *
+     * @spec SPEC-385 Nr. 7 a)
      */
     @Test
     fun `explicit schuetzt ein Attribut beim Lesen`() {
@@ -418,6 +488,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 7 a): Für ein in `protectedAttributes` geführtes Attribut gilt beim Lesen trotz einer Erlaubnis,
      * die es nennt, bei einem zutreffenden Verbot das `onDenied` seines Eintrags.
+     *
+     * @spec SPEC-385 Nr. 7 a)
      */
     @Test
     fun `Verbot neben benannter Erlaubnis ergibt onDenied des Eintrags`() {
@@ -431,6 +503,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 7 a): Ein geschütztes Attribut schreibt allein eine Erlaubnis, die es nennt; sonst `DENY`. Ein
      * nicht geschütztes folgt dem Objekt (Nr. 7 b)).
+     *
+     * @spec SPEC-385 Nr. 7 a) und b)
      */
     @Test
     fun `geschuetztes Attribut verlangt beim Schreiben eine benannte Erlaubnis`() {
@@ -446,6 +520,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 7 b): Ein nicht geschütztes Attribut folgt dem Objekt; ein zutreffendes Verbot ergibt beim Lesen
      * `HIDE`, beim Schreiben `DENY`.
+     *
+     * @spec SPEC-385 Nr. 7 b)
      */
     @Test
     fun `nicht geschuetztes Attribut folgt dem Objekt bis auf ein Verbot`() {
@@ -461,6 +537,8 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 7 c): Eine Relation mit `explicit` erlaubt allein eine Erlaubnis, deren `relationTypes` sie nennt.
+     *
+     * @spec SPEC-385 Nr. 7 c)
      */
     @Test
     fun `Relation mit explicit verlangt relationTypes`() {
@@ -473,9 +551,8 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 h) (`relation.*` nennt Art und Ziel), SPEC-385 Nr. 11 (eine fremde Kennung verhält sich wie
-     * nicht vorhanden): Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt, ist nicht
-     * `ALLOW`. Ob das Ergebnis `DENY` oder `FAILED` ist, legt die Spezifikation nicht fest (slice-330 §6).
+     * Die Policy verweigert eine Relationsfrage mit abwesendem oder in der Sicht unbekanntem Ziel. Die Assertion
+     * akzeptiert `DENY` und `FAILED`. Die Lesart der Fehlerkennung trägt slice-378 (slice-330 §6).
      */
     @Test
     fun `Relationsfrage ohne bekanntes Ziel wird nicht erlaubt`() {
@@ -491,6 +568,9 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 1, SPEC-384 Nr. 2 f): Bei `relation.*` gehören Typ, Weg vom Ziel zur Identität und Bedingung über
      * `target.*` von `target` zur Regel; ohne Identität trifft der Weg nicht zu (SPEC-385 Nr. 3).
+     *
+     * @spec SPEC-385 Nr. 1 und 3
+     * @spec SPEC-384 Nr. 2 f)
      */
     @Test
     fun `target pruefen Typ Weg und Bedingung`() {
@@ -520,6 +600,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 8 a): Bei `ALL_OF_TYPE` zählt eine Erlaubnis nur ohne `path` und ohne `resource.*`; ein Verbot mit
      * `path` oder `resource.*`, dessen `permission` zutrifft, gilt als zutreffend.
+     *
+     * @spec SPEC-385 Nr. 8 a)
      */
     @Test
     fun `ALL_OF_TYPE zaehlt Erlaubnisse ohne Weg und Ressource und Verbote mit ihnen`() {
@@ -537,6 +619,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 8 b): Bei `ANY_OF_TYPE` zählt eine Erlaubnis mit zutreffender `permission`, gleich ob mit `path`
      * oder `resource.*`; ein Verbot zählt nur ohne `path` und ohne `resource.*`.
+     *
+     * @spec SPEC-385 Nr. 8 b)
      */
     @Test
     fun `ANY_OF_TYPE zaehlt Erlaubnisse mit Weg und Ressource und Verbote ohne sie`() {
@@ -567,6 +651,8 @@ class ModelDecisionTest {
     /**
      * SPEC-385 Nr. 8 c): Bei `NEW` liest `resource.*` die vorgeschlagenen Werte; eine Erlaubnis mit `path` trifft
      * nicht.
+     *
+     * @spec SPEC-385 Nr. 8 c)
      */
     @Test
     fun `NEW liest vorgeschlagene Werte und Erlaubnis mit Weg trifft nicht`() {
@@ -581,6 +667,8 @@ class ModelDecisionTest {
      * SPEC-385 Nr. 8 c): Für ein Attribut in `proposedProtected` ist bei `NEW` `exists` wahr und `isNull` falsch;
      * jede Verwendung seines Werts macht die Bedingung unbekannt (Nr. 4), sodass eine Erlaubnis nicht und ein Verbot
      * zutrifft.
+     *
+     * @spec SPEC-385 Nr. 4 und Nr. 8 c)
      */
     @Test
     fun `NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert`() {
@@ -603,6 +691,9 @@ class ModelDecisionTest {
      * eine vorgeschlagene Beziehung anderer Art beginnt sie nicht. Ein erster Schritt `REVERSE` folgt keiner
      * vorgeschlagenen Beziehung, deren Quelle das neue Objekt ist (`FORWARD` führt von der Quelle zum Ziel, SPEC-384
      * Nr. 2 c)); `ONCE` und `ONE_OR_MORE` folgen ihrem `repeat` (SPEC-384 Nr. 1).
+     *
+     * @spec SPEC-385 Nr. 8 c) vorgeschlagene Beziehung der Art des ersten Schritts
+     * @spec SPEC-384 Nr. 1 und Nr. 2 c) Richtung und Wiederholungsmaß des ersten Schritts
      */
     @Test
     fun `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`() {

@@ -63,6 +63,8 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 5: Bei Gleichstand erweitert die Auswertung zuerst die Seite des Objekts, sonst die Seite, deren
      * nächster Schritt weniger Beziehungen zu prüfen hat.
+     *
+     * @spec SPEC-385 Nr. 5
      */
     @Test
     fun `Gleichstand erweitert die Seite des Objekts und sonst die mit weniger Beziehungen`() {
@@ -76,7 +78,12 @@ class ModelPathDecisionTest {
         assertEquals(IDENTITY to RelationEnd.SOURCE, wide.expanded.first())
     }
 
-    /** SPEC-385 Nr. 6, SPEC-382 Nr. 1 b): Eine unbrauchbare Zahl der Datenhaltung ist `POLICY_UNAVAILABLE`. */
+    /**
+     * SPEC-385 Nr. 6, SPEC-382 Nr. 1 b): Eine unbrauchbare Zahl der Datenhaltung ist `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-382 Nr. 1 b)
+     */
     @Test
     fun `negative Zahl der Datenhaltung ist POLICY_UNAVAILABLE`() {
         val view = Recording(state().link("identity_unit", IDENTITY, unit(1)).view(), mapOf(DOCUMENT to -1L))
@@ -87,6 +94,8 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 5 und Nr. 8 c): Die Zahl der Beziehungen mehrerer Anfangsknoten summiert sich ohne Überlauf; die
      * Seite mit der kleineren Summe wird zuerst erweitert.
+     *
+     * @spec SPEC-385 Nr. 5
      */
     @Test
     fun `Summe der Beziehungen laeuft nicht ueber`() {
@@ -105,6 +114,10 @@ class ModelPathDecisionTest {
      * SPEC-385 Nr. 5, SPEC-390: Die Summe der Tiefen beider Seiten darf 16 erreichen; eine Beziehung zu einem
      * unbesuchten Paar darüber ist `POLICY_LIMIT_EXCEEDED`. Hier wächst zuletzt die Seite der Identität und trägt die
      * Tiefe der Seite des Objekts mit.
+     *
+     * @spec SPEC-385 Nr. 5
+     * @spec SPEC-390 POLICY_MAX_DEPTH
+     * @spec LH-FA-50 g) Tiefengrenze im Wegvergleich
      */
     @Test
     fun `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst`() {
@@ -119,6 +132,9 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 5, SPEC-390: wie oben, hier wächst zuletzt die Seite des Objekts und trägt die Tiefe der Seite
      * der Identität mit.
+     *
+     * @spec SPEC-385 Nr. 5
+     * @spec SPEC-390 POLICY_MAX_DEPTH
      */
     @Test
     fun `Tiefe zaehlt beide Seiten wenn die Seite des Objekts zuletzt waechst`() {
@@ -135,6 +151,9 @@ class ModelPathDecisionTest {
      * SPEC-385 Nr. 5, SPEC-390: Die Tiefe eines Paars zählt auf dem kürzesten Weg, auch wenn ein längerer Zweig über
      * Knoten mit kleineren Kennungen dasselbe Paar erreicht. Über den kurzen Weg reicht die Kette genau bis zur Summe
      * 16, eine Beziehung mehr ist `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-385 Nr. 5
+     * @spec SPEC-390 POLICY_MAX_DEPTH
      */
     @Test
     fun `Tiefe zaehlt auf dem kuerzesten Weg`() {
@@ -155,6 +174,8 @@ class ModelPathDecisionTest {
 
     /**
      * SPEC-385 Nr. 5 und Nr. 8 c): Bei `NEW` zählt die vorgeschlagene Beziehung zur Tiefe der Seite des Objekts.
+     *
+     * @spec SPEC-385 Nr. 5 und 8 c)
      */
     @Test
     fun `vorgeschlagene Beziehung zaehlt zur Tiefe`() {
@@ -174,6 +195,9 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 5: Ein schon erreichtes Paar löst die Grenze nicht aus, und ein Zyklus endet, ohne allein zu
      * erlauben oder zu verbieten.
+     *
+     * @spec SPEC-385 Nr. 5
+     * @spec LH-FA-50 g) Zyklen in Beziehungen
      */
     @Test
     fun `Zyklus endet und ein erreichtes Paar loest die Grenze nicht aus`() {
@@ -190,6 +214,9 @@ class ModelPathDecisionTest {
      * SPEC-384 Nr. 1 (`repeat` eines `PathStep`), SPEC-385 Nr. 5 (wiederholter Schritt als Breitensuche):
      * `ZERO_OR_MORE` lässt den Schritt aus, `ONE_OR_MORE` verlangt ihn mindestens einmal, `ONCE` folgt ihm genau
      * einmal.
+     *
+     * @spec SPEC-384 Nr. 1 Wiederholungsmaß
+     * @spec SPEC-385 Nr. 5
      */
     @Test
     fun `Wiederholung folgt ihrem Mass`() {
@@ -203,7 +230,11 @@ class ModelPathDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(byPath(viaLinks("ONE_OR_MORE"))), state = far()))
     }
 
-    /** SPEC-385 Nr. 5: Ein Schritt wird ganz verfolgt, auch über mehr Beziehungen, als eine Seite der Sicht liefert. */
+    /**
+     * SPEC-385 Nr. 5: Ein Schritt wird ganz verfolgt, auch über mehr Beziehungen, als eine Seite der Sicht liefert.
+     *
+     * @spec SPEC-385 Nr. 5
+     */
     @Test
     fun `Schritt folgt jeder Beziehung eines Knotens`() {
         val wide = state()
@@ -213,7 +244,14 @@ class ModelPathDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(byPath(viaUnit)), state = wide))
     }
 
-    /** SPEC-385 Nr. 6, SPEC-391: 10000 Schritte sind erlaubt, der nächste ist `POLICY_LIMIT_EXCEEDED`. */
+    /**
+     * SPEC-385 Nr. 6, SPEC-391: 10000 Schritte sind erlaubt, der nächste ist `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-172 Aufwand je Knoten und Sammlungselement
+     * @spec SPEC-391 POLICY_MAX_EFFORT
+     * @spec LH-FA-50 g) Aufwandgrenze
+     */
     @Test
     fun `Aufwand bis 10000 erlaubt und darueber Grenze`() {
         val rules = model(listing())
@@ -221,7 +259,11 @@ class ModelPathDecisionTest {
         assertEquals(limit, decide(rules, request(call = permissions(9998))).copy(model = null))
     }
 
-    /** SPEC-385 Nr. 6: Der Aufwand zählt je Entscheidung für jede Regel, die ihn braucht. */
+    /**
+     * SPEC-385 Nr. 6: Der Aufwand zählt je Entscheidung für jede Regel, die ihn braucht.
+     *
+     * @spec SPEC-385 Nr. 6
+     */
     @Test
     fun `Aufwand zaehlt ueber alle Regeln der Entscheidung`() {
         val rules = model(listing("allow_first"), listing("allow_second"))
@@ -229,7 +271,11 @@ class ModelPathDecisionTest {
         assertEquals(limit, decide(rules, request(call = permissions(4998))).copy(model = null))
     }
 
-    /** SPEC-385 Nr. 6: Jede geprüfte Beziehung eines Wegs zählt zum Aufwand. */
+    /**
+     * SPEC-385 Nr. 6: Jede geprüfte Beziehung eines Wegs zählt zum Aufwand.
+     *
+     * @spec SPEC-385 Nr. 6
+     */
     @Test
     fun `gepruefte Beziehungen zaehlen zum Aufwand`() {
         val linked = state().link("document_unit", DOCUMENT, unit(1)).link("identity_unit", IDENTITY, unit(1))
@@ -242,6 +288,8 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 5 und Nr. 6: Je Seite wird ein Paar aus Knoten und Schritt höchstens einmal erweitert; ein über
      * zwei Wege erreichter Knoten zählt seine Beziehungen einmal (hier 7 geprüfte Beziehungen).
+     *
+     * @spec SPEC-385 Nr. 5 und 6
      */
     @Test
     fun `ein Paar wird je Seite hoechstens einmal erweitert`() {
@@ -257,7 +305,11 @@ class ModelPathDecisionTest {
         assertEquals(limit, decide(rules, request(call = permissions(9991)), diamond.view()).copy(model = null))
     }
 
-    /** SPEC-385 Nr. 6 und Nr. 8 c): Jede geprüfte vorgeschlagene Beziehung zählt zum Aufwand. */
+    /**
+     * SPEC-385 Nr. 6 und Nr. 8 c): Jede geprüfte vorgeschlagene Beziehung zählt zum Aufwand.
+     *
+     * @spec SPEC-385 Nr. 6 und 8 c) Aufwand der geprüften vorgeschlagenen Beziehung
+     */
     @Test
     fun `vorgeschlagene Beziehungen zaehlen zum Aufwand`() {
         val resource = Resource(
@@ -273,7 +325,12 @@ class ModelPathDecisionTest {
         assertEquals(limit, decide(rules, create(9997), linked).copy(model = null))
     }
 
-    /** SPEC-385 Nr. 2 und Nr. 6: Eine Regel über der Grenze ergibt `FAILED` auch neben einer zutreffenden Erlaubnis. */
+    /**
+     * SPEC-385 Nr. 2 und Nr. 6: Eine Regel über der Grenze ergibt `FAILED` auch neben einer zutreffenden Erlaubnis.
+     *
+     * @spec SPEC-385 Nr. 2 und 6
+     * @spec LH-FA-50 g) Grenze trotz Erlaubnis
+     */
     @Test
     fun `Grenze einer Regel schlaegt eine Erlaubnis`() {
         assertEquals(limit, decide(model(readAll, listing()), request(call = permissions(9998))).copy(model = null))
@@ -287,6 +344,12 @@ class ModelPathDecisionTest {
      * SPEC-385 Nr. 6, SPEC-208, SPEC-043 b), SPEC-460 Nr. 4: Ein Wert von genau 1048576 Bytes ist erlaubt, ein Byte
      * darüber `POLICY_LIMIT_EXCEEDED`; Text zählt in UTF-8-Bytes, eine Zahl 8 Bytes, eine Liste die Summe ihrer
      * Elemente.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-208 ENGINE_MAX_VALUE_BYTES
+     * @spec SPEC-043 b) Wertgröße
+     * @spec SPEC-460 Nr. 4 Größe nach Werttyp
+     * @spec LH-FA-50 g) Grenze der Wertgröße
      */
     @Test
     fun `Wertgroesse bis 1 MiB erlaubt und darueber Grenze`() {
@@ -303,7 +366,12 @@ class ModelPathDecisionTest {
         assertEquals(limit, sized(rates, decimals(131_073)).copy(model = null))
     }
 
-    /** SPEC-385 Nr. 6, SPEC-043 b): Eine Liste von Texten misst die Summe ihrer UTF-8-Bytes. */
+    /**
+     * SPEC-385 Nr. 6, SPEC-043 b): Eine Liste von Texten misst die Summe ihrer UTF-8-Bytes.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-043 b) Wertgröße
+     */
     @Test
     fun `Liste von Texten misst die Summe ihrer Bytes`() {
         val texts = Array(16) { "ä".repeat(32_767) + "%02x".format(it) }
@@ -316,6 +384,8 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 9: Erreicht die Auswertung eine ruhende Beziehung, verweigert ein Verbot, das allein mit ihr
      * zutrifft; beim Lesen eines nicht geschützten Attributs ist das `HIDE` (Nr. 7 b)).
+     *
+     * @spec SPEC-385 Nr. 7 b) und Nr. 9
      */
     @Test
     fun `ruhende Beziehung im Verbot verweigert`() {
@@ -329,7 +399,11 @@ class ModelPathDecisionTest {
         assertEquals(Outcome.HIDE, outcome(model(hide), read, dormant))
     }
 
-    /** SPEC-385 Nr. 9: `ALLOW` gilt nur, wenn die Entscheidung mit und ohne die ruhenden Beziehungen erlaubt. */
+    /**
+     * SPEC-385 Nr. 9: `ALLOW` gilt nur, wenn die Entscheidung mit und ohne die ruhenden Beziehungen erlaubt.
+     *
+     * @spec SPEC-385 Nr. 9
+     */
     @Test
     fun `ruhende Beziehung allein erlaubt nicht`() {
         val active = state().link("document_unit", DOCUMENT, unit(1)).link("identity_unit", IDENTITY, unit(1))
@@ -341,6 +415,8 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 9 und Nr. 6: Eine erreichte ruhende Beziehung, die kein Ergebnis ändert, lässt `ALLOW` stehen; die
      * Grenze des Aufwands gilt je Durchlauf.
+     *
+     * @spec SPEC-385 Nr. 6 und 9 Ergebnis und Aufwandgrenze je Durchlauf
      */
     @Test
     fun `ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je Durchlauf`() {

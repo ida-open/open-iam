@@ -41,6 +41,8 @@ import org.junit.jupiter.api.Test
  * Bericht der Modellprüfung je Verstoß (SPEC-387 Nr. 9 b) (4)): Die Prüfung läuft nach einem Verstoß weiter, der
  * Bericht nennt jeden in der Ordnung nach Nr. 10 c) und keinen Folgeverstoß. Die Erwartung jedes Falls steht ganz da,
  * mit Code, Regel und Feldpfad; ein zusätzlicher, ein fehlender und ein anders geordneter Verstoß machen ihn rot.
+ *
+ * @spec SPEC-387 Nr. 9 b) Verstöße und ihre Feldpfade
  */
 class ModelViolationReportTest {
     private fun withRule(bad: Map<String, Any>) = check(model(rules = listOf(readRule(), bad)))
@@ -50,6 +52,8 @@ class ModelViolationReportTest {
     /**
      * Zwei Regeln und ein Prüffall mit je einem Verstoß: alle drei, ein Verstoß ohne `ruleId` vor jedem mit, die mit
      * `ruleId` nach deren Bytefolge, nicht nach dem Feldpfad (Nr. 10 c)).
+     *
+     * @spec SPEC-387 Nr. 10 c)
      */
     @Test
     fun `Verstoesse mehrerer Regeln und eines Prueffalls stehen geordnet im Bericht`() {
@@ -118,6 +122,8 @@ class ModelViolationReportTest {
     /**
      * Form der Datei: Ohne lesbares JSON und bei einem doppelten Schlüssel ist der Verstoß der Form der einzige, auch
      * wenn eine Regel verletzt ist (SPEC-387 Nr. 9 b) (4), SPEC-463 Nr. 1 und Nr. 2).
+     *
+     * @spec SPEC-463 Nr. 1 und 2 unlesbares JSON und doppelte Schlüssel
      */
     @Test
     fun `ein Verstoss der Form ist der einzige im Bericht`() {

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** Lesender PostgreSQL-Teilbeleg zu POL-E2E-001, -004, -006 und -011. */
+/** Rollen, Beziehungswege und Lesestand der ausgelieferten Policy in PostgreSQL. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TenantPolicyGraphDurchstichTest {
     private lateinit var url: String
@@ -35,6 +35,7 @@ class TenantPolicyGraphDurchstichTest {
         url = installDerivedSchema("tenant_policy_graph", TenantPolicyGraphFixture.schema(), work)
     }
 
+    /** @spec SPEC-384 Nr. 2 a) Wirkung der Rollenberechtigung beim Objektlesen */
     @Test
     fun `signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus`() {
         val app = prepare("graph")
@@ -51,6 +52,7 @@ class TenantPolicyGraphDurchstichTest {
         assertEquals(Outcome.DENY, app.decide().outcome)
     }
 
+    /** @spec SPEC-385 Nr. 10 Lesestand einer Entscheidung */
     @Test
     fun `ein Fremdcommit nach Modelllesung wird erst in der nächsten Entscheidung sichtbar`() {
         val app = active("snapshot")
@@ -72,6 +74,7 @@ class TenantPolicyGraphDurchstichTest {
         assertEquals(Outcome.DENY, app.decide().outcome)
     }
 
+    /** @spec SPEC-385 Nr. 2 und Nr. 6 Nicht lesbare Datenhaltung */
     @Test
     fun `nicht lesbare Relation liefert einen Fehler statt fachlicher Abwesenheit`() {
         val app = active("unreadable")
@@ -87,6 +90,7 @@ class TenantPolicyGraphDurchstichTest {
         assertEquals(Outcome.ALLOW, app.decide().outcome)
     }
 
+    /** @spec SPEC-385 Nr. 2 und Nr. 6 Blockierte Datenhaltung */
     @Test
     fun `blockierte Graphlesung hält Aufruferfrist ein und lässt die Lesetransaktion verwendbar`() {
         val app = active("blocked")
@@ -95,6 +99,7 @@ class TenantPolicyGraphDurchstichTest {
         assertEquals(Outcome.ALLOW, app.decide().outcome)
     }
 
+    /** @spec SPEC-441 Nr. 2 d) Sperrzeitgrenze der Transaktion */
     @Test
     fun `Sperrkonflikt im Graphen behält das Signal des Transaktionsträgers`() {
         val app = active("conflict")

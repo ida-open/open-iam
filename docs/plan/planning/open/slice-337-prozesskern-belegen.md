@@ -44,7 +44,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Untergrenze 60) im Bericht von `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 319 Zeilen.
 Das Ist beim Start misst der Lauf neu, weil ein Slice derselben Module davor liegt. Ziel: `blf-process` erreicht mit
 diesem Slice mindestens 80 % der Zeilen aus `make test`; `blf-engine` hält das Ziel aus
-[slice-336](slice-336-nachrichteneingang-der-engine-belegen.md) und hebt seine Untergrenze nach der Sperrklinke.
+[slice-336](../in-progress/slice-336-nachrichteneingang-der-engine-belegen.md) und hebt seine Untergrenze nach der
+Sperrklinke.
 Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -154,9 +155,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-336](slice-336-nachrichteneingang-der-engine-belegen.md) liegt in `done/`; kein anderer Slice dieser Welle hält
-`in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-057, slice-061, slice-153, slice-289,
-slice-296, slice-297, slice-312), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+[slice-336](../in-progress/slice-336-nachrichteneingang-der-engine-belegen.md) liegt in `done/`; kein anderer Slice
+dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-057, slice-061,
+slice-153, slice-289, slice-296, slice-297, slice-312), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

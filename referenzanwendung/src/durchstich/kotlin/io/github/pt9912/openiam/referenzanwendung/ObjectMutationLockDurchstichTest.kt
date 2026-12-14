@@ -67,6 +67,10 @@ class ObjectMutationLockDurchstichTest {
     @AfterEach
     fun close() = setup.close()
 
+    /**
+     * @spec SPEC-386 Nr. 6 Sperrreihenfolge
+     * @spec SPEC-443 Nr. 7 Ausgelaufener Befehl und Digestentzug
+     */
     @Test
     fun `wartender abgelaufener Wertbefehl hält den Schlüssel ohne die Befehlszeile zu blockieren`() {
         val id = create("object")
@@ -107,6 +111,7 @@ class ObjectMutationLockDurchstichTest {
         assertReplayConflict(recent)
     }
 
+    /** @spec SPEC-443 Nr. 7 Digestentzug bei konkurrierender Planung */
     @Test
     fun `Digestentzug erfasst einen erst während der Löschplanung festgeschriebenen Wertbefehl`() {
         val id = create("object")
@@ -136,6 +141,7 @@ class ObjectMutationLockDurchstichTest {
         assertReplayConflict(createdLater)
     }
 
+    /** @spec SPEC-386 Nr. 6 Sperrordnung der Objektzeilen */
     @Test
     fun `gegenläufige Relationen warten am gleichen ersten Ende und beide Transaktionen wirken`() {
         val a = create("a")

@@ -15,11 +15,9 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * Hintergrundverarbeitung unter einem aktiven Modell ohne Erlaubnis für sie, über die Basiskomposition und PostgreSQL
- * (LH-FA-50 „Boundary (Hintergrundverarbeitung)“). Die Zuweisung meldet an einen Teilnehmer im Speicher statt an den
- * `DesiredStateRecorder`; mit diesem scheitert jede Prozess-Zuweisung der Rolle an einer `ClassCastException`, und die
- * Instanz bleibt `RUNNING` (slice-246). Der Prozess legt allein die Relation `role_assignment` einer Zuweisung an,
- * keine Beziehung des Objektmodells. Der Befehl der auslösenden Person setzt `x_department` einer Identität. Der erste
+ * Hintergrundverarbeitung unter einem aktiven Modell ohne Erlaubnis für sie, über die Basiskomposition und PostgreSQL.
+ * Der Prozess weist eine Rolle zu und meldet die Zuweisung an einen Teilnehmer im Speicher.
+ * Der Befehl der auslösenden Person setzt `x_department` einer Identität. Der erste
  * Schritt schreibt deren `x_display_name` zurück; aus dem Ereignis dieses Rückschreibens startet der Prozess, der die
  * Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das auf die Identität zeigt. Die
  * Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die Instanz aus dem Ereignis des
@@ -44,6 +42,8 @@ class MutationRightsBackgroundPostgresTest {
     /**
      * Der Handelnde setzt `x_department` der zweiten Identität. Beide Rückschreiben und die Zuweisung wirken, denn
      * keines gibt ihm ein Recht; das Ereignis jedes Rückschreibens trägt ihn als Urheber.
+     *
+     * @spec SPEC-386 Nr. 8 d) Urheber in den Ereignissen beider Rückschreiben
      */
     @Test
     fun `Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person`() {
@@ -84,6 +84,8 @@ class MutationRightsBackgroundPostgresTest {
      * Danach weist der Prozess aus einer Änderung der anderen Person ihm die Rolle zu. Der zweite Schritt trägt seine
      * Urheber, und `summary` gleich [TEAM_VALUE] gibt ihm mit der Rolle das Leserecht am Prüfobjekt: Die Prüfung weist
      * das Rückschreiben ab, `summary` wird unbestimmt, mit Vermerk und Audit `REJECTED`.
+     *
+     * @spec SPEC-386 Nr. 9 a) Eigenbegünstigter Wert wird unbestimmt
      */
     @Test
     fun `Rückschreiben und Prozessbefehl zugunsten der auslösenden Person werden nach zwei Schritten abgewiesen`() {

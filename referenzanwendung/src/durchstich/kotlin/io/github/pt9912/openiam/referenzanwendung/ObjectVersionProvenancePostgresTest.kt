@@ -74,6 +74,7 @@ class ObjectVersionProvenancePostgresTest {
         url = installDerivedSchema("provenance_probe", Referenzschema.registry(registry), work)
     }
 
+    /** @spec SPEC-441 Nr. 4 f) (5) Versionsherkunft nach Outbox-Bereinigung und Löschung mit dem Objekt */
     @Test
     fun `Objektport bindet die genaue Ereignisherkunft und behält sie nach Outbox-Bereinigung`() {
         val tenant = TenantId("version-writer")
@@ -121,6 +122,7 @@ class ObjectVersionProvenancePostgresTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 4 f) (1) Registry-Bestandsversion mit fehlender Herkunft */
     @Test
     fun `gebundenes Registry-Upgrade erhält die alte Zeile und der Objektport schreibt mit Beleg`(@TempDir work: Path) {
         val schema = Referenzschema.registry(registry).toByteArray().decodeToString()
@@ -149,6 +151,7 @@ class ObjectVersionProvenancePostgresTest {
         assertWriteAfterUpgrade(exampleUrl, first)
     }
 
+    /** @spec SPEC-441 Nr. 4 f) (1) Legacy-Bestandsversion mit fehlender Herkunft */
     @Test
     fun `gebundenes Legacy-Upgrade ergänzt die Historie mit zugehöriger alter Zeile`(@TempDir work: Path) {
         val extension = generatePostgresDdl(Files.createDirectory(work.resolve("old")),

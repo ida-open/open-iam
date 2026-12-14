@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Test
  * Objekt- und Relationsbefehle am Prüftyp im Wächter (SPEC-386 Nr. 4 und 5): Anlegen, Ändern mit eingebetteter
  * Relation, Anlegen und Entfernen einer Relation und Löschen, je mit der Änderung in der Form, in der die Engine den
  * Befehl an den Wächter gibt, und mit `operator` als Handelndem.
+ *
+ * @spec SPEC-386 Nr. 4 Vorteilsvergleich
  */
 class OwnAdvantageCommandTest {
     private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
@@ -48,7 +50,11 @@ class OwnAdvantageCommandTest {
         assertEquals(reject, check(world, update))
     }
 
-    /** Ein in der Änderung angelegtes Objekt zählt nicht als Gegenstand eines Vorteils (SPEC-386 Nr. 4 e) Satz 1). */
+    /**
+     * Ein in der Änderung angelegtes Objekt zählt nicht als Gegenstand eines Vorteils (SPEC-386 Nr. 4 e) Satz 1).
+     *
+     * @spec SPEC-386 Nr. 4 e)
+     */
     @Test
     fun `Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
@@ -56,7 +62,11 @@ class OwnAdvantageCommandTest {
         assertEquals(allow, check(world, create))
     }
 
-    /** Ein bestehendes Objekt hinter dem angelegten zählt als Gegenstand (SPEC-386 Nr. 4 d), e)). */
+    /**
+     * Ein bestehendes Objekt hinter dem angelegten zählt als Gegenstand (SPEC-386 Nr. 4 d), e)).
+     *
+     * @spec SPEC-386 Nr. 4 d) und e)
+     */
     @Test
     fun `Anlegen mit Relationen, das über das neue Objekt ein Recht an einer Identität gibt, wird abgewiesen`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(group = true), OwnAdvantageModel.state())
@@ -65,14 +75,22 @@ class OwnAdvantageCommandTest {
         assertEquals(reject, check(world, create))
     }
 
-    /** Eine Relation an eine andere Identität gibt dem Handelnden über die Leseregel nichts (SPEC-386 Nr. 4 d)). */
+    /**
+     * Eine Relation an eine andere Identität gibt dem Handelnden über die Leseregel nichts (SPEC-386 Nr. 4 d)).
+     *
+     * @spec SPEC-386 Nr. 4 d)
+     */
     @Test
     fun `Anlegen einer Relation an eine andere Identität gelingt`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
         assertEquals(allow, check(world, change(relations = listOf(added(LINK, PROBE, OTHER)))))
     }
 
-    /** Die Leseregel über `rights_probe_identity` gibt dem Handelnden mit der Relation an sich ein Recht (Nr. 4, 5). */
+    /**
+     * Die Leseregel über `rights_probe_identity` gibt dem Handelnden mit der Relation an sich ein Recht (Nr. 4, 5).
+     *
+     * @spec SPEC-386 Nr. 4 d) und Nr. 5
+     */
     @Test
     fun `Anlegen einer Relation an die eigene Identität wird abgewiesen`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
@@ -87,7 +105,11 @@ class OwnAdvantageCommandTest {
         assertEquals(allow, check(world, change(relations = listOf(removed(LINK, PROBE, OTHER)))))
     }
 
-    /** Ohne die Relation entfällt das Verbot, das Objekt zu lesen, für den Handelnden (SPEC-386 Nr. 4). */
+    /**
+     * Ohne die Relation entfällt das Verbot, das Objekt zu lesen, für den Handelnden (SPEC-386 Nr. 4).
+     *
+     * @spec SPEC-386 Nr. 4 und 5
+     */
     @Test
     fun `Entfernen einer Relation, das ein Verbot des Handelnden entfallen lässt, wird abgewiesen`() {
         val state = OwnAdvantageModel.state().link(LINK, PROBE, ACTOR)
@@ -108,6 +130,8 @@ class OwnAdvantageCommandTest {
     /**
      * Das gelöschte Objekt zeigt über `rights_probe_identity` auf die andere Person und über `rights_probe_other` auf
      * den Handelnden; mit ihm entfällt das Verbot, die andere Person zu ändern (SPEC-386 Nr. 4 d)).
+     *
+     * @spec SPEC-386 Nr. 4 d)
      */
     @Test
     fun `Löschen eines Objekts, das ein Verbot des Handelnden trägt, wird abgewiesen`() {

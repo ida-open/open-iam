@@ -16,8 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
 /**
- * Austritt über alle Module (LH-FA-36, SPEC-446 Nr. 2 und Nr. 3 i), SPEC-301 Nr. 5 b)): Die Mandantentabellen der
- * Installation aus Modulressourcen sind die Tabellen mit `tenant_id`, die das Schema mit den Artefakten von
+ * Die Mandantentabellen aus den Modulressourcen sind die Tabellen mit `tenant_id`, die das Schema mit den Artefakten von
  * [Referenzschema.module] gegenüber dem Schema ohne Module hinzufügt; jede liegt in der Datenbank. Je Tabelle tragen
  * A und B eine Zeile mit Werten nach dem Spaltentyp. `eraseTenant` mit A auf jedem Speicher von
  * [Basiskomposition.recordStores], wiederholt bis 0, lässt in keiner dieser Tabellen eine Zeile von A, und die Zeile
@@ -36,6 +35,7 @@ class AustrittUeberAlleModuleTest {
         app.close()
     }
 
+    /** @spec SPEC-446 Nr. 3 i) Direkte RecordStore-Löschung für A in jeder Modultabelle */
     @Test
     fun `eraseTenant auf jedem Speicher der Komposition leert die Modultabellen von A und lässt B stehen`() {
         val tables = moduleTenantTables()

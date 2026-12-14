@@ -67,6 +67,10 @@ class TenantModelPolicyTest {
     /**
      * SPEC-384 Nr. 7: Ohne aktives Modell ist jede Entscheidung `DENY`, ohne `model`, weil kein Stand ausgewertet
      * ist (SPEC-382 Nr. 1 k)). Gefragt wird der Katalog mit Geltungsraum und Transaktion der Sicht (SPEC-388 Nr. 7 e)).
+     *
+     * @spec SPEC-384 Nr. 7
+     * @spec SPEC-382 Nr. 1 k)
+     * @spec SPEC-388 Nr. 7 e)
      */
     @Test
     fun `ohne aktives Modell ist es DENY ohne Stand`() {
@@ -80,6 +84,9 @@ class TenantModelPolicyTest {
      * SPEC-382 Nr. 1 (`PolicyDecision.model` mit `packageId`, `version` und `sequence`), Nr. 1 k) (`model` gehört bei
      * `DENY` zur vollständigen Entscheidung): Die Entscheidung trägt den Stand, den der Katalog als aktiv liefert
      * (SPEC-388 Nr. 7 e)), bei `ALLOW` wie bei `DENY`.
+     *
+     * @spec SPEC-382 Nr. 1 und Nr. 1 k) Modellreferenz des ausgewerteten Stands
+     * @spec SPEC-388 Nr. 7 e)
      */
     @Test
     fun `Entscheidung nennt den ausgewerteten Stand`() {
@@ -91,7 +98,13 @@ class TenantModelPolicyTest {
         )
     }
 
-    /** SPEC-385 Nr. 11, SPEC-388 Nr. 4: Das Modell eines Mandanten wirkt nur in ihm. */
+    /**
+     * SPEC-385 Nr. 11, SPEC-388 Nr. 4: Das Modell eines Mandanten wirkt nur in ihm.
+     *
+     * @spec SPEC-385 Nr. 11
+     * @spec SPEC-388 Nr. 4
+     * @spec LH-FA-36 Modell je Mandant
+     */
     @Test
     fun `Modell eines Mandanten wirkt nur in ihm`() {
         val catalog = Catalog(mapOf(TENANT to active))
@@ -111,6 +124,10 @@ class TenantModelPolicyTest {
     /**
      * SPEC-382 Nr. 1 k), SPEC-385 Nr. 11: Eine nur im anderen Mandanten bekannte Kennung und eine unbekannte liefern
      * dieselbe vollständige Entscheidung.
+     *
+     * @spec SPEC-382 Nr. 1 k)
+     * @spec SPEC-385 Nr. 11
+     * @spec LH-QA-07 gleiche Entscheidung für fremde und unbekannte Kennung
      */
     @Test
     fun `fremde und unbekannte Kennung liefern dieselbe Entscheidung`() {
@@ -133,8 +150,11 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 und Nr. 7 a), SPEC-382 Nr. 1 b): Passen Sicht oder ihre Transaktion nicht zum Mandanten der
-     * Anfrage, ist das `ScopeViolation`, vor jedem Lesen des Katalogs und der Sicht.
+     * Passen Sicht oder ihre Transaktion in den geprüften Ständen nicht zum Mandanten der Anfrage, folgt
+     * `ScopeViolation` vor dem Lesen des Katalogs und der Sicht.
+     *
+     * @spec SPEC-388 Nr. 1 und Nr. 7 a)
+     * @spec LH-QA-07 Geltungsraum vor Datenzugriff
      */
     @Test
     fun `fremder Geltungsraum ist ScopeViolation vor jedem Lesen`() {
@@ -156,6 +176,8 @@ class TenantModelPolicyTest {
     /**
      * SPEC-388 Nr. 1 c): `check` löst den Stand allein im angegebenen Geltungsraum auf und liefert ohne Stand dort
      * `null`; eine Transaktion eines anderen Geltungsraums ist `ScopeViolation` (SPEC-388 Nr. 1).
+     *
+     * @spec SPEC-388 Nr. 1 und 1 c)
      */
     @Test
     fun `check loest den Stand allein im Geltungsraum auf`() {
@@ -180,9 +202,11 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 b), SPEC-041 i): Scheitert die Prüfung des gespeicherten Stands beim Laden, ist `decide` `FAILED`
-     * mit `POLICY_UNAVAILABLE` und dem abgewiesenen Stand; der Autorisierungsschritt erhält den Ladegrund, den das
-     * Ereignis nach SPEC-041 i) als `reasonCode` trägt.
+     * Das Katalog-Double liefert die Ladeabweisung. `decide` gibt `FAILED` mit `POLICY_UNAVAILABLE` und
+     * `rejectedStand` zurück. Der Autorisierungsschritt erhält dieselbe Ausnahme samt Ladegrund.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-041 i) rejectedStand in der Entscheidung nach vom Katalog gemeldeter Ladeabweisung
      */
     @Test
     fun `abgewiesener Stand ergibt FAILED mit rejectedStand`() {
@@ -204,6 +228,9 @@ class TenantModelPolicyTest {
      * `POLICY_UNAVAILABLE`): Ein Inhalt, der nicht zu seinem Stand gehört (Paket, Version, Digest) oder nicht in
      * kanonischer Form vorliegt, wird nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`.
      * Grenze: `rejectedStand` ist hier nicht geprüft (slice-330 §6).
+     *
+     * @spec SPEC-041 d) Abweisung bei abweichendem Inhalts-Digest
+     * @spec SPEC-382 Nr. 1 b)
      */
     @Test
     fun `Inhalt eines anderen Stands wird nicht ausgewertet`() {
@@ -225,6 +252,8 @@ class TenantModelPolicyTest {
      * SPEC-385 Nr. 6: Ein aktiver Stand, der eine nicht registrierte Typ-, Attribut- oder Relationskennung nennt,
      * ergibt `FAILED` mit `POLICY_UNAVAILABLE`, auch neben einer Regel, die erlaubt. Grenze: Ob die Entscheidung
      * `rejectedStand` trägt, legt Nr. 6 nicht fest; es ist hier nicht geprüft.
+     *
+     * @spec SPEC-385 Nr. 6
      */
     @Test
     fun `Stand mit nicht registrierter Kennung ist POLICY_UNAVAILABLE`() {
@@ -250,6 +279,9 @@ class TenantModelPolicyTest {
     /**
      * SPEC-382 Nr. 1 b), SPEC-385 Nr. 6: Ein Ausfall beim Lesen der Sicht ist `FAILED` mit `POLICY_UNAVAILABLE`;
      * `TransactionFailed`, `ScopeViolation` und ein `java.lang.Error` erreichen den Aufrufer unverändert.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-385 Nr. 6
      */
     @Test
     fun `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer`() {
@@ -262,7 +294,12 @@ class TenantModelPolicyTest {
         }
     }
 
-    /** SPEC-385 Nr. 6, SPEC-393: Eine Entscheidung länger als 1000 ms ist `FAILED` mit `POLICY_UNAVAILABLE`. */
+    /**
+     * SPEC-385 Nr. 6, SPEC-393: Eine Entscheidung länger als 1000 ms ist `FAILED` mit `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-393 POLICY_MAX_DURATION
+     */
     @Test
     fun `Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE`() {
         val slow = object : PolicyReadView by state().view() {
@@ -292,8 +329,11 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-388 Nr. 7 e), SPEC-393: Eine Sicht mit Frist führt die Entscheidung mit 1000 ms aus, das Lesen des
-     * Katalogs eingeschlossen; ihr `POLICY_UNAVAILABLE` ist `FAILED`.
+     * Die Policy ruft die Lesesicht mit einem Budget von 1000 ms auf und liest den Katalog innerhalb des
+     * Aufrufs. Meldet die Lesesicht `POLICY_UNAVAILABLE`, entscheidet sie mit `FAILED`.
+     *
+     * @spec SPEC-388 Nr. 7 e) Budget-Aufruf mit Kataloglesen und Auswertung des gemeldeten Fehlers
+     * @spec SPEC-393 Übergabe des Zeitlimits von 1000 ms an die Lesesicht
      */
     @Test
     fun `Sicht mit Frist fuehrt die Entscheidung samt Katalog in der Frist aus`() {
@@ -315,6 +355,10 @@ class TenantModelPolicyTest {
      * [LH-FA-51] b), SPEC-382 Nr. 1 a) und b): `decideBatch` liefert je Anfrage in ihrer Reihenfolge die Entscheidung
      * von `decide`; eine, die sich nicht treffen lässt (Division durch null, SPEC-385 Nr. 6), steht als `FAILED` mit
      * `POLICY_UNAVAILABLE` an ihrem Platz und ändert die übrigen nicht.
+     *
+     * @spec LH-FA-51 b) Stapel und Einzelentscheidung
+     * @spec SPEC-382 Nr. 1 a) und b)
+     * @spec SPEC-385 Nr. 6
      */
     @Test
     fun `decideBatch gleicht decide je Anfrage in der Reihenfolge`() {
@@ -334,6 +378,9 @@ class TenantModelPolicyTest {
      * SPEC-385 Nr. 11, SPEC-384 Nr. 8: `decideInstallation` wertet allein das Modell der Installation aus; solange
      * keines aktiv ist, wird die Mandantenverwaltung verweigert. Das mandantenbezogene Profil führt keines, das
      * Ergebnis ist `DENY`.
+     *
+     * @spec SPEC-384 Nr. 8
+     * @spec SPEC-385 Nr. 11 Mandantenmodell bleibt bei einer Installationsfrage außer Betracht
      */
     @Test
     fun `decideInstallation verweigert ohne Modell der Installation`() {
@@ -343,7 +390,10 @@ class TenantModelPolicyTest {
         assertEquals(emptyList<Any>(), catalog.asked)
     }
 
-    /** SPEC-382 Nr. 1 g): `deleteTenant` ist idempotent und lässt andere Mandanten unberührt. */
+    /**
+     * Zweimaliger Aufruf von `deleteTenant` für den anderen Mandanten. Die Entscheidung für den anfragenden
+     * Mandanten bleibt `ALLOW`. Der Fall beobachtet den Modellstand des zu löschenden Mandanten nicht.
+     */
     @Test
     fun `deleteTenant ist idempotent`() {
         val policy = policy(Catalog(mapOf(TENANT to active, OTHER_TENANT to active)))

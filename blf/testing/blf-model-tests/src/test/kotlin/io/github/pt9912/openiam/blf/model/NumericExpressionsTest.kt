@@ -40,7 +40,11 @@ class NumericExpressionsTest {
 
     private fun eval(op: String, vararg args: ObjectValue) = NumericExpressions.evaluate(op, args.toList())
 
-    /** SPEC-460 Nr. 4: `INTEGER` ist `-?(0|[1-9][0-9]*)` im Bereich von 64 Bit, sonst ist das Literal abgewiesen. */
+    /**
+     * SPEC-460 Nr. 4: `INTEGER` ist `-?(0|[1-9][0-9]*)` im Bereich von 64 Bit, sonst ist das Literal abgewiesen.
+     *
+     * @spec SPEC-460 Nr. 4
+     */
     @Test
     fun `ein INTEGER-Literal hat die Textform und liegt im Bereich von 64 Bit`() {
         assertEquals(int(0), NumericExpressions.integerLiteral("0", "p"))
@@ -52,7 +56,11 @@ class NumericExpressionsTest {
         }
     }
 
-    /** SPEC-460 Nr. 4: `DECIMAL` ist `-?(0|[1-9][0-9]*)(\.[0-9]+)?`; nachgestellte Nullen ändern den Wert nicht. */
+    /**
+     * SPEC-460 Nr. 4: `DECIMAL` ist `-?(0|[1-9][0-9]*)(\.[0-9]+)?`; nachgestellte Nullen ändern den Wert nicht.
+     *
+     * @spec SPEC-460 Nr. 4
+     */
     @Test
     fun `ein DECIMAL-Literal hat die Textform nach SPEC-460`() {
         assertEquals(dec("1.5"), NumericExpressions.decimalLiteral("1.50", "p"))
@@ -63,7 +71,11 @@ class NumericExpressionsTest {
         }
     }
 
-    /** SPEC-460 Nr. 6: die Zahl der Argumente je numerischer Funktion und Ordnung nach der Tabelle der Signaturen. */
+    /**
+     * SPEC-460 Nr. 6: die Zahl der Argumente je numerischer Funktion und Ordnung nach der Tabelle der Signaturen.
+     *
+     * @spec SPEC-460 Nr. 6
+     */
     @Test
     fun `die Stelligkeiten folgen der Tabelle der Signaturen`() {
         assertEquals(
@@ -82,6 +94,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 6: `add`, `sub`, `mul` ergeben `INTEGER`, wenn beide `INTEGER` sind, sonst `DECIMAL`; `div` immer
      * `DECIMAL`; `abs` den Typ des Arguments; `floor` und `ceil` `INTEGER`; `toNumber` aus `TEXT` `DECIMAL`.
+     *
+     * @spec SPEC-460 Nr. 6
      */
     @Test
     fun `die Ergebnistypen der Rechenarten`() {
@@ -98,7 +112,11 @@ class NumericExpressionsTest {
         assertEquals(DataType.DECIMAL, type("toNumber", DataType.TEXT))
     }
 
-    /** SPEC-460 Nr. 5 und 6: Ein Argument, das keine Zahl ist, weist die Übergabe mit dem Pfad des Arguments ab. */
+    /**
+     * SPEC-460 Nr. 5 und 6: Ein Argument, das keine Zahl ist, weist die Übergabe mit dem Pfad des Arguments ab.
+     *
+     * @spec SPEC-460 Nr. 5 und 6
+     */
     @Test
     fun `ein Argument ohne Zahl ist mit seinem Pfad abgewiesen`() {
         assertEquals(".args[0]", rejectedAt { type("add", DataType.TEXT, DataType.INTEGER) })
@@ -111,6 +129,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 6: `round` ohne zweites Argument ergibt `INTEGER`, mit einem Literal `INTEGER` von 0 bis 18 `DECIMAL`;
      * ein anderer Wert, ein anderer Typ oder ein Ausdruck an zweiter Stelle ist abgewiesen.
+     *
+     * @spec SPEC-460 Nr. 6
      */
     @Test
     fun `round verlangt als zweites Argument ein INTEGER-Literal von 0 bis 18`() {
@@ -132,6 +152,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 6: `min` und `max` nehmen mindestens zwei Zahlen (`INTEGER`, wenn alle `INTEGER`) oder eine Sammlung
      * von Zahlen (Typ ihrer Elemente); ein einzelnes Argument, das keine numerische Liste ist, ist abgewiesen.
+     *
+     * @spec SPEC-460 Nr. 6
      */
     @Test
     fun `min und max nehmen Zahlen oder eine numerische Sammlung`() {
@@ -150,6 +172,8 @@ class NumericExpressionsTest {
      * SPEC-460 Nr. 7: Verglichen wird der Zahlenwert (`1.0` gleicht `1`); ein Text ist keine Zahl und gleicht keiner.
      * `equal` ist `eq` für jeden Typ: Nach Nr. 6 und Nr. 8 vergleicht `eq` zwei `TEXT` nach Codepunkten, ohne
      * Normalisierung, sodass `é` als ein Codepunkt nicht `e` mit Akzentzeichen gleicht.
+     *
+     * @spec SPEC-460 Nr. 7 und 8 Zahlenvergleich und Textgleichheit ohne Normalisierung
      */
     @Test
     fun `Vergleich nach dem Zahlenwert ueber INTEGER und DECIMAL`() {
@@ -165,7 +189,11 @@ class NumericExpressionsTest {
         assertFalse(NumericExpressions.equal(TypedValue.Text("\u00e9"), TypedValue.Text("e\u0301")))
     }
 
-    /** SPEC-460 Nr. 6: `lt`, `le`, `gt`, `ge` bewerten die Ordnung, Gleichheit gehört zu `le` und `ge`. */
+    /**
+     * SPEC-460 Nr. 6: `lt`, `le`, `gt`, `ge` bewerten die Ordnung, Gleichheit gehört zu `le` und `ge`.
+     *
+     * @spec SPEC-460 Nr. 6
+     */
     @Test
     fun `die Ordnung bewertet kleiner, gleich und groesser`() {
         val expected = mapOf(
@@ -180,6 +208,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 6 und 7 a): `add`, `sub`, `mul` rechnen exakt, `INTEGER` mit `INTEGER` bleibt `INTEGER`; ein
      * `INTEGER`-Ergebnis außerhalb von 64 Bit ist `EVALUATION_ERROR`.
+     *
+     * @spec SPEC-460 Nr. 6 und 7 a)
      */
     @Test
     fun `Grundrechenarten exakt und INTEGER in 64 Bit`() {
@@ -198,6 +228,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 7 a) und b): `div` ergibt `DECIMAL`, gerundet auf 18 Nachkommastellen, bei genau der Hälfte von null
      * weg; eine Division durch null ist `EVALUATION_ERROR`.
+     *
+     * @spec SPEC-460 Nr. 7 a) und b)
      */
     @Test
     fun `div rundet auf 18 Stellen von null weg und weist die Division durch null ab`() {
@@ -216,6 +248,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 7 b): `round` rundet auf die verlangten Stellen, ohne zweites Argument auf eine Ganzzahl, bei genau der
      * Hälfte von null weg; `floor` nach minus, `ceil` nach plus unendlich; `abs` behält den Typ.
+     *
+     * @spec SPEC-460 Nr. 7 b)
      */
     @Test
     fun `round, floor, ceil und abs`() {
@@ -240,6 +274,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 6 und 10: `min` und `max` über Zahlen (`INTEGER`, wenn alle `INTEGER`) oder über eine Sammlung; einer
      * leeren Sammlung fehlt das Ergebnis.
+     *
+     * @spec SPEC-460 Nr. 6 und 10 Ergebnis von min und max, auch bei leerer Sammlung
      */
     @Test
     fun `min und max ueber Zahlen und Sammlungen, eine leere Sammlung ergibt keinen Wert`() {
@@ -257,7 +293,11 @@ class NumericExpressionsTest {
         assertNull(eval("max", ObjectValue.DecimalList(emptyList())))
     }
 
-    /** SPEC-460 Nr. 6 und 7 a): `toNumber` liest `-?[0-9]+(\.[0-9]+)?` als `DECIMAL`, jeden anderen Text nicht. */
+    /**
+     * SPEC-460 Nr. 6 und 7 a): `toNumber` liest `-?[0-9]+(\.[0-9]+)?` als `DECIMAL`, jeden anderen Text nicht.
+     *
+     * @spec SPEC-460 Nr. 6 und 7 a)
+     */
     @Test
     fun `toNumber liest allein die Zahlentextform`() {
         assertEquals(dec("12.5"), eval("toNumber", TypedValue.Text("12.50")))
@@ -271,6 +311,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 7 a): Ein `DECIMAL` mit mehr als 38 Stellen (ohne führende und abschließende Nullen) ist
      * `EVALUATION_ERROR`; 38 Stellen sind zulässig, im Ergebnis wie in einer Sammlung.
+     *
+     * @spec SPEC-460 Nr. 7 a)
      */
     @Test
     fun `ein DECIMAL hat hoechstens 38 Stellen`() {
@@ -289,6 +331,8 @@ class NumericExpressionsTest {
      * SPEC-460 Nr. 7 a): Die Grenze von 38 Stellen gilt für jedes `DECIMAL`-Ergebnis. `toNumber` liest einen Text mit 39
      * Stellen nicht; führende und abschließende Nullen zählen nicht mit. `div` mit 21 Vorkommastellen ergibt mit 18
      * Nachkommastellen 39 Stellen; `min` und `max` einer Sammlung liefern ihr Element nur mit höchstens 38 Stellen.
+     *
+     * @spec SPEC-460 Nr. 7 a)
      */
     @Test
     fun `jedes DECIMAL-Ergebnis haelt die 38 Stellen`() {

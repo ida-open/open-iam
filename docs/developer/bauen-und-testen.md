@@ -170,6 +170,9 @@ Tests liegen unter `src/test/kotlin` ihres Gradle-Projekts und laufen mit JUnit.
 Projekt unter `build/reports/tests/`. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
 
+Die Fälle zur Neuberechnung laufen in den Testeinheiten von `blf-engine` und `blf-testing`.
+Die [Sensorbeschreibung](../../harness/sensors/test.md#testbindung-der-neuberechnung) nennt ihre Bindung.
+
 `PostgresSchema.derive` nimmt die Snapshots der Typregistratur, den Classloader und die Artefaktnamen der Module
 mit Schemaressourcen entgegen. Die Ressourcen liegen unter `META-INF/open-iam/schema/` und sind nach SPEC-470
 geschrieben. `PostgresSchemaFile.toByteArray()` liefert die kanonische Datei. `persistenceSchemaDigest` ist ihr

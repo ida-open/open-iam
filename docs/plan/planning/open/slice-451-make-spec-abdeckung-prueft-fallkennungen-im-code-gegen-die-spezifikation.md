@@ -10,7 +10,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
-[slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) und
+[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) und
 slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
 
@@ -50,7 +50,7 @@ Tabellenzeile (Messung in §1 von slice-450), und `make spec-abdeckung` liest di
 Definition (`SPEC-545` Anm. 12 Nr. 2 b)).
 
 **Warum ein eigener Slice und nicht
-[slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) erweitern:**
+[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) erweitern:**
 slice-443 prüft die *Stelle* (`Nr. k`, `x)`) eines Tags aus dem Quelltext der Fälle; seine Quelle sind KDoc-Tags, sein
 Zustandsraum die Gliederung einer `SPEC-<NNN>`, und er trägt bereits drei Liefer-Punkte (Entscheidung, Werkzeug,
 Beschreibung). Dieser Slice prüft die *Kennung* eines Vertragsfalls aus dem Bericht oder dem `ContractCase`-Aufruf gegen
@@ -211,7 +211,7 @@ ist in `done/` und seine Entscheidung steht in dessen §7 — ohne sie wäre jed
 Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das
 tun auch [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
 [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) und
-[slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Geprüft
+[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Geprüft
 wird am Start
 mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`; wer zuerst startet, schließt zuerst, der zweite
 zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.

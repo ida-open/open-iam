@@ -107,6 +107,7 @@ class DurchstichTest {
         }
     }
 
+    /** @spec SPEC-042 h) Korrelationskennung */
     @Test
     fun `gebundener Schemaport verwendet die konfigurierte Kennungsform`() {
         val readSchema = Grant("iam-admin", "schema.read", typeId = null)
@@ -188,6 +189,7 @@ class DurchstichTest {
         return rows.map { it.first }
     }
 
+    /** @spec SPEC-382 Nr. 2 c) Leseabweisung bei inaktiver Identität */
     @Test
     fun `Objektlesen mit inaktiver Identitaet wird im Log und ohne Audit abgewiesen`() {
         val tenant = tenant()
@@ -229,6 +231,7 @@ class DurchstichTest {
         assertEquals(before, count("blf_audit", tenant))
     }
 
+    /** @spec SPEC-443 Nr. 3 und Nr. 4 Inhalt und erneute Berechtigung */
     @Test
     fun `Principal wiederholt Anlage und Änderung nach Inhaltsvergleich und erneuter Erlaubnis`() {
         val tenant = tenant()
@@ -257,6 +260,7 @@ class DurchstichTest {
         assertEquals(2, count("blf_command", tenant))
     }
 
+    /** @spec SPEC-443 Nr. 7 Zeitgrenze der Aufbewahrung */
     @Test
     fun `gebundene Command-Aufbewahrung gilt einschließlich ihrer Zeitgrenze`() {
         val tenant = tenant()
@@ -274,6 +278,7 @@ class DurchstichTest {
         assertEquals(1, count("blf_command", tenant))
     }
 
+    /** @spec SPEC-443 Nr. 5 Abweisung vor der Aufzeichnung */
     @Test
     fun `abgewiesener Erstaufruf verbraucht seine Command-ID nicht`() {
         val tenant = tenant()
@@ -288,6 +293,7 @@ class DurchstichTest {
         assertEquals(1, count("blf_command", tenant))
     }
 
+    /** @spec SPEC-249 Verkettung und Hash beim Schreiben */
     @Test
     fun `Identitaet anlegen und aendern bis zur Datenbank`() {
         val tenant = tenant()
@@ -328,6 +334,7 @@ class DurchstichTest {
         assertEquals(listOf(listOf(created.objectId.toString(), "PERSON", "ACTIVE", true, 1L)), lifecycle)
     }
 
+    /** @spec SPEC-441 Nr. 2 a) und c) Rollback nach Fehler des Mutationsteilnehmers */
     @Test
     fun `ein Fehler nach dem Schreiben hinterlaesst nichts, eine Abweisung ebenso`() {
         val tenant = tenant()
@@ -347,6 +354,7 @@ class DurchstichTest {
         assertEquals(0, count("blf_audit_head", tenant))
     }
 
+    /** @spec SPEC-300 Nr. 6 Fremdes Objekt wirkt wie unbekannt */
     @Test
     fun `ein zweiter Mandant kann die Identitaet weder lesen noch aendern`() {
         val owner = tenant()
@@ -376,6 +384,10 @@ class DurchstichTest {
         assertEquals(1, chain(owner).size)
     }
 
+    /**
+     * @spec SPEC-440 Nr. 5 h) Schemaverletzung bei Anlage
+     * @spec SPEC-249 Verkettung und Hash der Abweisung
+     */
     @Test
     fun `eine unbekannte Attributkennung weist die Anlage ab und erfasst die Abweisung`() {
         val tenant = tenant()
@@ -391,6 +403,7 @@ class DurchstichTest {
         assertEquals(listOf("OBJECT_CREATE", "REJECTED", "SCHEMA_VALIDATION_FAILED"), listOf(rejected.action, rejected.outcome, rejected.reasonCode))
     }
 
+    /** @spec SPEC-302 Abweisung eines gesperrten oder unbekannten Mandanten */
     @Test
     fun `gesperrter und unbekannter Mandant werden vor jedem Schreiben abgewiesen`() {
         val suspended = tenant(TenantState.SUSPENDED)
@@ -399,6 +412,7 @@ class DurchstichTest {
         tables.forEach { assertEquals(0, count(it, suspended), it) }
     }
 
+    /** @spec SPEC-440 Nr. 3 und Nr. 5 g) Versionskonflikt am Objektport */
     @Test
     fun `zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT`() {
         val tenant = tenant()
