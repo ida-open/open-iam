@@ -141,10 +141,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Ausgangsmessung.** Auf `2cecd5774` meldete `make coverage-check` für `blf-engine` 2.801 von 3.201 Zeilen (87,5 %)
 und 1.903 von 2.584 Zweigen (73,6 %), Untergrenze 85 %, ohne Hinweis auf eine höhere Untergrenze.
-Die vereinigte JaCoCo-Messung meldet für RuleActivationWork
-und seine inneren Klassen 105 von 110 offenen Zeilen. Die übrigen Klassen samt inneren Klassen:
-CalculationEvent (37 von 37), RecalculationWorker (34 von 57), RecalculationRunner (11 von 234), RuleStands (5 von 32)
-und LifecycleWorkAdmission (1 von 10). `make durchstich-abdeckung` misst den Zusatz aus den Tests mit Testumgebung.
+Die vereinigte JaCoCo-Messung meldet offene Zeilen für RuleActivationWork (105 von 110), CalculationEvent (37 von 37),
+RecalculationWorker (34 von 57), RecalculationRunner (11 von 234), RuleStands (5 von 32) und LifecycleWorkAdmission
+(1 von 10). Die Zahlen enthalten die inneren Klassen. `make durchstich-abdeckung` misst den Zusatz aus der Testumgebung.
 
 **Gelesen wurden** die Kriterien der Anforderungen im Bezug, `SPEC-026`, `SPEC-125`, `SPEC-185`, `SPEC-301`,
 `SPEC-386` Nr. 6 und 8 e), `SPEC-402` Nr. 3, `SPEC-420`, `SPEC-441` Nr. 2, 3 und 6, `SPEC-442` Nr. 3,
@@ -205,7 +204,6 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
   steht die Claim-Größe auf 2. Zwei fällige Aufträge werden `COMPLETED`. `SPEC-486` Nr. 1 erwartet
   `WorkResult(processed=2, more=false)`, der Aufruf liefert `WorkResult(processed=2, more=true)`. Die
   Größengrenze bleibt im Testbestand belegt. Die Produktkorrektur erhält ihren Träger bei der Closure.
-
 - In den Zielklassen stieg die Abdeckung um 160 Zeilen und 136 Zweige. Die Cachefälle ergänzen einen Nachweis
   für die Mandantentrennung auf Zeilen, die schon vor dem Slice liefen.
 - Gegenprobe am unveränderten Produktcode `3f3dfefb4`: `RecalculationWorker` erhält eine Leerlaufzeit
@@ -214,6 +212,7 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
   bei der Closure.
 - `make integration-test` meldete fünf Einheiten als PASS. Der Docker-Lauf erneuerte die drei Stempel
   für Archiv, PostgreSQL-Persistenz und Keycloak. Die beiden DDL-Einheiten konnten ihre Stempel übernehmen.
+  `make stempel-check` auf `3b07451ed` bestätigte alle Stempel. Alle 19 neuen Fälle sind auf JDK 21 und 25 grün.
 
 ### Benannt statt gebaut
 
@@ -224,11 +223,95 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
 | Snapshot-Bindung einer laufenden Auswertung und Audit der Freigabe bei gleichzeitigem Wechsel | [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary; hier gepinnter Stand der offenen Aktivierungsarbeit, Auswertung und Freigabeaudit am Katalogweg. |
 | Planung, Nachholen und Erstberechnung | [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md); dieser Slice beobachtet den planmäßigen Aufruf des Nachholens am Worker. |
 | Prozessabbruch vor/nach Commit und Wiederzustellung | Messmethode [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) mit echter Persistenz; hier Fortsetzung aus demselben gespeicherten Cursor mit neuem Worker. |
-| `more` bei voller letzter Claim-Gruppe und nach übersprungenen Kandidaten | `SPEC-486` Nr. 1 verlangt weitere fällige und bearbeitbare Einheiten. `RecalculationRunner` verwendet die Zahl übernommener Einheiten als Stellvertreter. §7 hält den Produktbefund für die Closure fest. |
-| Positive Leerlaufintervalle unter einer Millisekunde | `SPEC-512` verlangt mehr als null. `RecalculationWorker` rundet beim Warten auf ganze Millisekunden ab; §7 hält den Produktbefund für die Closure fest. |
+| `more` bei voller letzter Claim-Gruppe und nach übersprungenen Kandidaten | `SPEC-486` Nr. 1 verlangt weitere fällige und bearbeitbare Einheiten. `RecalculationRunner` verwendet die Zahl übernommener Einheiten als Stellvertreter. Der Nachweis steht unter „Beobachtete Läufe“. |
+| Positive Leerlaufintervalle unter einer Millisekunde | `SPEC-512` verlangt mehr als null. `RecalculationWorker` rundet beim Warten auf ganze Millisekunden ab. Der Nachweis steht unter „Beobachtete Läufe“. |
 
-Die Mutationstabelle erhält je tragender Bedingung im Gegenstand den auf dem committeten Wegwerfstand beobachteten
-roten Fall. Der Ausgang einer Lücke wird von der Closure der betroffenen Planung zugeordnet.
+### Beobachtete Mutationsproben
+
+Die einzelnen Gegenproben liefen auf `3f3dfefb4` in zwei getrennten Wegwerf-Arbeitsbäumen.
+Alle 78 Änderungen färbten den genannten Test rot. Beim Cache brach die Mutation das gemeinsame
+Schlüsselfeld für Nachschlagen und Ablegen zugleich. Jede Probe lief gegen die zugehörige Unit-Klasse auf JDK 21.
+
+| Stelle | Einzeln geänderte Bedingung | Roter Fall |
+|---|---|---|
+| `CalculationEvent` | `input.objectId == change.source.id &&` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `&& input.causeId == change.id` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `&& input.causeVersion == change.version` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `input.relationTypeId == change.relation?.relationTypeId &&` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `&& input.targetId == change.relation?.targetId` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `input.attributeId != null \|\|` entfällt | `CalculationEventTest`: Objektanlage und Aenderung binden die jeweiligen offenen Eingaben |
+| `CalculationEvent` | `\|\| created` entfällt | `CalculationEventTest`: Objektanlage und Aenderung binden die jeweiligen offenen Eingaben |
+| `CalculationEvent` | `\|\| change.relation != null` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `body["eventId"] != event.eventId.toString() \|\|` entfällt | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `\|\| body["tenantId"] != event.tenantId.value` entfällt | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `body["type"] != event.type` → `false` | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `uuid(payload["relationId"]) != id \|\|` entfällt | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `payload["version"] != version \|\|` → `false \|\|` | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `payload["change"] !in setOf("CREATED", "DELETED")` → `false` | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `payload["change"] !in setOf("CREATED", "UPDATED")` → `false` | `CalculationEventTest`: Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab |
+| `CalculationEvent` | `if (version < 1)` → `if (version < 0)` | `CalculationEventTest`: Versionsgrenze und Feldformen gelten beim Lesen des Umschlags |
+| `CalculationEvent` | `if (version < 1)` → `if (version < 2)` | `CalculationEventTest`: Versionsgrenze und Feldformen gelten beim Lesen des Umschlags · Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel · Objektanlage und Aenderung binden die jeweiligen offenen Eingaben |
+| `CalculationEvent` | `&& payload["change"] == "DELETED") return null` → `&& false) return null` | `CalculationEventTest`: Objektanlage und Aenderung binden die jeweiligen offenen Eingaben |
+| `CalculationEvent` | `event.type == ObjectComponent.OBJECT_CHANGED && payload["change"] == "DELETED"` → `payload["change"] == "DELETED"` | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
+| `CalculationEvent` | `throwOnInvalidSequence = true` → `throwOnInvalidSequence = false` | `CalculationEventTest`: Versionsgrenze und Feldformen gelten beim Lesen des Umschlags |
+| `RuleStands` | `"$tenantId\|${stand.packageId}\|${stand.version}\|${stand.digest}\|${stand.sequence}"` → `"${stand.packageId}\|${stand.version}\|${stand.digest}\|${stand.sequence}"` | `RuleStandsTenantCacheTest`: Referenziertes Laden nutzt keinen Cacheeintrag eines fremden Mandanten · Aktives Laden prueft die gespeicherten Bytes jedes Mandanten |
+| `RuleStands` | `read.digest != stand.digest \|\|` → `false \|\|` | `RuleStandsTenantCacheTest`: Referenziertes Laden nutzt keinen Cacheeintrag eines fremden Mandanten · Aktives Laden prueft die gespeicherten Bytes jedes Mandanten |
+| `LifecycleWorkAdmission` | `current = state` → `current = LifecycleState.CREATED` | `LifecycleWorkAdmissionTest`: Koordinierte Arbeit sieht den gesetzten Lebenszykluszustand · Zustandswechsel wartet auf die laufende koordinierte Entscheidung |
+| `LifecycleWorkAdmission` | `synchronized(monitor)` → `synchronized(Any())` | `LifecycleWorkAdmissionTest`: Zustandswechsel wartet auf die laufende koordinierte Entscheidung |
+| `RecalculationWorker` | `!moreActivations &&` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `&& !moreCatchup` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `&& !moreRecalculations` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `Thread.sleep(idleWait.toMillis())` → `Thread.yield()` | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `lastFailure.set(failure) false` → `throw failure` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort |
+| `RecalculationWorker` | `workPort.runDue(work, WorkScope.AllTenants)` → `workPort.runDue(work, WorkScope.Installation)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort |
+| `RecalculationWorker` | `require(threads >= 1)` → `require(threads >= 0)` | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
+| `RecalculationWorker` | `require(threads >= 1)` → `require(threads >= 2)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `&& !idleWait.isZero` entfällt | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
+| `RecalculationWorker` | `!idleWait.isNegative &&` entfällt | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
+| `RecalculationWorker` | `repeat(threads)` → `repeat(threads - 1)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now, claimSize + 1)` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now, claimSize - 1)` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now.plusNanos(1_000), claimSize)` | `RecalculationRunnerClaimTest`: Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now.minusNanos(1_000), claimSize)` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `attempts = job.attempts + 1,` → `attempts = job.attempts,` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `leaseVersion = job.leaseVersion + 1,` → `leaseVersion = job.leaseVersion,` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `leaseUntil = now.plus(leaseDuration),` → `leaseUntil = now.plus(leaseDuration).plusNanos(1),` | `RecalculationRunnerClaimTest`: Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `status = RecalculationStatus.IN_PROGRESS,` → `status = RecalculationStatus.PENDING,` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
+| `RecalculationRunner` | `more = claimed.size >= claimSize` → `more = true` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RecalculationRunner` | `more = claimed.size >= claimSize` → `more = false` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab |
+| `RecalculationRunner` | `more = claimed.size >= claimSize` → `more = claimed.size > claimSize` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab |
+| `RecalculationRunner` | `tenant == null \|\| tenant.state == TenantState.DELETED` → `tenant == null` | `RecalculationRunnerClaimTest`: Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RecalculationRunner` | `if (tenant == null \|\| tenant.state == TenantState.DELETED) {` → `if (tenant == null) return@retrying null if (tenant.state == TenantState.DELETED) {` | `RecalculationRunnerClaimTest`: Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RecalculationRunner` | `if (tenant.state != TenantState.ACTIVE) return@retrying null` → `if (tenant.state == TenantState.DELETED) return@retrying null` | `RecalculationRunnerClaimTest`: Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RecalculationRunner` | `if (work != BackgroundWork.RECALCULATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")` entfällt | `RecalculationRunnerClaimTest`: Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RecalculationRunner` | `WorkScope.Installation -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")` → `WorkScope.Installation -> allTenants()` | `RecalculationRunnerClaimTest`: Runner verarbeitet eigene aktive Mandanten und laesst ruhende Arbeit stehen |
+| `RuleActivationWork` | `if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)` entfällt | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `if (work != BackgroundWork.RULE_ACTIVATION) {` → `if (false) {` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `WorkScope.Installation -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")` → `WorkScope.Installation -> allTenants()` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `if (tenant?.state != TenantState.ACTIVE) return@execute WorkResult(0, false)` → `if (tenant == null) return@execute WorkResult(0, false)` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `unknownIsError && (tenant == null \|\| tenant.state == TenantState.DELETED)` → `unknownIsError && (tenant?.state == TenantState.DELETED)` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `activation.cursor, groupSize)` → `activation.cursor, groupSize + 1)` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `activation.cursor, groupSize)` → `activation.cursor, groupSize - 1)` | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand · Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `activation.cursor, groupSize)` → `null, groupSize)` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `cursor = cursor,` → `cursor = activation.cursor,` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `group.size < groupSize \|\|` → `group.size <= groupSize \|\|` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `\|\| objects.page(tx, tenantId, activation.typeId, cursor, 1).isEmpty()` entfällt | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand |
+| `RuleActivationWork` | `\|\| open.size > 1` entfällt | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand |
+| `RuleActivationWork` | `it.packageId == activation.packageId &&` entfällt | `RuleActivationWorkTest`: Aktivierungsarbeit materialisiert keinen fehlenden oder fremden Stand |
+| `RuleActivationWork` | `&& it.sequence == activation.sequence` entfällt | `RuleActivationWorkTest`: Aktivierungsarbeit materialisiert keinen fehlenden oder fremden Stand |
+| `RuleActivationWork` | `RuleVersion(stand.packageId, stand.version)` → `RuleVersion(stand.packageId, "anderer-stand")` | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand · Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `ruleVersion, cause, activation.sequence,` → `ruleVersion, cause, activation.version,` | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand · Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `val cause = RecalculationCause.Activation(stand.packageId)` → `val cause = RecalculationCause.Change(UUID(0, 0))` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `activation.causes, RecalculationStatus.PENDING, 0, now, 0, null,` → `activation.causes, RecalculationStatus.PENDING, 1, now, 0, null,` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `auditRejection(rejection.activation, rejection.failure)` entfällt | `RuleActivationWorkTest`: Ladeabweisung haelt den Auftrag an und die anderen Mandanten arbeiten weiter |
+| `RuleActivationWork` | `if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure` → `throw failure` | `RuleActivationWorkTest`: Ladeabweisung haelt den Auftrag an und die anderen Mandanten arbeiten weiter |
+| `RuleActivationWork` | `if (groupSize < 1)` → `if (groupSize < 0)` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `if (groupSize < 1)` → `if (groupSize < 2)` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
+| `RuleActivationWork` | `activation.causes, RecalculationStatus.PENDING` → `io.github.pt9912.openiam.blf.api.CauseSet.of(activation.causes.origins, activation.causes.actors.take(1).toSet()), RecalculationStatus.PENDING` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `RecalculationStatus.PENDING, 0, now, 0, null,` → `RecalculationStatus.PENDING, 0, now, 1, now,` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `RecalculationStatus.PENDING, 0, now, 0, null,` → `RecalculationStatus.COMPLETED, 0, now, 0, null,` | `RuleActivationWorkTest`: Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort |
+| `RuleActivationWork` | `if (!jobs.updateActivation(tx, tenantId, next, activation.version))` → `if (!jobs.updateActivation(tx, tenantId, next, activation.version + 1))` | `RuleActivationWorkTest`: Volle letzte Gruppen und getrennte Staende enden am richtigen Rand · Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort · Ladeabweisung haelt den Auftrag an und die anderen Mandanten arbeiten weiter |
+| `RuleActivationWork` | `unknownIsError && (tenant == null \|\| tenant.state == TenantState.DELETED)` → `unknownIsError && tenant == null` | `RuleActivationWorkTest`: Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant |
 
 ## 4. Trigger
 
