@@ -258,10 +258,12 @@ Die vier unabhängigen Berichte sind in `aa2b93e42` übernommen.
 | Verifier | V-1/V-2 zum Aktivierungs- und Rückschreiborakel, [Bericht](../../../reviews/2026-12-14-slice-455-verifikation.md). |
 | Nachverifikation | V-1 und V-2 geschlossen auf `6675fb93c`, [Bericht](../../../reviews/2026-12-14-slice-455-nachverifikation.md). |
 
-**Läufe:** `make -j2 gates` auf `main` bei `491f0612c` Exit 0 nach 322 s einschließlich Stempelprüfung. Der gemeinsame Diff zur Ausgangsbasis umfasst ausschließlich Planungs- und Review-Dokumente.
+**Läufe:** `make -j2 gates` auf `main` bei `491f0612c` Exit 0 nach 322 s einschließlich Stempelprüfung.
+Der gemeinsame Diff zur Ausgangsbasis umfasst ausschließlich Planungs- und Review-Dokumente.
 Ein E2E-Closure-Auslöser nach `SPEC-542` Anm. 10 Nr. 7 entfällt.
 
-**Beobachtungs-Register:** Der [Beleg zur Übergabe der Pflichtorakel](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-455.md) hält die Nacharbeit an den E2E-Trägern fest.
+**Beobachtungs-Register:** Die Nacharbeit an den E2E-Trägern ist im Register belegt.
+[Beleg zur Übergabe](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-455.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

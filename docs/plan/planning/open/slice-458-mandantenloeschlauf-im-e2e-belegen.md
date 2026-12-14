@@ -40,8 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Der produktive Mandantenlöschlauf belegt Frist, Wiederaufnahme und Schlüsselabschluss ohne
 Auswirkung auf den zweiten Mandanten in beiden Kompositionen.
 
-Ausgang: [slice-455](../in-progress/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel) §3 und
-[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung) §7.
+Ausgang in §3 von
+[slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
+und in §7 von
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
