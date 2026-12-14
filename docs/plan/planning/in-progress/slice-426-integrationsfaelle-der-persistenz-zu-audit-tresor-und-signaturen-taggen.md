@@ -97,7 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
+- [x] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Der Bericht liefert die Vertragskennungen
       von `PersistenzVertragsfaelleTest` (`SPEC-545` Anm. 12 Nr. 2 b)). Dort steht ein Tag nur für zusätzlich geprüfte
       Festlegungen. §7 nennt ungetaggte Fälle mit Datei und Grund.
@@ -106,11 +106,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
       Integrationseinheit, die Stempel sind committet; `make stempel-check` nennt keine Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Testzuordnung).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
@@ -226,35 +226,7 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
   prüft auch, dass sein Bericht diesen Vertragsfall enthält. Die Matrix erhält die Vertragskennung über die
   `ruleId` im Bericht. Die DoD verlangt einen eigenen Tag für eine zusätzliche Festlegung, wenn der Fall sie prüft.
 
-**Fälle ohne Tag**
-
-| Datei | Fall | Grund |
-|---|---|---|
-| `AuditLesepfadIntegrationTest.kt` | „ein fremder erster Installationsprüfpunkt wird beim Wechsel vom leeren Kopf nicht zurückgegeben“ | Abweisung am gespeicherten Installationskopf bei vorhandener fremder Installation: konkreter Übergang bei zuerst allein gespeichertem Prüfpunkt ohne eigene Festlegung im Vertrag |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | „hoehere erledigte Berechnung stoppt das Upgrade fuer offene Jobs und historische Cursor“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor; die Spec regelt das Rückschreiben des Workers, der Fall startet den Worker nicht |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorinstallierte leere Zieltabelle verdeckt keinen Vorrangkonflikt im Altbestand“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor bei leerer vorinstallierter Tabelle |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | „fehlende historische Quittung sperrt den nicht entscheidbaren Vorrang“ | Upgrade-Wächter bei fehlender historischer Quittung |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorhandener unvollstaendiger Zielstand bricht ab und bleibt unveraendert“ | Upgrade-Wächter bei vorhandener unvollständiger Zieltabelle |
-| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version“ | Bestandsübergang einer Zuweisung: der Fall prüft Daten und Version beim Upgrade, keine Operation des Zuweisungsports |
-| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf“ | Bestandsübergang einer Identität: der Fall prüft Daten und Revisionssatz beim Upgrade, keine Operation des Identitätsports |
-| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand“ | Bestandsübergang des Pseudonymstands: der Fall prüft Bindungszeile und leere Zieltabelle beim Upgrade |
-| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Doppelter Relationsschlüssel auf der Altform: Der Fall weist StoreViolation zurück. SPEC-441 Nr. 4 c) verlangt UNIQUENESS_VIOLATED. Aufnahme in den Träger unten vorgeschlagen. |
-| `ObjektUndRelationsspeicherIntegrationTest.kt` | „Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt“ | Gleichheitsform in der Altform: Fall hält deren fehlende Umsetzung für einen Eintrag; die Spezifikation verlangt die Speicherung im passenden Schema |
-| `PersistenzVertragsfaelleTest.kt` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Bericht: CommandStore-Vertragsfälle; der Zusatz prüft Null als Limit, dessen Fehlerfolge für diesen Port die Festlegung nicht nennt |
-| `PersistenzVertragsfaelleTest.kt` | „OutboxStore erfüllt den Persistenzvertrag“ | Bericht: OutboxStore-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin“ | Bericht: Tresor- und Isolationsvertragsfälle; Nutzung des eingeschränkten Logins ist Teil des Aufbaus |
-| `PersistenzVertragsfaelleTest.kt` | „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ | Bericht: AuditChainStore-Vertragsfälle, einschließlich Prüfung des Berichtseintrags PERS-CT-16 |
-| `PersistenzVertragsfaelleTest.kt` | „AuditLog erfüllt den Persistenzvertrag“ | Bericht: AuditLog-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „CounterStore erfüllt den Persistenzvertrag“ | Bericht: CounterStore-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit“ | Bericht: UnitOfWork-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht“ | Bericht: PolicyDataSource- und Isolationsvertragsfälle |
-| `PostgresCommandStoreIntegrationTest.kt` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Aufbewahrung von Nanosekunden und Ersetzen der bestehenden Zeile: eine eigene Auflösung oder Ersetz-Semantik legt der Speichervertrag für diese Operation nicht fest |
-| `PostgresOutboxStoreIntegrationTest.kt` | „Abgeleitete Submikrosekunden-CHECKs erlauben NULL und beide Grenzen und weisen Überläufe ab“ | Adapterinternes Restfeld und die beiden Grenzen seines CHECK; die Spec beschreibt fachliche Zeiten, keine PostgreSQL-Restspalte |
-| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung“ | Erhalt alter PostgreSQL-Kodierungen im technischen Vorschritt |
-| `PostgresRecordMigrationIntegrationTest.kt` | „Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen“ | Atomarer PostgreSQL-Vorschritt bei drei Datenfehlern der Altform |
-| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation“ | Gleichheit des installierten Katalogs mit dem Ziel nach technischem Vorschritt und Prozessupgrade |
-| `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
-| `KeycloakIntegrationTest.kt` | „die Vertragsfaelle von provisioning-target bestehen gegen Keycloak“ | Bericht: neun implementierte Vertragsfälle des Testkits, drei davon als Teil. Die Kataloglücke trägt der unten genannte Slice. |
+**Fälle ohne Tag:** [Fallgenaue Ausnahmen und Nachweisträger in §7](#fälle-ohne-tag).
 
 **Prüfpunkt-Rundlauf**
 
@@ -270,8 +242,7 @@ den vollständigen gespeicherten Prüfpunkt im Lese- und Prüfpfad mit der Einga
   außerhalb von `StoreViolation`.
   `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung. Für diese Abweichung ist
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-  als Träger vorgeschlagen. Zu entscheiden sind die Einordnung der Doppelanlage und das Orakel
-  für `RelationStore.insert`.
+  Nr. 19 führt die Entscheidung über den Geltungsbereich und das Orakel für `RelationStore.insert`.
 - `SPEC-220` Nr. 9 c) schließt `master` als Ziel aus. Der Integrationsfall beobachtet bei `readState` und `apply`
   `MAPPING_VIOLATION` und einen unveränderten Anfragezähler. `SPEC-220` Nr. 1 a) legt den Fehler der
   Abbildungsprüfung fest. Die Einordnung der Laufzeitreaktion trägt
@@ -320,13 +291,16 @@ dasteht.
 
 - Ein Fall ohne Kennung im Kommentar ist ein Urteil des Laufs, kein Umformen: Ein falscher Tag behauptete einen
   Nachweis, den es nicht gibt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jeden gesetzten Tag
-  gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag.
-- Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); bis dahin steht
-  die Zahl neben dem Hinweis der Matrix.
+  gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag. **Ausgang: eingetreten.** Die Korrekturen und die
+  ausstehenden Vertragsentscheidungen mit Trägern stehen in §7.
+- Die Integrationsspalte der Matrix zeigt Tags. Die Bewertung des Ergebnisses trägt
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  **Ausgang: eingetreten.** Die Fallliste führt die Integrations-Tags als `nicht bewertet`. Der Vertragsbericht und
+  die Laufbelege führen die Ergebnisse.
 - Docker und Speicher: `make integration-test` ist ein schwerer Lauf; er läuft allein und mit gedeckeltem Speicher.
 - Der Slice bündelt drei Gruppen mit 32 Dateien in einem Review; die Befundzahl wächst mit der Zahl der Fälle, nicht der
   Lieferpunkte. Das Review liest jede Gruppe einzeln. Reicht ein Lauf nicht, teilt der Planner nach Gruppen (§4).
+  **Ausgang: entfallen.** Review, Nachschau und Verifikation erfassen alle drei Gruppen im selben Schnitt.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
 
 ## 7. Closure-Notiz
@@ -343,8 +317,87 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die fallgenauen Ausnahmen und die Träger der Verhaltensabweichungen stehen in §3.
-Die Lauf-, Review- und Verifikationsbelege ergänzen die Notiz an der Closure.
+### Ergebnis und Belege
+
+Die [Nachverifikation](../../../reviews/2026-12-14-slice-426-nachverifikation.md#fallliste-und-laufbelege) bestätigt
+auf `884a0aa0d` 151 Integrationsfälle, davon 126 getaggt mit 144 Tag-Zeilen. Die 25 Ausnahmen stehen unten.
+Der externe Signaturvektor vergleicht den vollständig gespeicherten Prüfpunkt und prüft unabhängig davon die
+Signatur gegen das feste Fixture. Die beiden Orakel tragen `SPEC-441` Nr. 7 und `SPEC-222` Nr. 2 c).
+
+| Rolle | Verdikt und Beleg |
+|---|---|
+| Review | Nacharbeit F-1 bis F-8, [Erstbericht](../../../reviews/2026-12-14-slice-426-review.md#verdikt), Erstcommit `7fa7f1d20`. |
+| Nachschau | F-1 bis F-8 nachgesehen, N-1 und N-2, [Nachschau](../../../reviews/2026-12-14-slice-426-review-nachschau.md#verdikt), Erstcommit `ea0569711`. |
+| Verifier | V-1 sowie Auflagen A-1 und A-2, [Erstverifikation](../../../reviews/2026-12-14-slice-426-verifikation.md#verdikt), Erstcommit `b49d85ee4`. |
+| Nachverifikation | V-1 geschlossen, keine neuen Befunde, [Nachverifikation](../../../reviews/2026-12-14-slice-426-nachverifikation.md#verdikt), Erstcommit `63176118c`. |
+| Validator | Entfällt bei interner Testzuordnung. |
+
+Die vier Berichte liegen unverändert in `77db34c26`. A-1 ist mit der Ausnahmetabelle, A-2 mit den unten
+verankerten Trägern erfüllt. Der letzte
+[geprüfte Implementer-Stand](../../../reviews/2026-12-14-slice-426-nachverifikation.md#fallliste-und-laufbelege)
+belegt auf `619a2c6da` die Matrixerzeugung mit Exit 0 und null Formbefunden sowie `make integration-test` mit Exit 0,
+fünf Einheiten PASS und 139 frisch gelaufenen Persistenzfällen. Die korrigierte Matrix und die im Lauf geschriebenen
+Stempel liegen in `884a0aa0d`. Dort enden `make gates` und der Stempelcheck mit Exit 0.
+
+| Lauf auf dem gemeinsamen Stand | Ergebnis |
+|---|---|
+| `make spec-abdeckung` | Ausstehend. Die Matrix entsteht nach dem letzten Merge von `main` neu. |
+| `make integration-test` und `make stempel-check` | Ausstehend. |
+| `make gates` | Ausstehend. |
+
+Der Diff der Testzuordnung enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+### Fachliche Übergabe und Steering Loop
+
+**Steering-Loop-Eintrag — benannte Nachweislücken.** Ein direkter Aufruf von `RelationStore.insert` auf dem Altschema
+endet bei demselben Relationsschlüssel in einer Ausnahme außerhalb von `StoreViolation`. Der registrierte Pfad
+übersetzt die Eindeutigkeitsverletzung in `UNIQUENESS_VIOLATED`. Den Geltungsbereich von `SPEC-441` Nr. 4 c) samt
+Orakel und gegebenenfalls Folgeänderung entscheidet [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+Nr. 19. Bei Keycloak gilt die Abbildungsprüfung aus `SPEC-220` Nr. 1 a). Die Laufzeitreaktion
+`MAPPING_VIOLATION` für `readState` und `apply` gehört in [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+Nr. 4. Nr. 6 dort vergleicht die sechs vollständigen, drei teilweisen und sechs fehlenden Kennungen des realen
+`provisioning-target`-Laufs mit dem Katalog nach `SPEC-450` Nr. 10.
+
+**Beobachtungs-Register:**
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-426.md)
+hält die Reichweite der Tags fest.
+[`BEO-ALL/uebergebener-befund-ohne-traeger`](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-426.md)
+hält die Konkretisierung beider Folgeträger fest. Die Wellen-Closure liest beide Beobachtungen.
+
+### Fälle ohne Tag
+
+Die Namen und Gründe entsprechen dem fallgenauen Abgleich in der Verifikation. Wo eine Testkit-Hülle allein die
+Vertragsfälle ausführt, trägt ihr Bericht den Nachweis. Die Nachweislücken zu Keycloak und zur direkten Doppelanlage
+haben die in der Tabelle bezeichneten Träger. Die übrigen Fälle halten den beschriebenen technischen Rand im jeweiligen
+Test fest.
+
+| Datei | Fall | Grund |
+|---|---|---|
+| `AuditLesepfadIntegrationTest.kt` | „ein fremder erster Installationsprüfpunkt wird beim Wechsel vom leeren Kopf nicht zurückgegeben“ | Abweisung am gespeicherten Installationskopf bei vorhandener fremder Installation: konkreter Übergang bei zuerst allein gespeichertem Prüfpunkt ohne eigene Festlegung im Vertrag |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „hoehere erledigte Berechnung stoppt das Upgrade fuer offene Jobs und historische Cursor“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor; die Spec regelt das Rückschreiben des Workers, der Fall startet den Worker nicht |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorinstallierte leere Zieltabelle verdeckt keinen Vorrangkonflikt im Altbestand“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor bei leerer vorinstallierter Tabelle |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „fehlende historische Quittung sperrt den nicht entscheidbaren Vorrang“ | Upgrade-Wächter bei fehlender historischer Quittung |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorhandener unvollstaendiger Zielstand bricht ab und bleibt unveraendert“ | Upgrade-Wächter bei vorhandener unvollständiger Zieltabelle |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version“ | Bestandsübergang einer Zuweisung: der Fall prüft Daten und Version beim Upgrade, keine Operation des Zuweisungsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf“ | Bestandsübergang einer Identität: der Fall prüft Daten und Revisionssatz beim Upgrade, keine Operation des Identitätsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand“ | Bestandsübergang des Pseudonymstands: der Fall prüft Bindungszeile und leere Zieltabelle beim Upgrade |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Direkte Doppelanlage auf der Altform: Der Fall schließt `StoreViolation` aus. Den Geltungsbereich von `SPEC-441` Nr. 4 c) trägt [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) Nr. 19. |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt“ | Gleichheitsform in der Altform: Fall hält deren fehlende Umsetzung für einen Eintrag; die Spezifikation verlangt die Speicherung im passenden Schema |
+| `PersistenzVertragsfaelleTest.kt` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Bericht: CommandStore-Vertragsfälle; der Zusatz prüft Null als Limit, dessen Fehlerfolge für diesen Port die Festlegung nicht nennt |
+| `PersistenzVertragsfaelleTest.kt` | „OutboxStore erfüllt den Persistenzvertrag“ | Bericht: OutboxStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin“ | Bericht: Tresor- und Isolationsvertragsfälle; Nutzung des eingeschränkten Logins ist Teil des Aufbaus |
+| `PersistenzVertragsfaelleTest.kt` | „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ | Bericht: AuditChainStore-Vertragsfälle, einschließlich Prüfung des Berichtseintrags PERS-CT-16 |
+| `PersistenzVertragsfaelleTest.kt` | „AuditLog erfüllt den Persistenzvertrag“ | Bericht: AuditLog-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „CounterStore erfüllt den Persistenzvertrag“ | Bericht: CounterStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit“ | Bericht: UnitOfWork-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht“ | Bericht: PolicyDataSource- und Isolationsvertragsfälle |
+| `PostgresCommandStoreIntegrationTest.kt` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Aufbewahrung von Nanosekunden und Ersetzen der bestehenden Zeile: eine eigene Auflösung oder Ersetz-Semantik legt der Speichervertrag für diese Operation nicht fest |
+| `PostgresOutboxStoreIntegrationTest.kt` | „Abgeleitete Submikrosekunden-CHECKs erlauben NULL und beide Grenzen und weisen Überläufe ab“ | Adapterinternes Restfeld und die beiden Grenzen seines CHECK; die Spec beschreibt fachliche Zeiten, keine PostgreSQL-Restspalte |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung“ | Erhalt alter PostgreSQL-Kodierungen im technischen Vorschritt |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen“ | Atomarer PostgreSQL-Vorschritt bei drei Datenfehlern der Altform |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation“ | Gleichheit des installierten Katalogs mit dem Ziel nach technischem Vorschritt und Prozessupgrade |
+| `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
+| `KeycloakIntegrationTest.kt` | „die Vertragsfaelle von provisioning-target bestehen gegen Keycloak“ | Bericht: sechs vollständige und drei teilweise belegte Vertragskennungen. Den Abstand zum Katalog trägt [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) Nr. 6. |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
