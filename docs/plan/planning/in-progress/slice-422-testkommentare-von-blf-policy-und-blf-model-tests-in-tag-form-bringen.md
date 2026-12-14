@@ -74,7 +74,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Die Testquellen von `blf-policy` und `blf-model-tests` nennen keine Kennung aus Lastenheft oder
+- [x] Umformen: Die Testquellen von `blf-policy` und `blf-model-tests` nennen keine Kennung aus Lastenheft oder
       Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; §7 nennt je Datei die verbleibenden Fälle ohne Tag
       und die Kennungen, die der vorhandene Fall nicht belegt.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
@@ -82,13 +82,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       dem letzten Merge von `main` in den Zweig.
 - [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -308,7 +308,39 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
 | `AuditStoredGroupsTest.kt` | SPEC-123 Manipulationserkennung a) (2) bis (4) regelt die kanonische Ausgabe und deren Neubildung. Die beiden isolierten Abweisungen beschädigten Mandanten-Supplement-Texts beobachten den Eingang des Codecs. SPEC-441 Nr. 7 regelt die Rückgabe beschädigter Ereignisstrukturen durch `verificationRecords`. SPEC-222 Nr. 4 e) regelt den Befund `HASH_MISMATCH` der Kettenprüfung. Beide Operationen liegen außerhalb dieser Codec-Proben. |
 | `AuditStoredGroupsTest.kt` | Die positiven Mandanten- und Installationsfälle vergleichen die aus gültiger Speicherung gelesenen Entwürfe und deren Inhalt. Der Zeitfall vergleicht den Inhalt von `rejectionSummary` mit der erwarteten Projektion sowie mit der getrennten Speicherform. Der Fall der leeren Liste prüft das Fehlen des Schlüssels vor der Rekonstruktion und danach den gleichen Inhalt. Der Installationsfall rekonstruiert `installationId` aus dem Kopf. Der zusätzliche Abweisungszweig für `null` in `reasonCode` bleibt ein Codec-Gegenfall. Der separate `policyChange`-Codec hält die Feldform nach SPEC-123 Sicherheitsrichtlinie fest. |
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Geliefert.** Test-KDoc in `blf-policy` und `blf-model-tests` in Tag-Form nach
+  [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) überführt. Die Testquellen tragen
+  422 Fälle. Die Fallliste weist 376 eindeutige getaggte Fälle mit Ergebnis `PASS` aus den Testeinheiten aus (348 von
+  360 in `blf-policy`, 28 von 62 in `blf-model-tests`). Das Inventar in §7 führt die übrigen 46 Fälle je Datei.
+- **Review und Verifikation.** Die Nacharbeit schloss F-1 bis F-3. Nach N-1 entfielen die zwei Audit-Tags für
+  Abweisungen durch den Lesecodec. V-1 betraf den Ort der zugehörigen Tabellenzeile, die `e2b338b67` wortgleich von §3
+  nach §7 verschob. Die unabhängige Nachverifikation bestätigte danach den dateiweisen Abgleich.
+  [Review](../../../reviews/2026-12-14-slice-422-review.md),
+  [Nachschau](../../../reviews/2026-12-14-slice-422-review-nachschau.md),
+  [Verifikation](../../../reviews/2026-12-14-slice-422-verifikation.md),
+  [Nachverifikation](../../../reviews/2026-12-14-slice-422-nachverifikation.md).
+- **Läufe auf dem Implementer-Zweig.** Mit Hauptzweigbasis `1c42bd929` liefen `make gates -j2` und `make spec-abdeckung`
+  auf `231397cb5` mit Exit 0. Die Matrix in diesem Commit entspricht dem unabhängigen Matrixlauf und hat null
+  Formbefunde. `make umzugsbilanz` meldete auf diesem Stand null Wegfälle. Die Unit-Stempel der vier betroffenen
+  Projekte liegen mit Commit vor. `make stempel-check` meldete bei der Nachverifikation von `e2b338b67` gültige Stempel
+  für alle Integrations- und Generator-Einheiten. Der vollständige Gate-Lauf bleibt `231397cb5` zugeordnet.
+  Laufbelege im Implementer-Arbeitsbaum unter `.harness/state/runs/slice-422/nachschau-fix/` und `verifier-fix/`.
+- **E2E und Validator.** Der Slice-Diff enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Validator
+  entfällt bei einem internen Testnachweis ohne Änderung am öffentlichen Vertrag.
+- **Risiken aus §6.** (1) Zuordnung über Klassen-Tags: entfallen. F-3 und N-1 wurden im Slice bereinigt, die fünf
+  tragenden Audit-Fälle sind einzeln getaggt. (2) Ausstehende Läufe für geänderte Testeingänge:
+  entfallen. Die betroffenen Einheiten sind gelaufen und ihre Stempel sind committet. (3) Matrix nach Integration
+  veraltet: weiter offen bis zum Lauf auf dem kombinierten Stand. Der Matrixlauf nach dem letzten Merge von `main`
+  steht in §2. Die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md) liest
+  `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
+- **Beobachtungs-Register.** Evidence `slice-422.md` liegt in `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`,
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`, `BEO-ALL/abschliessende-liste-unvollstaendig` und
+  `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
+- **Lerneintrag (geschärfte Regel).** Für das Inventar der Fälle ohne Tag gleicht die Verifikation je Datei die
+  Quellfälle mit den eindeutigen Fällen aus `build/spec-abdeckung/faelle.tsv` ab und prüft den Rest gegen die
+  Inventartabelle in §7. V-1 zeigte eine in §3 eingetragene Zeile, die in §7 fehlte.
+  Die Regel `liegt in` `docs/plan/planning/wave-011-testabdeckung.md §5`, seit slice-422.
+  Regel 11 der Welle gilt auch für die nach F-3 neu gesetzten Tags.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

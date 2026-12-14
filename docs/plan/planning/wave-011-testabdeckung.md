@@ -353,6 +353,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Messbefehl am Stand, der nach `main` geht (`build/spec-abdeckung/faelle.tsv`, `git diff`), nicht aus einer
   Aufzählung: Der Review nannte „neun“ Fälle und zählte sieben auf; Review 157, Verifikation 159 und der Kopf 167 Fälle
   mit Tag. · seit slice-418 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
+- (10, geschärft) Das Inventar der Fälle ohne Tag entsteht je Testdatei aus den Quellfällen abzüglich der eindeutigen
+  Fälle derselben Datei in `build/spec-abdeckung/faelle.tsv`. Die Verifikation gleicht die verbleibenden Fälle je Datei
+  mit der Inventartabelle in §7 ab. Die endgültige Fallliste des Slice ist der Eingang. · seit slice-422 — Durchsetzung:
+  Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Ein Nachtag-Slice trägt eine weitere Regel (Lerneintrag von
   [slice-420](done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md): Die Befunde F-1 bis F-8 des
   Reviews kehrten nach der Nacharbeit als V-1 bis V-5 der Verifikation wieder): (11) Eine Nacharbeit zu einem Befund
