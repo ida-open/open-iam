@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-026` · `SPEC-094` · `SPEC-300` Nr. 8 · `SPEC-301` Nr. 6 a) · `SPEC-354` · `SPEC-402` Nr. 3 ·
 `SPEC-418` · `SPEC-421` · `SPEC-428` Nr. 1, 3 und 7 ·
 `SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
-`SPEC-539` (Untergrenzen).
+`SPEC-539` (Untergrenzen) · `SPEC-542` Anm. 10 Nr. 7 (Auslöser für E2E).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-336`).
 
@@ -42,10 +42,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Unit-Tests belegen am Broker-Eingang von `blf-engine` die Rollenbindung und Aufnahme, die Prüfung der
 Nachricht und ihre Signale sowie Quittung, Wiederholung und deduplizierte Auftragsanlage der Neuberechnung.
 
-**Ist und Ziel:** Das Wellenziel von 80 % ist erreicht. Der kombinierte Lauf aus slice-346 §7 auf `84d1fd238`
-belegt 2.961 von 3.201 Zeilen (92,5 %) für `blf-engine`. `SPEC-539` und die Gate-Konfiguration führen auf dem
-Planstand `a3c328c1c` die Untergrenze 90. Der Implementer misst den Startstand mit `make coverage-check` und hält
-dessen Commit und Messwert in §3 fest. Die Messgröße stammt allein aus `make test`
+**Ist und Ziel:** Am Startstand `dc37976f9` belegt `make coverage-check` 2.961 von 3.201 Zeilen (92,5 %) für
+`blf-engine` bei 90 % Untergrenze nach `SPEC-539`. §3 verankert den Lauf. Die Messgröße stammt aus `make test`
 ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -80,7 +78,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-492` Nr. 8 c) bis g), `SPEC-493`).
 - [ ] Neuberechnung: Fälle belegen das verifizierte Objekt- und Relationsereignis, Wiederholung ohne doppelte
       Auftragsanlage und Quittung nach dem Commit. Bei gescheiterter Transaktion bleibt die Zustellung offen, bei einem
-      gesperrten Mandanten ruht die Neuberechnung (`SPEC-026`, `SPEC-094`, `SPEC-301` Nr. 6 a), [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation)
+      gesperrten Mandanten ruht die Neuberechnung (`SPEC-026`, `SPEC-094`, `SPEC-301` Nr. 6 a),
+      [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation)
       und [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)).
 - [ ] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
       unzulässigen Stände je Eingang und die Paare an jeder festgelegten Rangfolge. Die Satztabelle ordnet jedem
@@ -149,7 +148,7 @@ Die Testdateien in der Tabelle liegen unter
 
 **Gegenstand:** `BrokerMessageIntake`, dessen private `BrokerIntakeAdmission`, `BrokerIntakeBinding`,
 `BrokerDelivery`, `BrokerIntakeSignals` und `CalculationBrokerRole`. Die Fälle arbeiten über die vorhandenen
-Schnittstellen. `InMemory.kt` und der produktive Klassenpfad behalten ihre bestehenden Aufgaben.
+Schnittstellen gegen die gebundenen Doubles.
 
 ### Fixture und Orakel
 
@@ -187,13 +186,13 @@ Schnittstellen. `InMemory.kt` und der produktive Klassenpfad behalten ihre beste
 | Spur und Zeit | gültige Spur, keine Spur, gleicher Schlüssel nur im anderen Mandanten, Spur ohne Urheber; ohne `sentAt`, just vor, genau am und just nach Fristende, auch nach Entfernen; fehlende Spur, fehlende Urheber und abgelaufene Spur je zugleich mit verändertem Prüfwert | Gültige Urheber und Zeitpunkt kommen aus der Spur des Mandanten; fehlende oder abgelaufene Spur ergibt `CAUSES_MISSING` vor Prüfwertvergleich, ACK ohne fachliche Wirkung. Ausfall der Transaktion ergibt `RETRY`. (`SPEC-402` Nr. 3 a) bis e), h), `SPEC-300` Nr. 8). |
 | Prüfwert | passende Hülle, abweichender registrierter Typ, abweichende Bytes, geänderte Schreibweise der UUID bei gleicher UUID, anderer Mandant mit und ohne gespeicherte Spur; fehlender oder historischer Prüfwert; abweichender Trace-Kontext | Nur die vier geschützten Werte bestimmen den Vergleich, ein ungleicher/fehlender Prüfwert weist vor der Wirkung ab; anderer Trace-Kontext lässt dieselben vier Werte passieren (`SPEC-402` Nr. 3 g) bis i), `SPEC-429` Nr. 4 und 6). |
 | Erklärte Verbraucher | passende und fremde Typen, bestätigende Teilnehmer, `RETRY`, Ausnahme, nachfolgender bestätigender Teilnehmer; abgewiesene Hülle; bereits bestätigtes Ereignis eines gesperrten Mandanten | Typgenaue Hülle und Aufrufe, ACK wenn alle bestätigen; andernfalls RETRY und je Fehlschlag Zähler und WARN mit Korrelationskennung ohne Inhalt oder Ausnahme. Frist-/Prüfwertabweisung erreicht keinen Verbraucher. Sperre des Mandanten hält die Rolle bei bestätigtem Ereignis nicht an (`SPEC-492` Nr. 2, Nr. 8 c) bis g), `SPEC-493`). |
-| Calculation-Consumer | verifiziertes Objekt- und Relationsereignis, Wiederholung nach Commit; gleiche Version anderer Ursache, gleiche Ursache mit neuer Version, anderer Mandant bei gleichen Objektschlüsseln; fehlgeschlagener Commit und erneute Zustellung; gesperrter Mandant | Festgeschriebene Aufträge je Schlüssel und Mandant, Wiederholung ohne neuen Auftrag, kein ACK des Bruchs oder vor dem Commit; nach Wiederholung genau einmal wirksam. Gesperrte Neuberechnung ruht (`SPEC-026`, `SPEC-094`, `SPEC-429` Nr. 6, `SPEC-301` Nr. 6 a), Neuberechnung Nr. 1 bis 3). |
+| Calculation-Consumer | verifiziertes Objekt- und Relationsereignis, Wiederholung nach Commit, auch einer Relationslöschung nach Anlage eines neuen vorgelagerten Schritts; gleiche Version anderer Ursache, gleiche Ursache mit neuer Version, anderer Mandant bei gleichen Objektschlüsseln; fehlgeschlagener Commit und erneute Zustellung; gesperrter Mandant | Festgeschriebene Aufträge je Schlüssel und Mandant, Wiederholung ohne neuen Auftrag, kein ACK des Bruchs oder vor dem Commit; nach Wiederholung genau einmal wirksam. Gesperrte Neuberechnung ruht (`SPEC-026`, `SPEC-094`, `SPEC-429` Nr. 6, `SPEC-301` Nr. 6 a), Neuberechnung Nr. 1 bis 3). |
 
 ### Satztabelle
 
 | Stelle | Fall, Probe oder Grenze |
 |---|---|
-| Neuberechnung Nr. 1 bis 3, `SPEC-026` | `CalculationBrokerRoleTest` belegt Objektänderung, gelöschte Relation, Versionsschlüssel, gespeicherte Urheber, Mandant und Commit. Ruheeinträge entstehen ohne Ereignis (Nr. 1). In-Prozess-Ausführung und lokale atomare Objekt-/Auditmutation führen `ObjectPortMemoryContracts` und `RecalculationCatchupTest`; slice-346 trägt Worker-Folge und unveränderte Berechnung. |
+| Neuberechnung Nr. 1 bis 3, `SPEC-026` | `CalculationBrokerRoleTest` belegt Objektänderung, gelöschte Relation, Versionsschlüssel, gespeicherte Urheber, Mandant und Commit. Ruheeinträge entstehen ohne Ereignis (Nr. 1). In-Prozess-Ausführung und lokale atomare Objekt-/Auditmutation führen `ObjectPortKernelContractTest` und `RecalculationCatchupTest`; slice-346 trägt Worker-Folge und unveränderte Berechnung. |
 | `SPEC-094`, `SPEC-429` Nr. 3 und 6, Zuverlässigkeit | Die Calculation-Fälle wiederholen nach gelungenem oder gescheitertem Commit. Der geänderte Ereigniskörper und fremde registrierte Typ lösen im Eingangsfall keine Wirkung aus, die anschließende ursprüngliche Hülle wirkt genau einmal. Adapterweiterleitung, Backoff, keine Fehlerablage und Broker-Aufbewahrung führen `MSG-CT` nach `SPEC-429` Nr. 11; Prozessabbruch vor/nach Commit führt `SPEC-087`. Schlüsselübertragung und Prozesswirkung bleiben im Adapter-/Durchstichbeleg. |
 | `SPEC-300` Nr. 8, `SPEC-429` Nr. 1 und 4 | `BrokerMessageIntakeTest` belegt fehlenden Mandanten, Verarbeitung des angegebenen Mandanten und bytegleiche Hülle. Der Schlüssel gehört zum Versand, die Typen und die Zustandsmenge zum Port. Kompositionsrolle, maximale Zahl gebundener Adapter und ein Broker je Installation gehören zu Initialisierungs- und Adapterbelegen. |
 | `SPEC-402` Nr. 3, `SPEC-421` | Trace- und Fristfälle belegen a), c), e), h) sowie die Zählerattribute. Die Probe auf gesendete Hüllen setzt b) im gebundenen Speicher voraus und sieht den Prüfwert weiter in der Spur. Versand und unveränderliche Bytes nach g) führt `OutboxMessageDigestTest` mit `MSG-E2E-010`; Abgrenzung i) ist der Text der Festlegung. d) und f) halten `RecalculationCatchupTest` und E2E-027, die Vereinigung mehrerer Ursachen belegen die übergebenen Ausführungsfälle aus slice-346. |
@@ -205,8 +204,8 @@ Schnittstellen. `InMemory.kt` und der produktive Klassenpfad behalten ihre beste
 ### Benannt statt gebaut
 
 - Die lokale Engine-Kante umfasst den Doppel-Nachweis von [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
-  auf Ebene der Auftragsanlage. Zyklen in Entwürfen werden beim Veröffentlichen erkannt, die Ergebniswerte beim Worker
-  geprüft. Beides liegt außerhalb des Nachrichteneingangs. Die Ausführungs- und Aktivierungsbelege liegen in
+  auf Ebene der Auftragsanlage. Die Ablehnung zyklischer Entwürfe trägt `RulePackageRejectionTest`, die Ergebniswerte
+  des Workers tragen die Ausführungs- und Aktivierungsbelege in
   [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
 - Zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) prüft der Slice die
   Echtheit, Frist, hier zuständige Rollen und Quittung am Eingang. Publikation/Freigabe, die Invalidität von Prozess-
@@ -219,6 +218,13 @@ Schnittstellen. `InMemory.kt` und der produktive Klassenpfad behalten ihre beste
 verschieben die Fristgrenze. Die Auftragsproben brechen Mandant, Commit-Quittung und die Wiederholungswirkung jeweils
 getrennt. Der isolierte Lauf dokumentiert den gebrochenen Ausdruck und den tatsächlich roten Fall. Eine verbleibende
 Vertragsabweichung erhält in §7 einen Träger.
+
+**Nachtrag zur Auftragsprobe:** Das Entfernen der Prüfung auf fehlende offene Eingabe blieb mit der reinen
+Objektwiederholung grün. Bei einem Objekt liefert die leere Attributmenge keine Lesepfade. Ein zusätzlicher Fall
+verarbeitet die Löschung der Relation `A → B` mit einem Regelpfad, der einen Vorgänger von A liest. Bei der ersten
+Zustellung erreicht der direkte Pfad A und der längere Pfad keinen Vorgänger. Nach dem Commit legt ein regulärer
+Relationsbefehl `C → A` an. Die Wiederholung der ursprünglichen Nachricht quittiert den vorhandenen Stand, ohne
+für C einen Auftrag aus derselben Ursache anzulegen. §§1 und 2 grenzen weiterhin die Auftragsanlage am Broker-Eingang ab.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
