@@ -146,15 +146,59 @@ Aussagen-Berührung steht hier gar nicht.
   Beleg mit Träger. Die Entscheidung über die erste Bestimmung folgt `SPEC-386` Nr. 4 e) am Ort des Nachweises.
 - Im Ausgangsstand erfasst die bestehende Konfigurationsprobe in `RecalculationTest` eine ungültige Gruppengröße
   und unzulässige Wartezeiten des Workers. Die Zuordnung beider Grenzen zur Ausführung steht in §1.
-- Mutationsproben: Die Tabelle benennt vor den Läufen pro Bereich einen Bruch der Zusage. Beobachtete Ergebnisse
-  und zusätzliche einzelne Teilbedingungen kommen als Beleg zum jeweiligen Fall.
 
-| Stelle | Proben | Erwartung im Fall |
+### Beobachtete Mutationsproben
+
+Die Gegenproben liefen einzeln in Arbeitsbäumen der angegebenen Teststände.
+37 Mutationen färbten den genannten Test rot.
+Die drei einzeln entfernten Vergleiche der Erstversion, Ursachenversion und Ursachenkennung ließen die Tests grün.
+Eine gültige Anlagezeile bindet Version 1 und die Objektkennung an die Änderung. `sameChange` verbindet sie mit dem
+Auftrag. Gemeinsam erzwingen die übrigen Prüfungen jeweils dieselbe Abweisung
+(`SPEC-386` Nr. 8 e), `SPEC-440` Nr. 2 a)). Der gemeinsame Mutant mit einer zweiten konsistenten Änderung färbte
+den Herkunftsfall rot.
+
+| Stelle und Mutation | Geprüfter Fall | Beobachtung |
 |---|---|---|
-| `RecalculationScheduler.schedule`, `affected`, `scheduleRoot` | Mandantenprüfung auslassen, Attributfilter entfernen, Ursache um eine Version verschieben, Brokerpfad überspringen | Fremde Ursache bleibt ohne Auftrag, geänderte gelesene Eingaben bleiben bis zur Zustellung offen und Ursachen behalten ihre Kennung und Version |
-| `RecalculationCatchup.select`, `expired`, `runTenant` | Fehlende Outbox-Zeile als noch wirksam werten, Ablaufvergleich strikt machen, leeres `sentAt` als abgelaufen werten, Gruppengrenze verschieben | Fällige Änderungen werden einmal und in begrenzten Gruppen bearbeitet, der fällige Rest bleibt sichtbar |
-| `RecalculationCatchup.allTenants`, `execute` | Nach Ausfall des ersten Mandanten abbrechen, Konflikt ohne Wiederholung melden | Der zweite Mandant holt nach, die Ausfallmeldung folgt danach, ein Konflikt kann wiederholt werden |
-| `InitialCalculationProof.checkFirstWrite`, `checkOrigins`, `hasBlock` | Prüfung auf Erstversion, Ursprung der gelesenen Eingaben, Bindung des Auftrags oder Vermerke auslassen | Belegte Anlage besteht, unbelegte oder spätere Bestimmung wird zurückgewiesen |
+| `RecalculationScheduler.schedule`: Vergleich des Mandanten entfernt | „Planung weist eine fremde Ursache zurück“ | Rot, `13b57ff7a` |
+| `RecalculationScheduler.scheduleRoot`: Ursachenversion um eins erhöht | „Auftragsschlüssel unterscheiden Ursache, Version und Regelstand“ | Rot, `13b57ff7a` |
+| `RecalculationScheduler.schedule`: Brokerplanung legt sofort Aufträge an | „Brokerplanung hält nur geänderte gelesene Eingaben offen“ | Rot, `ecb43633f` |
+| `RecalculationScheduler.objectInputs`: Schnitt mit geänderten Attributen entfällt | „Brokerplanung hält nur geänderte gelesene Eingaben offen“ | Rot, `ecb43633f` |
+| `RecalculationScheduler.objectInputs`: Eintrag der Anlage entfällt | „Anlage hält die gelesenen Eingaben und den Eintrag der Anlage offen“ | Rot, `ecb43633f` |
+| `RecalculationScheduler.affected`: geänderte Attribute filtern die betroffenen Stände nicht mehr | „Auftragsschlüssel unterscheiden Ursache, Version und Regelstand“ | Rot, `13b57ff7a` |
+| `RecalculationScheduler.affected`: Vergleich des Endtyps entfällt | „Gleichnamiges Attribut eines anderen Typs plant keinen Auftrag“ | Rot, `13b57ff7a` |
+| `RecalculationScheduler.affected`: bei nachgeholter Anlage entfallen die Pfade | „Nachgeholte Anlage plant den Auftrag für die erreichte Wurzel“ | Rot, `1d522f46f` |
+| `RecalculationScheduler.objectInputs`: Prüfung auf schreibende Regeln entfällt aus der Alternative | „Berechnetes Attribut aus Literal wird bei der Anlage eingeplant“ | Rot, `302004baa` |
+| `RecalculationScheduler.scheduleObjects`: eigene Wurzel der Anlage entfällt | „Berechnetes Attribut aus Literal wird bei der Anlage eingeplant“ | Rot, `302004baa` |
+| `RecalculationCatchup.expired`: fehlende Outbox-Zeile bleibt wirksam | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.expired`: Ablauf erst nach dem Fristende | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.expired`: ungesendete Zeile gilt als abgelaufen | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.runTenant`: Gruppe wird um eins größer | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.runTenant`: volle Gruppe meldet bereits einen Rest | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.select`: wiederholte Änderungskennung zählt erneut | „Mehrere Eingaben derselben Änderung zählen auch über eine Seitengrenze als eine Einheit“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.allTenants`: ersten Speicherausfall sofort weitergeben | „Ausfall eines Mandanten lässt den nächsten Mandanten nachholen“ | Rot, `ecb43633f` |
+| `RecalculationCatchup.allTenants`: Rest des vorigen Mandanten geht verloren | „Ein fälliger Rest im ersten Mandanten bleibt im Gesamtaufruf sichtbar“ | Rot, `13b57ff7a` |
+| `RecalculationCatchup.select`: volle Seite führt zum Abbruch | „Nachholen bindet fällige Änderungen einmal und lässt übrige Zeilen offen“ | Rot, `302004baa` |
+| `RecalculationCatchup.runDue`: Prüfung der Initialisierung entfällt | „Nachholen setzt Initialisierung und passenden Geltungsraum voraus“ | Rot, `13b57ff7a` |
+| `RecalculationCatchup.runTenant`: Prüfung auf aktiven Mandanten entfällt | „Nachholen ruht für gesperrte Mandanten und weist unbekannte Mandanten ab“ | Rot, `13b57ff7a` |
+| `RecalculationCatchup.runTenant`: fehlender Mandant gilt als ruhend | „Nachholen ruht für gesperrte Mandanten und weist unbekannte Mandanten ab“ | Rot, `13b57ff7a` |
+| `RecalculationCatchup.runTenant`: gelöschter Mandant gilt als ruhend | „Nachholen ruht für gesperrte Mandanten und weist unbekannte Mandanten ab“ | Rot, `13b57ff7a` |
+| `RecalculationCatchup.execute`: letzten zulässigen Versuch auslassen | „Fällige Änderung wird im letzten zulässigen Transaktionsversuch nachgeholt“ | Rot, `ecb43633f` |
+| `ObjectComponent.TRANSACTION_MAX_ATTEMPTS`: Default vier statt fünf | „Fällige Änderung wird im letzten zulässigen Transaktionsversuch nachgeholt“ | Rot, `13b57ff7a` |
+| `ObjectComponent.TRANSACTION_MAX_ATTEMPTS`: Default sechs statt fünf | „Erschöpfte Transaktionsversuche lassen die Änderung offen“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.reject`: `EVALUATION_ERROR` anstelle von `POLICY_UNAVAILABLE` | „Eingabezeilen allein belegen keine Anlage“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.checkFirstWrite`: fehlender Vorwert wird abgewiesen | „Die Anlage belegt die erste Bestimmung eines fehlenden oder unbestimmten Werts“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.checkFirstWrite`: unbestimmter Vorwert wird abgewiesen | „Die Anlage belegt die erste Bestimmung eines fehlenden oder unbestimmten Werts“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.checkFirstWrite`: fehlendes Ergebnis wird akzeptiert | „Ein fehlendes oder unbestimmtes Ergebnis ist keine erste Bestimmung“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.checkFirstWrite`: unbestimmtes Ergebnis wird akzeptiert | „Ein fehlendes oder unbestimmtes Ergebnis ist keine erste Bestimmung“ | Rot, `13b57ff7a` |
+| `InitialCalculationProof.checkFirstWrite`: Vergleich mit Objektversion eins entfällt | „Spätere Version und bereits bestimmter Wert sind keine Erstbestimmung“ | Grün, äquivalent bei gültigem Nachweis, `302004baa` |
+| `InitialCalculationProof.checkFirstWrite`: Vergleich der Version des Auftrags entfällt | „Spätere Version und bereits bestimmter Wert sind keine Erstbestimmung“ | Grün, äquivalent bei gültigem Nachweis, `302004baa` |
+| `InitialCalculationProof.checkFirstWrite`: Vergleich der Ursachenkennung des Auftrags entfällt | „Spätere Version und bereits bestimmter Wert sind keine Erstbestimmung“ | Grün, äquivalent bei gültigem Nachweis, `302004baa` |
+| `InitialCalculationProof.sameChange`: die Gleichheit der Urheber allein genügt | „Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen“ | Rot, `302004baa` |
+| `InitialCalculationProof.sameChange`: Vergleich der Urheber entfällt | „Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen“ | Rot, `302004baa` |
+| `InitialCalculationProof.checkOrigins`: Prüfung der gebundenen Auftragskennung entfällt | „Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen“ | Rot, `302004baa` |
+| `InitialCalculationProof.checkOrigins`: Prüfung der Urheber an der Outbox-Zeile entfällt | „Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen“ | Rot, `302004baa` |
+| `InitialCalculationProof.check`: Vermerke gelesener Eingaben werden übergangen | „Ein Vermerk an Eingabe oder Ergebnis schließt den Nachweis der Anlage aus“ | Rot, `302004baa` |
+| `InitialCalculationProof.check`: Vermerke berechneter Attribute werden übergangen | „Ein Vermerk an Eingabe oder Ergebnis schließt den Nachweis der Anlage aus“ | Rot, `302004baa` |
 
 - Das Review zu `ecb43633f` schärft die Testorakel. Die Konfiguration für das Nachholen übernimmt den Grenzwert
   fünf aus `SPEC-445`. Die Gegenfälle der Erstbestimmung prüfen `POLICY_UNAVAILABLE`, den Fehlercode für die
