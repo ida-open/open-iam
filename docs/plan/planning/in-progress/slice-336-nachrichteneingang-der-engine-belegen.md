@@ -398,10 +398,18 @@ für das Archiv. Die Laufbelege liegen unter
 ### Prüfpunkt aus Verifikation V-1
 
 Der Verbraucher-Fall setzt eine eigene UUID im zulässigen Payload-Feld `targetId` und liest sie aus der tatsächlich
-zugestellten Hülle. Jede WARN-Meldung des gescheiterten Zustellversuchs wird auf diesen Einzelwert geprüft. Der Prüfpunkt
+an den Eingang übergebenen Hülle. Jede WARN-Meldung des gescheiterten Zustellversuchs wird auf diesen Wert geprüft.
+Der Prüfpunkt
 bindet den inhaltsfreien Freitext nach `SPEC-492` Nr. 8 e) und Nr. 3 e). Die Gegenprobe übernimmt ausschließlich
 `payload.targetId` aus der geprüften Nachricht in den Freitext. Stufe, Häufigkeit, strukturierte Felder und die beiden
 beobachteten Verbraucherfehler behalten ihre Werte.
+
+Auf dem isolierten Teststand `87587c296` bestanden die drei Fälle von `BrokerConsumerIntakeTest` im
+unveränderten Lauf. Mit der einzelnen Übernahme von `payload.targetId` in den Freitext wurde der Fall
+„RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ ausschließlich
+an der Zusicherung `targetId im WARN-Freitext` rot. Das JUnit-XML führt einen Fehler bei drei Fällen.
+Der fokussierte Make-Aufruf endete mit Exit 2. Die Berichte liegen unter
+`.harness/state/runs/slice-336/verifikation-v1-mutation/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
