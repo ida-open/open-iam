@@ -158,7 +158,8 @@ Der Schnitt bleibt einzeln prüfbar, wenn die Abnahme auf die beiden bestehenden
 Mutation und der Zugriffssicht passt. Überschreitet die Satztabelle danach eine Review-Sitzung, sind diese
 beiden Verträge unabhängig lieferbare Schnitte. Die Quellenlöschung hat bei benötigten Vermerkschreibern
 eine eigene Abnahme nach der Rückführung in §4. Der Träger für das Nachtaggen ist
-[slice-421](../open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) ab der Closure der betroffenen Pläne.
+[slice-421](../open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md)
+ab der Closure der betroffenen Pläne.
 
 ## 4. Trigger
 
