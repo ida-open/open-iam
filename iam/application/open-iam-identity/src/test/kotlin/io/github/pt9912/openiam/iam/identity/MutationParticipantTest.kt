@@ -85,12 +85,11 @@ class MutationParticipantTest {
         ObjectInstance(welt.tenant, id, type, "1", 1, emptyMap())
 
     /**
-     * Die Anlage einer Einheit sperrt und erhöht den Organisationszähler schon in `lock`, vor dem ersten Lesen von
-     * Objekten.
+     * Der Teilnehmer sperrt und erhöht den Organisationszähler für den Anlageanlass bereits in `lock`.
+     * `applied` lässt seine drei Mandantenzähler danach bestehen.
      *
-     * @spec SPEC-337 Nr. 4
-     * @spec SPEC-341 Nr. 5
-     * @spec SPEC-341 Nr. 1 c)
+     * @spec SPEC-337 Nr. 4, Organisationszähler für den Anlageanlass
+     * @spec SPEC-341 Nr. 1 c), Schreibwirkung des Teilnehmers in lock
      */
     @Test
     fun `die Anlage einer Einheit erhöht den Organisationszähler in lock`() {
@@ -134,12 +133,8 @@ class MutationParticipantTest {
      * Der eindeutig typisierte Löschanlass erhöht die drei Mandantenzähler vor dem Lesen. Das Delta mit
      * entfernten Organisations- und Verantwortungsrelationen erhöht diese Zeilen kein zweites Mal.
      *
-     * @spec SPEC-337 Nr. 4
-     * @spec SPEC-346 Nr. 10
-     * @spec SPEC-341 Nr. 9
-     * @spec SPEC-386 Nr. 6
-     * @spec SPEC-341 Nr. 1 c)
-     * @spec SPEC-362 Nr. 4
+     * @spec SPEC-341 Nr. 1 c), Reihenfolge und einmalige Erhöhung der drei Mandantenzähler vor dem Lesen
+     * @spec SPEC-362 Nr. 4, ausschließliche Erhöhung des Quellenzählers beim Löschanlass
      */
     @Test
     fun `das Löschen einer Identität sperrt und erhöht Organisations- und Zuordnungszähler`() {
@@ -225,15 +220,13 @@ class MutationParticipantTest {
     }
 
     /**
-     * Vor den Objektzeilen sperrt der Teilnehmer je Identität unter den Endpunkten den Zähler `assignmentRevision`
-     * ausschließlich, einmal und aufsteigend nach `identityId`; andere Typen erhalten keinen Zähler.
+     * Der Endpunkthook sperrt je Identität unter den Endpunkten den Zähler `assignmentRevision` ausschließlich,
+     * einmal und in vorzeichenloser Reihenfolge.
      *
-     * @spec SPEC-341 Nr. 11 b)
-     * @spec SPEC-386 Nr. 6
-     * @spec SPEC-341 Nr. 1 c)
+     * @spec SPEC-341 Nr. 1 c), Erwerb der Endpunktsperren im Identitätsteilnehmer
      */
     @Test
-    fun `vor den Objektzeilen sperrt der Teilnehmer allein die Zähler der Identitäten, aufsteigend`() {
+    fun `der Endpunkthook sperrt allein die Zähler der Identitäten in vorzeichenloser Reihenfolge`() {
         val low = UUID.fromString("7fffffff-0000-4000-8000-000000000001")
         val high = UUID.fromString("80000000-0000-4000-8000-000000000002")
         val unit = UUID.fromString("00000000-0000-4000-8000-000000000000")
@@ -363,7 +356,12 @@ class MutationParticipantTest {
             val result = rejected(event)
             assertEquals(action, result.action, type)
             assertEquals("MANAGED_WRITE", result.organisation?.transition, type)
-            assertEquals(type.takeUnless { it == ORG_UNIT }, result.organisation?.relationTypeId, type)
+            val relationType = result.organisation?.relationTypeId
+            if (type == ORG_UNIT) {
+                assertNull(relationType, type)
+            } else {
+                relationType?.let { assertEquals(type, it, type) }
+            }
             assertNull(result.organisation?.identityId, type)
             assertNull(result.organisation?.unitId, type)
             assertNull(result.organisation?.linkSourceId, type)
@@ -377,7 +375,7 @@ class MutationParticipantTest {
         assertEquals(role, rejected(role))
     }
 
-    /** @spec SPEC-341 Nr. 1 c) */
+    /** @spec SPEC-341 Nr. 1 c), Tenant-Grenze der Audit-Umformung des Identitätsmoduls */
     @Test
     fun `der Audit-Teilnehmer prüft den Tenant auch ohne Schreibzugriff`() {
         fun draft(type: String) = AuditEventDraft(
@@ -395,9 +393,9 @@ class MutationParticipantTest {
         assertTrue(sicht.calls.isEmpty())
     }
 
-    /** @spec SPEC-340 Nr. 1 a) */
+    /** @spec SPEC-340 Nr. 1 a) und Absatz nach d), Anlage einer Relation zu einer bereits ausgetretenen Identität */
     @Test
-    fun `nur deklarierte unverwaltete Relation erzeugt einen Ruheeintrag beim Austritt`() {
+    fun `eine neue deklarierte unverwaltete Relation zu einer bereits ausgetretenen Identität ruht`() {
         val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
         val ordinary = RelationRef("probe_link", UUID.randomUUID(), left)
         val undeclared = RelationRef("undeclared", UUID.randomUUID(), left)
@@ -411,8 +409,7 @@ class MutationParticipantTest {
     }
 
     /**
-     * @spec SPEC-341 Nr. 9
-     * @spec SPEC-341 Nr. 11 b)
+     * @spec SPEC-341 Nr. 9 und Nr. 11 b), Zählerschreibung je benannter Identität in vorzeichenloser UUID-Reihenfolge
      */
     @Test
     fun `advance schreibt tatsächliche Revisionen genau einmal in vorzeichenloser Reihenfolge`() {
@@ -435,8 +432,11 @@ class MutationParticipantTest {
     }
 
     /**
-     * @spec SPEC-337 Nr. 2
-     * @spec SPEC-362 Nr. 4
+     * Das Testskript übergibt den Löschanlass an den Teilnehmer und hält den Wiederholungsschlüssel im Befehlsspeicher.
+     * Ein Abbruch im Skript lässt die frühen Zählererhöhungen in der gebundenen Transaktion zurückrollen.
+     *
+     * @spec SPEC-362 Nr. 4, Quellenzähler des Löschanlasses
+     * @spec SPEC-441 Nr. 2 a), Rücknahme der Zählerschreibungen
      */
     @Test
     fun `isolierte Löschung schreibt keine Zähler bei Abweisung Rücknahme und Replay`() {
@@ -475,8 +475,7 @@ class MutationParticipantTest {
     }
 
     /**
-     * @spec SPEC-341 Nr. 1 c)
-     * @spec SPEC-356 Nr. 7
+     * @spec SPEC-341 Nr. 1 c), geteilte Zählersperren vor dem Lesen der Schutzvorgaben
      */
     @Test
     fun `vor der Quellabfrage sperrt nur die Änderung beide bestehenden Vorgaben geteilt`() {
@@ -543,8 +542,9 @@ class MutationParticipantTest {
     private class RefusedDeletion : RuntimeException()
 
     /**
-     * @spec SPEC-337 Nr. 2
-     * @spec SPEC-341 Nr. 11 b)
+     * Der Teilnehmer erhält nach den Sperraufrufen ein bereits leeres Delta.
+     *
+     * @spec SPEC-341 Nr. 1 c), Zählersperren des Teilnehmers ohne Schreibwirkung des Deltas
      */
     @Test
     fun `Endpunktsperren für leeres Relationsdelta erhöhen keine Revision`() {

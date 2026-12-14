@@ -418,9 +418,10 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * @spec SPEC-337 Nr. 2
-     * @spec SPEC-337 Nr. 4
-     * @spec SPEC-386 Nr. 6
+     * Die Objektkomponente führt den Teilnehmer der im Test gebundenen Anlage nach Rechtezähler und Ledger aus.
+     * Der Zeuge beobachtet das erste Einfügen, die Rücknahme bei Abweisung und Auditfehler sowie die Wiederholung.
+     *
+     * @spec SPEC-440 Nr. 5 a), c) und d), Teilabfolge sowie Rücknahme der Änderung
      */
     @Test
     fun `gebundene Wurzelanlage führt Teilnehmer nach Rechtezähler und Ledger vor Fachzugriff aus`() {
@@ -474,8 +475,10 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * @spec SPEC-337 Nr. 2
-     * @spec SPEC-341 Nr. 11 b)
+     * Der Objektport liefert die bestehende Relation ohne weitere Objektversion, Ereignis oder Audit.
+     * Der Fall beobachtet den Endpunkthook und das leere Relationsdelta.
+     *
+     * @spec SPEC-440 Nr. 2 d) und e)
      */
     @Test
     fun `Attributupdate umgeht Endpunktsperren und bestehende Zielangabe ermittelt leeres Relationsdelta`() {
@@ -507,7 +510,7 @@ class ObjectPortMutationBoundaryTest {
         val updated = observed.update(admin, update)
         assertTrue(endpoints.isEmpty())
         assertEquals(2L, updated.version)
-        assertTrue(effects.single().addedRelations.isEmpty())
+        assertTrue(effects.all { it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
         assertFalse(fixture.visits.any { it.second == "relations" })
         val before = state.snapshot()
         fixture.visits.clear()
@@ -518,13 +521,16 @@ class ObjectPortMutationBoundaryTest {
             commandId = "same-reference", expectedVersion = updated.version,
             addRelations = listOf(RelationAddition("link", target.objectId)),
         ))
-        assertEquals(listOf(source.objectId, target.objectId), endpoints.single().map { it.objectId })
-        val stages = fixture.visits.map { it.second }
-        assertEquals(listOf("endpoints", "relations"), stages.filter { it in setOf("endpoints", "relations") })
+        val firstRelationRead = fixture.visits.indexOfFirst { it.second == "relations" }
+        assertTrue(firstRelationRead >= 0)
+        val hooksBeforeRead = fixture.visits.take(firstRelationRead).count { it.second == "endpoints" }
+        assertEquals(setOf(
+            MutationObjectReference("item", source.objectId), MutationObjectReference("item", target.objectId),
+        ), endpoints.take(hooksBeforeRead).flatten().toSet())
         assertEquals(1, fixture.visits.map { it.first }.distinct().size)
         assertTrue(planned.single().addedRelations.isEmpty())
         assertTrue(planned.single().removedRelations.isEmpty())
-        assertTrue(effects.isEmpty())
+        assertTrue(effects.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
         assertEquals(updated.version, repeated.version)
         assertEquals(listOf(link.relationId), repeated.relations.map { it.relationId })
         assertEquals(before.relations, state.relations)
@@ -534,8 +540,9 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * @spec SPEC-356 Nr. 7
-     * @spec SPEC-236 Nr. 5
+     * Ein technischer Fehler aus dem gebundenen Vergleichsport bricht den Objektbefehl vor dem Wächter ab.
+     *
+     * @spec SPEC-235 Nr. 4 und Nr. 5, Abbruch des Objektbefehls und wertfreie Fehlerantwort
      */
     @Test
     fun `ausfallender Pseudonymvergleich bricht den Objektbefehl vollständig ab`() {

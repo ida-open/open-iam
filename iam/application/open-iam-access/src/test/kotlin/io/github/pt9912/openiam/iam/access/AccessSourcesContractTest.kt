@@ -263,8 +263,10 @@ class AccessSourcesContractTest {
     }
 
     /**
-     * @spec SPEC-388 Nr. 1 e) (1)
-     * @spec SPEC-314 Nr. 1
+     * Die Zugriffssicht vereint die gespeicherte Zuweisung und die vom Anfrageport gelieferten offenen Beiträge.
+     *
+     * @spec SPEC-388 Nr. 1 e) (1), Beiträge im Lesestand
+     * @spec SPEC-314 Nr. 1, Zugriffssicht ohne gebundene Anfragequelle
      */
     @Test
     fun `unended bewahrt gespeicherte Zuweisung und offene Anfragen derselben Rolle`() {
@@ -296,8 +298,8 @@ class AccessSourcesContractTest {
     }
 
     /**
-     * @spec SPEC-388 Nr. 1 e) (2)
-     * @spec SPEC-314 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (2), Vereinigung nach Ausschluss einer Anfrage
+     * @spec SPEC-314 Nr. 1, Zugriffssicht ohne gebundene Anfragequelle
      */
     @Test
     fun `planned vereinigt Vormerkungen und Anfragen nach dem Ausschluss einer Anfrage`() {

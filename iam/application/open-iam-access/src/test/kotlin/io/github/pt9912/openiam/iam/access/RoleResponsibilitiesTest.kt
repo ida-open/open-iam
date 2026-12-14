@@ -53,17 +53,18 @@ class RoleResponsibilitiesTest {
     /** @spec SPEC-388 Nr. 1 e) (3) */
     @Test
     fun `fehlende und leere Owner sind Fehler im Lesestand`() {
-        val tenant = TenantId("invalid-roles")
-        memory.write(tenant) { tx -> memory.addObject(tx, tenant, AssignmentGate.IDENTITY, identity, emptyMap()) }
-        for (invalid in listOf(null, ObjectValue.TextList(emptyList()))) {
+        for ((index, invalid) in listOf(null, ObjectValue.TextList(emptyList())).withIndex()) {
+            val tenant = TenantId("invalid-roles-$index")
+            val subject = UUID.randomUUID()
             val role = UUID.randomUUID()
+            memory.write(tenant) { tx -> memory.addObject(tx, tenant, AssignmentGate.IDENTITY, subject, emptyMap()) }
             storeRole(tenant, role, invalid)
 
             val ownersFailure = assertThrows(BlfException::class.java) {
                 memory.write(tenant) { tx -> responsibilities.ownersOf(tx, tenant, role.toString()) }
             }
             val rolesFailure = assertThrows(BlfException::class.java) {
-                memory.write(tenant) { tx -> responsibilities.rolesOf(tx, tenant, identity) }
+                memory.write(tenant) { tx -> responsibilities.rolesOf(tx, tenant, subject) }
             }
             assertEquals(ErrorCode.POLICY_UNAVAILABLE, ownersFailure.code)
             assertEquals(ErrorCode.POLICY_UNAVAILABLE, rolesFailure.code)
