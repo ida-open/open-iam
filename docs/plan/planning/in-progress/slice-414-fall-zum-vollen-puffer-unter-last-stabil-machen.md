@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** keine; der Gegenstand ist der Aufbau eines Falls.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-414`).
 
 **Autor:** Claude (Planner, aus der Closure von
 [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md) §7). **Datum:** 2026-12-13.
