@@ -152,6 +152,35 @@ Dateien; die Liste des Slice filtert sie nach Aufrufen an Speicher, Tresor, Guar
 | `ObjectComponentTest.kt` | 33 | 0 | — | `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 3 und Nr. 6, `SPEC-126`, `SPEC-388` Nr. 1 (aus §Bezug); Zellen am Start zu messen; `checkManaged`: Aufruf entfernt |
 | `UnusedStores.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 
+**Messung am Start** (Stand `4b4a72440`, Zweig `slice-438`, vor dem ersten Fall; Zählregel wie oben): Die zwölf Dateien
+und ihre Zahlen stimmen mit der Tabelle überein — 10 Dateien mit Fall, 138 Fälle, davon 105 in den neun Dateien mit
+`@spec`, 33 in `ObjectComponentTest.kt` ohne Kennung. §1 und die DoD bleiben, wie sie stehen. `git grep -n tenantId` nennt
+am Start 36 Dateien; die Liste gilt den Klassen des Gegenstands von slice-334 (Lesesicht, Schreiben, Rückschreiben,
+Aufräumen nach dem Löschen, Rechteprüfung der Neuberechnung, Vorschau) und den Klassen, die sie aufrufen.
+
+**Suchbegriffe** (gegen das Risiko in §6): neben `tenantId` die Begriffe `scope`, `job.`, `instance.` und `caller.`.
+`caller.tenantId` und `job.tenantId` sind Mandanten des Aufrufers bzw. des Auftrags und stehen in der Liste;
+`instance.` führt in `blf-engine` kein Mandanten-Argument. `scope` kommt in `RecalculationRunner`,
+`RecalculationCatchup` und `RuleActivationWork` als `WorkScope` des Betreibers vor: Der Mandant stammt dort aus
+`WorkScope.Tenant` bzw. aus dem Mandantensatz der Auflistung, und die Klassen sind nicht Gegenstand von slice-334. Sie
+stehen nicht in der Liste; ihre Fälle trägt
+[slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) (Ausführung und Aktivierung der
+Neuberechnung), das beide Klassen nennt.
+
+**Satztabelle** (jeder Satz zur Mandantengrenze, mit Zelle und Fall; die Zellen sind „eigener Mandant“ = Aufruf mit dem
+Mandanten des Geltungsraums, „fremder Mandant“ = Aufruf mit einem anderen):
+
+| Stelle | Satz | Zelle | Fall |
+|---|---|---|---|
+| `SPEC-441` Nr. 2 g) | Jede Operation eines Speichers nimmt `tx` und `tenantId`; zu `TENANT(t)` passt allein `t` | fremder Mandant am Speicher: Double wirft `ScopeViolation` (`requireOwnTenant`) | der Fall der Zelle wird rot, weil die Ausnahme den Lauf abbricht |
+| `SPEC-441` Nr. 2 g) (3) | Ein Mandant im Argument ist gleich dem `tenantId` des Aufrufs | `CommandKey`/`CommandRecord` des `CommandStore`: Gegenstand von slice-439 und der Persistenz, nicht der Engine-Liste | — |
+| `SPEC-300` Nr. 2 d) | Der Mandant eines Auftrags, Ereignisses und einer Prozessinstanz ist der ihres Auslösers | Aufrufe mit `job.tenantId`, `event.tenantId` | Fälle der Klassen der Liste |
+| `SPEC-300` Nr. 3 | Prüfung am Driving Port im Mandanten des Aufrufs | `caller.tenantId` in `ObjectListings`, `ObjectCommandLedger`, `ObjectRelationWriter` | Fälle der Klassen der Liste |
+| `SPEC-300` Nr. 6 | Ein Datensatz eines anderen Mandanten verhält sich wie nicht vorhanden | Lesen mit fremder Kennung liefert nichts: Double findet bei fremdem Mandanten nichts oder wirft | `InMemory.kt` führt die Zeilen je Mandant |
+| `SPEC-126` | Existenzaussagen nur im Mandanten des Aufrufs | `objects.typeOf`, `objects.find` | Fälle der Klassen der Liste |
+| `SPEC-388` Nr. 1 | Autorisierung im Mandanten des Aufrufs | `guard.open`, `AttributeContext` | Fälle der Klassen der Liste |
+| `SPEC-440` Nr. 5 f) | verwalteter Typ bzw. verwaltete Relation: `MANAGED_TYPE_WRITE_REJECTED` | die fünf Stellen von `checkManaged` (ohne Mandanten-Argument) | fünf Fälle in `ObjectMutationCommandRightsTest`, Mutation „Aufruf entfernt“ |
+
 **Vor dem ersten Fall:** Der Implementer schreibt die Liste aus dem Code (`git grep -n tenantId
 blf/core/blf-engine/src/main/`), je Treffer Klasse, Aufruf und Ziel, und hält jede Zeile gegen die Spezifikation. Die
 Liste der Verifikation (sieben Aufrufe, fünf `checkManaged`) ist der Anfang, nicht die Grenze. Keine Zeile wird

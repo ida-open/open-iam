@@ -449,7 +449,7 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
 
 internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger {
     override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? =
-        state.commands[key]?.let { (content, replay) ->
+        state.commands[key].also { requireOwnTenant(tx, key.tenantId) }?.let { (content, replay) ->
             if (content.digest != checkNotNull(digest)(content.macKeyId)) {
                 throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
             }
@@ -459,6 +459,7 @@ internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger 
     override fun record(
         tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
     ) {
+        requireOwnTenant(tx, key.tenantId)
         state.commands[key] = checkNotNull(content) to replay
         state.writes += "ledger"
     }
