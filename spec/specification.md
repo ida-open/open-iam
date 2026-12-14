@@ -8864,9 +8864,9 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    - a) **Unit** (`src/test`): Ergebnis ist das der Einheit `test-<Projekt>-jdk<z>` in
      `build/stempel/abdeckung/herkunft` des letzten `make test` (Anm. 8 Nr. 3), gleich mit welcher Entscheidung. Bei
      `PASS` gilt jeder Fall der Einheit als bestanden, ein Fall mit `@Disabled` als nicht gelaufen. Ein Fall eines
-     Projekts ohne Zeile in der Herkunft erscheint mit Tag als Hinweis und zählt in der Matrix nicht. Die externen Verbraucher-Beispiele der Testkits
-     haben keine eigene Herkunftszeile. Die Matrix kann den getaggten Unit-Fall des Testkits ausweisen, der das
-     Ergebnis des Verbraucher-Laufs prüft.
+     Projekts ohne Herkunftszeile erscheint mit Tag als Hinweis und fehlt in Fallliste und Matrix. Die externen
+     Verbraucher-Beispiele der Testkits haben keine eigene Herkunftszeile. Die Matrix kann den getaggten Unit-Fall
+     des Testkits ausweisen, der das Ergebnis des Verbraucher-Laufs prüft.
    - b) **Contract:** je Eintrag des Berichts unter `build/reports/contract-test/<modul>/contract-test.json` desselben
      `make test` (Anm. 6) die `ruleId` als Kennung und `ergebnis` als Ergebnis; ein Tag ist dafür nicht nötig.
    - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der

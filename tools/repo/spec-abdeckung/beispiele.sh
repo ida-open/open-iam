@@ -425,8 +425,9 @@ b_katalog_im_beispiel() {
 
 		   ````text
 		   ```
+		   | `DEMO-CT-02` | Code nach kuerzerer Marke |
 		   ~~~~
-		   | `DEMO-CT-02` | Code in Backtick-Zaun |
+		   | `DEMO-CT-05` | Code nach fremder Marke |
 		   ````
 
 		   ~~~text
@@ -440,6 +441,7 @@ b_katalog_im_beispiel() {
 		     * @spec DEMO-CT-02
 		     * @spec DEMO-CT-03
 		     * @spec DEMO-CT-04
+		     * @spec DEMO-CT-05
 		     */
 		    @Test
 		    fun eins() {
@@ -451,6 +453,7 @@ b_katalog_im_beispiel() {
 	befund "$A1:4: nicht-definiert: DEMO-CT-02"
 	befund "$A1:5: nicht-definiert: DEMO-CT-03"
 	befund "$A1:6: nicht-definiert: DEMO-CT-04"
+	befund "$A1:7: nicht-definiert: DEMO-CT-05"
 }
 
 # Art: Ergebnis der Einheit gleich mit welcher Entscheidung und welchem JDK.

@@ -47,7 +47,8 @@ tabelle-nur-am-zeilenanfang|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = matc
 tabelle-ohne-tabulator|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^ */
 zitat-als-tabelle|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^[ \\t>]*/
 zaun-uebersehen|/^zaun != "" { next }$/d
-fremder-oder-kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/1/
+fremder-zaun-schliesst|s/index(marke, zaun) == 1/length(marke) >= length(zaun)/
+kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/substr(marke, 1, 1) == substr(zaun, 1, 1)/
 werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/s/if (werkzeug == 2) printf "W\\t%s\\n", id//
 lh-rb-als-festlegung|s/\$1 == "L" \&\& \$2 !~ \/^LH-RB-\//$1 == "L"/
 katalog-uebersehen|s/printf "K\\t%s\\n", id$/id = id/
