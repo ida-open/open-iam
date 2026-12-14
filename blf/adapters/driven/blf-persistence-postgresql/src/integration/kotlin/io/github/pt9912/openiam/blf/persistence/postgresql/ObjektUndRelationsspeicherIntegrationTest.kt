@@ -166,7 +166,11 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(listOf(kept), tx(a) { relations.bySource(it, a, "account_of", account, null, 10) })
     }
 
-    /** Die erneute Einfügung derselben Relationskennung endet mit einer Ausnahme außerhalb von StoreViolation. */
+    /**
+     * Auf der Altform `durchstich-objekte.sql` endet die erneute Einfügung derselben Relationskennung mit
+     * einer Ausnahme außerhalb von `StoreViolation`. SPEC-441 Nr. 4 c) verlangt bei einer Verletzung
+     * der Eindeutigkeit `UNIQUENESS_VIOLATED`. Für die Abweichung ist `slice-448` als Träger vorgeschlagen.
+     */
     @Test
     fun `ein doppelter Schluessel der Relation ist keine RELATION_INVALID`() {
         val a = newTenant()

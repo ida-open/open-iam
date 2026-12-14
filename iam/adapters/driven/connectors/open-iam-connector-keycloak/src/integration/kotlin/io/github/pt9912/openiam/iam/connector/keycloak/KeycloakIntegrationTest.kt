@@ -175,7 +175,13 @@ class KeycloakIntegrationTest {
         assertEquals(emptyList<TargetWrite>(), ziel.writes())
     }
 
-    /** @spec SPEC-220 Nr. 9 c) · readState und apply weisen den Verwaltungs-Realm ohne Zielanfrage ab */
+    /**
+     * `readState` und `apply` geben für `master` `MAPPING_VIOLATION` zurück. SPEC-220 Nr. 1 a) regelt
+     * die Abbildungsprüfung am Feld `scope` mit `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen
+     * und Freigeben. Die Einordnung des Laufzeitcodes trägt `slice-440` Nr. 4.
+     *
+     * @spec SPEC-220 Nr. 9 c) · readState und apply weisen den Verwaltungs-Realm ohne Zielanfrage ab
+     */
     @Test
     fun `der Realm master wird in jeder Schreibweise ohne Anfrage an das Ziel abgewiesen`() {
         ziel.seed(emptyList())
