@@ -51,7 +51,7 @@ Reviews, V-2 bis V-5 der Verifikation); dort bekam keine eine Entscheidung, weil
 KDocs der Fälle nennen das Ist („gilt so im Code“, „die Spezifikation nennt … nicht“) ohne Nummer des Trägers; die
 Entscheidung löst sie auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
 Es sind elf Fälle: sechs ohne Tag, fünf mit Tag. Die Nummern 9 bis 13 hat die Closure von
-[slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt:
+[slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt:
 Fälle,
 deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag stehen dort in §3.
 
@@ -165,7 +165,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Kein Tag für Bestandsfälle ohne Kennung, die ein Satz der Spezifikation trägt — das trägt
-  [slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
+  [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
 - Keine Entscheidung zu den Sätzen anderer Module — `blf-testing` trägt
   [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md), die
