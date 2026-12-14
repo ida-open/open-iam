@@ -238,6 +238,8 @@ stehen weiterhin unter „Beobachtete Läufe“.
 - Die Produktgegenproben liefen erneut im isolierten Arbeitsbaum von `f3f801fc5`. Der Runner meldete weiter
   `WorkResult(processed=2, more=true)` nach zwei abgeschlossenen Aufträgen. Der Worker-Aufrufabstand sank
   bei konfigurierten 999.999 ns auf 2.011 ns.
+- Nach der Review-Nacharbeit bestätigte `make integration-test` erneut fünf Einheiten als PASS. Der Docker-Lauf
+  erneuerte die Stempel für Archiv, PostgreSQL-Persistenz und Keycloak.
 
 ### Benannt statt gebaut
 
