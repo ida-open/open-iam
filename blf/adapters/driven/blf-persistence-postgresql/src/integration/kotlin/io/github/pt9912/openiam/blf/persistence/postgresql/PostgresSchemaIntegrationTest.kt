@@ -24,6 +24,11 @@ import org.junit.jupiter.api.extension.ExtendWith
  */
 @ExtendWith(MitPersistenzUmgebung::class)
 class PostgresSchemaIntegrationTest {
+    /**
+     * @spec LH-QA-34 · reproduzierbare Ableitung aus demselben Snapshot
+     * @spec SPEC-256 Nr. 2 bis 4, 10 und 11 · Tabellen, Schlüssel, Indizes und Mandant
+     * @spec SPEC-446 Nr. 2 · Zugriff allein auf deklarierte Tabellen
+     */
     @Test
     fun `abgeleitetes Schema trennt Mandanten und setzt Schlüssel und Index durch`(
         umgebung: PersistenzTestumgebung,

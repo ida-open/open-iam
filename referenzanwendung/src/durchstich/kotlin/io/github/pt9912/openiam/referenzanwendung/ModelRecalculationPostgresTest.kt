@@ -82,6 +82,7 @@ class ModelRecalculationPostgresTest {
     @AfterEach
     fun closePool() = app.close()
 
+    /** @spec SPEC-386 Nr. 5 Abweisung ohne auswertbare Vorschau */
     @Test
     fun `signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus`() {
         setup.initialize()
@@ -165,6 +166,7 @@ class ModelRecalculationPostgresTest {
 
     private fun events() = app.unitOfWork.execute(scope) { tx -> outbox.unhandled(tx, tenant, 100).map { it.eventId } }
 
+    /** @spec SPEC-386 Nr. 6 Zähler nach Auswertung im neuen Modell */
     @Test
     fun `geteilte Kontrolle und Modellwechsel zur ersten relevanten Bestimmung haben verschiedene Zaehlerwirkung`() {
         val emptyTenant = TenantId("t-ohne-modell")
@@ -213,6 +215,7 @@ class ModelRecalculationPostgresTest {
         assertMeasurementAudit(expected, queued.getValue(expected))
     }
 
+    /** @spec SPEC-386 Nr. 8 e) Bindung offener Urheber im Commit */
     @Test
     fun `Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit`() {
         setup.initialize()
@@ -262,6 +265,7 @@ class ModelRecalculationPostgresTest {
         assertEquals(mark + 1, revision())
     }
 
+    /** @spec SPEC-004 j) Kein Rückschreiben nach Leaseverlust und Auditfehler */
     @Test
     fun `verlorene Lease und abgewiesenes Audit lassen Ursachen und rechtenrelevanten Wert stehen`() {
         setup.initialize()
@@ -295,6 +299,7 @@ class ModelRecalculationPostgresTest {
         assertEquals(revision, revision())
     }
 
+    /** @spec SPEC-386 Nr. 8 e) Nur erledigte Kennung beim Abschluss entfernen */
     @Test
     fun `Abschluss entfernt allein das erledigte Token und erhaelt den zweiten Bezug`() {
         setup.initialize()
@@ -310,6 +315,10 @@ class ModelRecalculationPostgresTest {
         assertTrue(causes(first).isEmpty())
     }
 
+    /**
+     * @spec SPEC-004 h) Wiederholung bei fehlender Policy
+     * @spec SPEC-041 i) Ladeaudit
+     */
     @Test
     fun `fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege`() {
         setup.initialize()
@@ -347,6 +356,10 @@ class ModelRecalculationPostgresTest {
         }
     }
 
+    /**
+     * @spec SPEC-004 e) Quarantäne nach letzter Lease
+     * @spec SPEC-041 i) Ladeaudit
+     */
     @Test
     fun `letzte Lease macht Quarantaene und regulaeres Ladeaudit in PostgreSQL gemeinsam sichtbar`() {
         setup.initialize()

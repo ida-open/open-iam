@@ -70,6 +70,10 @@ class SourcePseudonymEqualityDurchstichTest {
         DETERMINISTIC to prior, FREE to free, TOKENIZED to tokenized, PLAIN to TypedValue.Text(PLAIN_ORIGINAL),
     )
 
+    /**
+     * @spec SPEC-443 Nr. 3 und Nr. 4 Wiederholung eines geschützten Werts
+     * @spec SPEC-356 Nr. 7 Gleicher oder geänderter geführter Wert am Objektport
+     */
     @Test
     fun `geführte gleiche Werte behalten Form, Version und Tresorverweis`(@TempDir work: Path) {
         val url = installDerivedSchema("source_pseudonym_equality", Referenzschema.registry(registry), work)

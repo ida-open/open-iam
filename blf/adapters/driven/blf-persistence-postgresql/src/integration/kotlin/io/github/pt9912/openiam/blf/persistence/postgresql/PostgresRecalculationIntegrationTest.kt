@@ -52,6 +52,7 @@ class PostgresRecalculationIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /** @spec SPEC-441 Nr. 6 · getrennte Aufträge je Ursache und geschützte Einfügung */
     @Test
     fun `UUID und gleichlautende Paketkennung trennen Identität und deduplizieren gleichzeitige Einfügungen`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -85,6 +86,7 @@ class PostgresRecalculationIntegrationTest {
         assertEquals(listOf(activation.copy(tenantId = b)), db.inTenant(b) { store.due(it, b, now, 10) })
     }
 
+    /** @spec SPEC-441 Nr. 6 · typisierte Auftragsursache */
     @Test
     fun `Store weist gespeicherte Aufträge mit beiden oder ohne Ursache ab`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -97,6 +99,7 @@ class PostgresRecalculationIntegrationTest {
         assertThrows(IllegalStateException::class.java) { db.inTenant(a) { store.find(it, a, old.jobId, false) } }
     }
 
+    /** @spec SPEC-441 Nr. 6 · CauseSet bleibt lesbar und nach Aktualisierung erhalten */
     @Test
     fun `alte JSONB Ursachen bleiben am nativen Typ und nach Umstellung auf Text lesbar`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -114,6 +117,7 @@ class PostgresRecalculationIntegrationTest {
         assertEquals(escaped, db.inTenant(a) { store.find(it, a, oldJob.jobId, false)?.causes })
     }
 
+    /** @spec SPEC-441 Nr. 6 a) · konkurrierende Abschlüsse auf derselben Urheberzeile */
     @Test
     fun `konkurrierende Abschlüsse auf derselben Urheberzeile lassen keinen Auftrag wieder erscheinen`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -147,6 +151,7 @@ class PostgresRecalculationIntegrationTest {
         assertEquals(emptyList<OpenInputCause>(), db.inTenant(a) { store.openCauses(it, a, listOf(input.objectId)) })
     }
 
+    /** @spec SPEC-441 Nr. 2 g) (3) und Nr. 6 e) · Mandant und Ordnung der Seitenanker */
     @Test
     fun `Seitenanker gehören in beiden Transaktionsgeltungsräumen zum angefragten Mandanten`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -174,6 +179,7 @@ class PostgresRecalculationIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 6 d) · Vermerk bewahrt den typisierten Ausgangswert */
     @Test
     fun `ein Vermerk speichert die Pseudonymform unterscheidbar von gleichlautendem Text`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))

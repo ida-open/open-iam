@@ -62,7 +62,7 @@ class MultiRelationPathDurchstichTest {
     /**
      * @spec REG-E2E-016
      * @spec SPEC-460 Nr. 3 c)
-     * @spec LH-FA-03
+     * @spec LH-FA-03 Rückschreiben typisierter Listen über Mehrfachpfade
      */
     @Test
     fun `REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse`(@TempDir work: Path) {
@@ -126,6 +126,7 @@ class MultiRelationPathDurchstichTest {
         assertVersions(app, graph.root, listOf(emptyMap(), initial, initial, after + promoted, removed + promoted))
     }
 
+    /** @spec SPEC-340 Nr. 7 Unbestimmter Wert stoppt DECIDE */
     @Test
     fun `ein unbestimmtes Attribut stoppt DECIDE vor dem Prozesszweig mit Folgebefehl`(@TempDir work: Path) {
         val url = installDerivedSchema("unbestimmtes_decide", Referenzschema.registry(registry), work)

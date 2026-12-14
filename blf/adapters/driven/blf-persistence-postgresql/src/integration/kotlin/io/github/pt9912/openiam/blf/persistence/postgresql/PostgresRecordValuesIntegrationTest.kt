@@ -51,6 +51,7 @@ class PostgresRecordValuesIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 3 c), e) und h) · Datensatztypen, Wert und ungültige Spaltenwerte */
     @Test
     fun `alle acht Spaltenarten behalten Typ und Wert und JSON-null ist von SQL-NULL verschieden`() {
         val tenant = TenantId("types")
@@ -90,6 +91,10 @@ class PostgresRecordValuesIntegrationTest {
             inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(id), LockMode.NONE) })
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 j) · Textvergleich und UUID-Wertsemantik
+     * @spec PERS-CT-14
+     */
     @Test
     fun `PERS-CT-14 vergleicht Text buchstabengenau und UUID nach Wert`() {
         val tenant = TenantId("correlation")
@@ -121,6 +126,7 @@ class PostgresRecordValuesIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 3 d) · exklusiver fehlender Schlüssel bis zum Rollback */
     @Test
     fun `ein fehlender Schlüssel sperrt Anlage und gibt den Schreibweg nach Abort frei`() {
         val tenant = TenantId("missing")
@@ -151,6 +157,7 @@ class PostgresRecordValuesIntegrationTest {
         assertEquals(record, inTenant(tenant) { tx -> store.get(tx, tenant, KEYS, key, LockMode.NONE) })
     }
 
+    /** @spec SPEC-446 Nr. 3 a) und d) · Sperre des Installationsschlüssels über Geltungsräume */
     @Test
     fun `fehlende Installationsschlüssel sind unabhängig vom Transaktionsscope gesperrt`() {
         val firstTenant = TransactionScope.Tenant(TenantId("installation_first"))
@@ -182,6 +189,7 @@ class PostgresRecordValuesIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 3 d) · Vorrang bei gesperrter Indexsuche */
     @Test
     fun `wartende exklusive Suche hat Vorrang und der geteilte Halter liest erneut`() {
         checkPriority(TenantId("find_get"), useFind = true)
@@ -229,6 +237,7 @@ class PostgresRecordValuesIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 3 d) und f) · gelieferte Indexzeilen und Reihenfolge nach dem Warten */
     @Test
     fun `gesperrte Indexseite prüft nach dem Warten die Reihenfolge und gibt den alten Schlüssel frei`() {
         val tenant = TenantId("page_changed")

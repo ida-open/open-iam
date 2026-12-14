@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 /** PostgreSQL beobachtet den wartenden exklusiven Zugriff und den später angeforderten geteilten Zugriff. */
 @ExtendWith(MitPersistenzUmgebung::class)
 class PostgresTenantLockIntegrationTest {
+    /** @spec SPEC-441 Nr. 3 d) · Vorrang einer wartenden Exklusivsperre auf den Mandantensatz */
     @Test
     fun `wartende exklusive Sperre hat Vorrang und ihr Vorgänger darf geteilt erneut lesen`(
         umgebung: PersistenzTestumgebung,

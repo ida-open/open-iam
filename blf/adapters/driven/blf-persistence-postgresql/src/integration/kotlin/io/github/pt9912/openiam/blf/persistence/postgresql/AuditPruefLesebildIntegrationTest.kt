@@ -53,6 +53,7 @@ class AuditPruefLesebildIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /** @spec SPEC-441 Nr. 7 · gemeinsames schreibfreies Lesebild und beschädigte Ereignisse */
     @Test
     fun `Seiten Prüfpunkte und Kopf bleiben bei gleichzeitigem Append und Archivwechsel in demselben Lesebild`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -99,6 +100,12 @@ class AuditPruefLesebildIntegrationTest {
         assertNotEquals(broken[98].eventHash, broken[99].previousHash)
     }
 
+    /**
+     * Der gelesene Prüfpunkt gleicht einschließlich Signaturzeit, Sequenz und Lücke der Eingabe.
+     * `PruefpunktBytes` signiert die Eingabe und verifiziert den gelesenen Prüfpunkt.
+     *
+     * @spec SPEC-441 Nr. 7 · vollständiger Prüfpunkt nach dem Speichern im Lese- und Prüfpfad
+     */
     @Test
     fun `PostgreSQL erhält Signaturzeit und große Sequenzen für beide Verfahren exakt`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -133,6 +140,7 @@ class AuditPruefLesebildIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 7 · Lesen leerer Ketten ohne Kopf-Anlage und schreibfreies Lesebild */
     @Test
     fun `leere Ketten bleiben im Lesebild leer und der schreibfreie Adapter weist Kopf-Anlage ab`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -159,7 +167,11 @@ class AuditPruefLesebildIntegrationTest {
         assertEquals(0, db.countHeads())
     }
 
-    /** `SPEC-222` Nr. 4 e): ein strukturell beschädigter Prüfpunkt bleibt im Prüflesen an seiner Sequenz sichtbar. */
+    /**
+     * Ein beschädigter Prüfpunkt bleibt im Prüflesen an seiner Sequenz sichtbar.
+     *
+     * @spec SPEC-441 Nr. 7 · beschädigte Prüfpunktstruktur mit sichtbarer Sequenz
+     */
     @Test
     fun `ein Prüfpunkt mit leerem Gap wird als Damaged seiner Sequenz gelesen und das gewöhnliche Lesen scheitert`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -180,7 +192,11 @@ class AuditPruefLesebildIntegrationTest {
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, ordinaryReadFailed.kind)
     }
 
-    /** `SPEC-222` Nr. 4 g): Prüflesen und gewöhnliches Lesen einer nicht lesbaren Kette scheitern statt leer. */
+    /**
+     * Eine nicht lesbare Kette ergibt beim Prüflesen und gewöhnlichen Lesen einen Datenhaltungsfehler.
+     *
+     * @spec SPEC-441 Nr. 7 · Datenzugriffsfehler beim Prüflesen und gewöhnlichen Lesen
+     */
     @Test
     fun `eine nicht lesbare Kette meldet jedes Lesen der Glieder als TransactionFailed`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -195,8 +211,11 @@ class AuditPruefLesebildIntegrationTest {
     }
 
     /**
-     * `SPEC-222` Nr. 4 b): Ein leeres Feld der Governance wird mit dem Feld gelesen, ein fehlendes ohne. Beide
-     * Rohformen ergeben dieselbe Projektion und denselben Ereignis-Hash nach `AuditJson`.
+     * Das Lesen unterscheidet ein leeres Governance-Feld von einem fehlenden. Beide Rohformen
+     * ergeben dieselbe Projektion und denselben Ereignis-Hash.
+     *
+     * @spec SPEC-441 Nr. 7 · gespeicherte Governance vollständig lesen
+     * @spec SPEC-314 Nr. 4 c) · leere Governance-Teilfelder in der Hashprojektion
      */
     @Test
     fun `gespeicherte Governance mit leerem und ohne Feld wird getrennt gelesen und ergibt dieselbe Projektion`() {

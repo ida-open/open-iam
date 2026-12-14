@@ -58,6 +58,7 @@ class ArchiveIntegrationTest {
     @AfterAll
     fun shutdown() { if (::fixture.isInitialized) fixture.close() }
 
+    /** @spec SPEC-411 Nr. 9 · Testkit-Fälle beider Ablageports mit Berichtsanzahl und PASS */
     @Test
     @Order(1)
     fun `verbindliche Ablagefälle laufen über beide PostgreSQL-Ports`() {
@@ -94,6 +95,7 @@ class ArchiveIntegrationTest {
             fixture.alterWriter(if (readable) "GRANT" else "REVOKE", "SELECT", table)
     }
 
+    /** @spec SPEC-411 Nr. 6 und 7 · Rollenrechte und Auflösung der Zugangsdaten je Verbindung */
     @Test
     @Order(2)
     fun `nur die gebundene Rolle wird aufgelöst und direkte PostgreSQL-Zugriffe halten ihre Rechte`() {
@@ -161,6 +163,7 @@ class ArchiveIntegrationTest {
         }
     }
 
+    /** @spec SPEC-411 Nr. 5 · Zeitordnung, UTF-8-Byteordnung und Seitenwechsel */
     @Test
     @Order(3)
     fun `Mikrosekundenrest und UTF8 Ordnung bleiben über den Seitenwechsel und Neustart erhalten`() {
@@ -208,6 +211,7 @@ class ArchiveIntegrationTest {
         }
     }
 
+    /** @spec SPEC-411 Nr. 3 und 7 · Abweisung von Datenhaltung, fehlender und unlesbarer Tabelle */
     @Test
     @Order(4)
     fun `Initialisierung verweigert Datenhaltung fehlende Tabellen und unlesbare Ablage`() {
@@ -238,6 +242,10 @@ class ArchiveIntegrationTest {
         assertEquals(listOf(entry), start().list(a, epoch, null, 10).entries)
     }
 
+    /**
+     * @spec SPEC-411 Nr. 7 · TLS der Ablage
+     * @spec SPEC-267 Nr. 6, 7 und 11 c) · Schlüsselprofil und Zertifikatspfad
+     */
     @Test
     @Order(5)
     fun `direkt eingetragene Serverblätter unterliegen Schlüsselprofil und REQUIRE`() {
@@ -260,6 +268,10 @@ class ArchiveIntegrationTest {
         start(fixture.anchorsWithLeaf())
     }
 
+    /**
+     * @spec SPEC-411 Nr. 7 · TLS der Ablage
+     * @spec SPEC-267 Nr. 7 und 11 c) · Zertifikatskette, Servername und Sperrstatus
+     */
     @Test
     @Order(6)
     fun `TLS lehnt fremde Kette falschen Namen und Sperrstatus mit unveränderten Daten ab`() {

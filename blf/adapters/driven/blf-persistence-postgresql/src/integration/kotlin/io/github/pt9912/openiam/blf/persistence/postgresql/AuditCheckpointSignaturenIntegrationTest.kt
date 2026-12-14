@@ -40,6 +40,10 @@ class AuditCheckpointSignaturenIntegrationTest {
         url = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
     }
 
+    /**
+     * @spec SPEC-222 Nr. 2 c) · Signaturprojektion beider Ketten mit und ohne Gap
+     * @spec SPEC-441 Nr. 7 · vollständiger gespeicherter Prüfpunkt im Lese- und Prüfpfad
+     */
     @Test
     fun `feste Ed25519- und ECDSA-Signaturen bestehen für beide Geltungsräume mit und ohne Gap`() {
         val resource = checkNotNull(javaClass.getResource("/audit/checkpoint-signatures.tsv"))

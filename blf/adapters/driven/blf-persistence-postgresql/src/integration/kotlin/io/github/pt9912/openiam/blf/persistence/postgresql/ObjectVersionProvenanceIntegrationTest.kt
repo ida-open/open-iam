@@ -47,6 +47,7 @@ class ObjectVersionProvenanceIntegrationTest {
         url = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
     }
 
+    /** @spec SPEC-441 Nr. 4 f) (1), (2) und (4) · Versionsbereich, Transaktionsbindung, Mandant und Löschung */
     @Test
     fun `Beleg bleibt transaktionsgebunden und der Bereich unterscheidet Lücke Altversion und fremde Kennung`() {
         val tenant = TenantId("version-tenant")

@@ -23,6 +23,7 @@ class AuditVerifierDurchstichTest {
     @TempDir
     lateinit var work: Path
 
+    /** @spec SPEC-482 Nr. 9 die drei Port-Vertragsfälle */
     @Test
     fun `die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL`() {
         val db = derived("audit_verify_contract")
@@ -34,6 +35,10 @@ class AuditVerifierDurchstichTest {
         report.assertPassed()
     }
 
+    /**
+     * @spec SPEC-482 Nr. 2 Prüfoperation des Betreibers
+     * @spec SPEC-222 Nr. 4 Prüfung des Kettenkopfs
+     */
     @Test
     fun `Operator-JVM meldet 0 1 und 2 über PostgreSQL und reale konfigurierbare Prüf-Schlüssel`() {
         val db = derived("audit_verify_operator")
@@ -91,6 +96,7 @@ class AuditVerifierDurchstichTest {
         assertFalse(sqlFailure.second.contains("HASH_MISMATCH"))
     }
 
+    /** @spec SPEC-222 Nr. 4 f) Prüfpunktverspätung */
     @Test
     fun `Operator-JVM meldet allein die Prüfpunktverspätung mit Fenster und Exit 0`() {
         val db = derived("audit_verify_operator_notice")

@@ -49,6 +49,7 @@ class PostgresCommandStoreIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 8 a) · strikt vor der Löschgrenze */
     @Test
     fun `CommandStore löscht auch innerhalb einer Mikrosekunde strikt vor der Grenze und älteste zuerst`() {
         val tenant = TenantId("precision-retention")

@@ -174,6 +174,10 @@ class NeuberechnungTest {
         return rows.map { it.first }
     }
 
+    /**
+     * @spec LH-FA-03.a Nr. 2 Neuer Anzeigename nach Änderung des gelesenen Familiennamens
+     * @spec SPEC-249 Verkettung und Hash des Rückschreibens
+     */
     @Test
     fun `Paket aktivieren, dann rechnen Anlage und Aenderung eines gelesenen Attributs den Anzeigenamen neu`() {
         val tenant = tenant()
@@ -206,6 +210,10 @@ class NeuberechnungTest {
         assertEquals(5, count("blf_outbox", tenant))
     }
 
+    /**
+     * @spec SPEC-461 Zyklischer Entwurf
+     * @spec SPEC-249 Verkettung und Hash der Ablehnungen
+     */
     @Test
     fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
         val tenant = tenant()
@@ -224,6 +232,10 @@ class NeuberechnungTest {
         assertEquals(0, count("blf_recalculation_job", tenant))
     }
 
+    /**
+     * @spec SPEC-041 Freigabe und unbekannte Schlüssel
+     * @spec SPEC-249 Verkettung und Hash der Ablehnungen
+     */
     @Test
     fun `ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette`() {
         val tenant = tenant()
@@ -242,6 +254,10 @@ class NeuberechnungTest {
         assertEquals(0, count("blf_recalculation_job", tenant))
     }
 
+    /**
+     * @spec SPEC-004 j) Parallele Übernahme und einmaliges Rückschreiben
+     * @spec SPEC-249 Verkettung und Hash paralleler Rückschreiben
+     */
     @Test
     fun `zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben`() {
         val tenant = tenant()
@@ -267,6 +283,7 @@ class NeuberechnungTest {
         )
     }
 
+    /** @spec SPEC-386 Nr. 6 Geteilte Worker und Vorrang wartender Aktivierung */
     @Test
     fun `PostgreSQL laesst geteilte Worker parallel laufen und die wartende Aktivierung hat Vorrang`() {
         val tenant = tenant()
@@ -361,6 +378,7 @@ class NeuberechnungTest {
         } as Connection
     }
 
+    /** @spec SPEC-004 d) und j) Neue Lease nach Fristablauf */
     @Test
     fun `nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
@@ -389,6 +407,7 @@ class NeuberechnungTest {
         )
     }
 
+    /** @spec SPEC-004 j) Kein Rückschreiben ohne aktuelle Lease */
     @Test
     fun `wer die Lease verloren hat, schreibt nicht zurueck, auch bevor der neue Halter verarbeitet`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
@@ -411,6 +430,7 @@ class NeuberechnungTest {
         assertEquals(1, chain(tenant).count { it.rulePackageId != null })
     }
 
+    /** @spec SPEC-301 Nr. 6 a) Übernommener Auftrag ruht bei Mandantensperre */
     @Test
     fun `nach der Sperre des Mandanten schreibt ein uebernommener Auftrag nicht zurueck`() {
         val tenant = tenant()
@@ -424,6 +444,7 @@ class NeuberechnungTest {
         assertEquals(0, chain(tenant).count { it.rulePackageId != null })
     }
 
+    /** @spec SPEC-041 g) (1) Übergabereihenfolge */
     @Test
     fun `zwei gleichzeitige erste Uebergaben in einem neuen Mandanten gelingen beide`() {
         val tenant = tenant()
@@ -446,6 +467,7 @@ class NeuberechnungTest {
         assertEquals(2, count("blf_rule_package_receipt", tenant))
     }
 
+    /** @spec SPEC-004 k) Auftragsanlage im Mutationscommit */
     @Test
     fun `der Auftrag entsteht im Commit der Mutation - scheitert sie, bleibt auch kein Auftrag`() {
         val tenant = tenant()
@@ -460,6 +482,7 @@ class NeuberechnungTest {
         assertEquals(1, count("blf_recalculation_job", tenant))
     }
 
+    /** @spec SPEC-300 Isolation von Aufträgen und Paketen */
     @Test
     fun `Auftraege und Pakete bleiben im Mandanten`() {
         val owner = tenant()

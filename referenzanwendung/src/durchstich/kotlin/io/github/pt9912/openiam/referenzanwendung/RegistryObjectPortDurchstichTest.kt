@@ -92,6 +92,7 @@ class RegistryObjectPortDurchstichTest {
         }
     }
 
+    /** @spec SPEC-440 Nr. 5 j) Eindeutigkeitsabweisung am Driving Port */
     @Test
     fun `Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab`() {
         val url = database("registry_driving_unique")

@@ -103,6 +103,10 @@ class KeycloakIntegrationTest {
         override fun recordCreation(proof: CreationProof) = Unit
     }
 
+    /**
+     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12 und TGT-CT-14.
+     * TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem Teil des Katalogfalls.
+     */
     @Test
     fun `die Vertragsfaelle von provisioning-target bestehen gegen Keycloak`() {
         val report = ProvisioningTargetContract.run("keycloak") {
@@ -116,6 +120,7 @@ class KeycloakIntegrationTest {
         report.assertPassed()
     }
 
+    /** @spec SPEC-212 Pflichteinrichtung Keycloak · Rollen des Service-Accounts */
     @Test
     fun `der Service-Account traegt aus realm-management allein die Rollen der Pflichteinrichtung`() {
         val account = umgebung.adminList("/users?username=service-account-openiam-provisioning&exact=true").single()
@@ -126,6 +131,10 @@ class KeycloakIntegrationTest {
         assertEquals(setOf("query-users", "query-clients", "query-groups", "view-users"), roles)
     }
 
+    /**
+     * @spec SPEC-212 Grenzen je Ziel · Abweisung einer Zuordnung außerhalb der Zielrechte
+     * @spec SPEC-135 · dauerhafte Abweisung als INSUFFICIENT_RIGHTS
+     */
     @Test
     fun `eine Zuordnung ausserhalb der Rechte des Service-Accounts weist Keycloak mit INSUFFICIENT_RIGHTS ab`() {
         ziel.seed(listOf(TargetObjectSeed("ext-1", TypedValue.Text("m-1"))))
@@ -139,6 +148,7 @@ class KeycloakIntegrationTest {
         assertEquals(listOf(TargetWrite(TargetAction.ASSIGN, foreign, false)), ziel.writes())
     }
 
+    /** @spec SPEC-135 · dauerhafte Abweisung als CREDENTIALS_INVALID */
     @Test
     fun `ein falsches Client-Geheimnis endet mit CREDENTIALS_INVALID ohne Treffer`() {
         ziel.seed(listOf(TargetObjectSeed("ext-1", TypedValue.Text("m-1"))))
@@ -149,6 +159,7 @@ class KeycloakIntegrationTest {
         assertEquals(emptyList<Any>(), state.matches)
     }
 
+    /** @spec SPEC-135 · fehlende Gruppe als TARGET_DEFINITION_MISSING ohne Schreiben */
     @Test
     fun `eine Gruppe, die das Ziel nicht fuehrt, endet mit TARGET_DEFINITION_MISSING ohne Schreiben`() {
         val missing = TargetGrant(KeycloakTarget.GROUP, "/g-gibt-es-nicht")
@@ -164,6 +175,13 @@ class KeycloakIntegrationTest {
         assertEquals(emptyList<TargetWrite>(), ziel.writes())
     }
 
+    /**
+     * `readState` und `apply` geben für `master` `MAPPING_VIOLATION` zurück. SPEC-220 Nr. 1 a) regelt
+     * die Abbildungsprüfung am Feld `scope` mit `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen
+     * und Freigeben. Die Einordnung des Laufzeitcodes trägt `slice-440` Nr. 4.
+     *
+     * @spec SPEC-220 Nr. 9 c) · readState und apply weisen den Verwaltungs-Realm ohne Zielanfrage ab
+     */
     @Test
     fun `der Realm master wird in jeder Schreibweise ohne Anfrage an das Ziel abgewiesen`() {
         ziel.seed(emptyList())

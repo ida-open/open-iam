@@ -49,6 +49,7 @@ class AuditLesepfadIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /** @spec SPEC-441 Nr. 2 a), c) und Nr. 7 a), d), e) · Archivpräfix, Rollback, Seitenbildung und bleibender Kopf */
     @Test
     fun `das Archivpräfix ändert sich dauerhaft, monoton und in derselben Transaktion wie der Kopf`() {
         val db = derived()
@@ -96,6 +97,7 @@ class AuditLesepfadIntegrationTest {
         assertEquals(listOf(6L), db.partition(scope, archived = false))
     }
 
+    /** @spec SPEC-441 Nr. 7 · Inhalt der Altzeile und neuer Ereignisse über Lesen und Append */
     @Test
     fun `Altzeile und exakte Fachwerte behalten ihre Siegel im additiv erweiterten Referenzschema`() {
         val db = Probe(umgebung.leereDatenbank())
@@ -152,6 +154,7 @@ class AuditLesepfadIntegrationTest {
         assertEquals(listOf(old, record, appended), db.chain(scope))
     }
 
+    /** @spec SPEC-441 Nr. 7 und Nr. 7 a) · Altzeile, nächste Verkettung und Lesen hinter dem Cursor */
     @Test
     fun `eine Installations-Altzeile bleibt lesbar und verkettet das nächste Glied`() {
         val db = derived()
@@ -195,6 +198,7 @@ class AuditLesepfadIntegrationTest {
         assertEquals(listOf(newRecord), db.unit.execute(scope) { db.chain.records(it, scope, oldId, 2) })
     }
 
+    /** @spec SPEC-441 Nr. 7 · vollständiger Inhalt verschachtelter Governance */
     @Test
     fun `tief verschachtelte Governance bleibt vollständig lesbar und versiegelt`() {
         val db = derived()

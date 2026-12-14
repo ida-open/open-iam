@@ -64,6 +64,7 @@ class PersistenzSignaturenIntegrationTest {
         }
     }
 
+    /** @spec SPEC-446 Nr. 3 f) · Primärschlüssel als Standardindex */
     @Test
     fun `find ohne index liefert über den Primärschlüssel, nach ihm geordnet und begrenzt`() {
         val a = newTenant()
@@ -85,6 +86,7 @@ class PersistenzSignaturenIntegrationTest {
         )
     }
 
+    /** @spec SPEC-446 Nr. 3 a) und e) · Compare-and-Set je Mandant */
     @Test
     fun `RecordStore schreibt allein bei passendem Datensatz und im eigenen Mandanten`() {
         val owner = newTenant()
@@ -124,6 +126,7 @@ class PersistenzSignaturenIntegrationTest {
         assertEquals(listOf(1L), stored)
     }
 
+    /** @spec SPEC-441 Nr. 3 d) · vollständiger Mandantensatz und Versionsvergleich */
     @Test
     fun `update speichert state, version und jeden Eintrag von locks, eine veraltete version ist false`() {
         val a = newTenant()
@@ -143,6 +146,7 @@ class PersistenzSignaturenIntegrationTest {
         assertEquals(false, update(locked, 1))
     }
 
+    /** @spec SPEC-441 Nr. 2 g) · abweichender Geltungsraum ohne Kennung */
     @Test
     fun `ein anderer Mandant im Geltungsraum eines Mandanten ist eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
@@ -158,6 +162,7 @@ class PersistenzSignaturenIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 3 f) · Grenze des Geltungsraums des Mandantenspeichers */
     @Test
     fun `list in TENANT eines Mandanten und ein Datensatz eines anderen Mandanten sind eine ScopeViolation`() {
         val a = newTenant()
@@ -181,6 +186,7 @@ class PersistenzSignaturenIntegrationTest {
         assertEquals(true, unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }.isNotEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 3 e) · Zustandsfilter und UTF-8-Ordnung der Mandanten */
     @Test
     fun `list liefert ohne state alle Mandanten, auch DELETED, nach der Bytefolge der Kennung`() {
         val suffix = UUID.randomUUID().toString().take(8)
@@ -200,6 +206,7 @@ class PersistenzSignaturenIntegrationTest {
         assertEquals(emptyList<Tenant>(), list(TenantState.DELETION_PENDING))
     }
 
+    /** @spec SPEC-451 Nr. 7 · CauseSet im Provisionierungsauftrag */
     @Test
     fun `der Auftrag gibt sein CauseSet mit Erzeugern und Handelnden unverändert zurück`() {
         val a = newTenant()
@@ -228,6 +235,7 @@ class PersistenzSignaturenIntegrationTest {
         unknown = true,
     )
 
+    /** @spec SPEC-441 Nr. 5 · CauseSet der Outbox im gespeicherten Wert */
     @Test
     fun `die Outbox schreibt das CauseSet in der Textform des Codecs`() {
         val a = newTenant()
@@ -250,6 +258,7 @@ class PersistenzSignaturenIntegrationTest {
         assertEquals(causesOf, CauseSetCodec.read(text))
     }
 
+    /** @spec SPEC-441 Nr. 6 · CauseSet des Auftrags über find und due */
     @Test
     fun `der Neuberechnungsauftrag gibt sein CauseSet über find und due unverändert zurück`() {
         val a = newTenant()

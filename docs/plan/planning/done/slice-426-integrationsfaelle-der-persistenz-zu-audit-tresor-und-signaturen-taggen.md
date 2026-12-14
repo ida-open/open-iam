@@ -15,7 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c) und Nr. 5) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 und Nr. 4 a)) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts.
 
-**Berührte Spec-Stellen:** —
+**Berührte Spec-Stellen:**
+[`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12
+(Tag und Herkunft der Vertragsfälle).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-426`).
 
@@ -95,22 +97,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
+- [x] Tags: Jeder Fall der Dateien aus §3, der eine Festlegung prüft, trägt sie als `@spec`
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Der Bericht liefert die Vertragskennungen
       von `PersistenzVertragsfaelleTest` (`SPEC-545` Anm. 12 Nr. 2 b)). Dort steht ein Tag nur für zusätzlich geprüfte
       Festlegungen. §7 nennt ungetaggte Fälle mit Datei und Grund.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
       nach dem letzten Merge von `main` in den Zweig.
-- [ ] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
+- [x] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
       Integrationseinheit, die Stempel sind committet; `make stempel-check` nennt keine Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Testzuordnung).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -147,52 +149,54 @@ grep -E '^\s*(//|/\*|\*)' "$datei" |
 ```
 
 Die Zuordnung der Kennungen zum Kommentar und zum Fallnamen folgt den Fundzeilen. Summen stehen in §1.
-Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`). Bei einer Abweichung zieht er §1, die DoD und
-die Tabelle im selben Commit nach.
+Die Wiederholungsmessung am Stand von `33e02aa77` bestätigt 32 Testdateien mit 151 Fällen und elf Hilfsdateien.
+Die letzte Spalte zeigt die fallweise Zuordnung nach Abgleich der Assertions mit der Spezifikation.
+Die Festlegungen mit ihren Unterpunkten stehen im KDoc des Falls oder seiner Klasse.
+Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
-| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | wie Spalte davor; Stelle am Start zu messen |
-| `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
-| `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
+| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | `SPEC-441` `SPEC-314` |
+| `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | `SPEC-441` `SPEC-352` |
+| `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
+| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | `SPEC-222` `SPEC-441` |
+| `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
+| `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | `SPEC-236` |
+| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | `SPEC-446` `SPEC-441` `SPEC-451` |
 | `AuditSupplementVectors.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PruefpunktBytes.kt` | 0 | — | SPEC-222 | kein Fall, kein Tag-Ziel |
 | `CommitFehler.kt` | 0 | — | SPEC-087 SPEC-441 | kein Fall, kein Tag-Ziel |
-| `ObjektUndRelationsspeicherIntegrationTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `RecordstoreUndMandantensatzIntegrationTest.kt` | 14 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
-| `ProvisionierungsspeicherIntegrationTest.kt` | 7 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-300 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresRecordValuesIntegrationTest.kt` | 6 | 0 | — | `PERS-CT-14` im Fallnamen; siehe unten |
-| `PostgresRecordMigrationIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `PostgresCounterStoreIntegrationTest.kt` | 6 | 1 | SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| `PostgresCommandStoreIntegrationTest.kt` | 2 | 0 | — | am Start zu messen |
-| `PostgresCommandLockIntegrationTest.kt` | 2 | 0 | SPEC-443 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresTenantLockIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `RegistryObjectPortIntegrationTest.kt` | 4 | 0 | — | am Start zu messen |
-| `ObjectVersionProvenanceIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `DezimallistenIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `PrincipalLinkIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | `SPEC-300` `SPEC-441` `SPEC-256` · 2 ohne Tag |
+| `RecordstoreUndMandantensatzIntegrationTest.kt` | 14 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 SPEC-446 | `SPEC-446` `SPEC-300` `SPEC-256` `SPEC-441` |
+| `ProvisionierungsspeicherIntegrationTest.kt` | 7 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-300 SPEC-446 | `SPEC-300` `SPEC-441` `SPEC-451` |
+| `PostgresRecordValuesIntegrationTest.kt` | 6 | 0 | — | `SPEC-446` `PERS-CT-14` |
+| `PostgresRecordMigrationIntegrationTest.kt` | 3 | 0 | — | — · 3 ohne Tag |
+| `PostgresCounterStoreIntegrationTest.kt` | 6 | 1 | SPEC-441 | `SPEC-441` (Klassentag) |
+| `PostgresCommandStoreIntegrationTest.kt` | 2 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `PostgresCommandLockIntegrationTest.kt` | 2 | 0 | SPEC-443 | `SPEC-441` `SPEC-443` |
+| `PostgresTenantLockIntegrationTest.kt` | 1 | 0 | — | `SPEC-441` |
+| `RegistryObjectPortIntegrationTest.kt` | 4 | 0 | — | `SPEC-441` `SPEC-256` `SPEC-254` · 1 ohne Tag |
+| `ObjectVersionProvenanceIntegrationTest.kt` | 1 | 0 | — | `SPEC-441` |
+| `DezimallistenIntegrationTest.kt` | 1 | 0 | — | `SPEC-254` |
+| `PrincipalLinkIntegrationTest.kt` | 1 | 0 | — | `SPEC-349` |
 | `SatzspeicherTabellen.kt` | 0 | — | SPEC-446 | kein Fall, kein Tag-Ziel |
 | `PolicyDatenSicht.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
 | `MitPersistenzUmgebung.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PersistenzTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` | 8 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresOutboxStoreIntegrationTest.kt` | 7 | 0 | — | am Start zu messen |
-| `PostgresRecalculationIntegrationTest.kt` | 6 | 0 | — | am Start zu messen |
-| `PortableRecalculationBlocksIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
-| `PostgresSchemaIntegrationTest.kt` | 1 | 0 | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | wie Spalte davor; Stelle am Start zu messen |
-| `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
-| `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | am Start zu messen |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | am Start zu messen |
-| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `PERS-CT-16` im Fallnamen und Rumpf; siehe unten |
+| `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` | 8 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | `SPEC-441` |
+| `PostgresOutboxStoreIntegrationTest.kt` | 7 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `PostgresRecalculationIntegrationTest.kt` | 6 | 0 | — | `SPEC-441` |
+| `PortableRecalculationBlocksIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` |
+| `PostgresSchemaIntegrationTest.kt` | 1 | 0 | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) `SPEC-256` `SPEC-446` |
+| `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | — · 3 ohne Tag |
+| `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | `SPEC-441` |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | — · 4 ohne Tag |
+| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `SPEC-441` `SPEC-256` `SPEC-446` · 8 ohne Tag |
 | `OutboxZeilen.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | `SPEC-411` `SPEC-267` |
 | `ArchiveTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | `SPEC-212` `SPEC-135` `SPEC-220` · 1 ohne Tag |
 | `KeycloakTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
 | `KeycloakZiel.kt` | 0 | — | SPEC-299 | kein Fall, kein Tag-Ziel |
 
@@ -221,6 +225,33 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 - Der Fall `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16` in `PersistenzVertragsfaelleTest`
   prüft auch, dass sein Bericht diesen Vertragsfall enthält. Die Matrix erhält die Vertragskennung über die
   `ruleId` im Bericht. Die DoD verlangt einen eigenen Tag für eine zusätzliche Festlegung, wenn der Fall sie prüft.
+
+**Fälle ohne Tag:** [Fallgenaue Ausnahmen und Nachweisträger in §7](#fälle-ohne-tag).
+
+**Prüfpunkt-Rundlauf**
+
+`AuditPruefLesebildIntegrationTest` vergleicht den vollständigen gespeicherten Prüfpunkt im Lese- und im
+Prüfpfad mit der Eingabe und verifiziert seine Signatur mit `PruefpunktBytes` (`SPEC-441` Nr. 7).
+Die Byteprojektion nach `SPEC-222` Nr. 2 c) hält `AuditCheckpointSignaturenIntegrationTest` mit externen
+Signaturen und einer Änderung der gespeicherten Signaturzeit um eine Nanosekunde. Der Vektortest vergleicht auch
+den vollständigen gespeicherten Prüfpunkt im Lese- und Prüfpfad mit der Eingabe (`SPEC-441` Nr. 7).
+
+**Abweichungen und Träger**
+
+- Der Fall zum doppelten Relationsschlüssel auf der Altform `durchstich-objekte.sql` erwartet eine Ausnahme
+  außerhalb von `StoreViolation`.
+  `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung.
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  Nr. 19 führt die Entscheidung über den Geltungsbereich und das Orakel für `RelationStore.insert`.
+- `SPEC-220` Nr. 9 c) schließt `master` als Ziel aus. Der Integrationsfall beobachtet bei `readState` und `apply`
+  `MAPPING_VIOLATION` und einen unveränderten Anfragezähler. `SPEC-220` Nr. 1 a) legt den Fehler der
+  Abbildungsprüfung fest. Die Einordnung der Laufzeitreaktion trägt
+  [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+  Nr. 4. Der Integrationsfall ergänzt den Aufruf von `apply`.
+- Derselbe Slice trägt in Nr. 6 den Unterschied zwischen Testkit und Katalog von `provisioning-target`. Der
+  Integrationsbericht führt `TGT-CT-01` bis `TGT-CT-06`, `TGT-CT-11`, `TGT-CT-12` und `TGT-CT-14`, die letzten
+  drei als Teil. Die übergebenen Fähigkeiten legen den Aufbau von `TGT-CT-01` und dem sechsten Fall von
+  `TGT-CT-14` fest. Den Gesamtumfang des Katalogs legt `SPEC-450` Nr. 10 fest.
 
 ## 4. Trigger
 
@@ -260,14 +291,19 @@ dasteht.
 
 - Ein Fall ohne Kennung im Kommentar ist ein Urteil des Laufs, kein Umformen: Ein falscher Tag behauptete einen
   Nachweis, den es nicht gibt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jeden gesetzten Tag
-  gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag.
-- Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); bis dahin steht
-  die Zahl neben dem Hinweis der Matrix.
-- Docker und Speicher: `make integration-test` ist ein schwerer Lauf; er läuft allein und mit gedeckeltem Speicher.
+  gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag. **Ausgang: eingetreten.** Die Korrekturen und die
+  ausstehenden Vertragsentscheidungen mit Trägern stehen in §7.
+- Die Integrationsspalte der Matrix zeigt Tags. Die Bewertung des Ergebnisses trägt
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  **Ausgang: eingetreten.** Die Fallliste führt die Integrations-Tags als `nicht bewertet`. Der Vertragsbericht und
+  die Laufbelege führen die Ergebnisse.
+- Docker und Speicher: `make integration-test` läuft allein und mit gedeckeltem Speicher.
+  **Ausgang: entfallen.** Der gemeinsame Integrationslauf beendete alle Einheiten mit Exit 0.
 - Der Slice bündelt drei Gruppen mit 32 Dateien in einem Review; die Befundzahl wächst mit der Zahl der Fälle, nicht der
   Lieferpunkte. Das Review liest jede Gruppe einzeln. Reicht ein Lauf nicht, teilt der Planner nach Gruppen (§4).
-- Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+  **Ausgang: entfallen.** Review, Nachschau und Verifikation erfassen alle drei Gruppen im selben Schnitt.
+- Der gemeinsame Stand enthält die neu erzeugte Matrix. **Ausgang: entfallen.** Der Lauf auf `ba627565d`
+  erzeugte die in `e669bfefb` enthaltene Fassung.
 
 ## 7. Closure-Notiz
 
@@ -283,7 +319,93 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Ergebnis und Belege
+
+Die [Nachverifikation](../../../reviews/2026-12-14-slice-426-nachverifikation.md#fallliste-und-laufbelege) bestätigt
+auf `884a0aa0d` 151 Integrationsfälle, davon 126 getaggt mit 144 Tag-Zeilen. Die 25 Ausnahmen stehen unten.
+Der externe Signaturvektor vergleicht den vollständig gespeicherten Prüfpunkt und prüft unabhängig davon die
+Signatur gegen das feste Fixture. Die beiden Orakel tragen `SPEC-441` Nr. 7 und `SPEC-222` Nr. 2 c).
+
+| Rolle | Verdikt und Beleg |
+|---|---|
+| Review | Nacharbeit F-1 bis F-8, [Erstbericht](../../../reviews/2026-12-14-slice-426-review.md#verdikt), Erstcommit `7fa7f1d20`. |
+| Nachschau | F-1 bis F-8 nachgesehen, N-1 und N-2, [Nachschau](../../../reviews/2026-12-14-slice-426-review-nachschau.md#verdikt), Erstcommit `ea0569711`. |
+| Verifier | V-1 sowie Auflagen A-1 und A-2, [Erstverifikation](../../../reviews/2026-12-14-slice-426-verifikation.md#verdikt), Erstcommit `b49d85ee4`. |
+| Nachverifikation | V-1 geschlossen, keine neuen Befunde, [Nachverifikation](../../../reviews/2026-12-14-slice-426-nachverifikation.md#verdikt), Erstcommit `63176118c`. |
+| Validator | Entfällt bei interner Testzuordnung. |
+
+Die vier Berichte liegen unverändert in `77db34c26`. A-1 ist mit der Ausnahmetabelle, A-2 mit den unten
+verankerten Trägern erfüllt. Der letzte
+[geprüfte Implementer-Stand](../../../reviews/2026-12-14-slice-426-nachverifikation.md#fallliste-und-laufbelege)
+belegt auf `619a2c6da` die Matrixerzeugung mit Exit 0 und null Formbefunden sowie `make integration-test` mit Exit 0,
+fünf Einheiten PASS und 139 frisch gelaufenen Persistenzfällen. Die korrigierte Matrix und die im Lauf geschriebenen
+Stempel liegen in `884a0aa0d`. Dort enden `make gates` und der Stempelcheck mit Exit 0.
+
+| Lauf auf dem gemeinsamen Stand | Ergebnis |
+|---|---|
+| `make spec-abdeckung` | `ba627565d`, Exit 0, null Formbefunde. Die [Matrix](../../../developer/spec-abdeckung.md) liegt in `e669bfefb`. |
+| `make contract-test` | `ba627565d`, Exit 0, 558 Fälle PASS. |
+| `make integration-test` | `ba627565d`, Exit 0 nach 214 s, fünf Einheiten PASS. Die drei Integrationsquellsätze liefen frisch, mit 151 Fällen PASS. |
+| `make stempel-check` | `ba627565d`, Exit 0, Selbstprobe und Stempel gültig. |
+| `make gates` | `e669bfefb` auf `main`, Exit 0 einschließlich Stempelprüfung. |
+
+Die gemeinsame Fallliste bestätigt 126 Integrationsfälle mit 144 Tag-Zeilen. Die 25 Ausnahmen unten
+vervollständigen das Inventar. Gegenüber `884a0aa0d` hat derselbe Bestand an Integrationsquellen diese
+Fallzuordnung geliefert. Die Stempel aus den gemeinsamen Läufen liegen in `e669bfefb`.
+
+Der Diff der Testzuordnung enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+### Fachliche Übergabe und Steering Loop
+
+**Steering-Loop-Eintrag — benannte Nachweislücken.** Ein direkter Aufruf von `RelationStore.insert` auf dem Altschema
+endet bei demselben Relationsschlüssel in einer Ausnahme außerhalb von `StoreViolation`. Der registrierte Pfad
+übersetzt die Eindeutigkeitsverletzung in `UNIQUENESS_VIOLATED`. Den Geltungsbereich von `SPEC-441` Nr. 4 c) samt
+Orakel und gegebenenfalls Folgeänderung entscheidet [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+Nr. 19. Bei Keycloak gilt die Abbildungsprüfung aus `SPEC-220` Nr. 1 a). Die Laufzeitreaktion
+`MAPPING_VIOLATION` für `readState` und `apply` gehört in [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+Nr. 4. Nr. 6 dort vergleicht die sechs vollständigen, drei teilweisen und sechs fehlenden Kennungen des realen
+`provisioning-target`-Laufs mit dem Katalog nach `SPEC-450` Nr. 10.
+
+**Beobachtungs-Register:**
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-426.md)
+hält die Reichweite der Tags fest.
+[`BEO-ALL/uebergebener-befund-ohne-traeger`](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-426.md)
+hält die Konkretisierung beider Folgeträger fest. Die Wellen-Closure liest beide Beobachtungen.
+
+### Fälle ohne Tag
+
+Die Namen und Gründe entsprechen dem fallgenauen Abgleich in der Verifikation. Wo eine Testkit-Hülle allein die
+Vertragsfälle ausführt, trägt ihr Bericht den Nachweis. Die Nachweislücken zu Keycloak und zur direkten Doppelanlage
+haben die in der Tabelle bezeichneten Träger. Die übrigen Fälle halten den beschriebenen technischen Rand im jeweiligen
+Test fest.
+
+| Datei | Fall | Grund |
+|---|---|---|
+| `AuditLesepfadIntegrationTest.kt` | „ein fremder erster Installationsprüfpunkt wird beim Wechsel vom leeren Kopf nicht zurückgegeben“ | Abweisung am gespeicherten Installationskopf bei vorhandener fremder Installation: konkreter Übergang bei zuerst allein gespeichertem Prüfpunkt ohne eigene Festlegung im Vertrag |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „hoehere erledigte Berechnung stoppt das Upgrade fuer offene Jobs und historische Cursor“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor; die Spec regelt das Rückschreiben des Workers, der Fall startet den Worker nicht |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorinstallierte leere Zieltabelle verdeckt keinen Vorrangkonflikt im Altbestand“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor bei leerer vorinstallierter Tabelle |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „fehlende historische Quittung sperrt den nicht entscheidbaren Vorrang“ | Upgrade-Wächter bei fehlender historischer Quittung |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorhandener unvollstaendiger Zielstand bricht ab und bleibt unveraendert“ | Upgrade-Wächter bei vorhandener unvollständiger Zieltabelle |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version“ | Bestandsübergang einer Zuweisung: der Fall prüft Daten und Version beim Upgrade, keine Operation des Zuweisungsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf“ | Bestandsübergang einer Identität: der Fall prüft Daten und Revisionssatz beim Upgrade, keine Operation des Identitätsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand“ | Bestandsübergang des Pseudonymstands: der Fall prüft Bindungszeile und leere Zieltabelle beim Upgrade |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Direkte Doppelanlage auf der Altform: Der Fall schließt `StoreViolation` aus. Den Geltungsbereich von `SPEC-441` Nr. 4 c) trägt [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) Nr. 19. |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt“ | Gleichheitsform in der Altform: Fall hält deren fehlende Umsetzung für einen Eintrag; die Spezifikation verlangt die Speicherung im passenden Schema |
+| `PersistenzVertragsfaelleTest.kt` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Bericht: CommandStore-Vertragsfälle; der Zusatz prüft Null als Limit, dessen Fehlerfolge für diesen Port die Festlegung nicht nennt |
+| `PersistenzVertragsfaelleTest.kt` | „OutboxStore erfüllt den Persistenzvertrag“ | Bericht: OutboxStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin“ | Bericht: Tresor- und Isolationsvertragsfälle; Nutzung des eingeschränkten Logins ist Teil des Aufbaus |
+| `PersistenzVertragsfaelleTest.kt` | „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ | Bericht: AuditChainStore-Vertragsfälle, einschließlich Prüfung des Berichtseintrags PERS-CT-16 |
+| `PersistenzVertragsfaelleTest.kt` | „AuditLog erfüllt den Persistenzvertrag“ | Bericht: AuditLog-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „CounterStore erfüllt den Persistenzvertrag“ | Bericht: CounterStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit“ | Bericht: UnitOfWork-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht“ | Bericht: PolicyDataSource- und Isolationsvertragsfälle |
+| `PostgresCommandStoreIntegrationTest.kt` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Aufbewahrung von Nanosekunden und Ersetzen der bestehenden Zeile: eine eigene Auflösung oder Ersetz-Semantik legt der Speichervertrag für diese Operation nicht fest |
+| `PostgresOutboxStoreIntegrationTest.kt` | „Abgeleitete Submikrosekunden-CHECKs erlauben NULL und beide Grenzen und weisen Überläufe ab“ | Adapterinternes Restfeld und die beiden Grenzen seines CHECK; die Spec beschreibt fachliche Zeiten, keine PostgreSQL-Restspalte |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung“ | Erhalt alter PostgreSQL-Kodierungen im technischen Vorschritt |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen“ | Atomarer PostgreSQL-Vorschritt bei drei Datenfehlern der Altform |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation“ | Gleichheit des installierten Katalogs mit dem Ziel nach technischem Vorschritt und Prozessupgrade |
+| `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
+| `KeycloakIntegrationTest.kt` | „die Vertragsfaelle von provisioning-target bestehen gegen Keycloak“ | Bericht: sechs vollständige und drei teilweise belegte Vertragskennungen. Den Abstand zum Katalog trägt [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) Nr. 6. |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

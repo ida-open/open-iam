@@ -22,8 +22,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 d) · `SPEC-382` Nr. 1 h) · `SPEC-383` · `SPEC-387` Nr. 9 b)
-· `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i) · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d) · `SPEC-382` Nr. 1 h) · `SPEC-383`
+· `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
+· `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
 `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 · `SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-483` · `SPEC-514` ·
 `SPEC-515` · `SPEC-530` · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10.
@@ -195,6 +196,17 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Voreinstellung an diesen Ports zulässig und der Fall prüft nur die vierzehn. `SPEC-366` Nr. 10 verweist selbst auf
     `SPEC-441` Nr. 10 und `SPEC-181`, was für B spricht (vgl. slice-440 Nr. 7).
 
+19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter
+    Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation
+    auf `durchstich-objekte.sql` über `PostgresRelationStore()` ohne registrierte Snapshots auf. Der Fall schließt
+    `StoreViolation` aus. `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung.
+    `PostgresStores.kt` übersetzt die Eindeutigkeitsverletzung auf dem registrierten Pfad bereits in diesen Code.
+    Lesart A: Der Portvertrag umfasst die Altform, dann muss auch dort der fachliche Fehler beobachtbar werden.
+    Lesart B: Die Zusage gilt für den registrierten Pfad, dann bleibt das Orakel zur Altform als technischer
+    Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
+    [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+    §7 und Verifikation A-2.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
@@ -210,7 +222,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
   [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
-  keine der Stellen dort ist eine dieser achtzehn (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
+  keine der Stellen dort ist eine dieser neunzehn (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
 
 ## 2. Definition of Done
 
@@ -219,7 +231,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 18 eine der Lesarten fest; wo die Spezifikation die Reaktion
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 19 eine der Lesarten fest; wo die Spezifikation die Reaktion
       nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`), ohne ADR und Slice im Text.
@@ -249,6 +261,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 13 bis 15, ihre KDocs und Tags |
 | `blf/core/blf-security/src/test/` (`AuditCheckpointSignaturesTest`, `ChainedAuditWriterTest`, `SecurityTest`) | update | die Fälle der Nummern 9 bis 12, ihre KDocs und Tags |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`) | update | die Fälle der Nummern 1 und 3 bis 8, 16 und 17, ihre KDocs und Tags |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update (bedingt) | Nr. 19, Orakel des direkten Ports und Abgrenzung der Altform nach der Entscheidung |
 | `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
@@ -281,7 +294,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der achtzehn Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist
+Jede der neunzehn Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist
 grün.
 
 ## 6. Risiken und offene Punkte

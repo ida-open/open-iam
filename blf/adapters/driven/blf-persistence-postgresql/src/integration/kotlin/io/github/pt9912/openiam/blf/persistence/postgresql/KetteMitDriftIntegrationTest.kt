@@ -83,6 +83,10 @@ class KetteMitDriftIntegrationTest {
             Kettenglieder.hash(rows[it].draft, rows[it].previous) != rows[it].hash
     }
 
+    /**
+     * @spec SPEC-123 Manipulationserkennung a) (1) · Fachfelder und Hash der Kettenglieder
+     * @spec SPEC-441 Nr. 7 · persistierter Audit-Inhalt
+     */
     @Test
     fun `eine Kette mit ACCOUNT_REPLACED rechnet sich aus den Spalten nach, eine geänderte Spalte drift bricht den Hash`() {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))

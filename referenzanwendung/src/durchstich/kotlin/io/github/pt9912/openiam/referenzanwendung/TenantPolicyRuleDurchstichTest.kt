@@ -24,6 +24,7 @@ class TenantPolicyRuleDurchstichTest {
         url = installDerivedSchema("tenant_policy_rules", TenantPolicyGraphFixture.schema(), work)
     }
 
+    /** @spec SPEC-384 Nr. 2 d) Vergleich von call.time */
     @Test
     fun `Compiler und echter Aufruf vergleichen Zeitpunkte an der Mikrosekundengrenze`() {
         val app = prepare("datetime")
@@ -34,6 +35,7 @@ class TenantPolicyRuleDurchstichTest {
         assertEquals(Outcome.DENY, app.decide().outcome)
     }
 
+    /** @spec SPEC-460 Nr. 7 Vergleich nach Zahlenwert */
     @Test
     fun `signiertes Modell vergleicht Dezimalwerte aus PostgreSQL nach ihrem Zahlenwert`() {
         val model = RuleExamples.numericModel()

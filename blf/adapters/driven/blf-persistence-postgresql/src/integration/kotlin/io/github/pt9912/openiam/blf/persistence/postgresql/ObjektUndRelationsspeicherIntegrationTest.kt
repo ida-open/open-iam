@@ -76,6 +76,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
     private fun assignment(tenant: TenantId, id: UUID, role: UUID, identity: UUID, version: Long = 1) =
         RelationInstance(tenant, id, "role_assignment", role, identity, version)
 
+    /** @spec SPEC-300 Nr. 5 · Mandantentrennung beim Lesen von Relationen */
     @Test
     fun `find und between nennen allein die Relation des eigenen Mandanten`() {
         val a = newTenant()
@@ -100,6 +101,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(sameEndsInB, tx(b) { relations.between(it, b, "role_assignment", role, identity) })
     }
 
+    /** @spec SPEC-441 Nr. 4 e) · Relationsseiten nach vorzeichenloser Kennung */
     @Test
     fun `bySource und byTarget blättern mit after nach der vorzeichenlosen Kennung`() {
         val a = newTenant()
@@ -135,6 +137,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertTrue(byTarget(targetIds.last(), 10).isEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 4 c) · fehlendes Ziel und überschrittene Kardinalität */
     @Test
     fun `fehlendes Ziel, Ziel nur im anderen Mandanten und zweite Relation bei max 1 sind RELATION_INVALID`() {
         val a = newTenant()
@@ -163,6 +166,11 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(listOf(kept), tx(a) { relations.bySource(it, a, "account_of", account, null, 10) })
     }
 
+    /**
+     * Auf der Altform `durchstich-objekte.sql` endet die erneute Einfügung derselben Relationskennung mit
+     * einer Ausnahme außerhalb von `StoreViolation`. SPEC-441 Nr. 4 c) verlangt bei einer Verletzung
+     * der Eindeutigkeit `UNIQUENESS_VIOLATED`. Für die Abweichung ist `slice-448` als Träger vorgeschlagen.
+     */
     @Test
     fun `ein doppelter Schluessel der Relation ist keine RELATION_INVALID`() {
         val a = newTenant()
@@ -194,6 +202,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 4 d) · begrenzte Relationslöschung je Mandant */
     @Test
     fun `eraseTenant entfernt höchstens limit Relationen des Mandanten aus allen Tabellen und lässt B`() {
         val a = newTenant()
@@ -222,6 +231,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(foreign, tx(b) { relations.find(it, b, "role_assignment", foreign.relationId) })
     }
 
+    /** @spec SPEC-441 Nr. 4 a), b) und c) · Löschung mit Version, Referenzprüfung und Historie */
     @Test
     fun `delete prüft die Version, meldet ein referenziertes Objekt und entfernt Objekt und Historie`() {
         val a = newTenant()
@@ -251,6 +261,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(listOf(1L), tx(b) { objects.versions(it, b, "identity", identity) }.map { it.version })
     }
 
+    /** @spec SPEC-441 Nr. 4 e) (1) · Objektseite und vorzeichenlose Kennung */
     @Test
     fun `page nennt die Objekte des Typs im Mandanten aufsteigend nach der vorzeichenlosen Kennung`() {
         val a = newTenant()
@@ -267,6 +278,10 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertTrue(page(ids.last(), 10).isEmpty())
     }
 
+    /**
+     * @spec SPEC-441 Nr. 4 a) und e) (2) · aktuelle und frühere Objektversion
+     * @spec SPEC-256 Nr. 2 · Mandant und Schemaversion von Objekt und Historie
+     */
     @Test
     fun `die Zeile eines Objekts trägt Mandant und schemaVersion, auch in der Historie`() {
         val a = newTenant()
@@ -282,6 +297,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertNull(tx(b) { objects.find(it, b, "identity", id, false) })
     }
 
+    /** @spec SPEC-441 Nr. 2 g) (3) · fremder Mandant im Datensatz */
     @Test
     fun `ein Datensatz mit dem Mandanten B ist im Mandanten A eine ScopeViolation, ohne etwas zu schreiben`() {
         val a = newTenant()
@@ -295,6 +311,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertTrue(tx(b) { objects.page(it, b, "identity", null, 10) }.isEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 2 g) · fremder Mandant im Geltungsraum */
     @Test
     fun `eine Operation mit dem Mandanten B in TENANT von A ist eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
@@ -316,6 +333,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         }
     }
 
+    /** @spec SPEC-300 Nr. 5 · fremde Objektzeile bleibt bei Update unverändert */
     @Test
     fun `der Persistenzadapter aendert die Zeile eines anderen Mandanten nicht, auch ohne vorheriges Lesen`() {
         val owner = newTenant()

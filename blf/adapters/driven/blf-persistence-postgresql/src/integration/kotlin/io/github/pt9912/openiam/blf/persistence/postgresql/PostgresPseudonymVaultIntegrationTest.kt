@@ -52,6 +52,7 @@ class PostgresPseudonymVaultIntegrationTest {
         }
     }
 
+    /** @spec SPEC-236 Nr. 1 · getrennter Datenbankzugang des Tresors */
     @Test
     fun `Rollen trennen direkten Tabellenzugriff und ausdrücklich gewährten Funktionsaufruf`() {
         connectionAs(APP).use { runtime ->
@@ -71,6 +72,7 @@ class PostgresPseudonymVaultIntegrationTest {
         }
     }
 
+    /** @spec SPEC-236 Nr. 8 b), c) und g) · Kontext, Referenzzahl und Limit vor dem Funktionsaufruf */
     @Test
     fun `Bereich und Zahlengrenzen werden vor dem Funktionsaufruf geprüft`() {
         val allowed = TenantId("vault-ok")
@@ -90,6 +92,7 @@ class PostgresPseudonymVaultIntegrationTest {
         }
     }
 
+    /** @spec SPEC-236 Nr. 8 c) und f) · Eindeutigkeitsverletzung ohne Teilwirkung */
     @Test
     fun `Kollisionen hinterlassen auch nach gefangener Ausnahme keine Teilwirkung`() {
         val context = AttributeContext(TenantId("vault-kollision"), "identity", "email")

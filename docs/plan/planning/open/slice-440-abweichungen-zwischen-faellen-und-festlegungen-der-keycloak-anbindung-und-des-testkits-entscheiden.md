@@ -21,7 +21,8 @@ trägt
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5.
 
-**Berührte Spec-Stellen:** `SPEC-450` Nr. 5 und Nr. 10 · `SPEC-220` Nr. 1 a), Nr. 3 und Nr. 6 a) · `SPEC-365` Nr. 3 c) ·
+**Berührte Spec-Stellen:** `SPEC-450` Nr. 5 und Nr. 10 · `SPEC-220` Nr. 1 a), Nr. 3, Nr. 6 a) und Nr. 9 c)
+· `SPEC-365` Nr. 3 c) ·
 `SPEC-138` Nr. 7 · `SPEC-452` Nr. 2 e) · `SPEC-299` Nr. 2 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 10 b) · `SPEC-104`.
 
 **Verantwortlich:** —
@@ -66,7 +67,12 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
 4. **Realm `master`:** `KeycloakTargetTest` „Realm master ist kein Ziel“ erwartet aus `readState`
    `MAPPING_VIOLATION`; `SPEC-220` Nr. 1 a) nennt den Verstoß am Feld `scope` bei `checkMapping`, Vorlegen und
    Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`, keine Verbindung. Der Fall prüft `readState` mit
-   `MAPPING_VIOLATION` und keinem Token; die Reaktion von `readState` ist nicht festgelegt.
+   `MAPPING_VIOLATION` und keinem Token. Die Integration aus
+   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   beobachtet beim selben Connector für `readState` die Schreibweisen `master`, `Master` und `MASTER`, für
+   `apply` den Realm `master`: beide Pfade ergeben `MAPPING_VIOLATION` und lassen den Anfragezähler unverändert.
+   `SPEC-220` Nr. 9 c) belegt die Abweisung des Verwaltungs-Realms. Den Laufzeitcode von `readState` und `apply`
+   ordnet der Architect getrennt von `checkMapping`, Vorlegen und Freigabe ein.
 5. **Groß- und Kleinschreibung von Rollen, Client und Gruppenpfad:** `KeycloakTargetVergleichTest` und
    `KeycloakTargetKindsTest` halten Rollennamen ohne, Clientname und Gruppenpfad mit Unterscheidung fest;
    `SPEC-138` Nr. 7 delegiert an „den Standard der Familie“, `SPEC-220` Nr. 3 nennt für Keycloak allein den
@@ -75,7 +81,14 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    `14`; `SPEC-450` Nr. 10 definiert `TGT-CT-01` bis `15`, es fehlen `07` bis `10`, `13` und `15`. Der Satz
    „Fallkatalog je Port“ (`SPEC-299` Nr. 2) trägt den Ist-Stand des Doubles nicht ganz. Lesart A: Die fehlenden Fälle
    sind Pflichtfälle des Doubles, der Katalog wächst. Lesart B: Die Spezifikation nennt, welche Fälle ein Double
-   führt.
+   führt. Der Vertragsbericht von `KeycloakIntegrationTest` aus
+   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   beobachtet auf dem realen Connector PASS für neun Kennungen: `TGT-CT-01` bis `TGT-CT-06` vollständig,
+   `TGT-CT-11`, `TGT-CT-12` und `TGT-CT-14` teilweise. Für `TGT-CT-11` fehlen `STABLE_ID` und `PRESELECTED_ID`.
+   `TGT-CT-12` enthält allein den ersten Fall mit drei Störungen am `ASSIGN`, `TGT-CT-14` den ersten und sechsten
+   Fall. Der Architect entscheidet den Geltungsbereich von `TGT-CT-07` bis `TGT-CT-10`, `TGT-CT-13`, `TGT-CT-15`
+   sowie der offenen Teilfälle für das Double und den realen Connector. Die Variante des zweiten Falls von
+   `TGT-CT-12` zum ungeschriebenen Feld ist in Nr. 9 konkretisiert.
 7. **`SourcePort` und `SPEC-441` Nr. 10 b):** `JavaCallersTest`
    `sourcePortBestehtAusDreiTeilenOhneEigeneOperation` nennt `SPEC-441` Nr. 10 b); der Absatz gilt für Teile eines
    Ports in `blf-api`, `SourcePort` liegt in `open-iam-api`, sein Block mit den drei Teilen steht in `SPEC-366`
@@ -116,9 +129,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 1 Zahl der Treffer (0 · 1 · 2 · mehr als 2) gegen Ort der Meldung (`matches` · `failure`); Nr. 2 Rolle
       (in der Positivliste · außerhalb) gegen Code (`MAPPING_VIOLATION` · `PRIVILEGE_EXCEEDED`); Nr. 3 Feld für das
       Kennzeichen (vorhanden · fehlt) gegen Pfad (`checkMapping` · `apply`); Nr. 4 Realm (`master` · anderer) gegen Pfad
-      (`checkMapping` · `readState` · Vorlegen · Freigeben); Nr. 5 Schreibweise (gleich · nur im Fall verschieden) je
-      Rolle, Client, Gruppenpfad; Nr. 6 die Fälle `TGT-CT-07` bis `10`, `13`, `15` (Fall des Doubles · Ausnahme mit
-      Grund). Jeder Satz der zitierten Stellen steht in der Satztabelle mit Zelle und Fall, Probe mit Träger oder
+      (`checkMapping` · `readState` · `apply` · Vorlegen · Freigeben);
+      Nr. 5 Schreibweise (gleich · nur im Fall verschieden)
+      je Rolle, Client, Gruppenpfad; Nr. 6 die sechs fehlenden Kennungen und die drei Teilkennungen auf den Pfaden
+      Double und realer Connector (vollständiger Fall · Teilfall · Ausnahme mit Grund). Jeder Satz der zitierten
+      Stellen steht in der Satztabelle mit Zelle und Fall, Probe mit Träger oder
       Ausnahme mit Grund. Jeder geänderte oder neue Fall wird unter der Mutation seiner Entscheidung rot.
 - [ ] Tags: Jeder Fall der Liste trägt `@spec` mit der Stelle, deren Nummer gegen den Wortlaut gelesen ist; ein Tag
       nennt keine Abweichung als Zusage; `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
@@ -144,6 +159,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-450`, `SPEC-220`, `SPEC-365`, `SPEC-138`, `SPEC-452`, `SPEC-299`, `SPEC-366`, `SPEC-104`, Historie) | update | Reaktionen und Lesarten der Nummern 1 bis 9, soweit der Architect sie festlegt |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetTest`, `KeycloakTargetVerbotTest`, `KeycloakTargetOwnershipTest`, `KeycloakTargetVergleichTest`, `KeycloakTargetKindsTest`) | update | Fälle und Tags nach der Entscheidung |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` | update (bedingt) | wo die Entscheidung das Ist des Connectors ändert (Nr. 1 bis 4) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`) | update (bedingt) | Nr. 4 und 6, Laufzeitpfade und Vertragsbericht nach der Entscheidung |
 | `iam/testing/open-iam-testing/src/test/` (`ContractGateTest`, Katalog des Doubles) | update (bedingt) | Nr. 6, wenn der Katalog wächst |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Tag der Nr. 7 und, nach Nr. 8, der Verträge |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |

@@ -43,6 +43,10 @@ class RegistryObjectPortIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /**
+     * @spec SPEC-441 Nr. 4 a) und e) · Historie und Gleichheitssuche
+     * @spec SPEC-256 Nr. 2 · portable Werte in Objektspalte und Historie
+     */
     @Test
     fun `portabler Zustand und Zeitgrenze laufen vom Speicher durch Live und Historie und zur Gleichheitsseite`() {
         val url = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
@@ -78,6 +82,10 @@ class RegistryObjectPortIntegrationTest {
         assertHistoryShape(url, id)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 4 a) (3) · Vergleich der Objektwerte
+     * @spec SPEC-256 Nr. 2 · Listenwerte in Objektspalte und Historie
+     */
     @Test
     fun `LIST vergleicht Elemente in Reihenfolge und bewahrt Nullzeichen und gewoehnliche Markertexte`() {
         val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
@@ -107,7 +115,11 @@ class RegistryObjectPortIntegrationTest {
         }
     }
 
-    /** Skalarer Text ohne Pseudonymisierung liegt als JSONB; Live-Spalte und Historie geben ihn unverändert zurück. */
+    /**
+     * Skalarer Text ohne Pseudonymisierung liegt als JSONB; Live-Spalte und Historie geben ihn unverändert zurück.
+     *
+     * @spec SPEC-254 Nr. 5 · skalarer Objekttext in Objektspalte und Historie
+     */
     @Test
     fun `skalarer Text bewahrt Nullzeichen und Zeichen außerhalb der BMP`() {
         val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))

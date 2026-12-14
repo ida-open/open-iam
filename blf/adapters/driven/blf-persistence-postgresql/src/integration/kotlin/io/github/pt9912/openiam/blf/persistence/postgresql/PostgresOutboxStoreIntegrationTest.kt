@@ -83,6 +83,7 @@ class PostgresOutboxStoreIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 5 · Keyset-Ordnung nach Ereigniszeit und Kennung */
     @Test
     fun `Keyset ordnet in einer Mikrosekunde nach Nanosekunden und UUID-Bytes`() {
         val tenant = TenantId("outbox-order")
@@ -117,6 +118,7 @@ class PostgresOutboxStoreIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 5 und Nr. 5 a) · Versand entfernt Inhalt, Fristgrenze ist einschließend */
     @Test
     fun `Versand löscht Nutzdaten und Aufbewahrung schließt die exakte Nanosekundengrenze ein`() {
         val tenant = TenantId("outbox-retention")
@@ -160,6 +162,7 @@ class PostgresOutboxStoreIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 5 · Markieren im Versand und Schutz vor erneutem Bearbeiten */
     @Test
     fun `Versand entfernt beide Bearbeitungsfelder und lässt sie nicht erneut setzen`() {
         val tenant = TenantId("outbox-sent-handling")
@@ -199,6 +202,7 @@ class PostgresOutboxStoreIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 5 · Header, Trace und CauseSet unverändert */
     @Test
     fun `U+0000 in Urhebern Headern und Trace bleibt als JSON-Text erhalten`() {
         val tenant = TenantId("outbox-json-text")
@@ -234,6 +238,7 @@ class PostgresOutboxStoreIntegrationTest {
         )
     }
 
+    /** @spec SPEC-441 Nr. 5 · unveränderte Felder der Outbox über Lesen nach Konvertierung */
     @Test
     fun `Alte JSONB-Zeile bleibt vor und nach der Umwandlung zu Text lesbar`() {
         val schema = "outbox_previous_jsonb"
@@ -266,6 +271,7 @@ class PostgresOutboxStoreIntegrationTest {
         historical.execute(scope) { assertEntry(record, store.unsent(it, tenant, null, 1).single()) }
     }
 
+    /** @spec SPEC-441 Nr. 5 · ältere Outbox-Zeile lesen und Inhalt beim Versand entfernen */
     @Test
     fun `Vorhandene bytea-Zeile mit Textheadern bleibt lesbar und versendbar`() {
         val legacyUrl = umgebung.leereDatenbank()
