@@ -30,7 +30,7 @@ mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 
 **Autor:** Claude (Planner, Closure von
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern 5 bis 8 aus der
 Closure von
-[slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md)).
+[slice-447](../done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md)).
 **Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
 
 ---
@@ -119,7 +119,7 @@ Nummer (Regel 7 des Eintrags „seit slice-424“ in `wave-011-testabdeckung` §
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
-  [slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
+  [slice-447](../done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
 - Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
   allein den Fall des unbekannten `adapterType`.
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
