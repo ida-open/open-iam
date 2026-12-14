@@ -71,8 +71,10 @@ Gemessen wird allein `make test` nach
   [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und
   [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Den Wirksamkeitsbeginn und Abbruch bei
-  Paketaktivierung belegt [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
-  Kandidatengrundlagen für Prozessbefehle führt [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  Paketaktivierung belegt
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  Kandidatengrundlagen für Prozessbefehle führt
+  [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
   Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen die
   Angleichung von `StepInputs.trace` und `decisionId`. Die Fälle zur Auswertung prüfen bis dahin den gemeinsamen
   Vertrag aus `SPEC-457` Nr. 1 und 2: Standbindung, `matched`, benannte Befehlsfelder und Fehler am Auswertungsport.
