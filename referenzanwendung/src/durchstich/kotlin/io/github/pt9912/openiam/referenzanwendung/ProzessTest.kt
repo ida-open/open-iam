@@ -209,11 +209,9 @@ class ProzessTest {
         "SELECT count(*) FROM blf_command WHERE tenant_id = ? AND operation = 'ProcessCommands.execute'", tenant,
     )
 
-    /**
-     * @spec SPEC-124 Anlage in RUNNING am ersten Schritt mit Versuchszähler 0
+    /** @spec SPEC-124 Anlage in RUNNING am ersten Schritt mit Versuchszähler 0
      * @spec SPEC-454 Nr. 7 Instanz im Commit des Auslösers und Ausführung durch den lokalen Worker
-     * @spec SPEC-401 Nr. 1 ASSIGN_ROLE mit Herkunft RULE und Entscheidungskennung
-     */
+     * @spec SPEC-401 Nr. 1 ASSIGN_ROLE mit Herkunft RULE und Entscheidungskennung */
     @Test
     fun `Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu`() {
         val tenant = tenant()
@@ -244,10 +242,8 @@ class ProzessTest {
         assertEquals(0, processCommands(tenant), "Befehlsaufzeichnungen entfallen im Abschluss-Commit")
     }
 
-    /**
-     * @spec SPEC-401 Nr. 3 c) Rollback des Rollenbefehls mit Relation, Audit, Ereignis und Auftrag
-     * @spec SPEC-454 Nr. 3 c) Persistierter Versuch bei offenem Schritt
-     */
+    /** @spec SPEC-401 Nr. 3 c) Rollback des Rollenbefehls mit Relation, Audit, Ereignis und Auftrag
+     * @spec SPEC-454 Nr. 3 c) Persistierter Versuch bei offenem Schritt */
     @Test
     fun `ein scheiternder Teilnehmer hinterlaesst weder Zuweisung noch Relation, Audit, Outbox oder Auftrag`() {
         val failing = app(DesiredStateParticipant { _, _, _, _, _ -> error("Teilnehmer scheitert") })
@@ -263,10 +259,8 @@ class ProzessTest {
         assertEquals(0, processCommands(tenant))
     }
 
-    /**
-     * @spec SPEC-401 Nr. 1 b) Entzug der ursprünglich als RULE im selben Paket angelegten Zuweisung
-     * @spec SPEC-465 Nr. 4 validFrom im Ereignis bei Anlage und Entzug
-     */
+    /** @spec SPEC-401 Nr. 1 b) Entzug der ursprünglich als RULE im selben Paket angelegten Zuweisung
+     * @spec SPEC-465 Nr. 4 validFrom im Ereignis bei Anlage und Entzug */
     @Test
     fun `trifft die Regel nach einer Aenderung nicht mehr zu, endet die Zuweisung mit REVOKED`() {
         val tenant = tenant()
@@ -295,9 +289,7 @@ class ProzessTest {
         )
     }
 
-    /**
-     * @spec SPEC-401 Nr. 3 c) Der gescheiterte Prozess-CAS rollt Entzug und Auftrag vor dem Audit zurück
-     */
+    /** @spec SPEC-401 Nr. 3 c) Der gescheiterte Prozess-CAS rollt Entzug und Auftrag vor dem Audit zurück */
     @Test
     fun `gescheiterter Prozess-CAS rollt Entzug und überholten Auftrag vor dem Audit zurück`() {
         val tenant = tenant()
@@ -348,9 +340,7 @@ class ProzessTest {
         assertEquals(before + 2, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
     }
 
-    /**
-     * @spec SPEC-465 Nr. 1, 2 und 4 JSON-Umschlag von RoleAssignmentChanged.v1 mit Prozesskorrelation bei Zuweisung und Entzug.
-     */
+    /** @spec SPEC-465 Nr. 1, 2 und 4 JSON-Umschlag von RoleAssignmentChanged.v1 mit Prozesskorrelation bei Zuweisung und Entzug. */
     @Test
     fun `die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug`() {
         val tenant = tenant()
@@ -385,11 +375,9 @@ class ProzessTest {
         )
     }
 
-    /**
-     * @spec SPEC-005 Nr. 3 Bindung an Stand und Digest der bei Anlage wirksamen Definition
+    /** @spec SPEC-005 Nr. 3 Bindung an Stand und Digest der bei Anlage wirksamen Definition
      * @spec SPEC-462 Nr. 2 Identität als Subjekt von RoleAssignmentChanged.v1
-     * @spec SPEC-124 Keine zweite gewöhnliche Instanz zur selben Definition und Triggerkennung
-     */
+     * @spec SPEC-124 Keine zweite gewöhnliche Instanz zur selben Definition und Triggerkennung */
     @Test
     fun `eine Rollenzuweisung startet die wirksame Definition an der Identitaet`() {
         val tenant = tenant()
@@ -438,9 +426,7 @@ class ProzessTest {
         assertEquals(expected, observations())
     }
 
-    /**
-     * @spec SPEC-124 Eine Instanz je Definition und Triggerereignis
-     */
+    /** @spec SPEC-124 Eine Instanz je Definition und Triggerereignis */
     @Test
     fun `ein doppelt zugestelltes Ereignis legt keine zweite Instanz an`() {
         val tenant = tenant()
@@ -460,9 +446,7 @@ class ProzessTest {
         assertEquals(1, instances(tenant).size)
     }
 
-    /**
-     * @spec SPEC-401 Nr. 1 ASSIGN_ROLE lässt eine bestehende Zuweisung unverändert und meldet NO_EFFECT
-     */
+    /** @spec SPEC-401 Nr. 1 ASSIGN_ROLE lässt eine bestehende Zuweisung unverändert und meldet NO_EFFECT */
     @Test
     fun `ein wiederholter Schritt wirkt nicht erneut`() {
         val tenant = tenant()
@@ -484,10 +468,8 @@ class ProzessTest {
         assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status })
     }
 
-    /**
-     * @spec SPEC-124 Fortsetzung am gespeicherten Schritt unter Erhalt des Regelergebnisses
-     * @spec SPEC-454 Nr. 7 Lokaler Worker übernimmt den offenen Schritt erst nach Ablauf der Lease
-     */
+    /** @spec SPEC-124 Fortsetzung am gespeicherten Schritt unter Erhalt des Regelergebnisses
+     * @spec SPEC-454 Nr. 7 Lokaler Worker übernimmt den offenen Schritt erst nach Ablauf der Lease */
     @Test
     fun `nach einem Abbruch setzt die Instanz am offenen Schritt fort`() {
         val tenant = tenant()
@@ -506,11 +488,9 @@ class ProzessTest {
         assertEquals(true, done.results.contains(assignments(tenant).single().decisionId!!))
     }
 
-    /**
-     * @spec SPEC-309 Nr. 4 Kennzeichenpflicht blockiert unmittelbare Zuweisung des Prozesses
+    /** @spec SPEC-309 Nr. 4 Kennzeichenpflicht blockiert unmittelbare Zuweisung des Prozesses
      * @spec SPEC-401 Nr. 2 Abweisung ohne Wirkung und mit Audit
-     * @spec SPEC-124 Erschöpfte Versuche führen zu FAILED
-     */
+     * @spec SPEC-124 Erschöpfte Versuche führen zu FAILED */
     @Test
     fun `eine Rolle mit Genehmigungskennzeichen weist die Schranke ab, die Instanz endet nach ihren Versuchen in FAILED`() {
         val tenant = tenant(approvalRequired = true)
@@ -538,9 +518,7 @@ class ProzessTest {
         assertEquals(listOf(listOf("OBJECT", "identity", identity.toString(), governance)), rejected, "begünstigte Identität und Rolle")
     }
 
-    /**
-     * @spec SPEC-309 Nr. 4 Fehlendes Genehmigungskennzeichen sperrt direkte Zuweisung durch den Prozess
-     */
+    /** @spec SPEC-309 Nr. 4 Fehlendes Genehmigungskennzeichen sperrt direkte Zuweisung durch den Prozess */
     @Test
     fun `ohne gesetztes Genehmigungskennzeichen weist die Schranke ab`() {
         val tenant = tenant(approvalRequired = null)
@@ -554,9 +532,7 @@ class ProzessTest {
         ))
     }
 
-    /**
-     * @spec SPEC-401 Nr. 1 b) END_ASSIGNMENT lässt DIRECT, REQUEST und RULE eines anderen Pakets bestehen
-     */
+    /** @spec SPEC-401 Nr. 1 b) END_ASSIGNMENT lässt DIRECT, REQUEST und RULE eines anderen Pakets bestehen */
     @Test
     fun `END_ASSIGNMENT beendet allein eine Zuweisung RULE desselben Pakets`() {
         // REQUEST mit dem Paket: eine durch eine Anfrage verlängerte Zuweisung aus einem Prozess (SPEC-401 Nr. 1 b)).
@@ -592,9 +568,7 @@ class ProzessTest {
         }
     }
 
-    /**
-     * @spec SPEC-454 Nr. 3 c) Abgelaufene letzte Lease führt ohne erneuten Befehlsversuch zu FAILED
-     */
+    /** @spec SPEC-454 Nr. 3 c) Abgelaufene letzte Lease führt ohne erneuten Befehlsversuch zu FAILED */
     @Test
     fun `bricht der letzte Versuch ab, endet die Instanz bei der naechsten Uebernahme in FAILED`() {
         val tenant = tenant(approvalRequired = true)
@@ -611,9 +585,7 @@ class ProzessTest {
         assertEquals(7, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'", tenant))
     }
 
-    /**
-     * @spec SPEC-491 Nr. 1 bis 3 Leserechte sichern Instanz und Subjekt. Gefilterte Seiten sind geordnet und der Cursor bindet seine Filter. Lesezugriffe bleiben ohne Audit.
-     */
+    /** @spec SPEC-491 Nr. 1 bis 3 Leserechte sichern Instanz und Subjekt. Gefilterte Seiten sind geordnet und der Cursor bindet seine Filter. Lesezugriffe bleiben ohne Audit. */
     @Test
     fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
         val tenant = tenant()
@@ -656,9 +628,7 @@ class ProzessTest {
         }
     }
 
-    /**
-     * @spec SPEC-454 Nr. 3, 4 und 7 Wake liest den Commit, der lokale Worker bleibt mit Adapter wirkungslos und advance bearbeitet allein die benannte Instanz.
-     */
+    /** @spec SPEC-454 Nr. 3, 4 und 7 Wake liest den Commit, der lokale Worker bleibt mit Adapter wirkungslos und advance bearbeitet allein die benannte Instanz. */
     @Test
     fun `Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus`() {
         val tenant = tenant()
@@ -686,9 +656,7 @@ class ProzessTest {
         }
     }
 
-    /**
-     * @spec SPEC-462 Nr. 6 a), c) und e) Die vor Instanzanlage vorgemerkte Änderung wirkt einmal, abgelaufene Vormerkungen entfallen.
-     */
+    /** @spec SPEC-462 Nr. 6 a), c) und e) Die vor Instanzanlage vorgemerkte Änderung wirkt einmal, abgelaufene Vormerkungen entfallen. */
     @Test
     fun `wartende Prozessinstanz verbraucht eine fruehe Vormerkung und bereinigt abgelaufene Eintraege`() {
         val tenant = tenant()
@@ -733,9 +701,7 @@ class ProzessTest {
         }
     }
 
-    /**
-     * @spec SPEC-454 Nr. 4 Die spätere Cancel-Vormerkung bleibt trotz Abschluss des älteren Wake-Aufrufs offen
-     */
+    /** @spec SPEC-454 Nr. 4 Die spätere Cancel-Vormerkung bleibt trotz Abschluss des älteren Wake-Aufrufs offen */
     @Test
     fun `spaete Wake-Quittung waescht die juengere Cancel-Vormerkung nicht aus`() {
         val tenant = tenant()
