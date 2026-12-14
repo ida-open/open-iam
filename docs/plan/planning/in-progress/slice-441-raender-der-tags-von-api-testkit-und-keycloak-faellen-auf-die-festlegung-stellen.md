@@ -171,7 +171,8 @@ Fall „Realm master ist kein Ziel“ (Stelle 6 c)) liegt in `KeycloakTargetTest
 die Zeilen der Tabelle sind danach geführt. Keine Datei des Gegenstands ist ausgeschlossen, kein Fall entfällt oder
 zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 
-**Zustandsraum** (Wortlaut der Spezifikation gelesen, je Stelle geöffnet; Ausgang `trägt` · `Tag gestellt` · `Ist im KDoc genannt`):
+**Zustandsraum** (Wortlaut der Spezifikation gelesen, je Stelle geöffnet; Ausgang `trägt`, `Tag gestellt`,
+`Ist im KDoc genannt`):
 
 | Typ des Ports | Aussage des Falls | Wortlaut | Erwartung | Ausgang |
 |---|---|---|---|---|
@@ -217,27 +218,39 @@ zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 `SPEC-364`, `SPEC-441` Nr. 10, `SPEC-220` Nr. 3, `SPEC-137`, `SPEC-135`.
 
 **Lesarten und Grenzen.** (1) „Typen und Kennungen nach `SPEC-341` Nr. 10“ in `SPEC-349` Nr. 7 und `SPEC-366` Nr. 10
-führt die Typen, nicht den Satz zur Voreinstellung; der Slice liest ihn so und stellt die Schleife auf die Ports mit
-Wortlaut. (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects (slice-440 Nr. 8) trägt der Tag die kleinere
-Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt: `sourcePortBestehtAusDreiTeilenOhneEigeneOperation`
-(Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7); `TGT-CT-12` zweiter Fall (der Connector führt kein freischaltbares
-Feld, das `SPEC-450` Nr. 10 für `keycloak` nennt; `emailVerified` kommt im Hauptcode nicht vor); `readState` mit
-`Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und Gruppenpfad (slice-440 Nr. 5). (4) Der Auftrag des Laufs lautet „nur Kommentare und Tags in Testquellen“. Fünf Stellen der Fälle brauchen eine
-Änderung des Rumpfs und stehen deshalb offen: die Schleife von `keineOperationTraegtEineVoreinstellung` auf die vierzehn
-Typen mit Stelle, die Zahl 10 in `keinPortTraegtMehrAlsElfOperationen`, die Hash-Ungleichheit in
-`tenantIdIsAClassWithValueEquality` und dort Finalität, `null` aus Java und die Grenzen von `isValid`. Der Lauf nennt sie
-in Tag oder KDoc als Ist; die DoD-Zeile „Fälle und Tags“ ist dafür nicht erfüllt.
+führt die Typen, nicht den Satz zur Voreinstellung; der Slice liest ihn so, und die Schleife auf die Ports mit Wortlaut
+zu stellen steht in (4). (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects (slice-440 Nr. 8) trägt der Tag
+die kleinere Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt:
+`sourcePortBestehtAusDreiTeilenOhneEigeneOperation` (Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7); `TGT-CT-12`
+zweiter Fall (der Connector führt kein freischaltbares Feld, das `SPEC-450` Nr. 10 für `keycloak` nennt; `emailVerified`
+kommt im Hauptcode nicht vor); `readState` mit `Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und
+Gruppenpfad (slice-440 Nr. 5). (4) Der Auftrag des Laufs lautet „nur Kommentare und Tags in Testquellen“. Fünf Stellen
+der Fälle brauchen eine Änderung des Rumpfs und stehen deshalb offen: die Schleife von
+`keineOperationTraegtEineVoreinstellung` auf die vierzehn Typen mit Stelle, die Zahl 10 in
+`keinPortTraegtMehrAlsElfOperationen`, die Hash-Ungleichheit in `tenantIdIsAClassWithValueEquality` und dort
+Finalität, `null` aus Java und die Grenzen von `isValid`. Der Lauf nennt sie in Tag oder KDoc als Ist; die DoD-Zeile
+„Fälle und Tags“ ist dafür nicht erfüllt.
 
-**Mutationen (Wegwerfkopie, je Zeile die erwartete Farbe):**
+**Mutationen** (Wegwerfkopie des committeten Stands `fb997e387`, je Lauf `:open-iam-api:test` bzw.
+`:open-iam-connector-keycloak:test` unter `systemd-run` mit `MemoryMax=8G`, nur der Hauptcode mutiert, danach
+zurückgesetzt; gesehene Farbe, dazu die Erwartung der DoD, wo sie abweicht):
 
-| Stelle | Mutation | Erwartung |
-|---|---|---|
-| Voreinstellung, mit Stelle | `TenantAdministrationPort.get` bekommt `tenantId: String = ""`; ebenso `IdentityPort` und `RoleCatalogPort` | `keineOperationTraegtEineVoreinstellung` rot |
-| Voreinstellung, ohne Stelle | `PrincipalLinkPort.get` bekommt eine Voreinstellung | grün |
-| Zahl | `AccessRequestPort` mit elfter Operation | grün; zwölfte Operation rot |
-| Vertrag | `suspend` an `AssignmentRevision.advance`; `@JvmInline`-Parametertyp am Vertrag | rot (Übersetzung) |
-| `TenantId` | `{1,64}` zu `{1,65}`; `_` aus der Zeichenmenge; `open class`; `null` angenommen | je rot |
-| `TenantId` Hash | `hashCode` liefert eine Konstante | grün: gleiche Werte haben gleiche Hashwerte, die Spezifikation verlangt keine verschiedenen |
+| Stelle | Mutation | Fall | Farbe |
+|---|---|---|---|
+| `SPEC-301` Nr. 8 | `TenantAdministrationPort.get` mit `tenantId = ""` | `keineOperationTraegtEineVoreinstellung` | rot |
+| `SPEC-341` Nr. 10 | `DormancyPort.list` mit `cursor = null` | `keineOperationTraegtEineVoreinstellung` | rot |
+| `SPEC-314` Nr. 8 | `RoleCatalogPort.get` mit Voreinstellung | `keineOperationTraegtEineVoreinstellung` | rot |
+| ohne Stelle | `PrincipalLinkPort.get` mit Voreinstellung | `keineOperationTraegtEineVoreinstellung` | rot; die DoD erwartet grün (Grenze 4) |
+| `SPEC-181` | zwölfte Operation an `AccessRequestPort` | `keinPortTraegtMehrAlsElfOperationen` | rot an `<= 11` |
+| `SPEC-181` | elfte Operation an `AccessRequestPort` | `keinPortTraegtMehrAlsElfOperationen` | rot an der Zahl 10; die DoD erwartet grün (Grenze 4) |
+| `SPEC-104` | `suspend` an `AssignmentRevision.advance` | `assignmentRevision` | rot (Übersetzung) |
+| `SPEC-104` | `@JvmInline`-Parametertyp an `AssignmentRevision.advance` | `assignmentRevision` | rot (Übersetzung) |
+| `SPEC-452` Nr. 2 e) | Name einer `GROUP` ohne Beachtung der Schreibweise gleich | zwei Pfad-Fälle in `KeycloakTargetKindsTest` und `KeycloakTargetVergleichTest`, je einer | rot |
+| `SPEC-220` Nr. 1 a) | Vergleich mit `master` mit Beachtung der Schreibweise | `Realm master ist kein Ziel` | rot |
+| `SPEC-365` Nr. 3 c) | `newMarker` liefert einen festen Wert | `jede Anlage wählt ein anderes Kennzeichen` | rot; der Fall zu 128 Bit bleibt grün |
+
+Ohne Lauf: `TenantId` (Finalität, `null`, Länge) — der Fall prüft sie nicht; `TGT-CT-12` zweiter Fall und die Tags der
+Rollennamen ändern nur den Wortlaut, ihr Rumpf bleibt.
 
 ## 4. Trigger
 
