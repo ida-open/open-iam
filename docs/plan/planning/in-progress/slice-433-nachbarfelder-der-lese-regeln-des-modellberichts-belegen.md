@@ -189,13 +189,15 @@ die folgenden Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar d
 1. Unter einem Feld, das an seiner Stelle nicht stehen darf (`target`, `attributes`, `relationTypes` bei einer Aktion,
    die sie nicht zulässt; `process` einer Regel, die `SPEC-384` Nr. 2 g) nicht entspricht), wird nichts geprüft; ein
    Nachbar unter diesem Feld ist kein Nachbar, sondern entfällt nach (4) erster Punkt.
-2. **Abweichung (Träger [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
-   Architect, berührt `SPEC-387` Nr. 9 b); die Zeile fehlt dort noch):** Der Ansatz eines Schritts (`path[i].relation`)
-   liest im Code den ganzen Schritt, also `direction`, `repeat` und jedes unbekannte Feld desselben Schritts
-   (`ModelRelations.path`, `step.checked`); (4) nennt für ihn den Typ am Beginn des Wegs und die Schritte davor. Ob
-   `direction` des eigenen Schritts hinzugehört (der Ansatz hängt an ihr), ob `repeat` und ein unbekanntes Feld es tun,
-   ist eine Festlegung der Spezifikation. Kein Fall für ein Nachbarfeld im selben Schritt; die Schritte dahinter sind
-   Nachbarn.
+2. **Abweichung (kein Träger; die Closure legt den Architect-Slice an):** Der Ansatz eines Schritts
+   (`path[i].relation`) liest im Code den ganzen Schritt, also `direction`, `repeat` und jedes unbekannte Feld
+   desselben Schritts (`ModelRelations.path`, `step.checked`); (4) nennt für ihn den Typ am Beginn des Wegs und die
+   Schritte davor. Lesart A: nur der Typ am Beginn und die Schritte davor (der Code liest zu viel). Lesart B: auch
+   `direction` des eigenen Schritts, weil der Ansatz an ihr hängt, ohne `repeat` und unbekannte Felder. Der Architect
+   entscheidet; dieser Slice nicht. Kein Fall für ein Nachbarfeld im selben Schritt; die Schritte dahinter sind
+   Nachbarn. Geprüft sind die offenen Slices, die `blf-policy` oder das Modell berühren (slice-364 bis slice-378,
+   slice-415, slice-422) und die Architect-Slices 434 bis 451: keiner trägt `SPEC-387` Nr. 9 b) (4), und slice-448
+   (API, Persistenz, Archiv) ist es nicht. Der Slice führt `SPEC-387` Nr. 9 b) unter „Berührte Spec-Stellen“.
 3. In den gelesenen Einträgen (`objects`, `identities`) sind die Felder Nachbarn, die der Verweis nicht liest
    (`attributes`, `undetermined`, ein unbekanntes Feld bzw. `kind`, `active`, `attributes`); `typeId`, `objectId` und
    `identityId` sind gelesen. Ein Eintrag der gelesenen Liste ohne Wert dort nimmt die Zelle als Ursache.
@@ -203,8 +205,14 @@ die folgenden Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar d
 **Stand 6: zwei Nachbarn zugleich.** Eine Prüfung, die am Wert eines Nachbarn hängt, dessen Feld keine Zelle liest
 (`permission` an `effect`, `principalType` an `issuer`), fällt nur auf, wenn beide Felder zugleich einen Verstoß tragen.
 Dafür legt `assertReadings` zu jedem Paar von Nachbarn derselben Zelle den Stand „mit Wert, liest, und frei“ mit beiden
-an; erwartet ist die geordnete Vereinigung. Ausgenommen sind Paare, deren Pfad ineinander liegt, und `typeId` einer
-Ressource mit `proposed`, `proposedRelations` und `objectId`, die `typeId` lesen ((4): „`proposed` liest `typeId`“).
+an; erwartet ist die geordnete Vereinigung. Ausgenommen sind Paare, deren Pfad ineinander liegt, und `typeId` der Ressource mit `proposed`: (4) nennt in der
+Anfrage `proposed`, `attributeId` und `relationTypeId` als Leser von `typeId`. `proposedRelations` und `objectId` sind
+keine Ausnahme, weil (4) sie dort nicht nennt und die Paare mit dem Code übereinstimmen.
+
+Als Nachbar gilt auch ein Eintrag einer Liste des Eintrags mit eigenem Verstoß (`actions`, `path`, `systemRoles`,
+`permissions`, `owners`, `assignedTo`, `undetermined`, `call.permissions`): ein Wert der falschen Art am Eintrag `[0]`.
+Ausgenommen sind Listen, die an dieser Stelle nur bei einem Wert eines anderen Felds stehen dürfen (`attributes` und
+`relationTypes` einer Regel, `proposedRelations` der Ressource: ein Verstoß am Eintrag liegt dort an der Liste).
 
 **Mutationsliste** (Wegwerfbaum `open-iam-s433-mut`, ein Klon des committeten Stands; je Probe `:blf-policy:test` über
 `ModelRuleReadingTest` und `ModelCaseReadingTest`, die Probe danach verworfen). Rot heißt: mindestens ein Fall der
@@ -216,14 +224,17 @@ Klassen rot.
 | N6 | `call` nur mit Wert von `caseId` | rot | `call liest kein anderes Feld des Pruefalls` |
 | M4 | `assignedTo` einer Rolle nur mit Wert von `permissions` | rot | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` (Nachbar `permissions`) |
 | Rb | `path` einer Regel nur mit Wert von `effect` | rot | `Weg und Quelle der Regel lesen resource` u. a. |
-| Ra | `permission` einer Regel nur mit Wert von `effect` | rot (nur mit Stand 6; mit dem fünften Stand allein grün) | acht Fälle, u. a. `Weg und Quelle der Regel lesen resource` |
+| Ra | `permission` einer Regel nur mit Wert von `effect` | rot (nur mit Stand 6; mit dem fünften Stand allein grün) | sechs Fälle, u. a. `Weg und Quelle der Regel lesen resource` |
 | Ca | `objectId` eines Objekts nur mit Wert von `typeId` | rot | `Werte eines Objekts lesen typeId und attributes` u. a. |
 | Cc | dasselbe in anderer Schreibweise | rot | wie Ca |
-| Cb | `systemRoles` je Eintrag nur mit Wert von `principalType` (Filter hinter der Listenprüfung) | grün, gleichwertig: der Nachbarverstoß von `systemRoles` ist keine Liste und endet vor dem Filter | kein Fall |
+| Cb | `systemRoles` je Eintrag nur mit Wert von `principalType` (Filter hinter der Listenprüfung) | grün mit Stand 6 allein: der Nachbar `systemRoles` war ein Wert falscher Art, der Eintragsverstoß fehlte als Nachbar | kein Fall |
+| CbF1 | unbekannte Systemrolle eines Eintrags von `systemRoles` nur mit Wert von `principalType` | rot, nachdem die Einträge der Listen Nachbarn sind | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
+| Cb3 | Eintrag von `call.permissions` nur mit Wert von `time` | rot | `call liest kein anderes Feld des Pruefalls` |
+| Cb4 | Eintrag von `permissions` einer Rolle nur mit Wert von `roleId` | rot | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
+| Cb5 | Eintrag von `assignedTo` nur mit Wert von `permissions` | rot | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
 | Cb2 | `principalType` nur mit Wert von `issuer` | rot (nur mit Stand 6) | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
 
-Offen bleibt, was keine Zelle und kein Paar zeigt: eine Prüfung, die an drei Feldern zugleich hängt, und eine, die an
-einem Eintrag einer anderen Liste hängt, den kein Fall mit einem Verstoß belegt.
+Offen bleibt, was keine Zelle, kein Paar und kein Listeneintrag zeigt: eine Prüfung, die an drei Feldern zugleich hängt.
 
 ## 4. Trigger
 
