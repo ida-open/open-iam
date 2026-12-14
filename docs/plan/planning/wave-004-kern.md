@@ -150,7 +150,7 @@ vergessen wird.
 | [slice-440](open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Keycloak-Anbindung und des Testkits | SPEC-450, SPEC-220, SPEC-365, SPEC-138, SPEC-452, SPEC-299, SPEC-366, SPEC-441, SPEC-104 |
 | [slice-444](open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
-| [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470 |
+| [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-123, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 
 ### Anschlussbedingungen aus der Roadmap
 

@@ -198,6 +198,11 @@ Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SP
 `slice-442` und `slice-443`; die Reihenfolge regeln die Start-Bedingungen in §4 ihrer Pläne. Sie zählen nicht gegen das
 WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
 
+Die Lücken der Spezifikation, die der Nachtag von `blf-api` und der Persistenz fand (21 Fälle ohne tragenden Satz und
+Ist-Anteile getaggter Fälle), tragen die Nummern 9 bis 13 von
+[slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+in `wave-004-kern` §4.
+
 Die Abweichungen und Lücken, die die Fälle von
 [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,
 tragen [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) bis

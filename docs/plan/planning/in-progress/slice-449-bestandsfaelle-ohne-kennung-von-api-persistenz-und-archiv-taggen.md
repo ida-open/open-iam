@@ -94,21 +94,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (68 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
+- [x] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (68 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
       Wortlaut der Festlegung trägt, oder steht in §7 mit Grund (kein Satz trägt ihn · der Rumpf prüft ihn nicht); die
       Liste der Kandidaten aus §1 ist abgearbeitet.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags: entfällt, nur Testkommentare, Matrix, Stempel und Pläne.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Satztabelle und Zustandsraum der DoD eines Test-Slice entfallen hier: Der Slice schreibt keinen Fall, er formt
@@ -261,6 +261,95 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+- **Stand der Closure:** Kopf von Review und Verifikation `6cfa868da` (Basis `d05bd69f5`; `main` `485ee278b` liegt im
+  Zweig, Merge `5ac63f4a1`). Das `make gates` zum Stand, der nach `main` geht (Verifikation A-1): Exit 0 auf dem Kopf
+  `<KOPF>`; die Commits danach ändern allein diese Zeile, Plan, Wellen- und Register-Dateien und den Move.
+- **Geliefert:** Die Testquellen von `blf-api` und `blf-persistence-postgresql` tragen für 47 der 68 Bestandsfälle den
+  `@spec`-Tag mit der Nummer, die der Wortlaut der Festlegung trägt (37 in `blf-api`, 10 in der Persistenz); 21 stehen
+  mit Grund ohne Tag (unten). `blf-archive-postgresql` trug keinen Fall ohne Tag. Zählung von Review und Verifikation
+  aus `git show <Stand>:<Datei>`, gleich der Messdatei `build/spec-abdeckung/faelle.tsv`: 158 Fälle (`blf-api` 96,
+  Persistenz 60, Archiv 2); ohne Tag vorher 74 (46 + 28 + 0), nachher 27 (9 + 18 + 0), davon 6 bei slice-448 (1 + 5)
+  und 21 in diesem Slice. Der Diff von der Basis ändert in 8 Kotlin-Dateien allein Kommentare und KDoc: 185
+  Einfügungen, 0 Löschungen; der Vergleich der Quellen ohne Kommentare ist gleich, mit Gegenprobe. Kein Fall
+  umbenannt, keine Assertion geändert, kein Hauptcode, keine Spezifikation. Stempel gegen die Basis: 69 geändert, keiner
+  gelöscht. Die Matrix (`docs/developer/spec-abdeckung.md`) liegt nach dem letzten Merge von `main` und dem letzten
+  Quellcommit.
+- **Gründe der 21 Fälle ohne Tag** (Suchbegriffe je Gruppe in der Tabelle in §3; Review und Verifikation lasen jeden
+  Fall gegen den Satz und suchten die Begriffe in `spec/specification.md`). DoD und §1 sagen „in §7“: Die Gruppen und
+  ihre Gründe stehen hier, die Suchbegriffe in §3; Träger der Lücke ist `slice-448` mit der Nummer je Gruppe:
+  - 4 JVM-Konstruktoren der Audit-Typen (`AuditEventDraftTest` 2, `AuditIdentityChangesTest` 1,
+    `AuditSourceAndTargetChangesTest` 1): kein Satz nennt sie; der Stand von `make port-signaturen-check` ist nach
+    `SPEC-532` Anm. 7 Nr. 1 keine Kompatibilitätsaussage. Träger: `slice-448` Nr. 9.
+  - 4 Fälle zu Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`: `CauseSetTest` „gleich sind zwei
+    CauseSet“ (`SPEC-402` Nr. 1 nennt das Vereinigen), `ErrorCodeTest` Namensform (`SPEC-204` Nr. 2 nennt `make
+    usability-check`, das Target gibt es nicht, den Satz trägt kein Wächter und kein Fall) und `BlfException` ohne
+    Meldung (kein Satz), `RecalculationJobTest` „Aktivierungsursache gehoert zum Paket des Regelstands“ (`SPEC-004` i)
+    legt die Gleichheit nahe, sagt sie nicht). Träger: `slice-448` Nr. 10.
+  - 5 Fälle der Einstellungen, der Einrichtung des Tresors und der Bindung: `PersistenceSettingsTest` „die Meldung nennt
+    den Wert“ (`SPEC-514`, `-515`, `-530` nennen den Code, nicht die Meldung), `PostgresVaultSetupTest` 3 (die Form der
+    Bezeichner steht nicht in der Spezifikation), `BindTest` „Text, Zahl und Wahrheitswert werden gebunden“ (die
+    JDBC-Bindung steht dort nicht). Träger: `slice-448` Nr. 12.
+  - 8 Fälle des Vorrats der Verbindungen: `PostgresConnectionPoolTest`; `SPEC-441` Nr. 2 h) (1) bis (3) nennt keinen
+    dieser Zweige. Träger: `slice-448` Nr. 13.
+  Die Ist-Anteile getaggter Fälle, die das KDoc „gilt so im Code“ nennt (`grantId` bei `TARGET_APPLY` und `MIGRATION`,
+  `actor` nicht der Systemkontext, getrennte Puffer des Suchwerts, andere Ausgänge des Quellenlaufs, Zustände `40001`,
+  `40P01`, `55P03`, Form der Paketkennung der Aktivierungsursache, Ausnahmetyp der Einstellungen), tragen `slice-448`
+  Nr. 10 bis 13. Das Maß: 4 + 4 + 5 + 8 = 21. Die sechs Fälle, die ein Ist ohne Festlegung festschreiben, tragen
+  `slice-448` Nr. 1 bis 8. Kein neuer Slice: Die Nummern 9 bis 13 sind je ein Thema in dem Träger, dessen Gegenstand sie
+  sind (Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv).
+- **Review** (`docs/reviews/2026-12-14-slice-449-review.md`, merge-blockierend schmal): F-1 MEDIUM, KDoc von „Ruhende
+  Stellungen und Relationen“ verneinte die Form der Referenz, wo `SPEC-314` Nr. 8 b) sie nennt: Verneinung entfernt,
+  Tags
+  `SPEC-341` Nr. 3 a) und `SPEC-314` Nr. 8 b), geschlossen. F-2 bis F-4 LOW, Tags, die mehr nannten als der Rumpf prüft
+  (Policy-Werte `SPEC-480`/`SPEC-497`, Allowlist `SPEC-336` Nr. 1, Ersetztes Konto `SPEC-365` Nr. 5 f)): geschlossen.
+  F-5 LOW, „Restore-Marker“ ohne Tag, Grund `NON_MUTATION_ACTIONS` (eine Größe im Code): `SPEC-123` a) trägt ihn,
+  getaggt, geschlossen. F-6 LOW, „Verbindungsverlust“ ohne Tag: `SPEC-382` Nr. 1 b) mit KDoc auf den geprüften Teil,
+  geschlossen. F-7 INFO, Ist-Anteile getaggter Fälle ohne Nummer: KDoc mit Nummer der Stelle, geschlossen (Rest bei
+  `slice-448` Nr. 11). F-8 INFO, Gründe nirgends im Bestand: §3 trägt die Tabelle, §7 die Gruppen (A-2).
+- **Verifikation** (`docs/reviews/2026-12-14-slice-449-verifikation.md`, erfüllt mit zwei Auflagen): A-1 und A-2 sind
+  diese Notiz und der Gate-Lauf oben. V-1 INFO: „Verweisentfernung“ trägt `SPEC-501` Nr. 3 für die Abweisung des
+  Systemkontexts, im Tag steht allein Nr. 7; V-2 INFO: der Tag des Quellenlaufs nennt `SPEC-366` Nr. 3 c), ein Tag auf
+  `SPEC-123` d) wäre möglich. Beide stimmen in der Sache, blockieren nicht und sind INFO, nicht umgesetzt: Die
+  Entscheidung
+  über den Rest dieser Fälle trifft `slice-448` Nr. 11, die beide Stellen nennt.
+- **Läufe und Belege:** `make stempel-check` Exit 0 („Selbstprobe und Stempel gueltig“, keine Integrations- oder
+  Generator-Einheit ohne gültigen Stempel); `make umzugsbilanz` PASS (2309 Fälle gegen 2309, keine Befunde);
+  `make solid-check` Exit 0; `make spec-abdeckung-selbsttest` Exit 0; `make spec-abdeckung` im Review Exit 0 ohne
+  Befund; `git merge-tree --write-tree HEAD main` ohne Konflikt. Kein E2E: Der Diff berührt keinen Auslöser nach
+  `SPEC-542` Anm. 10 Nr. 7 (nur Testkommentare, Matrix, Stempel, Pläne).
+- **Was anders lief:** Der Lauf las Rümpfe kürzer, als Regel 7 des Eintrags „seit slice-424“ verlangt: F-2 bis F-4 sind
+  Tags, die mehr nannten, als der Fall prüft, F-5 eine vergessene Zuordnung; die Klasse „Tag deckt nur den Teil des
+  Rumpfs“ und „vergessene Zuordnung“ trat damit zum dritten Mal auf, nach slice-420 und slice-447. F-1 war eine falsche
+  Verneinung ohne die Suche nach dem Typ- und Kennungsnamen, die Regel 9 verlangt. Ein `make gates` des Implementers
+  war einmal rot an einem Fall außerhalb des Diffs (`EngineContractsTest` „voller Puffer“, `blf-testing`), der nächste
+  Lauf grün (Evidence `BEO-ALL/flackernder-fall-unter-last`, Träger `slice-414`). Die Messdatei
+  `stempel/test-blf-testing-jdk21.abdeckung` schwankt zwischen Läufen; sie führt eine eigene Beobachtung im Plan von
+  `slice-445`, hier nur genannt.
+- **Risiken aus §6:** (1) Tag ohne Rumpf-Deckung: eingetreten (F-2 bis F-4, F-7), im Slice behoben; Klasse im Register
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`. (2) Verneinung ohne Suche: eingetreten (F-1), im Slice behoben,
+  Suchbegriffe
+  in §3; Register `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`. (3) Eingang vieler Einheiten:
+  eingetreten, `make stempel-check` und `make gates` grün, 69 Stempel geändert und committet. (4) Veraltete Matrix
+  nach einem Merge: am Kopf entfallen (nach dem letzten Merge neu erzeugt); weiter offen für den Merge mit
+  `slice-445` und `slice-441`, Register `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
+- **Beobachtungs-Register:** Evidence `slice-449` an `BEO-ALL/bestandsfall-ohne-kennung-bleibt-ohne-nachweis`,
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`, `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`,
+  `BEO-ALL/flackernder-fall-unter-last` und
+  `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`. `BEO-ALL/commit-loescht-stempel-seiner-einheiten` trat nicht auf:
+  Kein Stempel ist gelöscht (Diff gegen die Basis); der Belegentzug von `test-blf-testing-jdk21` war
+  die Folge des roten Laufs und endete mit dem grünen.
+- **Lerneintrag (Steering Loop):** Keine neue Regel. Die Befunde F-1 bis F-5 fielen unter die vorhandenen Regeln 7, 9
+  und
+  11 der Welle (`wave-011-testabdeckung` §5); das Review hat sie gehalten, der Lauf nicht, und die Regeln stehen schon
+  ohne Sensor (Durchsetzung: Review). Benannte Spec-Lücke: Die Verneinungen der 21 Fälle und die Ist-Anteile getaggter
+  Fälle sind Lücken der Spezifikation (JVM-Konstruktoren, Gleichheit `CauseSet`, Namensform und Meldung der Codes mit
+  dem
+  fehlenden `make usability-check` nach `SPEC-204` Nr. 2, Bezeichner der Tresor-Einrichtung, JDBC-Bindung, Zweige des
+  Vorrats, SQL-Zustände); Träger: `slice-448` Nr. 9 bis 13. Beobachtung: Die Klasse „Tag deckt nur den Teil des Rumpfs“
+  hat
+  mit diesem Slice acht Evidence-Dateien; ihr Träger ist die Wellen-Closure von `wave-011-testabdeckung`, die über einen
+  Sensor (Suche nach „gilt so im Code“ und „nennt … nicht“ im Diff mit Nummer des Trägers) entscheidet.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

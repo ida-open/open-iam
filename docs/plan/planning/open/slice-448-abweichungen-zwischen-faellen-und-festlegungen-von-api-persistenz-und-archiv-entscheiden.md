@@ -23,7 +23,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 d) · `SPEC-382` Nr. 1 h) · `SPEC-383` · `SPEC-387` Nr. 9 b)
-· `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i) · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2.
+· `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i) · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2 ·
+`SPEC-532` Anm. 7 · `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 ·
+`SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-123` · `SPEC-483` · `SPEC-514` · `SPEC-515` · `SPEC-530`.
 
 **Verantwortlich:** —
 
@@ -48,7 +50,10 @@ Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-419 au
 Reviews, V-2 bis V-5 der Verifikation); dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die
 KDocs der Fälle nennen das Ist („gilt so im Code“, „die Spezifikation nennt … nicht“) ohne Nummer des Trägers; die
 Entscheidung löst sie auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
-Es sind elf Fälle: sechs ohne Tag, fünf mit Tag.
+Es sind elf Fälle: sechs ohne Tag, fünf mit Tag. Die Nummern 9 bis 13 hat die Closure von
+[slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt:
+Fälle,
+deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag stehen dort in §3.
 
 1. **Mandant des Entwurfs aus `seal`:** `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem
    Ereignis-Insert“ (ohne Tag) erwartet `IllegalStateException` nach zwei ausgeführten Statements (Kopf anlegen, Kopf
@@ -102,13 +107,64 @@ Es sind elf Fälle: sechs ohne Tag, fünf mit Tag.
    `<Spalte>_submicro BETWEEN 0 AND 999` in beiden Ableitungen. Das Wort `submicro` steht in `spec/specification.md`
    nirgends. Lesart A: Die Spezifikation legt die Teilspalte und ihren Bereich fest (Ergänzung an `SPEC-256`). Lesart
    B: Die Form der Spalten ist Sache des Adapters; der Fall bleibt Ist ohne Tag.
+9. **JVM-Konstruktoren der Audit-Typen:** vier Fälle ohne Tag, `AuditEventDraftTest` „der vollständige bisherige
+   JVM-Konstruktor bleibt für Java sichtbar“ und „die bisherige Installationsform bleibt über ihre JVM-Konstruktoren
+   verwendbar“, `AuditIdentityChangesTest` „frühere JVM-Konstruktoren und beide neuen Defaultmasken bleiben
+   aufrufbar“, `AuditSourceAndTargetChangesTest` „JVM Defaultkonstruktor berücksichtigt frühere und neue Felder in zwei
+   Masken“. Kein Satz nennt JVM-Konstruktoren oder Defaultmasken; `SPEC-532` Anm. 7 Nr. 1: Der Stand von `make
+   port-signaturen-check` ist keine Kompatibilitätsaussage. Lesart A: Die Spezifikation sagt zu, dass die früheren
+   Konstruktoren für Java-Aufrufer bleiben; die Fälle bekommen den Tag. Lesart B: Die Spezifikation sagt nichts für
+   Java-Aufrufer; die Fälle bleiben Ist ohne Tag.
+10. **Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`:** vier Fälle ohne Tag. `CauseSetTest`
+    „gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge“: `SPEC-402` Nr. 1 nennt das
+    Vereinigen, nicht die Gleichheit. `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und
+    Unterstrichen“: `SPEC-204` Nr. 2 verlangt `[A-Z][A-Z0-9_]*` und nennt `make usability-check`, das Target gibt es in
+    diesem Repo nicht, den Satz trägt kein Wächter und kein Fall, der Fall prüft ein anderes Muster; „eine
+    BlfException ohne Meldung traegt den Namen des Codes“: kein Satz nennt die Standardmeldung. `RecalculationJobTest`
+    „Aktivierungsursache gehoert zum Paket des Regelstands“: `SPEC-004` i) nennt das Paket der `ruleVersion` und legt
+    die
+    Gleichheit nahe, sagt sie nicht; der Fall „Aktivierungsursache weist ungueltige Paketkennungen ab“ trägt einen Tag
+    und nennt im KDoc, dass die Prüfung der Form „so im Code gilt“. Lesart A: Die Spezifikation legt je Satz fest
+    (Gleichheit, Namensform mit Träger, Standardmeldung, Bindung der Ursache an das Paket); die Fälle bekommen den Tag.
+    Lesart B: Die Sätze bleiben offen; die Fälle bleiben Ist, die Namensform in `SPEC-204` Nr. 2 verliert oder erhält
+    ihren Träger.
+11. **Ist-Anteile getaggter Audit-Fälle:** Die Tags tragen den genannten Teil, das KDoc nennt den Rest „gilt so im
+    Code“. `AuditIdentityChangesTest` „Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei
+    Migration“: `grantId` fehlt bei `TARGET_APPLY` und `MIGRATION`, `SPEC-239` Nr. 5 nennt `grantId?` ohne Bedingung;
+    „Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte“: `actor` einer ausgeführten Entfernung ist
+    nicht der Systemkontext, `SPEC-501` Nr. 7 nennt den Akteur nicht (die Abweisung trägt `SPEC-501` Nr. 3).
+    `AuditSourceAndTargetChangesTest` „Suchwert bleibt nach Änderungen am Eingabe- und Ausgabepuffer gleich“: getrennte
+    Puffer, `SPEC-366` Nr. 3 e) nennt die 32 Bytes des Suchwerts; „Quellenlauf Bestandsaufnahme und gewöhnliche
+    Zielaktionen prüfen ihre Ergebnisse“: jeder andere Ausgang als `EXECUTED` und `REJECTED` wird abgewiesen, `SPEC-366`
+    Nr. 3 c) nennt allein `REJECTED`, `SPEC-123` d) die Menge allgemein; „Kontofreigabe unterscheidet bestätigte Ziele
+    und Abweisung“: `actor` ist nicht der Systemkontext, `SPEC-483` Nr. 9 d) nennt `confirmedBy`. Lesart A: Die
+    Spezifikation nennt jeden Rest; der Tag deckt ihn. Lesart B: Der Rest bleibt Ist; das KDoc nennt die Nummer dieses
+    Slice, bis die Entscheidung steht.
+12. **Einstellungen, Einrichtung und Bindung der Persistenz:** fünf Fälle ohne Tag. `PersistenceSettingsTest` „die
+    Meldung nennt den Wert, der ungueltig ist“ und im KDoc des getaggten Falls „die Untergrenzen sind gueltig …“ die
+    Ausnahme `IllegalArgumentException` mit dem Code am Anfang der Meldung: `SPEC-514`, `SPEC-515` und `SPEC-530` nennen
+    den Code `INSTALLATION_CONFIGURATION_INVALID`, weder Ausnahmetyp noch Meldung. `PostgresVaultSetupTest` (drei
+    Fälle: „Eigentümerrolle“, „Laufzeitrolle“, „Quellschema muss ein zulässiger Bezeichner sein“): Die Form der
+    Bezeichner der Einrichtung steht nicht in der Spezifikation (`SPEC-236`). `BindTest` „Text, Zahl und Wahrheitswert
+    werden gebunden“: Die Bindung der JDBC-Werte steht nicht dort; verwandt mit Nr. 6 (`SPEC-446` Nr. 3 h)). Lesart A:
+    Die Spezifikation legt die Form fest; die Fälle bekommen den Tag. Lesart B: Die Form ist Sache des Adapters; die
+    Fälle bleiben Ist ohne Tag.
+13. **Vorrat und Transaktionsträger der Persistenz:** `PostgresConnectionPoolTest`, acht Fälle ohne Tag (zweites
+    `close` derselben Leihe, Rückgabe nach fehlschlagendem `abort`, Leihe nach `close`, Unterbrechung beim Warten,
+    Öffnen der Ersatzverbindung scheitert, Öffnen beim Bau scheitert, Rückgabe nach dem Schließen, Ausnahme der
+    verliehenen Verbindung unverpackt): `SPEC-441` Nr. 2 h) (1) bis (3) nennt keinen dieser Zweige; verwandt mit Nr. 3.
+    `PostgresUnitOfWorkTest` „Konflikte und gleichzeitiges Anlegen desselben Schluessels sind CONFLICT, anderes
+    UNAVAILABLE“ (Tag): Die Zuordnung der Zustände `40001`, `40P01`, `55P03` und `23505` zu den Ursachen gilt so im
+    Code; die Stelle nennt die Ursachen, nicht die Zustände. Lesart A: `SPEC-441` Nr. 2 nennt die Zweige und die
+    Zustände; die Fälle bekommen den Tag. Lesart B: Die Zweige und Zustände sind Sache des Adapters; die acht Fälle
+    bleiben ohne Tag, das KDoc des getaggten nennt den Rest mit der Nummer dieses Slice.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
-- Keine Bestandsfälle ohne Kennung und keine Fälle ohne Satz in der Spezifikation — die trägt
+- Kein Tag für Bestandsfälle ohne Kennung, die ein Satz der Spezifikation trägt — das trägt
   [slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
 - Keine Entscheidung zu den Sätzen anderer Module — `blf-testing` trägt
@@ -117,7 +173,7 @@ Es sind elf Fälle: sechs ohne Tag, fünf mit Tag.
   [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
   [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
-  keine der Stellen dort ist eine dieser acht (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
+  keine der Stellen dort ist eine dieser dreizehn (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
 
 ## 2. Definition of Done
 
@@ -126,7 +182,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 8 eine der Lesarten fest; wo die Spezifikation die Reaktion
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 13 eine der Lesarten fest; wo die Spezifikation die Reaktion
       nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
@@ -152,8 +208,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`, `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, Historie) | update | je Lesart: Reaktion genannt |
-| `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`) | update | die Fälle der Nummern 2 und 4, ihre KDocs und Tags |
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`) | update | die Fälle der Nummern 1 und 3 bis 8, ihre KDocs und Tags |
+| `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 9 bis 11, ihre KDocs und Tags |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`) | update | die Fälle der Nummern 1 und 3 bis 8, 12 und 13, ihre KDocs und Tags |
 | `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -167,7 +223,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
-`done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die sieben
+`done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
 `in-progress/`, insbesondere
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
@@ -185,7 +241,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der acht Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
+Jede der dreizehn Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist
+grün.
 
 ## 6. Risiken und offene Punkte
 

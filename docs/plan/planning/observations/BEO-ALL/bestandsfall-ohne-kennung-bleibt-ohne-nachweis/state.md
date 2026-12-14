@@ -12,3 +12,8 @@ vier Fälle, die das Ist festschreiben.
 **Ausgang (blf-testing):** slice-447 hat die 67 Bestandsfälle im Umfang abgearbeitet: 46 mit Tag, 21 ohne Tag mit
 Grund in seiner Closure; dazu vier Fälle bei slice-446. Die Zahl 66 der Evidence slice-420 war um den Fall mit voll
 qualifizierter Annotation zu klein.
+
+**Ausgang (api, Persistenz, Archiv):** slice-449 hat die 68 Bestandsfälle abgearbeitet: 47 mit Tag, 21 ohne Tag mit
+Grund
+in seiner Closure; die Lücken der Spezifikation hinter den 21 und die Ist-Anteile getaggter Fälle tragen `slice-448`
+Nr. 9 bis 13, die sechs Fälle, die das Ist festschreiben, `slice-448` Nr. 1 bis 8.
