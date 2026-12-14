@@ -159,6 +159,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
 | [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
+| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 2 | 0 | 0 | 0 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | 1 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
@@ -482,20 +483,21 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
 | `SPEC-002` | 1 | 0 | 0 | 0 |
+| `SPEC-004` | 1 | 0 | 0 | 0 |
 | `SPEC-005` | 1 | 0 | 0 | 0 |
 | `SPEC-011` | 4 | 0 | 0 | 0 |
 | `SPEC-027` | 3 | 0 | 0 | 0 |
 | `SPEC-041` | 44 | 0 | 0 | 0 |
 | `SPEC-042` | 10 | 0 | 0 | 0 |
 | `SPEC-081` | 11 | 0 | 0 | 0 |
-| `SPEC-087` | 2 | 0 | 0 | 0 |
+| `SPEC-087` | 7 | 0 | 0 | 0 |
 | `SPEC-095` | 8 | 0 | 0 | 0 |
 | `SPEC-104` | 5 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
 | `SPEC-120` | 2 | 0 | 0 | 0 |
 | `SPEC-123` | 13 | 0 | 0 | 0 |
 | `SPEC-124` | 4 | 0 | 0 | 0 |
-| `SPEC-125` | 6 | 0 | 0 | 0 |
+| `SPEC-125` | 9 | 0 | 0 | 0 |
 | `SPEC-126` | 1 | 0 | 0 | 0 |
 | `SPEC-128` | 2 | 0 | 0 | 0 |
 | `SPEC-135` | 11 | 0 | 0 | 0 |
@@ -527,7 +529,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-240` | 6 | 0 | 0 | 0 |
 | `SPEC-244` | 1 | 0 | 0 | 0 |
 | `SPEC-253` | 68 | 0 | 0 | 0 |
-| `SPEC-254` | 2 | 0 | 0 | 0 |
+| `SPEC-254` | 3 | 0 | 0 | 0 |
 | `SPEC-255` | 41 | 0 | 0 | 0 |
 | `SPEC-256` | 3 | 0 | 0 | 0 |
 | `SPEC-262` | 2 | 0 | 0 | 0 |
@@ -535,11 +537,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-268` | 1 | 0 | 0 | 0 |
 | `SPEC-292` | 1 | 0 | 0 | 0 |
 | `SPEC-293` | 5 | 0 | 0 | 0 |
-| `SPEC-299` | 36 | 0 | 0 | 0 |
+| `SPEC-299` | 45 | 0 | 0 | 0 |
 | `SPEC-300` | 5 | 0 | 0 | 0 |
 | `SPEC-301` | 2 | 0 | 0 | 0 |
 | `SPEC-302` | 3 | 0 | 0 | 0 |
-| `SPEC-304` | 1 | 0 | 0 | 0 |
+| `SPEC-304` | 2 | 0 | 0 | 0 |
 | `SPEC-308` | 2 | 0 | 0 | 0 |
 | `SPEC-314` | 3 | 0 | 0 | 0 |
 | `SPEC-336` | 44 | 0 | 0 | 0 |
@@ -567,27 +569,28 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-383` | 4 | 0 | 0 | 0 |
 | `SPEC-384` | 20 | 0 | 0 | 0 |
 | `SPEC-385` | 2 | 0 | 0 | 0 |
-| `SPEC-386` | 29 | 0 | 0 | 0 |
+| `SPEC-386` | 31 | 0 | 0 | 0 |
 | `SPEC-387` | 45 | 0 | 0 | 0 |
-| `SPEC-388` | 25 | 0 | 0 | 0 |
+| `SPEC-388` | 27 | 0 | 0 | 0 |
 | `SPEC-401` | 9 | 0 | 0 | 0 |
 | `SPEC-402` | 13 | 0 | 0 | 0 |
 | `SPEC-403` | 1 | 0 | 0 | 0 |
 | `SPEC-411` | 1 | 0 | 0 | 0 |
 | `SPEC-428` | 6 | 0 | 0 | 0 |
-| `SPEC-429` | 2 | 0 | 0 | 0 |
-| `SPEC-440` | 33 | 0 | 0 | 0 |
-| `SPEC-441` | 64 | 0 | 6 | 0 |
-| `SPEC-443` | 5 | 0 | 0 | 0 |
+| `SPEC-429` | 7 | 0 | 0 | 0 |
+| `SPEC-440` | 42 | 0 | 0 | 0 |
+| `SPEC-441` | 73 | 0 | 6 | 0 |
+| `SPEC-443` | 9 | 0 | 0 | 0 |
 | `SPEC-444` | 1 | 0 | 0 | 0 |
 | `SPEC-445` | 5 | 0 | 0 | 0 |
-| `SPEC-446` | 9 | 0 | 0 | 0 |
+| `SPEC-446` | 10 | 0 | 0 | 0 |
 | `SPEC-450` | 31 | 0 | 0 | 0 |
 | `SPEC-451` | 12 | 0 | 0 | 0 |
 | `SPEC-452` | 8 | 0 | 0 | 0 |
-| `SPEC-454` | 11 | 0 | 0 | 0 |
+| `SPEC-454` | 13 | 0 | 0 | 0 |
+| `SPEC-455` | 2 | 0 | 0 | 0 |
 | `SPEC-457` | 5 | 0 | 0 | 0 |
-| `SPEC-460` | 27 | 0 | 0 | 1 |
+| `SPEC-460` | 32 | 0 | 0 | 1 |
 | `SPEC-461` | 14 | 0 | 0 | 0 |
 | `SPEC-462` | 13 | 0 | 0 | 0 |
 | `SPEC-463` | 13 | 0 | 0 | 0 |
@@ -844,7 +847,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-41](../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) |
 | `SPEC-001` |
 | `SPEC-003` |
-| `SPEC-004` |
 | `SPEC-006` |
 | `SPEC-007` |
 | `SPEC-008` |
@@ -1161,7 +1163,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-437` |
 | `SPEC-442` |
 | `SPEC-453` |
-| `SPEC-455` |
 | `SPEC-456` |
 | `SPEC-458` |
 | `SPEC-464` |
