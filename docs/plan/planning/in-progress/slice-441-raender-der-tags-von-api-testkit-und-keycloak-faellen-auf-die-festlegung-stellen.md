@@ -20,7 +20,7 @@ schließt die Klasse, die slice-424 in der Nachschau hinterlässt.
 **Berührte Spec-Stellen:** `SPEC-104` · `SPEC-181` · `SPEC-300` Nr. 2 b) · `SPEC-301` Nr. 1 a) und Nr. 8 ·
 `SPEC-314` Nr. 8 · `SPEC-341` Nr. 10 · `SPEC-365` Nr. 3 c) · `SPEC-450` Nr. 10 · `SPEC-138` Nr. 7 · `SPEC-452`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-441`).
 
 **Autor:** Claude (Planner, Closure von
 [slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).
