@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -15,7 +16,9 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.testing.memory.MemoryProcessEngine
@@ -23,6 +26,8 @@ import java.time.Duration
 import java.util.UUID
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -114,6 +119,114 @@ internal class ProcessWorkTest {
         while (kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(first)).processed > 0) check(++rounds < 20)
         assertEquals(listOf(first to subject), test.assigned)
     }
+
+    /**
+     * @spec SPEC-454 Nr. 3 b)
+     * @spec SPEC-454 Nr. 3 c)
+     * @spec SPEC-454 Nr. 3 d)
+     */
+    @Test
+    fun `gueltige Lease wartet und ihr Ablauf gibt den begonnenen Schritt frei`() {
+        val tenant = test.tenant("lease", withPolicy(2))
+        val kernel = test.kernel()
+        val ref = test.startWaiting(kernel, tenant)
+        kernel.claim(tenant).single()
+        val claimed = test.instances(tenant).single()
+        assertEquals(RecordValue.DateTime(ProcessWorld.START.plusSeconds(30)), claimed.fields["lease_until"])
+        assertEquals(TypedValue.Integer(1), claimed.fields["step_attempts"])
+
+        test.offset = Duration.ofSeconds(30).minusMillis(1)
+        val resumed: ProcessStepPort = test.kernel()
+        val waiting = resumed.advance(ref)
+        assertEquals(ProcessNext.WAIT, waiting.next)
+        assertEquals(Duration.ofMillis(1), waiting.delay)
+        assertEquals(claimed, test.instances(tenant).single())
+
+        test.offset = Duration.ofSeconds(30)
+        assertEquals(ProcessNext.CONTINUE, resumed.advance(ref).next)
+        val advanced = test.instances(tenant).single()
+        assertEquals(TypedValue.Integer(2), advanced.fields["lease_version"])
+        assertNull(advanced.fields["lease_until"])
+        assertEquals("assign", test.field(advanced, "current_step"))
+        assertTrue(test.assigned.isEmpty())
+    }
+
+    /**
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 3 a)
+     * @spec SPEC-454 Nr. 3 c)
+     */
+    @Test
+    fun `abgelaufener letzter Versuch scheitert am gespeicherten Schritt`() {
+        val tenant = test.tenant("letzter-versuch", withPolicy(1))
+        val kernel = test.kernel()
+        val ref = test.startWaiting(kernel, tenant)
+        kernel.claim(tenant).single()
+        test.offset = Duration.ofSeconds(30)
+
+        assertEquals(ProcessNext.DONE, kernel.advance(ref).next)
+        val failed = test.instances(tenant).single()
+        assertEquals("FAILED", test.field(failed, "status"))
+        assertEquals("check", test.field(failed, "current_step"))
+        assertEquals(TypedValue.Integer(1), failed.fields["lease_version"])
+        assertNull(failed.fields["lease_until"])
+    }
+
+    /**
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 3
+     */
+    @Test
+    fun `neuer Kern setzt gespeicherten Schritt fort und Wiederholung wirkt einmal`() {
+        val tenant = test.tenant("wiederanlauf", ProcessWorld.ASSIGNING)
+        val kernel = test.kernel()
+        val ref = test.startWaiting(kernel, tenant)
+        assertEquals(ProcessNext.CONTINUE, kernel.advance(ref).next)
+        val stored = test.instances(tenant).single()
+        assertEquals("assign", test.field(stored, "current_step"))
+        val subject = (stored.fields.getValue("subject_id") as RecordValue.Uuid).value
+
+        val resumed: ProcessStepPort = test.kernel()
+        assertEquals(ProcessNext.DONE, resumed.advance(ref).next)
+        val completed = test.instances(tenant).single()
+        assertEquals("COMPLETED", test.field(completed, "status"))
+        assertEquals(ProcessNext.DONE, resumed.advance(ref).next)
+        assertEquals(completed, test.instances(tenant).single())
+        assertEquals(listOf(tenant to subject), test.assigned)
+    }
+
+    /**
+     * @spec SPEC-454 Nr. 7
+     * @spec SPEC-486 Nr. 1
+     */
+    @Test
+    fun `Hintergrundlauf meldet fällige Instanzen hinter der Gruppe`() {
+        val tenant = test.tenant("gruppe", ProcessWorld.WAITING)
+        val kernel = test.kernel(claimSize = 2)
+        repeat(3) { test.startWaiting(kernel, tenant) }
+        val scope = WorkScope.Tenant(tenant)
+        test.offset = Duration.ofMillis(-1)
+        assertEquals(WorkResult(0, false), kernel.runDue(BackgroundWork.PROCESS_STEP, scope))
+        test.offset = Duration.ZERO
+        assertEquals(WorkResult(2, true), kernel.runDue(BackgroundWork.PROCESS_STEP, scope))
+        assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_STEP, scope))
+        assertEquals(WorkResult(0, false), kernel.runDue(BackgroundWork.PROCESS_STEP, scope))
+        assertEquals(listOf("RUNNING"), test.instances(tenant).map { test.field(it, "status") }.distinct())
+    }
+
+    /** @spec SPEC-486 Nr. 3 */
+    @Test
+    fun `lokaler Prozesslauf weist Installationsgeltung ab`() {
+        val rejected = assertThrows<BlfException> {
+            test.kernel().runDue(BackgroundWork.PROCESS_STEP, WorkScope.Installation)
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, rejected.code)
+    }
+
+    private fun withPolicy(attempts: Int) = ProcessWorld.ASSIGNING.replace(
+        """"steps":[""",
+        """"retryPolicy":{"maxAttempts":"$attempts"},"timeoutPolicy":{"stepTimeoutSeconds":"30"},"steps":[""",
+    )
 
     /** Trägt für die Instanz [ref] in eigener Transaktion eine Wartezeit des Weckauftrags von 60 Sekunden ein. */
     private fun postponeWake(ref: ProcessExecutionRef) {

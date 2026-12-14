@@ -89,9 +89,11 @@ internal class ProcessWorld {
         unitOfWork: UnitOfWork = satz.unit,
         records: RecordStore = satz.records,
         execution: ProcessExecution? = null,
+        claimSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign), ProcessStepAudit(audit), clock,
-        ledger = DefaultCommandLedger(commands, clock, 30), counters = satz.counters, execution = execution,
+        claimSize = claimSize, ledger = DefaultCommandLedger(commands, clock, 30), counters = satz.counters,
+        execution = execution,
     )
 
     /** Ein aktiver Mandant mit dem Paket [packageFile] als aktivem Stand. */
