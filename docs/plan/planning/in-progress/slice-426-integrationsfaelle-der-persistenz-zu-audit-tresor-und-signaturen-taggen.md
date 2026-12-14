@@ -156,7 +156,7 @@ Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
-| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | `SPEC-441` `SPEC-222` `SPEC-314` |
+| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | `SPEC-441` `SPEC-314` |
 | `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | `SPEC-441` `SPEC-352` |
 | `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` · 1 ohne Tag |
 | `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
@@ -256,9 +256,17 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 | `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
 | `KeycloakIntegrationTest.kt` | „die Vertragsfaelle von provisioning-target bestehen gegen Keycloak“ | Bericht: neun implementierte Vertragsfälle des Testkits, drei davon als Teil. Die Kataloglücke trägt der unten genannte Slice. |
 
+**Prüfpunkt-Rundlauf**
+
+`AuditPruefLesebildIntegrationTest` vergleicht den vollständigen gespeicherten Prüfpunkt im Lese- und im
+Prüfpfad mit der Eingabe und verifiziert seine Signatur mit `PruefpunktBytes` (`SPEC-441` Nr. 7).
+Die Byteprojektion nach `SPEC-222` Nr. 2 c) hält `AuditCheckpointSignaturenIntegrationTest` mit externen
+Signaturen und einer Änderung der gespeicherten Signaturzeit um eine Nanosekunde.
+
 **Abweichungen und Träger**
 
-- Der Fall zum doppelten Relationsschlüssel im Altschema erwartet eine Ausnahme außerhalb von `StoreViolation`.
+- Der Fall zum doppelten Relationsschlüssel auf der Altform `durchstich-objekte.sql` erwartet eine Ausnahme
+  außerhalb von `StoreViolation`.
   `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung. Für diese Abweichung ist
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   als Träger vorgeschlagen. Zu entscheiden sind die Einordnung der Doppelanlage und das Orakel
@@ -334,7 +342,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+Die fallgenauen Ausnahmen und die Träger der Verhaltensabweichungen stehen in §3.
+Die Lauf-, Review- und Verifikationsbelege ergänzen die Notiz an der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
