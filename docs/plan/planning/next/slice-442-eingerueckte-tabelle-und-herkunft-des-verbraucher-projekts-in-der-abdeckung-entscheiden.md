@@ -20,7 +20,7 @@ Lastenhefts.
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) und die Festlegung zur Herkunft · `SPEC-299` Nr. 5 ·
 `SPEC-513` · die Tabelle mit `POL-CT-20`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect, Zweig `slice-442`).
 
 **Autor:** Claude (Planner, Closure von
 [slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).
