@@ -147,6 +147,10 @@ class SecurityTest {
     private val allow = policy { PolicyDecision(PolicyDecision.Outcome.ALLOW) }
     private val question = listOf(Question("object.read", Resource(ResourceKind.ALL_OF_TYPE, "identity")))
 
+    /**
+     * @spec SPEC-382 Nr. 4
+     * @spec SPEC-300 Nr. 3 b)
+     */
     @Test
     fun `Aussteller system, unbekannter und gesperrter Mandant werden abgewiesen`() {
         val codes = listOf(context("a", issuer = "system"), context("x"), context("s")).map { ctx ->
@@ -155,6 +159,7 @@ class SecurityTest {
         assertEquals(listOf(ErrorCode.ACCESS_DENIED, ErrorCode.TENANT_UNKNOWN, ErrorCode.TENANT_SUSPENDED), codes)
     }
 
+    /** @spec SPEC-382 Nr. 1 b) und Nr. 2 f) */
     @Test
     fun `DENY ist ACCESS_DENIED, eine Ausnahme der Policy POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -165,6 +170,7 @@ class SecurityTest {
         assertEquals(PolicyDecision.Outcome.ALLOW, step(allow).authorize(tx, caller, question).single().outcome)
     }
 
+    /** @spec SPEC-382 Nr. 1 a) und Nr. 2 e) */
     @Test
     fun `die Policy erhaelt die Sicht des Mandanten des Aufrufers in der Transaktion des Aufrufs`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -180,6 +186,7 @@ class SecurityTest {
         assertEquals(listOf(tx), seen.map { it.transaction })
     }
 
+    /** @spec SPEC-382 Nr. 1 c) */
     @Test
     fun `die zugeordnete Identitaet des Aufrufers steht im Subject der Frage`() {
         val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -195,6 +202,7 @@ class SecurityTest {
         assertEquals(listOf(resolved.principal, resolved.principal), seen.map { it.principal })
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `scheitert der Adapter der Lesesicht beim Bilden der Sicht, ist das POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -210,6 +218,7 @@ class SecurityTest {
         step(policy { throw failure }),
     )
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `gepruefte Adapterausnahmen in Lesesicht und Policy sind POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -219,6 +228,7 @@ class SecurityTest {
         }
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `Transaktions- und Scopefehler bleiben aus Lesesicht und Policy unveraendert`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -232,6 +242,10 @@ class SecurityTest {
         }
     }
 
+    /**
+     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-128
+     */
     @Test
     fun `Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert und tragen die Korrelations-ID im Log`() {
         val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -269,6 +283,7 @@ class SecurityTest {
         }
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `HIDE gilt allein bei attribute read, sonst POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -279,6 +294,7 @@ class SecurityTest {
         assertEquals(PolicyDecision.Outcome.HIDE, step(hide).authorize(tx, caller, attribute).single().outcome)
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `FAILED traegt allein POLICY_UNAVAILABLE oder POLICY_LIMIT_EXCEEDED, jeder andere Code gilt als unbekannt`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -292,6 +308,7 @@ class SecurityTest {
         )
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `eine Policy, die null liefert, ist POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
@@ -301,6 +318,10 @@ class SecurityTest {
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(silent).authorize(tx, caller, question) }.code)
     }
 
+    /**
+     * @spec SPEC-382 Nr. 2 c)
+     * @spec SPEC-128
+     */
     @Test
     fun `Abweisung inaktiver Identitaet wird auch ohne Policyfrage korreliert protokolliert`() {
         val auth = DefaultAuthorizationStep(
@@ -347,6 +368,10 @@ class SecurityTest {
         }
     }
 
+    /**
+     * @spec SPEC-382 Nr. 2 d) und Nr. 3
+     * @spec SPEC-383
+     */
     @Test
     fun `vorbehaltene Aktionen brauchen die Systemrolle in jeder Entscheidung`() {
         val seen = mutableListOf<PolicyRequest>()
@@ -385,6 +410,10 @@ class SecurityTest {
         }.code)
     }
 
+    /**
+     * @spec SPEC-382 Nr. 4
+     * @spec SPEC-383
+     */
     @Test
     fun `ein interner Systemaufrufer erhaelt keine vorbehaltene Aktion`() {
         val auth = DefaultAuthorizationStep(
@@ -399,6 +428,12 @@ class SecurityTest {
         }.code)
     }
 
+    /**
+     * Dass ein Fehler des Log-Handlers die Abweisung nicht ändert, gilt so im Code; die Spezifikation
+     * nennt den Ausfall des Providers, nicht den des Logs.
+     *
+     * @spec SPEC-382 Nr. 3
+     */
     @Test
     fun `Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft`() {
         val authorization = DefaultAuthorizationStep(
@@ -487,6 +522,7 @@ class SecurityTest {
         assertEquals(List(2) { SystemRole.SECURITY_OFFICER }, seen)
     }
 
+    /** @spec SPEC-382 Nr. 1 b) */
     @Test
     fun `ein Error des Providers erreicht den Aufrufer unverändert`() {
         val failure = AssertionError("Laufzeitfehler")
@@ -501,6 +537,7 @@ class SecurityTest {
 
     private val reservedQuestion = question.single().copy(action = "identity.lifecycle.release-hold")
 
+    /** @spec SPEC-123 Manipulationserkennung (Kettenwurzel) und a) */
     @Test
     fun `die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen`() {
         var head = AuditHead(null, null)
@@ -524,6 +561,7 @@ class SecurityTest {
         records.forEach { assertEquals(ChainedAuditWriter.eventHash(it.event.draft, it.event.previousHash), it.event.eventHash) }
     }
 
+    /** @spec SPEC-123 a) und Manipulationserkennung a) (1) */
     @Test
     fun `Stand der Regel im Ereignis nur mit Kennung und Version zugleich, beide im Hash`() {
         fun draft(id: String?, version: String?) = AuditEventDraft(
@@ -552,6 +590,7 @@ class SecurityTest {
         governance, drift,
     )
 
+    /** @spec SPEC-123 a) und Manipulationserkennung a) (1) und (4) */
     @Test
     fun `ergänzte Audit-Inhalte werden versiegelt und unverändert übergeben`() {
         val existing = draft()
@@ -586,6 +625,10 @@ class SecurityTest {
         }
     }
 
+    /**
+     * @spec SPEC-123 a) und Manipulationserkennung a) (3)
+     * @spec SPEC-352 Nr. 1
+     */
     @Test
     fun `Richtlinienänderung trägt je Kette ihren Geltungsraum und numerische Bitlängen`() {
         val existing = draft().copy(action = "SECURITY_POLICY_RELAXED", policyChange = PolicyChange(
@@ -607,6 +650,12 @@ class SecurityTest {
         assertFalse("installationId" in tenantContent)
     }
 
+    /**
+     * Die Abweisung unzulässiger Werte vor dem ersten Append gilt so im Code; die Spezifikation nennt für Ereignisse
+     * die Form nach RFC 8785 und die Abweisung unzulässiger Zeichenketten für Prüfpunkte.
+     *
+     * @spec SPEC-123 Manipulationserkennung a) (1) bis (3)
+     */
     @Test
     fun `Audit prüft alle I-JSON-Werte vor dem ersten Append eines Pakets`() {
         val max = 9_007_199_254_740_991L
@@ -699,6 +748,15 @@ class SecurityTest {
         )
     }
 
+    /**
+     * Ein Ereignis eines anderen Mandanten als dem Geltungsraum weist der Writer mit einer
+     * `IllegalArgumentException` ab;
+     * die Spezifikation nennt für den Mandanten im Argument `ScopeViolation`.
+     *
+     * @spec SPEC-123 a)
+     * @spec SPEC-352 Nr. 1
+     * @spec SPEC-441 Nr. 2 g)
+     */
     @Test
     fun `der übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion`() {
         val a = draft()
@@ -732,6 +790,7 @@ class SecurityTest {
         assertEquals(Sha256.hex(tenantB.value), record.event.previousHash)
     }
 
+    /** @spec SPEC-123 Manipulationserkennung a) (1) und (2) */
     @Test
     fun `kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert`() {
         val without = draft()
@@ -747,7 +806,10 @@ class SecurityTest {
         )
     }
 
-    /** @spec SPEC-268 Zeitpunkte auf Millisekunden */
+    /**
+     * @spec SPEC-268 Zeitpunkte auf Millisekunden
+     * @spec SPEC-123 Manipulationserkennung a) (1) bis (3)
+     */
     @Test
     fun `kanonischer Inhalt mit allen Feldern gleicht dem festen Vektor, Zeit nach SPEC-268, Zahl und Kennzeichen typisiert`() {
         val full = draft(
@@ -782,6 +844,7 @@ class SecurityTest {
         )
     }
 
+    /** @spec SPEC-123 Manipulationserkennung a) (1) */
     @Test
     fun `drift und governance gehen in den Hash ein, jedes Feld aendert ihn`() {
         val base = draft(drift = Drift("kc", "ACCOUNT_REPLACED"))
@@ -798,6 +861,12 @@ class SecurityTest {
         assertEquals(variants.size, variants.map { ChainedAuditWriter.eventHash(it, "h") }.toSet().size)
     }
 
+    /**
+     * Ein Wert, der kein JSON-Wert ist, weist der Typ mit einer `IllegalArgumentException` ab;
+     * die Spezifikation nennt Kennungen, codierte Werte, Kennzeichen und Zeitpunkte.
+     *
+     * @spec SPEC-314 Nr. 4 b)
+     */
     @Test
     fun `before und after tragen nur JSON-Werte`() {
         assertThrows<IllegalArgumentException> { Governance("CREATE", before = mapOf("a" to 1.5)) }

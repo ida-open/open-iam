@@ -128,6 +128,23 @@ Aussagen-Berührung steht hier gar nicht.
 - Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf Dateien, Fälle und Fälle
   ohne Tag je Modul aus `build/spec-abdeckung/faelle.tsv` gegen die Quellen und trägt die Zahlen und je Datei die
   Zeile „Datei, Fälle ohne Tag, erwartete Festlegungen“ in diese Liste nach.
+- Messung vor dem ersten Tag, am Stand von `main` mit slice-418 (Zählung über `git show HEAD:<Datei>`: Fälle mit
+  `@Test`, `@ParameterizedTest` oder `@TestFactory`; ohne Tag, wenn kein `@spec` im KDoc davor steht): 87 Fälle ohne
+  Tag in neun Dateien; die 3 übrigen der 90 liegen in den ausgeschlossenen Dateien des §1. Je Datei „Fälle ohne Tag,
+  erwartete Festlegungen“:
+  - `RuleCheckerTest`: 18; `SPEC-460` Nr. 3 bis 6 und Nr. 11, `SPEC-461` Nr. 2 und Nr. 4, `SPEC-462` Nr. 2 bis 4,
+    `SPEC-463`, `SPEC-465`, `SPEC-401`, `SPEC-011`, `SPEC-027`, `SPEC-186`.
+  - `RulePackageCatalogTest`: 13; `SPEC-041` d) bis h), `SPEC-440` Nr. 6, `SPEC-441` Nr. 2 e), `SPEC-457` Nr. 3,
+    `SPEC-461`, `SPEC-462` Nr. 1 a), `SPEC-463`, `SPEC-465`.
+  - `FreigabenachweisTest`: 1 („INSTALLATION_ID ausserhalb der Form“); `SPEC-354`.
+  - `ProcessKernelTest`: 15; `SPEC-124`, `SPEC-386`, `SPEC-401` Nr. 3, `SPEC-402`, `SPEC-441` Nr. 2 e), `SPEC-443`,
+    `SPEC-454` Nr. 3, `SPEC-462` Nr. 2 und Nr. 6, `SPEC-465`, `SPEC-486`.
+  - `ProcessWorkerTest`: 2; `SPEC-454` Nr. 4 und Nr. 7, `SPEC-462` Nr. 6 e).
+  - `SecurityTest`: 27 ohne Tag, davon 2 („POL CT 20 …“) ausgeschlossen, 25 im Slice; `SPEC-382`, `SPEC-300`,
+    `SPEC-383`, `SPEC-128`, `SPEC-123`, `SPEC-352`, `SPEC-441`, `SPEC-314`.
+  - `AuditCheckpointSignaturesTest`: 2; `SPEC-222` Nr. 2 c).
+  - `CommandLedgerTest`: 2; `SPEC-443`, `SPEC-444`.
+  - `PseudonymEqualityFormsTest`: 7; `SPEC-235` Nr. 7, `SPEC-236`, `SPEC-237`, `SPEC-441` Nr. 2 g).
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
