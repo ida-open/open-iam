@@ -383,6 +383,18 @@ Die Ergebnisliste `review-mutationen/ergebnisse.tsv` enthält die Fallnamen. Die
 Assertionsfehler und den Make-Exit 2. Die Berichte liegen unter
 `.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
+### Gemeinsamer Stand nach Nacharbeit
+
+Der Merge `09a47519d` bindet den Hauptzweigstand `565b9e0c4` ein. Die erzeugte Matrix war die einzige
+Konfliktdatei. `make spec-abdeckung` und `make contract-test` endeten auf dem Merge mit Exit 0. Die Matrix
+führt 1.902 Fälle mit Kennung und meldet 0 Formbefunde. Der Vertragsbericht meldet 558 Fälle `PASS`.
+Matrix und beobachtete Unit-Stempel liegen in `148f9039f`.
+
+`make integration-test` endete auf `148f9039f` mit Exit 0. Die drei Integrationsprüfungen liefen und meldeten `PASS`.
+Die Generator-Einheit für Persistenz lief als Stichprobe. Das Target übernahm den gültigen Generator-Stempel
+für das Archiv. Die Laufbelege liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
