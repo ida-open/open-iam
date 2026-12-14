@@ -16,9 +16,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) ·
+[ADR-0097](../../adr/0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md) ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-282` (Migrationsschritt) · `SPEC-222` · `SPEC-481` · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-282` Nr. 1 · `SPEC-256` Nr. 1, Nr. 2 a)–c) und Nr. 6 ·
+`SPEC-441` Nr. 4 f) (1) · `SPEC-222` Nr. 4 und 6 · `SPEC-352` Nr. 3 und 4 · `SPEC-458` Nr. 1 und 3 ·
+`SPEC-482` Nr. 1 und 2 · `SPEC-539` · `SPEC-542` Anm. 10 Nr. 6 und 7.
 
 **Verantwortlich:** —
 
@@ -35,37 +40,48 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Versionswechsel des Registry-Texts und der Herkunft, das Referenzschema und die Prüfung der Auditketten der
-Referenzanwendung sind mit Unit-Tests zu
-[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), `SPEC-282` und `SPEC-222` belegt.
+**Ziel:** Unit-Fälle belegen die Bindung der Registry-Text- und Herkunftsupgrades an ihre Schemaartefakte
+und Kataloge, die Auswahl der Schemaeingaben in der Referenzanwendung sowie die Offline-Ausgabe der
+Auditprüfung und ihren öffentlichen Schlüsselbestand. §3 benennt, welche Datenbank- und Kompositionsbelege
+die bestehenden Läufe tragen.
 
-**Ist und Ziel:** `referenzanwendung` 19,1 % (218 von 1144 Zeilen, Untergrenze 15) im Bericht von `make coverage-check`
-auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 349 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
-derselben Module davor liegt. Ziel: `referenzanwendung` erreicht mit diesem Slice mindestens 80 % der Zeilen aus
-`make test`. Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
-[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel:** Nach der Closure von
+[slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+misst der Lauf den Modulwert und den Rest des Gegenstands mit `make coverage-check` auf dem Start-Commit.
+§3 hält Commit, Exit, gemessene Zeilen, Untergrenze und ungedeckte Zeilen der betroffenen Klassen fest.
+Ziel sind mindestens 80 % der Zeilen von `referenzanwendung` aus `make test`. §7 nennt einen vermessenen Rest
+mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze folgt der Sperrklinke.
 
-**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+**Abgrenzung**
 
-- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
-  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
-  Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer den Testnähten — Testnaht nach
-  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7: Die Logik von `RegistryTextUpgrade` und
-  `ObjectVersionProvenanceUpgrade` greift selbst auf JDBC zu; der Slice legt diesen Zugriff hinter schmale Interfaces
-  des Moduls, die je eine Klasse ohne Verzweigung mit JDBC umsetzt. §3 nennt jede Naht mit Grund vor dem Code; eine Naht
-  darüber hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zur Basiskomposition und keiner zu Zielen und Freigabe — die tragen
-  [slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md) und
-  [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
-- Keine Fälle zu `BlfModelMeasurement` — es trägt die Messung von `make skalierungsmessung` (Welle §6).
-- Kein Fall im Quellsatz `durchstich` oder `messung` — sie zählen nicht zum Ziel.
-- Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
-  der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
-  nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
-  „Zeilenabdeckung misst Ausführung“).
-- Kein Fall, der ein Verhalten gegen die Spezifikation festschreibt — zeigt ein Fall eine Abweichung, bekommt sie einen
-  Träger mit Kennung (Folge-Slice in `open/`), und der Fall prüft die Zusage, nicht das Ist.
+- Basiskomposition und schreibfreie Audit-Verdrahtung gehören zu
+  [slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md), Ziele, Freigabe und das fachliche
+  Modell zu [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
+  Hier zählen deren Schema- und Audit-Eingänge als vorgegebene Eingaben der Referenzwerkzeuge.
+- Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
+  [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
+  [slice-341](slice-341-postgresql-archiv-abdecken.md), Wiederanwendung und explizite Abschaltung die
+  [Slices 315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
+  [316](slice-316-explizite-archivabschaltung-anbinden.md). Der Betreiberlauf verwendet den prüfenden Port.
+  Aufbewahrung, Restore, Prüfpunktbildung, Signaturprüfung und Regelaktivierung haben dort bzw. im Kern ihre Träger.
+- Der Build führt gepinnte Generatoren und reale PostgreSQL-Gegenproben (§3). Unit-Fälle beobachten Eingaben,
+  Entscheidungen und Ausgaben der Anwendung an bestehenden Ports oder an den schmalen Nähten aus §3.
+  Der Berechnungsstand-Installer trägt seine Altbestandsregeln im Adapter (slice-339). In `Referenzschema`
+  zählt seine Delegation. `BlfModelMeasurement` gehört zur Messung von `make skalierungsmessung` (Welle §6).
+- Bestehende Unit-Kommentare trägt [slice-459](slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
+  Die neuen Orakel bleiben im Quellsatz `test`. Ein Durchstich zählt als Kompositionsbeleg und kann eine mögliche
+  JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
+- Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,
+  Mandantenlöschlauf sowie Prozess, Broker, Tresor und Keycloak liegen in der geplanten Welle 007 bei
+  [456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
+  [457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
+  [458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
+  [463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+  Die Zuordnungen der Closures
+  [429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#7-closure-notiz),
+  [431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md#7-closure-notiz)
+  und [455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#7-closure-notiz)
+  halten deren noch offene Teile.
 
 ## 2. Definition of Done
 
@@ -74,38 +90,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Versionswechsel: `RegistryTextUpgrade`, `RegistryTextUpgradePlan` und `ObjectVersionProvenanceUpgrade` haben Fälle
-      zu `SPEC-282` und [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung):
-      gebundener Plan, Abweisung bei fremdem Katalog.
-- [ ] Schema: `Referenzschema` hat Fälle zu
-      [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung).
-- [ ] Auditprüfung: `AuditChainVerification` und `AuditOperatorKeyFile` haben Fälle zu `SPEC-222`: gültige Kette, leere
-      Kette, Schlüsseldatei mit falschen Rechten.
-- [ ] Untergrenze: Die Zeilen von `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach
-      der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7:
-      größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in
-      der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-      `referenzanwendung` liegt bei mindestens 80 % und Untergrenze 80, oder §7 nennt die Spec-Lücke mit Träger, die es
-      verhindert.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
-      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
-      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
-      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
-      die Testnähte aus §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
-      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
-      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
-      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
+### Lieferpunkte
+
+- [ ] Versionswechsel. Die Fälle beobachten je beide Schema- und Katalogbindungen vor DDL und vor Commit,
+      die unveränderte Generatorausgabe, die vollständige Menge der Historientabellen und den Rückweg bei
+      Abweichung. PostgreSQL belegt Text- und Herkunftserhalt sowie exklusive Sperre und tatsächliches Rollback.
+- [ ] Schemaeingänge. Der vorhandene Bytevergleich des Registry-Profils bleibt Beleg. Die Fälle halten zusätzlich
+      die Auswahl der vorgesehenen Module und Tabellen je betroffenem Profil sowie die Delegation des
+      Berechnungsstand-Installers. §3 weist die ausführbaren Datenbank- und Generatorbelege aus.
+- [ ] Offline-Audit. Die Einsatzfälle unterscheiden Mandanten und Installation, fehlende und geladene leere
+      Schlüsselbestände sowie die Ausgabe und die Rangfolge der Status 0, 1 und 2. Die Schlüsseldatei liefert
+      ausschließlich öffentliche Schlüssel ihres jeweiligen Geltungsraums und die zugehörige bekannte Sequenz.
+
+### Abnahme und Closure
+
+- [ ] Die Satz- und Zustandsmatrix in §3 benennt je betroffener Zusage Fall, bestehende Probe mit Träger oder
+      begründete Grenze. Eine JDBC-Ausnahme erfüllt bei tatsächlichem Eintrag §3 und §4.
+- [ ] Untergrenze. Die Untergrenze des Moduls in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgt dem
+      Schlusslauf nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+      Nr. 7 und steht an beiden Stellen gleich. §7 belegt mindestens 80 % oder den konkret vermessenen Rest
+      mit einer Spec-Lücke und deren Träger.
+- [ ] Jede tragende Entscheidung aus §3 hat eine beobachtete Einzelgegenprobe im getrennten Arbeitsbaum
+      des committeten Stands. Die Tabelle nennt Stelle, Einzeländerung und roten Fall; das Orakel stammt
+      aus der zugesagten Grenze und lässt offen gelassene Varianten zu (`AGENTS.md` §3.7 und §3.9).
+- [ ] Der Diff enthält Unit-Fälle, nötige schmale Testnähte aus §3, die generierte Matrix, Dokumentation,
+      Untergrenzen und Laufstempel. Jeder betroffene Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
+      `make spec-abdeckung` endet mit Exit 0 ohne Formbefund; die Matrix stammt aus dem letzten Merge-Stand.
+- [ ] `make gates` und `make stempel-check` sind grün. Eine fehlende gültige Integrations- oder Generator-Einheit
+      wird nach `make contract-test` mit `make integration-test` erneuert und ihr Stempel committet
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Wegen der Änderungen unter `referenzanwendung/` fährt die Closure `make e2e-embedded` und
+      `make keycloak-e2e-embedded` nacheinander, nach letztem Merge von `main` in den Zweig und vor dem Merge
+      nach `main`. §7 verankert Exit 0 und Commit je Target. Bei Rot geht der Stand an den Implementer zurück
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -123,60 +141,86 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `referenzanwendung/src/main/` | update | Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 (§1): schmale Interfaces für `RegistryTextUpgrade` und `ObjectVersionProvenanceUpgrade`, Klassen mit JDBC |
-| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
-| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `referenzanwendung/src/test/` (Vorschläge `RegistryTextUpgradeTest.kt`, `ReferenzschemaTest.kt`, `AuditOfflinePruefungTest.kt`) | neu oder gezielt ergänzen | Unit-Orakel der drei Lieferpunkte; `DdlFixtureCoreTest` als bestehender Beleg |
+| `RegistryTextUpgrade.kt`, `RegistryTextUpgradePlan.kt`, `ObjectVersionProvenanceUpgrade.kt` unter `referenzanwendung/src/main/` | bedingt | Naht um physische Katalogoperationen; neutralen Plan bereits mit echten Dateien prüfen |
+| `Referenzschema.kt` unter `referenzanwendung/src/main/` | bedingt | Auswahl und Delegation am Testeingang prüfen; Ableitung und Dateiausgabe verwenden die vorhandenen Schnittstellen |
+| `AuditChainVerification.kt` unter `referenzanwendung/src/main/` | bedingt | Auswertung über vorhandenen `AuditVerifier` plus schmalen Mandantenleseeingang erreichbar machen; `AuditOperatorKeyFile` bereits über Datei testbar |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Neu erzeugte Matrix, Test- und Messstempel aus echten Läufen |
+| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebung | Sperrklinke, gleicher Wert in beiden Trägern |
+| `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und -Beschreibung | bedingt | Folgepflicht bei der ersten geeigneten JDBC-Klassenausnahme |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `ObjectVersionProvenanceUpgrade` (87), `RegistryTextUpgrade` (61), `AuditOperatorKeyFile` (53),
-  `AuditChainVerification` (50), `RegistryTextUpgradePlan` (49), `Referenzschema` (49). Die Liste ist der Ausgang, nicht
-  die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
-  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). `RegistryTextUpgrade` und
-  `ObjectVersionProvenanceUpgrade` greifen selbst auf JDBC zu (Katalog, Historie); je eines bekommt ein schmales
-  Interface, eine Klasse, die es ohne Verzweigung mit JDBC umsetzt, und einen Fake im Testquellsatz (§1).
-  `AuditChainVerification` und `Referenzschema` reichen Verbindungen nur durch; ihre Fälle rufen keine ab. Sonst laufen
-  die Fälle gegen die Doubles aus `blf-testing` und `open-iam-testing`.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Upgrade ohne Bindung an den Katalog; Prüfung
-  meldet leere Kette als gültig; Schlüsseldatei ohne Prüfung der Rechte gelesen; in jeder Bedingung der Bindung jedes
-  Glied einzeln.
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+**Startabgleich.** Der Bericht von `make coverage-check` nach Slice 352 zeigt die verbleibenden Zeilen von
+`RegistryTextUpgrade`, `RegistryTextUpgradePlan`, `ObjectVersionProvenanceUpgrade`, `Referenzschema`,
+`AuditChainVerification` und `AuditOperatorKeyFile`. Der Lauf ordnet die ungedeckten Entscheidungen zunächst
+den Unit-Orakeln, dann den realen Trägern in der Matrix zu. Bleibt die Summe erreichbarer Zeilen unter dem
+Abdeckungsziel oder passt der Rest nicht in eine Review-Sitzung, schneidet der Planner vorab nach Lieferwert.
+
+### Nähte für prüfbare Entscheidungen
+
+- `RegistryTextUpgradePlan`, die Manifestwerte sowie Projektion und Report-Abgleich der Herkunft verwenden
+  echte temporäre YAML-, JSON- und DDL-Dateien. Die reine Planvalidierung erhält keine JDBC-Abstraktion.
+  Für den Installationsablauf kommt bei Bedarf eine schmale transaktionale Katalogsicht hinzu: Tabellenmenge
+  und physische Merkmale lesen, exklusiven Zugang und unveränderte DDL anfordern, Abschluss beobachten. Der
+  Anwendungsablauf hält Vergleiche, Reihenfolge und die Entscheidung für Commit oder Rücknahme. Die produktive
+  Umsetzung verwendet je Ausführung dieselbe PostgreSQL-Verbindung. Für die Herkunftsprüfung reicht die
+  Sicht rohe Historienmerkmale; die Anwendung entscheidet über die erwartete volle Menge und Spaltenform.
+- Schemaableitung verwendet die reale `TypeRegistry` mit kleinen Typen und die vorhandenen neutralen
+  Schemaressourcen. Falls die Profilwahl eine Naht braucht, erhält sie Dateiziel, Konfiguration und
+  Aufrufe der vorhandenen Upgrade-Einstiege statt eines Doubles für JDBC oder für den Schemaadapter.
+- Der Auswertungsschritt erhält bei Bedarf die Mandantenauflistung und den bestehenden `AuditVerifier`
+  als Eingänge. Die Produktionsbindung entsteht weiterhin über `AuditVerificationComposition`.
+  Der Unit-Fall liefert Prüfberichte aus dem Port und liest die JSON-Ausgabe. Für den Schlüsselbestand nutzt
+  er ein temporäres TSV mit synthetischen öffentlichen Schlüsselwerten.
+
+### Satz- und Zustandsmatrix
+
+| Stelle und Eingänge | Beobachtbares Ergebnis in Unit | Produkt- oder Integrationsbeleg und Grenze |
+|---|---|---|
+| `SPEC-282` Einleitung und Nr. 1 a)–c), `SPEC-256` Nr. 1 und 6. Registry mit gleichen Typen und Modulen, mit abweichender Typbeschreibung, Legacy- und Berechnungsstand-Profil. | Gleiche Eingabe liefert zweimal bytegleiche Datei. Unterschiedliche Typbeschreibung zeigt sich in der Registry-Datei. Profil- und Delegationsfälle prüfen Modul-/Tabellenmenge und den unveränderten Inhalt bis zum vorgesehenen Installereingang. | `DdlFixtureCoreTest` belegt im Unit-Bestand den Vergleich `Referenzschema.registry` mit dem Commit-Fixture. `PostgresSchemaDurchstichTest` hält Tabellen und Indizes am realen Produkt. Generator, Adapterableitung und Datenbankwirkung je Komposition liegen in deren eigenen Läufen. Das Ablageschema trägt 341; Pins und Herkunft nach `SPEC-282` Nr. 2/3 hält der Build. |
+| `SPEC-256` Nr. 2 a) und b), `SPEC-282` Nr. 1 c). Vollständiger gebundener Registry-Text-Plan; je abweichender Schemafingerabdruck, fehlender Konvertierungsbeleg, unzulässiger Planstatus oder abweichende DDL/Report-Fassung. Je passender und unpassender Ausgangs- und Zielkatalog. | Beide Dateifingerabdrücke und Katalogwerte separat gebunden. Artefaktabweichung stoppt vor Öffnen der Installationsverbindung. Ausgangsabweichung stoppt vor DDL; Zielabweichung endet mit Rücknahme. Der Erfolg verlangt die beobachtete Folge exklusiver Zugang, Prüfung des Ausgangs, DDL, Zielprüfung, Commit. | `RegistryTextUpgradeDurchstichTest` führt beide Kataloge und echte Altwerte durch den gebundenen Übergang. Er beobachtet den Rollback, erhält SQL-NULL und die Historie und prüft fachliche Gleichheit und exakte Eindeutigkeit. Die Ausgabe des Generators trägt das SQL-Orakel. |
+| `SPEC-256` Nr. 2 c), `SPEC-441` Nr. 4 f) (1). Schema mit echter Historie, zusätzlicher ähnlich benannter Objekttabelle und falscher Schlüsselform; vollständiger bzw. unvollständiger Plan; Ursprung ohne Spalte und Ziel mit nullable Herkunft, abweichender Typ oder Form. | Die Projektion übernimmt allein Historien mit dem vorgesehenen Schlüssel, deterministisch und mit der vorgesehenen Herkunftsspalte allein im Ziel. Unvollständige Historienmenge und falsche Spaltenform stoppen im jeweils zuständigen Katalogvergleich. | `ProvenanceUpgradeCatalogTest` prüft die vollständige Menge und weist einen Teilplan vor DDL ab. `ObjectVersionProvenancePostgresTest` hält reale Altzeilen in Registry und Legacy, SQL-NULL und die neue Version am Objektport. Herkunft nach Outbox-Bereinigung ist sein eigener Fall; Adapterpersistenz trägt 340. |
+| `SPEC-222` Nr. 4 a), e)–g), `SPEC-352` Nr. 4, `SPEC-482` Nr. 1 und 2. Ergebnis ohne Befund, nur `NOTICE`, `NOT_EXECUTED`, `MANIPULATION`, Mischung aus letzterem und nicht ausführbarer Prüfung. Mehrere Mandanten und Installation, bekannte und fehlende Sequenz je Geltungsraum. | Beobachtete Portaufrufe und JSON-Zeilen behalten Geltungsraum, passende bekannte Sequenz und vorhandene Befundstellen. Bei fehlender Prüfung bleiben Prüfgrenzen aus und Befunde leer. Ausgaben enthalten weder Audit-Nutzinhalte noch Schlüsselmaterial. Exit 1 hat Vorrang, dann 2, sonst 0. JUnit prüft die Menge der geprüften Geltungsräume. | `AuditVerifierDurchstichTest` beobachtet die produktiven Portfälle AVR-SC-01 bis AVR-SC-03, den Operator-JVM-Aufruf mit Status 0/1/2 und den reinen `NOTICE`-Fall mit Exit 0. Kettenprüfung und Lesebild liegen hinter dem Port; `StoredAuditVerifierTest` und die Adapterbelege tragen diese Teile. Restore und Retention haben ihre eigenen Auslöser. |
+| `SPEC-222` Nr. 4 h) und Nr. 6, `SPEC-352` Nr. 3, `SPEC-458` Nr. 1 und 3. Geladener leerer Geltungsraum, fehlender Geltungsraum, unlesbare oder mehrdeutige Datei, unterschiedliches Keymaterial mit gleicher Kennung in disjunkten Beständen, ED25519 oder ECDSA mit Metadaten. | Geltungsraum mit Zeile und ohne Schlüssel liefert leer. Fehlender Bestand ist ungeladen; eine unlesbare bzw. mehrdeutige Datei liefert keinen Teilbestand. Schlüssel und bekannte Sequenz werden je Bereich gelesen, Installation ohne Mandant. Die Einheit kennt nur öffentliche Schlüssel und bietet keinen wirksamen Signaturweg. | [Betreiberanleitung](../../../../docs/referenzanwendung/audit-pruefung.md) trägt TSV und öffentlichen Schlüsselbestand. Der JVM-Fall beobachtet ungeladene Bereiche und weist einen mehrdeutigen Bestand bei gleicher Schlüsselidentität ab. Dateirechte schützen die Ausführungsumgebung. Signaturnachweise und Gültigkeitsentscheidungen liegen im Kern. |
+
+Der Nachweisstand steht in
+[429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#7-closure-notiz)
+§7. Die PostgreSQL-Fälle belegen die konkreten Übergänge. Die drei Audit-Portfälle belegen den Vertragsabschnitt
+und der Operator-JVM-Fall seine Ausgabe; den vollständigen Ablauf von E2E-028 oder E2E-022 hält der Katalog.
+`PostgresSchemaDurchstichTest` prüft die vorbereitete Datenbank; START-E2E-001 verlangt den Anwendungsstart.
+Die Gegenproben zu Registry-Text und Legacy-Herkunft tragen die technischen Übergänge aus der
+[Upgrade-Anleitung](../../../../docs/referenzanwendung/registry-text-upgrade.md).
+
+**Einzelgegenproben.** Je Schemafingerabdruck und je Katalogvergleich einen isolierten abweichenden Wert,
+je fehlendem Vertragsglied im Report eine getrennte Probe und eine fehlende geplante Historie. DDL oder
+Commit eine Phase zu früh macht den Spurenvergleich rot. Ein fehlendes Modul oder eine falsche Profilwahl
+bricht den Schemafall. Falsche bekannte Sequenz je Bereich, Gleichsetzen von leer und ungeladen,
+Auslassen der Installation oder Vertauschen der Priorität 1/2 bricht je einen Auditfall. Die
+Datenbankwirkung der Sperre, der Nullable-Spalte und der Wertüberführung beobachtet der echte Träger.
+
+**JDBC-Ausnahme.** Eine Klasse ist erst mit JaCoCo-Zweigzahl 0 auf dem übersetzten Stand und mit einem
+realen Beleg sämtlicher ausgelagerter Operationen geeignet. Gibt es nach dem Startabgleich noch keinen
+Eintrag und trifft die Ausnahme tatsächlich zu, trägt dieser Slice die Auswertung, `make coverage-fixtures`,
+`SPEC-537` und `SPEC-539` nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8. Sonst bleibt sie im Nenner.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) liegt in `done/`; kein
-anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-315,
-slice-316 und jeder Slice, dessen §3 `referenzanwendung/src/main` ändert), liegt in `in-progress/`. slice-342 ist keine
-Bedingung.
+**Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+liegt in `done/`; seine [Folgeentscheidung](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
+[slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) liegt in `done/`.
+Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In Welle 004
+sind weder 315, 316 noch ein gleichzeitig an der Referenzkomposition schreibender Slice in `in-progress/`.
+§3 enthält die Startmessung und für eine geplante JDBC-Ausnahme den realen Integrations- oder Durchstichträger.
 
-**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+**Rückführungen**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
-  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
-- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
-  `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
-  wechselt.
+- `in-progress` → `next`, wenn der gemessene Rest oder eine Testnaht den in §3 umrissenen Umfang sprengt.
+  Der Planner teilt nach Lieferpunkt; eine notwendige weitergehende Änderung erhält eine eigene Planung.
+- `in-progress` → `open`, wenn ein paralleler Kern-Slice die betroffene Komposition oder den genutzten
+  Port ändert. Der Slice startet nach dessen Closure auf neu vermessenem Stand.
 
 ## 5. Closure-Trigger
 
@@ -195,10 +239,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
-- Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+- Ein Teil der Restzeilen kann eine andere Normschicht oder eine unbelegte CLI-Variante betreffen.
+  §3 misst den Abstand und §7 nennt den angemessenen Träger für eine konkrete Spec-Lücke.
+- Die Katalogprüfung und die Statusrangfolge der Auditprüfung können in Fixtures plausibel aussehen,
+  während eine echte Komposition anders reagiert. §3 führt für physische und betriebliche Wirkung
+  getrennte reale Träger; das dokumentierte TSV grenzt die eingelesenen Bestände ab.
+- Die Eignung einer JDBC-Klasse hängt von wirklich ausgeführten Operationen und der vom Compiler
+  erzeugten Zweigzahl ab. §4 entscheidet anhand der beiden Belege über einen Eintrag.
 
 ## 7. Closure-Notiz
 
@@ -230,14 +277,14 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Testquellen und die
-Untergrenzen in Spezifikation und Gate-Konfiguration.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Die Sub-Area `*` trägt die Testquellen der Referenzanwendung, die
+schmalen Nähte am Hauptcode und die Untergrenzen in Spezifikation und Gate-Konfiguration.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
-`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
-rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
-Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
-Folge-ADR aus slice-328 vor den Fällen; verkörpert und weiter zu beachten: `BEO-ALL/tragende-stelle-ohne-fall`,
-`BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`, `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/fitness-mutation-wirkungslos` verlangt isolierte
+Gegenproben je tragender Entscheidung. `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` bindet den
+Neuschnitt an die Größe des gemessenen Rests. `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` und
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` berühren die Grenze zwischen Kompositionsorakel,
+Adapterfall und Katalog-Szenario in §3. Fälle belegen die beobachtete Zusage, einschließlich der dokumentierten
+Freiheit bei der Ausgabereihenfolge.
 
 Alle berührten Sub-Areas GF.
