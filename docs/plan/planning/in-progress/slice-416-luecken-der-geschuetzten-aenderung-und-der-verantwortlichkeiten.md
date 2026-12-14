@@ -269,6 +269,11 @@ Nr. 9 und Nr. 11 b) sowie `SPEC-362` Nr. 4.
 | G5/G6/G11/G12 | `RoleResponsibilitiesTest` und bestehender Owner-Vertragsfall prüfen Bestand und UUID-Form über `AccessMemory` samt Zugriffszähler. `AccessSourcesContractTest` bindet wahlweise Governance, enthält gültige und fehlende bzw. fremde Rollen in beizutragenden Zeilen und prüft auch den technischen Speicherfehler. Rollenbeiträge und Vormerkungen werden in den Varianten aus der Satztabelle vollständig verglichen. | Leere Owner-Liste erlauben, Großschreibung durchlassen, fehlende Rolle übergehen, gespeicherten oder offenen Beitrag auslassen. |
 | G10/G13 | `MutationParticipantTest` beobachtet Ruheeintrag und ausbleibende Schreibzugriffe am gebundenen Registry-Paar. `MutationGuardTest` unterscheidet die gespeicherte passende Form, ungleichen Text mit Vergleichsmarker, Entfernung und unverglichenen Text. `ObjectPortMutationBoundaryTest` bindet einen ausfallenden Vergleich an die Objektkomponente und beobachtet Fehlercode, aufgerufenes Attribut sowie unveränderte Objekt-, Ledger-, Aufgaben-, Audit- und Outbox-Sicht. | Normale registrierte Relation als verwaltet behandeln, Vergleichsmarker ignorieren, Portausfall als fehlenden Vergleich behandeln. |
 
+Bei G13 beobachtet der vorhandene Fall in `PseudonymEqualityFormsTest` die Äquivalenz zweier Textkodierungen
+über den aktiven und einen früheren lesbaren Schlüssel. Der vorhandene `EngineObjectWriterTest` beobachtet die
+Übernahme der gespeicherten Form und die Marker für die drei Ausgänge am Writer. Die neuen Fälle ergänzen
+die IAM-Wächterentscheidung und den tatsächlichen Fehleraufruf in der Objektkomponente.
+
 Die G5-/G6-/G11-Präzisierungen betreffen die in `SPEC-388` Nr. 1 e) bereits gebundene interne Zugriffssicht. Die
 G2-/G4-/G7-/G9-Präzisierungen ergänzen die technischen Bedingungen der vorhandenen Teilnehmer- und Wächterpfade.
 G8, G10 und G12 können gegen vorhandene Festlegungen geprüft werden. Die zugehörigen Lastenheftkriterien
