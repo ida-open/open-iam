@@ -56,7 +56,7 @@ Closure-Stand entscheidet nach der Sperrklinke über eine höhere Untergrenze. G
   Die übrigen Fälle prüfen ihre Übergänge in `blf-engine`.
 - Planung, Nachholen und Erstberechnung trägt
   [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md). Den Broker-Eingang trägt
-  [slice-336](../in-progress/slice-336-nachrichteneingang-der-engine-belegen.md).
+  [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md).
 - Die Annahme eines Regelpakets und die atomare Anlage von Aktivierungsaufträgen liegen am Katalog und im
   Durchstich `E2E-053`. Die Unit-Fälle setzen bei festgeschriebenen Aktivierungsaufträgen an.
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
@@ -270,7 +270,7 @@ geprüften Snapshot-Versionen. Die Nacharbeit erneuert Matrix, Abdeckung und Ste
 
 | Grenze | Beleg / Träger |
 |---|---|
-| Doppelte Zustellung und Broker-Prüfwert aus [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary, Broker-Admission und Quittung | [slice-336](../in-progress/slice-336-nachrichteneingang-der-engine-belegen.md); der lokale Zustandsmonitor gehört hier zur Koordinationsprüfung. |
+| Doppelte Zustellung und Broker-Prüfwert aus [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary, Broker-Admission und Quittung | [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md); der lokale Zustandsmonitor gehört hier zur Koordinationsprüfung. |
 | Zyklusabweisung sowie Freigabe, Schlüsselwechsel und Autorisierung des Katalogports | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative und [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary/Negative liegen am Katalog und der Lifecycle-Aktivierung. `RuleActivationWork` wird erst mit festgeschriebenem Auftrag aufgerufen. Beleg des Bestands etwa `RuleActivationRejectionTest.kt`; dieser Slice hält die Abweisung beim Laden eines Aktivierungsstands. |
 | Snapshot-Bindung einer laufenden Auswertung und Audit der Freigabe bei gleichzeitigem Wechsel | [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary; hier gepinnter Stand der offenen Aktivierungsarbeit, Auswertung und Freigabeaudit am Katalogweg. |
 | Planung, Nachholen und Erstberechnung | [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md); dieser Slice beobachtet den planmäßigen Aufruf des Nachholens am Worker. |
