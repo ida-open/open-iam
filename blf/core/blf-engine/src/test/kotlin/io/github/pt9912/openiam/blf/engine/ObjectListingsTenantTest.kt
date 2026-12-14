@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test
  * Die Lesepfade `list`, `getRelation` und `listRelations` nennen Objekt- und Relationsspeicher den Mandanten des
  * Aufrufers.
  *
- * Der Aufbau der Fälle: Der Aufrufer gehört dem Mandanten `a`; der Mandant `b` führt unter denselben Kennungen
- * eigene Zeilen mit anderem Stand. Die Doubles nehmen allein den Mandanten des Geltungsraums (`ScopeViolation` sonst)
+ * Der Aufbau der Fälle: Der Aufrufer gehört dem Mandanten `a`; der Mandant `b` führt eigene Zeilen, teils unter
+ * denselben Kennungen wie `a`, mit anderem Stand. Die Doubles nehmen allein den Mandanten des Geltungsraums (`ScopeViolation` sonst)
  * und liefern je Mandant nur dessen Zeilen.
  */
 internal class ObjectListingsTenantTest {
