@@ -279,12 +279,12 @@ class AccessSourcesContractTest {
         fixture.defineRole(tenant, role, permissions)
         val from = fixture.time.plusSeconds(5)
         fixture.assign(tenant, identity, role, "stored", from, null)
-        fixture.requestAssign(tenant, identity, role, "requested", from, null, false)
-        fixture.requestAssign(tenant, identity, role, "approved", null, null, true)
+        fixture.requestAssign(tenant, identity, role, "with-date", from, null, false)
+        fixture.requestAssign(tenant, identity, role, "without-date", null, null, false)
         val stored = RoleAssignmentCandidate.Assignment("stored", role, permissions, from, null)
         val requests = listOf(
-            RoleAssignmentCandidate.OpenAssignRequest("requested", role, permissions, from, null),
-            RoleAssignmentCandidate.OpenAssignRequest("approved", role, permissions, null, null),
+            RoleAssignmentCandidate.OpenAssignRequest("with-date", role, permissions, from, null),
+            RoleAssignmentCandidate.OpenAssignRequest("without-date", role, permissions, null, null),
         )
         val rolesWithoutGovernance = RecordEffectiveRoles(fixture.memory.records, fixture.memory.objects)
 
