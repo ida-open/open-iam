@@ -61,6 +61,9 @@ class GuardPreviewTest {
      * V1 und V6: SPEC-386 Nr. 4 f) — die Prüfung nimmt den Wert der Vorschau. Ohne erreichte ruhende Beziehung sind
      * beide Paare gleich (SPEC-388 Nr. 1 d)); steigt `score` über 3, ist es ein Vorteil, bleibt er gleich, keiner.
      * Die Auswahl nennt die gelesene Definition.
+     *
+     * @spec SPEC-386 Nr. 4 f)
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `der Wert der Vorschau entscheidet ueber den Vorteil`() {
@@ -72,7 +75,12 @@ class GuardPreviewTest {
         assertEquals(allow, world.check(renaming, OWN))
     }
 
-    /** V2: SPEC-388 Nr. 1 d) — bei `MissingInput` endet die Prüfung mit `POLICY_UNAVAILABLE`. */
+    /**
+     * V2: SPEC-388 Nr. 1 d) — bei `MissingInput` endet die Prüfung mit `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     * @spec LH-FA-50 g) nicht auswertbare Vorschau
+     */
     @Test
     fun `MissingInput der Vorschau ist POLICY_UNAVAILABLE`() {
         val world = world()
@@ -80,7 +88,12 @@ class GuardPreviewTest {
         assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(renaming, OWN))
     }
 
-    /** V3: SPEC-388 Nr. 1 d) — bei `LimitExceeded` meldet der Aufrufer `POLICY_LIMIT_EXCEEDED`. */
+    /**
+     * V3: SPEC-388 Nr. 1 d) — bei `LimitExceeded` meldet der Aufrufer `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     * @spec LH-FA-50 g) Aufwandgrenze der Vorschau
+     */
     @Test
     fun `LimitExceeded der Vorschau ist POLICY_LIMIT_EXCEEDED`() {
         val world = world()
@@ -92,6 +105,8 @@ class GuardPreviewTest {
      * V4: SPEC-388 Nr. 1 d) — `remainingEffort` ist der unverbrauchte Teil der Grenze. Der Verbrauch davor ist die
      * Grenze minus den Rest; ist die Grenze genau dieser Verbrauch, erhält die Vorschau den Rest null, eins darunter
      * endet die Prüfung vor der Vorschau mit `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `remainingEffort ist die Grenze minus den Verbrauch davor`() {
@@ -111,6 +126,10 @@ class GuardPreviewTest {
      * V5: SPEC-386 Nr. 4 f) und 5, SPEC-388 Nr. 1 d) — der gemeldete `effort` zählt zur Grenze der Prüfung. Braucht die
      * Prüfung mit `effort` null genau `n`, besteht sie mit `effort` 7 bei der Grenze `n + 7` und ist eins darunter
      * `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-386 Nr. 4 f) und Nr. 5
+     * @spec SPEC-388 Nr. 1 d)
+     * @spec LH-FA-50 g) Aufwandgrenze beim Vergleich
      */
     @Test
     fun `effort der Vorschau zaehlt zur Grenze genau und eins darueber`() {
@@ -128,6 +147,8 @@ class GuardPreviewTest {
      * V7: SPEC-386 Nr. 4 a) — je Sicht vergleicht der Wächter die Werte dieser Sicht. Hält die Identität das Dokument
      * allein über eine ruhende Beziehung, wirkt allein die Sicht mit allen: Steigt `score` dort, ist es ein Vorteil;
      * steigt er allein in der Sicht ohne ruhende Beziehungen, in der kein Weg besteht, keiner.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `die Werte je Sicht entscheiden in ihrer Sicht`() {
@@ -141,6 +162,8 @@ class GuardPreviewTest {
     /**
      * V8: SPEC-386 Nr. 4 f) und g) — die Vorprüfung schließt eine Regel nicht über einen gespeicherten berechneten Wert
      * `subject.*` aus; die Prüfung nimmt den Wert der Vorschau. Gespeichert ist `clearance` `tief`, nachher `hoch`.
+     *
+     * @spec SPEC-386 Nr. 4 f) und g)
      */
     @Test
     fun `berechneter Wert subject bleibt in der Vorpruefung offen`() {
@@ -162,6 +185,8 @@ class GuardPreviewTest {
      * Ohne den Berechtigungsnamen, mit einer Bedingung über `subject.*`, die vorher und nachher falsch ist, und ohne
      * eine Beziehung, an der der Weg an der Identität enden kann, ist die Regel nicht möglich, und die Vorschau wählt
      * nichts.
+     *
+     * @spec SPEC-386 Nr. 4 f)
      */
     @Test
     fun `eine durch die Vorpruefung ausgeschlossene Regel liest keine Werte`() {
@@ -185,6 +210,8 @@ class GuardPreviewTest {
     /**
      * V10: SPEC-386 Nr. 4 c) und f) — ein vorgemerkter Zugriff zählt in der Vorprüfung wie eine bestehende Beziehung:
      * Endet der Weg allein über ihn an der Identität, ist die Regel möglich, und die Vorschau bestimmt ihre Werte.
+     *
+     * @spec SPEC-386 Nr. 4 c) und f)
      */
     @Test
     fun `vorgemerkter Zugriff macht die Regel in der Vorpruefung moeglich`() {
@@ -198,6 +225,8 @@ class GuardPreviewTest {
      * V11: SPEC-386 Nr. 4 f) — auch die Bedingung des Ziels gehört zur Vorprüfung: Ist sie über `subject.*` vorher und
      * nachher falsch, ist die Regel nicht möglich, und die Vorschau wählt nichts; ist sie wahr, bestimmt die Vorschau
      * die Werte der Regel.
+     *
+     * @spec SPEC-386 Nr. 4 f)
      */
     @Test
     fun `falsche Bedingung des Ziels schliesst die Regel in der Vorpruefung aus`() {
@@ -221,6 +250,8 @@ class GuardPreviewTest {
      * V12: SPEC-386 Nr. 4 a) — gleich ist allein, was in beiden Sichten vorher und nachher gleich ist. Der Weg zur
      * eigenen Identität besteht in beiden Sichten, daneben erreicht die Prüfung eine ruhende Beziehung; steigt `score`
      * allein in der Sicht ohne ruhende Beziehungen über 3, ist es ein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
      */
     @Test
     fun `ein Vorteil allein in der Sicht ohne ruhende Beziehungen weist ab`() {
@@ -235,6 +266,8 @@ class GuardPreviewTest {
      * V13: SPEC-388 Nr. 1 a) — eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch,
      * wenn sie alle Regeln ausschließt: Ohne Wegende an der Identität wählt die Vorschau nichts, und die Position des
      * Eintrags steht in `Allow`.
+     *
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `eine Vorpruefung, die alle Regeln ausschliesst, zaehlt die Position`() {
@@ -246,6 +279,9 @@ class GuardPreviewTest {
     /**
      * V14: SPEC-388 Nr. 1 d) und SPEC-386 Nr. 4 g) — die Auswahl nennt als Kandidaten für ausstehende Neuberechnung
      * den gelesenen berechneten Wert des geänderten Objekts.
+     *
+     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-386 Nr. 4 g)
      */
     @Test
     fun `die Auswahl nennt den gelesenen Wert des geaenderten Objekts als Kandidaten`() {

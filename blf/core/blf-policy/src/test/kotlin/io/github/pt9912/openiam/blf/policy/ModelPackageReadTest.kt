@@ -33,6 +33,8 @@ import org.junit.jupiter.api.Test
  * Lesen des Modellpakets über `PolicyModelCompiler.checkCandidate` (SPEC-388 Nr. 1 c)): Struktur nach SPEC-384 Nr. 1
  * und Nr. 2, Inhaltsprüfung nach SPEC-384 Nr. 3, Datei nach SPEC-463 und Ausdrücke nach SPEC-460. Beobachtet wird
  * allein der Bericht nach SPEC-387 Nr. 9 b): je Verstoß Code, Feldpfad nach (1) und `ruleId` nach (2).
+ *
+ * @spec SPEC-388 Nr. 1 c) Bericht der Inhaltsprüfung aus checkCandidate
  */
 class ModelPackageReadTest {
     private fun withRule(bad: Map<String, Any>): ModelCheckReport = check(model(rules = listOf(readRule(), bad)))
@@ -49,6 +51,9 @@ class ModelPackageReadTest {
      * Ein Modell mit jedem Teil einer Regel nach SPEC-384 Nr. 1 und Nr. 2 a) bis g), geschützten Attributen mit `HIDE`
      * und `DENY`, `metadata` aus Zeichenketten (SPEC-463 Nr. 1 d)) und bekannten `schemaRefs` hat keinen Verstoß, und
      * sein Fall besteht.
+     *
+     * @spec SPEC-384 Nr. 1 und 2
+     * @spec SPEC-463 Nr. 1 d) gültige metadata
      */
     @Test
     fun `gueltiges Modell mit jedem Regelteil hat keinen Verstoss`() {
@@ -92,6 +97,8 @@ class ModelPackageReadTest {
     /**
      * Ein Schritt mit `ZERO_OR_MORE` lässt den erreichten Typ stehen: Der folgende Schritt darf vom Typ davor ausgehen
      * (SPEC-384 Nr. 1 `PathStep`, Nr. 3 Schritte passend zu den Typen). Mit `ONCE` passt derselbe Schritt nicht.
+     *
+     * @spec SPEC-384 Nr. 1 und 3
      */
     @Test
     fun `ein Schritt ZERO_OR_MORE behaelt den Typ davor`() {
@@ -105,6 +112,9 @@ class ModelPackageReadTest {
      * Die Quellen nach SPEC-384 Nr. 2 d) mit ihren Typen nach SPEC-460 Nr. 3 b) und die Signaturen nach Nr. 6.
      * Grenze: `principal.principalId`, `principal.principalType` und `principal.systemRoles` fehlen, weil der
      * Ausdruck sie gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
+     *
+     * @spec SPEC-384 Nr. 2 d)
+     * @spec SPEC-460 Nr. 3 b) und Nr. 6 unterstützte Quellen und Signaturen
      */
     @Test
     fun `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen`() {
@@ -137,6 +147,11 @@ class ModelPackageReadTest {
      * (Nr. 2 f)), ein pseudonymisiertes Attribut nicht im Vergleich mit einem Literal (SPEC-186 Nr. 5). Der Feldpfad
      * nennt bei `add` das Argument, dessen Typ nicht passt, bei jeder anderen Funktion ihren Knoten und bei `attr`
      * dessen Knoten (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-460 Nr. 5 und 6
+     * @spec SPEC-384 Nr. 2 d) und f), Nr. 3
+     * @spec SPEC-186 Nr. 5
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Ausdruck ausserhalb der Signaturen wird mit Regel abgewiesen`() {
@@ -178,6 +193,10 @@ class ModelPackageReadTest {
      *
      * Grenze: Eine Funktion aus SPEC-186 Nr. 2 außerhalb der Teilmenge, die der Code im Modell liest, ist nicht
      * geprüft (Abweichung im Plan, §6).
+     *
+     * @spec SPEC-186 Nr. 2 und 3
+     * @spec SPEC-384 Nr. 2 d) und Nr. 3
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Ausdruck mit unzulaessiger Funktion wird mit Regel abgewiesen`() {
@@ -198,6 +217,11 @@ class ModelPackageReadTest {
      * Die Tiefe eines Knotens ist 1 plus die seines tiefsten Arguments (SPEC-460 Nr. 11); ein Ausdruck tiefer als
      * `MAX_EXPRESSION_DEPTH` = 32 (SPEC-006) ist ein Verstoß (SPEC-384 Nr. 3), einer mit genau dieser Tiefe nicht. Der
      * Feldpfad nennt den ersten Knoten jenseits dieser Tiefe (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-460 Nr. 11
+     * @spec SPEC-006 MAX_EXPRESSION_DEPTH
+     * @spec SPEC-384 Nr. 3
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Ausdruck tiefer als MAX_EXPRESSION_DEPTH wird mit Regel abgewiesen`() {
@@ -209,7 +233,12 @@ class ModelPackageReadTest {
             .rejected("$RULE.condition" + ".args[0]".repeat(maxExpressionDepth), "bad")
     }
 
-    /** `resource.*` ist bei der Ressource `TENANT` ein Verstoß am Knoten der Quelle (SPEC-384 Nr. 3, SPEC-387 Nr. 9 b) (1)). */
+    /**
+     * `resource.*` ist bei der Ressource `TENANT` ein Verstoß am Knoten der Quelle (SPEC-384 Nr. 3, SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-384 Nr. 3
+     * @spec SPEC-387 Nr. 9 b) (1)
+     */
     @Test
     fun `resource-Attribut bei TENANT wird abgewiesen`() {
         withRule(
@@ -218,7 +247,12 @@ class ModelPackageReadTest {
         ).rejected("$RULE.condition.args[0]", "bad")
     }
 
-    /** Ein Paket mit `policyModel` führt weder `rules` noch `processes` noch `segregationRules` (SPEC-027, SPEC-384 Nr. 1). */
+    /**
+     * Ein Paket mit `policyModel` führt weder `rules` noch `processes` noch `segregationRules` (SPEC-027, SPEC-384 Nr. 1).
+     *
+     * @spec SPEC-027 Ausschluss anderer Inhaltsarten im Modellpaket
+     * @spec SPEC-384 Nr. 1
+     */
     @Test
     fun `Modellpaket mit Regeln Prozessen oder Funktionstrennung wird abgewiesen`() {
         for (key in listOf("rules", "processes", "segregationRules")) {
@@ -226,7 +260,12 @@ class ModelPackageReadTest {
         }
     }
 
-    /** Ein unbekanntes Feld ist an jeder Stelle des Modells ein Verstoß mit seinem Pfad (SPEC-463 Nr. 2). */
+    /**
+     * Ein unbekanntes Feld ist an jeder Stelle des Modells ein Verstoß mit seinem Pfad (SPEC-463 Nr. 2).
+     *
+     * @spec SPEC-463 Nr. 2
+     * @spec SPEC-387 Nr. 9 b) (1)
+     */
     @Test
     fun `unbekanntes Feld wird an jeder Stelle mit seinem Pfad abgewiesen`() {
         val extra = "extra" to "x"
@@ -243,7 +282,12 @@ class ModelPackageReadTest {
             .rejected("$.policyModel.protectedAttributes[0].extra")
     }
 
-    /** `metadata` ist ein Objekt aus Zeichenketten (SPEC-463 Nr. 1 d)); `schemaRefs` nennt bekannte Typen (SPEC-384 Nr. 3). */
+    /**
+     * `metadata` ist ein Objekt aus Zeichenketten (SPEC-463 Nr. 1 d)); `schemaRefs` nennt bekannte Typen (SPEC-384 Nr. 3).
+     *
+     * @spec SPEC-463 Nr. 1 d)
+     * @spec SPEC-384 Nr. 3
+     */
     @Test
     fun `metadata und schemaRefs folgen ihrer Form`() {
         check(model(), mapOf("metadata" to mapOf("author" to true))).rejected("$.metadata.author")
@@ -259,6 +303,10 @@ class ModelPackageReadTest {
      * eine Regel mit `resource.typeId`, ein Pfadschritt und `process` (SPEC-384 Nr. 1). In einer Regel nennt der
      * Verstoß ihre `ruleId`, außer wenn `ruleId` selbst fehlt, außerhalb einer Regel keine (SPEC-387 Nr. 9 b) (2)).
      * Der Bericht nennt allein das fehlende Feld (SPEC-387 Nr. 9 b) (4)).
+     *
+     * @spec SPEC-384 Nr. 1
+     * @spec SPEC-463 Nr. 1
+     * @spec SPEC-387 Nr. 9 b) (1), (2) und (4)
      */
     @Test
     fun `jedes Pflichtfeld des Modells fehlt und wird abgewiesen`() {
@@ -286,6 +334,9 @@ class ModelPackageReadTest {
     /**
      * Eine doppelte `ruleId` ist ein Verstoß (SPEC-384 Nr. 3); er nennt die doppelte Kennung und den Feldpfad ihres
      * späteren Vorkommens (SPEC-387 Nr. 9 b) (1) und (2)).
+     *
+     * @spec SPEC-384 Nr. 3
+     * @spec SPEC-387 Nr. 9 b) (1) und (2)
      */
     @Test
     fun `doppelte ruleId nennt die Kennung an ihrem spaeteren Vorkommen`() {
@@ -297,6 +348,8 @@ class ModelPackageReadTest {
     /**
      * Ohne `ruleId` als Zeichenkette nennt ein Verstoß keine Regel: an `$.policyModel.rules` selbst, an einem Eintrag
      * von `rules`, der kein Objekt ist, und an einer `ruleId`, die keine Zeichenkette ist (SPEC-387 Nr. 9 b) (2)).
+     *
+     * @spec SPEC-387 Nr. 9 b) (2)
      */
     @Test
     fun `ein Verstoss ohne ruleId als Zeichenkette nennt keine Regel`() {
@@ -305,7 +358,11 @@ class ModelPackageReadTest {
         withRule(rule("bad", "object.read") + ("ruleId" to listOf("bad"))).rejected("$RULE.ruleId")
     }
 
-    /** `effect` ist `ALLOWANCE` oder `PROHIBITION`, `resource` `TENANT` oder `{ typeId }` mit bekanntem Typ (SPEC-384 Nr. 1, Nr. 3). */
+    /**
+     * `effect` ist `ALLOWANCE` oder `PROHIBITION`, `resource` `TENANT` oder `{ typeId }` mit bekanntem Typ (SPEC-384 Nr. 1, Nr. 3).
+     *
+     * @spec SPEC-384 Nr. 1 und 3
+     */
     @Test
     fun `Wirkung und Ressource ausserhalb der Struktur werden abgewiesen`() {
         withRule(rule("bad", "object.read", effect = "MAYBE")).rejected("$RULE.effect", "bad")
@@ -313,7 +370,12 @@ class ModelPackageReadTest {
         withRule(rule("bad", "object.read", resource = typed("nope"))).rejected("$RULE.resource.typeId", "bad")
     }
 
-    /** Eine Aktion außerhalb von SPEC-383 und eine, die nicht zur Ressource passt, ist ein Verstoß (SPEC-384 Nr. 3). */
+    /**
+     * Eine Aktion außerhalb von SPEC-383 und eine, die nicht zur Ressource passt, ist ein Verstoß (SPEC-384 Nr. 3).
+     *
+     * @spec SPEC-383 Aktionen und ihre Ressourcen
+     * @spec SPEC-384 Nr. 3
+     */
     @Test
     fun `Aktion ausserhalb von SPEC-383 oder unpassend zur Ressource wird abgewiesen`() {
         withRule(rule("bad", "object.read", "object.frobnicate")).rejected("$RULE.actions[1]", "bad")
@@ -321,7 +383,11 @@ class ModelPackageReadTest {
         withRule(rule("bad", "object.read", resource = "TENANT")).rejected("$RULE.actions[0]", "bad")
     }
 
-    /** `attributes` allein bei Regeln für `attribute.*`, mit bekannten Attributen (SPEC-384 Nr. 2 e), Nr. 3). */
+    /**
+     * `attributes` allein bei Regeln für `attribute.*`, mit bekannten Attributen (SPEC-384 Nr. 2 e), Nr. 3).
+     *
+     * @spec SPEC-384 Nr. 2 e) und Nr. 3
+     */
     @Test
     fun `attributes ausserhalb von attribute-Regeln oder unbekannt wird abgewiesen`() {
         val names = "attributes" to listOf("name")
@@ -331,7 +397,12 @@ class ModelPackageReadTest {
             .rejected("$RULE.attributes[1]", "bad")
     }
 
-    /** `permission` ist ein Name nach SPEC-308 Nr. 1 a): `[A-Za-z0-9_.:-]` mit 1 bis 128 Zeichen (SPEC-384 Nr. 2 a)). */
+    /**
+     * `permission` ist ein Name nach SPEC-308 Nr. 1 a): `[A-Za-z0-9_.:-]` mit 1 bis 128 Zeichen (SPEC-384 Nr. 2 a)).
+     *
+     * @spec SPEC-308 Nr. 1 a) Namensform
+     * @spec SPEC-384 Nr. 2 a)
+     */
     @Test
     fun `permission folgt dem Namensmuster bis 128 Zeichen`() {
         fun withPermission(name: String) = withRule(rule("named", "object.read") + ("permission" to name))
@@ -344,6 +415,8 @@ class ModelPackageReadTest {
 
     /**
      * `relationTypes` allein bei `relation.*` mit einer Relationsart des Ressourcentyps (SPEC-384 Nr. 2 e), Nr. 3).
+     *
+     * @spec SPEC-384 Nr. 2 e) und Nr. 3
      */
     @Test
     fun `relationTypes ausserhalb von relation-Regeln oder fremd wird abgewiesen`() {
@@ -367,6 +440,8 @@ class ModelPackageReadTest {
      * leerem `target` (kein `typeId`, kein nicht leerer `path`, keine `condition`) fehlt das Ziel
      * (`POLICY_RELATION_TARGET_MISSING` mit `ruleId`); ein Verbot mit leerem `target` ist `RULE_PACKAGE_REJECTED`, ein
      * Verbot ohne `target` gilt für jedes. `target` steht allein bei `relation.*`.
+     *
+     * @spec SPEC-384 Nr. 2 f) und Nr. 3
      */
     @Test
     fun `Ziel einer Relationsregel fehlt leer oder unpassend`() {
@@ -393,6 +468,9 @@ class ModelPackageReadTest {
      * Relation, `role_assignment`, `account_of`, `path` bei `TENANT` und eine Richtung oder Wiederholung außerhalb der
      * Struktur sind Verstöße (SPEC-384 Nr. 1, Nr. 2 c), Nr. 3). Der Feldpfad nennt den Schritt mit dem verletzten Feld,
      * bei einem Weg, der nicht bei `identity` endet, und bei `TENANT` `path` (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-384 Nr. 1, Nr. 2 c) und Nr. 3
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Pfad ausserhalb der Typen und Relationen wird abgewiesen`() {
@@ -413,6 +491,8 @@ class ModelPackageReadTest {
      * Eine Regel mit `process` steht allein bei `attribute.write`, `relation.create` und `relation.delete` mit
      * `{ typeId }`, ohne `permission` und `path`; `condition` liest allein `resource.*`, `target` allein `target.*`
      * (SPEC-384 Nr. 2 g), Nr. 3). Jede Abweichung wird mit der Regel abgewiesen.
+     *
+     * @spec SPEC-384 Nr. 2 g) und Nr. 3
      */
     @Test
     fun `Prozessregel ausserhalb von Nr 2 g wird abgewiesen`() {
@@ -438,7 +518,11 @@ class ModelPackageReadTest {
         }
     }
 
-    /** `process.packageId` ist eine Paketkennung nach SPEC-463 Nr. 1 a): `[A-Za-z0-9._-]` mit 1 bis 64 Zeichen. */
+    /**
+     * `process.packageId` ist eine Paketkennung nach SPEC-463 Nr. 1 a): `[A-Za-z0-9._-]` mit 1 bis 64 Zeichen.
+     *
+     * @spec SPEC-463 Nr. 1 a)
+     */
     @Test
     fun `Paketkennung eines Prozesses folgt dem Muster bis 64 Zeichen`() {
         fun withPackage(id: String) =
@@ -454,6 +538,9 @@ class ModelPackageReadTest {
      * `protectedAttributes` nennt bekannte Typ- und Attributkennungen und `onDenied` `HIDE` oder `DENY` (SPEC-384 Nr. 1,
      * Nr. 3); `onDenied` ist Pflicht. Der Feldpfad nennt das Feld des Eintrags, keine `ruleId` (SPEC-387 Nr. 9 b) (1)
      * und (2)).
+     *
+     * @spec SPEC-384 Nr. 1 und 3
+     * @spec SPEC-387 Nr. 9 b) (1) und (2)
      */
     @Test
     fun `geschuetztes Attribut ausserhalb der Struktur wird abgewiesen`() {
@@ -473,6 +560,7 @@ class ModelPackageReadTest {
      * `ruleId` nennt (SPEC-387 Nr. 9 b) (2)).
      *
      * @spec SPEC-384 Nr. 1
+     * @spec SPEC-387 Nr. 9 b) (2)
      */
     @Test
     fun `ruleId folgt der Form der Regelpakete bis 64 Zeichen`() {
@@ -508,6 +596,7 @@ class ModelPackageReadTest {
      * Aktion ihren späteren Eintrag (SPEC-387 Nr. 9 b) (1)); zwei verschiedene Aktionen werden angenommen.
      *
      * @spec SPEC-384 Nr. 1
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `leere und doppelte Aktion werden abgewiesen`() {
@@ -522,6 +611,7 @@ class ModelPackageReadTest {
      * (1)). Gleicher Typ mit anderem Attribut und anderer Typ mit gleichem Attribut werden angenommen.
      *
      * @spec SPEC-384 Nr. 1
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `doppeltes geschuetztes Attribut nennt den spaeteren Eintrag`() {
@@ -593,6 +683,7 @@ class ModelPackageReadTest {
      * (SPEC-387 Nr. 9 b) (1)).
      *
      * @spec SPEC-384 Nr. 2 f)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Attribut des Ziels verlangt genau einen Zieltyp`() {
@@ -612,6 +703,8 @@ class ModelPackageReadTest {
      * nicht die kanonische Form ist), nennt der Bericht allein `RULE_PACKAGE_REJECTED` mit dem Feldpfad `$` ohne
      * `ruleId`, ohne Ergebnis eines Prüffalls und mit leeren Listen in `rightsRelevant`, auch wenn eine Regel des
      * Inhalts verletzt ist (SPEC-387 Nr. 9 b) (3)). Derselbe Inhalt mit passendem Stand hat keinen Verstoß.
+     *
+     * @spec SPEC-387 Nr. 9 b) (3)
      */
     @Test
     fun `Inhalt der nicht zum Stand passt nennt allein die Wurzel`() {
@@ -642,6 +735,8 @@ class ModelPackageReadTest {
     /**
      * Vor dem Abgleich mit `packageRef` liest die Prüfung den Kopf der Datei: Fehlt `formatVersion`, nennt der Verstoß
      * dieses Feld, auch wenn der Stand nicht passt (SPEC-387 Nr. 9 b) (3)).
+     *
+     * @spec SPEC-387 Nr. 9 b) (3)
      */
     @Test
     fun `Kopf der Datei wird vor dem Abgleich mit dem Stand geprueft`() {
@@ -653,6 +748,8 @@ class ModelPackageReadTest {
      * Vor dem Abgleich mit `packageRef` liest die Prüfung die Form der Datei ohne das unbekannte Feld: Eine JSON-Zahl
      * nennt ihren Feldpfad auch bei fremdem Stand, ein unbekanntes Feld nur bei passendem; bei fremdem Stand steht
      * allein der Verstoß an `$` im Bericht (SPEC-387 Nr. 9 b) (3)).
+     *
+     * @spec SPEC-387 Nr. 9 b) (3)
      */
     @Test
     fun `unbekanntes Feld wird erst nach dem Abgleich mit dem Stand geprueft`() {

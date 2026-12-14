@@ -82,7 +82,12 @@ class RightsChangeGuardTest {
 
     private fun value(text: String) = TypedValue.Text(text)
 
-    /** W1: SPEC-386 Nr. 3 bis 5 — die eigene Person gewinnt eine Erlaubnis, die Änderung ist abgewiesen. */
+    /**
+     * W1: SPEC-386 Nr. 3 bis 5 — die eigene Person gewinnt eine Erlaubnis, die Änderung ist abgewiesen.
+     *
+     * @spec SPEC-386 Nr. 3 bis 5
+     * @spec LH-FA-50 h) Abweisung eines Vorteils
+     */
     @Test
     fun `Aenderung zu Gunsten der eigenen Person ist OWN_ADVANTAGE_REJECTED`() {
         assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, OWN))
@@ -91,6 +96,9 @@ class RightsChangeGuardTest {
     /**
      * W2: SPEC-386 Nr. 3 und SPEC-388 Nr. 1 a) — dieselbe Änderung durch einen Dritten besteht, und seine Position ist
      * geprüft.
+     *
+     * @spec SPEC-386 Nr. 3
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `dieselbe Aenderung durch einen Dritten besteht mit seiner Position`() {
@@ -100,6 +108,8 @@ class RightsChangeGuardTest {
     /**
      * W3: SPEC-388 Nr. 1 a) — zwei gleiche Einträge bleiben als zwei Positionen unterscheidbar; neben einem Dritten
      * weist der Eintrag der eigenen Person die ganze Änderung ab.
+     *
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `gleiche Eintraege bleiben unterscheidbar und ein eigener Eintrag weist ab`() {
@@ -107,7 +117,12 @@ class RightsChangeGuardTest {
         assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, THIRD, OWN))
     }
 
-    /** W4: SPEC-386 Nr. 1 und SPEC-388 Nr. 1 a) — ohne aktives Modell ist nichts rechterelevant, die Menge leer. */
+    /**
+     * W4: SPEC-386 Nr. 1 und SPEC-388 Nr. 1 a) — ohne aktives Modell ist nichts rechterelevant, die Menge leer.
+     *
+     * @spec SPEC-386 Nr. 1
+     * @spec SPEC-388 Nr. 1 a)
+     */
     @Test
     fun `ohne aktives Modell besteht die Aenderung mit leerer Menge`() {
         val world = GuardWorld(null, DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
@@ -118,6 +133,8 @@ class RightsChangeGuardTest {
      * W5: SPEC-388 Nr. 1 a) — ein Handle einer anderen Instanz, auch einer anderen Umsetzung, einer anderen
      * Transaktion desselben Mandanten und ein zweites Mal genutztes Handle weist der Wächter mit
      * `IllegalArgumentException` ohne Kennungen ab, ohne auf Identitäten, Rollen oder Vorschau zuzugreifen.
+     *
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `fremdes oder verbrauchtes Handle ist IllegalArgumentException vor dem Datenzugriff`() {
@@ -143,6 +160,9 @@ class RightsChangeGuardTest {
      * W6: SPEC-388 Nr. 1 — `open` und `check` in der Transaktion eines anderen Mandanten und ein Objekt eines anderen
      * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation` ohne Kennungen, ohne Sperre und ohne
      * Zugriff auf die Daten.
+     *
+     * @spec SPEC-388 Nr. 1 und Nr. 1 a)
+     * @spec LH-QA-07 Abwehr mandantenfremder Deltas
      */
     @Test
     fun `fremder Mandant ist ScopeViolation vor dem Datenzugriff`() {
@@ -165,7 +185,11 @@ class RightsChangeGuardTest {
         assertEquals(opened + 2, world.reads, "allein die Sichten des zweiten und dritten open")
     }
 
-    /** W7: SPEC-386 Nr. 6 — die Prüfung nimmt den Zähler der Zuordnungen des Mandanten in ihrer Transaktion. */
+    /**
+     * W7: SPEC-386 Nr. 6 — die Prüfung nimmt den Zähler der Zuordnungen des Mandanten in ihrer Transaktion.
+     *
+     * @spec SPEC-386 Nr. 6 Zähler der Zuordnungen
+     */
     @Test
     fun `open nimmt den Zaehler der Zuordnungen des Mandanten`() {
         val world = world()
@@ -174,7 +198,12 @@ class RightsChangeGuardTest {
         assertEquals(listOf(tx to TENANT), world.locks)
     }
 
-    /** W8: SPEC-386 Nr. 5 — braucht die Prüfung mehr als die Grenze, ist das Ergebnis `POLICY_LIMIT_EXCEEDED`. */
+    /**
+     * W8: SPEC-386 Nr. 5 — braucht die Prüfung mehr als die Grenze, ist das Ergebnis `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-386 Nr. 5
+     * @spec LH-FA-50 g) Aufwandgrenze
+     */
     @Test
     fun `Pruefung ueber der Grenze ist POLICY_LIMIT_EXCEEDED`() {
         assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world().check(freeing, OWN, limit = 0))
@@ -199,6 +228,9 @@ class RightsChangeGuardTest {
      * W9: SPEC-386 Nr. 7 b) — beendet die Verarbeitung eine Zuweisung einer Identität aus `P`, wirkt es zu Gunsten,
      * wenn dadurch ein Name entfällt, den ein Verbot nennt. Dieselbe Änderung an der Identität eines anderen und das
      * Ende eines Namens ohne Verbot bestehen.
+     *
+     * @spec SPEC-386 Nr. 7 b)
+     * @spec LH-FA-50 h) Vorteil durch Beenden einer Zuweisung
      */
     @Test
     fun `Beenden einer Zuweisung mit dem Namen eines Verbots weist allein an der eigenen Identitaet ab`() {
@@ -214,6 +246,8 @@ class RightsChangeGuardTest {
     /**
      * W13: SPEC-386 Nr. 3 und 7 b) — `P` umfasst die Identitäten vor oder nach der Änderung: Eine Identität, die der
      * Person allein vorher zugeordnet ist, zählt beim Beenden einer Zuweisung wie eine bestehende.
+     *
+     * @spec SPEC-386 Nr. 3 und 7 b)
      */
     @Test
     fun `Beenden zaehlt auch fuer eine Identitaet allein vor der Aenderung`() {
@@ -227,6 +261,8 @@ class RightsChangeGuardTest {
     /**
      * W14: SPEC-386 Nr. 7 — für das Entfallen eines Namens zählen allein Zuweisungen: Eine offene Anfrage `ASSIGN`
      * mit dem Namen des Verbots hält ihn beim Beenden der Zuweisung nicht.
+     *
+     * @spec SPEC-386 Nr. 7
      */
     @Test
     fun `eine offene Anfrage haelt den Namen beim Beenden nicht`() {
@@ -242,6 +278,8 @@ class RightsChangeGuardTest {
      * W15: SPEC-386 Nr. 3 — ein Principal ohne zugeordnete Identität hat keine: Dieselbe Änderung, die für die eigene
      * Identität ein Vorteil ist, weist der Guard für einen Eintrag ohne Identität vorher und nachher nicht ab. Welche
      * Positionen `Allow` dabei nennt, prüft der Fall nicht.
+     *
+     * @spec SPEC-386 Nr. 3
      */
     @Test
     fun `ein Principal ohne Identitaet hat keinen Vorteil`() {
@@ -253,6 +291,9 @@ class RightsChangeGuardTest {
     /**
      * W16: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 — das Zurückschreiben berechneter Werte wird wie ein Befehl
      * verglichen: Steigt `score` am Dokument der eigenen Identität über 3, ist es ein Vorteil; sinkt er, keiner.
+     *
+     * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-386 Nr. 4
      */
     @Test
     fun `Zurueckschreiben eines berechneten Werts zu Gunsten weist ab`() {
@@ -272,6 +313,9 @@ class RightsChangeGuardTest {
      * W11: SPEC-392 — ohne Angabe ist die Grenze `POLICY_CHANGE_CHECK_EFFORT` 100000. Beobachtet über den Rest, den die
      * Vorschau erhält: Er ist die Grenze minus den Verbrauch davor (SPEC-388 Nr. 1 d)), dieser hängt nicht von der
      * Grenze ab.
+     *
+     * @spec SPEC-392 POLICY_CHANGE_CHECK_EFFORT
+     * @spec SPEC-388 Nr. 1 d)
      */
     @Test
     fun `ohne Angabe ist die Grenze POLICY_CHANGE_CHECK_EFFORT`() {
@@ -290,6 +334,9 @@ class RightsChangeGuardTest {
     /**
      * W12: SPEC-388 und SPEC-441 Nr. 2 — scheitert die umschließende Transaktion beim Lesen durch die Sicht, erreicht
      * `TransactionFailed` den Aufrufer; der Wächter macht daraus kein Ergebnis.
+     *
+     * @spec SPEC-388 Nr. 1 Ausnahme aus der Transaktion
+     * @spec SPEC-441 Nr. 2 Durchreichen von TransactionFailed
      */
     @Test
     fun `TransactionFailed beim Lesen erreicht den Aufrufer`() {
@@ -306,6 +353,9 @@ class RightsChangeGuardTest {
      * SPEC-386 Nr. 7 b) und SPEC-388 Nr. 1 a): Im Kontext `PROCESSING` ist das Verlängern einer Zuweisung kein
      * Beenden und damit `POLICY_UNAVAILABLE`; das Beenden derselben Zuweisung an der eigenen Identität, deren Rolle
      * allein einen Namen ohne Verbot trägt, besteht mit der Position des Handelnden.
+     *
+     * @spec SPEC-386 Nr. 7 b)
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden`() {
@@ -327,6 +377,9 @@ class RightsChangeGuardTest {
      * ohne Handelnde mit leerer Menge. Jedes weitere Delta neben dem Beenden — Relation, Objekt, Rolle, Vermerk, neue
      * Zuweisung, Zuordnung einer Identität oder eines Principals, Anfrage, Ausnahme — und eine schon beendete Zuweisung
      * sind `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-386 Nr. 7 b)
+     * @spec SPEC-388 Nr. 1 a)
      */
     @Test
     fun `im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu`() {

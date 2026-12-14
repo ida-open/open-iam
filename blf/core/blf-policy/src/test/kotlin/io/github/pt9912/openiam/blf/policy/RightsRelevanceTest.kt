@@ -21,6 +21,8 @@ import org.junit.jupiter.api.assertThrows
  * Was aus dem aktiven Modell eines Mandanten rechterelevant ist (SPEC-386 Nr. 1), in den Zusammenfassungen von
  * [TenantModelPolicy]: `mutationModel` für die Sperrwahl vor der Sperre (SPEC-386 Nr. 6) und `activeReadReferences`
  * für die Neuberechnung. Das Modell kommt aus dem Katalog der [GuardWorld].
+ *
+ * @spec SPEC-386 Nr. 1
  */
 class RightsRelevanceTest {
     private val ownerPath = listOf(step("document_owner"))
@@ -41,6 +43,8 @@ class RightsRelevanceTest {
      * T1: SPEC-386 Nr. 1 und 6 — `mutationModel` nennt die Relationsarten der Wege, auch der Ziele, und die als
      * `resource.*`, `subject.*` und `target.*` gelesenen Attribute je Typ, nicht die offenen Quellen `call.*`; ohne
      * aktives Modell ist nichts rechterelevant. Eine Transaktion eines anderen Mandanten ist `ScopeViolation`.
+     *
+     * @spec SPEC-386 Nr. 1 aus dem aktiven Modell gelesene Eingaben für die Sperrwahl
      */
     @Test
     fun `mutationModel nennt Wege und gelesene Attribute je Typ`() {

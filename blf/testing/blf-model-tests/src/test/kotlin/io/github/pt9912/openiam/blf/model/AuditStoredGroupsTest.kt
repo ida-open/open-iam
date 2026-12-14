@@ -36,6 +36,8 @@ import java.util.UUID
  * Gespeicherte Feldgruppen eines Audit-Ereignisses nach SPEC-123 Manipulationserkennung a) (2) bis (4): Die Kette
  * speichert jedes Feld, das in den kanonischen Inhalt eingeht, und die Prüfoperation bildet diesen Inhalt aus dem
  * gespeicherten Ereignis neu.
+ *
+ * @spec SPEC-123 a) kanonischer Inhalt und gespeicherte Feldgruppen
  */
 class AuditStoredGroupsTest {
     private val at = Instant.parse("2026-07-08T09:10:11.123456789Z")
@@ -108,6 +110,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a) (3): Im kanonischen Inhalt stehen Zeitpunkte der Gruppen auf Millisekunden abgeschnitten nach SPEC-268,
      * Anzahlen als Zahl; gespeichert wird der Zeitpunkt exakt.
+     *
+     * @spec SPEC-268 Millisekunden im kanonischen Inhalt
      */
     @Test
     fun `Zeitpunkte einer Gruppe stehen im Inhalt abgeschnitten und im Speicher exakt`() {
@@ -212,6 +216,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a), SPEC-352: Ein Ereignis der Installation trägt `installationId` statt `tenantId`; seine gespeicherte
      * Payload trägt die Stammfelder und Gruppen und ergibt beim Lesen dasselbe Ereignis; `null` kommt nicht vor.
+     *
+     * @spec SPEC-352 Geltungsraum der Installation
      */
     @Test
     fun `ein Ereignis der Installation liest aus seiner Payload zurueck`() {

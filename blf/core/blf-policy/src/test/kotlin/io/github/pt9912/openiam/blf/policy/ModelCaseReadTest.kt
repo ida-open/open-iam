@@ -50,6 +50,8 @@ import org.junit.jupiter.api.Test
  * Grenze: Dass die Ausgangslage gelesen wird, zeigt ein Fall über das Ergebnis einer Auswertung; deren Regeln
  * (SPEC-385) setzen die Fälle voraus und belegen sie nicht. Die Kennung der Korrelation im Aufruf und die Kennungen
  * der Beziehungen der Ausgangslage sind nicht beobachtbar und nicht geprüft.
+ *
+ * @spec SPEC-388 Nr. 1 c) Bericht für die Prüffälle aus checkCandidate
  */
 class ModelCaseReadTest {
     private val stranger = mapOf("principal" to mapOf("issuer" to ISSUER, "principalId" to "stranger"))
@@ -67,6 +69,10 @@ class ModelCaseReadTest {
     /**
      * `passed` ist wahr genau dann, wenn das Ergebnis dem erwarteten gleicht, in der Reihenfolge der Fälle (SPEC-384
      * Nr. 4, SPEC-387 Nr. 9 b)). Die Rolle mit der Berechtigung wirkt nur an der Identität in `assignedTo` (Nr. 4 a)).
+     *
+     * @spec SPEC-384 Nr. 4 und 4 a)
+     * @spec SPEC-387 Nr. 9 b) Prüffallergebnis
+     * @spec LH-FA-50 e) erwartete Entscheidung aus der Ausgangslage
      */
     @Test
     fun `ein Fall besteht genau bei gleichem Ergebnis in der Reihenfolge der Faelle`() {
@@ -89,6 +95,10 @@ class ModelCaseReadTest {
      * Ein geschütztes Attribut ohne zutreffende Erlaubnis ergibt beim Lesen das `onDenied` seines Eintrags in
      * `protectedAttributes`, beim Schreiben `DENY` (SPEC-384 Nr. 1, SPEC-385 Nr. 7 a)); der Fall besteht bei diesem
      * Ergebnis (SPEC-387 Nr. 9 b)).
+     *
+     * @spec SPEC-384 Nr. 1
+     * @spec SPEC-385 Nr. 7 a)
+     * @spec SPEC-387 Nr. 9 b) Prüffallergebnis
      */
     @Test
     fun `geschuetztes Attribut ergibt beim Lesen sein onDenied`() {
@@ -112,7 +122,11 @@ class ModelCaseReadTest {
         )
     }
 
-    /** `expected` ist `ALLOW`, `DENY` oder `HIDE`; `FAILED` ist nicht erwartbar und besteht so nie (SPEC-384 Nr. 4). */
+    /**
+     * `expected` ist `ALLOW`, `DENY` oder `HIDE`; `FAILED` ist nicht erwartbar und besteht so nie (SPEC-384 Nr. 4).
+     *
+     * @spec SPEC-384 Nr. 4
+     */
     @Test
     fun `FAILED und unbekannte Erwartung werden abgewiesen`() {
         withCases(case(expected = "FAILED")).rejected("$CASE.expected")
@@ -124,6 +138,9 @@ class ModelCaseReadTest {
     /**
      * `request` nennt genau eines von `principal` und `process` (SPEC-384 Nr. 4 c)); der Feldpfad nennt `request`
      * (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-384 Nr. 4 c)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `genau eines von principal und process`() {
@@ -136,6 +153,10 @@ class ModelCaseReadTest {
      * Die Frage eines Prozesses trägt `process` und keinen Principal; eine Erlaubnis mit `process` gilt allein für
      * die Frage desselben Prozesses (SPEC-384 Nr. 2 g), Nr. 4 c), SPEC-385 Nr. 1 und Nr. 2). `process.packageId` ist
      * eine Paketkennung nach SPEC-463 Nr. 1 a).
+     *
+     * @spec SPEC-384 Nr. 2 g) und Nr. 4 c)
+     * @spec SPEC-385 Nr. 1 und 2
+     * @spec LH-FA-50 e) erwartete Prozessentscheidung aus der Ausgangslage
      */
     @Test
     fun `Prozessfrage wird mit ihrem Prozess gelesen`() {
@@ -161,6 +182,9 @@ class ModelCaseReadTest {
      * SPEC-385 Nr. 3).
      * Grenze: Dass ein geführter Principal seine Systemrollen trägt, ist nicht beobachtbar, weil der Ausdruck
      * `principal.systemRoles` gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
+     *
+     * @spec SPEC-384 Nr. 4 c)
+     * @spec SPEC-385 Nr. 3
      */
     @Test
     fun `Principal ohne Eintrag hat keine Identitaet`() {
@@ -179,6 +203,9 @@ class ModelCaseReadTest {
     /**
      * Identität: Art `PERSON` oder `SERVICE`, `active` als Wahrheitswert, Attribute des Typs `identity` (SPEC-384
      * Nr. 4, Nr. 4 a) und d)). Eine nicht aktive Identität ergibt `DENY` (SPEC-385 Nr. 2), ihr Attribut ist lesbar.
+     *
+     * @spec SPEC-384 Nr. 4 a) und d)
+     * @spec SPEC-385 Nr. 2
      */
     @Test
     fun `Identitaet wird mit Art Aktivitaet und Attributen gelesen`() {
@@ -199,6 +226,9 @@ class ModelCaseReadTest {
     /**
      * Kennungen sind `UUID` in der Textform nach SPEC-460 Nr. 4: 8-4-4-4-12 Hexziffern in Kleinschreibung (SPEC-384
      * Nr. 4 a)). Eine andere Kodierung desselben Werts wird vor jedem Vergleich abgewiesen.
+     *
+     * @spec SPEC-460 Nr. 4 UUID
+     * @spec SPEC-384 Nr. 4 a)
      */
     @Test
     fun `Kennungen sind kanonische UUID`() {
@@ -214,7 +244,12 @@ class ModelCaseReadTest {
             .rejected("$STATE.identities[0].identityId")
     }
 
-    /** Werte stehen in der Textform ihres Typs nach SPEC-460 Nr. 4 (SPEC-384 Nr. 4 a)); ein Wert falschen Typs ist ein Verstoß (d)). */
+    /**
+     * Werte stehen in der Textform ihres Typs nach SPEC-460 Nr. 4 (SPEC-384 Nr. 4 a)); ein Wert falschen Typs ist ein Verstoß (d)).
+     *
+     * @spec SPEC-460 Nr. 4
+     * @spec SPEC-384 Nr. 4 a) und d)
+     */
     @Test
     fun `Attributwerte in der Textform ihres Typs`() {
         fun document(values: Map<String, Any>) = withState(state(objects = listOf(obj("document", DOCUMENT, values))))
@@ -244,6 +279,9 @@ class ModelCaseReadTest {
     /**
      * Zwei zulässige Kodierungen desselben Werts (`DECIMAL` 1.5 und 1.50, `DATETIME` ohne und mit Nachkommastellen)
      * erfüllen denselben Vergleich (SPEC-460 Nr. 4, SPEC-384 Nr. 4 a)).
+     *
+     * @spec SPEC-460 Nr. 4 DECIMAL und DATETIME
+     * @spec SPEC-384 Nr. 4 a)
      */
     @Test
     fun `zwei Kodierungen desselben Werts werden gleich gelesen`() {
@@ -264,6 +302,9 @@ class ModelCaseReadTest {
     /**
      * `undetermined` nennt unbestimmte Attribute (SPEC-384 Nr. 4 a)): Eine Bedingung, die einen unbestimmten Wert
      * nennt, ist unbekannt, auch in `exists`; ein fehlender Wert ist es dort nicht (SPEC-385 Nr. 4).
+     *
+     * @spec SPEC-384 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4
      */
     @Test
     fun `unbestimmter Wert wird als unbestimmt gelesen`() {
@@ -277,7 +318,12 @@ class ModelCaseReadTest {
             .rejected("$STATE.objects[0].undetermined[0]")
     }
 
-    /** Eine ruhende Beziehung der Ausgangslage wird als ruhend gelesen (SPEC-384 Nr. 4, SPEC-385 Nr. 9). */
+    /**
+     * Eine ruhende Beziehung der Ausgangslage wird als ruhend gelesen (SPEC-384 Nr. 4, SPEC-385 Nr. 9).
+     *
+     * @spec SPEC-384 Nr. 4
+     * @spec SPEC-385 Nr. 9
+     */
     @Test
     fun `ruhende Beziehung wird als ruhend gelesen`() {
         val path = rule("path", "object.read") +
@@ -292,7 +338,12 @@ class ModelCaseReadTest {
         withCases(linked("active", "ALLOW", null), linked("dormant", "DENY", true), rules = listOf(path)).accepted()
     }
 
-    /** `call` trägt Zeitpunkt und Berechtigungen; ohne `call` ist eine Bedingung über `call.*` unbekannt (SPEC-385 Nr. 3). */
+    /**
+     * `call` trägt Zeitpunkt und Berechtigungen; ohne `call` ist eine Bedingung über `call.*` unbekannt (SPEC-385 Nr. 3).
+     *
+     * @spec SPEC-384 Nr. 4 c) call
+     * @spec SPEC-385 Nr. 3
+     */
     @Test
     fun `Aufruf wird mit Zeitpunkt und Berechtigungen gelesen`() {
         val permitted = rule("call", "object.read") + ("condition" to op(
@@ -316,6 +367,9 @@ class ModelCaseReadTest {
      * `process`, Ressource und vorgeschlagene Beziehung, jede Liste der Ausgangslage, `undetermined` eines Objekts,
      * `systemRoles` eines Principals und `owners` einer Rolle (SPEC-384 Nr. 4). Der Bericht nennt allein das fehlende
      * Feld (SPEC-387 Nr. 9 b) (4)).
+     *
+     * @spec SPEC-384 Nr. 4 Pflichtfelder
+     * @spec SPEC-387 Nr. 9 b) (1) und (4)
      */
     @Test
     fun `jedes Pflichtfeld des Pruefalls fehlt und wird abgewiesen`() {
@@ -364,13 +418,22 @@ class ModelCaseReadTest {
         }
     }
 
-    /** Eine leere Liste `records` ist zulässig (SPEC-384 Nr. 4 `TestState`); die Standard-Ausgangslage führt sie. */
+    /**
+     * Eine leere Liste `records` ist zulässig (SPEC-384 Nr. 4 `TestState`); die Standard-Ausgangslage führt sie.
+     *
+     * @spec SPEC-384 Nr. 4 TestState
+     */
     @Test
     fun `leere records werden angenommen`() {
         withState(state() + ("records" to emptyList<Any>())).accepted()
     }
 
-    /** Ein unbekanntes Feld ist an jeder Stelle eines Prüffalls ein Verstoß mit seinem Pfad (SPEC-463 Nr. 2). */
+    /**
+     * Ein unbekanntes Feld ist an jeder Stelle eines Prüffalls ein Verstoß mit seinem Pfad (SPEC-463 Nr. 2).
+     *
+     * @spec SPEC-463 Nr. 2
+     * @spec SPEC-387 Nr. 9 b) (1)
+     */
     @Test
     fun `unbekanntes Feld im Pruefall wird mit seinem Pfad abgewiesen`() {
         val extra = "extra" to "x"
@@ -396,6 +459,10 @@ class ModelCaseReadTest {
      * Rollen: Berechtigungen als Namen ohne Doppelte (SPEC-308 Nr. 1 a), SPEC-384 Nr. 2 a)), `owners` mit `issuer`
      * und `principalId` und wahlweise `dormant` als Wahrheitswert, `assignedTo` allein geführte Identitäten (Nr. 4,
      * Nr. 4 a) und d)). Eine doppelte Berechtigung nennt ihr späteres Vorkommen (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-308 Nr. 1 a) Berechtigungsnamen ohne Doppelte
+     * @spec SPEC-384 Nr. 4 a) und d)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Rolle wird mit Berechtigungen Verantwortlichen und Zuordnung gelesen`() {
@@ -416,6 +483,9 @@ class ModelCaseReadTest {
      * Ausgangslage: Eine unbekannte Relationskennung, ein Relationsende, das nicht als Objekt des Typs geführt ist, eine
      * unbekannte Identität eines Principals und eine unbekannte Systemrolle sind Verstöße (SPEC-384 Nr. 4 d)). Der
      * Feldpfad nennt das Feld mit der Kennung (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-384 Nr. 4 d)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Verweise der Ausgangslage auf nicht gefuehrte Objekte werden abgewiesen`() {
@@ -437,6 +507,10 @@ class ModelCaseReadTest {
      * Relation und Ziel sind bekannt bzw. geführt, Relation und Ziel stehen zusammen (SPEC-382 Nr. 1 h), SPEC-384
      * Nr. 4 c) und d)). Der Feldpfad nennt das Feld mit der Kennung, ein fehlendes `objectId` dieses Feld, Relation
      * ohne Ziel und Ziel ohne Relation `request` (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-382 Nr. 1 h)
+     * @spec SPEC-384 Nr. 4 c) und d)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Verweise der Anfrage auf nicht gefuehrte Objekte werden abgewiesen`() {
@@ -465,6 +539,10 @@ class ModelCaseReadTest {
      * Ein neues Objekt nennt vorgeschlagene Werte in der Textform ihres Typs und vorgeschlagene Beziehungen mit
      * bekannter Relation und geführtem Ziel (SPEC-382 Nr. 1 h), SPEC-384 Nr. 4 a) und d)). Ein nicht geführtes Ziel
      * nennt `targetId` der vorgeschlagenen Beziehung (SPEC-387 Nr. 9 b) (1)).
+     *
+     * @spec SPEC-382 Nr. 1 h)
+     * @spec SPEC-384 Nr. 4 a) und d)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Vorschlag eines neuen Objekts wird mit Werten und Beziehungen gelesen`() {
@@ -494,6 +572,7 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (1)
      * @spec LH-FA-50 e)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `caseId traegt ein Zeichen ausserhalb des Leerraums und keinen Doppel`() {
@@ -513,6 +592,7 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (2)
      * @spec LH-FA-50 e)
+     * @spec SPEC-387 Nr. 9 b) (1) und (4)
      */
     @Test
     fun `Felder der Ressource stehen je Art`() {
@@ -546,6 +626,8 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (3)
      * @spec LH-FA-50 e)
+     * @spec SPEC-383 Aktionen und ihre Ressourcen
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `Aktion passt zur Ressource der Anfrage`() {
@@ -586,6 +668,9 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (4)
      * @spec LH-FA-50 e)
+     * @spec SPEC-253 Nr. 3
+     * @spec SPEC-254 Nr. 2
+     * @spec SPEC-387 Nr. 9 b) (1) und (4)
      */
     @Test
     fun `Werte halten die Grenzen ihres Attributs`() {
@@ -635,6 +720,7 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (5)
      * @spec LH-FA-50 e)
+     * @spec SPEC-387 Nr. 9 b) (1) und (4)
      */
     @Test
     fun `Ausgangslage nennt keinen Eintrag zweimal`() {
@@ -668,6 +754,7 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (5)
      * @spec LH-FA-50 e)
+     * @spec SPEC-387 Nr. 9 b) (4)
      */
     @Test
     fun `Doppel bleibt neben einer Kennung ohne Wert`() {
@@ -702,6 +789,7 @@ class ModelCaseReadTest {
      *
      * @spec SPEC-384 Nr. 4 e) (6)
      * @spec LH-FA-50 e)
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `ein Wert ist nicht zugleich konkret und unbestimmt`() {

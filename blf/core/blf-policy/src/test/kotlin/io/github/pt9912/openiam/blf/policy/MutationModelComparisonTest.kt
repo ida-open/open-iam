@@ -25,6 +25,8 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Ein ohne Vorherbild geplantes Objekt bleibt als `i` geprüft, auch wenn es als `x` nicht zählt, und ein in der
  * Änderung gelöschtes Objekt zählt nicht als `x` (SPEC-386 Nr. 4 e)).
+ *
+ * @spec SPEC-386 Nr. 4 e)
  */
 class MutationModelComparisonTest {
     private val tenant = TenantId("a")

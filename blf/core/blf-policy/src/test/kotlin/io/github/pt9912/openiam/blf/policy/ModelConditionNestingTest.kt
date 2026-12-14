@@ -130,6 +130,11 @@ class ModelConditionNestingTest {
      * Argument, `not` verneint). Ein unbestimmtes inneres Argument macht jede Schachtelung unbekannt, auch unter
      * `isNull`, `coalesce` und `not`; ein Fehler ergibt `FAILED` mit seiner Kennung, auch hinter dem gewählten Argument
      * von `coalesce`. Ein fehlendes inneres Argument macht `not` unbekannt.
+     *
+     * @spec SPEC-460 Nr. 10 Verhalten geschachtelter Ausdrücke
+     * @spec SPEC-340 Nr. 7 b)
+     * @spec SPEC-385 Nr. 2, 4 und 6
+     * @spec LH-FA-50 g) Auswertungsfehler in geschachtelten Bedingungen
      */
     @Test
     fun `Schachtelungsmatrix unter isNull coalesce und not`() {
