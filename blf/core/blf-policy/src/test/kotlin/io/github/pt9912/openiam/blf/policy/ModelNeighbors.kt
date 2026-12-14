@@ -65,7 +65,6 @@ private fun set(node: Any?, at: List<Any>, value: Any): Any {
     }
 }
 
-/** Wert, der einem Feld den Wert nimmt, und was dem Feldpfad des Verstoßes folgt. */
 /**
  * [entry] ist der Wert eines Eintrags der Liste unter dem Feld, dem ein Verstoß am Eintrag `[0]` den Wert nimmt: ein
  * zweiter Nachbar am selben Feld.

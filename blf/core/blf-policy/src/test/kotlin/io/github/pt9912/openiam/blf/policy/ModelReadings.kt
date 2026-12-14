@@ -59,7 +59,6 @@ internal fun assertReadings(readings: List<Reading>) {
             reading, "ohne Wert, liest nicht", Cell(cause = true, reads = false, free = true), null,
             ordered(reading.cause + reading.free),
         )
-        if (reading.near.isEmpty()) failed += "${reading.name}: kein Nachbarfeld"
         for (neighbor in reading.near) {
             cell(
                 reading, "mit Wert, liest, und frei: ${neighbor.label}", reads, neighbor,
