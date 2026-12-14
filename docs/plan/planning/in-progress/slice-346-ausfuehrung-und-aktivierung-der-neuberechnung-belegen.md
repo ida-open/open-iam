@@ -49,10 +49,11 @@ Closure-Stand entscheidet nach der Sperrklinke über eine höhere Untergrenze. G
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
   allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Die Änderungen liegen in den Unit-Tests, der Dokumentation und den Abdeckungsbelegen. Die Engine bindet die
-  vorhandenen Test-Fixtures des BLF-Testkits im Testklassenpfad nach
-  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
-  Eine Änderung des Produktionspfads geht an einen eigenen Slice.
+- Die Änderungen liegen in den Unit-Tests, der Dokumentation und den Abdeckungsbelegen. Die Fälle nutzen
+  die Test-Fixtures der Speicher in den Runner- und Aktivierungsfällen im Test-Task von `blf-testing` nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+  Nr. 2 b).
+  Die übrigen Fälle prüfen ihre Übergänge in `blf-engine`.
 - Planung, Nachholen und Erstberechnung trägt
   [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md). Den Broker-Eingang trägt
   [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md).
@@ -97,12 +98,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
-      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
-      die Testbindung in `blf/core/blf-engine/build.gradle.kts`, der Gate-Index und die Sensorbeschreibung aus §3,
+- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit. Neben Plan und Review
+      ändern sich die Testquellen von `blf-engine` und `blf-testing`, der Gate-Index und die Sensorbeschreibung aus §3,
       die erzeugte Abdeckungsmatrix, `stempel/` und bei höherer Sperrklinke `spec/specification.md`
-      (`SPEC-539`, Historie)
-      sowie `tools/repo/coverage/untergrenzen.txt`.
+      (`SPEC-539`, Historie) sowie `tools/repo/coverage/untergrenzen.txt`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -128,15 +127,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/build.gradle.kts` | update | Testbindung der vorhandenen gebundenen Doubles, [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) |
-| `RecalculationWorkFixture.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Gebundene Speicher und nach Mandant getrennte Ausgangsbestände für Ausführung und Aktivierung |
-| `RecalculationRunnerClaimTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Fälligkeit, Übernahmegrenze und Lease nach `SPEC-004`, `SPEC-486`, `SPEC-510` |
+| `RecalculationWorkFixture.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Gebundene Speicher und nach Mandant getrennte Ausgangsbestände für Ausführung und Aktivierung |
+| `RecalculationRunnerClaimTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Fälligkeit, Übernahmegrenze und Lease nach `SPEC-004`, `SPEC-486`, `SPEC-510` |
 | `RecalculationWorkerTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Aufruf und Wartebedingungen der Fäden nach `SPEC-004`, `SPEC-486`, `SPEC-511`, `SPEC-512` |
 | `LifecycleWorkAdmissionTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Gemeinsamer Zustand und Serialisierung nach `SPEC-428` Nr. 1 und 7 |
 | `CalculationEventTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Fachliche Ursache und Hüllenformat nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3 und `SPEC-465` |
 | `RuleStandsTenantCacheTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Ladeprüfung je Mandant nach `SPEC-027`, `SPEC-041`, `SPEC-300` Nr. 7 |
-| `RuleActivationWorkTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Aktivierungsaufträge materialisieren, fortsetzen und bei Ladefehler erhalten, nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Bindung der Engine-Testeinheit an die Test-Fixtures des BLF-Testkits |
+| `RuleActivationWorkTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Aktivierungsaufträge materialisieren, fortsetzen und bei Ladefehler erhalten, nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Fälle zur Engine-Neuberechnung in beiden Testeinheiten, Persistenzaufbau im BLF-Testkit |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update bei höherer Sperrklinke | Gemessene Untergrenze nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7; Pin in `make docs-check` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix aus `make spec-abdeckung` mit Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien aus den nachgewiesenen Läufen |
@@ -151,8 +149,8 @@ und LifecycleWorkAdmission (1 von 10). `make durchstich-abdeckung` misst den Zus
 **Gelesen wurden** die Kriterien der Anforderungen im Bezug, `SPEC-026`, `SPEC-125`, `SPEC-185`, `SPEC-301`,
 `SPEC-386` Nr. 6 und 8 e), `SPEC-402` Nr. 3, `SPEC-420`, `SPEC-441` Nr. 2, 3 und 6, `SPEC-442` Nr. 3,
 `SPEC-461`, `SPEC-463` Nr. 1 bis 6, `SPEC-465` und `SPEC-486`; die Architektur-Sicht `ARC-003`, `ARC-008`,
-`ARC-025`. Die Tests binden vorhandene Speicher aus `MemoryPersistence`; eine fachliche Testnaht im Hauptquellsatz
-ist nicht vorgesehen.
+`ARC-025`. Runner- und Aktivierungsfälle verwenden die gebundenen Speicher aus `EngineWorld`. Die Tests beider
+Module laufen unter den gemeinsamen Zielen in `gradle/jvm-targets.properties` und tragen die Herkunft ihrer Testeinheit.
 
 ### Zustandsmatrix
 
