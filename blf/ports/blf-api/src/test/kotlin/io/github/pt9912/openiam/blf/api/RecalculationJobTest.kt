@@ -7,6 +7,12 @@ import org.junit.jupiter.api.assertThrows
 
 /** Paketkennungen von Aktivierungsursachen und ihre Bindung an den Regelstand. */
 class RecalculationJobTest {
+    /**
+     * Dass die Aktivierungsursache die Form der Paketkennung prüft, gilt so im Code; die Stelle nennt die Form von
+     * `packageId`.
+     *
+     * @spec SPEC-463 Nr. 1 a)
+     */
     @Test
     fun `Aktivierungsursache weist ungueltige Paketkennungen ab`() {
         for (invalid in listOf("", "rules/active", "a".repeat(65))) {
