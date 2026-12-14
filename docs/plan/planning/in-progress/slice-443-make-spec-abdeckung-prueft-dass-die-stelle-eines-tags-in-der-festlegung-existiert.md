@@ -78,8 +78,8 @@ schneidet neu.
   (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`); die Aufnahme der Matrix in `make gates` ist eine eigene
   Entscheidung.
 - Kein Ergebnis für Integration und E2E — das trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
-  dasselbe Werkzeug und teilen den Start-Trigger in §4.
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  Beide Slices ändern dasselbe Werkzeug und teilen den Start-Trigger in §4.
 - Keine Änderung des Lastenhefts und keine Änderung der Untergrenzen — die Matrix ist ein Werkzeug der Entwicklung,
   und `tools/repo/coverage/untergrenzen.txt` bleibt unverändert.
 

@@ -165,7 +165,7 @@ Matrix führt Kennungen, die kein Mensch und kein Werkzeug zur Spezifikation zur
 - Keine Entscheidung über die Fragen von
   [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (eingerückte Tabelle, Herkunft des Verbraucher-Projekts) und
-  [slice-443](../next/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) (Stelle
+  [slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) (Stelle
   des
   Tags) — sie berühren dieselbe Anm. 12; die Reihenfolge regelt §4.
 
@@ -227,7 +227,7 @@ Aussagen-Berührung steht hier gar nicht.
 - **Abgleich mit den Nachbarn:** Anm. 12 Nr. 1 a) berührt auch
   [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (eingerückte Tabelle gilt als Definition?), Nr. 1 c), Nr. 4 und Nr. 5
-  [slice-443](../next/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Der
+  [slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Der
   Architect liest deren Plan vor Frage 1 und 7 und nennt in §7, wo seine Fassung mit ihnen zusammenfällt.
 
 ## 4. Trigger
@@ -238,7 +238,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `SPEC-545` Anm. 12. Geprüft wird am Start mit
 `git grep -l 'spec-abdeckung\|SPEC-545' -- docs/plan/planning/in-progress/`; trifft es
 [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) oder
-[slice-443](../next/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), wartet
+[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), wartet
 dieser
 Slice bis zu ihrer Closure oder die drei Architect-Läufe fallen in einen Lauf (Entscheidung des Planners am Start, §7
 nennt sie). Der Slice startet mit dem Lauf des Architects; der Werkzeug-Slice beginnt erst, wenn die Entscheidung in §7
