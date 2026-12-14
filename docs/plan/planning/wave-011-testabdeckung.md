@@ -347,6 +347,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Festlegungen prüft, trägt zwei Tags (V-1: der Fall-Tag entfiel, der Klassen-Tag zählte den Fall weiter; V-3:
   `SPEC-384` ersetzte `SPEC-041`; V-4: der Rumpf verifiziert die Kette und hält die Projektionsbytes fest, ein
   Tag). · seit slice-420 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
+- Ein Nachtag-Slice schärft Regel 9 des Eintrags „seit slice-418“ (Lerneintrag von
+  [slice-419](in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md): Review und
+  Verifikation fanden fünf KDoc-Sätze, die die Spezifikation verneinten, wo eine Stelle besteht — F-1 zweimal, F-2, F-3
+  und V-2 —, obwohl Regel 9 die Suche verlangte): (9, geschärft) Der Lauf nennt in seinem Bericht je Satz, der die
+  Spezifikation verneint („gilt so im Code“, „legt … nicht fest“, „nennt … nicht“, „schweigt“), die Suchbegriffe, mit
+  denen er `spec/specification.md` durchsucht hat. Zu ihnen gehören neben Stichwort, Fehlercode und Operation der Typ-,
+  Feld- und Spaltenname des Gegenstands (Tabellenzeilen anderer Festlegungen nennen ihn nur so, etwa `CauseSet` und
+  `causes`) und die Wirkung, die der Fall verneint (ein Satz zu Log, Trace oder Audit nennt den Gegenstand nicht beim
+  Namen). Review und Verifikation halten die Liste gegen eine Suche nach diesen Wendungen im Diff. · seit slice-419 —
+  Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den
