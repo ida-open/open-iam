@@ -70,20 +70,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zustandsraum und Satztabelle: §3 trägt vor dem ersten Fall den fünften Stand „mit Wert, liest, und frei“ und je
+- [x] Zustandsraum und Satztabelle: §3 trägt vor dem ersten Fall den fünften Stand „mit Wert, liest, und frei“ und je
       Lese-Regel aus (4) mit lesender Prüfung die Zelle mit ihrem Nachbarfeld, vollständig je Eintrag und je Feld, das
       ein Verweis liest; die Satztabelle führt jeden Satz von (4) mit Zelle und Fall oder Ausnahme mit Grund.
-- [ ] Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `assertReadings` führt den
+- [x] Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `assertReadings` führt den
       fünften Stand für Regeln und Prüffall; je Zelle ein Fall, der unter der Mutation „die lesende Prüfung hängt vom
       Nachbarfeld ab“ rot wird (N4, N6 und M4 eingeschlossen), in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -192,7 +192,8 @@ Einträge, die kein Nachbar sind, mit dem Satz aus (4), der sie nennt):
 1. Unter einem Feld, das an seiner Stelle nicht stehen darf (`target`, `attributes`, `relationTypes` bei einer Aktion,
    die sie nicht zulässt; `process` einer Regel, die `SPEC-384` Nr. 2 g) nicht entspricht), wird nichts geprüft; ein
    Nachbar unter diesem Feld ist kein Nachbar, sondern entfällt nach (4) erster Punkt.
-2. **Abweichung (kein Träger; die Closure legt den Architect-Slice an):** Der Ansatz eines Schritts
+2. **Abweichung (Träger: [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)):**
+   Der Ansatz eines Schritts
    (`path[i].relation`) liest im Code den ganzen Schritt, also `direction`, `repeat` und jedes unbekannte Feld
    desselben Schritts (`ModelRelations.path`, `step.checked`); (4) nennt für ihn den Typ am Beginn des Wegs und die
    Schritte davor. Lesart A: nur der Typ am Beginn und die Schritte davor (der Code liest zu viel). Lesart B: auch
@@ -290,7 +291,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Stand der Closure:** Kopf von Implementer und Nacharbeit `848318617`; `main` steht auf `15931fc72` und ist der
+  Merge-Base des Zweigs. Review F-1 bis F-6 und Verifikation (erfüllt mit Auflagen A-1 bis A-3, vom Implementer
+  erledigt) sind unten mit Ausgang geführt; die Closure ändert keine Testquelle und kein `src/main`.
+- **Gegenstand und Ergebnis:** `assertReadings` führt zu den vier Ständen aus slice-411 den fünften („mit Wert, liest,
+  und frei“, je Nachbar) und einen sechsten (je Paar von Nachbarn). `ModelNeighbors` führt die Nachbarfelder je Eintrag;
+  Einträge der Listen (`actions`, `path`, `systemRoles`, `permissions`, `owners`, `assignedTo`, `undetermined`,
+  `call.permissions`) zählen als Nachbar. 35 `reading`-Aufrufe in `ModelRuleReadingTest` und 33 in
+  `ModelCaseReadingTest` tragen `Near.`-Nachbarn; der Fall `call liest kein anderes Feld des Pruefalls` belegt N6.
+  Der Diff trägt vier Testdateien in `blf-policy`, die Matrix (`SPEC-387` 45 auf 46), Stempel und Pläne; kein
+  `src/main`, keine Spezifikation, kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, also kein E2E. Kein Fall zeigte (4)
+  durch den Code verletzt: Der Code liefert nach der Lesung den Bericht, den (4) verlangt; es fehlte der Fall.
+- **Mutationsproben** (Wegwerfkopie, Verifikation, `:blf-policy:test` über beide Klassen): N4, N6, M4, Ra, Rb, Ca, Cb2,
+  Cb3 und CbF1 rot, jeweils mit dem Fall aus der Tabelle in §3. Der Reviewer fuhr N6, Ra, Cb und die Ausnahmemenge nach;
+  Cb überlebte dort und ist mit den Listeneinträgen als Nachbar (CbF1, Cb3 bis Cb5) rot.
+- **Zahlen:** `make umzugsbilanz`: Fälle 2309 gegen 2310, bilanzpflichtig 0, keine Befunde. `make spec-abdeckung`:
+  1244 Fälle mit Kennung, 0 Befunde, `docs/developer/spec-abdeckung.md` byte-gleich zur committeten.
+- **Review:** [Review](../../../reviews/2026-12-14-slice-433-review.md), 0 HIGH, 2 MEDIUM, 2 LOW, 2 INFO,
+  merge-blockierend durch F-1 und F-2, alle geschlossen. F-1 (MEDIUM, Probe Cb als „gleichwertig“ geführt, war es
+  nicht): Listeneinträge
+  als Nachbarn, Proben CbF1 und Cb3 bis Cb5 rot. F-2 (MEDIUM, Abweichung ohne Träger-Zeile): Der Plan nennt ehrlich
+  „kein Träger“, die Closure legt den Slice an (unten). F-3 (LOW, `readByResource` weiter als die Spec): nur `proposed`.
+  F-4 (LOW, Stand-Zählung im KDoc), F-5 (INFO, Zahl bei Ra: sechs statt acht Fälle) und F-6 (INFO, doppelter Satz im
+  Plan) im Slice geschlossen.
+- **Finding-Klassen des Reviews:** Mutationsprobe als gleichwertig geführt, obwohl überlebend · Abweichung ohne
+  Träger-Zeile · Ausnahme weiter als die Spec · Stand-Zählung im KDoc stimmt nicht mit der Schleife.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-433-verifikation.md), Verdikt erfüllt mit Auflagen.
+  Alle neun Farben der Mutationsliste unabhängig bestätigt. A-1 (verwaister KDoc-Einzeiler in `ModelNeighbors.kt`),
+  A-2 (Sperre „kein Nachbarfeld“ in `assertReadings` nie wahr) und A-3 (Satztabelle ein Absatz) sind vom Implementer
+  erledigt (`c44eca31f`, Stempel `848318617`). V-1 (Stempel `integration-open-iam-connector-keycloak-jdk21` von
+  `make stempel-check` genannt) ist Vorbestand auf `main`, gleiche Ausgabe dort; der Diff berührt weder Connector noch
+  Stempel der Einheit. Diese Closure schreibt ihn nicht und fährt keinen Integrationstest; die Behandlung liegt bei der
+  Zusammenführung auf `main`.
+- **Abweichung und Folge-Slice:** Der Ansatz eines Schritts (`path[i].relation`) liest im Code den ganzen eigenen
+  Schritt (`direction`, `repeat`, unbekannte Felder); `SPEC-387` Nr. 9 b) (4) nennt den Typ am Wegbeginn und die
+  Schritte davor. Kein offener Architect-Slice (440, 442, 443, 444, 446, 448, 450) trägt die Stelle; die Closure legt
+  [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) an (Lesarten A und B als Frage an
+  den Architect, keine entschieden) und führt ihn in `wave-004-kern` §4. Ausnahme 2 in §3 nennt ihn als Träger.
+- **Risiken aus §6, Ausgang:** (1) Der fünfte Stand zeigt Verstöße, die der Code verschweigt:
+  entfallen, kein Fall zeigte (4) im Code verletzt, `src/main` blieb unberührt; die Lücke, die sich zeigte (Cb), lag
+  im Fall, nicht im Code. Die
+  Abweichung zum Ansatz eines Schritts ist eine Lesart-Frage und steht bei slice-452. (2) Die Komplexitätsschwelle von
+  `solid-check` verlangt Helfer: entfallen, die Helfer in `ModelNeighbors` genügten, `make solid-check` ist grün.
+- **Was hat funktioniert:** Die Mutationsliste in §3 mit erwarteter Farbe vor dem Lauf; der Verifier fuhr alle neun
+  Proben unabhängig und fand dieselben Farben. Der Stand 6 (je Paar von Nachbarn) trug Ra und Cb2, die der fünfte Stand
+  allein nicht fängt.
+- **Was ging anders als geplant:** (a) Die Probe Cb stand im Plan als „grün, gleichwertig“ und überlebte zu Recht nicht
+  als Gleichwertigkeit: Ein Nachbar „Wert falscher Art“ ersetzt den Verstoß am Eintrag einer Liste nicht; erst der
+  Reviewer fuhr sie nach. (b) Der Träger der Abweichung zum Ansatz eines Schritts wurde erst im Review gesucht; der Plan
+  nannte slice-448, der die Zeile nicht führt. (c) Die Zahl bei Ra (acht statt sechs Fälle) stammte aus einer anderen
+  Fassung der Änderung.
+- **Doku-Update:** keiner. Der Diff ändert Testquellen, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
+  Validator: n/a (interne Wartung der Testfälle).
+- **Folge-Slices dieser Closure:** [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)
+  (Architect, `open/`).
+- **Steering-Loop-Eintrag (Lerneintrag):** Benannte Spec-Lücke: Der Ansatz eines Schritts nach `SPEC-387` Nr. 9 b) (4)
+  liest im Code mehr als der Satz nennt; Träger slice-452. Keine neue Regel: Die Beobachtung „überlebende Mutation als
+  gleichwertig geführt“ ist die Klasse von `BEO-ALL/tragende-stelle-ohne-fall` (Evidence `slice-433.md`); die Prosa-Form
+  ist dort ausgeschöpft, ein weiterer Satz wäre dieselbe Forderung noch einmal. Benannt, ohne Träger außer dem Plan: Ein
+  Nachbar „Wert der falschen Art“ stellt den Verstoß an einem Eintrag einer Liste nicht nach; der Zustandsraum der
+  Nachbarn führt die Einträge der Listen gesondert (§3, Stand 5). Kein Datum als Trigger; die Wellen-Closure liest den
+  Eintrag.
+- **Beobachtungs-Register:** Evidence `slice-433.md` in `BEO-ALL/tragende-stelle-ohne-fall` und
+  `BEO-ALL/spec-luecke-ohne-traeger`. Keine neue Beobachtung.
+- **Die drei Paarungen (Anker · Folge-Slice · Register):** Anker: Review und Verifikation oben (Pfade
+  `docs/reviews/2026-12-14-slice-433-review.md` und `docs/reviews/2026-12-14-slice-433-verifikation.md`); Folge-Slice:
+  slice-452; Register: die zwei Evidence-Dateien. Die Prüfung gehört der Wellen-Closure; der Punkt der DoD bleibt offen.
+- **Belege:** `make gates` Exit 0 am Kopf der Closure (unten im Bericht des Planners); Läufe der Verifikation:
+  `make stempel-check`, `make umzugsbilanz`, `bash tools/repo/spec-abdeckung.sh`, Mutationsproben (oben),
+  `make docs-check-host` Exit 0.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
