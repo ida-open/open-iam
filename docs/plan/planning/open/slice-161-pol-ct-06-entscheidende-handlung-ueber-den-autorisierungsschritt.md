@@ -51,7 +51,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Herkunft:** `POL-CT-06` aus [slice-137](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md) §3
 „Benannt statt gebaut“ (Review F-2, Verifikation V-1 und V-2). `POL-CT-20` aus der Übergabe in §7 von
-[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+[slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
