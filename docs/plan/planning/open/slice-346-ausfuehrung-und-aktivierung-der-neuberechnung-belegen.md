@@ -72,8 +72,10 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
-      Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`; dazu der
-      Cache-Schlüssel von `RuleStands` (§3, aus slice-438).
+      Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`. Dazu gehören
+      Gruppengröße der Übernahme und Leerlaufwartezeit (`SPEC-004` j), `SPEC-510` und `SPEC-512`, aus
+      [slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md)) und der Cache-Schlüssel von
+      `RuleStands` (§3, aus slice-438).
 - [ ] Aktivierung: `RuleActivationWork` hat Fälle zu
       [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle): die Aktivierung eines
       Regelpakets stößt die Neuberechnung an, eine abgewiesene nicht.

@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-489` ·
-`SPEC-510` · `SPEC-512` · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) ·
+`SPEC-004` · `SPEC-026` · `SPEC-386` · `SPEC-402` · `SPEC-441` · `SPEC-486` · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** Codex (Zweig `slice-335`).
 
@@ -35,14 +35,14 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Planung, Nachholen und Erstberechnung der Neuberechnung in `blf-engine` sind mit Unit-Tests zu
-[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-489` belegt, darunter das Nachholen
-nach Wiederanlauf ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)).
+[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-386` Nr. 4 e) belegt, darunter
+das Nachholen nach Wiederanlauf ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)).
 
-**Ist und Ziel:** `blf-engine` 64,2 % (2020 von 3146 Zeilen, Untergrenze 60) im Bericht von `make coverage-check` auf
-`main` am 2026-12-10; ungedeckt im Gegenstand rund 197 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
-derselben Module davor liegt. Ziel: `blf-engine` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
-Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel:** `make coverage-check` am Ausgangsstand `76f20ea9a` misst für `blf-engine` 87,1 % der
+Zeilen (2790 von 3201, Untergrenze 85). Der Slice sichert die Zusagen der drei Liefer-Punkte und setzt die Untergrenze
+nach der Messung am Closure-Stand nach
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+Nr. 7. Gemessen wird allein `make test` nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -51,8 +51,13 @@ Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckun
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Ausführung und Aktivierungsarbeit — die trägt
+- Übernahme und Leerlauf (`SPEC-004` j), `SPEC-510` und `SPEC-512`) gehören zur Ausführung in
   [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
+- `SPEC-489` führt den Driving Port zum Auflisten, Wiederaufnehmen und Verwerfen. Dessen Verhalten tragen die
+  Vertragsfälle des Testkits. Die hier geprüfte Planung legt Aufträge aus Änderungen an.
+- Die Zyklenprüfung bei Veröffentlichung nach
+  [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) bleibt beim
+  Regelpaket. Die geplanten Fälle arbeiten mit bereits aktiven Ständen.
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -69,18 +74,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Planung: `RecalculationScheduler` hat Fälle zu
-      [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation), `SPEC-489` und den Grenzen `SPEC-510`
-      und `SPEC-512`.
-- [ ] Nachholen: `RecalculationCatchup` hat Fälle zum Nachholen nach Wiederanlauf
-      ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)): ältester Auftrag zuerst,
-      kein Auftrag doppelt.
-- [ ] Erstberechnung: `InitialCalculationProof` hat Fälle zu
-      [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation).
-- [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
-      Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
-      Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
-      Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
+- [ ] Planung: `RecalculationScheduler` hält Auftragsursachen und Stände auseinander, plant je betroffenen Regelstand
+      und erfasst bei Brokerbetrieb die gelesenen geänderten Eingaben
+      ([LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis Nr. 3, `SPEC-386` Nr. 8 e)).
+- [ ] Nachholen: `RecalculationCatchup` bindet bei Wiederanlauf jede fällige Änderung einmal. Der Nachweis erfasst
+      fehlende, abgelaufene und noch wirksame Outbox-Zeilen, Gruppengrenze und Mandantengrenze
+      ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), `SPEC-486` Nr. 1).
+- [ ] Erstbestimmung: `InitialCalculationProof` erkennt die erstmalige Bestimmung mit den Urhebern der Anlage.
+      Einträge mit fremden oder fehlenden Urhebern, ein bestimmter Vorwert oder ein Vermerk tragen den Nachweis nicht
+      (`SPEC-386` Nr. 4 e), Nr. 8 b) und e), Nr. 9 a)).
+- [ ] Untergrenze: Die aktuelle Messung bestätigt die Untergrenze für `blf-engine` in der Gate-Konfiguration und in
+      `SPEC-539` nach der Sperrklinke. `make coverage-check` meldet für das Modul keinen Hinweis auf eine höhere
+      Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
 - [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
@@ -90,8 +95,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       slice-300).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
-      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
-      die Testnähte aus §3.
+      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
+      die beiden Sensor-Dokumente aus §3, `docs/developer/spec-abdeckung.md` und `stempel/`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -118,24 +123,39 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Testfälle zu Planung, Nachholen und Erstbestimmung bei `make test` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `RecalculationScheduler` (77), `RecalculationCatchup` (77), `InitialCalculationProof` (43). Die Liste ist der
-  Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Keine erwartet; Zeit und Fäden kommen über die vorhandenen Konstruktor-Parameter.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Nachholen überspringt den ältesten Auftrag;
-  Grenze `SPEC-510` um eins verschoben; Erstberechnung ohne Nachweis bestätigt; in jeder Bedingung der Planung jedes
-  Glied einzeln.
+- Die vereinigten Messdateien aus `make test` belegen am Ausgangsstand `76f20ea9a` für die drei Klassen samt
+  ihren inneren Klassen 140 von 158, 65 von 77 beziehungsweise 41 von 43 Zeilen. Der einzelne Test-Task von
+  `blf-engine` belegt im selben Stand 106 von 158 Zeilen des Schedulers. Die anderen beiden Klassen erreichen
+  die Unit-Tests anderer Module.
+- Mit den neuen Fällen misst `make coverage-check` 87,5 % für `blf-engine` (2801 von 3201 Zeilen, 1899 von 2584
+  Zweigen). Die Sperrklinke bestätigt die Untergrenze von 85 %. Der Nachholworker gewinnt elf abgedeckte Zeilen.
+  Die drei Klassen gewinnen zusammen 29 abgedeckte Zweige.
+- `make durchstich-abdeckung` misst am Ausgangsstand für `blf-engine` 87,5 % mit Testumgebung und 94,5 % vereinigt.
+  Als Untergrenze zählt die Messung der Unit-Tests.
+- Der Nachholworker wählt fällige Zeilen aus den Seiten von `unattachedCauses` (`SPEC-441` Nr. 6 e)). Fälligkeit
+  folgt aus der Frist nach `SPEC-402` Nr. 3 c). Der Nachweis prüft die Menge und die einmalige Bindung über die
+  Seiten anhand der Ordnung des Speicher-Ports.
+- Die drei Testklassen nutzen `RecalculationFixture` mit dessen bestehenden Speicher- und Katalog-Doubles.
+  Lokale Rückgaben stellen die offenen Einträge, Outbox-Zeilen und Vermerke für den jeweiligen Testfall bereit.
+  Zeit, Auftrags- und Ereigniseingaben verwenden vorhandene Konstruktor-Parameter. Testnähte im Hauptcode entfallen.
+- Jede Festlegung dient als Orakel. Eine Abweichung im Hauptcode oder eine fehlende Festlegung bekommt in §7 einen
+  Beleg mit Träger. Die Entscheidung über die erste Bestimmung folgt `SPEC-386` Nr. 4 e) am Ort des Nachweises.
+- Im Ausgangsstand erfasst die bestehende Konfigurationsprobe in `RecalculationTest` eine ungültige Gruppengröße
+  und unzulässige Wartezeiten des Workers. Die Zuordnung beider Grenzen zur Ausführung steht in §1.
+- Mutationsproben: Die Tabelle benennt vor den Läufen pro Bereich einen Bruch der Zusage. Beobachtete Ergebnisse
+  und zusätzliche einzelne Teilbedingungen kommen als Beleg zum jeweiligen Fall.
+
+| Stelle | Proben | Erwartung im Fall |
+|---|---|---|
+| `RecalculationScheduler.schedule`, `affected`, `scheduleRoot` | Mandantenprüfung auslassen, Attributfilter entfernen, Ursache um eine Version verschieben, Brokerpfad überspringen | Fremde Ursache bleibt ohne Auftrag, geänderte gelesene Eingaben bleiben bis zur Zustellung offen und Ursachen behalten ihre Kennung und Version |
+| `RecalculationCatchup.select`, `expired`, `runTenant` | Fehlende Outbox-Zeile als noch wirksam werten, Ablaufvergleich strikt machen, leeres `sentAt` als abgelaufen werten, Gruppengrenze verschieben | Fällige Änderungen werden einmal und in begrenzten Gruppen bearbeitet, der fällige Rest bleibt sichtbar |
+| `RecalculationCatchup.allTenants`, `execute` | Nach Ausfall des ersten Mandanten abbrechen, Konflikt ohne Wiederholung melden | Der zweite Mandant holt nach, die Ausfallmeldung folgt danach, ein Konflikt kann wiederholt werden |
+| `InitialCalculationProof.checkFirstWrite`, `checkOrigins`, `hasBlock` | Prüfung auf Erstversion, Ursprung der gelesenen Eingaben, Bindung des Auftrags oder Vermerke auslassen | Belegte Anlage besteht, unbelegte oder spätere Bestimmung wird zurückgewiesen |
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -170,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Untergrenze ist nach der Sperrklinke angehoben, und die
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Untergrenze folgt der Sperrklinke, und die
 Closure-Notiz verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte

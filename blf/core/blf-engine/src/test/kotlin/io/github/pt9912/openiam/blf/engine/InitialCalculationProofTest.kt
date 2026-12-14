@@ -1,0 +1,175 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.OutboxTrace
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.rules.AttributeRef
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+internal class InitialCalculationProofTest : RecalculationFixture() {
+    private val creator = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "ada")))
+    private val foreign = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "grace")))
+    private val stored = ObjectInstance(a, UUID(0, 1), "identity", "", 1, names("Ada", "Lovelace"))
+    private val version = RuleVersion("anzeige", "1.0.0")
+    private val job = RecalculationJob(
+        a, UUID(0, 2), stored.id, stored.typeId, version, stored.id, 1, creator,
+        RecalculationStatus.IN_PROGRESS, 1, now, 1, now.plusSeconds(5),
+    )
+    private val event = UUID(0, 3)
+    private val creation = OpenInputCause(
+        a, event, stored.id, null, null, null, stored.id, 1, event, creator, listOf(job.jobId),
+    )
+    private val given = creation.copy(attributeId = "given_name")
+    private val family = creation.copy(attributeId = "family_name")
+    private var open = listOf(creation, given, family)
+    private var trace: OutboxTrace? = OutboxTrace(event, now, creator, null, null)
+    private var block: RecalculationBlock? = null
+    private val active = catalog.activate(a, anzeige)
+    private val prepared = RecalculationPreparation.Prepared(
+        RecalculationPreparation.Inputs(listOf(active), null), stored.version,
+        stored.copy(properties = stored.properties + ("display_name" to TypedValue.Text("Ada Lovelace"))),
+        CounterMode.ADVANCE, relevant = setOf("display_name"),
+        inputsRead = setOf(AttributeRef(stored.typeId, "given_name"), AttributeRef(stored.typeId, "family_name")),
+    )
+    private val provenance = object : RecalculationStore by jobs {
+        override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
+            requireOwnTenant(tx, tenantId)
+            return open.filter { it.tenantId == tenantId && it.objectId in objectIds }
+        }
+    }
+    private val outbox = object : OutboxStore by UnusedOutbox {
+        override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? {
+            requireOwnTenant(tx, tenantId)
+            return trace?.takeIf { it.eventId == eventId }
+        }
+    }
+    private val proof = InitialCalculationProof(object : RecalculationStore by provenance {
+        override fun findBlock(
+            tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+        ): RecalculationBlock? {
+            requireOwnTenant(tx, tenantId)
+            return block?.takeIf { it.objectId == objectId && it.attributeId == attributeId }
+        }
+    }, outbox)
+
+    private fun check(
+        order: RecalculationJob = job,
+        before: ObjectInstance = stored,
+        calculation: RecalculationPreparation.Prepared = prepared,
+    ) = unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> proof.check(tx, order, before, calculation) }
+
+    /**
+     * Die erste Bestimmung hat einen Auftrag der Anlage und deren vollständige offene Urheber.
+     *
+     * @spec SPEC-386 Nr. 4 e) und Nr. 8 b)
+     */
+    @Test
+    fun `Die Anlage belegt die erste Bestimmung eines fehlenden oder unbestimmten Werts`() {
+        check()
+        check(before = stored.copy(properties = stored.properties + ("display_name" to UndeterminedValue)))
+    }
+
+    /** @spec SPEC-386 Nr. 4 e) */
+    @Test
+    fun `Spätere Version und bereits bestimmter Wert sind keine Erstbestimmung`() {
+        val later = stored.copy(version = 2)
+        assertThrows(BlfException::class.java) {
+            check(order = job.copy(causeVersion = 2), before = later, calculation = prepared.copy(objectVersion = 2))
+        }
+        val alreadySet = stored.copy(properties = stored.properties + ("display_name" to TypedValue.Text("früher")))
+        assertThrows(BlfException::class.java) { check(before = alreadySet) }
+        assertThrows(BlfException::class.java) { check(order = job.copy(causeId = UUID(0, 4))) }
+        assertThrows(BlfException::class.java) { check(order = job.copy(causeVersion = 2)) }
+    }
+
+    /** @spec SPEC-386 Nr. 4 e) und Nr. 8 b) und e) */
+    @Test
+    fun `Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen`() {
+        open = listOf(creation, given)
+        assertThrows(BlfException::class.java) { check() }
+        open = listOf(creation, given, family.copy(causes = foreign))
+        assertThrows(BlfException::class.java) { check() }
+        open = listOf(creation, given, family.copy(changeId = UUID(0, 4), eventId = UUID(0, 4), causeVersion = 2))
+        assertThrows(BlfException::class.java) { check() }
+        open = listOf(creation.copy(jobs = listOf(UUID(0, 5))), given, family)
+        assertThrows(BlfException::class.java) { check() }
+        open = listOf(creation, given, family)
+        trace = null
+        assertThrows(BlfException::class.java) { check() }
+        trace = OutboxTrace(event, now, foreign, null, null)
+        assertThrows(BlfException::class.java) { check() }
+    }
+
+    /** @spec SPEC-386 Nr. 4 e) und Nr. 9 a) */
+    @Test
+    fun `Ein Vermerk liefert zusätzliche Urheber und schließt den Nachweis der Anlage aus`() {
+        for (attribute in listOf("given_name", "display_name")) {
+            block = RecalculationBlock(a, stored.id, attribute, null, emptyList(), foreign, now, 1)
+            assertThrows(BlfException::class.java) { check() }
+        }
+    }
+
+    /**
+     * Der Vermerk wird über den portablen Zugang gelesen, sobald der Speicher ihn bietet.
+     *
+     * @spec SPEC-441 Nr. 6 i)
+     * @spec SPEC-386 Nr. 9 a)
+     */
+    @Test
+    fun `Der portable Zugang liefert den Vermerk zum berechneten Attribut`() {
+        val key = RecalculationBlockKey(a, stored.id, "display_name")
+        val portable = object : RecalculationStore by provenance, PortableRecalculationBlocks {
+            override fun findPortableBlock(
+                tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+            ): PortableRecalculationBlock? {
+                requireOwnTenant(tx, tenantId)
+                if (RecalculationBlockKey(tenantId, objectId, attributeId) != key) return null
+                return PortableRecalculationBlock(key, null, emptyList(), foreign, now, 1)
+            }
+
+            override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                throw UnsupportedOperationException()
+
+            override fun putPortableBlock(
+                tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+            ) = throw UnsupportedOperationException()
+
+            override fun portableBlocks(
+                tx: Transaction, tenantId: TenantId, after: RecalculationBlockKey?, limit: Int,
+            ) = throw UnsupportedOperationException()
+        }
+        val portableProof = InitialCalculationProof(portable, outbox)
+
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertThrows(BlfException::class.java) { portableProof.check(tx, job, stored, prepared) }
+        }
+    }
+
+    /** @spec SPEC-386 Nr. 4 e) und Nr. 8 e) */
+    @Test
+    fun `Eingabezeilen allein belegen keine Anlage`() {
+        open = listOf(given, family)
+        assertThrows(BlfException::class.java) { check() }
+    }
+}
