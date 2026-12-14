@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
 **Berührte Spec-Stellen:** `SPEC-346` Nr. 2, Nr. 3 und Nr. 10 · `SPEC-348` Nr. 5 bis 7 · `SPEC-339` Nr. 2 · `SPEC-356`
-Nr. 7 · `SPEC-386` Nr. 1 · `SPEC-440` Nr. 6.
+Nr. 7 · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 6.
 
 **Verantwortlich:** Claude (Zweig `slice-413`).
 
@@ -59,7 +59,7 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
   unter `make test` kein Fall erreicht; gerufen wird sie allein aus der Komposition der Referenzanwendung für
   `ModelRightsChangeGuard` und `AssignmentPeople`. Die Zusage steht: Eine Transaktion mit Bedingung oder Vergleich
   nimmt zuvor den Zähler der Zuordnungen (`SPEC-348` Nr. 7 Satz 3 mit `SPEC-346` Nr. 10), die Prüfung einer
-  rechterelevanten Änderung ebenso (`SPEC-386` Nr. 1, Sperrreihenfolge), und die Abweisung einer Transaktion eines
+  rechterelevanten Änderung ebenso (`SPEC-386` Nr. 6, Sperrreihenfolge), und die Abweisung einer Transaktion eines
   anderen Mandanten geht jedem Zugriff voraus, wie P12 in slice-345 sie für `PrincipalRecords.lock` belegt. Eine
   Entscheidung braucht E8 nur, wenn der Fall zeigt, dass die Stellen die Sperre nicht festlegen.
 
@@ -107,6 +107,9 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-14** (Implementer, nach dem Review): Die Stelle der Sperre bei E8 heißt `SPEC-386` Nr. 6
+  (Kopf, §1) statt Nr. 1; der Fall zu E8 trägt zusätzlich `SPEC-441` Nr. 2 g); `columns` überlebt wie `source_id`;
+  der Ausgang für `isDormant` und den Personenvergleich steht als Ist ohne Festlegung in §3.
 
 ### Entscheidungen E1 bis E7
 
@@ -189,9 +192,10 @@ grün; der
 Fall „eine Person in DELETED erfüllt die Bedingung nicht“ (`ACCESS_DENIED` aus `requireDecisive`, nach der Änderung
 über `active = false`) und `RoleResponsibilitiesTest` halten das alte Verhalten nicht fest. Kein Fall entfällt oder
 zieht um; die Tabelle `Fall → Ziel` entfällt.
-
-**Fälle des Laufs** (Tag je Fall nach dem Wortlaut der Stelle; die Plan-Angabe „`SPEC-386` Nr. 1“ bei E8 trägt die
-Sperre nicht, sie steht in `SPEC-386` Nr. 6 und gilt der Prüfung, die der Fall nicht fährt, deshalb trägt E8 allein
+**Fälle des Laufs** (Tag je Fall nach dem Wortlaut der Stelle; die Sperre des Zählers der Zuordnungen steht in
+`SPEC-386` Nr. 6 und `SPEC-348` Nr. 7, nicht in `SPEC-386` Nr. 1; der Fall zu E8 fährt allein die Sperre in
+`lockAssignments`, nicht die Prüfung der Rechte, und trägt `SPEC-348` Nr. 7 und für den anderen Mandanten
+`SPEC-441` Nr. 2 g)):
 `SPEC-348` Nr. 7):
 
 | Punkt | Datei | Fall | Tag | Mutation |
@@ -203,7 +207,7 @@ Sperre nicht, sie steht in `SPEC-386` Nr. 6 und gilt der Prüfung, die der Fall 
 | E2 | `IdentityViewGapsTest` (neu) | Zeile fehlt, Zone `Nirgendwo/Stadt`: `resolve` und `assignee` enden mit `PERSISTENCE_UNAVAILABLE` | `SPEC-339` Nr. 2 | `zone` fällt auf `UTC` zurück |
 | E3 | dieselbe | `mac` mit 31 und 33 Bytes: `PRINCIPAL_KEY_UNAVAILABLE`, mit 32 keine Abweisung | `SPEC-346` Nr. 2 b) | `check(mac.size == 32)` entfällt |
 | E4 | dieselbe | Principal mit Surrogat in `issuer` bzw. `principalId`: `ACCESS_DENIED` ohne `mac`, `readableKeyIds`, Zeilenzugriff | `SPEC-346` Nr. 3 g) | Prüfung in `find` entfällt; Prüfung in `key` entfällt |
-| E8 | dieselbe | `lockAssignments` sperrt `iam_principal_state` geteilt; Transaktion eines anderen Mandanten: `ScopeViolation` vor jedem Zugriff | `SPEC-348` Nr. 7 | Sperre entfernt; Prüfung des Mandanten entfernt |
+| E8 | dieselbe | `lockAssignments` sperrt `iam_principal_state` geteilt; Transaktion eines anderen Mandanten: `ScopeViolation` vor jedem Zugriff | `SPEC-348` Nr. 7, `SPEC-441` Nr. 2 g) | Sperre entfernt; Prüfung des Mandanten entfernt |
 | E5 | `ModuleCreationTest` | `binding()` nennt Typ und Operation, die zweite `bind` je Bindung: `IllegalStateException` | `SPEC-440` Nr. 6 j) | Name der Operation geändert; `check(!::creator.isInitialized)` entfällt |
 | E6 | `RecordSourceAttributesTest` | je Zweig nach der Verknüpfung `PERSISTENCE_UNAVAILABLE` | `SPEC-356` Nr. 7 | je Zweig `?: return emptySet()` statt `?: unavailable()` |
 | E7 | `ModuleCreationTest` | `auditDraft` bei `REJECTED`: `CREATE_UNIT` ohne `unitId` | `SPEC-341` Nr. 3 b) | `takeIf { outcome == "EXECUTED" }` entfällt |
@@ -211,7 +215,18 @@ Sperre nicht, sie steht in `SPEC-386` Nr. 6 und gilt der Prüfung, die der Fall 
 **Rot gesehen** am 2026-12-14 in einer Wegwerfkopie von `98af3c0dc`: Jede Mutation der Tabelle färbt den Fall rot,
 bei E3 je `>= 32` und `<= 32` und bei E6 je Zweig der Spalte „Mutation“. Eine Mutation von `source_id` der
 Verknüpfung in `RecordSourceAttributes` färbt keinen Fall: Die Spalte ist im Schema `required`, der Zweig ist durch
-Daten nicht erreichbar; `columns` der Konfiguration (ebenfalls `required`) ist nicht mutiert.
+Daten nicht erreichbar; `columns` der Konfiguration (ebenfalls `required`) überlebt dieselbe Mutation aus demselben
+Grund.
+
+**Ist ohne Festlegung** (kein Satz der Spezifikation; der Fall `ohne Festlegung ist der Ausgang …` in
+`IdentityViewGapsTest` trägt keinen Tag): Die Prüfung in `PrincipalRecords.find` weist auch `samePerson`,
+`belongsTo` und `identitiesOfActors` mit einem `ActorRecord` ohne UTF-8-Form mit `ACCESS_DENIED` ab (vorher
+`IllegalArgumentException` im Paar), und `RecordDormancy.isDormant` endet für einen solchen Principal über
+`PrincipalKeys.key` mit `ACCESS_DENIED`; `SPEC-346` Nr. 3 g) nennt allein die Auflösung, `SPEC-340` Nr. 3 und
+`SPEC-346` Nr. 2 schweigen. Träger fehlt: Keine Architect-Slice in `open/` führt den Gegenstand
+(`slice-416` führt `RecordAssignmentRevision`, Teilnehmer und Wächter, nicht die Ruhenssicht oder den
+Personenvergleich eines Principals ohne UTF-8-Form); Vorschlag an den Planner: ein Satz in `SPEC-346` Nr. 3 g) oder
+ein Folge-Slice des Architects.
 
 **Akzeptierte Negative (einmalig und harmlos, hier entschieden):**
 

@@ -1,7 +1,9 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
@@ -25,6 +27,7 @@ class IdentityViewGapsTest {
     private val now = Instant.parse("2099-12-11T12:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
     private var macSize = 32
+    private val unencodable = listOf(Actor("\uD800", "a-person"), Actor("https://idp.example", "a-person\uDC00"))
     private val keyCalls = mutableListOf<String>()
     private val welt = IdentityWelt(lookupKeys = this::watched)
 
@@ -93,9 +96,8 @@ class IdentityViewGapsTest {
 
     /**
      * Vorbedingung: Principals, deren `issuer` bzw. `principalId` ein einzelnes UTF-16-Surrogat trägt, und ein
-     * Principal mit Umlaut und Surrogatpaar. Ausgeführt: `resolve` und `assignedIdentity`, dann `isDormant` mit einem
-     * Ruheeintrag der Stellung. Folge: Der Principal ohne UTF-8-Form endet mit `ACCESS_DENIED`; `resolve` und
-     * `assignedIdentity` lesen keine Zeile und fragen den Port nicht, `isDormant` fragt `mac` nicht. Der Principal mit
+     * Principal mit Umlaut und Surrogatpaar. Ausgeführt: `resolve` und `assignedIdentity`. Folge: Der Principal ohne
+     * UTF-8-Form endet mit `ACCESS_DENIED`; beide lesen keine Zeile und fragen den Port nicht. Der Principal mit
      * Umlaut und Surrogatpaar hat keine Identität.
      *
      * @spec SPEC-346 Nr. 3 g)
@@ -104,9 +106,7 @@ class IdentityViewGapsTest {
     fun `ein Principal ohne UTF-8-Form wird mit ACCESS_DENIED abgewiesen, ohne Zeile und Port`() {
         val sicht = RecordSicht(welt.records)
         val principals = over(sicht)
-        val unencodable = listOf(Actor("\uD800", "a-person"), Actor("https://idp.example", "a-person\uDC00"))
         val encodable = Actor("https://idp.example", "ä-person-😀")
-        welt.position(DormantPosition.ROLE_OWNER, "role-a", Actor("https://idp.example", "someone-else"))
         keyCalls.clear()
 
         unencodable.forEach { bad ->
@@ -116,22 +116,48 @@ class IdentityViewGapsTest {
         assertEquals(emptyList<String>(), keyCalls)
         assertEquals(emptyList<RecordSicht.Call>(), sicht.calls.filter { it.table == PrincipalRecords.TABLE })
 
+        assertNull(welt.tx { principals.resolve(it, welt.tenant, encodable, null, now) })
+    }
+
+    /**
+     * Ist ohne Festlegung: Keine Stelle der Spezifikation sagt, wie die Ruhenssicht und der Personenvergleich einen
+     * Principal ohne UTF-8-Form behandeln. Vorbedingung: ein Ruheeintrag der Stellung. Ausgeführt: `isDormant`, dann
+     * `samePerson`, `belongsTo` und `identitiesOfActors` mit einem solchen Principal. Folge: Jede Operation endet mit
+     * `ACCESS_DENIED`; `isDormant` fragt `mac` nicht.
+     */
+    @Test
+    fun `ohne Festlegung ist der Ausgang von Ruhenssicht und Personenvergleich für einen Principal ohne UTF-8-Form`() {
+        welt.position(DormantPosition.ROLE_OWNER, "role-a", Actor("https://idp.example", "someone-else"))
+        keyCalls.clear()
+
         unencodable.forEach { bad ->
+            val record = ActorRecord(bad.issuer, bad.principalId)
+            val other = ActorRecord("https://idp.example", "someone-else")
             rejected(ErrorCode.ACCESS_DENIED) {
                 welt.tx { welt.dormancy.isDormant(it, welt.tenant, DormantPosition.ROLE_OWNER, "role-a", bad) }
             }
+            rejected(ErrorCode.ACCESS_DENIED) { welt.tx { welt.principals.samePerson(it, welt.tenant, record, other) } }
+            rejected(ErrorCode.ACCESS_DENIED) {
+                welt.tx { welt.principals.belongsTo(it, welt.tenant, record, UUID.randomUUID(), null) }
+            }
+            rejected(ErrorCode.ACCESS_DENIED) {
+                welt.tx {
+                    welt.principals.identitiesOfActors(
+                        it, welt.tenant, listOf(record), IdentityMembershipChange(emptyList(), emptyList()),
+                    )
+                }
+            }
         }
         assertEquals(emptyList<String>(), keyCalls.filter { it == "mac" })
-
-        assertNull(welt.tx { principals.resolve(it, welt.tenant, encodable, null, now) })
     }
 
     /**
      * Ausgeführt: `lockAssignments` in einer Transaktion des Mandanten, dann in der eines anderen Mandanten.
      * Folge: Der Aufruf liest allein den Zähler der Zuordnungen und sperrt ihn geteilt; die Transaktion des anderen
-     * Mandanten endet mit `ScopeViolation`, bevor ein Speicher gefragt wird.
+     * Mandanten endet mit `ScopeViolation`; kein Speicher wird vorher gefragt.
      *
      * @spec SPEC-348 Nr. 7
+     * @spec SPEC-441 Nr. 2 g)
      */
     @Test
     fun `lockAssignments sperrt den Zähler geteilt und weist einen anderen Mandanten vor jedem Zugriff ab`() {
