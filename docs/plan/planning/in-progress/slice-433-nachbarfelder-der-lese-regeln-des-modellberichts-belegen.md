@@ -205,9 +205,10 @@ die folgenden Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar d
 **Stand 6: zwei Nachbarn zugleich.** Eine Prüfung, die am Wert eines Nachbarn hängt, dessen Feld keine Zelle liest
 (`permission` an `effect`, `principalType` an `issuer`), fällt nur auf, wenn beide Felder zugleich einen Verstoß tragen.
 Dafür legt `assertReadings` zu jedem Paar von Nachbarn derselben Zelle den Stand „mit Wert, liest, und frei“ mit beiden
-an; erwartet ist die geordnete Vereinigung. Ausgenommen sind Paare, deren Pfad ineinander liegt, und `typeId` der Ressource mit `proposed`: (4) nennt in der
-Anfrage `proposed`, `attributeId` und `relationTypeId` als Leser von `typeId`. `proposedRelations` und `objectId` sind
-keine Ausnahme, weil (4) sie dort nicht nennt und die Paare mit dem Code übereinstimmen.
+an; erwartet ist die geordnete Vereinigung. Ausgenommen sind Paare, deren Pfad ineinander liegt, und `typeId` der
+Ressource mit `proposed`: (4) nennt in der Anfrage `proposed`, `attributeId` und `relationTypeId` als Leser von
+`typeId`. `proposedRelations` und `objectId` sind keine Ausnahme, weil (4) sie dort nicht nennt und die Paare mit dem
+Code übereinstimmen.
 
 Als Nachbar gilt auch ein Eintrag einer Liste des Eintrags mit eigenem Verstoß (`actions`, `path`, `systemRoles`,
 `permissions`, `owners`, `assignedTo`, `undetermined`, `call.permissions`): ein Wert der falschen Art am Eintrag `[0]`.
