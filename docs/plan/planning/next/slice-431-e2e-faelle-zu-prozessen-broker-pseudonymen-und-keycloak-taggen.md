@@ -18,7 +18,7 @@ Nr. 5) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 4) 
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-431`).
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)). **Datum:** 2026-12-13.
