@@ -296,7 +296,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     [slice-449](../open/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
   - 18 Fälle in Dateien mit Tags: `PostgresConnectionPoolTest` 8 von 19 (zweites `close`, `abort`, nach `close`,
     Unterbrechung beim Warten, Öffnen scheitert zweimal, nach dem Schließen, Ausnahme unverpackt: `SPEC-441` Nr. 2 h)
-    (1) bis (3) nennt keinen dieser Zweige), `ErrorCodeTest` 2 von 7 (Namensform und Meldung der Codes), `CauseSetTest` 1
+    (1) bis (3) nennt keinen dieser Zweige), `ErrorCodeTest` 2 von 7 (Namensform und Meldung der Codes),
+    `CauseSetTest` 1
     von 10 (Gleichheit), `BindTest` 1 von 2 („gebunden“): Träger slice-449. Sechs Fälle schreiben das Ist fest, wo die
     Festlegung schweigt oder die Lesart offen ist: `PostgresAuditLogTest` 1 von 7 (Entwurf eines anderen Mandanten),
     `EntryTypesTest` 1 von 6 (Textform der Eingaben der Laufzeit), `RecordErasureTest` 1 von 3 (`limit` unter 1),
@@ -359,7 +360,8 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     V-9 (INFO, Rückführung gegen slice-420): erledigt, slice-420 liegt auf `main` und in diesem Zweig (`1d2c0b65f`),
     Matrix und Stempel danach neu (`c75efd2b2`, `c814ee360`). V-10 (INFO, §7 offen): hier erfüllt.
 - **Risiken aus §6, Ausgang:** (1) Klassen-Tag über Fälle mit verschiedenen Festlegungen: nicht eingetreten;
-  Klassen-Tags stehen allein an `DdlFixtureTest` und `ArchiveSchemaFixtureTest` (jeder Fall trägt `SPEC-542` Anm. 10 Nr. 8 a),
+  Klassen-Tags stehen allein an `DdlFixtureTest` und `ArchiveSchemaFixtureTest` (jeder Fall trägt `SPEC-542` Anm. 10
+  Nr. 8 a),
   alle neun Rümpfe gelesen) und an `SecretValueTest` (unverändert); sonst sitzt der Tag am Fall. (2) Eingang vieler
   Einheiten: eingetreten, 69 Stempel (44 Test-Einheiten in `jdk21` und `jdk25`, 22 Messdateien `.abdeckung`, 3
   Integrationsstempel), siehe „Kosten der Stempel“. (3) Matrix nach einem Merge veraltet: eingetreten bei beiden
@@ -384,9 +386,12 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   beiden Lesarten an den Planner, nicht als Entscheidung im KDoc.
 - **Was ging anders als geplant:** (a) Regel 9 verlangte die Suche, und fünf Sätze verneinten die
   Spezifikation trotzdem, wo eine Stelle bestand (F-1 zweimal, F-2, F-3, V-2); der fünfte stand in `EntryTypesTest`,
-  dessen Sätze der Review auf der Liste der 25 führte, ohne diesen zu treffen. (b) Die Befunde des Reviews kehrten als V-1 bis V-3 wieder
-  (`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`). (c) Der Plan zählte 56 Fälle ohne Kennung im Kommentar; mit den 18
-  Fällen ohne Tag in Dateien mit Tags sind es 74, und die Tabelle in §3 führte sie je Datei veraltet (V-7). (d) Die Zahl der getaggten
+  dessen Sätze der Review auf der Liste der 25 führte, ohne diesen zu treffen. (b) Die Befunde des Reviews kehrten
+  als V-1 bis V-3 wieder
+  (`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`). (c) Der Plan zählte 56 Fälle ohne Kennung im Kommentar; mit
+  den 18
+  Fällen ohne Tag in Dateien mit Tags sind es 74, und die Tabelle in §3 führte sie je Datei veraltet (V-7). (d) Die
+  Zahl der getaggten
   Fälle der Persistenz war 38 beim Implementer und 32 bei Verifikation und Planner; sie unterscheiden sich im Filter
   (Regel 10 gilt weiter).
 - **Folge-Slices dieser Closure** (beide in `open/`, in den Wellen geführt; wenige Träger, keiner je Befund):
