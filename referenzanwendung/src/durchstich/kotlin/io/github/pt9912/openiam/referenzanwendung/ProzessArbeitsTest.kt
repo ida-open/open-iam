@@ -87,7 +87,11 @@ class ProzessArbeitsTest {
         }
     }
 
-    /** Gleichzeitige Worker übernehmen eine WAKE-Generation einmal, auch solange der Adapteraufruf wartet. */
+    /**
+     * Gleichzeitige Worker übernehmen eine WAKE-Generation einmal, auch solange der Adapteraufruf wartet.
+     *
+     * @spec SPEC-454 Nr. 4 Eine übernommene Wake-Vormerkung wird von einem gleichzeitigen Worker nicht erneut aufgerufen
+     */
     @Test
     fun `zwei Worker rufen dieselbe Wake-Generation einmal auf`() {
         val tenant = tenant()
@@ -123,7 +127,11 @@ class ProzessArbeitsTest {
         }
     }
 
-    /** Nach Verlust des Dispatch-Workers eröffnet die persistente Lease eine erneute Übernahme. */
+    /**
+     * Nach Verlust des Dispatch-Workers eröffnet die persistente Lease eine erneute Übernahme.
+     *
+     * @spec SPEC-454 Nr. 4 Persistente Wake-Vormerkung bleibt nach Worker-Verlust erneut übernehmbar
+     */
     @Test
     fun `Wake bleibt nach Verlust des Workers bis zur Wiederaufnahme vorgemerkt`() {
         val tenant = tenant()
@@ -156,7 +164,11 @@ class ProzessArbeitsTest {
 
     private class DispatchWorkerLost : Error()
 
-    /** Ein Restart erhält den Zeitpunkt der Vormerkung auf beiden Seiten des Fristendes. */
+    /**
+     * Ein Restart erhält den Zeitpunkt der Vormerkung auf beiden Seiten des Fristendes.
+     *
+     * @spec SPEC-462 Nr. 6 a) Vor Frist vorgemerkter Treffer wirkt nach Neustart, verspäteter Treffer lässt den Schritt scheitern
+     */
     @Test
     fun `nur vor Frist vorgemerkte Ereignisse koennen einen Warteschritt nach Restart fortsetzen`() {
         val tenant = tenant()

@@ -153,7 +153,7 @@ der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice 
 allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
 ([slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
 [slice-430](../done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md),
-[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md))
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md))
 möglich, davor endet
 er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
 Folge-Slice des Architects ihn löst.
@@ -182,7 +182,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ist `Accepted`, `make spec-abdeckung` und `make e2e-report` liegen auf `main`; kein Slice dieser Gruppe wartet; die
 E2E-Läufe der Closure laufen allein und nicht zugleich mit denen von
 [slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) oder
-[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md). Kein Slice in
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md). Kein Slice in
 `in-progress/` ändert Dateien unter `referenzanwendung/` in großem Umfang, und kein anderer Slice hält die E2E-Läufe
 seiner Closure zugleich.
 

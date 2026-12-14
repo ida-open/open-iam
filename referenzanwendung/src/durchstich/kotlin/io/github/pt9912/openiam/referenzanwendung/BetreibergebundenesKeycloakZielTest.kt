@@ -28,6 +28,9 @@ import org.junit.jupiter.api.io.TempDir
 class BetreibergebundenesKeycloakZielTest {
     private val endpoint = Endpoint("https", "keycloak.invalid", 443)
 
+    /**
+     * @spec SPEC-357 Nr. 2 a) und Nr. 5 Derselbe vorbelegte SecretRef führt beim zweiten Mandanten zu OPERATOR_BINDING_INVALID. Getrennte Referenzen lassen sich je Mandant auflösen.
+     */
     @Test
     fun `Voreinstellung und explizite Referenzen gehen durch den installationsweiten Claim`() {
         val firstTenant = TenantId("operator-keycloak-first")
@@ -77,6 +80,10 @@ class BetreibergebundenesKeycloakZielTest {
         }
     }
 
+    /**
+     * @spec SPEC-357 Nr. 5 und 6 Die Auflösung nutzt den eigenen SecretRef. Der fremde Mandant erhält SCOPE_VIOLATION, die nicht mehr passende Bindungskennung CONNECTOR_CONFIGURATION_INVALID.
+     * @spec SPEC-187 Nr. 13 Der Dateiprovider benötigt allein die Datei für die wirksame Referenz.
+     */
     @Test
     fun `der Dateiprovider benötigt nur die tatsächlich übernommene Referenz`(@TempDir temp: Path) {
         val tenantId = TenantId("operator-keycloak-file")

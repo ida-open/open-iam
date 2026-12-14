@@ -110,6 +110,11 @@ class GanzerWegTest {
         app.close()
     }
 
+    /**
+     * @spec SPEC-401 Nr. 1 Im lokalen Prozess bewirken ASSIGN_ROLE und END_ASSIGNMENT die regelbasierte Zuweisung und ihren Entzug.
+     * @spec SPEC-119 Nr. 3 Zuweisung und Entzug führen zu verifizierten Aufträgen und entsprechenden Realm-Rollen am selben Zielkonto.
+     * @spec SPEC-123 Die Audit-Ereignisse führen beide Zuweisungsübergänge und genau ein verifiziertes Ergebnis je Auftrag. Die gespeicherte Kette trägt die erwarteten Sequenzen, Hash-Verknüpfungen und den erwarteten Kopf.
+     */
     @Test
     fun `anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg`() {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }

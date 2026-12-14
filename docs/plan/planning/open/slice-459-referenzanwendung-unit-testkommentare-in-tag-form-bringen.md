@@ -38,7 +38,7 @@ bei dem Fall, der die jeweilige Festlegung belegt. §3 misst neun Testdateien mi
 Startabgleich bestimmt den Rest nach der Closure der Modul-Slices.
 
 **Übernimmt:** Den Unit-Teil aus
-[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
 mit denselben Dateien und Zuordnungsgrenzen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

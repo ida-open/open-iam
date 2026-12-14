@@ -70,6 +70,9 @@ class BrokerIntakePostgresTest {
         }
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 b), c), e) und g) Der gespeicherte Prüfwert stimmt vor und nach Versandbestätigung mit der unabhängig berechneten Prüfsumme überein. Der Prozess quittiert vor Versand, die Neuberechnung eine Nanosekunde vor Fristende. Am Fristende folgt CAUSES_MISSING mit unveränderten Rollenzählern.
+     */
     @Test
     fun `vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-priority")
@@ -105,6 +108,9 @@ class BrokerIntakePostgresTest {
         assertEquals(OCCURRED, fixture.trace(message)?.sentAt)
     }
 
+    /**
+     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die Zustellrolle meldet die erklärten Nachrichtentypen. Der zweite Verbraucher erhält die ursprünglichen Bytes der Nachricht. Auf RETRY folgen Fehlerzähler und Log mit Korrelation, beim nächsten Aufruf ACKNOWLEDGE.
+     */
     @Test
     fun `erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-consumers")
@@ -151,6 +157,9 @@ class BrokerIntakePostgresTest {
         assertNull(fixture.trace(message)?.sentAt)
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 e) UNAVAILABLE beim Lesen der Outbox-Spur ergibt RETRY. Rollenzähler und Ablehnungszähler bleiben unverändert.
+     */
     @Test
     fun `Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-read-failure")
@@ -166,6 +175,10 @@ class BrokerIntakePostgresTest {
         assertEquals(0L, fixture.committed("process"))
     }
 
+    /**
+     * @spec SPEC-428 Nr. 7 Die Intake-Probe setzt SHUTTING_DOWN. Eine weitere Zustellung erhält RETRY, während der bereits laufende Commit nach Freigabe endet.
+     * @spec SPEC-429 Nr. 6 Bei blockiertem Commit bleibt die Antwort aus. Auf den bestätigten Commit folgt ACKNOWLEDGE.
+     */
     @Test
     fun `Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-commit")
@@ -213,6 +226,10 @@ class BrokerIntakePostgresTest {
         assertTrue(fixture.observed.counts.isEmpty())
     }
 
+    /**
+     * @spec SPEC-428 Nr. 7 Die Intake-Probe setzt CLOSED bei offenem Commit. Nach Freigabe endet die Zustellung mit RETRY.
+     * @spec SPEC-429 Nr. 6 Auf RETRY nach CLOSED folgt bei manuell wiederholter Zustellung am neuen Intake ACKNOWLEDGE. Der Testzähler bleibt bei eins.
+     */
     @Test
     fun `Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-closed")
@@ -262,6 +279,10 @@ class BrokerIntakePostgresTest {
         assertEquals(1L, committed())
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 c) und d) Rollen-RETRY rollt den Zähler zurück. Bei verlorener Commit-Bestätigung kann die Änderung schon gespeichert sein.
+     * @spec SPEC-429 Nr. 6 Rollen-RETRY und der Commit ohne Bestätigung bleiben wiederholbar. Der nachfolgende bestätigte Commit wird quittiert.
+     */
     @Test
     fun `Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-rollback")

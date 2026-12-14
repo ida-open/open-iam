@@ -81,7 +81,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   der Closure zusammen über 20 Minuten, seit der vollständigen Umstellung die bestehenden E2E-Targets nach
   [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4; Messort sind die Dauern, die jede Closure eines
   Slice der Welle mit diesen Läufen nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus
-  slice-342.
+  slice-342 ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), spürbarer Beitrag des
+  Selbsttests zum Vollgate). Messwert und Folge stehen in
+  [slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -114,7 +116,7 @@ vergessen wird.
 | [slice-428](done/slice-428-integrationsfaelle-von-outbox-neuberechnung-archiv-und-connector-taggen.md) | Integrationsfälle von Outbox, Neuberechnung, Archiv und Keycloak-Connector mit Tags versehen | Gegenstand bei [slice-426](done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-429](done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) | E2E-Fälle zu Policy, Rechten, Identität, Audit, Neuberechnung, Regeln und Registry taggen | Quellsatz `durchstich` der Referenzanwendung (Policy, Rechte, Identität, Audit, Neuberechnung, Regeln, Registry; mit slice-430) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-430](done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md) | E2E-Fälle zu Neuberechnung, Regeln, Objekten und Registry mit Szenario und Anforderung taggen | Gegenstand bei [slice-429](done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-431](in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) | E2E-Fälle zu Prozessen, Broker, Pseudonymen, Keycloak taggen | Quellsatz `durchstich` der Referenzanwendung (Prozesse, Broker, Pseudonyme, Keycloak) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-431](done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) | E2E-Fälle zu Prozessen, Broker, Pseudonymen, Keycloak taggen | Quellsatz `durchstich` der Referenzanwendung (Prozesse, Broker, Pseudonyme, Keycloak) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-459](open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) | Unit-Testkommentare der Referenzanwendung in Tag-Form bringen | Quellsatz `test` der Referenzanwendung nach Slice 353 | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) | Ergebnis der Integrations- und E2E-Fälle in die Matrix der Festlegungen aufnehmen | Matrix der Festlegungen, `tools/repo/spec-abdeckung.sh` (Architect) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
@@ -158,6 +160,7 @@ vergessen wird.
 | [slice-443](in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-450](open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-451](open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-455](done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
@@ -199,6 +202,12 @@ Doppelung und Reichweite der Kennungen und die Form der Links in der Matrix; `sl
 Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SPEC-545` Anm. 12 mit `slice-432`,
 `slice-442` und `slice-443`; die Reihenfolge regeln die Start-Bedingungen in §4 ihrer Pläne. Sie zählen nicht gegen das
 WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
+
+[slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) trägt den gemessenen
+Trigger für den Selbsttest aus §3. Er fällt außerhalb des Modul-WIP-Limits in §5, weil er die Bindung eines
+Fixture-Satzes ändert. Die Untergrenzen und die Modul-Testdateien liegen außerhalb seines Schnitts. Mit slice-443,
+slice-432, slice-450 und slice-451 teilt er `SPEC-545` Anm. 12. Die Arbeiten an dieser Anmerkung laufen nacheinander.
+Der laufende slice-443 hat Vorrang. §4 von slice-464 nennt die Prüfungen beim Start und vor der Zusammenführung.
 
 Die Lücken der Spezifikation, die der Nachtag von `blf-api` und der Persistenz fand (21 Fälle ohne tragenden Satz und
 Ist-Anteile getaggter Fälle), tragen die Nummern 13 bis 17 von

@@ -41,18 +41,16 @@ Integration und E2E ein Ergebnis führt statt `nicht bewertet`. Anlass: Die Matr
 nicht bestandene ([SPEC-545](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Grenze 2
 des Sensors); danach tragen die Nachtag-Slices
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
-Tags in diese Arten,
-ohne dass die Spalte einen Lauf zeigt. Zwei Lesarten stehen zur Entscheidung: Für Integration schreibt jeder Lauf nach
-`PASS` einen Stempel je Einheit (`integration-<Projekt>-jdk<z>`), den die Matrix wie die Herkunft der Unit-Einheiten
-lesen könnte, ohne Docker; für E2E liegen die Laufnachweise unter `build/e2e/` und sind erst nach einem Lauf mit
-Testumgebung vorhanden, `make e2e-report` liest sie bereits.
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
+Tags in diese Arten, deren Ergebnis die Matrix als `nicht bewertet` führt. Die abgeschlossenen Läufe von 426 und 429
+zeigen die verfügbaren Quellen auf Einheits- und Fallebene (§3). Der Architect entscheidet über die Quelle, ihre
+Bindung an den Laufstand und den Umgang mit fehlenden Belegen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Nachtaggen — Tags in Integrations- und E2E-Quellen tragen
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-  [slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
+  [slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
   ändert keinen Testquelltext.
 - Kein strenger Modus und keine Aufnahme der Matrix in `make gates` — das ist der erste Re-Evaluierungs-Trigger der
   ADR (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`) und folgt der Closure der Nachtag-Slices.
@@ -77,10 +75,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       spec-abdeckung-selbsttest`) und Sensor-Beschreibung (`harness/sensors/spec-abdeckung.md`, Grenze 2) tragen sie;
       jedes neue Ergebnis hat ein Beispiel mit gestelltem Baum, jede Mutation der Liste ein rotes Beispiel.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0, die Matrix liegt mit Commit vor und zeigt für jede Art, für die
-      die Entscheidung ein Ergebnis festlegt, dieses statt `nicht bewertet`. Für Integration ist es ein Ergebnis je
-      Einheit aus dem Stempel (`PASS` gilt je Einheit, nicht je Fall; §3), nicht je Fall. Für E2E bleibt `nicht
-      bewertet`, solange die Entscheidung keine Quelle im Repo nennt: Die Laufnachweise unter `build/e2e/` liegen nicht
-      im Repo (§1).
+      die Entscheidung ein Ergebnis festlegt, dieses statt `nicht bewertet`. Ist der Integrationsstempel die Quelle,
+      gilt `PASS` je Einheit. Ein Ergebnis je Fall braucht einen fallgenauen Nachweis (§3). Für E2E bleibt `nicht
+      bewertet`, solange die Entscheidung keine Quelle für die eingecheckte Matrix nennt. Die Laufnachweise unter
+      `build/e2e/` liegen außerhalb des Repositories.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -103,12 +101,42 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` (Folge-ADR), `spec/specification.md` (`SPEC-545` Anm. 12, Historie) | neu, update | Entscheidung des Architects |
 | `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/`, `harness/sensors/spec-abdeckung.md`, `harness/README.md` §Sensors | update | Umsetzung der Entscheidung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
-| `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
 - Der Slice ist ein Architect-Slice mit anschließender Umsetzung; trägt ein Lauf beides nicht, schneidet der Planner
   die Umsetzung als eigenen Slice ab.
-- Ein Stempel einer Integrationseinheit sagt `PASS` je Einheit, nicht je Fall; die Matrix kann dort wie bei Unit nur
-  je Einheit melden (Grenze 2 des Sensors bliebe für den Fall).
+
+### Quellenbelege aus den abgeschlossenen Läufen
+
+**Integration.** Auf `ba627565d` liefen drei Integrationsquellsätze frisch. Dazu kamen ein Generatorlauf als
+Stichprobe und ein übernommener Generatorstempel.
+[slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md#ergebnis-und-belege)
+
+Frischlauf und Stichprobe führen die gewählte Einheit aus. Bei Übernahme endet der
+Pfad nach dem Hashabgleich am Einheitenstempel. Dessen `PASS` bezieht sich auf die Einheit. Der
+[Integrationssensor](../../../../harness/sensors/integration-test.md#ablauf) hält die Herkunft der drei Ausgänge fest.
+
+Die archivierten Gradle-JUnit-Dateien unter `build/test-results/integrationTest/` enthalten 151 Testzeilen aus den
+frisch gelaufenen Einheiten. Alle 126 getaggten Integrationsfälle der Fallliste sind in diesen Zeilen über Projekt,
+Klasse und normalisierten Fallnamen eindeutig gefunden worden. Die getrennten `contract-test.json`-Berichte der
+Integrationsläufe führen Vertragsregeln je `portId` und `ruleId`. Diese IDs identifizieren Vertragsbefunde. Der
+fallgenaue Teststatus steht in der JUnit-Zeile. Die Integrationstest-JUnit-Dateien bringen keinen Laufnachweis mit
+Commit und Eingangshash mit. Das Archiv ordnet sie dem beobachteten Frischlauf zu. Bei einem bloß übernommenen
+Stempel steht aus diesem Aufruf nur der Einheitenbeleg zur Verfügung.
+
+**E2E.** Auf `f0b9bdb7b` meldet der Closure-Lauf drei saubere Laufnachweise für `embedded`.
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#ergebnis-und-belege)
+
+Die Berichte je Lauf unter
+`build/e2e-report/berichte/` führen jede JUnit-Zeile mit `class`, `case`, `status`, `runtime` und `commit`.
+[`make e2e-report`](../../../../harness/sensors/e2e-report.md) prüft den Commit in `lauf.tsv` gegen `HEAD` und die
+Komposition gegen die erwartete Laufliste, bevor es die JUnit-Berichte mit der Fallliste verbindet. Die drei Berichte
+führen 184 `PASS`-Zeilen, darunter 182 mit leerer `scenarioId`. `ohne-szenario` meldet die fehlende
+Szenariozuordnung. Der Fallstatus bleibt dabei `PASS`. Der Bericht endet mit Befunden und schreibt die Laufberichte.
+`bericht.json` fasst die Abdeckung je Anforderung und Komposition zusammen.
+
+Die archivierten Läufe belegen ihre jeweiligen Stände. Welche Quelle die Matrix auf einem anderen Stand auswertet,
+welchen Herkunftsbeleg sie verlangt und welche Ergebnisse bei fehlenden fallgenauen Daten stehen, bleibt der
+Entscheidung des Architects vorbehalten.
 
 ## 4. Trigger
 

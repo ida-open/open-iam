@@ -20,6 +20,10 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Der Referenz-Brokereingang routet dieselbe verifizierte Nachricht getrennt an Prozess und Neuberechnung. */
 class ProzessBrokerDurchstichTest {
+    /**
+     * @spec SPEC-429 Nr. 5 d) Prozess und Calculation abonnieren die gebundenen Typen und nehmen dasselbe Ereignis rollenbezogen auf
+     * @spec SPEC-124 Doppelte Aufnahme erzeugt keine zweite Prozessinstanz
+     */
     @Test
     fun `derselbe Brokereingang bindet Prozess und Calculation je Rolle`(@TempDir work: Path) {
         CalculationGraphFixture("prozess_broker_rollen", work, broker = true, processEventsFromBroker = true).use { graph ->
@@ -50,6 +54,10 @@ class ProzessBrokerDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 e) Empfang am Fristende wird ohne neue Instanz mit CAUSES_MISSING quittiert
+     * @spec SPEC-462 Nr. 6 e) Bereinigung erst ab Ablauf der Vormerkung
+     */
     @Test
     fun `Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist`(@TempDir work: Path) {
         var now: Instant? = null

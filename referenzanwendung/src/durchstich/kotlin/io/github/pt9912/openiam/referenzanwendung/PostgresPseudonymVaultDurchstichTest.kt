@@ -64,6 +64,9 @@ class PostgresPseudonymVaultDurchstichTest {
         if (::app.isInitialized) app.close()
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 a) bis c) Die direkten Objekt- und Tresor-Inserts mit demselben tx werden für den Beobachter gemeinsam erst nach Commit sichtbar. Beim Abbruch bleiben beide Zeilen aus.
+     */
     @Test
     fun `Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück`() {
         val context = AttributeContext(TenantId("vault-joint"), "identity", "email")
@@ -90,6 +93,9 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, true)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 c) und d) UNAVAILABLE führt eine SQLException mit SQL-State 42501 und fester Meldung ohne weitere Ursache. Nach dem Rollback fehlen Objekt- und Tresorzeile.
+     */
     @Test
     fun `Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation`() {
         val context = AttributeContext(TenantId("vault-ausfall"), "identity", "email")
@@ -110,6 +116,9 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, false)
     }
 
+    /**
+     * @spec SPEC-236 Nr. 5 und 8 Der direkte addRef-Aufruf ergibt PSEUDONYMIZATION_UNAVAILABLE ohne Ursache. Nach dem Rollback fehlt die neue Objektzeile und refCount bleibt bei eins.
+     */
     @Test
     fun `Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei`() {
         val context = AttributeContext(TenantId("vault-ref-ausfall"), "identity", "email")

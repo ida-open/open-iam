@@ -36,9 +36,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** E2E-046 am Objektport, im PostgreSQL-Altbestand, am Brokereingang und am Prozessport. */
+/** Korrelationsformen am Objektport und Verarbeitung unveränderter Kennungen nach dem Neustart. */
 class ProzessKorrelationDurchstichTest {
 
+    /**
+     * @spec SPEC-042 h) Die geprüften UUID- und Tokenwerte stehen unverändert in Ereignis, Audit und Instanz. Abgewiesene Werte ergeben SCHEMA_VALIDATION_FAILED ohne weitere Verbindungsausleihe.
+     */
     @Test
     fun `neue Aufrufe halten die konfigurierte Form und bewahren die Schreibweise`(@TempDir work: Path) {
         val database = KorrelationsDatenbank("correlation_forms", work)
@@ -60,6 +63,9 @@ class ProzessKorrelationDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-042 h) Gespeicherte Tokenkennung und Broker-Nachricht gelten nach Abschaltung weiter, neue Aufrufe nicht
+     */
     @Test
     fun `abgeschaltete Tokenform laesst gespeicherte Instanz und Nachrichtenkennung weiterlaufen`(@TempDir work: Path) {
         val fixture = KorrelationsDatenbank("correlation_restart", work).tenant(broker = true)
@@ -92,6 +98,10 @@ class ProzessKorrelationDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-042 h) Gespeicherter Token bleibt beim lokalen Wiederanlauf gültig, ein neuer Aufruf damit wird abgewiesen
+     * @spec SPEC-462 Nr. 6 a) Wiederanlauf verbraucht bereits vorgemerkten Treffer
+     */
     @Test
     fun `lokaler Wiederanlauf verbraucht einen gespeicherten Treffer mit alter Tokenform`(@TempDir work: Path) {
         val fixture = KorrelationsDatenbank("correlation_local_restart", work).tenant(broker = false)
@@ -127,6 +137,10 @@ class ProzessKorrelationDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-042 h) Warteschritt vergleicht die UUID-Schreibweise exakt
+     * @spec SPEC-462 Nr. 6 a) Passende Kennung erfüllt die wartende Instanz
+     */
     @Test
     fun `wartende Instanz nimmt die UUID erst in derselben Schreibung an`(@TempDir work: Path) {
         val database = KorrelationsDatenbank("correlation_case", work)

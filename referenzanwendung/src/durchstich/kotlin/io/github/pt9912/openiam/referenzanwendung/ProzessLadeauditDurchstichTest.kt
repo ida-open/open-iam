@@ -127,6 +127,10 @@ class ProzessLadeauditDurchstichTest {
             Instance(it.getString("status"), it.getString("current_step"), it.getLong("step_attempts"), it.getString("results"))
         }
 
+    /**
+     * @spec SPEC-041 i) Abgewiesener Paketstand mit Digest, Grund und Korrelationskennung im Ladeaudit
+     * @spec SPEC-442 Nr. 1 b) bis d) und Nr. 3 Die Ladeabweisung wird nach Rollback getrennt auditiert, Schreibfehler bleibt wiederholbar
+     */
     @Test
     fun `Ladeabweisung im Prozessschritt uebersteht Rollback und wiederholten Auditversuch`() {
         val correlationId = "ABCDEF01-2345-6789-ABCD-EF0123456789"
@@ -166,6 +170,10 @@ class ProzessLadeauditDurchstichTest {
         assertLoadHadNoEffect(tenant)
     }
 
+    /**
+     * @spec SPEC-041 i) Audit der Ladeabweisung vor einer Prozessübernahme
+     * @spec SPEC-442 Nr. 3 Audit-Fehler meldet PERSISTENCE_UNAVAILABLE ohne Änderung der Instanz
+     */
     @Test
     fun `Ladeabweisung vor Prozessuebernahme schreibt Audit und behaelt die offene Instanz`() {
         val tenant = start(UUID.randomUUID().toString())
@@ -191,6 +199,10 @@ class ProzessLadeauditDurchstichTest {
         assertLoadHadNoEffect(tenant)
     }
 
+    /**
+     * @spec SPEC-442 Nr. 1 c) und Nr. 3 FAILED wird erst mit dem dauerhaften Audit der abgewiesenen Ladung festgeschrieben
+     * @spec SPEC-041 i) Ungültiger Paketstand im Ladeaudit mit Digest und Korrelationskennung
+     */
     @Test
     fun `nach letztem Versuch folgt FAILED erst mit dauerhafter Ladeabweisung im Audit`() {
         val correlationId = UUID.randomUUID().toString()
@@ -240,6 +252,9 @@ class ProzessLadeauditDurchstichTest {
         assertLoadHadNoEffect(tenant)
     }
 
+    /**
+     * @spec SPEC-454 Nr. 3 a) und c) Die Zeitgrenze nach der letzten Lease beendet den Prozess ohne einen weiteren wirksamen Schritt
+     */
     @Test
     fun `Auswertungszeitgrenze nach abgelaufener letzter Lease beendet den Prozess`() {
         val tenant = start(UUID.randomUUID().toString(), maxAttempts = 1)
