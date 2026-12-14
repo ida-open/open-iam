@@ -156,20 +156,28 @@ Anm. 10 Nr. 8 (Gliederung) sowie Grenze 1 und 5 des [Sensors](../../../../harnes
 |---|---|
 | Kennung | `SPEC-<NNN>` mit Abschnitt unter einer Überschrift · `SPEC-<NNN>` mit Anm.-Bindung aus Tabellenzelle · `SPEC-<NNN>` allein mit Tabellenzeile ohne solche Bindung · tot (`nicht-definiert`) · `LH-…` · Katalog-Kennung |
 | Gliederung der Festlegung | nummeriert mit Buchstaben · nummeriert ohne Buchstaben · nur Buchstaben ohne Nummer · `- (x)` · linksbündige Buchstabenliste nach Tabelle unter Nummer · ohne Gliederung · Marker im Codeblock, Zitat oder in Tabellenzelle (zählt nicht) · gleiche Nummer oder Anmerkung in zwei Abschnitten · Anmerkung mit und ohne Nummern |
-| Stelle im Freitext | keine · `Nr. k` · `Nr. k x)` · `Nr. k x) (m)` · `x)` allein · `Nr. j und Nr. k` · `Nr. j und Nr. k x)` · `Nr. j bis k` · `x) bis y)` · `Anm. n` · `Anm. n Nr. k x)` · Liste mit Komma, `und` oder ausgelassenem `Nr.` · Bereich mit vorhandenen Enden und Lücke in der Mitte · Freitext hinter der Stelle (`Nr. 2 Prüfung nicht abschaltbar`, `Nr. 4 a) Status nicht ermittelbar`) |
+| Stelle im Freitext | keine · `Nr. k` · `Nr. k x)` · `Nr. k x) (m)` · `x)` allein · `Nr. j und Nr. k` · `Nr. j und Nr. k x)` · `Nr. j bis k` · `x) bis y)` · `Anm. n` · `Anm. n Nr. k x)` · Liste mit Komma, `und` oder ausgelassenem `Nr.` · Bereich mit vorhandenen Enden und Lücke in der Mitte · absteigend (`Nr. 2 bis 1`) · Wechsel des Nummernkontexts (`Nr. 2 a) bis Nr. 3 b)`) · Freitext hinter der Stelle (`Nr. 2 Prüfung nicht abschaltbar`, `Nr. 4 a) Status nicht ermittelbar`) |
 | Lage des Tags | KDoc über mehrere Zeilen · einzeiliges `/** @spec … */` · mehrere Tags an einem Fall · Tag der Klasse und Tag des Falls mit derselben Kennung, verschiedener Stelle |
 | Stelle gegen Gliederung | Nummer da, Buchstabe da · Nummer da, Buchstabe tot · Nummer tot, Buchstabe da unter anderer Nummer · beide tot · Buchstabe unter Nummer, die keine Buchstaben trägt · Anmerkung in anderem Abschnitt oder ohne Bindung · gültiges Klassen-Tag und fehlerhaftes Fall-Tag derselben Kennung und umgekehrt |
 
-- **Paare mit Rangfolge:** Je Tag-Zeile ohne Ziel bleibt `ohne-ziel`; bei gebundenem Tag mit toter Kennung steht
-  `nicht-definiert`; bei gebundenem Tag mit definierter Kennung und mehreren toten Stellen steht ein
-  `stelle-nicht-definiert` mit der ersten gescheiterten Stelle oder dem gescheiterten Bereich. Exit 2 geht vor Exit 1.
+- **Paare mit Rangfolge:** Je Tag-Zeile hat der erste zutreffende Grund Vorrang. Ein leerer Tag ergibt
+  `ohne-kennung`, auch wenn das KDoc kein Ziel hat. Ein Tag mit Kennung ohne Ziel ergibt `ohne-ziel`, auch bei
+  toter Kennung. Eine gebundene tote Kennung ergibt `nicht-definiert`. Bei einem gebundenen Tag mit definierter
+  Kennung steht ein `stelle-nicht-definiert` für die erste fehlende Stelle oder den ersten gescheiterten Bereich.
+  Exit 2 geht vor Exit 1.
+- **Gegenproben mit genauer Befundmenge:** Ein KDoc mit `/** @spec */` ohne Ziel meldet allein `ohne-kennung`.
+  Ohne Ziel meldet `@spec SPEC-999 Nr. 8 z)` allein `ohne-ziel`; derselbe Tag an einem Testfall meldet allein
+  `nicht-definiert`. Ein gestellter Abschnitt definiert die Nummern 1 bis 3 sowie `Nr. 2 a)` und `Nr. 3 b)`.
+  `Nr. 2 bis 1` und `Nr. 2 a) bis Nr. 3 b)` ergeben je einmal `stelle-nicht-definiert` für den ganzen
+  Bereich. Ein eigener Baum definiert nur die Nummern 1 und 3 und erwartet für `Nr. 1 bis 3` genau denselben
+  Grund. Die drei fehlerhaften Tags entfallen jeweils aus Fallliste und Matrix.
 - **Mutationen der Prüfung** (jede mit mindestens einem roten Beispiel, Zahl und Namen stehen in §7):
   die Prüfung der Nummer entfällt · die Prüfung des Buchstabens entfällt · der Buchstabe wird gegen jede Nummer der
   Festlegung statt gegen die genannte gelesen · bei `Nr. j und Nr. k` wird nur die erste Nummer geprüft · eine Nummer
   in einem umzäunten Block zählt · die Gliederung einer Nachbar-Festlegung wird mitgelesen (Abschnittsgrenze
   verschoben) · eine Kennung ohne Stelle erhält einen Befund · ein Tag mit totem `SPEC-` meldet beide Gründe. Die
-  Gegenproben halten außerdem die Anm.-Bindung über ihre Tabellenzeile, Bereiche mit Lücke in der Mitte und die
-  Prüfung der Tags vor der Zusammenführung von Klasse und Fall.
+  Gegenproben halten außerdem die Anm.-Bindung über ihre Tabellenzeile, die drei Fehlerfälle eines Bereichs und
+  die Prüfung der Tags vor der Zusammenführung von Klasse und Fall.
 - **Beleg des Anlasses:** Die Funde der Nachschau (slice-334, slice-418, slice-420, slice-424) sind Stellen, die in der
   Gliederung der Festlegung so nicht stehen, eine Nummer oder ein Buchstabe unter der falschen Nummer. Je ein
   gestelltes Beispiel bildet diese beiden Formen nach; die Fundstellen selbst sind in den Closure-Notizen der Slices
@@ -257,10 +265,10 @@ mit Werkzeug und Selbsttest (`.claude/commands/implement-slice.md`, Schritt 13).
    unnummerierte Buchstabenliste hat einen leeren Nummernkontext. Die Beispiele in der folgenden Tabelle halten die
    unterschiedlichen Schreibweisen. Ein Tabellenverweis auf `Anm. n` bindet allein die benannte Anmerkung des
    eigenen Abschnitts. `Anm. n` kann ohne `Nr.` auflösen. Die Form `(m)` ist als numerischer Unterpunkt Freitext.
-2. **Vorrang:** Das Werkzeug behält die bisherigen Befunde für ein leeres oder ungebundenes Tag und eine tote
-   Kennung. Bei einem gebundenen Tag mit gültiger Kennung meldet es einmal `stelle-nicht-definiert` für den ersten
-   gescheiterten Bestandteil der Stellenfolge. `SPEC-999 Nr. 8 z)` ergibt bei gebundenem Tag `nicht-definiert`,
-   ein existierendes `SPEC` mit fehlender Nummer ergibt einen Stellenbefund auf der Nummer.
+2. **Vorrang:** §3 hält den ersten zutreffenden Befund pro Tag-Zeile fest. Bei einem gebundenen Tag mit gültiger
+   `SPEC`-Kennung meldet der Lauf einmal `stelle-nicht-definiert` für den ersten gescheiterten Bestandteil.
+   Ein Bereich mit zwei erkennbaren Grenzen gehört zur Stellenfolge. Abstieg, ein Wechsel des Nummernkontexts
+   und eine Lücke zwischen gültigen Grenzen ergeben je einen Befund für den Bereich.
 3. **Geltung:** Die Stellenprüfung gilt für `SPEC`-Kennungen. Der Freitext zu Lastenheft und Katalog bleibt in der
    Fallliste. Ein `Nr.` im weiteren Fließtext ist kein Prüfgegenstand, ebenso eine dezimale Aufzählung in einer
    Tabellenzelle, ein Marker im Zitat oder im Codeblock.

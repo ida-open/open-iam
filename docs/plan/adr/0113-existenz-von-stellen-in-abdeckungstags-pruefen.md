@@ -41,20 +41,25 @@ Wir wählen **die Formprüfung am strukturierten Freitextbeginn gebundener Tags 
 
 1. Der Freitext bleibt vollständig in der Fallliste. Eine Stellenfolge beginnt mit `Anm. n`, `Nr. k` oder `x)` und
    wird bis zum Beginn weiterer Prosa gelesen. Eine Nummer kann einen Buchstaben führen. Komma und `und` trennen
-   einzelne Stellen. `bis` benennt den einschließlich beider Grenzen durchgehenden Bereich derselben Ebene.
-   Nach der ersten Nummer sind weitere Nummern ohne das wiederholte `Nr.` möglich; ein einzelner Buchstabe übernimmt
-   die zuletzt genannte Nummer. Ein numerischer Unterpunkt `(m)` bleibt Freitext. Ein freier Buchstabe gilt im
-   jeweiligen Abschnitt oder der Anmerkung vor ihrer ersten Nummer.
+   einzelne Stellen. `bis` verbindet zwei erkennbare Stellen. Ein Bereich verlangt geordnete Grenzen derselben
+   Ebene und desselben Nummernkontexts. Jedes Glied einschließlich der Grenzen muss existieren. Eine absteigende
+   Folge wie `Nr. 2 bis 1`, der Wechsel des Nummernkontexts wie `Nr. 2 a) bis Nr. 3 b)` und eine Lücke
+   zwischen gültigen Grenzen sind je ein nicht auflösender Bereich. Nach der ersten Nummer sind weitere Nummern
+   ohne wiederholtes `Nr.` möglich; ein einzelner Buchstabe übernimmt die zuletzt genannte Nummer. Ein
+   numerischer Unterpunkt `(m)` bleibt Freitext. Ein freier Buchstabe gilt im jeweiligen Abschnitt oder der
+   Anmerkung vor ihrer ersten Nummer.
 2. Die Stelle richtet sich nach der Überschrift der Kennung. Fehlt diese, bindet allein eine Tabellenzelle mit
    `Anm. n` in ihrer Definitionszeile an dieselbe Anmerkung im Abschnitt der Tabelle. Eine Überschrift ohne
    Gliederung und eine Tabellenzeile ohne solche Bindung definieren die Kennung. Eine zusätzliche Stellenangabe
    kann dort nicht auflösen. Eine ausdrückliche Anmerkung begrenzt die Suche; ohne ausdrückliche Anmerkung läuft die
    Suche vor der ersten Anmerkung der eigenen Überschrift.
-3. Ein neuer Befund `stelle-nicht-definiert` meldet einmal je Tag-Zeile die erste nicht aufgelöste Stelle oder den
-   ersten nicht aufgelösten Bereich. Die Kennung muss definiert und das KDoc an Klasse oder Fall gebunden sein.
-   Bei undefinierter Kennung gilt `nicht-definiert`; bei fehlendem Ziel bleibt `ohne-ziel` der Befund je Tag.
-   Die Prüfung läuft pro Tag vor der Zusammenführung von Klassen- und Fall-Tags. Der mangelhafte Tag zählt weder
-   in Fallliste noch Matrix. Ein eigener gültiger Tag derselben Kennung zählt weiter. Exit 2 bleibt vorrangig.
+3. Je Tag-Zeile meldet der Lauf den ersten zutreffenden Grund. Ein leerer Tag ergibt `ohne-kennung`, auch bei
+   fehlendem Ziel. Ein Tag mit Kennung ohne Ziel ergibt `ohne-ziel`, auch bei undefinierter Kennung. Ein
+   gebundener Tag mit undefinierter Kennung ergibt `nicht-definiert`. Für einen gebundenen Tag mit definierter
+   `SPEC`-Kennung ergibt die erste nicht auflösende Stelle oder der erste nicht auflösende Bereich
+   `stelle-nicht-definiert`. Die Prüfung läuft vor der Zusammenführung von Klassen- und Fall-Tags. Der
+   mangelhafte Tag zählt weder in Fallliste noch Matrix. Ein eigener gültiger Tag derselben Kennung zählt
+   weiter. Exit 2 bleibt vorrangig.
 4. Matrixschlüssel, Ausgaben für befundfreie Eingänge und Werkzeuggestalt bleiben gleich. Die Formprüfung beurteilt
    die Existenz, die Zuordnung zum Inhalt des Tests bleibt beim Review. Lastenheft- und Katalog-Kennungen behalten
    ihren Freitext. Das Werkzeug läuft außerhalb von `make gates`; sein Selbsttest prüft gestellte Bäume.
