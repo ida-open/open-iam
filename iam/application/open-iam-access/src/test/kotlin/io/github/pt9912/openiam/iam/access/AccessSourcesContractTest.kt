@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.testing.PlannedAccess
 import io.github.pt9912.openiam.blf.testing.PlannedRelationSourceContract
 import io.github.pt9912.openiam.blf.testing.PlannedRelationSubject
 import io.github.pt9912.openiam.blf.testing.RoleAssignments
+import io.github.pt9912.openiam.blf.testing.Verdict
 import io.github.pt9912.openiam.iam.access.AccessMemory.Companion.text
 import java.time.Instant
 import java.util.UUID
@@ -23,9 +24,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Die ISO-01-Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
- * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`, dazu die Zustandsfilter
- * beider Quellen, die die Kataloge nicht anlegen. Gezählt wird jeder Aufruf der Quelle an diese beiden Ports.
+ * Die Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
+ * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`, dazu je ein Fall der
+ * Zustandsfilter auf den Zeilen der Tabellen; der Fall der Vormerkungsquelle nennt das Ende der Vormerkung, das der
+ * Katalog nicht anlegt. Gezählt wird jeder Aufruf der Quelle an diese beiden Ports.
  */
 class AccessSourcesContractTest {
     @Test
@@ -42,6 +44,43 @@ class AccessSourcesContractTest {
             val fixture = AccessContractFixture()
             PlannedRelationSubject(fixture.planned, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
         }.assertPassed()
+    }
+
+    /**
+     * Der Katalogfall `ERS-CT-01` besteht gegen die Rollenquelle: `effective` und `unended` liefern die nicht beendete
+     * Zuweisung und keine beendete, auch nicht zu einer Kennung, die unter einem anderen Mandanten beendet ist.
+     *
+     * @spec SPEC-304 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (1)
+     */
+    @Test
+    fun `Rollenquelle besteht den Zustandsfall des Katalogs für beendete Zuweisungen`() {
+        val report = EffectiveRoleSourceContract.run("memory-records") {
+            val fixture = AccessContractFixture()
+            EffectiveRoleSubject(fixture.roles, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
+        }
+
+        val case = report.cases.single { it.fixtureId == "ERS-CT-01" }
+        assertEquals(Verdict.PASS, case.verdict, case.detail)
+    }
+
+    /**
+     * Der Katalogfall `PRS-CT-01` besteht gegen die Vormerkungsquelle: `planned` liefert den vorgemerkten Zugriff und
+     * weder einen bestehenden noch einen beendeten, auch nicht zu einem Zugriff, der unter einem anderen Mandanten
+     * bestehend oder beendet ist.
+     *
+     * @spec SPEC-304 Nr. 1
+     * @spec SPEC-388 Nr. 1 e) (2)
+     */
+    @Test
+    fun `Vormerkungsquelle besteht den Zustandsfall des Katalogs für bestehende und beendete Zugriffe`() {
+        val report = PlannedRelationSourceContract.run("memory-records") {
+            val fixture = AccessContractFixture()
+            PlannedRelationSubject(fixture.planned, fixture, fixture.memory.unitOfWork, fixture.memory.accesses)
+        }
+
+        val case = report.cases.single { it.fixtureId == "PRS-CT-01" }
+        assertEquals(Verdict.PASS, case.verdict, case.detail)
     }
 
     @Test
@@ -189,6 +228,11 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
         validFrom: Instant, validTo: Instant?,
     ) = assign(tenantId, identityId, roleId, assignmentId, validFrom, validTo, "SCHEDULED")
 
+    override fun assignEnded(
+        tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String,
+        validFrom: Instant, validTo: Instant?,
+    ) = assign(tenantId, identityId, roleId, assignmentId, validFrom, validTo, "ENDED")
+
     fun assign(
         tenantId: TenantId, identityId: UUID, roleId: String, assignmentId: String,
         validFrom: Instant, validTo: Instant?, state: String,
@@ -208,6 +252,12 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
 
     override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
         reserve(tenantId, identityId, relation, "SCHEDULED")
+
+    override fun reserveExisting(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
+        reserve(tenantId, identityId, relation, "ACTIVE")
+
+    override fun reserveEnded(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
+        reserve(tenantId, identityId, relation, "ENDED")
 
     fun reserve(
         tenantId: TenantId, identityId: UUID, relation: RelationRef, state: String, validTo: Instant? = null,

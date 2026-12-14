@@ -308,8 +308,8 @@ den Testlauf fehlschlagen lässt.
 | RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01` |
 | PolicyModelCompiler | `PolicyModelCompilerContract` | `policy-model-compiler` | `ISO-01` |
 | CalculatedValuePreview | `CalculatedValuePreviewContract` | `calculated-value-preview` | `ISO-01`, `CVP-CT-01` |
-| EffectiveRoleSource | `EffectiveRoleSourceContract` | `effective-role-source` | `ISO-01` |
-| PlannedRelationSource | `PlannedRelationSourceContract` | `planned-relation-source` | `ISO-01` |
+| EffectiveRoleSource | `EffectiveRoleSourceContract` | `effective-role-source` | `ISO-01`, `ERS-CT-01` |
+| PlannedRelationSource | `PlannedRelationSourceContract` | `planned-relation-source` | `ISO-01`, `PRS-CT-01` |
 | ResponsibilitySource | `ResponsibilitySourceContract` | `responsibility-source` | `ISO-01` |
 
 Schließen Sie die Zugriffszählung `ModuleContractAccess` an die Zugriffe der geprüften Umsetzung an. Der Fall liest
@@ -320,6 +320,11 @@ nach dem Commit. Halten Sie Werte und Versionen, Aufträge, Ereignisse und Audit
 nach der Regel, die das KDoc der Methode nennt, und `scores` vom Typ `IntegerList` mit dem einen Element `score`
 desselben Objekts. `CVP-CT-01` fragt beide ab und erwartet `scores` als Liste, nicht als `MissingInput` und nicht als
 Einzelwert.
+
+`ERS-CT-01` und `PRS-CT-01` legen Zustände an, die `ISO-01` nicht anlegt: `RoleAssignments.assignEnded` stellt eine
+beendete Zuweisung her, `PlannedAccess.reserveExisting` einen bestehenden und `PlannedAccess.reserveEnded` einen
+beendeten Zugriff. Die Voreinstellung der drei Funktionen wirft `UnsupportedOperationException`; Ihre Fixture
+überschreibt sie, sonst scheitern die beiden Fälle mit dieser Ausnahme, `ISO-01` besteht weiter.
 
 ## Den Adapter einbinden
 

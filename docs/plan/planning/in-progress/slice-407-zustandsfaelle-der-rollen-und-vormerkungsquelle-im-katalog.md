@@ -93,8 +93,63 @@ Aussagen-Berührung steht hier gar nicht.
 | `EffectiveRoleSourceContract.kt`, `PlannedRelationSourceContract.kt` (Hauptquellen von `blf-testing`) | update | Fixture-Schnittstellen `RoleAssignments` und `PlannedAccess` stellen beendete Zuweisungen und Vormerkungen mit Zustand und Ende her; je ein Fall neben `ISO-01` |
 | `MemoryAccessSources.kt`, `PolicyDefect` (Test-Fixtures), Verletzungsfälle | update | Das Double hält die Zustände; je Gegenprobe ein Defekt mit Sollmenge |
 | `AccessSourcesContractTest` in `open-iam-access` | update | Fixture hält die neuen Schnittstellen; die beiden Filterfälle gehen in den Katalog über oder bleiben mit Begründung |
+| `PolicyViolationTest` (Test von `blf-testing`) | update | Zeilen der Sollmengen je eingespieltem Defekt; „jeder Fall ist durch eine Verletzung gedeckt“ verlangt sie |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Tabelle der Modulverträge nennt die neuen Fälle und die neuen Fixture-Funktionen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel der Test-Tasks |
+
+### Messung am Start (Schritt 12)
+
+Gemessen am Kopf `c45e779a2` des Zweigs. `ISO-01` legt in `EffectiveRoleSourceContract` allein nicht beendete
+Zuweisungen an (`RoleAssignments.assign`: „nicht beendete Zuweisung“); `PlannedRelationSourceContract` legt allein
+`reserve` an. Der Katalog führt je Vertrag genau einen Fall (`ISO-01`). Die Fixture des Katalogs implementieren
+`MemoryRoleAssignments` und `MemoryPlannedAccess` (Test-Fixtures von `blf-testing`) und `AccessContractFixture`
+(Test von `open-iam-access`); die Umsetzungen von `RoleAssignments`/`PlannedAccess` in `iam/` und `referenzanwendung/`
+sind andere Schnittstellen gleichen Namens (`RoleAssignmentPort`), keine Umsetzung. Das Testkit steht nicht im
+Signaturstand der Ports (`tools/repo/ports/signaturstand.txt` nennt `blf/testing` nicht). Die beiden Filterfälle in
+`AccessSourcesContractTest` („Rollenquelle übergeht beendete Zuweisungen“, „Vormerkungsquelle liefert allein geplante
+Vormerkungen vor ihrem Ende“) halten die ausgelieferte Umsetzung.
+
+### Entscheidung zu §6 (Fixture-Schnittstellen)
+
+Die neuen Funktionen `RoleAssignments.assignEnded`, `PlannedAccess.reserveExisting` und `PlannedAccess.reserveEnded`
+bekommen eine Voreinstellung, die mit `UnsupportedOperationException` abbricht, und sind kein neuer Typ neben dem
+alten: Eine eigene Fixture übersetzt weiter, `ISO-01` besteht unverändert, und der neue Fall nennt als `FAIL` mit dem
+Namen der Ausnahme, welche Funktion fehlt. Ohne Voreinstellung bräche jede eigene Umsetzung beim Übersetzen.
+
+### Fälle und Orakel
+
+- `ERS-CT-01` (`EffectiveRoleSource`): A führt die Zuweisung `live` (Rolle L, `start` bis `end`) und zwei beendete
+  (`ended-open` Rolle E ab `start` ohne Ende, `ended-bounded` Rolle L von `start` bis `end`); B führt `ended-open`
+  (gleiche Kennung wie in A) unbeendet. Orakel nach `SPEC-388` Nr. 1 e) (1): `effective` unter A bei `start` und bei
+  `end` minus 1 s nur `live`; `unended` unter A nur `live`; unter B `effective` bei `start` und `unended` nur
+  `ended-open` mit den Berechtigungen von B.
+- `PRS-CT-01` (`PlannedRelationSource`): A führt den Zugriff `r1` vorgemerkt, `r2` bestehend, `r3` beendet; B führt
+  `r1` bestehend, `r2` und `r3` vorgemerkt. Orakel nach `SPEC-388` Nr. 1 e) (2): `planned` unter A nur `r1`, unter B
+  `r2` und `r3`.
+- Eingespielte Defekte (je ein Fall, Sollmenge allein der neue Fall): `EFFECTIVE_INCLUDES_ENDED`,
+  `UNENDED_INCLUDES_ENDED`, `ENDED_STATE_FROM_OTHER_TENANT` (Zustand je Kennung über Mandanten),
+  `PLANNED_INCLUDES_EXISTING`, `PLANNED_INCLUDES_ENDED`, `PLANNED_STATE_FROM_OTHER_TENANT`.
+
+### Stand der Zeile `spec/specification.md`
+
+Nicht gebaut: Der Auftrag des Laufs schloss jede Änderung an `spec/` aus. Die Tabelle der Modulverträge in `SPEC-304`
+Nr. 1 führt `ERS-CT-01` und `PRS-CT-01` daher noch nicht (Zeilen mit Aufbau, Orakel und Gegenprobe, Satz zu den
+eigenen Fällen neben `CVP-CT-01`, eine Zeile Historie); die Fälle laufen und die DoD-Zeile 1 bleibt bis dahin offen.
+
+### Abweichungen (benannt, nicht entschieden)
+
+- **Ende der Vormerkung (`validTo` ≤ jetzt) in `planned`:** `AccessSourcesContractTest` „Vormerkungsquelle liefert
+  allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass eine `SCHEDULED`-Vormerkung mit `validTo` ≤ `now` fehlt.
+  `SPEC-388` Nr. 1 e) (2) nennt kein Ende; `SPEC-424` Nr. 4 sagt, „Berichte, Katalog und Prüfungen“ behandelten
+  einen Datensatz mit `validTo` ≤ `now` als beendet, ohne `planned` zu nennen. Die Operation `planned` hat kein `at`,
+  der Katalog keine Uhr der Umsetzung; der Katalogfall `PRS-CT-01` prüft darum allein den Zustand (`SCHEDULED`,
+  `ACTIVE`, `ENDED`). Der Fall bleibt in `AccessSourcesContractTest`, ohne Tag. Träger der Entscheidung (Spec
+  nennt es oder der Fall bleibt Ist): [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
+- **Grenze `at` = `validTo` in `effective`:** hält `ISO-01` („effective unter A am Ende“) mit der Gegenprobe
+  `EFFECTIVE_END_INCLUSIVE`; kein neuer Fall.
+- Der Fall „Rollenquelle übergeht beendete Zuweisungen“ bleibt neben `ERS-CT-01`: er liest die Antwort der Tabelle
+  `iam_role_assignment` mit `ENDED` direkt; `make umzugsbilanz` verlangt, dass kein Fall wegfällt.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix

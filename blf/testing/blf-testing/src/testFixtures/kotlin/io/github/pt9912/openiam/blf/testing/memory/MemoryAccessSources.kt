@@ -32,6 +32,7 @@ internal class MemoryRoleAssignments(private val defect: PolicyDefect?, private 
         val validTo: Instant?,
         val request: Boolean,
         val approved: Boolean = false,
+        val ended: Boolean = false,
     ) {
         fun validAt(at: Instant) = requireNotNull(validFrom) <= at && (validTo == null || at < validTo)
     }
@@ -57,6 +58,17 @@ internal class MemoryRoleAssignments(private val defect: PolicyDefect?, private 
         validTo: Instant?,
     ) {
         entries += Entry(tenantId, identityId, roleId, assignmentId, validFrom, validTo, false)
+    }
+
+    override fun assignEnded(
+        tenantId: TenantId,
+        identityId: UUID,
+        roleId: String,
+        assignmentId: String,
+        validFrom: Instant,
+        validTo: Instant?,
+    ) {
+        entries += Entry(tenantId, identityId, roleId, assignmentId, validFrom, validTo, request = false, ended = true)
     }
 
     override fun requestAssign(
@@ -91,8 +103,15 @@ internal class MemoryRoleAssignments(private val defect: PolicyDefect?, private 
         accesses.touch()
         return visible(tenantId, identityId, defect == PolicyDefect.EFFECTIVE_IGNORES_TENANT)
             .filter { !it.request && effectiveAt(it, at) }
+            .filter { !ended(it) || defect == PolicyDefect.EFFECTIVE_INCLUDES_ENDED }
             .map { RoleGrant(it.roleId, it.entryId, permissions(it)) }
     }
+
+    private fun ended(entry: Entry): Boolean =
+        entry.ended || (
+            defect == PolicyDefect.ENDED_STATE_FROM_OTHER_TENANT &&
+                entries.any { it.ended && it.entryId == entry.entryId && !it.request }
+            )
 
     private fun effectiveAt(entry: Entry, at: Instant): Boolean =
         if (defect == PolicyDefect.EFFECTIVE_END_INCLUSIVE && entry.validTo == at) true else entry.validAt(at)
@@ -101,7 +120,9 @@ internal class MemoryRoleAssignments(private val defect: PolicyDefect?, private 
         accesses.requireScope("roles.unended", tx, TransactionScope.Tenant(tenantId))
         accesses.touch()
         val candidates = visible(tenantId, identityId, defect == PolicyDefect.UNENDED_IGNORES_TENANT)
-        return candidates.filterNot { it.approved && defect == PolicyDefect.UNENDED_SKIPS_APPROVED }.map {
+        val listed = candidates.filterNot { it.approved && defect == PolicyDefect.UNENDED_SKIPS_APPROVED }
+            .filter { !ended(it) || defect == PolicyDefect.UNENDED_INCLUDES_ENDED }
+        return listed.map {
             val permissions = permissions(it)
             if (it.request) RoleAssignmentCandidate.OpenAssignRequest(
                 it.entryId, it.roleId, permissions, it.validFrom, it.validTo,
@@ -120,12 +141,23 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
         val identityId: UUID,
         val relation: RelationRef,
         val requestId: String?,
+        val state: State = State.SCHEDULED,
     )
+
+    private enum class State { SCHEDULED, ACTIVE, ENDED }
 
     private val entries = ArrayList<Entry>()
 
     override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) {
         entries += Entry(tenantId, identityId, relation, null)
+    }
+
+    override fun reserveExisting(tenantId: TenantId, identityId: UUID, relation: RelationRef) {
+        entries += Entry(tenantId, identityId, relation, null, State.ACTIVE)
+    }
+
+    override fun reserveEnded(tenantId: TenantId, identityId: UUID, relation: RelationRef) {
+        entries += Entry(tenantId, identityId, relation, null, State.ENDED)
     }
 
     override fun request(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef) {
@@ -141,6 +173,14 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
         return ignoreTenant || this.tenantId == tenantId
     }
 
+    private fun Entry.listed(): Boolean = when (defect) {
+        PolicyDefect.PLANNED_INCLUDES_EXISTING -> state != State.ENDED
+        PolicyDefect.PLANNED_INCLUDES_ENDED -> state != State.ACTIVE
+        PolicyDefect.PLANNED_STATE_FROM_OTHER_TENANT ->
+            state == State.SCHEDULED && entries.none { it.relation == relation && it.state != State.SCHEDULED }
+        else -> state == State.SCHEDULED
+    }
+
     override fun planned(
         tx: Transaction,
         tenantId: TenantId,
@@ -154,7 +194,7 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
         check(!(foreign && defect == PolicyDefect.PLANNED_FOREIGN_IDENTITY_REJECTED)) {
             "Identität gehört einem anderen Mandanten"
         }
-        val visible = entries.filter { it.identityId == identityId && it.visibleTo(tenantId) }
+        val visible = entries.filter { it.identityId == identityId && it.visibleTo(tenantId) && it.listed() }
         return when (defect) {
             PolicyDefect.PLANNED_IGNORES_EXCLUSION -> visible.map { it.relation }.distinct()
             PolicyDefect.PLANNED_EXCLUDES_AFTER_UNION -> visible.distinctBy { it.relation }

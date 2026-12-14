@@ -25,6 +25,16 @@ interface RoleAssignments {
         validTo: Instant?,
     )
 
+    /** Stellt eine beendete Zuweisung her, auch wenn ihr Intervall den Prüfzeitpunkt einschließt. */
+    fun assignEnded(
+        tenantId: TenantId,
+        identityId: UUID,
+        roleId: String,
+        assignmentId: String,
+        validFrom: Instant,
+        validTo: Instant?,
+    ): Unit = throw UnsupportedOperationException("RoleAssignments.assignEnded fehlt in der Fixture")
+
     /** Stellt eine offene ASSIGN-Anfrage her, beantragt oder bereits freigegeben. */
     fun requestAssign(
         tenantId: TenantId,
@@ -44,7 +54,7 @@ class EffectiveRoleSubject(
     val accesses: ModuleContractAccess,
 )
 
-/** Isolationsfall der EffectiveRoleSource aus SPEC-304 Nr. 1. */
+/** Fälle der EffectiveRoleSource aus SPEC-304 Nr. 1: `ISO-01` und `ERS-CT-01`, der Zustand der Zuweisung. */
 object EffectiveRoleSourceContract {
     const val PORT_ID = "effective-role-source"
     private val A = ContractTenants.A
@@ -63,9 +73,17 @@ object EffectiveRoleSourceContract {
     private val inA = setOf("p-a")
     private val inB = setOf("p-b")
     private val extras = setOf("p-c")
+    private val liveRole = contractId(111).toString()
+    private val endedRole = contractId(112).toString()
+    private const val LIVE = "contract-live"
+    private const val ENDED_OPEN = "contract-ended-open"
+    private const val ENDED_BOUNDED = "contract-ended-bounded"
 
     fun run(adapterId: String, factory: () -> EffectiveRoleSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
+        runCases(
+            PORT_ID, adapterId, factory,
+            listOf(ContractCase("ISO-01", ::isolation), ContractCase("ERS-CT-01", ::assignmentState)),
+        )
 
     private fun EffectiveRoleSubject.effective(tenantId: TenantId, identityId: UUID, at: Instant) =
         unitOfWork.read(tenantId) { tx -> source.effective(tx, tenantId, identityId, at) }
@@ -146,6 +164,44 @@ object EffectiveRoleSourceContract {
                 RoleAssignmentCandidate.Assignment(EXTRA_ASSIGNMENT, EXTRA, extras, start, later),
                 RoleAssignmentCandidate.OpenAssignRequest("contract-request-b", REQUESTED, inB, later, null),
             ),
+        )
+    }
+
+    /**
+     * `ERS-CT-01`: Unter A führt die Identität die Zuweisung `live` und zwei beendete, deren Intervalle den
+     * Prüfzeitpunkt einschließen; unter B ist die Zuweisung mit der Kennung einer beendeten aus A nicht
+     * beendet. `effective` und `unended` liefern allein die nicht beendete Zuweisung des aufgerufenen Mandanten.
+     */
+    private fun assignmentState(subject: EffectiveRoleSubject) = with(subject) {
+        assignments.addIdentity(A, inBoth)
+        assignments.addIdentity(B, inBoth)
+        assignments.defineRole(A, liveRole, setOf("p-live"))
+        assignments.defineRole(A, endedRole, setOf("p-ended"))
+        assignments.defineRole(B, liveRole, setOf("p-live-b"))
+        assignments.defineRole(B, endedRole, setOf("p-ended-b"))
+        assignments.assign(A, inBoth, liveRole, LIVE, start, end)
+        assignments.assignEnded(A, inBoth, endedRole, ENDED_OPEN, start, null)
+        assignments.assignEnded(A, inBoth, liveRole, ENDED_BOUNDED, start, end)
+        assignments.assign(B, inBoth, endedRole, ENDED_OPEN, start, null)
+        val liveGrant = RoleGrant(liveRole, LIVE, setOf("p-live"))
+        sameEntries(
+            "effective unter A bei Beginn ohne beendete Zuweisungen", effective(A, inBoth, start), setOf(liveGrant),
+        )
+        sameEntries(
+            "effective unter A vor Ende ohne beendete Zuweisungen", effective(A, inBoth, end.minusSeconds(1)),
+            setOf(liveGrant),
+        )
+        sameEntries(
+            "unended unter A ohne beendete Zuweisungen", unended(A, inBoth),
+            setOf(RoleAssignmentCandidate.Assignment(LIVE, liveRole, setOf("p-live"), start, end)),
+        )
+        sameEntries(
+            "effective unter B mit der Kennung einer beendeten Zuweisung aus A", effective(B, inBoth, start),
+            setOf(RoleGrant(endedRole, ENDED_OPEN, setOf("p-ended-b"))),
+        )
+        sameEntries(
+            "unended unter B mit der Kennung einer beendeten Zuweisung aus A", unended(B, inBoth),
+            setOf(RoleAssignmentCandidate.Assignment(ENDED_OPEN, endedRole, setOf("p-ended-b"), start, null)),
         )
     }
 }
