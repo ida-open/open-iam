@@ -264,7 +264,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
 - **Stand der Closure:** Kopf von Review und Verifikation `6cfa868da` (Basis `d05bd69f5`; `main` `485ee278b` liegt im
   Zweig, Merge `5ac63f4a1`). Das `make gates` zum Stand, der nach `main` geht (Verifikation A-1): Exit 0 auf dem Kopf
-  `<KOPF>`; die Commits danach ändern allein diese Zeile, Plan, Wellen- und Register-Dateien und den Move.
+  `dd8aab260`; die Commits danach ändern allein diese Zeile, Plan, Wellen- und Register-Dateien und den Move.
 - **Geliefert:** Die Testquellen von `blf-api` und `blf-persistence-postgresql` tragen für 47 der 68 Bestandsfälle den
   `@spec`-Tag mit der Nummer, die der Wortlaut der Festlegung trägt (37 in `blf-api`, 10 in der Persistenz); 21 stehen
   mit Grund ohne Tag (unten). `blf-archive-postgresql` trug keinen Fall ohne Tag. Zählung von Review und Verifikation
