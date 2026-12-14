@@ -28,3 +28,6 @@ und slice-448 (Nr. 9 bis 12: Long-Darstellung, I-JSON und Geltungsraum, Feldwert
 
 **Wirkung seit slice-441:** Träger der Abweichungen aus slice-441: slice-440 (Nr. 7 Hinweis zu `SPEC-366` Nr. 10,
 Nr. 9 `TGT-CT-12` zweiter Fall) und slice-448 (Nr. 18: Lesart von „nach `SPEC-341` Nr. 10“).
+
+**Wirkung seit slice-413:** Träger der Abweichung aus slice-413: slice-453 (Nr. 2: Ausgang ohne UTF-8-Form für
+`isDormant` und den Personenvergleich).

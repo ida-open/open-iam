@@ -991,6 +991,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Deklarationen. Für einen unbekannten Typ oder bei fehlender vollständiger Sicht liefert die Abfrage `null`.
      Für eine Löschbindung ist die vollständige Sicht Pflicht (Nr. 6). Fehlt sie für einen registrierten Typ, ist die
      Bindung unvollständig (`PORT_NOT_CONFIGURED`). Ohne vollständige Sicht erfolgt keine Löschung.
+   - j) **Bindung der Anlage:** Das führende Modul bindet die Anlage seines Typs an die Object-Komponente unter einem
+     Namen der Operation; er ist der Teil `operation` des `CommandKey` (SPEC-443 Nr. 8). `open-iam-identity` bindet
+     die Anlage einer Identität als `IdentityPort.create` und die einer Wurzeleinheit als `OrganisationPort.createUnit`.
+     Wird dieselbe Anlage ein zweites Mal gebunden, endet die zweite Bindung mit `IllegalStateException`.
 
 ### SPEC-441 — Persistenz-Ports, Sperren und Zähler
 Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -18529,8 +18533,11 @@ Technische Ausführung von [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-ei
    Eintritts-, Austritts- und Wiedereintrittsdatum in allen Mandanten. Der Beginn eines Kalendertags ist sein erster
    Zeitpunkt in dieser Zeitzone (`java.time.LocalDate.atStartOfDay(zone)`), auch wenn eine Zeitumstellung Mitternacht
    überspringt oder doppelt entstehen lässt. Je Mandant steht die zuletzt erfasste Zeitzone in `iam_tenant_time_zone`
-   (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort. Weicht bei
-   der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab, schreibt das Framework je Mandant, der nicht
+   (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort.
+   Fehlt die Zeile des Mandanten oder nennt sie eine unbekannte Zeitzone, endet die Operation, die sie liest, mit
+   `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt nicht an ihre Stelle.
+   Weicht bei der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab,
+   schreibt das Framework je Mandant, der nicht
    `DELETED` ist, auch einem gesperrten, in einer Transaktion dieses Mandanten `LIFECYCLE_TIME_ZONE_CHANGE` mit alter
    und neuer Zeitzone und den neuen Wert; ein schon angepasster Mandant bleibt unverändert. Scheitert ein Mandant,
    scheitert die Initialisierung, und die nächste holt die übrigen nach. Ein Mandant erhält beim Anlegen die
@@ -18879,7 +18886,8 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      direkten Schreibversuchs auf einen verwalteten Typ oder eine verwaltete Relation trägt `MANAGED_WRITE` und
      `MANAGED_TYPE_WRITE_REJECTED`. Sie übernimmt nur fachlich bekannte, zum Audit-Anlass gehörende Kennungen im
      eigenen Mandanten. Felder des angestrebten Stands folgen keiner erfolgreichen Änderung und fehlen; kein Name,
-     Rohwert und keine übergebene Begründung wird übernommen.
+     Rohwert und keine übergebene Begründung wird übernommen. Die erfasste Abweisung der Anlage einer Einheit trägt
+     `CREATE_UNIT` und keine `unitId`.
    - c) `actor` ist der handelnde Principal, bei einem Quellenlauf der Auslöser nach SPEC-366 Nr. 3 a). Bei
      `RESPONSIBLE_LOST` ist es der Akteur des verursachenden Übergangs nach SPEC-338 Nr. 5, bei Bestätigung der
      bestätigende Principal. Zeitgesteuerte Ursachen führen ihren Systemakteur nach SPEC-226.
@@ -19114,7 +19122,8 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
      Mandanten gilt SPEC-301 Nr. 5 e).
    - b) Ist der Port nicht verfügbar oder führt `readableKeyIds` eine `keyId` einer Zeile oder eines Ruheeintrags nicht,
      endet die Operation, die ihn braucht, mit `PRINCIPAL_KEY_UNAVAILABLE` (fail-closed). Der Port ist Pflicht, sobald
-     die Identitäten eingebunden sind (SPEC-341 Nr. 1), und besteht die Port-Contract-Fixtures (SPEC-078).
+     die Identitäten eingebunden sind (SPEC-341 Nr. 1), und besteht die Port-Contract-Fixtures (SPEC-078). Liefert
+     `mac` keine 32 Bytes, gilt der Port wie nicht verfügbar.
 3. **Auflösung:** Jeder Aufruf eines Driving Ports mit Mandantenkontext (ein Sicherheitskontext mit `issuer = "system"`
    ist vorher `ACCESS_DENIED`, SPEC-382 Nr. 4) bestimmt nach SPEC-300 Nr. 3 b) und vor der Berechtigung in der
    Transaktion der Operation die Identität. Die Schritte a) bis d) gelten in dieser Reihenfolge. Eine von
@@ -19134,6 +19143,9 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
      `IDENTITY_CONTEXT_MISMATCH` und wird nur protokolliert.
    - f) Sind die Identitäten nicht eingebunden (SPEC-348 Nr. 3), gibt es weder Zuordnung noch Identität; eine genannte
      Identität ist `IDENTITY_CONTEXT_MISMATCH`.
+   - g) Ein Principal, dessen `issuer` oder `principalId` sich nicht in UTF-8 darstellen lässt (ein einzelnes
+     UTF-16-Surrogat), hat nie eine Zeile; die Auflösung weist ihn vor a) mit `ACCESS_DENIED` ab, ohne den Port nach
+     Nr. 2 zu fragen.
 4. **Einträge und direkte Änderung:** `PrincipalLinkPort.change(commandId, entry)` ändert ohne Zustimmung und ist nur
    im Startzustand (Nr. 6) oder während einer Öffnung (SPEC-347) zulässig. Ein Eintrag ist:
 
@@ -19682,7 +19694,10 @@ Ports, Berechtigungen, Audit und Datensätze in SPEC-366, die Fehlercodes in SPE
    unverändert, wenn er dem gespeicherten gleicht, bei einem pseudonymisierten Attribut, wenn eine seiner
    Gleichheitsformen (`equalityForms`, SPEC-236) die gespeicherte Form ist. Ausgenommen sind allein der Lauf selbst, die
    Läufe der Pseudonymisierung, die keinen Wert ändern, und ein zurückgehaltener Wert nach SPEC-361 Nr. 3. Eine
-   Identität ist mit höchstens einer Quelle verknüpft.
+   Identität ist mit höchstens einer Quelle verknüpft. Zeigt der Bestand dennoch eine Verknüpfung, deren Quelle
+   fehlt oder `REMOVED` ist oder keine wirksame Version hat (Nr. 5, Nr. 6, SPEC-362 Nr. 4 c)), oder deren Abbildung
+   sich nicht lesen lässt, ist die Menge der geführten Attribute unbekannt: Die Operation, die sie liest, endet mit
+   `PERSISTENCE_UNAVAILABLE`, und kein Attribut gilt als nicht geführt.
 
 ### SPEC-357 — Bindung von Quellen und Zielen durch den Betreiber
 Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a) und
@@ -23752,3 +23767,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Feldpfad im Bericht der Modellprüfung: Jede Umsetzung nennt ihn zu jedem Verstoß; der Typ `fieldPath?` ist keine Freiheit, die Ordnung bestimmt den fehlenden Feldpfad dennoch (SPEC-387 Nr. 9 b), Nr. 10 c)); löst die Aussage der vorigen Zeile ab, ein Verstoß ohne `fieldPath` bleibe dem Typ erlaubt |
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 85 (SPEC-539) |
 | 2026-12-14 | Fallkatalog der Modulverträge: eigene Zustandsfälle `ERS-CT-01` der Rollenquelle (beendete Zuweisungen) und `PRS-CT-01` der Vormerkungsquelle (bestehende und beendete Zugriffe) in der Tabelle der Modulverträge (SPEC-304 Nr. 1) |
+| 2026-12-14 | Festlegungen zur Identitätssicht: Zeitzone des Mandanten fehlt oder ist unbekannt (SPEC-339 Nr. 2); `mac` ohne 32 Bytes (SPEC-346 Nr. 2 b)); Principal ohne UTF-8-Form (SPEC-346 Nr. 3 g)); Name der Operation und zweite Bindung der Anlage (SPEC-440 Nr. 6 j)); Quelle einer Verknüpfung nicht lesbar (SPEC-356 Nr. 7); Audit der abgewiesenen Anlage einer Einheit (SPEC-341 Nr. 3 b)) |
