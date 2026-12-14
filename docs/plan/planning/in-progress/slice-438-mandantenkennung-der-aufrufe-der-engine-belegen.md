@@ -466,6 +466,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/tragende-stelle-ohne-fall` (F-2; 134 Evidence-Dateien) und `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
   (V-2, V-3; zwölf Evidence-Dateien, Zeile in `state.md`); die Wellen-Closure liest die Einträge. Keine neue
   Beobachtung.
+- **Läufe der Closure:** `make gates` im Zweig am Stand der Closure-Notiz (`ffe58ca4d`) Exit 0, kein Stempel und keine
+  Matrix geändert (`git status` sauber, `gates-passed.head` gleich dem Kopf); `make docs-check-host` 0 Befunde. „`make
+  gates` auf `main`“ (§5) belegt der Koordinator nach dem Merge.
 - **Drei Paarungen:** von der Wellen-Closure von `wave-011-testabdeckung` zu prüfen (Anker: `wave-011-testabdeckung`
   §5; Folge-Slices: 434, 346, 335 als vorhandene Träger; Register: drei Beobachtungen).
 
