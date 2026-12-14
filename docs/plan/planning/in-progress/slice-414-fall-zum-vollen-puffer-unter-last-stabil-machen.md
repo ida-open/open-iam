@@ -82,9 +82,57 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` (`EngineContractsTest`) | update | Warten des Falls |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryObservability`) | update (bedingt) | nur, wenn die Freigabe ein Signal braucht |
+| `blf/testing/blf-testing/src/test/` (`EngineContractsTest`) | update | Warten des Falls; neuer Fall zum Zählen |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryObservability`) | update | `blocked()` zählt Haltende |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+### Ist-Zustand am Start
+
+- Kopf `4e89a068e`; `:blf-testing:test --tests '*EngineContractsTest*'` ist ohne zusätzliche Last grün.
+- `MemoryObservability.offer` zählt `waiting` hoch, bevor es prüft, ob der Puffer voll ist, und senkt es nach dem
+  Prüfen; `blocked()` liefert diesen Zähler. Jeder Aufruf von `offer` zählt damit für die Dauer seines Durchlaufs,
+  gleich ob er hält. Nach `close` setzt der Faden von `OBS-CT-03` (`Background`, gestartet über die Uhr) seine
+  Schleife fort (`2 * CAPACITY + 1` Durchläufe je fünf Signale), und jeder dieser Durchläufe zählt kurz eins.
+- Der Fall liest `blocked()` zweimal: in der Bedingung von `awaitUntil` und danach für die Zusicherung.
+
+### Ursache
+
+Das zweite Lesen trifft einen Durchlauf des Fadens, der nach `close` weiterläuft; er hält nichts, zählt aber eins.
+Das Freigeben durch `close` ist nicht die Ursache: Ein Aufrufer, der beim Lesen noch hält, wird von `awaitUntil`
+abgewartet. Je länger der Faden unter Last für den Rest seiner Schleife braucht, desto wahrscheinlicher trifft das
+Lesen einen Durchlauf.
+
+Beleg: Eine Sonde in einer Wegwerfkopie (`open-iam-s414-mut`, nicht committet) fährt den Aufbau des Falls
+200-mal und liest je Aufbau nach `run`: die Bedingung, das Ergebnis von `awaitUntil` und `blocked()` erneut, daneben
+einen Zähler, der allein Aufrufer zählt, die vor `close` hielten. Die Sonde sitzt in der Wegwerfkopie, weil sie
+`MemoryObservability` um diesen Zähler erweitert.
+
+| Lauf | Aufbauten | `awaitUntil` falsch | `blocked() != 0` nach wahrer Bedingung | davon gehalten vor `close` |
+|---|---|---|---|---|
+| ohne zusätzliche Last, Rechner belegt durch ein fremdes `make gates` | 800 | 0 | 4 | nicht erhoben |
+| 8 Busy-Schleifen (`CPUQuota=800%`) | 800 | 0 | 2 | 0 |
+
+In beiden Läufen steht `blocked() != 0` nach der Freigabe nur bei Durchläufen, die nichts hielten; eine falsche
+Bedingung (der Fund `[0, 0, 1, 0]` durch Ablauf von `RELEASE`) kam in 1600 Aufbauten nicht vor.
+
+### Weg
+
+- `MemoryObservability` zählt einen Aufrufer erst, wenn er hält, und nach `close` keinen mehr: Anmeldung und
+  `close` laufen unter derselben Sperre, `close` setzt die Marke unter ihr. Ein Aufrufer, der die Marke gesetzt
+  findet, wartet nicht und zählt nicht; wird der Zähler 0, bleibt er 0. Das Freigeben meldet der Aufrufer der Uhr
+  (`changed`), das Ereignis, auf das der Fall wartet.
+- Der Fall wartet über `awaitUntil(RELEASE)` auf `blocked() == 0`, hält das Ergebnis fest (`true`) und liest
+  danach noch einmal; beides ist nach `close` stabil. `RELEASE` bleibt, was es ist (Zeit der Uhr des Falls, kein
+  Wandzeit-Wert der Zusage).
+- Ein neuer Fall hält die Eigenschaft des Doubles: nach `close` hält ein voller Puffer keinen Aufrufer, auch nicht für
+  die Dauer eines Durchlaufs (`blocked()` ist beim Warten des Durchlaufs 0, und er wartet nicht).
+
+### Gelesen wurden
+
+`ContractClock.kt` (`ManualContractClock.drive`, `wait`, `changed`), `ContractSupport.kt` (`Background`),
+`ObservabilityContract.kt` (`neverThrowsOrBlocks`), die Stellen `SPEC-455` Nr. 4 und Nr. 7 sowie `SPEC-299` Nr. 2 c);
+suchbegriffe der Verneinung im KDoc des Falls („nennt kein Satz“): `BLOCKS_WHEN_FULL`, `keine Blockade`, gehaltene
+Aufrufer, Faden und Testdouble, `blocked`, `Puffer voll`, `wartet auf den Empfänger` in `spec/specification.md`.
 
 ## 4. Trigger
 
