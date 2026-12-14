@@ -40,7 +40,8 @@ trägt, steht in der Tag-Form nach
 Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-420: 70 von
 261 Fällen ohne Tag (Messung aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung`; der Lauf misst beim Start
 neu). Davon gehören nicht in diesen Slice: vier Fälle, die ein Ist ohne Festlegung festschreiben (Träger
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md): „ein Altbestand
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md):
+„ein Altbestand
 mit Objekt-Subject …“, „unbekannte Quellprofile …“ und die zwei Fälle der Zahl der Lesungen in
 `TenantAllowlistCatalogTest`); es bleiben 66: 47 in zwölf Dateien, deren Kommentar der Basis von slice-420 keine
 Kennung nannte, und 19 in Dateien mit Kennung. Das Verbraucher-Projekt unter `blf/testing/blf-testing/verbraucher`

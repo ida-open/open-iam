@@ -81,7 +81,8 @@ der Wirkung, die der Fall verneint (wave-011-testabdeckung §5, Regel 9):
   Nachtag-Slice.
 - Kein Umbenennen von Fällen — ein umbenannter Fall wäre für `make umzugsbilanz` ein Wegfall.
 - Keine Aufnahme in
-  [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) — sein Plan, seine
+  [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
+  — sein Plan, seine
   Dateitabelle und seine Kandidatenliste führen vier andere Module, sein Start hängt an anderen Slices
   (slice-307 bis slice-309), und 85 plus 68 Fälle verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in
   diesem Fall die Teilung nach Modulen vor.
