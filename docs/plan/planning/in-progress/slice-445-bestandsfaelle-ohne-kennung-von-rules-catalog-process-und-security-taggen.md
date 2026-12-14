@@ -81,6 +81,8 @@ Rümpfe; der Lauf liest jeden gegen den Rumpf, bevor er den Tag setzt:
 - Kein strenger Modus und keine Formprüfung in `make gates` — die Entscheidung folgt der Closure des letzten
   Nachtag-Slice.
 - Kein Umbenennen von Fällen — ein umbenannter Fall wäre für `make umzugsbilanz` ein Wegfall.
+- Kein Umzug von Fällen außer dem einen in §3 (Fall → Ziel): zehn Audit-Ketten-Fälle von `SecurityTest` nach
+  `ChainedAuditWriterTest`, weil die Tags die Klasse über die Schwelle heben (Planänderung unten).
 
 ## 2. Definition of Done
 
@@ -92,6 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 trägt einen `@spec`-Tag mit der Nummer, die der Wortlaut der
       Festlegung trägt, oder steht in §7 mit Grund (kein Satz trägt ihn · der Rumpf prüft ihn nicht); die Liste der
       Kandidaten aus §1 ist abgearbeitet.
+- [ ] Umzug: Die zehn Audit-Ketten-Fälle von `SecurityTest` stehen unverändert in `ChainedAuditWriterTest`, `make
+      umzugsbilanz` endet mit Exit 0, und `make solid-check` endet mit Exit 0 ohne neue Ausnahme; je Umzug liegt eine
+      Mutationsprobe vor, die den umgezogenen Fall rot macht (§3).
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
@@ -145,10 +150,31 @@ Aussagen-Berührung steht hier gar nicht.
   - `AuditCheckpointSignaturesTest`: 2; `SPEC-222` Nr. 2 c).
   - `CommandLedgerTest`: 2; `SPEC-443`, `SPEC-444`.
   - `PseudonymEqualityFormsTest`: 7; `SPEC-235` Nr. 7, `SPEC-236`, `SPEC-237`, `SPEC-441` Nr. 2 g).
+- **Planänderung vor dem Code:** Wortlaut davor: „Kein Umbenennen von Fällen“ und keine Umzüge; der Slice ändert
+  nur Kommentare. Wortlaut danach: Zehn Fälle ziehen von `SecurityTest` nach `ChainedAuditWriterTest` im selben
+  Paket, Namen und Rümpfe unverändert, samt den Hilfen `draft`, `identityChanges` und `sourceAndTargetChanges`.
+  Grund: Detekt zählt KDoc-Zeilen gegen `MAX_LINES_PER_CLASS` (600). `SecurityTest` besteht auf `main` mit 806 Zeilen
+  und scheitert mit den Tags bei 875; der Spielraum liegt bei 20 bis 34 Zeilen, die 25 Fälle brauchen etwa 45. Die
+  Schwelle bleibt, eine Ausnahme entsteht nicht. Der Umzug steht im eigenen Commit vor den Tags.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
   die Stempel, `make stempel-check` nennt eine Integrationseinheit ohne gültigen Stempel.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `SecurityTest` „die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen“ | `ChainedAuditWriterTest` „die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen“ | Ziel hält alles |
+| `SecurityTest` „Stand der Regel im Ereignis nur mit Kennung und Version zugleich, beide im Hash“ | `ChainedAuditWriterTest` „Stand der Regel im Ereignis nur mit Kennung und Version zugleich, beide im Hash“ | Ziel hält alles |
+| `SecurityTest` „ergänzte Audit-Inhalte werden versiegelt und unverändert übergeben“ | `ChainedAuditWriterTest` „ergänzte Audit-Inhalte werden versiegelt und unverändert übergeben“ | Ziel hält alles |
+| `SecurityTest` „Richtlinienänderung trägt je Kette ihren Geltungsraum und numerische Bitlängen“ | `ChainedAuditWriterTest` „Richtlinienänderung trägt je Kette ihren Geltungsraum und numerische Bitlängen“ | Ziel hält alles |
+| `SecurityTest` „Audit prüft alle I-JSON-Werte vor dem ersten Append eines Pakets“ | `ChainedAuditWriterTest` „Audit prüft alle I-JSON-Werte vor dem ersten Append eines Pakets“ | Ziel hält alles |
+| `SecurityTest` „der übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion“ | `ChainedAuditWriterTest` „der übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion“ | Ziel hält alles |
+| `SecurityTest` „kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert“ | `ChainedAuditWriterTest` „kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert“ | Ziel hält alles |
+| `SecurityTest` „kanonischer Inhalt mit allen Feldern gleicht dem festen Vektor, Zeit nach SPEC-268, Zahl und Kennzeichen typisiert“ | `ChainedAuditWriterTest` „kanonischer Inhalt mit allen Feldern gleicht dem festen Vektor, Zeit nach SPEC-268, Zahl und Kennzeichen typisiert“ | Ziel hält alles |
+| `SecurityTest` „drift und governance gehen in den Hash ein, jedes Feld aendert ihn“ | `ChainedAuditWriterTest` „drift und governance gehen in den Hash ein, jedes Feld aendert ihn“ | Ziel hält alles |
+| `SecurityTest` „before und after tragen nur JSON-Werte“ | `ChainedAuditWriterTest` „before und after tragen nur JSON-Werte“ | Ziel hält alles |
 
 ## 4. Trigger
 
