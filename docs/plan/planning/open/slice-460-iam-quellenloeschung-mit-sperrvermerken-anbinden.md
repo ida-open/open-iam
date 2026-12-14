@@ -1,0 +1,224 @@
+# Slice slice-460: IAM-Quellenlöschung mit Sperrvermerken anbinden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
+
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) und j) ·
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) ·
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
+[ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
+[ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
+
+**Berührte Spec-Stellen:** `SPEC-125` f) bis i) · `SPEC-341` Nr. 7 · `SPEC-362` Nr. 1 bis Nr. 7 ·
+`SPEC-366` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-411` Nr. 1, Nr. 8 und Nr. 10 · `SPEC-428` Nr. 3 f).
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-14.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die produktive IAM-Identitätslöschung bindet alle zuständigen Modulteilnehmer. Ein Quellenlauf lehnt
+zum verbleibenden Sperrvermerk passende Datensätze auch nach der Wiederanwendung aus Löschprotokoll und
+Vermerkarchiv als gesperrt ab.
+
+**Übernimmt:** Aus [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+G1 den produktiven Verknüpfungs- und Vermerkschreiber sowie die Bindung der vollständigen IAM-Identitätslöschung
+mit Ablage, Restore und anschließendem Quellenlauf.
+
+**Abgrenzung**
+
+- Die isolierte Teilnehmer- und Zählerprobe trägt slice-416. Hier zählt der tatsächliche Aufruf des Teilnehmers in
+  der Löschung und ihrer Wiederanwendung.
+- Der Archivrahmen der Kernkomposition liegt bei
+  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und seine explizite Abschaltung bei
+  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Dieser Slice bindet daran die IAM-Quellenteilnehmer
+  und ihre Vermerke.
+- Quellenkonfiguration, Freigabe und allgemeine Quellenlaufregeln gehören zu den Quellenpfaden der IAM-Welle.
+  Dieser Slice bindet am vorhandenen Lauf die Verknüpfungsschreibung und die Schutzwirkung der Quellenvermerke.
+- Die einfache Objektlöschung belegt [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md).
+  Den vollständigen Löschlauf eines Mandanten belegt [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md).
+
+## 2. Definition of Done
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Der produktive Quellenlauf schreibt die mandantengebundene Verknüpfung mit der Suchwertform nach
+      `SPEC-362` Nr. 2. Der Quellenport erzeugt für berechtigtes Entknüpfen die Sperre `UNLINKED` und hebt
+      Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
+      nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung.
+- [ ] Die produktive Identitätslöschung ruft den Zählerteilnehmer und die nach `SPEC-125` h) und i) zuständigen
+      Teilnehmer in derselben Transaktion auf. Sie entfernt eine Quellverknüpfung und schreibt den Sperrvermerk
+      `DELETED` oder wandelt eine bestehende Sperre in ihn um. Dieselbe Transaktion speichert den ausstehenden
+      Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
+      entsteht kein Quellenvermerk.
+- [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
+      Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
+      Wiederanlauf belegt `CLEAR` vor `SET`, `DELETED` vor `UNLINKED` und verhindert Neuanlage und
+      Neuverknüpfung zum gesperrten Datensatz. Bei unlesbarer Ablage werden keine Anfragen bedient.
+      Klartext des synthetischen Korrelationsmerkmals erscheint weder in den Vermerken noch in Logs,
+      Audit, Berichten oder Archivnutzlast. Die Fälle prüfen die Beschränkung auf den betroffenen Mandanten.
+- [ ] Neue Fälle tragen `@spec` zu ihren Festlegungen nach
+      [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Die Closure
+      belegt eine neu erzeugte Matrix, gültige Stempel und die erforderlichen Integrations- und E2E-Läufe
+      nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und
+      [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Betroffene öffentliche Ports und der belegte Wiederanlauf sind dokumentiert, falls sich ihre Bedienung ändert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/application/open-iam-identity/src/main/` | update | Produktiver Writer für Quellenverknüpfungen und Vermerke, Einbindung von IdentityRemovalParticipant und Zählerteilnehmer, ausstehende `SOURCE_BLOCK`-Einträge und ihre Wiedergabe. |
+| `iam/application/open-iam-identity/src/test/` | update | Fachliche Zustände und Mandantengrenze an vorhandenen Testverträgen halten. |
+| `referenzanwendung/` | update | IAM-Teilnehmer an den vorhandenen Löschprotokoll- und Archivrahmen binden und den produktiven Ablauf mit PostgreSQL beobachten. |
+| `docs/developer/spec-abdeckung.md` | update | Erzeugte Matrix der neuen Festlegungsbelege. |
+
+### Trägersuche und Nachweisgrenze
+
+Slice 315 verbindet den Archivrahmen mit den produktiven Teilnehmern der Kernwelle und weist den weiteren
+IAM-Anschluss der Welle 005 zu. Slice 316 behandelt den Betriebszustand der Archivabschaltung. Slice 456 hat
+ein Objekt ohne eingehende Referenzen als Gegenstand, Slice 458 den Mandantenlöschlauf. Der in der IAM-Roadmap
+benannte Löschweg für teilnehmerpflichtige Typen bekommt mit Slice 460 den konkreten Träger für die Identität
+an der führenden Quelle. Die übrigen Fachteilnehmer bleiben nach `SPEC-125` h) und i) an ihren Modulverträgen
+gebunden. Dieser Slice verbindet sie und belegt ihre Wirkung im Löschpfad der Identität.
+
+### Fall- und Satztabelle
+
+| Festlegung | Zustände, Beleg und Gegenprobe |
+|---|---|
+| `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-386` Nr. 6 | Der Quellenlauf legt die Verknüpfung im Mandanten an. Entknüpfen, `UNLINKED`, Aufheben und berechtigtes erneutes Verknüpfen halten die Schutzwirkung. Ein gleiches Merkmal in der anderen Quelle oder im anderen Mandanten prüft den jeweiligen Geltungsbereich der Sperre bzw. des Vermerks. Fehlende Prüfung, falsche Suchwertdomäne, Entknüpfen für die eigene Person, unberechtigtes Aufheben und Weiterarbeiten trotz fehlender Verifizierbarkeit müssen auffallen. |
+| `SPEC-125` f), h) und i), `SPEC-341` Nr. 7, `SPEC-362` Nr. 4 b) | Löschen ohne Quelle, mit Verknüpfung und mit bereits bestehender Sperre. Beobachtet werden das entfernte Objekt samt dem für die Identität zuständigen Modulbestand, der Quellenzähler in der richtigen Transaktionsphase, `DELETED` und der ausstehende Archiveintrag. Aktive Zuweisung oder ein nach i) hinderndes Ziel weist ab. Eine erzwungene Rücknahme nach begonnener Änderung lässt Objekt, Daten, Quelle und Archivauftrag im Vorzustand. Weglassen eines Pflichtteilnehmers, von Verknüpfungsabbau, von Vermerk oder ausstehendem Eintrag bricht die jeweilige Probe. |
+| `SPEC-125` g), `SPEC-362` Nr. 5 bis Nr. 7, `SPEC-411` Nr. 1, Nr. 8 und Nr. 10, `SPEC-428` Nr. 3 f) | Ausstehender Eintrag bei fehlender Ablage, Nachholen nach Wiederverfügbarkeit und erneute Zustellung. Nach Sicherung verknüpfte und gelöschte Identität sowie eine entknüpfte Identität bleiben nach Restore gesperrt. Ein bereits in der Sicherung vorhandenes Objekt wird erneut samt IAM-Quellenzustand entfernt. Der zweite Restore-Lauf verliert keinen Vermerk, offene Anfragen werden erst nach Wiederanwendung angenommen. `CLEAR` verhindert Wiederauferstehen, `DELETED` bleibt vor `UNLINKED`, die Quellenentfernung lässt Vermerke bestehen. Unlesbare Ablage und die umgekehrte Reihenfolge von Löschprotokoll und Vermerken sind Gegenproben. |
+
+Die Kriterien „Negative (Sperrvermerk)“ und „Boundary (Vermerke nach Restore)“ aus
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) werden am
+gebundenen Quellenlauf geprüft. Ein synthetischer Testwert wird nach der normalen Löschung und nach Restore
+in Datenhaltung, Audit, Logs, Berichten und Archiv gesucht. Erlaubte Suchwertform und verbleibende
+Identitätskennung im Vermerk folgen `SPEC-362`. Die normale Entknüpfung und ihr Aufheben erfordern
+eine Berechtigung und halten die Sperre ohne Änderung der Identität. Allgemeine Schutzschwellen, Zeitpläne
+und Probeläufe der Quelle, der Mandantenlöschlauf und die Messgrenzen des Restore-Verfahrens gehören zu den
+dafür geplanten Quellen-, Mandanten- und Release-Nachweisen.
+
+## 4. Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+Slice 416 hat den Zählerteilnehmer geprüft. Das aktive Archiv und die Anwendung des Löschprotokolls vor
+`READY` sind nach Slice 315 gebunden. Der produktive Quellenlauf nach `SPEC-356`, `SPEC-359` und
+`SPEC-361` ist in der IAM-Welle über `SourcePort` mit einer wirksamen Konfiguration und einem lesenden
+Quellport aufrufbar. Die IAM-Roadmap führt diesen Lauf als Vorlauf. Der Verknüpfungs- und Vermerkschreiber
+wird an diesen Lauf in Slice 460 gebunden. Die benötigten Speicher und Aufrufstellen der IAM-Fachteilnehmer sind
+vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next`: Ein für die normale Identitätslöschung benötigter Fachteilnehmer erfordert einen
+  eigenen fachlichen Pfad. Der Planner bindet den Träger und hält die gemeinsame Abnahme in §3.
+- `in-progress` → `open`: Archivwiederanwendung oder produktiver Quellenlauf fehlt auf dem integrierten Stand.
+  §3 nennt die fehlende Aufrufstelle und den Träger.
+
+## 5. Closure-Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die reale Löschung und ihre Wiederanwendung verwenden die IAM-Quellenteilnehmer. Die Fälle in §3 zeigen die
+Wirkung vor und nach Restore. Review, Verifikation und `make gates` sind grün. §7 hält den Laufbeleg und
+den Lerneintrag fest.
+
+## 6. Risiken und offene Punkte
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Direkte Testzeilen können einen fehlenden Produktwriter verdecken. Der Lauf erzeugt Verknüpfung und Sperre
+  über die gebundenen Ports und beobachtet den Archiveintrag nach Commit.
+- Fehlt ein Fachteilnehmer, kann ein isolierter Quellenvermerk den unvollständigen Löschumfang verdecken. Der
+  vollständige IAM-Pfad und seine Rücknahme tragen das Orakel in §3.
+
+## 7. Closure-Notiz
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Die Repo-Sub-Area `*` umfasst IAM, Referenzkomposition und ihre
+gebundenen Ports.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start für produktive Teilnehmer, Archivwiederanwendung
+und die Aussagegrenze von Fixtures prüfen.
+
+Alle berührten Sub-Areas GF.
