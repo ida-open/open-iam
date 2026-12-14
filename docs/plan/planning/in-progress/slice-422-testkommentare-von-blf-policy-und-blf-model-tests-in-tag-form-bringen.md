@@ -37,11 +37,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und `blf-model-tests` heute nennt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
 Bestand liegt bei 38 Testdateien mit 422 Fällen (`blf-policy` 28 Dateien mit 360 Fällen, `blf-model-tests` 10 mit 62).
-Sieben Dateien mit 130 Fällen haben bereits mindestens einen Tag (`blf-policy` sechs mit 125, `blf-model-tests` eine mit 5).
+Sieben Dateien mit 130 Fällen haben bereits mindestens einen Tag (`blf-policy` sechs mit 125, `blf-model-tests` eine
+mit 5).
 21 weitere Dateien mit 264 Fällen nennen eine Kennung im Kommentar (`blf-policy` 18 mit 227, `blf-model-tests` drei
 mit 37). Zehn Dateien mit 28 Fällen haben keine Kennung im Kommentar (`blf-policy` vier mit 8, `blf-model-tests` sechs
-mit 20). Dazu kommen sechs Hilfsdateien ohne Fall in `blf-policy`. Ist ein Lauf zu klein für 422 Fälle, teilt der Planner
-nach Modul.
+mit 20). Dazu kommen sechs Hilfsdateien ohne Fall in `blf-policy`. Ist ein Lauf zu klein für 422 Fälle, teilt der
+Planner nach Modul.
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
@@ -54,8 +55,8 @@ Tabelle der Abgrenzung nennt).
 - Kein Tag für eine Kennung, die der Fall nicht prüft, und kein Tag für Lücken, die ein anderer Slice als Ist ohne
   Festlegung führt — ein Tag behauptete einen Nachweis, den es nicht gibt.
 - Keine Tags in den sechs Dateien ohne Fall (`DecisionFixture.kt`, `GuardFixture.kt`, `ModelFixture.kt`,
-  `ModelNeighbors.kt`, `ModelReadings.kt`, `OwnAdvantageModel.kt`) — sie sind Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für keinen
-  Fall und das Werkzeug meldet ihn als Hinweis.
+  `ModelNeighbors.kt`, `ModelReadings.kt`, `OwnAdvantageModel.kt`) — ihre Klassen liefern Aufbau und Hilfsfunktionen.
+  Ein Klassentag ohne Fall ergibt einen Hinweis des Werkzeugs.
 - Keine Zuordnung für Fälle, deren Kommentar keine Kennung nennt — das ist kein Umformen, sondern ein neues Urteil
   gegen den Wortlaut der Spezifikation; die Fälle der Test-Slices tragen ihre Tags selbst, der Rest bleibt unter *Ohne
   Nachweis* sichtbar, und §7 nennt je Datei die Zahl der Fälle ohne Kennung.
@@ -111,7 +112,8 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | `blf-model-tests` | [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (`done/`) | Fälle, die heute keinen Tag tragen | jetzt |
 
 **Dateien des Gegenstands** — gemessen am Hauptzweigstand `1c42bd929` mit `git ls-files` über `src/test` beider
-Module (`.kt` und `.java`). Die Fallzahl zählt Fall-Annotationen; die Kennungen erfassen KDoc, Block- und Zeilenkommentare.
+Module (`.kt` und `.java`). Die Fallzahl zählt Fall-Annotationen. Die Kennungen erfassen KDoc, Block- und
+Zeilenkommentare.
 Am Start hat `ModelCaseReadingTest.kt` einen weiteren Fall und `ModelNeighbors.kt` ist Teil des Quellsatzes.
 Kennungen allein in Testnamen liegen außerhalb der Umformung. Die Fallzahl je Datei bezeichnet ihren ganzen Bestand,
 auch wenn bereits ein Teil der Fälle einen Tag trägt.
@@ -271,9 +273,9 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
 - `ModelPackageReadTest.kt`: Zu SPEC-460 Nr. 3 b) benennt der Tag die im Test enthaltenen Quellen.
   `principal.principalId`, `principal.principalType` und `principal.systemRoles` bleiben die Grenze des Falls.
 - `MutationConditionMatrixTest.kt` und `MutationConditionReaderTest.kt`: Der Verweis auf
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) beschreibt den Einsatz im Wächter. Die direkten Vergleiche
-  prüfen Auswertungswerte und gezählte Schritte. Eine Ablehnung an der veröffentlichten Grenze prüfen unter anderem die
-  Fälle in `ChangeEvaluationGuardTest.kt` und `RightsChangeGuardTest.kt`.
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) gilt für den Einsatz im Wächter.
+  Die direkten Vergleiche prüfen Auswertungswerte und gezählte Schritte. Eine Ablehnung an der veröffentlichten
+  Grenze prüfen unter anderem die Fälle in `ChangeEvaluationGuardTest.kt` und `RightsChangeGuardTest.kt`.
 - `MutationConditionReaderTest.kt`: SPEC-001 beschreibt den Typ des Aufbaus. Der Fall ordnet vorbereitete
   `DATETIME`-Werte nach SPEC-460 Nr. 6 und prüft keine Konvertierung nach UTC.
 - `OwnAdvantageSourcesTest.kt`: Die Fälle erhalten vorbereitete Änderungen in der Form des Wächteraufrufs. Sie
