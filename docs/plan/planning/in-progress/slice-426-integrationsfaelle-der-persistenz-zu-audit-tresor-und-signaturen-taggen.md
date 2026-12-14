@@ -101,9 +101,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Der Bericht liefert die Vertragskennungen
       von `PersistenzVertragsfaelleTest` (`SPEC-545` Anm. 12 Nr. 2 b)). Dort steht ein Tag nur für zusätzlich geprüfte
       Festlegungen. §7 nennt ungetaggte Fälle mit Datei und Grund.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
       nach dem letzten Merge von `main` in den Zweig.
-- [ ] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
+- [x] Läufe: `make gates` grün; `make integration-test` Exit 0 mit gültigem Stempel jeder berührten
       Integrationseinheit, die Stempel sind committet; `make stempel-check` nennt keine Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -112,7 +112,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -240,7 +240,7 @@ den vollständigen gespeicherten Prüfpunkt im Lese- und Prüfpfad mit der Einga
 
 - Der Fall zum doppelten Relationsschlüssel auf der Altform `durchstich-objekte.sql` erwartet eine Ausnahme
   außerhalb von `StoreViolation`.
-  `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung. Für diese Abweichung ist
+  `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung.
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 19 führt die Entscheidung über den Geltungsbereich und das Orakel für `RelationStore.insert`.
 - `SPEC-220` Nr. 9 c) schließt `master` als Ziel aus. Der Integrationsfall beobachtet bei `readState` und `apply`
@@ -297,11 +297,13 @@ dasteht.
   [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
   **Ausgang: eingetreten.** Die Fallliste führt die Integrations-Tags als `nicht bewertet`. Der Vertragsbericht und
   die Laufbelege führen die Ergebnisse.
-- Docker und Speicher: `make integration-test` ist ein schwerer Lauf; er läuft allein und mit gedeckeltem Speicher.
+- Docker und Speicher: `make integration-test` läuft allein und mit gedeckeltem Speicher.
+  **Ausgang: entfallen.** Der gemeinsame Integrationslauf beendete alle Einheiten mit Exit 0.
 - Der Slice bündelt drei Gruppen mit 32 Dateien in einem Review; die Befundzahl wächst mit der Zahl der Fälle, nicht der
   Lieferpunkte. Das Review liest jede Gruppe einzeln. Reicht ein Lauf nicht, teilt der Planner nach Gruppen (§4).
   **Ausgang: entfallen.** Review, Nachschau und Verifikation erfassen alle drei Gruppen im selben Schnitt.
-- Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+- Der gemeinsame Stand enthält die neu erzeugte Matrix. **Ausgang: entfallen.** Der Lauf auf `ba627565d`
+  erzeugte die in `e669bfefb` enthaltene Fassung.
 
 ## 7. Closure-Notiz
 
@@ -341,9 +343,15 @@ Stempel liegen in `884a0aa0d`. Dort enden `make gates` und der Stempelcheck mit 
 
 | Lauf auf dem gemeinsamen Stand | Ergebnis |
 |---|---|
-| `make spec-abdeckung` | Ausstehend. Die Matrix entsteht nach dem letzten Merge von `main` neu. |
-| `make integration-test` und `make stempel-check` | Ausstehend. |
-| `make gates` | Ausstehend. |
+| `make spec-abdeckung` | `ba627565d`, Exit 0, null Formbefunde. Die [Matrix](../../../developer/spec-abdeckung.md) liegt in `e669bfefb`. |
+| `make contract-test` | `ba627565d`, Exit 0, 558 Fälle PASS. |
+| `make integration-test` | `ba627565d`, Exit 0 nach 214 s, fünf Einheiten PASS. Die drei Integrationsquellsätze liefen frisch, mit 151 Fällen PASS. |
+| `make stempel-check` | `ba627565d`, Exit 0, Selbstprobe und Stempel gültig. |
+| `make gates` | `e669bfefb` auf `main`, Exit 0 einschließlich Stempelprüfung. |
+
+Die gemeinsame Fallliste bestätigt 126 Integrationsfälle mit 144 Tag-Zeilen. Die 25 Ausnahmen unten
+vervollständigen das Inventar. Gegenüber `884a0aa0d` hat derselbe Bestand an Integrationsquellen diese
+Fallzuordnung geliefert. Die Stempel aus den gemeinsamen Läufen liegen in `e669bfefb`.
 
 Der Diff der Testzuordnung enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
