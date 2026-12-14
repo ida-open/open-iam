@@ -94,7 +94,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(listOf(DifferenceKind.REVOKE to "viewer", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
     }
 
-    /** @spec SPEC-452 Nr. 3 Gruppe nach Pfad */
+    /**
+     * @spec SPEC-452 Nr. 3 Gruppe nach Pfad
+     * @spec SPEC-452 Nr. 2 e) Gleichheit nach dem Pfad
+     */
     @Test
     fun `eine Gruppe wird nach dem Pfad verglichen, entzogen oder zugeordnet`() {
         stage(groups = teamARow)
@@ -109,7 +112,10 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(connector.readState(kinds, want(teamA)).matches.single().differences.isEmpty())
     }
 
-    /** @spec SPEC-452 Nr. 3 Gruppe nach Pfad, ohne die Schreibweise, die die Festlegung nicht nennt */
+    /**
+     * @spec SPEC-452 Nr. 3 Gruppe nach Pfad
+     * @spec SPEC-452 Nr. 2 e) Gleichheit nach dem Pfad, ohne die Schreibweise, die die Festlegung nicht nennt
+     */
     @Test
     fun `der Gruppenpfad gilt genau, eine Gruppe, die sich nur in der Schreibweise unterscheidet, bleibt unberührt`() {
         stage(groups = """[{"id":"g-7","path":"/Team/A"}]""")
@@ -701,9 +707,9 @@ class KeycloakTargetKindsTest : TargetTestBase() {
      * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
      * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
      * Abweisung. Die Vorgabe nennt kein freigeschaltetes Feld (`emailVerified` bleibt ungenannt); dessen Nichtschreiben
-     * prüft der Fall nicht.
+     * prüft der Fall nicht, weil der Connector kein freischaltbares Feld führt.
      *
-     * @spec TGT-CT-12 zweiter Fall, ohne das freigeschaltete Feld
+     * @spec TGT-CT-12 zweiter Fall, ohne den Teil „Feld ungeschrieben“, weil der Connector kein freischaltbares Feld führt
      */
     @Test
     fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {
