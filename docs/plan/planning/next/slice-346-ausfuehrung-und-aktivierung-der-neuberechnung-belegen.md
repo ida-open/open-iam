@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) · `SPEC-428` · `SPEC-539`
 (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-346`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
