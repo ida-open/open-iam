@@ -155,6 +155,8 @@ vergessen wird.
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](open/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-450](open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-451](open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
@@ -187,6 +189,14 @@ spec-abdeckung` ihr Werkzeug ist, und zählt nicht gegen das WIP-Limit in §5, w
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Er teilt `tools/repo/spec-abdeckung.sh` mit
 [slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); wer zuerst startet,
 schließt zuerst.
+
+`slice-450` und `slice-451` sind Träger am Werkzeug der Matrix wie `slice-442` und `slice-443`, kein Modul-Slice. Anlass
+ist die Frage des Nutzers vom 2026-12-14, was `PSEUDO-E2E-009.10` sei: Die Kennung eines Vertragsfalls im Testcode steht
+meist in keiner Zeile der Spezifikation, und kein Wächter prüft es. `slice-450` entscheidet als Architect Form, Ort,
+Doppelung und Reichweite der Kennungen und die Form der Links in der Matrix; `slice-451` baut die Prüfung und die
+Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SPEC-545` Anm. 12 mit `slice-432`,
+`slice-442` und `slice-443`; die Reihenfolge regeln die Start-Bedingungen in §4 ihrer Pläne. Sie zählen nicht gegen das
+WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
 
 Die Abweichungen und Lücken, die die Fälle von
 [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) in `blf-policy` fanden,
