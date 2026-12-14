@@ -181,7 +181,8 @@ Der Pfadvergleich gegen `f4a6dcbb2` hält die Prozessklassen und ihre Fallträge
 - `StepEvaluation.evaluate` belegt im Testkit den gebundenen Stand und die Digest-Prüfung, das Objekt der
   Definition und das Ergebnis eines gebundenen `EVALUATE_RULE` oder `APPLY_COMMAND`. Die Probe hält beobachtbare
   Schreibfreiheit in der Transaktion des Aufrufers und die fachlich definierten Fehlzustände. Befehl, Activity
-  und externer Effekt laufen an ihren eigenen Trägern aus §1. `make durchstich-abdeckung` zeigt bei Bedarf die zusätzlichen Zeilen als Diagnose.
+  und externer Effekt laufen an ihren eigenen Trägern aus §1. `make durchstich-abdeckung` zeigt bei Bedarf die
+  zusätzlichen Zeilen als Diagnose.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
