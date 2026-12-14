@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die IAM-Komposition bindet die Organisationsbefehle mit ihren wirksamen Objekt- und Relationsänderungen
 und den dazugehörigen frühen Zählern in derselben Transaktion.
 
-**Übernimmt:** Aus [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
+**Übernimmt:** Aus
+[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
 produktiven Organisationsanteil von G3 und aus
 [slice-321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) F-3/F-7 die
 Sperrwahl, den Standabgleich und die Rechteprüfung dieser nach `SPEC-386` Nr. 2 geschützten Schreibwege.
@@ -119,7 +120,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
-[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) ist abgeschlossen und
+[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+ist abgeschlossen und
 der autoritative Objekt-/Relationsschreiber samt Modellstand und
 `RightsChangeGuard` ist in der Kernkomposition verfügbar. Dieser Slice trägt die erste Bindung des
 `OrganisationPort` für die genannten Befehle.
