@@ -60,24 +60,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SPEC-304` Nr. 1 führt in der Tabelle der Modulverträge je einen Zustandsfall für `EffectiveRoleSource` und
+- [x] `SPEC-304` Nr. 1 führt in der Tabelle der Modulverträge je einen Zustandsfall für `EffectiveRoleSource` und
       `PlannedRelationSource` mit Aufbau, Orakel nach `SPEC-388` Nr. 1 e) (1) bzw. (2) und Gegenprobe.
-- [ ] Die Fälle laufen im Katalog von `blf-testing` gegen das gebundene Double und gegen die Quellen von
+- [x] Die Fälle laufen im Katalog von `blf-testing` gegen das gebundene Double und gegen die Quellen von
       `open-iam-access` in `make test` und `make contract-test`; je Gegenprobe ein eingespielter Defekt mit Sollmenge,
       der den Fall rot färbt.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -217,7 +217,61 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 formulieren — sonst zählt das Register zwei Namen getrennt) ·
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Stand der Closure:** Kopf des Implementers `766c763b2`, Review `7f32d3a15`, Verifikation `d7cc26080` (Text-Nacharbeit
+  bis `ecba57050`); `main` liegt im Zweig (Merge `96a5d2ff9`, `main` brachte allein den Anspruch auf slice-433). Die
+  Closure ändert weder Testquelle noch Spezifikation.
+- **Gegenstand und Ergebnis:** `SPEC-304` Nr. 1 führt `ERS-CT-01` (`EffectiveRoleSource`) und `PRS-CT-01`
+  (`PlannedRelationSource`) mit Aufbau, Orakel nach `SPEC-388` Nr. 1 e) (1) bzw. (2) und Gegenprobe neben `CVP-CT-01`;
+  `tools/repo/ports/module.tsv` führt beide als Pflichtfälle. Der Katalog von `blf-testing` führt sie neben `ISO-01`,
+  `RoleAssignments` und `PlannedAccess` tragen drei Funktionen mit Voreinstellung (`UnsupportedOperationException`),
+  die Doubles halten Zustände, sechs neue Defekte stehen in `PolicyDefect` und `PolicyViolationTest` mit Sollmenge
+  allein des neuen Falls. Zwei Fälle in `AccessSourcesContractTest` binden die ausgelieferten Quellen an den Katalog.
+  `docs/user/eigenen-adapter-schreiben.md` nennt Fälle und Funktionen.
+- **Spec-Änderung gehörte zum Gegenstand:** `SPEC-304` Nr. 1 und `module.tsv` stehen in §3 und im Ziel (die
+  Präzisierung „landet mit dem Code“). Der Auftrag an den Implementer hatte sie fälschlich ausgeschlossen; der Plan
+  trug sie schon.
+- **Zahlen:** Fälle 2309 gegen 2311 (`make umzugsbilanz`, keine Befunde, kein Fall fällt weg); `make spec-abdeckung`:
+  1245 Fälle mit Kennung, 0 Befunde; die Matrix nach dem Merge von `main` neu erzeugt, unverändert gegenüber der
+  committeten (`SPEC-304` 2→4, `SPEC-388` 27→29).
+- **Mutationsproben** (Wegwerfkopie): elf Proben des Plans (§3), alle rot; die Verifikation fuhr den Grundlauf, eine
+  Probe am Double (Nr. 5) und die Mutationen der Quellen (Nr. 7 bis 10) nach und fand dieselben Farben. Eine fremde
+  Fixture ohne die drei Funktionen übersetzt; die neuen Fälle melden `FAIL` mit dem Namen der fehlenden Funktion,
+  `ISO-01` besteht.
+- **Review:** [Review](../../../reviews/2026-12-14-slice-407-review.md): 0 HIGH, 1 MEDIUM, 3 INFO. F-1 (MEDIUM, der
+  benannte Träger slice-446 führte die Abweichung nicht): geschlossen durch Nr. 9 in
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md). F-2
+  (INFO, Mutationstabelle fehlte): in §3 ergänzt. F-3 (INFO, Name nennt weniger als der Fall prüft): plankonform, kein
+  Eingriff. F-4 (INFO, ABI des Testkits): die Voreinstellung ließ `make gates` grün (unten).
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-407-verifikation.md), Verdikt erfüllt, keine
+  Auflagen; der Hinweis, die Matrix nach einem Merge von `main` neu zu erzeugen, ist erledigt, sie blieb gleich.
+- **Abweichung zwischen Fall und Festlegung** (an den Träger, kein neuer Slice): Ende der Vormerkung (`validTo` ≤ jetzt)
+  in `planned`; `SPEC-388` Nr. 1 e) (2) nennt kein Ende, der Fall in `AccessSourcesContractTest` bleibt ohne Tag.
+  Träger: Nr. 9 in
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+  (Architect, offen).
+- **Risiken aus §6, Ausgang:** (1) Neue Funktion ohne Voreinstellung bricht eigene Fixtures: entfallen, die drei
+  Funktionen tragen eine Voreinstellung (§3 „Entscheidung zu §6“); die Probe der Verifikation belegt, dass eine fremde
+  Fixture übersetzt. Der Rückführungs-Trigger aus §4 (ABI-Vergleich bricht) trat nicht ein.
+- **Was hat funktioniert:** Die Mutationstabelle mit Sollmenge je Defekt, die Voreinstellung statt eines neuen Typs
+  und die Probe mit fremder Fixture in der Verifikation.
+- **Was ging anders als geplant:** (a) Der Auftrag schloss Spezifikation und `module.tsv` aus, der Plan führte beide;
+  der Lauf folgte dem Plan. (b) Der Plan nannte slice-446 als Träger der Abweichung, ohne dass dort eine Nummer sie
+  führte; erst das Review fand es (F-1), der Plan prüfte den benannten Träger nicht gegen dessen Inhalt. (c) Die
+  Mutationstabelle stand erst nach dem Review im Plan (F-2).
+- **Doku-Update:** `docs/user/eigenen-adapter-schreiben.md` (Tabelle der Modulverträge, Fixture-Funktionen); Validator:
+  n/a (interne Erweiterung des Testkatalogs).
+- **Folge-Slices dieser Closure:** keiner. Die Abweichung geht als Nr. 9 an slice-446.
+- **Steering-Loop-Eintrag (Lerneintrag):** Keine neue Regel. Benannte Lücke: Ein Plan, der eine Abweichung an einen
+  „Träger der Entscheidung“ gibt, prüft nicht, ob der Träger sie führt; hier fand es erst das Review (F-1). Träger der
+  Beobachtung: `BEO-ALL/uebergebener-befund-ohne-traeger` (Evidence `slice-407.md`); die Regel dazu steht in
+  `.claude/commands/implement-slice.md` Schritt 24 („seit wave-001-geruest-und-gates“) und trifft den übergebenen
+  Befund, nicht den Plan. Ein weiterer Satz wäre dieselbe Forderung erneut; die Wellen-Closure liest den Eintrag.
+- **Beobachtungs-Register:** Evidence `slice-407.md` in `BEO-ALL/uebergebener-befund-ohne-traeger`. Keine neue
+  Beobachtung.
+- **Belege:** `make gates` Exit 0 am Stand nach dem Merge von `main` (`96a5d2ff9`, kein Stempel geändert), danach
+  `make spec-abdeckung` Exit 0 (0 Befunde, Matrix unverändert), `make umzugsbilanz` Exit 0 (2309 gegen 2311). Kein
+  Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (kein Pfad unter `referenzanwendung/`, kein Rahmen, kein Skript der
+  E2E-Targets), also kein E2E; `make stempel-check` im Gate-Lauf gültig.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
