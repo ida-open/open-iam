@@ -258,6 +258,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `OQP-SC-05` | 0 | 1 | 0 | 0 |
 | `OQP-SC-06` | 0 | 1 | 0 | 0 |
 | `OQP-SC-07` | 0 | 1 | 0 | 0 |
+| `OWN-ADAPTER-06` | 1 | 0 | 0 | 0 |
 | `PDS-CT-01` | 0 | 1 | 0 | 0 |
 | `PDS-CT-02` | 0 | 1 | 0 | 0 |
 | `PDS-CT-03` | 0 | 1 | 0 | 0 |
@@ -312,6 +313,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `POL-CT-17` | 0 | 1 | 0 | 0 |
 | `POL-CT-18` | 0 | 1 | 0 | 0 |
 | `POL-CT-19` | 0 | 1 | 0 | 0 |
+| `POL-CT-20` | 2 | 0 | 0 | 0 |
 | `POL-E2E-019` | 1 | 0 | 0 | 0 |
 | `POR-SC-01` | 0 | 1 | 0 | 0 |
 | `POR-SC-02` | 0 | 1 | 0 | 0 |
@@ -542,7 +544,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-268` | 1 | 0 | 0 | 0 |
 | `SPEC-292` | 1 | 0 | 0 | 0 |
 | `SPEC-293` | 5 | 0 | 0 | 0 |
-| `SPEC-299` | 45 | 0 | 0 | 0 |
+| `SPEC-299` | 44 | 0 | 0 | 0 |
 | `SPEC-300` | 25 | 0 | 0 | 0 |
 | `SPEC-301` | 6 | 0 | 0 | 0 |
 | `SPEC-302` | 3 | 0 | 0 | 0 |
