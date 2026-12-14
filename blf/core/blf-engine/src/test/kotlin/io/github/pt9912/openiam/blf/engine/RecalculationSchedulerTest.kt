@@ -24,16 +24,17 @@ internal class RecalculationSchedulerTest : RecalculationFixture() {
     private val openInputs = mutableListOf<OpenInputCause>()
 
     /**
-     * Zwei Objektkennungen und zwei Versionen derselben Kennung bleiben für beide Regelstände unterscheidbar.
+     * Zwei Objektkennungen und zwei Versionen derselben Kennung bleiben unterscheidbar. Die Änderung plant allein
+     * den Regelstand, der den geänderten Wert liest.
      *
-     * @spec LH-FA-03 Boundary
      * @spec LH-FA-03.a Nr. 1
      * @spec SPEC-004 i)
      */
     @Test
     fun `Auftragsschlüssel unterscheiden Ursache, Version und Regelstand`() {
         catalog.activate(a, anzeige)
-        catalog.activate(a, anzeige.replace("anzeige", "suche").replace("display_name", "search_name"))
+        catalog.activate(a, anzeige.replace("anzeige", "suche").replace("display_name", "search_name")
+            .replace("given_name", "family_name"))
         val changed = first.copy(version = 2, properties = names("Augusta", "Lovelace"))
 
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
@@ -43,11 +44,13 @@ internal class RecalculationSchedulerTest : RecalculationFixture() {
             assertEquals(emptyList<Any>(), scheduler.schedule(tx, a, first, changed, causes))
         }
 
-        val expected = listOf(first, second, changed).flatMap { source ->
-            listOf(RuleVersion("anzeige", "1.0.0"), RuleVersion("suche", "1.0.0")).map { version ->
-                Triple(source.id, source.version, version)
-            }
-        }.toSet()
+        val display = RuleVersion("anzeige", "1.0.0")
+        val search = RuleVersion("suche", "1.0.0")
+        val expected = setOf(
+            Triple(first.id, first.version, display), Triple(first.id, first.version, search),
+            Triple(second.id, second.version, display), Triple(second.id, second.version, search),
+            Triple(changed.id, changed.version, display),
+        )
         val scheduled = jobsOf(a)
         assertEquals(expected.size, scheduled.size)
         assertEquals(expected, scheduled.map { Triple(it.causeId, it.causeVersion, it.ruleVersion) }.toSet())

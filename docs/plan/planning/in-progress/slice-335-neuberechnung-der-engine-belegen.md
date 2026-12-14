@@ -103,8 +103,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
+- [ ] `make gates` grün. Der Testdiff fällt unter `SPEC-542` Anm. 10 Nr. 6 a). E2E-Läufe an der Closure folgen
+      den Auslösern in Nr. 7 und [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -156,6 +156,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecalculationCatchup.allTenants`, `execute` | Nach Ausfall des ersten Mandanten abbrechen, Konflikt ohne Wiederholung melden | Der zweite Mandant holt nach, die Ausfallmeldung folgt danach, ein Konflikt kann wiederholt werden |
 | `InitialCalculationProof.checkFirstWrite`, `checkOrigins`, `hasBlock` | Prüfung auf Erstversion, Ursprung der gelesenen Eingaben, Bindung des Auftrags oder Vermerke auslassen | Belegte Anlage besteht, unbelegte oder spätere Bestimmung wird zurückgewiesen |
 
+- Das Review zu `ecb43633f` schärft die Testorakel. Die Konfiguration für das Nachholen übernimmt den Grenzwert
+  fünf aus `SPEC-445`. Die Gegenfälle der Erstbestimmung prüfen `POLICY_UNAVAILABLE`, den Fehlercode für die
+  Wiederholung nach `SPEC-386` Nr. 9 a) (3).
+- Die Nachholprobe über mehrere Mandanten setzt unterschiedliche Objekt- und Ereigniskennungen. Die Planung prüft
+  zwei aktive Regelstände bei der Anlage. Ändert sich eine Eingabe des ersten Stands, bleibt der zweite
+  ohne Auftrag. Die Tags der betroffenen Tests nennen ihre technischen Festlegungen.
+- Die Prüfung der Erstversion ist unter dem Vertrag für offene Anlagezeilen redundant, wenn die übrigen
+  Versionsvergleiche gelten. Die Anlage trägt Version 1 (`SPEC-440` Nr. 2 a)), `sameChange` bindet diese Version an
+  den Auftrag und die Erstbestimmung vergleicht die Auftragsversion mit der geladenen Objektversion.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -200,7 +209,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
+- Die fachliche Abdeckung bleibt an einer Stelle offen, wenn ungedeckte Zeilen keine Zusage
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.

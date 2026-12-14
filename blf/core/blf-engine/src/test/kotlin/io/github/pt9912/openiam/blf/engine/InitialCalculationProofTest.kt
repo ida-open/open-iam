@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -46,12 +48,6 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     private var trace: OutboxTrace? = OutboxTrace(event, now, creator, null, null)
     private var block: RecalculationBlock? = null
     private val active = catalog.activate(a, anzeige)
-    private val prepared = RecalculationPreparation.Prepared(
-        RecalculationPreparation.Inputs(listOf(active), null), stored.version,
-        stored.copy(properties = stored.properties + ("display_name" to TypedValue.Text("Ada Lovelace"))),
-        CounterMode.ADVANCE, relevant = setOf("display_name"),
-        inputsRead = setOf(AttributeRef(stored.typeId, "given_name"), AttributeRef(stored.typeId, "family_name")),
-    )
     private val provenance = object : RecalculationStore by jobs {
         override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
             requireOwnTenant(tx, tenantId)
@@ -73,16 +69,28 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
         }
     }, outbox)
 
-    private fun check(
-        order: RecalculationJob = job,
-        before: ObjectInstance = stored,
-        calculation: RecalculationPreparation.Prepared = prepared,
-    ) = unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> proof.check(tx, order, before, calculation) }
+    private fun prepare(before: ObjectInstance) = RecalculationPreparation.Prepared(
+        RecalculationPreparation.Inputs(listOf(active), null), before.version,
+        before.copy(
+            version = before.version + 1,
+            properties = before.properties + ("display_name" to TypedValue.Text("Ada Lovelace")),
+        ),
+        CounterMode.ADVANCE, relevant = setOf("display_name"),
+        inputsRead = setOf(AttributeRef(before.typeId, "given_name"), AttributeRef(before.typeId, "family_name")),
+    )
+
+    private fun check(order: RecalculationJob = job, before: ObjectInstance = stored) =
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> proof.check(tx, order, before, prepare(before)) }
+
+    private fun assertProofUnavailable(verify: () -> Unit) {
+        val failure = assertThrows(BlfException::class.java) { verify() }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+    }
 
     /**
      * Die erste Bestimmung hat einen Auftrag der Anlage und deren vollständige offene Urheber.
      *
-     * @spec SPEC-386 Nr. 4 e) und Nr. 8 b)
+     * @spec SPEC-386 Nr. 4 e)
      */
     @Test
     fun `Die Anlage belegt die erste Bestimmung eines fehlenden oder unbestimmten Werts`() {
@@ -94,39 +102,39 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     @Test
     fun `Spätere Version und bereits bestimmter Wert sind keine Erstbestimmung`() {
         val later = stored.copy(version = 2)
-        assertThrows(BlfException::class.java) {
-            check(order = job.copy(causeVersion = 2), before = later, calculation = prepared.copy(objectVersion = 2))
+        assertProofUnavailable {
+            check(before = later)
         }
         val alreadySet = stored.copy(properties = stored.properties + ("display_name" to TypedValue.Text("früher")))
-        assertThrows(BlfException::class.java) { check(before = alreadySet) }
-        assertThrows(BlfException::class.java) { check(order = job.copy(causeId = UUID(0, 4))) }
-        assertThrows(BlfException::class.java) { check(order = job.copy(causeVersion = 2)) }
+        assertProofUnavailable { check(before = alreadySet) }
+        assertProofUnavailable { check(order = job.copy(causeId = UUID(0, 4))) }
+        assertProofUnavailable { check(order = job.copy(causeVersion = 2)) }
     }
 
-    /** @spec SPEC-386 Nr. 4 e) und Nr. 8 b) und e) */
+    /** @spec SPEC-386 Nr. 4 e) und Nr. 8 e) */
     @Test
     fun `Alle gelesenen Eingaben und das Ereignis müssen die Urheber der Anlage belegen`() {
         open = listOf(creation, given)
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
         open = listOf(creation, given, family.copy(causes = foreign))
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
         open = listOf(creation, given, family.copy(changeId = UUID(0, 4), eventId = UUID(0, 4), causeVersion = 2))
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
         open = listOf(creation.copy(jobs = listOf(UUID(0, 5))), given, family)
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
         open = listOf(creation, given, family)
         trace = null
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
         trace = OutboxTrace(event, now, foreign, null, null)
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
     }
 
     /** @spec SPEC-386 Nr. 4 e) und Nr. 9 a) */
     @Test
-    fun `Ein Vermerk liefert zusätzliche Urheber und schließt den Nachweis der Anlage aus`() {
+    fun `Ein Vermerk an Eingabe oder Ergebnis schließt den Nachweis der Anlage aus`() {
         for (attribute in listOf("given_name", "display_name")) {
             block = RecalculationBlock(a, stored.id, attribute, null, emptyList(), foreign, now, 1)
-            assertThrows(BlfException::class.java) { check() }
+            assertProofUnavailable { check() }
         }
     }
 
@@ -162,7 +170,7 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
         val portableProof = InitialCalculationProof(portable, outbox)
 
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            assertThrows(BlfException::class.java) { portableProof.check(tx, job, stored, prepared) }
+            assertProofUnavailable { portableProof.check(tx, job, stored, prepare(stored)) }
         }
     }
 
@@ -170,6 +178,6 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     @Test
     fun `Eingabezeilen allein belegen keine Anlage`() {
         open = listOf(given, family)
-        assertThrows(BlfException::class.java) { check() }
+        assertProofUnavailable { check() }
     }
 }

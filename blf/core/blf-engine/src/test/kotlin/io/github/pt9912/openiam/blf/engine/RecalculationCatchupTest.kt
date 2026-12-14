@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test
 
 internal class RecalculationCatchupTest : RecalculationFixture() {
     private val retention = Duration.ofDays(1)
+    private val transactionLimit = 5
     private val source = ObjectInstance(a, UUID(0, 1), "identity", "", 2, names("Ada", "Lovelace"))
     private val firstActor = ActorRecord("https://idp.example", "ada")
     private val secondActor = ActorRecord("https://idp.example", "grace")
@@ -67,27 +68,30 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
     private fun worker(initialized: Boolean = true, transactions: UnitOfWork = unitOfWork) = RecalculationCatchup(
         transactions, InMemoryTenants(tenantStates), SharedCounter, scopedJobs, outbox, objects,
         RecalculationScheduler(stands, scopedJobs, clock), clock, { initialized }, retention, groupSize = 1,
-        objectType = { _, _, id -> if (id == source.id) source.typeId else null },
+        objectType = { tx, tenant, id ->
+            requireOwnTenant(tx, tenant)
+            state.objects[Triple(tenant, source.typeId, id)]?.typeId
+        },
     )
 
     private fun seedChange(
-        event: Long, version: Long, sentAt: Instant?, inOutbox: Boolean, tenant: TenantId = a,
+        event: Long, version: Long, sentAt: Instant?, inOutbox: Boolean, changedObject: ObjectInstance = source,
     ): OpenInputCause {
         val eventId = UUID(0, event)
+        val tenant = changedObject.tenantId
         if (inOutbox) {
             val occurredAt = now.minus(retention).minusSeconds(1)
             traces[tenant to eventId] =
                 OutboxTrace(eventId, occurredAt, firstCause, sentAt, sentAt?.let { "0".repeat(64) })
         }
         return OpenInputCause(
-            tenant, eventId, source.id, "given_name", null, null, source.id, version, eventId, firstCause, null,
+            tenant, eventId, changedObject.id, "given_name", null, null, changedObject.id, version, eventId, firstCause, null,
         ).also(rows::add)
     }
 
     /**
      * Nach dem Wiederanlauf zählt eine Änderung über mehrere Seiten als eine Einheit. Die Frist gilt ab ihrem Ende.
      *
-     * @spec LH-QA-02
      * @spec LH-FA-03.a Nr. 5 a) und b)
      * @spec SPEC-402 Nr. 3 c)
      * @spec SPEC-486 Nr. 1
@@ -163,8 +167,9 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         state.objects[Triple(a, source.typeId, source.id)] = source
         seedChange(10, source.version, null, inOutbox = false)
         catalog.activate(b, anzeige)
-        state.objects[Triple(b, source.typeId, source.id)] = source.copy(tenantId = b)
-        seedChange(10, source.version, null, inOutbox = false, tenant = b)
+        val other = source.copy(tenantId = b, id = UUID(0, 2))
+        state.objects[Triple(b, other.typeId, other.id)] = other
+        seedChange(11, other.version, null, inOutbox = false, changedObject = other)
         val seen = mutableListOf<TenantId>()
         val transactions = object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -195,7 +200,7 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         catalog.activate(a, anzeige)
         state.objects[Triple(a, source.typeId, source.id)] = source
         seedChange(10, source.version, null, inOutbox = false)
-        unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS - 1
+        unitOfWork.conflictsBeforeSuccess = transactionLimit - 1
 
         assertEquals(WorkResult(1, false), worker().runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a)))
         assertEquals(listOf(jobsOf(a).single().jobId), rows.single().jobs)
@@ -210,7 +215,7 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         catalog.activate(a, anzeige)
         state.objects[Triple(a, source.typeId, source.id)] = source
         seedChange(10, source.version, null, inOutbox = false)
-        unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS
+        unitOfWork.conflictsBeforeSuccess = transactionLimit
 
         val failure = assertThrows(BlfException::class.java) {
             worker().runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a))
