@@ -42,7 +42,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Architect legt den Zuschnitt und die Träger für die konkret fehlenden Nachweise der Referenzanwendung
-aus [slice-429](../in-progress/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) §7 fest.
+aus [slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) §7 fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
