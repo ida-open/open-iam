@@ -73,23 +73,25 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
 
 ## 2. Definition of Done
 
-- [ ] Je E1 bis E7 eine Entscheidung: ein Satz in der genannten Stelle der Spezifikation mit Zeile in der Historie ohne
+- [x] Je E1 bis E7 eine Entscheidung: ein Satz in der genannten Stelle der Spezifikation mit Zeile in der Historie ohne
       ADR und Slice, oder eine Änderung am Code, die der Spezifikation folgt.
-- [ ] Je Punkt ein Fall im Quellsatz `test` von `open-iam-identity` mit Tag `@spec` und eine rot gesehene Mutation im
+- [x] Je Punkt ein Fall im Quellsatz `test` von `open-iam-identity` mit Tag `@spec` und eine rot gesehene Mutation im
       Wegwerf-Arbeitsbaum des committeten Stands.
-- [ ] E8: Ein Fall belegt, dass `lockAssignments` den Zähler der Zuordnungen geteilt sperrt und eine Transaktion eines
+- [x] E8: Ein Fall belegt, dass `lockAssignments` den Zähler der Zuordnungen geteilt sperrt und eine Transaktion eines
       anderen Mandanten vor jedem Zugriff mit `ScopeViolation` abweist; die Mutationen „Sperre entfernt“ und
       „Prüfung des Mandanten entfernt“ sind je rot gesehen.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), wenn
-      der Diff einen Auslöser ändert.
-- [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün im Zweig (Läufe in §7); E2E-Targets nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), wenn
+      der Diff einen Auslöser ändert; der Diff ändert keinen (§7), kein E2E-Lauf. „Auf `main` grün“ belegt der Merge
+      (§5), nicht diese Closure.
+- [x] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -196,7 +198,6 @@ zieht um; die Tabelle `Fall → Ziel` entfällt.
 `SPEC-386` Nr. 6 und `SPEC-348` Nr. 7, nicht in `SPEC-386` Nr. 1; der Fall zu E8 fährt allein die Sperre in
 `lockAssignments`, nicht die Prüfung der Rechte, und trägt `SPEC-348` Nr. 7 und für den anderen Mandanten
 `SPEC-441` Nr. 2 g)):
-`SPEC-348` Nr. 7):
 
 | Punkt | Datei | Fall | Tag | Mutation |
 |---|---|---|---|---|
@@ -223,10 +224,10 @@ Grund.
 `belongsTo` und `identitiesOfActors` mit einem `ActorRecord` ohne UTF-8-Form mit `ACCESS_DENIED` ab (vorher
 `IllegalArgumentException` im Paar), und `RecordDormancy.isDormant` endet für einen solchen Principal über
 `PrincipalKeys.key` mit `ACCESS_DENIED`; `SPEC-346` Nr. 3 g) nennt allein die Auflösung, `SPEC-340` Nr. 3 und
-`SPEC-346` Nr. 2 schweigen. Träger fehlt: Keine Architect-Slice in `open/` führt den Gegenstand
-(`slice-416` führt `RecordAssignmentRevision`, Teilnehmer und Wächter, nicht die Ruhenssicht oder den
-Personenvergleich eines Principals ohne UTF-8-Form); Vorschlag an den Planner: ein Satz in `SPEC-346` Nr. 3 g) oder
-ein Folge-Slice des Architects.
+`SPEC-346` Nr. 2 schweigen. Träger:
+[slice-453](../open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) (Nr. 2;
+Architect). `slice-416` führt `RecordAssignmentRevision`, Teilnehmer und Wächter, nicht die Ruhenssicht oder den
+Personenvergleich eines Principals ohne UTF-8-Form; kein anderer offener Slice führt den Gegenstand.
 
 **Akzeptierte Negative (einmalig und harmlos, hier entschieden):**
 
@@ -255,11 +256,63 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
 - E1 berührt die Prüfung entscheidender Handlungen und der Funktionstrennung; eine Änderung am Code kann bestehende
   Fälle in `open-iam-access` und der Referenzanwendung bewegen. Der Architect hat die Stellen geprüft (§3): Die
   Änderung bleibt in `open-iam-identity`, die Rückführung entfällt; offen bleibt, welche Fälle außerhalb des Moduls
-  rot werden, das zeigt erst der Lauf.
+  rot werden, das zeigt erst der Lauf. **Ausgang: entfallen** — `:open-iam-identity:test`, `:open-iam-access:test` und
+  `:referenzanwendung:test` laufen mit der Änderung grün (§3), und `make gates` am Kopf ist grün (§7); kein Fall
+  außerhalb des Moduls wurde rot.
 
 ## 7. Closure-Notiz
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Stand der Closure:** Kopf des Implementers `240d2d7e4` (Matrix und Stempel nach der Nacharbeit; `main` bei
+  `6aab53bbe` liegt im Zweig), Review `a992527f8`, Verifikation `49bfb07f0`. Die Closure ändert weder Quelltext noch
+  Spezifikation noch Matrix.
+- **Gegenstand und Ergebnis:** E1 und E4 folgten im Code der Spezifikation (`RecordIdentityDirectory` liest über
+  `stored`, `present` entfällt; `PrincipalRecords.find` prüft die UTF-8-Form vor dem Paar); E2, E3, E5, E6 und E7
+  bekamen einen Satz des Architects in `SPEC-339` Nr. 2, `SPEC-346` Nr. 2 b), `SPEC-440` Nr. 6 j), `SPEC-356` Nr. 7 und
+  `SPEC-341` Nr. 3 b); E8 trägt einen Fall zu `lockAssignments`. Fünfzehn neue Tags, je Punkt E1 bis E8 mindestens
+  einer.
+- **Mutationsproben** (Wegwerfkopie): alle Mutationen der Tabelle in §3 rot gesehen; das Review fuhr fünf nach (E1
+  zweimal, E4, `source_id`, `columns`), die Verifikation fünf weitere (E2, E3, E7, E8 zweimal), dieselben Farben.
+  `source_id` und `columns` in `RecordSourceAttributes.led` überleben: Beide Spalten sind `NOT NULL`, die Zweige durch
+  Daten nicht erreichbar; neu zu entscheiden nur, wenn das Schema die Pflicht aufgibt (Hinweis in slice-453, kein
+  Slice, kein Fall).
+- **Review:** [Review](../../../reviews/2026-12-14-slice-413-review.md): 0 HIGH, 0 MEDIUM, 1 LOW, 4 INFO. F-1 (LOW,
+  Ist von `isDormant` unter dem Tag der Auflösung): der Fall trägt keinen Tag, der Ausgang steht als Ist ohne
+  Festlegung (§3). F-2 (INFO, Wirkung auf Personenvergleich und `isDormant` über die Festlegung hinaus), F-5 (INFO,
+  zwei Sätze „unbekannte Zeitzone“): Träger slice-453. F-3 (INFO, Tag und Stelle der Sperre): Kopf und Tag auf
+  `SPEC-386` Nr. 6 und `SPEC-348` Nr. 7 gestellt (Planänderung 2026-12-14). F-4 (INFO, nicht erreichbare Zweige): oben.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-413-verifikation.md), Verdikt erfüllt mit
+  Auflagen: A-1 (diese Notiz und das Register) und A-2 (Risiko aus §6: entfallen) sind mit der Closure erfüllt.
+- **Folge-Slices dieser Closure:**
+  [slice-453](../open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
+  (Architect, wave-004-kern): Fassung der zwei Sätze zur Zeitzone in `SPEC-339` Nr. 2 und Ausgang von `isDormant` und
+  Personenvergleich mit einem Principal ohne UTF-8-Form. Neu angelegt, weil `slice-416` (der nächstliegende Träger)
+  Zähler, Teilnehmer und Wächter führt und der Plan von slice-413 ihn ausdrücklich nicht als Träger nennt; die anderen
+  offenen Architect-Slices (440, 442 bis 444, 446, 448, 450 bis 452) führen andere Module oder das Werkzeug der Matrix.
+- **Risiken aus §6, Ausgang:** (1) Fälle außerhalb von `open-iam-identity` rot durch E1: entfallen; die Läufe von
+  `open-iam-access` und `referenzanwendung` bleiben grün (§3), `make gates` am Kopf grün.
+- **Was hat funktioniert:** Die Entscheidungstabelle mit Fall und Mutation je Punkt vor dem Code, die Prüfung „keine
+  Rückführung nach §4“ vor dem Lauf und der Weg von Review zu Nacharbeit mit nur einer Runde.
+- **Was ging anders als geplant:** (a) Der Kopf und §1 nannten für die Sperre `SPEC-386` Nr. 1, die Stelle ist Nr. 6
+  (Review F-3, in der Nacharbeit gestellt). (b) Die Prüfung der Mengen im Plan zu E4 nannte `find` und `RecordDormancy`,
+  nicht die Wirkung auf den Personenvergleich; das Review fand sie (F-2).
+- **Doku-Update:** keines (kein öffentlicher Vertrag, Spezifikation durch den Architect im Lauf); Validator: n/a
+  (interne Sicht, kein Nutzerverhalten).
+- **Steering-Loop-Eintrag (Lerneintrag):** Keine neue Regel. Benannte Lücke: Ein Plan, der eine Prüfung an einer
+  gemeinsamen Stelle einführt (hier `PrincipalRecords.find`), nennt die Wirkung auf jeden Aufrufer, nicht nur auf die
+  Operation des Satzes; hier fand das Review den Personenvergleich und `isDormant` (F-1, F-2), das Ist steht nun als
+  Ist ohne Festlegung mit Träger slice-453. Träger der Beobachtungen:
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (die Regel dazu steht in
+  `.claude/commands/implement-slice.md` Schritt 18, „seit wave-012-teststufen“, und trifft den Fall, nicht den Plan),
+  `BEO-ALL/spec-luecke-ohne-traeger` und `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`; ein weiterer Satz wäre dieselbe
+  Forderung erneut, die Wellen-Closure liest die Einträge.
+- **Beobachtungs-Register:** Evidence `slice-413.md` in `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`,
+  `BEO-ALL/spec-luecke-ohne-traeger` und `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (elf Evidence-Dateien, die
+  Wellen-Closure liest ihn). Keine neue Beobachtung.
+- **Belege:** `make gates` Exit 0 am Kopf des Implementers `240d2d7e4` (Nachweis des Laufs, `gates-passed.head`);
+  `make gates` Exit 0 im Zweig am Stand der Closure-Notiz (kein Stempel geändert), `make docs-check-host` 0
+  Befunde. Der Diff
+  berührt weder `referenzanwendung/` noch Rahmen oder Skripte der E2E-Targets, also kein Auslöser nach `SPEC-542`
+  Anm. 10 Nr. 7 und kein E2E. „`make gates` auf `main`“ (§5) belegt der Koordinator nach dem Merge.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
