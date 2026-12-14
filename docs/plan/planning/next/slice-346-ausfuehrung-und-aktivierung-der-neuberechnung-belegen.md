@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ist und Ziel:** `blf-engine` 64,2 % (2020 von 3146 Zeilen, Untergrenze 60) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 217 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
 derselben Module davor liegt. Ziel: `blf-engine` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-336](slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
+[slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
 Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
