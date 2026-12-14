@@ -332,7 +332,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Neuer Fund, nicht aus dem Diff:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer des
   Testdoubles mehr“ war in einem `make gates` des Implementers rot (`[0, 0, 1, 0]`), der nächste Lauf auf demselben
   Stand grün. Zweiter Fund nach slice-401; Träger
-  [slice-414](../in-progress/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
+  [slice-414](../done/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
 - **Beobachtungs-Register:** `evidence/slice-361.md` ergänzt in
   - [`BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)
     (F-2, F-3); drei Belege, über der Schwelle, gelesen an der Closure von wave-004;
