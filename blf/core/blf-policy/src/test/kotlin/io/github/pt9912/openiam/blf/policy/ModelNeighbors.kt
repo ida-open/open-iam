@@ -29,13 +29,13 @@ internal operator fun Neighbor.plus(other: Neighbor) = Neighbor(
 
 /**
  * Zwei Nachbarn gehören nicht zusammen, wenn der Pfad des einen mit dem des anderen beginnt oder die Prüfung des einen
- * das andere liest: `typeId` einer Ressource lesen `proposed`, `proposedRelations` und `objectId` (SPEC-387 Nr. 9 b) (4)).
+ * das andere liest: `proposed` liest `typeId` der Ressource (SPEC-387 Nr. 9 b) (4)).
  */
 internal fun Neighbor.overlaps(other: Neighbor) = sets.any { (a, _) ->
     other.sets.any { (b, _) -> a.zip(b).all { (x, y) -> x == y } || read(a, b) || read(b, a) }
 }
 
-private val readByResource = setOf("proposed", "proposedRelations", "objectId")
+private val readByResource = setOf("proposed")
 
 private fun read(read: List<Any>, reader: List<Any>) =
     read.size == reader.size && read.dropLast(1) == reader.dropLast(1) && read.last() == "typeId" &&
@@ -66,7 +66,13 @@ private fun set(node: Any?, at: List<Any>, value: Any): Any {
 }
 
 /** Wert, der einem Feld den Wert nimmt, und was dem Feldpfad des Verstoßes folgt. */
-internal class Bad(val value: Any, val suffix: String = "", val alsoAt: List<String> = emptyList())
+/**
+ * [entry] ist der Wert eines Eintrags der Liste unter dem Feld, dem ein Verstoß am Eintrag `[0]` den Wert nimmt: ein
+ * zweiter Nachbar am selben Feld.
+ */
+internal class Bad(
+    val value: Any, val suffix: String = "", val alsoAt: List<String> = emptyList(), val entry: Any? = null,
+)
 
 /** Die Felder eines Eintrags am Feldpfad [path] und im Aufbau unter [at]; [ruleId] nennt der Verstoß einer Regel. */
 internal class Fields(
@@ -76,11 +82,19 @@ internal class Fields(
     /** Je Feld außer [except], das ein Verstoß trifft, ein Nachbar. */
     fun near(vararg except: String): List<Neighbor> {
         require(except.all { it in fields }) { "$path: ${except.toList()}" }
-        return fields.filterKeys { it !in except }.map { (field, bad) ->
-            Neighbor(
-                "${path.removePrefix("\$.policyModel.")}.$field",
-                (listOf("$path.$field${bad.suffix}") + bad.alsoAt.map { "$path$it" }).map { violation(it, ruleId) },
-                listOf((at + field) to bad.value),
+        return fields.filterKeys { it !in except }.flatMap { (field, bad) ->
+            listOfNotNull(
+                Neighbor(
+                    "${path.removePrefix("\$.policyModel.")}.$field",
+                    (listOf("$path.$field${bad.suffix}") + bad.alsoAt.map { "$path$it" }).map { violation(it, ruleId) },
+                    listOf((at + field) to bad.value),
+                ),
+                bad.entry?.let { entry ->
+                    Neighbor(
+                        "${path.removePrefix("\$.policyModel.")}.$field[0]", violation("$path.$field[0]", ruleId),
+                        at + field, listOf(entry),
+                    )
+                },
             )
         }
     }
@@ -89,18 +103,20 @@ internal class Fields(
 /** Die Nachbarfelder der Einträge einer Regel und eines Prüffalls; `except` nennt die gelesenen Felder. */
 internal object Near {
     private val text = emptyMap<String, Any>()
+    private val none = emptyList<Any>()
 
     private val rule = Fields(
         RULE, "bad", emptyList(), mapOf(
-            "effect" to Bad("MAYBE"), "actions" to Bad("x"), "resource" to Bad("x"), "attributes" to Bad("x"),
-            "condition" to Bad("x"), "permission" to Bad("a b"), "path" to Bad("x"), "relationTypes" to Bad("x"),
+            "effect" to Bad("MAYBE"), "actions" to Bad("x", entry = "nope"), "resource" to Bad("x"),
+            "attributes" to Bad("x"), "condition" to Bad("x"), "permission" to Bad("a b"),
+            "path" to Bad("x", entry = none), "relationTypes" to Bad("x"),
             "target" to Bad("x"), "process" to Bad("x"), "x" to Bad("1"),
         ),
     )
 
     private val target = Fields(
         "$RULE.target", "bad", listOf("target"), mapOf(
-            "typeId" to Bad("nope"), "path" to Bad("x"), "condition" to Bad("x"), "x" to Bad("1"),
+            "typeId" to Bad("nope"), "path" to Bad("x", entry = none), "condition" to Bad("x"), "x" to Bad("1"),
         ),
     )
 
@@ -132,13 +148,14 @@ internal object Near {
     fun principal(index: Int, vararg except: String) = entry(
         "principals", index, mapOf(
             "issuer" to Bad(text), "principalId" to Bad(text), "principalType" to Bad(text),
-            "identityId" to Bad("x"), "systemRoles" to Bad("x"), "x" to Bad("1"),
+            "identityId" to Bad("x"), "systemRoles" to Bad("x", entry = none), "x" to Bad("1"),
         ),
     ).near(*except)
 
     fun role(index: Int, vararg except: String) = entry(
         "roles", index, mapOf(
-            "roleId" to Bad("x"), "permissions" to Bad("x"), "owners" to Bad("x"), "assignedTo" to Bad("x"),
+            "roleId" to Bad("x"), "permissions" to Bad("x", entry = none), "owners" to Bad("x", entry = none),
+            "assignedTo" to Bad("x", entry = none),
             "x" to Bad("1"),
         ),
     ).near(*except)
@@ -152,7 +169,8 @@ internal object Near {
 
     fun obj(index: Int, vararg except: String) = entry(
         "objects", index, mapOf(
-            "typeId" to Bad("nope"), "objectId" to Bad("x"), "attributes" to Bad("x"), "undetermined" to Bad("x"),
+            "typeId" to Bad("nope"), "objectId" to Bad("x"), "attributes" to Bad("x"),
+            "undetermined" to Bad("x", entry = none),
             "x" to Bad("1"),
         ),
     ).near(*except)
@@ -216,7 +234,7 @@ internal object Near {
     /** `time`, `permissions` und ein unbekanntes Feld von `call`. */
     fun call(vararg except: String) = Fields(
         "$CASE.call", null, listOf("call"),
-        mapOf("time" to Bad("gestern"), "permissions" to Bad("x"), "x" to Bad("1")),
+        mapOf("time" to Bad("gestern"), "permissions" to Bad("x", entry = none), "x" to Bad("1")),
     ).near(*except)
 
     fun case(vararg except: String) = Fields(

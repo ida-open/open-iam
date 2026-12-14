@@ -30,8 +30,8 @@ import org.junit.jupiter.api.Test
 /**
  * Lese-Regeln eines Prüffalls aus SPEC-387 Nr. 9 b) (4) in beiden Richtungen (Doppel, Verweise, Werte eines Objekts,
  * Felder der Ressource und Aktion der Anfrage): Ohne Wert des gelesenen Felds entfällt die Prüfung, die es liest, und
- * jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die fünf Stände aus [assertReadings],
- * der fünfte mit einem Verstoß an jedem Nachbarfeld des Eintrags.
+ * jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die Stände aus [assertReadings],
+ * darunter je Nachbarfeld des Eintrags und je zwei Nachbarfelder zugleich einen mit Verstoß.
  *
  * @spec SPEC-387 Nr. 9 b) (4)
  */
