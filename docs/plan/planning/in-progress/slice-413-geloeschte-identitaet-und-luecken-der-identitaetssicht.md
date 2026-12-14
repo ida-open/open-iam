@@ -95,8 +95,9 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Sätze zu E1 bis E7, je nach Entscheidung |
-| `iam/application/open-iam-identity/src/` | update | Fälle; bei E1 gegebenenfalls `RecordIdentityDirectory` |
+| `spec/specification.md` | update | Sätze zu E2 bis E7 und eine Historienzeile stehen (Architect); E1 braucht keinen Satz |
+| `iam/application/open-iam-identity/src/main/` | update | E1: `RecordIdentityDirectory` (`present` entfällt); E4: `PrincipalRecords.find` (Prüfung der UTF-8-Form vor dem Paar); sonst nichts in `src/main` |
+| `iam/application/open-iam-identity/src/test/` | update | Fälle zu E1 bis E7, je mit `@spec` und rot gesehener Mutation (Tabelle unten) |
 | `iam/application/open-iam-identity/src/test/` | update | E8: Fall zu `RecordPrincipalIdentity.lockAssignments` über die gebundenen Doubles, mit einer Sicht von `RecordStore`, die Sperrart und Aufrufe festhält (wie P12 in slice-345) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -106,6 +107,80 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+
+### Entscheidungen E1 bis E7
+
+Entschieden vom Architect am 2026-12-14 gegen `spec/specification.md`. Die Sätze stehen dort; der Plan wiederholt
+sie nicht. Das Lastenheft berührt keine der Lesarten.
+
+| Punkt | Entscheidung | Spec-Stelle oder Codeänderung | Fall und rot zu sehende Mutation |
+|---|---|---|---|
+| E1 | **b** | Code folgt: `RecordIdentityDirectory` liest über `stored`; `present` entfällt | siehe unten |
+| E2 | **a** | `SPEC-339` Nr. 2, neuer Satz nach „jede Transaktion liest sie dort“ | siehe unten |
+| E3 | **a** | `SPEC-346` Nr. 2 b), neuer Schlusssatz | siehe unten |
+| E4 | **b** | `SPEC-346` Nr. 3 g); Code: Prüfung in `PrincipalRecords.find` | siehe unten |
+| E5 | **a** | `SPEC-440` Nr. 6 j) | siehe unten |
+| E6 | **a** | `SPEC-356` Nr. 7, neuer Schlusssatz | siehe unten |
+| E7 | **a** | `SPEC-341` Nr. 3 b), neuer Schlusssatz | siehe unten |
+
+**E1 (b) — die Zusage geht dem Ist vor.** Das Ist widerspricht: `SPEC-224` Nr. 1 führt `DELETED` als Zustand eines
+vorhandenen Datensatzes, und der Datensatz entfällt erst mit dem Löschen der Identität (Nr. 2). `SPEC-338` Nr. 3 und
+`SPEC-346` Nr. 3 d) trennen „`DELETED`“ von „nicht vorhanden“, ebenso `POL-E2E-007`; nach `SPEC-340` Nr. 1 und Nr. 5 a)
+ist eine Identität in `DELETED` Beteiligte von Beziehungen und Bestätigungen, und `SPEC-348` Nr. 5 gibt ihr eine Person
+(sie selbst). Eine Identität in `DELETED` ist vorhanden, nicht `ACTIVE`, und ihre Person zählt.
+
+- **Code (nur `open-iam-identity`):** In `RecordIdentityDirectory` liest `callerIdentity`, `includes` und
+  `presentPerson` den Datensatz über `stored`; `present` entfällt. Sollverhalten: `resolve` liefert für den Principal
+  einer Person in `DELETED` die Identität mit Art `PERSON` und `active = false` und wirft nicht; `assignedIdentity`
+  liefert die Identität; `samePerson`, `belongsTo` und `identitiesOfActors` zählen die Person und ihre Dienstidentitäten
+  in `DELETED` mit (`members`).
+- **Keine Rückführung nach §4.** `DefaultAuthorizationStep.authorize` weist ein `identity.active == false` vor jeder
+  Frage mit `ACCESS_DENIED` ab, auch ohne Fragen; `IdentityReadAuthorization.completeMutation` reicht die Identität
+  durch. Der Pfad ist der der Identität in `DISABLED`; Autorisierungsschritt und Kompositionen bleiben unverändert.
+  `requireDecisive` weist `active = false` schon heute mit `ACCESS_DENIED` ab (Fall I11 bleibt).
+- **Wirkung, die der Implementer sieht:** Die Abweisung einer Person in `DELETED` erfasst nicht mehr
+  `IDENTITY_CONTEXT_REJECTED` (Nr. 3 e) kennt allein b) und c)), sondern die Abweisung der Operation nach `SPEC-382`
+  Nr. 2 c). `RoleResponsibilities` in der Referenzanwendung erhält über `assignedIdentity` für eine Person in `DELETED`
+  eine Verantwortliche statt keiner; ihr Ruheeintrag (`SPEC-340` Nr. 3 c)) hält sie wirkungslos. Ein roter Fall in
+  `open-iam-access` oder der Referenzanwendung, der das alte Verhalten festhielt, folgt der Spezifikation (Plan hier
+  nachziehen, nicht den Code zurücknehmen); die Läufe hat der Implementer vor dem Handoff zu fahren (`make test`; E2E
+  nach `SPEC-542` Anm. 10 Nr. 7, wenn der Diff einen Auslöser berührt).
+
+**Fälle und Mutationen** (der Implementer schreibt je Zeile einen Fall mit `@spec` der genannten Stelle):
+
+| Punkt | Fall | Mutation, die rot werden muss |
+|---|---|---|
+| E1 | `resolve` einer Person in `DELETED` liefert `active = false`; `assignedIdentity` liefert sie; zwei Principals derselben Person (einer an einer Identität in `DELETED`) sind `samePerson`; `belongsTo` über die Identität in `DELETED`; `identitiesOfActors` nennt sie unter ihrer Person, auch die Dienstidentität in `DELETED` | `callerIdentity` und `presentPerson` über `present` (`takeUnless DELETED`) lesen; je Mutation mindestens ein Fall rot |
+| E2 | `resolve` einer Person mit Zeile, Mandant ohne Zeile in `iam_tenant_time_zone`, und mit Zone `Nirgendwo/Stadt`: `PERSISTENCE_UNAVAILABLE` | `zone` fällt bei fehlender oder unbekannter Zone auf `UTC` zurück |
+| E3 | Zeile ohne Aussteller und Kennung, Principal ohne direkte Zeile, `mac` mit 31 und mit 33 Bytes: `PRINCIPAL_KEY_UNAVAILABLE` | `check(mac.size == 32)` entfällt |
+| E4 | `issuer` bzw. `principalId` mit einzelnem Surrogat: `resolve` und `assignedIdentity` enden mit `ACCESS_DENIED`, `mac` und Speicher werden nicht gerufen; `PrincipalKeys.key` ebenso | Prüfung in `find` entfällt (dann `IllegalArgumentException`); Prüfung in `key` entfällt |
+| E5 | `PersonCreation.binding()` trägt `identity` und `IdentityPort.create`, `OrganisationRootCreation.binding()` `org_unit` und `OrganisationPort.createUnit`; zweites `bind` je Bindung: `IllegalStateException` | Operationsname geändert; `check(!::creator.isInitialized)` entfällt |
+| E6 | verknüpfte Identität; Quelle fehlt, `REMOVED`, ohne `effective_version`, Konfiguration fehlt, Abbildung kein Array bzw. Eintrag ohne `attributeId` oder `led`: je `PERSISTENCE_UNAVAILABLE` | `unavailable()` liefert `emptySet()`; je Zweig eine Mutation |
+| E7 | `auditDraft` der Anlage einer Einheit: Ereignis `REJECTED` trägt `ORGANISATION_CHANGE`, `CREATE_UNIT`, keine `unitId`; `EXECUTED` trägt sie | `takeIf { outcome == "EXECUTED" }` entfällt |
+
+**Prüfung der Mengen gegen den Bestand (Mengen der Sätze):**
+
+- E5 nennt die Bindungen des führenden Moduls: `open-iam-identity` bindet zwei (`PersonCreation`,
+  `OrganisationRootCreation`), beide im Satz. Die dritte Stelle im Bestand (`ObjectAttributeChecksTest` in `blf-engine`)
+  ist ein Test der Object-Komponente, keine Bindung eines führenden Moduls.
+- E3: Verbraucher von `LookupKeyProvider.mac` im Bestand: `PrincipalKeys.key`. Die zweite Stelle mit `mac`
+  (`PseudonymEqualityForms`) gehört zu `PseudonymKeyProvider` (anderer Port) und bleibt vom Satz unberührt.
+- E2: Leser von `iam_tenant_time_zone` in `src/main`: `RecordIdentityDirectory.zone`, allein.
+- E4: Stellen, die aus einem `Actor` Paar oder Schlüssel bilden: `PrincipalRecords.find` (Paar, dann `detached` mit
+  Schlüssel) und `RecordDormancy` über `PrincipalKeys.key`; beide enden nach der Änderung mit `ACCESS_DENIED`.
+  `PrincipalPair.records` behält `require` (Vorbedingung für Schreiber), kein Treiber in `src/main` ruft es mit einem
+  ungeprüften Principal.
+- E6: Der Satz nennt die Zweige von `RecordSourceAttributes.led` nach der Verknüpfung: Quelle fehlt, Zustand nicht
+  `ACTIVE` (`REMOVED`), keine wirksame Version, Konfiguration der Version fehlt, Abbildung nicht lesbar; die beiden
+  letzten zählt der Satz unter „Abbildung lässt sich nicht lesen“.
+
+**Akzeptierte Negative (einmalig und harmlos, hier entschieden):**
+
+- E4: Ob und wie das Audit der Abweisung eines Principals ohne UTF-8-Form schreibbar ist (der Principal steht im
+  Ereignis als Akteur), legt der Satz nicht fest; die Komposition erfasst jede `ACCESS_DENIED` der Auflösung als
+  `IDENTITY_CONTEXT_REJECTED`. Kein Fall prüft es, weil er die Datenhaltung braucht; ein solcher Principal kommt allein aus
+  einem Sicherheitskontext mit einem einzelnen Surrogat in Aussteller oder Kennung.
+- E1: Die Wirkung auf die Erfassung der Abweisung (oben) ist Folge der Spezifikation und bekommt keinen eigenen Träger.
 
 ## 4. Trigger
 
@@ -124,7 +199,9 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
 ## 6. Risiken und offene Punkte
 
 - E1 berührt die Prüfung entscheidender Handlungen und der Funktionstrennung; eine Änderung am Code kann bestehende
-  Fälle in `open-iam-access` und der Referenzanwendung bewegen.
+  Fälle in `open-iam-access` und der Referenzanwendung bewegen. Der Architect hat die Stellen geprüft (§3): Die
+  Änderung bleibt in `open-iam-identity`, die Rückführung entfällt; offen bleibt, welche Fälle außerhalb des Moduls
+  rot werden, das zeigt erst der Lauf.
 
 ## 7. Closure-Notiz
 
