@@ -17,7 +17,7 @@ schließt die Klasse, die slice-334 hinterlässt.
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
 
-**Berührte Spec-Stellen:** `SPEC-388` Nr. 3 · `SPEC-123` · `SPEC-440` Nr. 5 l) · `SPEC-441` Nr. 2 a).
+**Berührte Spec-Stellen:** `SPEC-388` Nr. 3 · `SPEC-123` · `SPEC-440` Nr. 2 e) und Nr. 5 l) · `SPEC-441` Nr. 2 a).
 
 **Verantwortlich:** —
 
@@ -34,9 +34,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jeder Fall in den Testquellen von `blf-engine`, den slice-334 geschrieben hat, prüft eine Reihenfolge, eine
-Schrittfolge oder ein „nichts geschrieben“ nur dort, wo die Spezifikation es zusagt; wo sie schweigt, prüft er die
-Menge oder das Ergebnis, oder die Stelle steht als Reaktion in
+**Ziel:** Die Fälle aus slice-334 und der nachstehende Bestandsfall aus slice-321 prüfen eine Reihenfolge,
+eine Schrittfolge oder ein „nichts geschrieben“ dort, wo die Spezifikation es zusagt. Für weitere Beobachtungen
+tragen die Fälle Mengen und Ergebnisse, oder die Stelle steht als Reaktion in
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 
 Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-1.
@@ -52,8 +52,16 @@ und „weder Ereignis noch Audit“** nach einer Ausnahme (gescheiterte Freigabe
 hängt an der Reihenfolge der Schritte; die Transaktion rollt nach `SPEC-441` Nr. 2 a) alles zurück. Nr. 14 in slice-434
 deckt (a) bis (c) nicht ab (sie nennt die Fragen und Zählungen).
 
+(d) **Erneut angeforderte bestehende Relation.** Der Bestandsfall „eine bestehende Relation anzulegen prüft nicht“
+in `ObjectMutationCommandRightsTest` steht seit `a82599f2e` (slice-321) und war auf `d5071dac2` bereits vorhanden.
+Der Fall prüft die unveränderte Relations-ID, das Ausbleiben der fachlichen Rechteprüfung und eine genaue Phasenliste.
+Die [Nachschau zu Slice 416](../../../reviews/2026-12-14-slice-416-nachreview.md) N-2 und die
+[Verifikation](../../../reviews/2026-12-14-slice-416-verifikation.md) V-1 belegen, dass die Phasen-Assertion bei
+Weitergabe eines leeren Deltas anschlägt. Die Entscheidung nach `SPEC-440` Nr. 2 e) betrifft allein diese zusätzliche
+Festlegung über den Mitschreibaufruf. Die beiden fachlichen Orakel bleiben erhalten.
+
 Der Slice liest **alle** Fälle der zehn Testdateien aus dem Diff von slice-334 (neun mit 105 Fällen, dazu `InMemory.kt`
-ohne Fall) (Basis `d5071dac2` gegen den Closure-Stand) nach der Klasse, nicht nur die drei Stellen: je Fall die
+ohne Fall) (Basis `d5071dac2` gegen den Closure-Stand) sowie den Bestandsfall aus (d) nach der Klasse: je Fall die
 Assertions, die eine Folge, eine Ordnung oder einen „nichts“-Zustand nach einer Ausnahme festhalten; je Stelle Wortlaut
 der Spezifikation und Lesart. Er stellt die Fälle auf das ein, was die Spezifikation trägt (etwa Vergleich als Menge,
 Ergebnis statt Schrittfolge, Rollback durch Ausnahme und Zustand des Speichers nach der Transaktion), oder trägt die
@@ -70,7 +78,7 @@ Stelle in slice-434 ein; **die Wahl je Stelle trifft der Architect** vor dem ers
   keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
   ([slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
   mit eigenem Zustandsraum.
-- Keine Fälle anderer Module — der Gegenstand ist der Diff von slice-334 in `blf-engine`.
+- Die Testquellen in `blf-engine` tragen den Diff von slice-334 und den Bestandsfall aus (d).
 
 ## 2. Definition of Done
 
@@ -82,14 +90,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Klasse gelesen, Satztabelle: §3 trägt vor dem ersten Eingriff die Tabelle aller Fälle mit Assertion auf Ordnung,
       Schrittfolge oder „nichts geschrieben“ nach einer Ausnahme (Spalten: Fall, Stelle der Assertion, Art, Wortlaut der
       Spezifikation mit Stelle, Lesart, Ausgang `trägt` · `umgestellt` · `slice-434 Nr. <n>`), vollständig über die
-      zehn Testdateien aus dem Diff von slice-334; dazu die Satztabelle der zitierten Stellen (`SPEC-388` Nr. 3,
-      `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a)): jeder Satz mit Zelle und Fall, Probe mit Träger oder
-      Ausnahme mit Grund.
+      zehn Testdateien aus dem Diff von slice-334 und den Bestandsfall aus (d); dazu die Satztabelle der zitierten
+      Stellen (`SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 2 e) und Nr. 5 l), `SPEC-441` Nr. 2 a)). Jeder Satz
+      erhält eine Zelle mit Fall, eine Probe mit Träger oder eine Ausnahme mit Grund.
 - [ ] Fälle: Jede Stelle mit Ausgang `umgestellt` prüft, was die Spezifikation trägt, und wird unter der Mutation
       „Ordnung oder Schrittfolge im Code geändert, Menge und Ergebnis gleich“ nicht rot, unter der Mutation „Element
       fehlt, Wirkung fehlt oder doppelt“ rot; jede Stelle mit Ausgang `slice-434` steht dort als Nummer mit vollem
-      Wortlaut der Stellen und trägt im Fall keine Assertion mehr auf die Folge. Die drei Stellen (a) bis (c) sind
-      darunter.
+      Wortlaut der Stellen und trägt im Fall keine Assertion mehr auf die Folge. Die Stellen (a) bis (d) sind
+      darunter. In (d) bleiben die stabile Relations-ID und die übersprungene fachliche Rechteprüfung eigene Orakel.
 - [ ] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen den
       Wortlaut der Spezifikation gelesen (das Werkzeug prüft die Form und die Existenz der Kennung, nicht die Stelle,
       also weder Nummer noch Buchstabe); `make spec-abdeckung` ist gelaufen, die Matrix ist committet.
@@ -142,10 +150,11 @@ Commit nach.
 | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 | `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 
-**Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest alle Fälle der zehn Dateien nach der Klasse und
-schreibt die Tabelle (Fall, Assertion, Art, Wortlaut, Lesart). Quelle der Fälle ist `git diff --name-only d5071dac2`
-über `blf/core/blf-engine/src/test/`, nicht die Erinnerung an die Stellen aus der Verifikation. (2) Der Architect wählt
-je Zeile den Ausgang. (3) Erst dann entstehen Änderungen. Eine Zeile ohne Ausgang ist ein Befund, kein Fall.
+**Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest die Fälle aus
+`git diff --name-only d5071dac2 -- blf/core/blf-engine/src/test/` und den Bestandsfall aus (d). Er schreibt die Tabelle
+(Fall, Assertion, Art, Wortlaut, Lesart). Für (d) trägt er die genaue Phasenliste und die Entscheidung nach
+`SPEC-440` Nr. 2 e) getrennt von den Orakeln zu Relations-ID und fachlicher Rechteprüfung ein. (2) Der Architect
+wählt je Zeile den Ausgang. (3) Erst dann entstehen Änderungen. Die Tabelle verlangt je Zeile einen Ausgang.
 
 **Zustandsraum der Probe je geänderter Stelle:** Stand der Folge (wie im Code · vertauscht · Element fehlt · Element
 doppelt) gegen die Erwartung (grün · rot): „wie im Code“ und „vertauscht“ sind grün, wo die Spezifikation keine Folge

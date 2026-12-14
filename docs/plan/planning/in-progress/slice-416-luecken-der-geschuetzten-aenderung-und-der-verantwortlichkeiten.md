@@ -88,7 +88,7 @@ und den Wächter in `open-iam-identity` sowie die Rollen-, Verantwortlichkeits- 
 
 ## 2. Definition of Done
 
-- [ ] Zähler und Schreibreihenfolge (verbleibender Teil von G1 und G3, G4, G7). Bei der Wurzelanlage beobachtet
+- [x] Zähler und Schreibreihenfolge (verbleibender Teil von G1 und G3, G4, G7). Bei der Wurzelanlage beobachtet
       der Objektportfall Rechtezähler und Ledger vor dem testgebundenen Teilnehmer sowie das Einfügen danach.
       Der IAM-Teilnehmerfall beobachtet die ausschließliche, einmalige Organisationszählerschreibung in `lock`
       und unveränderte übrige Zähler. Der bestehende Referenzfall prüft Berechtigung, Revision und Replay.
@@ -102,28 +102,28 @@ und den Wächter in `open-iam-identity` sowie die Rollen-, Verantwortlichkeits- 
       vorgegebenem leerem Delta. G4 prüft die geteilten Zählersperren vor dem Lesen der Schutzvorgaben sowie
       die geänderte Konfiguration derselben Quelle nach Erhöhung des Quellenzählers des Mandanten.
       G7 prüft `advance` separat und einmal je betroffener Identität in vorzeichenloser UUID-Ordnung.
-- [ ] Grenzen von Teilnehmer und Wächter (G2, G8, G9, G10, G13). Die Fälle prüfen den fremden Geltungsraum vor
+- [x] Grenzen von Teilnehmer und Wächter (G2, G8, G9, G10, G13). Die Fälle prüfen den fremden Geltungsraum vor
       Portzugriff, die zulässigen Audit-Felder und den Ruheeintrag einer neu hinzukommenden, deklarierten
       unverwalteten Relation zu einer bereits ausgetretenen Identität. Wächter und Objektport halten die
       Zustände der pseudonymisierten Gleichheit sowie den Abbruch bei technischem Ausfall des Vergleichsports.
-- [ ] Zugriffssicht (G5, G6, G11, G12). Die Rollen- und Vormerkungsquellen liefern gespeicherte Beiträge
+- [x] Zugriffssicht (G5, G6, G11, G12). Die Rollen- und Vormerkungsquellen liefern gespeicherte Beiträge
       mit und ohne gebundenen Anfrageport. Mit Port nehmen sie die bereits als offen gelieferten Beiträge auf.
       Die Fälle unterscheiden ungültige Owner oder fehlende Rollenverweise im Lesestand von fachlicher
       Abwesenheit und wahren die Formgrenze vor dem Rollen-Speicherzugriff.
-- [ ] Für die in §3 zugeordneten Fälle bestehen getaggte Unit-Nachweise und einzeln rot gesehene Mutationen
+- [x] Für die in §3 zugeordneten Fälle bestehen getaggte Unit-Nachweise und einzeln rot gesehene Mutationen
       im getrennten Arbeitsbaum des committeten Stands. Die aus der Satztabelle erforderlichen Fortschreibungen
       behalten je eine Historienzeile. Jede Probe hält den Wortlaut ihrer Festlegung.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. `make stempel-check` weist gültige Stempel für Integrations- und Generator-Einheiten aus.
+- [x] `make gates` grün. `make stempel-check` weist gültige Stempel für Integrations- und Generator-Einheiten aus.
       E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), wenn der Diff einen
       Auslöser ändert.
-- [ ] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -364,7 +364,72 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
 
 ## 7. Closure-Notiz
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und unabhängige Prüfung
+
+- **Zähler und Schreibreihenfolge (G1, G3, G4, G7):** Die Wurzelanlage hat getrennte Belege für die Aufrufspur
+  vor dem Einfügen, die Organisationszählerschreibung und Berechtigung, Revision und Replay in der
+  Referenzkomposition. Der isolierte Löschanlass hält die drei Erhöhungen vor dem Lesen und ihre Reihenfolge.
+  Getrennte Proben halten Rücknahme und Replay, den Endpunkthook vor dem Relationslesen, die exklusive Zählersperre
+  und unveränderte Zähler beim leeren Delta. Weitere Proben prüfen die gewöhnliche Quellabfrage und die
+  vorzeichenlose Folge der Zählererhöhungen in `advance`.
+- **Teilnehmer und Wächter (G2, G8, G9, G10, G13):** Die Proben halten die Mandantengrenze, die bekannten
+  optionalen Audit-Kennungen, den Ruheeintrag einer hinzukommenden Relation zu einer ausgetretenen Identität,
+  die Ausgänge des Pseudonymvergleichs und den Abbruch bei technischem Ausfall.
+- **Zugriffssicht (G5, G6, G11, G12):** Getrennte Bestände prüfen fehlende und leere Owner. Die Quellen trennen
+  ungültige Owner und Rollenverweise von fachlicher Abwesenheit und verbinden gespeicherte Beiträge mit den
+  vom gebundenen Anfrageport als offen gelieferten Beiträgen. Die UUID-Formgrenze liegt vor dem Speicherzugriff.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-14-slice-416-review.md) in `202b5eedf`,
+  [Nachschau](../../../reviews/2026-12-14-slice-416-nachreview.md) in `f45793cec` und
+  [Verifikation](../../../reviews/2026-12-14-slice-416-verifikation.md) in `9e86a8c60`.
+  F-1 bis F-6 und N-1 sind behoben. Der Verifier bestätigt die drei Lieferpunkte auf `a5063b392`.
+  Die Korrektur von N-1 ordnet die Wurzelanlage und die weiteren zusammengesetzten Nachweise ihrem jeweiligen
+  Prüfpfad zu. Den Bestandsbefund N-2/V-1 nennt §1 (d) von
+  [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
+
+### Laufbelege
+
+- **Schnitt:** `feb527fe6..a5063b392` umfasst Teilnehmer-, Wächter- und Zugriffssicht in den IAM-Modulen,
+  gebundene Testproben in `blf-testing`, die technischen Festlegungen, Test-Sensor, Spec-Matrix und Stempel.
+  Der integrierte Stand mit den drei Prüfberichten ist `eeb63eba8`.
+- **Vertrag und Matrix:** `make contract-test` auf `c087f87ef` ergab 558 bestandene Fälle. Der Verifier beobachtete
+  auf `f45793cec` mit `make spec-abdeckung` 1.977 Fälle mit Kennung, null Formbefunde und eine bytegleiche Matrix.
+  `make umzugsbilanz` ordnete dem umbenannten Endpunktsperren-Fall einen Zielfall zu.
+- **Mutationsbelege:** 13 rote Varianten auf `2c0681963`, 19 auf `e22e03448`, danach fünf rote und vier grüne
+  Zielfälle auf `c087f87ef`. Die Nacharbeit lässt zulässige optionale Audit-Felder und ein leeres Mitschreibdelta
+  als Gegenproben passieren. Die [Verifikation](../../../reviews/2026-12-14-slice-416-verifikation.md#laufbelege)
+  ordnet die beobachteten Varianten ihrem jeweiligen Stand zu.
+- **Integration:** `make integration-test` auf `bf17bc568` ergab fünf gültige Einheiten. Archiv, Persistenz und
+  Keycloak liefen neu, eine der beiden Generator-Einheiten lief in der Stichprobe. `ebac2eed9` trägt die erneuerten
+  Integrationsstempel. Der Verifier bestätigte auf `f45793cec` mit `make stempel-check` alle fünf Stempel.
+- **Hauptzweig-Gates:** `make -j2 gates` auf `main` bei `eeb63eba8` ergab Exit 0 nach 320 s.
+  Vertragsbericht und Stempelprüfung waren grün. `make coverage-check` maß für `open-iam-access` 95,1 % Zeilen
+  bei Untergrenze 90 % und für `open-iam-identity` 99,7 % bei Untergrenze 95 %. Der Sensor weist für Access
+  auf 95 % als rechnerische Untergrenze hin.
+- **E2E-Kriterium:** Der Pfad- und Inhaltsabgleich zum Lieferdiff ergibt nach `SPEC-542` Anm. 10 Nr. 7 keinen
+  Auslöser. Die Verifikation ordnet den Referenzfall zur Wurzelanlage dem vorhandenen `make e2e-embedded`-Lauf
+  auf `1c8e678cf` zu. Der Lauf steht in
+  [slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+  Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
+
+### Steering Loop und offene Produktbelege
+
+- **Steering-Loop-Eintrag:** Plan, Tag und Fallorakel nennen denselben beobachteten Pfad. Ein testgebundener
+  Teilnehmerzeuge trägt die Aufrufphase, der IAM-Teilnehmerfall die tatsächliche Zählerschreibung und der
+  Referenzfall den gebundenen Fachpfad. Die Gegenproben unterscheiden zulässige Varianten optionaler Felder und
+  leerer Deltas von fachlicher Wirkung. Die zutreffende Festlegung bleibt an der engsten beobachteten Stelle.
+- **Beobachtungs-Register:**
+  [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-416.md)
+  und [`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-416.md).
+- **Folge-Slices:** [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt
+  den produktiven Lösch- und Quellenpfad mit Sperrvermerk, Ablage und Restore einschließlich früher
+  Identitätsrevisionen. [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) trägt
+  die produktiven Organisationsbefehle.
+  [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) trägt die Identitätsanlage
+  mit Organisations- oder Verantwortungsbezug. Die feste Phasenliste des Bestandsfalls trägt
+  [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
+- **Risiken aus §6:** Die beobachteten Ablaufgrenzen sind belegt. Der eingetretene fehlende Produktaufruf liegt
+  bei den drei dort genannten IAM-Slices.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
