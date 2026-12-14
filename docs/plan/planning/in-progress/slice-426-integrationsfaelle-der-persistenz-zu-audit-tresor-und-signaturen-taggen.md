@@ -163,7 +163,7 @@ Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 | `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | `SPEC-222` |
 | `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
 | `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | `SPEC-236` |
-| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | `SPEC-446` `SPEC-441` `SPEC-451` `SPEC-402` |
+| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | `SPEC-446` `SPEC-441` `SPEC-451` |
 | `AuditSupplementVectors.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PruefpunktBytes.kt` | 0 | — | SPEC-222 | kein Fall, kein Tag-Ziel |
 | `CommitFehler.kt` | 0 | — | SPEC-087 SPEC-441 | kein Fall, kein Tag-Ziel |
@@ -192,11 +192,11 @@ Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 | `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | — · 3 ohne Tag |
 | `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | `SPEC-441` |
 | `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | — · 4 ohne Tag |
-| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `SPEC-441` `SPEC-446` · 10 ohne Tag |
+| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `SPEC-441` `SPEC-256` `SPEC-446` · 8 ohne Tag |
 | `OutboxZeilen.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | `SPEC-411` `SPEC-267` |
 | `ArchiveTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | `SPEC-450` `SPEC-212` `SPEC-135` `SPEC-220` |
+| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | `SPEC-212` `SPEC-135` `SPEC-220` · 1 ohne Tag |
 | `KeycloakTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
 | `KeycloakZiel.kt` | 0 | — | SPEC-299 | kein Fall, kein Tag-Ziel |
 
@@ -238,7 +238,7 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 | `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version“ | Bestandsübergang einer Zuweisung: der Fall prüft Daten und Version beim Upgrade, keine Operation des Zuweisungsports |
 | `NeutralesUpgradeIntegrationTest.kt` | „Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf“ | Bestandsübergang einer Identität: der Fall prüft Daten und Revisionssatz beim Upgrade, keine Operation des Identitätsports |
 | `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand“ | Bestandsübergang des Pseudonymstands: der Fall prüft Bindungszeile und leere Zieltabelle beim Upgrade |
-| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Einordnung der doppelten Relationskennung auf der Altform; keine Spezifikationsstelle legt den hier beobachteten Fehler außerhalb von StoreViolation fest |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Doppelter Relationsschlüssel auf der Altform: Der Fall weist StoreViolation zurück. SPEC-441 Nr. 4 c) verlangt UNIQUENESS_VIOLATED. Aufnahme in den Träger unten vorgeschlagen. |
 | `ObjektUndRelationsspeicherIntegrationTest.kt` | „Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt“ | Gleichheitsform in der Altform: Fall hält deren fehlende Umsetzung für einen Eintrag; die Spezifikation verlangt die Speicherung im passenden Schema |
 | `PersistenzVertragsfaelleTest.kt` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Bericht: CommandStore-Vertragsfälle; der Zusatz prüft Null als Limit, dessen Fehlerfolge für diesen Port die Festlegung nicht nennt |
 | `PersistenzVertragsfaelleTest.kt` | „OutboxStore erfüllt den Persistenzvertrag“ | Bericht: OutboxStore-Vertragsfälle |
@@ -246,9 +246,7 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 | `PersistenzVertragsfaelleTest.kt` | „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ | Bericht: AuditChainStore-Vertragsfälle, einschließlich Prüfung des Berichtseintrags PERS-CT-16 |
 | `PersistenzVertragsfaelleTest.kt` | „AuditLog erfüllt den Persistenzvertrag“ | Bericht: AuditLog-Vertragsfälle |
 | `PersistenzVertragsfaelleTest.kt` | „CounterStore erfüllt den Persistenzvertrag“ | Bericht: CounterStore-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „Objekt- und Relationsverträge gelten mit RESTRICT und ohne ausdrückliche Löschaktion“ | Bericht: Objekt- und Relationsvertragsfälle in beiden Schemas |
 | `PersistenzVertragsfaelleTest.kt` | „UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit“ | Bericht: UnitOfWork-Vertragsfälle |
-| `PersistenzVertragsfaelleTest.kt` | „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ | Bericht: RecordStore-Vertragsfälle auf der Modulressource |
 | `PersistenzVertragsfaelleTest.kt` | „PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht“ | Bericht: PolicyDataSource- und Isolationsvertragsfälle |
 | `PostgresCommandStoreIntegrationTest.kt` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Aufbewahrung von Nanosekunden und Ersetzen der bestehenden Zeile: eine eigene Auflösung oder Ersetz-Semantik legt der Speichervertrag für diese Operation nicht fest |
 | `PostgresOutboxStoreIntegrationTest.kt` | „Abgeleitete Submikrosekunden-CHECKs erlauben NULL und beide Grenzen und weisen Überläufe ab“ | Adapterinternes Restfeld und die beiden Grenzen seines CHECK; die Spec beschreibt fachliche Zeiten, keine PostgreSQL-Restspalte |
@@ -256,6 +254,24 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 | `PostgresRecordMigrationIntegrationTest.kt` | „Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen“ | Atomarer PostgreSQL-Vorschritt bei drei Datenfehlern der Altform |
 | `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation“ | Gleichheit des installierten Katalogs mit dem Ziel nach technischem Vorschritt und Prozessupgrade |
 | `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
+| `KeycloakIntegrationTest.kt` | „die Vertragsfaelle von provisioning-target bestehen gegen Keycloak“ | Bericht: neun implementierte Vertragsfälle des Testkits, drei davon als Teil. Die Kataloglücke trägt der unten genannte Slice. |
+
+**Abweichungen und Träger**
+
+- Der Fall zum doppelten Relationsschlüssel im Altschema erwartet eine Ausnahme außerhalb von `StoreViolation`.
+  `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung. Für diese Abweichung ist
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  als Träger vorgeschlagen. Zu entscheiden sind die Einordnung der Doppelanlage und das Orakel
+  für `RelationStore.insert`.
+- `SPEC-220` Nr. 9 c) schließt `master` als Ziel aus. Der Integrationsfall beobachtet bei `readState` und `apply`
+  `MAPPING_VIOLATION` und einen unveränderten Anfragezähler. `SPEC-220` Nr. 1 a) legt den Fehler der
+  Abbildungsprüfung fest. Die Einordnung der Laufzeitreaktion trägt
+  [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+  Nr. 4. Der Integrationsfall ergänzt den Aufruf von `apply`.
+- Derselbe Slice trägt in Nr. 6 den Unterschied zwischen Testkit und Katalog von `provisioning-target`. Der
+  Integrationsbericht führt `TGT-CT-01` bis `TGT-CT-06`, `TGT-CT-11`, `TGT-CT-12` und `TGT-CT-14`, die letzten
+  drei als Teil. Die übergebenen Fähigkeiten legen den Aufbau von `TGT-CT-01` und dem sechsten Fall von
+  `TGT-CT-14` fest. Den Gesamtumfang des Katalogs legt `SPEC-450` Nr. 10 fest.
 
 ## 4. Trigger
 
