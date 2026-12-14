@@ -15,10 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b).
 
 **Berührte Spec-Stellen:** [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation) ·
-`SPEC-026` · `SPEC-094` · `SPEC-300` Nr. 8 · `SPEC-402` Nr. 3 · `SPEC-421` · `SPEC-428` Nr. 1, 3 und 7 ·
+`SPEC-026` · `SPEC-094` · `SPEC-300` Nr. 8 · `SPEC-301` Nr. 6 a) · `SPEC-354` · `SPEC-402` Nr. 3 ·
+`SPEC-418` · `SPEC-421` · `SPEC-428` Nr. 1, 3 und 7 ·
 `SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
 `SPEC-539` (Untergrenzen).
 
@@ -48,10 +50,11 @@ dessen Commit und Messwert in §3 fest. Die Messgröße stammt allein aus `make 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Fälle laufen im Quellsatz `test` von `blf-engine` gegen lokale Doubles für die Ports. Brokerbetrieb, reale
-  Adapter, Prozesslogik und Provisionierung haben eigene Vertrags- und Durchstichbelege. Der Zustellnachweis aus
-  `SPEC-094` betrifft hier allein Wiederholung und fachliche Idempotenz am Broker-Eingang.
-- Testnähte im Hauptcode brauchen vor dem Code eine begründete Zeile in §3. Eine Naht über Sichtbarkeit oder
+- Die Fälle prüfen `blf-engine` im Quellsatz `test` von `blf-testing` gegen die dort gebundenen Doubles
+  ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)).
+  Brokerbetrieb, reale Adapter, Prozesslogik und Provisionierung haben eigene Vertrags- und Durchstichbelege. Der
+  Zustellnachweis aus `SPEC-094` betrifft hier Wiederholung und fachliche Idempotenz bei der Auftragsanlage.
+- Eine Testnaht im Hauptcode braucht vor dem Code eine begründete Zeile in §3. Eine Naht über Sichtbarkeit oder
   Konstruktor hinaus führt zurück zur Zerlegung.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
@@ -69,14 +72,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Bindung und Aufnahme: Fälle belegen die gebundenen Rollen und Typen samt Fehlern der Konfiguration, die
       Freigabe durch Broker-Prüfung und Lifecycle sowie das Verhalten aufgenommener Arbeit beim Abschalten
-      (`SPEC-429` Nr. 5, 6 und 9 c) bis e), `SPEC-428` Nr. 1 und 7, `SPEC-492` Nr. 1 und 8 a)).
+      (`SPEC-354`, `SPEC-418`, `SPEC-429` Nr. 5, 6 und 9 c) bis e), `SPEC-428` Nr. 1, 3 und 7,
+      `SPEC-492` Nr. 1 und 8 a)).
 - [ ] Nachrichten und Signale: Fälle belegen verarbeitbare, fremde und unlesbare Nachrichten, Frist, Spur und
       Prüfwert einschließlich der Abweisungsreihenfolge sowie die Quittung und Fehler der erklärten Verbraucher
       mit den zugesagten Signalen (`SPEC-429` Nr. 3, 4 und 6, `SPEC-402` Nr. 3, `SPEC-300` Nr. 8, `SPEC-421`,
       `SPEC-492` Nr. 8 c) bis g), `SPEC-493`).
 - [ ] Neuberechnung: Fälle belegen das verifizierte Objekt- und Relationsereignis, Wiederholung ohne doppelte
-      fachliche Wirkung und Quittung nach dem Commit. Bei gescheiterter Transaktion bleibt die Zustellung offen
-      (`SPEC-026`, `SPEC-094`, [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation)
+      Auftragsanlage und Quittung nach dem Commit. Bei gescheiterter Transaktion bleibt die Zustellung offen, bei einem
+      gesperrten Mandanten ruht die Neuberechnung (`SPEC-026`, `SPEC-094`, `SPEC-301` Nr. 6 a), [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation)
       und [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)).
 - [ ] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
       unzulässigen Stände je Eingang und die Paare an jeder festgelegten Rangfolge. Die Satztabelle ordnet jedem
@@ -123,49 +127,98 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+**Startstand:** `dc37976f9`, `make coverage-check` mit Exit 0. `blf-engine` belegt 2.961 von 3.201 Zeilen (92,5 %)
+und 2.039 von 2.584 Zweigen (78,9 %), Untergrenze 90 %. Das Target prüfte 22 Module. Der Lauf liegt unter
+`.harness/state/runs/slice-336/start-coverage.log` <!-- d-check:ignore (Laufbeleg im Arbeitsbaum) -->. Das Ergebnis
+entspricht dem kombinierten Stand aus [slice-346 §7](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md#7-closure-notiz),
+der Quittung, doppelte Zustellung und Broker-Prüfwert an diesen Slice übergibt.
+
 Die Testdateien in der Tabelle liegen unter
-`blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/`.
+`blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `BrokerIntakeBindingTest.kt` | neu | Rollen, Abonnementnamen, Typen und Konfigurationsgrenzen nach `SPEC-429` Nr. 5 und `SPEC-492` Nr. 1 und 8 a) |
-| `BrokerMessageIntakeTest.kt` | neu | Aufnahme einschließlich Broker-Freigabe und Abschalten, Transportfelder, Spur, Frist und Prüfwert, Quittung und Signale der Verbraucher |
+| `BrokerMessageIntakeTest.kt` | ergänzen | Aufnahme, Abschalten, Transportfelder, Spur, Frist und Prüfwert |
+| `BrokerConsumerIntakeTest.kt` | neu | Hülle, Quittung und Signale der erklärten Verbraucher |
 | `CalculationBrokerRoleTest.kt` | neu | Mandantengebundene Auftragserzeugung und Wiederholung über den verifizierten Eingang mit Commit-Orakel |
-| `InMemory.kt` | update bei Bedarf | `InMemoryUnitOfWork` und `InMemoryOutbox` als lokale Fixture. Der Trace-Lesepfad delegiert im Bestand an `UnusedOutbox` und braucht für die Eingangsfälle eine schmale Testimplementierung am Outbox-Port. |
 | `harness/README.md`, `harness/sensors/test.md` | update | Testbindung der neuen Broker-Eingangsfälle im Sensorindex und in der Sensorbeschreibung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update bei Anhebung | Gekoppelte Untergrenze nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 |
 | `docs/developer/spec-abdeckung.md` | neu erzeugt | Matrix aus `make spec-abdeckung` nach dem letzten Merge von `main` in den Zweig |
-| `stempel/test-blf-engine-jdk21`, `stempel/test-blf-engine-jdk21.abdeckung`, `stempel/test-blf-engine-jdk25` | neu erzeugt | Beobachtete Ergebnisse der geänderten Unit-Testeinheiten. Weitere Stempel ändern allein die Läufe ihrer Einheiten (`AGENTS.md` §3.8). |
+| `stempel/test-blf-testing-jdk21`, `stempel/test-blf-testing-jdk21.abdeckung`, `stempel/test-blf-testing-jdk25` | neu erzeugt | Beobachtete Ergebnisse der geänderten Unit-Testeinheiten. Weitere Stempel ändern allein die Läufe ihrer Einheiten (`AGENTS.md` §3.8). |
 
 **Gegenstand:** `BrokerMessageIntake`, dessen private `BrokerIntakeAdmission`, `BrokerIntakeBinding`,
-`BrokerDelivery`, `BrokerIntakeSignals` und `CalculationBrokerRole`. Testnähte im Hauptcode sind derzeit
-keine eingeplant.
+`BrokerDelivery`, `BrokerIntakeSignals` und `CalculationBrokerRole`. Die Fälle arbeiten über die vorhandenen
+Schnittstellen. `InMemory.kt` und der produktive Klassenpfad behalten ihre bestehenden Aufgaben.
 
-**Vorhandene Fixtures und Orakel:**
+### Fixture und Orakel
 
-- Im Engine-Testquellsatz liefern `InMemory.kt` die Transaktion mit Rollback und die Speicher für Objekte und
-  Aufträge sowie `RecalculationFixture.kt` den steuerbaren Zeitbezug und den Aufbau des Schedulers. Die bestehenden
-  Fälle in `LifecycleWorkAdmissionTest.kt`, `CalculationEventTest.kt` und `OutboxMessageDigestTest.kt` belegen die
-  Koordination, die Ableitung aus Ereignissen und die Prüfwert-Vektoren.
-- Im Bestand unter `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` beobachtet
-  `BrokerMessageIntakeTest.kt` die Abweisungsreihenfolge, historische Prüfwerte und Broker-Freigabe. Dort beobachtet
-  `RecalculationCatchupTest.kt` die Grenze zwischen Broker-Empfang und Nachholen. Das Broker-Double
-  `MemoryBroker.kt` liegt dort im Projekt unter
-  `src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/`. Diese Quellen dienen als
-  Lesevorlagen. Die Engine-Fälle verwenden die lokalen Fixtures und einen kleinen Publisher-Stub.
-- Die bestehenden Szenario-Orakel `MSG-E2E-009` und `MSG-E2E-010` aus `SPEC-307` belegen Namensbildung und
-  Prüfwert über den Adapter. `SPEC-429` Nr. 11 f), i), j) grenzt diese Belege, den Adaptervertrag und den
-  Empfang durch das Framework ab.
+- `EngineWorld` nutzt `MemoryBroker`, `MemoryDatabase`, `MemoryUnitOfWork`, `MemoryOutboxStore` und weitere gebundene
+  Testkit-Doubles. Die Rollenfälle beobachten die Anfrage über `verification`, die Empfangsfälle rufen den Driving Port
+  auf. Eine delegierende Beobachtung nimmt die Zahl der Transaktionen auf. Für einen Ausfall nach dem Schreiben setzt
+  `ContractFaults` den nächsten Commit gezielt auf `UNAVAILABLE`. Eine defekte Trace-Lesung bleibt als Gegenfall zur
+  Lesung eines historischen oder beschädigten Stands auf genau ein Feld beschränkt.
+- `OutboxEventWriter` schreibt gültige Umschläge mit `CauseSet`. Der Fall übernimmt Typ, Header und Bytes aus derselben
+  Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über `trace` lesbar. Für getrennte Mandanten bleiben auch
+  bei bewusst gleicher Objektkennung Registry, Regelstand, Outbox-Zeile und Aufträge getrennt. Das Orakel liest die
+  Spur bzw. die festgeschriebenen Aufträge im gebundenen Speicher. Für die Zähler und Warnungen gilt die exportierte
+  Liste aus `MemoryObservability` mit den je Signal zulässigen Feldern.
+- Die Neuberechnung nimmt für beide Mandanten registrierte Snapshots für Objekte und ihre Relation, je einen aktiven
+  Stand und gültige Objekt-/Relationsänderungen über `ObjectComponent`. Der Calculation-Consumer arbeitet dieselben
+  offenen Eingaben ab. Vor dem Empfang bleiben sie ungebunden. Danach tragen die erwarteten Aufträge Kennung und
+  Version der Ursache, Objekt, Regelstand und Urheber. Mehrere Ereignisse ändern verschiedene Objekte bzw. erhöhte
+  Objektversionen. Die Löschung führt `sourceId`/`targetId` aus ihrer gespeicherten Hülle und lässt die verbleibenden
+  Verbindungen stehen. Exakte Gleichheit beim Replay bezieht sich auf den festgeschriebenen Auftragsbestand.
+- Für die Abschaltkante hält der Rollenhandler die bereits aufgenommene Zustellung an einem Rendezvous. Der Test stellt
+  mit `LifecycleWorkAdmission` die vom Lifecycle gesetzten Zustände nach, liest `pendingDeliveries`, gibt den Aufruf
+  frei und sammelt das tatsächliche Ergebnis ein. Fristen im Fall beenden oder unterbrechen den Testfaden auch im
+  Fehlerpfad. Die Ermittlung des allgemeinen Shutdown-Berichts gehört dem Lifecycle-Vertrag.
 
-**Ansatz für Matrix und Satztabelle:** Aufnahme und Abschluss mit Lifecycle, Freigabe und Broker-Prüfung
-kreuzen. Bei Aufnahme die Prüfreihenfolge für Rolle, Typ, Hülle, Mandant, Spur, Frist und Prüfwert mit
-Mehrfachfehlern prüfen. Bei Zustellung Commit, Rollback, Wiederholung und Verbraucherreaktionen beobachten.
-Für die Neuberechnung Ereignisart, Mandantenstand sowie gleiche und verschiedene Ursachen und Versionen
-eintragen. Die Sollausgänge und Grenzen nimmt die Satztabelle aus den im Kopf benannten Stellen.
+### Zustandsmatrix
 
-**Mutationsproben:** Rang der Abweisungen, jedes Glied der Arbeitsaufnahme, Frist am exakten Grenzzeitpunkt,
-Quittierung vor Commit und doppelte Auftragsanlage. §3 hält den gebrochenen Ausdruck und den beobachteten roten
-Fall fest. Eine Abweichung vom Vertrag oder ein fehlender Vertrag erhält in §7 einen Träger.
+| Eingang | Stände und Gegenproben | Sollausgang und Stelle |
+|---|---|---|
+| Abonnement | keine Teilnehmer, je eine Rolle, alle Rollen; bekannte Kern- und deklarierte Typen; mehrere Verbraucher mit überlappenden Typen | Je gebundener Rolle fester Name und exakte Typmenge, ohne Teilnehmer keine Rolle (`SPEC-429` Nr. 5 d), e), `SPEC-492` Nr. 8 b)). |
+| Konfiguration | gültige Installationskennung mit 1 bzw. 64 Zeichen, leer, 65 Zeichen, fremdes Zeichen; Frist 1, 0, negativ; Verbrauchererklärung vollständig, fehlend, leer, fremd, Dublette; Verbraucher-ID mit 1/64 Zeichen, leer, 65 Zeichen, fremdes Zeichen, doppelt; Typmenge leer, fremd, gemischt, gültig | Nur gültige Konfiguration gebunden, falsche Angabe mit ihrem Fehlercode und Parameter (`SPEC-429` Nr. 5 f), `SPEC-354`, `SPEC-418`, `SPEC-492` Nr. 1 und 8 a)). |
+| Aufnahme | `CREATED`, `INITIALIZING`, `READY` vorm Worker-Start; `READY` gestartet mit ungeprüftem Broker, `UNREACHABLE`, Adapterfehler, dann `VERIFIED`; gestoppter Teilnehmer; `SHUTTING_DOWN` und `CLOSED` mit bereits bestätigter Prüfung | `RETRY` ohne neue Verarbeitung bis `READY` mit Worker-Start und Broker-Freigabe; erst dann Wirkung. Nach `VERIFIED` bleibt die erste Bestätigung gültig (`SPEC-428` Nr. 3 h), Nr. 7, `SPEC-429` Nr. 9 c) bis e)). |
+| Abschluss | aufgenommene Arbeit in `READY`; in `SHUTTING_DOWN` vor Frist beendet; beim Übergang nach `CLOSED` offen; neuer paralleler Aufruf nach Aufnahmestopp | Vor Frist Commit und Quittung, nach Frist verbleibt offene Quittung; keine zweite Aufnahme, Zähler enthält genau die offene Arbeit und fällt danach zurück (`SPEC-428` Nr. 7, `SPEC-429` Nr. 6). |
+| Rolle und Typ | unbekanntes Abonnement zugleich mit kaputter Hülle; unbekannter Ereignistyp zugleich ohne Mandant; bekannter, von Rolle nicht geführter Typ zugleich ohne Mandant; verarbeitbarer Typ | Für ein ungebundenes Abonnement kein fachlicher Zugriff; nicht lesbarer Typ wird gezählt, bekannter Fremdtyp wirkungslos quittiert, verarbeitbarer Typ geht zur Prüfung (`SPEC-429` Nr. 5 d), 6, `SPEC-421`). Der Bestand prüft `RETRY` für ungebundenes Abonnement als Orakel an der Fixture-Grenze. |
+| Transport | Mandant vorhanden, fehlend, leer, ungültig; UUID vorhanden, fehlend, kaputt, verkürzt; fehlender Mandant plus kaputte UUID; weitere Header neben den zugesagten | Ein fehlender Mandant macht die Zustellung endgültig wirkungslos. Eine nicht lesbare Nachricht wird wirkungslos quittiert und gezählt. Bei der Meldung gilt die Mandantenprüfung am Eingang vor der Trace-Suche (`SPEC-300` Nr. 8, `SPEC-429` Nr. 4 und 6, `SPEC-421`). |
+| Spur und Zeit | gültige Spur, keine Spur, gleicher Schlüssel nur im anderen Mandanten, Spur ohne Urheber; ohne `sentAt`, just vor, genau am und just nach Fristende, auch nach Entfernen; fehlende Spur, fehlende Urheber und abgelaufene Spur je zugleich mit verändertem Prüfwert | Gültige Urheber und Zeitpunkt kommen aus der Spur des Mandanten; fehlende oder abgelaufene Spur ergibt `CAUSES_MISSING` vor Prüfwertvergleich, ACK ohne fachliche Wirkung. Ausfall der Transaktion ergibt `RETRY`. (`SPEC-402` Nr. 3 a) bis e), h), `SPEC-300` Nr. 8). |
+| Prüfwert | passende Hülle, abweichender registrierter Typ, abweichende Bytes, geänderte Schreibweise der UUID bei gleicher UUID, anderer Mandant mit und ohne gespeicherte Spur; fehlender oder historischer Prüfwert; abweichender Trace-Kontext | Nur die vier geschützten Werte bestimmen den Vergleich, ein ungleicher/fehlender Prüfwert weist vor der Wirkung ab; anderer Trace-Kontext lässt dieselben vier Werte passieren (`SPEC-402` Nr. 3 g) bis i), `SPEC-429` Nr. 4 und 6). |
+| Erklärte Verbraucher | passende und fremde Typen, bestätigende Teilnehmer, `RETRY`, Ausnahme, nachfolgender bestätigender Teilnehmer; abgewiesene Hülle; bereits bestätigtes Ereignis eines gesperrten Mandanten | Typgenaue Hülle und Aufrufe, ACK wenn alle bestätigen; andernfalls RETRY und je Fehlschlag Zähler und WARN mit Korrelationskennung ohne Inhalt oder Ausnahme. Frist-/Prüfwertabweisung erreicht keinen Verbraucher. Sperre des Mandanten hält die Rolle bei bestätigtem Ereignis nicht an (`SPEC-492` Nr. 2, Nr. 8 c) bis g), `SPEC-493`). |
+| Calculation-Consumer | verifiziertes Objekt- und Relationsereignis, Wiederholung nach Commit; gleiche Version anderer Ursache, gleiche Ursache mit neuer Version, anderer Mandant bei gleichen Objektschlüsseln; fehlgeschlagener Commit und erneute Zustellung; gesperrter Mandant | Festgeschriebene Aufträge je Schlüssel und Mandant, Wiederholung ohne neuen Auftrag, kein ACK des Bruchs oder vor dem Commit; nach Wiederholung genau einmal wirksam. Gesperrte Neuberechnung ruht (`SPEC-026`, `SPEC-094`, `SPEC-429` Nr. 6, `SPEC-301` Nr. 6 a), Neuberechnung Nr. 1 bis 3). |
+
+### Satztabelle
+
+| Stelle | Fall, Probe oder Grenze |
+|---|---|
+| Neuberechnung Nr. 1 bis 3, `SPEC-026` | `CalculationBrokerRoleTest` belegt Objektänderung, gelöschte Relation, Versionsschlüssel, gespeicherte Urheber, Mandant und Commit. Ruheeinträge entstehen ohne Ereignis (Nr. 1). In-Prozess-Ausführung und lokale atomare Objekt-/Auditmutation führen `ObjectPortMemoryContracts` und `RecalculationCatchupTest`; slice-346 trägt Worker-Folge und unveränderte Berechnung. |
+| `SPEC-094`, `SPEC-429` Nr. 3 und 6, Zuverlässigkeit | Die Calculation-Fälle wiederholen nach gelungenem oder gescheitertem Commit. Der geänderte Ereigniskörper und fremde registrierte Typ lösen im Eingangsfall keine Wirkung aus, die anschließende ursprüngliche Hülle wirkt genau einmal. Adapterweiterleitung, Backoff, keine Fehlerablage und Broker-Aufbewahrung führen `MSG-CT` nach `SPEC-429` Nr. 11; Prozessabbruch vor/nach Commit führt `SPEC-087`. Schlüsselübertragung und Prozesswirkung bleiben im Adapter-/Durchstichbeleg. |
+| `SPEC-300` Nr. 8, `SPEC-429` Nr. 1 und 4 | `BrokerMessageIntakeTest` belegt fehlenden Mandanten, Verarbeitung des angegebenen Mandanten und bytegleiche Hülle. Der Schlüssel gehört zum Versand, die Typen und die Zustandsmenge zum Port. Kompositionsrolle, maximale Zahl gebundener Adapter und ein Broker je Installation gehören zu Initialisierungs- und Adapterbelegen. |
+| `SPEC-402` Nr. 3, `SPEC-421` | Trace- und Fristfälle belegen a), c), e), h) sowie die Zählerattribute. Die Probe auf gesendete Hüllen setzt b) im gebundenen Speicher voraus und sieht den Prüfwert weiter in der Spur. Versand und unveränderliche Bytes nach g) führt `OutboxMessageDigestTest` mit `MSG-E2E-010`; Abgrenzung i) ist der Text der Festlegung. d) und f) halten `RecalculationCatchupTest` und E2E-027, die Vereinigung mehrerer Ursachen belegen die übergebenen Ausführungsfälle aus slice-346. |
+| `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 9 c) bis e) | Aufnahme-/Abschaltfälle belegen die Teilnehmerkante: kein Zugriff vor `READY`, `startWorkers` und Freigabe, Abschluss vor/nach der Frist. Die vorhandenen Verifikationsfälle belegen gemeinsame Typmenge und gleichzeitige Prüfungen. Nachholen, Backoff, Initialisierungsbericht und `shutdown(timeout)` als Ganzes liegen bei den Lifecycle-/Broker-Vertragsfällen (`FLC-SC`, `MSG-CT`, E2E-028/-029/-051/-052); sie benötigen eine vollständige Komposition. |
+| `SPEC-429` Nr. 5, 7 und 11 f), i), j) | `BrokerIntakeBindingTest` führt die gebundenen Rollen, Namen und Typmengen sowie ungültige Konfiguration. Brokerziele, gleiches Abonnement auf anderen Instanzen, Haltbarkeit, Annahme der ersten Zustellung und geänderte Installationskennung auf dem Broker führen `MSG-CT` nach Nr. 11 und `MSG-E2E-009`. Die Endpunktprüfung gegen veränderten Typ/Inhalt führt `MSG-E2E-010` zusätzlich am Adapter. |
+| `SPEC-492` Nr. 1, 2 und 8, `SPEC-493` | Die Bindungsfälle prüfen die erklärten IDs und Typmengen. Der Eingangsfall prüft die Hülle, typgenaue Teilnehmer, Abweisung vor Aufruf, Fehler/Meldung, ACK und Nachweis der Zustellung bei bestehender Mandantensperre. Nr. 8 b), d), e), f), h), i) laufen an der Kompositionsgrenze bzw. am Broker (`MSG-CT`, E2E-047/-048/-049/-051/-052); die Aufrufe des Verbrauchers in den Driving Port sind dessen Testgegenstand. |
+| `SPEC-539` | `make coverage-check` aus gültigen Unit-Stempeln misst die Untergrenze der Engine, einschließlich Engine-Ausführungen im Testquellsatz von `blf-testing`. |
+
+### Benannt statt gebaut
+
+- Die lokale Engine-Kante umfasst den Doppel-Nachweis von [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+  auf Ebene der Auftragsanlage. Zyklen in Entwürfen werden beim Veröffentlichen erkannt, die Ergebniswerte beim Worker
+  geprüft. Beides liegt außerhalb des Nachrichteneingangs. Die Ausführungs- und Aktivierungsbelege liegen in
+  [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
+- Zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) prüft der Slice die
+  Echtheit, Frist, hier zuständige Rollen und Quittung am Eingang. Publikation/Freigabe, die Invalidität von Prozess-
+  Definitionen, der instanzgebundene Wiederanlauf und die Anzahl realer Brokerkopien liegen bei den entsprechenden
+  Prozess-, Initialisierungs- und Adapterverträgen. Der Integrationstest für Prozessabbruch und realen Adapter aus
+  [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) bleibt auf der dafür
+  festgelegten Stufe. Die Fixture prüft den Commit vor Zustellbestätigung über den Driving Port.
+
+**Mutationsproben:** Die Proben entfernen je einen prüfbaren Teil der Bindung, Eingangs- und Abschlussprüfung oder
+verschieben die Fristgrenze. Die Auftragsproben brechen Mandant, Commit-Quittung und die Wiederholungswirkung jeweils
+getrennt. Der isolierte Lauf dokumentiert den gebrochenen Ausdruck und den tatsächlich roten Fall. Eine verbleibende
+Vertragsabweichung erhält in §7 einen Träger.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
