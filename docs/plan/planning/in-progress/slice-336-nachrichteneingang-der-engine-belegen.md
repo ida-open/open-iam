@@ -73,7 +73,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Freigabe durch Broker-Prüfung und Lifecycle sowie das Verhalten aufgenommener Arbeit beim Abschalten
       (`SPEC-354`, `SPEC-418`, `SPEC-429` Nr. 5, 6 und 9 c) bis e), `SPEC-428` Nr. 1, 3 und 7,
       `SPEC-492` Nr. 1 und 8 a)).
-- [ ] Nachrichten und Signale: Fälle belegen verarbeitbare, fremde und unlesbare Nachrichten, Frist, Spur und
+- [x] Nachrichten und Signale: Fälle belegen verarbeitbare, fremde und unlesbare Nachrichten, Frist, Spur und
       Prüfwert einschließlich der Abweisungsreihenfolge sowie die Quittung und Fehler der erklärten Verbraucher
       mit den zugesagten Signalen (`SPEC-429` Nr. 3, 4 und 6, `SPEC-402` Nr. 3, `SPEC-300` Nr. 8, `SPEC-421`,
       `SPEC-492` Nr. 8 c) bis g), `SPEC-493`).
@@ -86,26 +86,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       unzulässigen Stände je Eingang und die Paare an jeder festgelegten Rangfolge. Die Satztabelle ordnet jedem
       Satz der zitierten Spec-Stellen einen Fall, eine Probe mit Träger oder eine begründete Ausnahme zu. Der
       Sollausgang folgt aus Spezifikation und Lastenheft.
-- [ ] Der Closure-Lauf von `make coverage-check` hält mindestens die geltende Untergrenze 90. Schlägt das Gate
+- [x] Der Closure-Lauf von `make coverage-check` hält mindestens die geltende Untergrenze 90. Schlägt das Gate
       eine höhere Untergrenze nach der Sperrklinke vor
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7), steigen
       `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` gemeinsam mit Zeile in der Spec-Historie. Der letzte
       Lauf meldet für `blf-engine` keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Der Schnittbeleg in §7 (`git diff --stat` vom Start- bis zum Closure-Commit) hält Änderungen an den
+- [x] Der Schnittbeleg in §7 (`git diff --stat` vom Start- bis zum Closure-Commit) hält Änderungen an den
       Testpfaden, der Testbindung, Matrix, Untergrenze und den Laufbelegen aus §3 sowie den Plan- und
       Review-Dokumenten fest. Der Diff der Hauptquellen ist auf begründete Testnähte aus §3 beschränkt.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
+- [x] `make gates` grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, fährt die Closure `make integration-test` und committet die entstandenen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [x] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
@@ -507,8 +507,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Erstverifikation](../../../reviews/2026-12-14-slice-336-verifikation.md) sind in `049ae5892` übernommen.
   Die Nachschau bestätigt F-1 bis F-5. Die Erstverifikation bestätigt den technischen Stand `f41a772de` mit V-1
   zum Freitext-Orakel. Die Korrektur und ihr roter Nachweis stehen in §3.
-- **Offener Beleg zur Verifikations-Nachrunde:** Verdikt und Report zu V-1 auf `8b694db75` stehen aus. Die Closure
-  übernimmt diesen Beleg vor dem Lifecycle-Wechsel.
+- **Nachverifikation:** Der [Bericht](../../../reviews/2026-12-14-slice-336-nachverifikation.md) bestätigt auf
+  `8b694db75` das Freitext-Orakel und die rote Nutzlast-Gegenprobe. V-1 ist geschlossen.
 
 ### Schnitt und Sensorbelege
 
@@ -516,14 +516,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `git diff --stat 565b9e0c4 8b694db75` den isolierten Lieferdiff mit 27 Dateien zeigt. Der Code-Diff liegt in fünf
   Dateien unter `blf-testing/src/test`. Dazu kommen Plan, Spec-Matrix, Sensorindex, Test-Sensor, drei
   Integrationsstempel sowie Unit-Stempel und deren Coverage-Messdateien. Der Reportimport in `049ae5892` ergänzt
-  drei Dateien. Die Closure ergänzt Plan und Register sowie den Diff-Beleg zum endgültigen Stand.
+  drei Dateien. Die Closure mit Nachverifikation und Register ist im endgültigen Vergleich
+  `git diff --stat 195e5c878 28cffeb21` enthalten (33 Dateien).
 - **Gemeinsame Läufe:** Die Erstverifikation bestätigt für `f41a772de` das Vollgate und gültige Integrations- und
   Generator-Stempel. Die Wiederholung nach V-1 ergibt auf `2ba7db649` 1.902 getaggte Fälle, 0 Formbefunde und 558
   Vertragsfälle `PASS`. `blf-engine` erreicht 94,2 % Zeilen (3.016 von 3.201) und 81,3 % Zweige (2.103 von 2.584)
   bei 90 % Zeilenuntergrenze. `make integration-test` endet auf `dab56eb73` mit Exit 0. Die drei Integrations- und
   zwei Generator-Einheiten sind gültig. Die beobachteten Integrationsstempel liegen in `8b694db75`.
-- **Hauptzweig-Gates:** Commit, Exit des Vollgates, Stempelabgleich und Coverage-Beleg des endgültigen gemeinsamen
-  Stands auf `main` stehen aus. Der Abgleich nach dem letzten Hauptzweig-Merge verankert die endgültige Matrix.
+- **Hauptzweig-Gates:** `make -j2 gates` auf `main` bei `28cffeb21` Exit 0 nach 319 s einschließlich
+  Stempelprüfung und der Coverage von 94,2 % Zeilen und 81,3 % Zweigen bei 90 % Zeilenuntergrenze.
+  `make spec-abdeckung` auf `1cc714f21` nach dem Hauptzweig-Merge ist grün; die Matrix blieb bytegleich.
+  Der Hauptzweig-Nachlauf von `565b9e0c4` bis `195e5c878` umfasst allein Planungs- und Review-Dokumente.
+  Die beobachteten Integrationsstempel aus `8b694db75` sind auf dem gemeinsamen Stand gültig.
 - **E2E:** Der Pfadabgleich für den Lieferdiff ergibt nach `SPEC-542` Anm. 10 Nr. 7 keinen Auslöser. Die
   Slice-Closure kommt damit ohne E2E-Lauf aus.
 
