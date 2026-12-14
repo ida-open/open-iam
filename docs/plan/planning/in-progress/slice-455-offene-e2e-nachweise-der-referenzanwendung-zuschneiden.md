@@ -106,8 +106,9 @@ Aussagen-Berührung steht hier gar nicht.
 Quellen für die Satztabelle sind `DurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`,
 `AustrittUeberAlleModuleTest.kt`, `RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt`,
 `RecalculationPriorityPostgresTest.kt` und `TenantPolicyGraphDurchstichTest.kt` im Quellsatz `durchstich`.
-[slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt den Versionskonflikt
-am Speicher, [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) den
+[slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+trägt den Versionskonflikt am Speicher.
+[slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) trägt den
 Engine-Nachweis der Auftragsgruppen. Der Architect liest diese Belege gegen die Durchstich-Orakel.
 
 ## 4. Trigger

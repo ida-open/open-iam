@@ -157,7 +157,7 @@ vergessen wird.
 | [slice-443](in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-450](open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-451](open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-455](next/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-455](in-progress/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
 Mutationsproben sind Closure-Pflichten jedes Slice, keine Liefer-Punkte.
@@ -213,7 +213,7 @@ Policy an, wie die Träger aus slice-343 (`slice-360` bis `slice-366`). Für die
 DoD eines Test-Slice nennt den Zustandsraum aus dem Wortlaut der Spezifikation, §3 trägt die Matrix vor dem ersten
 Fall, und ein Befund wird an der ganzen Klasse geschlossen (`.claude/agents/`, seit slice-330).
 
-Der Architect-Slice [slice-455](next/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) startet
+Der Architect-Slice [slice-455](in-progress/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) startet
 nach der Closure von slice-429.
 Er ordnet die fehlenden Orakel für Versionskonflikt, Löschumfang, Aktivierungsfolge und Policy-Zielbedingung den
 Katalogzeilen oder einer Klausel und einem auflösbaren Träger zu. Er schreibt keine Abdeckungsuntergrenzen und gehört
