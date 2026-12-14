@@ -35,8 +35,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die zwei Zusagen, die die DoD von slice-334 nannte und die seine Klassen nicht trugen, haben ihre Fälle
-an der Klasse, die sie trägt, und der Fall zu `comparedPseudonymAttributes` hängt an einer Stelle der Spezifikation oder
-entfällt.
+an der Klasse, die sie trägt. Die Zuordnung des Bestandsfalls zum Vergleich pseudonymisierter Werte ist geklärt und die
+fachliche Präzisierung hat einen Träger.
 
 Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-5
 und
@@ -59,17 +59,23 @@ V-6.
    `SPEC-126` die Rechteprüfung der Neuberechnung berühren (Deny-by-default, `ACCESS_DENIED`, geschützte Werte in
    Fehlermeldungen und Payloads, Mandantengrenze), und taggt die Fälle, die sie prüfen, oder schreibt die fehlenden; die
    Sätze, die sie nicht berühren, stehen als Ausnahme mit Grund in der Satztabelle.
-3. **N-4:** `comparedPseudonymAttributes` an den `MutationGuard`: Der Fall
-   `eine Aktualisierung mit Relationen gibt die verglichenen Pseudonyme an den Guard` prüft ein Feld von `blf-api`, das
-   in der Spezifikation nicht steht (`SPEC-366` Nr. 1 a) nennt `change`, `SPEC-356` Nr. 7 die Gleichheit der Form;
-   `git grep comparedPseudonym spec/` ohne Treffer). **Der Architect entscheidet**, ob die Spezifikation das Feld
-   führt (dann eine Zeile in slice-434, und der Fall bekommt die Stelle) oder ob der Fall entfällt; bis dahin zählt
-   er nicht als Beleg.
+3. **N-4 (Architect, 2026-12-14):** `SPEC-366` Nr. 1 a) verlangt den transaktionalen Guard-Aufruf mit `change`.
+   `SPEC-356` Nr. 7 bestimmt die Gleichheit pseudonymisierter Werte und schützt geführte Attribute, solange eine
+   Identität verknüpft ist. Die Bedeutung der vom Kern für den Guard mitgegebenen Vergleichsinformation bleibt offen.
+   Das Feld `comparedPseudonymAttributes` gehört zum öffentlichen Port in `blf-api`. Der `IdentityMutationGuard`
+   unterscheidet damit bei einem abweichenden geplanten Zustand eines geführten pseudonymisierten Attributs zwischen
+   einem durchgeführten Vergleich und einem fehlenden Vergleichsergebnis. Diese Informationsgrenze folgt der
+   Aufteilung in [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
+   Nr. 1 und dem Quellschutz aus
+   [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
+   [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 trägt die
+   fachliche Präzisierung des Portvertrags und deren späteren Beleg. Slice 439 entfernt die unbelegte Zuordnung zu
+   `SPEC-356` Nr. 7 aus dem KDoc. Der ausführbare Feldtest bleibt als technische Regression erhalten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Festlegung in der Spezifikation — Nr. 3 entscheidet nur, ob eine Zeile nach slice-434 geht; die Festlegung
-  schreibt dieser.
+- Die Festlegung des Portvertrags und der daran gebundene fachliche Nachweis zu Nr. 3 liegen bei
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 - Keine Änderung von `src/main` — ein Fall zu Nr. 1 oder Nr. 2, der gegen die Spezifikation rot wird, bekommt einen
   Träger.
 - Keine Fälle der Mandantenkennung
@@ -96,9 +102,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Grund) und von [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation); jeder Fall, der einen
       Satz prüft, trägt `@spec` mit der Stelle, deren Nummer gegen den Wortlaut gelesen ist; keine Zelle ohne Fall
       steht als gedeckt.
-- [ ] N-4: Der Architect hat entschieden; entweder trägt slice-434 eine Nummer mit dem Wortlaut von `SPEC-366` Nr. 1 a)
-      und `SPEC-356` Nr. 7 und der Fall nennt die Stelle, oder der Fall ist entfernt, in der Umzugsbilanz als
-      Wegfall mit Grund geführt (Fall → Ziel, Entscheidung als Ziel).
+- [ ] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
+      Prüfung. Die unbelegte Tag-Zuordnung ist entfernt und in §3 mit Grund und Träger erfasst. Der fachliche Nachweis
+      nach Präzisierung des Vertrags steht in der DoD von
+      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (§1 Nr. 18).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen
@@ -124,8 +131,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/test/` (Test des Löschpfads in `ObjectComponent`) | update | Fall [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative für das Löschen mit Referenz |
 | `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`, `ObjectAttributeChecksTest`) | update | `@spec` `SPEC-126` und [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), fehlende Fälle |
-| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | update oder Fall entfernt | N-4 nach der Entscheidung des Architect |
-| `docs/plan/planning/open/slice-434-*.md` | update, falls N-4 eine Stelle bekommt | Nummer mit Wortlaut |
+| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | Update des KDoc bei N-4 | Technische Prüfung präzise beschreiben und unbelegte Zuordnung entfernen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -146,14 +152,24 @@ Objektzeile bleibt; Referenzierer, Ereignis und Audit der Löschung prüft er ni
 |---|---|---|---|---|
 | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | `SPEC-126`, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) (Satztabelle am Start); heute `SPEC-386`, `SPEC-388`, `SPEC-402`, `SPEC-440`, `SPEC-441` |
 | `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | `SPEC-126` (ein Tag vorhanden); Rest am Start zu messen |
-| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen), `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7 (N-4); ein Fall zu `OBJECT_REFERENCED` trägt `SPEC-441` Nr. 4 c) |
+| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen); ein Fall zu `OBJECT_REFERENCED` trägt `SPEC-441` Nr. 4 c). N-4 bleibt gemäß der Zuordnung unter der Tabelle ohne Tag. |
 | `ObjectComponentTest.kt` | 33 | 0 | — | Klasse für den Fall zu Nr. 1 des Ziels am Start zu bestimmen (`git grep -n OBJECT_REFERENCED`) |
+
+**Tag-Zuordnung N-4:** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen
+Pseudonyme an den Guard“ prüft den Inhalt der Map für einen verglichenen Wert und für eine Änderung eines anderen
+Attributs. `SPEC-356` Nr. 7 beschreibt den Quellschutz für verknüpfte Identitäten. Der Bestandsfall nutzt ein Objekt
+vom Typ `note` mit einem Guard-Double. `SPEC-366` Nr. 1 a) bestimmt den Aufruf und die Wirkung eines ablehnenden Guards.
+Der Wortlaut lässt die Vergleichsinformation im Argument offen. Daher hat die reine Feldprüfung gemäß
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5 keine belegte Kennung.
+KDoc und Matrix folgen dieser Zuordnung. Name, Quellsatz, Aufbau und beide Assertions des Falls bleiben erhalten.
+Der spätere fachliche Nachweis liegt bei
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 
 **Vor dem ersten Fall:** (1) Der Implementer liest `SPEC-126` Satz für Satz und
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative des
 Löschens und legt die Satztabelle an (Satz, Klasse, Fall oder Ausnahme mit Grund). (2) Er sucht für Nr. 1 die Klasse
-mit `OBJECT_REFERENCED` (`git grep -n OBJECT_REFERENCED blf/core/blf-engine/src/main/`) und nennt sie. (3) Der
-Architect entscheidet N-4. Erst dann Fälle.
+mit `OBJECT_REFERENCED` (`git grep -n OBJECT_REFERENCED blf/core/blf-engine/src/main/`) und nennt sie. (3) Er hält den
+Befund N-4 beim Abgleich der Tag-Zuordnung fest. Erst dann Fälle.
 
 **Zustandsraum Löschen:** Referenzen auf O (keine · eine · mehrere · die letzte entfernt) gegen Ausgang (gelingt ·
 abgelehnt mit Fehlerkennung); Referenzierer und O nach der Ablehnung (unverändert). Die Zelle „die letzte entfernt“ ist
@@ -179,7 +195,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`):
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
-liegt in `done/` und gemergt auf `main`; der Architect hat N-4 entschieden (Nr. 3 aus §1); kein Slice in
+liegt in `done/` und ist auf `main` gemergt. Die Entscheidung zu N-4 steht in §1 Nr. 3 und der Präzisierungsauftrag in
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18. Kein Slice in
 `in-progress/` ändert Testdateien von `blf-engine` in großem Umfang.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -208,8 +225,9 @@ dasteht.
   Testklasse
   hat. — **Ausgang:** weiter offen, bis der Lauf es zeigt; ein Aufbau über Sichtbarkeit oder Konstruktor hinaus geht
   zurück zur Zerlegung.
-- Die Entscheidung zu N-4 bleibt aus. — **Ausgang:** der Fall zählt nicht als Beleg und steht in §7 als benannte Grenze
-  mit der Kennung, die die Entscheidung trägt.
+- Eine falsche Tag-Zuordnung zu N-4 zählt in der Matrix als fachlicher Beleg. Bei der Closure belegen der erzeugte
+  Bericht und die unveränderte ausführbare Prüfung die Korrektur. §7 nennt den offenen fachlichen Nachweis mit
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 als Träger.
 
 ## 7. Closure-Notiz
 
