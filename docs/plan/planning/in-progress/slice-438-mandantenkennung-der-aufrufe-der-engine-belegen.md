@@ -241,11 +241,11 @@ verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit
 `pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
 Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
 
-**Mutationsläufe, gefahren** (Wegwerfkopie des Stands nach den Fällen zu Vorschau und Vermerken neben dem Repo, je Kandidat ein Lauf von
-`:blf-engine:test`, 236 Fälle; der Ausdruck des Mandanten wird durch `TenantId("fremd")` ersetzt, eine Bedingung durch
-`false` bzw. `true`, ein Aufruf von `checkManaged` entfällt, und der Typ- und der Relationszweig werden einzeln
-abgeschaltet). Der erste Lauf vor den Doubles der späteren Klassen ließ von 167 Kandidaten 53 überleben; er gilt nicht als Beleg, die
-Überlebenden sind mit den Fällen unten geschlossen und neu gefahren.
+**Mutationsläufe, gefahren** (Wegwerfkopie des Stands nach den Fällen zu Vorschau und Vermerken neben dem Repo, je
+Kandidat ein Lauf von `:blf-engine:test`, 236 Fälle; der Ausdruck des Mandanten wird durch `TenantId("fremd")` ersetzt,
+eine Bedingung durch `false` bzw. `true`, ein Aufruf von `checkManaged` entfällt, und der Typ- und der Relationszweig
+werden einzeln abgeschaltet). Der erste Lauf vor den Doubles der späteren Klassen ließ von 167 Kandidaten 53
+überleben; er gilt nicht als Beleg, die Überlebenden sind mit den Fällen unten geschlossen und neu gefahren.
 
 | Klasse | Kandidaten | rot | Überlebende |
 |---|---|---|---|
@@ -256,7 +256,7 @@ abgeschaltet). Der erste Lauf vor den Doubles der späteren Klassen ließ von 16
 | `RecalculationBlockAccess` | 7 | 6 | Zeile 46 (nicht tragend) |
 | `RuleGraphCalculationPreview`, `PreviewTargets` | 16 | 16 | — |
 | `MutationReadView` | 3 | 3 | — |
-| `ObjectMutationRights` | 13 | 11 | Zeilen 135 und 148 (Doppelsicherung, zusammen rot im Nachlauf) |
+| `ObjectMutationRights` | 13 | 11 | Zeile 135 (nicht tragend); Zeile 148 im Nachlauf mit Fall rot |
 | `ObjectRelationWriter` | 24 | 24 | — |
 | `ObjectMutationHooks`, `ObjectTransactions` | 8 | 8 | — |
 | `ObjectListings` | 5 | 5 | — |
@@ -271,7 +271,7 @@ sind rot in den Fällen `create`/`update`/`delete`/`createRelation`/`deleteRelat
 von `ObjectMutationCommandRightsTest`.
 
 **Nachlauf zu den sechs Überlebenden** (Wegwerfkopie des Stands mit den Fällen von `RelationRowsOfForeignTenantTest`
-und der zwei Fälle zu fremden Zeilen in `ObjectMutationCommandRightsTest`, `:blf-engine:test`, 241 Fälle; die Fälle
+und des Falls zum Delta in `ObjectMutationRightsTest`, `:blf-engine:test`, 240 Fälle; die Fälle
 lassen die Form der Antwort offen, `ScopeViolation` oder Fehler der Auswertung, und prüfen die Wirkung):
 
 | Stelle | Mutation | Ergebnis |
@@ -279,20 +279,19 @@ lassen die Form der Antwort offen, `ScopeViolation` oder Fehler der Auswertung, 
 | `RelationExpressionReads` 119 (Mandant der Kante) | Bedingung `false` | rot — `eine Relation eines anderen Mandanten aus dem Speicher wird nicht gefolgt` |
 | `RelationExpressionReads` 124 (Mandant des Ziels) | Bedingung `false` | rot — `ein Zielobjekt eines anderen Mandanten aus dem Speicher wird nicht gelesen` |
 | `ReverseRelationReads` 41 | Bedingung `false` | rot — `eine Relation eines anderen Mandanten liefert keine Quelle des rückwärts gelesenen Pfads` |
-| `ObjectMutationRights` 135 allein, 148 allein | Bedingung `true` | grün — die andere Prüfung fängt die Zeile (`update`); beim Löschen geht der Zugriff auf den Relationsspeicher mit dem Mandanten des gespeicherten Objekts voraus und wirft `ScopeViolation` |
-| `ObjectMutationRights` 135 und 148 zugleich | beide `true` | rot — `das Ändern eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht` |
-| `ObjectMutationRights` 148 mit `ObjectRelationWriter` 210 und 215 (Mandant des gespeicherten Objekts durch den des Geltungsraums ersetzt) | alle drei zugleich | rot — `das Löschen eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht` |
+| `ObjectMutationRights` 148 (Mandant der Objekte im Delta) | Bedingung `true` | rot — `ein Objekt eines anderen Mandanten im Delta erreicht den Guard nicht` (`ObjectMutationRightsTest`: Löschen, Ändern, Anlegen, beide Überladungen von `check`) |
+| `ObjectMutationRights` 135 (Mandant der Überladung für ein Objekt) | Bedingung `true` | grün — **nicht tragend**: die Überladung ruft danach die Liste auf, deren Prüfung (148) dieselbe Kennung von `after` prüft |
 
 **Die sechs Überlebenden und ihr Ausgang:**
 
 - `RecalculationBlockAccess` Zeile 46 (`portableOf`, Mandant im Schlüssel eines gelesenen Vermerks): **nicht tragend** —
   `git grep 'key.tenantId'` findet in `blf-engine` keine Stelle, die ihn liest; der Vermerk, der geschrieben wird,
   entsteht in `RecalculationRightCheck` mit dem Mandanten des Auftrags (rot).
-- `ObjectMutationRights` Zeilen 135 und 148: **zwei Prüfungen derselben Aussage** (Doppelsicherung), einzeln nicht
-  tragend, zusammen belegt (Tabelle oben). Die Form der Antwort (im Ist `IllegalStateException` der Engine, `ScopeViolation`
-  des Speichers) legt keine Stelle der Spezifikation für die Engine fest; `SPEC-388` Nr. 1 nennt `ScopeViolation` für
-  eine übergebene Instanz an einen Vertrag. Die Fälle prüfen die Wirkung (kein Guard, kein Schreiben) und lassen beide
-  Formen zu.
+- `ObjectMutationRights` Zeile 148: **mit Fall geschlossen** (Tabelle oben); Zeile 135 ist **nicht tragend**, weil die
+  Überladung für ein Objekt danach die Liste aufruft und deren Prüfung (148) dieselbe Kennung von `after` prüft. Die
+  Form der Antwort (im Ist `IllegalStateException` der Engine, `ScopeViolation` des Speichers) legt keine Stelle der
+  Spezifikation für die Engine fest; `SPEC-388` Nr. 1 nennt `ScopeViolation` für eine übergebene Instanz an einen
+  Vertrag. Der Fall prüft die Wirkung (kein Guard) und lässt beide Formen zu.
 - `RelationExpressionReads` 119/124 und `ReverseRelationReads` 41: **mit Fall geschlossen** (Tabelle oben). Die Fälle
   prüfen, dass die fremde Zeile weder gefolgt noch gelesen wird (`SPEC-300` Nr. 5); ob die Engine sie ablehnt (im Ist
   `EVALUATION_ERROR` „Ungültiger Relationspfad“) oder übergeht, steht nirgends (Suche mit `Relationspfad`,
@@ -304,7 +303,7 @@ der Planner sie bei der Closure übernimmt.
 
 | Zeile | Wortlaut der Stelle im Code | Ausgang | Nummer im Träger | Vorschlag |
 |---|---|---|---|---|
-| `ObjectMutationRights` 135/148 | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | keine: [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) führt sechzehn Stellen (Nr. 3 ist „Vertragswidrige Eingaben der Lesesicht“, nicht Zeilen des Speichers); eine neue Stelle | Träger fehlt: neue Stelle in slice-434 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ mit der Reaktion der Engine; danach legt der Fall sich auf eine Form fest |
+| `ObjectMutationRights` 148 (135 nicht tragend) | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | keine: [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) führt sechzehn Stellen (Nr. 3 ist „Vertragswidrige Eingaben der Lesesicht“, nicht Zeilen des Speichers); eine neue Stelle | Träger fehlt: neue Stelle in slice-434 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ mit der Reaktion der Engine; danach legt der Fall sich auf eine Form fest |
 | `RelationExpressionReads` 119/124, `ReverseRelationReads` 41 | `edge.tenantId != source.tenantId`; `target.tenantId != source.tenantId`; `edge.tenantId != tenantId` → `invalidPath()` | Fälle vorhanden, Reaktion offen (Ist: `EVALUATION_ERROR`) | slice-434 Nr. 10 führt den Fehler eines aufgelösten Pfads (`PORT_NOT_CONFIGURED`), nicht die Zeile eines anderen Mandanten | dieselbe neue Stelle wie oben, oder Nr. 10 um diese Zeile erweitern |
 | `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | kein Träger: kein offener Slice nennt `RuleStands` | Träger fehlt: Punkt für [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) (Ausführungspfad) mit dem Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
 | `RecalculationPreparation` (10 Kandidaten), `RecalculationPriority` (2), `RuleStands` ohne 41/91 (5) | `job.tenantId` bzw. `tenantId` als Argument von Speicher, Regelständen und Rechten | alle rot, in `RecalculationTest` und `RecalculationLoadAuditTest`; kein Überlebender, nichts zu übernehmen | — | — |
@@ -326,7 +325,7 @@ der Planner sie bei der Closure übernimmt.
 | `OutboxEventWriterTest` | Schreiber nennt dem `ProcessStarter` den Mandanten | `SPEC-300` Nr. 2 b) | `OutboxEventWriter` Zeile 53 |
 | `RuleGraphCalculationPreviewTest` | Vorschau in fremder Transaktion und mit fremdem Objekt, ohne Zugriff auf Lesesicht und Regelstände; Vermerke mit dem Speicher für bestimmte Werte | `SPEC-388` Nr. 1, `SPEC-441` Nr. 2 g) | `RuleGraphCalculationPreview` 50 (2), 258, `RecalculationBlockAccess` 26 |
 | `RelationRowsOfForeignTenantTest` | eine Relation, ein Zielobjekt und eine Relation des Rückwärtspfads eines anderen Mandanten aus dem Speicher werden weder gefolgt noch gelesen; ablehnen oder übergehen sind beide zulässig (Ist: `EVALUATION_ERROR`) | `SPEC-300` Nr. 5, `SPEC-441` Nr. 2 g) | `RelationExpressionReads` 119, 124, `ReverseRelationReads` 41 |
-| `ObjectMutationCommandRightsTest` | ein vom Speicher geliefertes Objekt eines anderen Mandanten erreicht beim Löschen und beim Ändern den Guard nicht; `ScopeViolation` und `IllegalStateException` sind beide zulässig (Ist je nach Pfad) | `SPEC-388` Nr. 1 | `ObjectMutationRights` 135 und 148 zugleich (Ändern); 148 mit `ObjectRelationWriter` 210 und 215 (Löschen) |
+| `ObjectMutationRightsTest` | ein Objekt eines anderen Mandanten im Delta (Löschen, Ändern, Anlegen; beide Überladungen von `check`) erreicht den Guard nicht; `ScopeViolation` und `IllegalStateException` sind beide zulässig | `SPEC-388` Nr. 1 | `ObjectMutationRights` 148 |
 
 Die Doubles in `InMemory.kt` und in den Testklassen nehmen allein den Mandanten des Geltungsraums und werfen sonst
 `ScopeViolation` (`requireOwnTenant`); `InMemoryLedger` wertet den Mandanten des Schlüssels aus. Die Fälle, deren
