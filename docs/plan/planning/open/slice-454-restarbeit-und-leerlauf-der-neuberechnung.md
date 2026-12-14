@@ -1,0 +1,178 @@
+# Slice slice-454: Restarbeit und Leerlauf der Neuberechnung
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
+[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md).
+
+**Berührte Spec-Stellen:** `SPEC-004` j) ·
+[SPEC-486](../../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 und 1 a) ·
+`SPEC-510` · `SPEC-512` · [ARC-008](../../../../spec/architecture.md#arc-008).
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-14.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Neuberechnung meldet bearbeitbaren Rest im Aufrufbereich korrekt und wartet bei leerer Arbeit das
+konfigurierte positive Intervall.
+
+**Befunde aus [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 und
+[Verifikation](../../../reviews/2026-12-14-slice-346-verifikation.md#befunde-und-übergabe):** Bei Übernahmegrenze 2
+und genau zwei fälligen Aufträgen schließt `runDue` beide ab und meldet `WorkResult(2, true)`. Bei leerer Arbeit
+wird ein konfiguriertes Intervall von 999.999 ns über `toMillis()` zu 0 ms.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Aktivierung, Nachholen und andere Hintergrundarbeiten behalten ihre eigene Fälligkeits- und Gruppenlogik. Der
+  Fehler in der Restmeldung liegt im Runner für `RECALCULATION`.
+- Der Schnitt hält die Semantik der Wartezeit und die Unterbrechbarkeit beim Schließen. Die Wartegenauigkeit des
+  Betriebssystems und Durchsatzmessungen gehören zur Betriebs- und Skalierungsmessung.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] **Rest:** Bei Grenze 2 liefert `runDue(RECALCULATION, TENANT)` nach genau zwei fälligen Aufträgen
+      `WorkResult(2, false)`, bei drei zunächst `WorkResult(2, true)` und danach `WorkResult(1, false)`.
+      Die Fälle halten die Übernahmegrenze und den gespeicherten Zustand. Künftig fällige, gültig geleaste und
+      ruhende Arbeit zählt nicht als bearbeitbarer Rest. Bleibt nach übersprungenen Kandidaten fällige und
+      bearbeitbare Arbeit übrig, ist `more` auch bei weniger übernommenen Aufträgen wahr. Bei `ALL_TENANTS` zählt
+      bearbeitbarer Rest eines aktiven Mandanten für das Gesamtergebnis, ruhende oder fremde Arbeit im direkten
+      Mandantenaufruf zählt nicht. Zwei gleichzeitige Aufrufe bearbeiten denselben Auftrag höchstens einmal.
+- [ ] **Wartezeit:** Bei leerer Aktivierung, leerem Nachholen und leerer Neuberechnung verwendet die Wartestelle
+      das konfigurierte Intervall. Eingaben von 1 ns, 999.999 ns und 1 ms sind durch Fälle mit beobachtbarer
+      Wartezeit ohne Last- oder Uhrenschwelle belegt. Null und negative Werte werden abgewiesen. Meldet eine der
+      Arbeiten Rest, läuft der Faden ohne Leerlaufpause weiter. Schließen unterbricht einen wartenden Faden.
+- [ ] `make gates` grün. Die Closure hält die Stempelpflicht für Integrations- und Generator-Einheiten nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a). Bei einem Auslöser nach `SPEC-542`
+      Anm. 10 Nr. 7 fährt sie die E2E-Targets nacheinander auf dem Stand nach der letzten Zusammenführung mit
+      `main` und vor dem Merge nach `main`
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Review und Verifikation durch getrennte Kontexte. Die Reports liegen unter `docs/reviews/`.
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| [RecalculationRunner.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt) | update | Rest nach Fälligkeit, Lease und Zustand im jeweiligen Aufrufbereich (`SPEC-486` Nr. 1 und 1 a)). |
+| [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
+| [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
+| [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
+| `harness/README.md`, [Test-Sensor](../../../../harness/sensors/test.md) | update bei geänderter Testbindung | Sätze zum Gegenstand in den Einheiten von `blf-engine` und `blf-testing` nachziehen. |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
+
+Die Restprobe erfasst weitere fällige Arbeit, ohne die Übernahme einer zweiten Gruppe oder eine zweite Verarbeitung
+auszulösen. Der Architect prüft am Start, welche bestehenden Speicherleser die vom Port zugesagte Sicht auf fällige und
+bearbeitbare Aufträge tragen.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+liegt in `done/`. Ein eigener Arbeitsbaum reproduziert die Restmeldung bei Claim-Größe 2 und die auf 0 ms
+reduzierte Wartezeit bei 999.999 ns am übernommenen Stand.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Restprüfung erfordert eine neue persistente Abfrage
+  mit Änderung des Schemas. Der Planner trennt dann die Arbeit an der Persistenz vom Worker-Fix.
+- `in-progress` → `open` (blockiert): Ein laufender Slice ersetzt den von der Restprüfung benötigten
+  Fälligkeits- oder Lease-Leser. Die Arbeit wartet auf dessen integrierten Stand.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die beiden Reproduktionsfälle bestehen mit ihren Gegenfällen auf JDK 21 und 25. `make gates` ist auf `main` grün.
+Die Closure-Notiz trägt Review, Verifikation und einen Steering-Loop-Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Bestand kann nach dem Lesen sofort wechseln. Der Restnachweis braucht dieselben Regeln für Fälligkeit, Lease
+  und Mandantenzustand wie die Übernahme. Die Fälle prüfen feste Ausgangszustände und gleichzeitige Aufrufe getrennt.
+- Kurze Intervalle liegen unter der Auflösung der Systemzeitmessung. Die Unit-Probe hält die Dauer am Wartevorgang,
+  und der Schließfall prüft die Unterbrechung.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`). Betroffen sind Runner,
+Worker und ihre Unit-Sensoren.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-14 gesichtet. Die bereits verkörperten Einträge
+`BEO-ALL/randwert-ohne-fall` und `BEO-ALL/tragende-stelle-ohne-fall` betreffen die volle letzte Gruppe, den
+positiven unteren Zeitrand und ihre Gegenproben. `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (offen) betrifft die
+Zuordnung jeder neuen Probe zum tatsächlich geprüften Teil der Festlegung.
+
+Alle berührten Sub-Areas GF.

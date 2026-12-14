@@ -75,47 +75,51 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
+- [x] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
       Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`. Dazu gehören
       Gruppengröße der Übernahme, Zahl der Fäden und Leerlaufwartezeit (`SPEC-004` j), `SPEC-510`,
       `SPEC-511` und `SPEC-512`, aus
       [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md)) und der Cache-Schlüssel von
       `RuleStands` (§3, aus slice-438).
-- [ ] Aktivierung: `RuleActivationWork` hat Fälle zu
+- [x] Aktivierung: `RuleActivationWork` hat Fälle zu
       [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) und
       [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4.
       Festgeschriebene Aktivierungsaufträge erzeugen Objektaufträge ihres gepinnten Stands in Gruppen. Weist das
       Laden den Stand ab, entstehen keine Objektaufträge und der Aktivierungsauftrag bleibt offen.
-- [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
+- [x] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
       Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand gleich. Eine höhere Untergrenze steht in der
       Historie der Spezifikation. `make coverage-check` meldet für `blf-engine`
       keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit. Neben Plan und Review
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit. Neben Plan und Review
       ändern sich die Testquellen von `blf-engine` und `blf-testing`, der Gate-Index und die Sensorbeschreibung aus §3,
       die erzeugte Abdeckungsmatrix, `stempel/` und bei höherer Sperrklinke `spec/specification.md`
       (`SPEC-539`, Historie) sowie `tools/repo/coverage/untergrenzen.txt`.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` auf `main` grün. Die Closure prüft die Integrations- und Generatorstempel nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a). Ändert der Diff einen Auslöser
+      nach `SPEC-542` Anm. 10 Nr. 7, fährt sie alle bestehenden E2E-Targets je einmal und nacheinander nach der
+      letzten Zusammenführung mit `main` und vor dem Merge nach `main`
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 und 2).
+      §7 belegt die Anwendung auf diesen Diff.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -416,8 +420,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Messung liegt über dem Wellenziel. Ob sie eine höhere Untergrenze trägt, entscheidet der Closure-Lauf.
-- Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+  **Ausgang: entfallen.** Die zusammengeführte Messung hält 92,5 %. Die höhere Untergrenze von 90 % steht in
+  `SPEC-539` und der Gate-Konfiguration, siehe §7.
+- Ein Fall zeigt ein Verhalten gegen die Spezifikation. **Ausgang: eingetreten.** Die Restmeldung bei voller letzter
+  Claim-Gruppe und das Leerlaufintervall unter einer Millisekunde trägt
+  [slice-454](../open/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) mit je einer DoD-Zeile.
 
 ## 7. Closure-Notiz
 
@@ -433,7 +440,50 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Lieferung:** 20 Unit-Fälle in `blf-engine` und `blf-testing` belegen die Ausführung und
+  Aktivierung, die Übergabe der Urheber sowie die Mandantenbindung des Regelstand-Caches. Sie bestanden im
+  Abschlusslauf des Implementers auf JDK 21 und 25. Die Verifikation gleicht die 84 unterschiedlichen
+  Mutationsproben mit ihren Testfehlern ab und belegt die neun Nachläufe zur korrigierten Testkit-Fixture.
+- **Unabhängige Prüfung:** [Review](../../../reviews/2026-12-14-slice-346-review.md) (`066f6958b`),
+  [Nachschau](../../../reviews/2026-12-14-slice-346-review-nachschau.md) (`331dfb1d9`) und
+  [Verifikation](../../../reviews/2026-12-14-slice-346-verifikation.md) (`d7a5b5fd3`, importiert zusammen in
+  `fd132c602`). F-1 bis F-8 sind einschließlich N-1 (kanonische Snapshot-Version in gespeicherten Testdaten)
+  und N-2 (Tag zur vollständigen Urheberweitergabe nach `SPEC-402` Nr. 3) geschlossen. Der geprüfte Tree
+  von `6592dc8f2` ist identisch mit `3db0ff764` im zusammengeführten Verlauf.
+- **Schnittbeleg:** `git diff --stat 379a62be7 fd132c602` zeigt 43 Dateien zwischen dem letzten Hauptzweigstand
+  vor der Zusammenführung und dem Lieferstand mit importierten Reports. Der Diff enthält sechs Unit-Testklassen
+  und die Testkit-Fixture, Plan und Berichte, Matrix, Bauanleitung, Sensorindex und Test-Sensor, Laufstempel sowie
+  `SPEC-539` mit Historie und die zugehörige Coverage-Konfiguration. Der Implementer-Diff vom Startstand
+  `1c42bd929` bis `6592dc8f2` mit 41 Dateien steht in der Verifikation. Die Closure ergänzt Plan und Register.
+- **Zusammengeführte Läufe:** `make spec-abdeckung` und `make coverage-check` endeten auf `84d1fd238` mit Exit 0.
+  Die Matrix meldet 0 Formbefunde, die Abdeckung 22 Module PASS. `blf-engine` erreicht 2.961 von 3.201 Zeilen
+  (92,5 %) und 2.039 von 2.584 Zweigen (78,9 %). Die Untergrenze beträgt 90 %, das Gate meldet für das Modul
+  keine weitere Anhebung. Matrix und erneuerte Unit-Stempel liegen in `5e95ba337`. `make contract-test integration-test`
+  endete auf `5e95ba337` mit Exit 0 (558 Vertragsfälle und fünf Integrations- und Generator-Einheiten PASS).
+  Der Archivtest lief als Stichprobe. Keycloak lief erneut, sein Stempel liegt in `5582c31e9`.
+- **E2E (V-1):** Die DoD nennt den Auslöser und den Laufstand nach
+  [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md). Der Diff berührt keinen
+  Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die Slice-Closure braucht daher keinen E2E-Lauf.
+- **Validator:** n/a. Der Slice liefert interne Unit-Nachweise und die Abdeckungsuntergrenze.
+- **Steering-Loop-Eintrag (geschärfte Regel):** Test-Fixtures für bereits festgeschriebene Arbeit müssen die
+  Invarianten des schreibenden Pfads tragen. Die Aktivierungsfälle erzeugen deshalb fachlich verschiedene
+  Paketstände, speichern kanonisch abgeleitete Typversionen und verwenden installationsweit eindeutige
+  Objektkennungen. Das Orakel liest die gespeicherten Vor- und Nachzustände. Beim Worker prüfen die
+  Gegenproben beide Seiten der zugesagten Grenze: einen zusätzlichen Faden ebenso wie einen fehlenden Faden
+  sowie die konfigurierte Dauer ebenso wie das Ausbleiben der Pause. Die Wellen-Closure liest die Registerbelege.
+- **Beobachtungs-Register:**
+  [Herstellbarkeit des Aufbaus](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-346.md)
+  · [Gegenproben für Faden und Wartezeit](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-346.md)
+  · [Kommentar und Orakel](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-346.md)
+  · [Stellenbindung der Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-346.md)
+  · [E2E-DoD und Auslöser](../observations/BEO-ALL/dod-verlangt-mehr-als-die-spezifikation/evidence/slice-346.md).
+- **Folge-Slice:** [slice-454](../open/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in
+  [wave-004-kern](../wave-004-kern.md) trägt beide Produktbefunde. `SPEC-486` Nr. 1 erwartet bei genau zwei
+  abgeschlossenen Aufträgen mit Übernahmegrenze 2 `WorkResult(2, false)`, beobachtet ist `WorkResult(2, true)`.
+  `SPEC-512` verlangt eine positive Wartezeit, beobachtet ist die Rundung von 999.999 ns auf 0 ms.
+- **Risiken aus §6:** Die Entscheidung zur Untergrenze ist mit 90 % erledigt. Die Produktabweichungen sind
+  eingetreten und tragen denselben Folgeslice.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
