@@ -76,7 +76,7 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
-  [slice-447](slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
+  [slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
 - Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
   allein den Fall des unbekannten `adapterType`.
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.

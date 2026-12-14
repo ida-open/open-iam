@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-447`).
 
 **Autor:** Claude (Planner, Closure von
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
@@ -40,12 +40,13 @@ trägt, steht in der Tag-Form nach
 Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-420: 70 von
 261 Fällen ohne Tag (Messung aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung`; der Lauf misst beim Start
 neu). Davon gehören nicht in diesen Slice: vier Fälle, die ein Ist ohne Festlegung festschreiben (Träger
-[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md): „ein Altbestand
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md):
+„ein Altbestand
 mit Objekt-Subject …“, „unbekannte Quellprofile …“ und die zwei Fälle der Zahl der Lesungen in
 `TenantAllowlistCatalogTest`); es bleiben 66: 47 in zwölf Dateien, deren Kommentar der Basis von slice-420 keine
 Kennung nannte, und 19 in Dateien mit Kennung. Das Verbraucher-Projekt unter `blf/testing/blf-testing/verbraucher`
 (1 Fall) bleibt außen: Die Herkunft der Verbraucher-Projekte entscheidet
-[slice-442](slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+[slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 
 Kandidaten, nach Dateiname und Fallname gelesen (Stand slice-420), **nicht** gegen die Rümpfe; der Lauf liest jeden
 Rumpf, bevor er den Tag setzt, und sucht die Stelle nach Stichwort, Fehlercode und Operation:
@@ -138,9 +139,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist
 auf `main` gemergt (Tags und KDocs der Dateien stehen dort), und kein Slice in `in-progress/` ändert Testdateien von
 `blf-testing` in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
-[slice-407](slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md),
-[slice-415](slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) und
-[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
+[slice-407](../open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md),
+[slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) und
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
