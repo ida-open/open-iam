@@ -214,6 +214,7 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /** @spec SPEC-256 Nr. 3 · gleiches Vertragsorakel der Relations-Fremdschlüssel mit und ohne RESTRICT */
     @Test
     fun `Objekt- und Relationsverträge gelten mit RESTRICT und ohne ausdrückliche Löschaktion`() {
         val ddl = PersistenzTestumgebung.ddl(REFERENZSCHEMA)
@@ -237,6 +238,7 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /** @spec SPEC-441 Nr. 9 · UTF-8-Text der Modulressource gleicht der Probe-Deklaration des Testkits */
     @Test
     fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {
         val module = DdlFixtureQuellen.modulKopien(SATZTABELLEN)

@@ -235,10 +235,7 @@ class PersistenzSignaturenIntegrationTest {
         unknown = true,
     )
 
-    /**
-     * @spec SPEC-441 Nr. 5 · unverändertes CauseSet der Outbox
-     * @spec SPEC-402 Nr. 5 · CauseSet-Kodierung
-     */
+    /** @spec SPEC-441 Nr. 5 · CauseSet der Outbox im gespeicherten Wert */
     @Test
     fun `die Outbox schreibt das CauseSet in der Textform des Codecs`() {
         val a = newTenant()

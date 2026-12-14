@@ -38,7 +38,7 @@ class PrincipalLinkIntegrationTest {
         url = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
     }
 
-    /** @spec SPEC-349 Nr. 4 · Eindeutigkeit von Principalpaar und Suchschlüssel */
+    /** @spec SPEC-349 Nr. 4 · Eindeutigkeit des Principalpaars bei anderer key_id */
     @Test
     fun `exakte Eindeutigkeit speichert lange Principalpaare und unterscheidet zwei Werte`() {
         val tenant = TenantId("principal-pairs")

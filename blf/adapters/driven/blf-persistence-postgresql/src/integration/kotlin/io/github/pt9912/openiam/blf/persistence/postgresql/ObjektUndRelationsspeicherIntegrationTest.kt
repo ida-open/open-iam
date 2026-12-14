@@ -166,6 +166,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertEquals(listOf(kept), tx(a) { relations.bySource(it, a, "account_of", account, null, 10) })
     }
 
+    /** Die erneute Einfügung derselben Relationskennung endet mit einer Ausnahme außerhalb von StoreViolation. */
     @Test
     fun `ein doppelter Schluessel der Relation ist keine RELATION_INVALID`() {
         val a = newTenant()

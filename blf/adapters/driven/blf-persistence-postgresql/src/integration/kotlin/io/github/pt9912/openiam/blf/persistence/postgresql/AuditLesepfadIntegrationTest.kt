@@ -49,7 +49,7 @@ class AuditLesepfadIntegrationTest {
         this.umgebung = umgebung
     }
 
-    /** @spec SPEC-441 Nr. 2 b) und Nr. 7 a), d), e) · Archivpräfix, Rollback, Seitenbildung und bleibender Kopf */
+    /** @spec SPEC-441 Nr. 2 a), c) und Nr. 7 a), d), e) · Archivpräfix, Rollback, Seitenbildung und bleibender Kopf */
     @Test
     fun `das Archivpräfix ändert sich dauerhaft, monoton und in derselben Transaktion wie der Kopf`() {
         val db = derived()

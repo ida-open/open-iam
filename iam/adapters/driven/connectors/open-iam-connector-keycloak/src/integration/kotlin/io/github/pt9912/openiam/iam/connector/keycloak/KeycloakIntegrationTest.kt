@@ -103,7 +103,10 @@ class KeycloakIntegrationTest {
         override fun recordCreation(proof: CreationProof) = Unit
     }
 
-    /** @spec SPEC-450 Nr. 10 · Vertragslauf mit Eindeutigkeits- und Qualifizierungsfähigkeit gegen Keycloak */
+    /**
+     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12 und TGT-CT-14.
+     * TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem Teil des Katalogfalls.
+     */
     @Test
     fun `die Vertragsfaelle von provisioning-target bestehen gegen Keycloak`() {
         val report = ProvisioningTargetContract.run("keycloak") {
@@ -172,7 +175,7 @@ class KeycloakIntegrationTest {
         assertEquals(emptyList<TargetWrite>(), ziel.writes())
     }
 
-    /** @spec SPEC-220 Nr. 1 a) · Verwaltungs-Realm als Ziel abgewiesen, ohne Zielanfrage */
+    /** @spec SPEC-220 Nr. 9 c) · readState und apply weisen den Verwaltungs-Realm ohne Zielanfrage ab */
     @Test
     fun `der Realm master wird in jeder Schreibweise ohne Anfrage an das Ziel abgewiesen`() {
         ziel.seed(emptyList())

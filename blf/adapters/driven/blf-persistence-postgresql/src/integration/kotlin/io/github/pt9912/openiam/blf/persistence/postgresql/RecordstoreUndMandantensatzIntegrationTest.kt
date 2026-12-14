@@ -418,7 +418,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
 
     /**
      * @spec SPEC-446 Nr. 3 a) · Sichtbarkeit des Installationssatzes
-     * @spec SPEC-441 Nr. 2 b) · gemeinsamer Rollback der Transaktion
+     * @spec SPEC-441 Nr. 2 a) und c) · gemeinsamer Rollback der Transaktion
      */
     @Test
     fun `Installationsdaten sind aus der Mandantentransaktion sichtbar und nehmen an deren Rollback teil`() {

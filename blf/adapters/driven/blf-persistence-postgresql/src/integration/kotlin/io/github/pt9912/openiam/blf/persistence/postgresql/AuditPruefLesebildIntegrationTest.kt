@@ -100,10 +100,7 @@ class AuditPruefLesebildIntegrationTest {
         assertNotEquals(broken[98].eventHash, broken[99].previousHash)
     }
 
-    /**
-     * @spec SPEC-222 Nr. 2 c) · exakte Zeit und Sequenzen der Signaturprojektion
-     * @spec SPEC-441 Nr. 7 b) · numerische Prüfpunktreihenfolge
-     */
+    /** @spec SPEC-222 Nr. 2 c) · exakte Zeit und Sequenzen der Signaturprojektion */
     @Test
     fun `PostgreSQL erhält Signaturzeit und große Sequenzen für beide Verfahren exakt`() {
         val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))

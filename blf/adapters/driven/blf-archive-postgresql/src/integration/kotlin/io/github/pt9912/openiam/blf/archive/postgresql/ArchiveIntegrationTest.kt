@@ -58,7 +58,7 @@ class ArchiveIntegrationTest {
     @AfterAll
     fun shutdown() { if (::fixture.isInitialized) fixture.close() }
 
-    /** @spec SPEC-411 Nr. 9 · Vertragsfälle beider Ablageports gegen PostgreSQL */
+    /** @spec SPEC-411 Nr. 9 · Testkit-Fälle beider Ablageports mit Berichtsanzahl und PASS */
     @Test
     @Order(1)
     fun `verbindliche Ablagefälle laufen über beide PostgreSQL-Ports`() {

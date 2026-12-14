@@ -66,7 +66,7 @@ class AuditSchreibpfadIntegrationTest {
     private val stamp = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
 
     /**
-     * @spec SPEC-441 Nr. 2 b), d) und Nr. 7 · Ereignis, Kopf und Rollback
+     * @spec SPEC-441 Nr. 2 a), c) und Nr. 7 · Ereignis, Kopf und Rollback
      * @spec SPEC-352 Nr. 1 · Bindung und Wurzel der Installationskette
      */
     @Test
