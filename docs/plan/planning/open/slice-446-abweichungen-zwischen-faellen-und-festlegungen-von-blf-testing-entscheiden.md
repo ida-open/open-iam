@@ -33,7 +33,7 @@ mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern 5 bis 8 aus der
 Closure von
 [slice-447](../done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md); die Nummer 9 aus
-[slice-407](../in-progress/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md)).
+[slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md)).
 **Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
 
 ---
