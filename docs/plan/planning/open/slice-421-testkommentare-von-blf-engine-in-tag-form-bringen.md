@@ -45,7 +45,7 @@ sie beobachten. Die Vorabinventur in §3 misst `1cc204347` nach den Closures von
 
 Damit umfasst die Vorabinventur 55 Testdateien mit 411 Fällen und sechs Helfer. Dateien und Fälle ohne Tag zählen zum
 Inventar. Die tatsächlich umzuformenden Zuordnungen folgen aus den belegten Kommentarfunden in §3, auch in Dateien
-mit bestehenden Tags. Der endgültige Engine-Bestand wird nach der Closure von Slice 337 neu erhoben (§4).
+mit bestehenden Tags. Die Engine-Startinventur misst den Rest nach den in §4 genannten Closures.
 
 Der Slice trägt den Gegenstand von `slice-425`: Beide Gruppen formen allein Kommentare um, brauchen keine Testumgebung
 und laufen mit `make test`, und kein Start-Trigger einer Gruppe hängt an einem Slice der anderen.
@@ -116,7 +116,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../in-progress/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Offene Kommentarzuordnungen nach deren Closure | Vorzug nach Slice 337; Startinventur danach |
+| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../in-progress/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Offene Kommentarzuordnungen nach deren Closure | Startinventur nach den Engine-Closures aus §4 |
 | `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-413 und slice-416 |
 | `open-iam-access`, `-types` | [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Offene Kommentarzuordnungen | jetzt |
@@ -248,9 +248,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `done/`.
-Die Closures von Slice 335, 336, 346 und 438 sind für den Engine-Bestand übernommen. Der laufende
-[slice-337](../in-progress/slice-337-prozesskern-belegen.md) geht der Engine-Startinventur voraus. Sie misst den Rest
-nach seiner Closure am dann geltenden `main`. Für die IAM-Gruppe sind
+Die Closures von Slice 335, 336, 346 und 438 sind für den Engine-Bestand übernommen. Die Engine-Startinventur misst
+den Rest nach Slice 337 und den beiden Fall-Slices gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+Die Closures von
+[slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+und [slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+liegen auf `main`. Für die IAM-Gruppe sind
 [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) und
 [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) abgeschlossen.
 Das Umformen wartet auf die Closure jedes laufenden Slice mit umfangreichen Änderungen an denselben Testdateien.

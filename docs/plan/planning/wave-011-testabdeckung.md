@@ -313,14 +313,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
 | 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
 
-- Je Zeitpunkt hält höchstens ein Slice dieser Welle `in-progress/`: Jeder schreibt dieselbe Zeile in
-  `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`, zwei parallele Läufe kollidierten dort.
+- Je Zeitpunkt hält höchstens ein Slice dieser Welle `in-progress/`. Die Modulfolge belegt diesen Platz, weil sie
+  gemeinsam `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` fortschreibt. Für die ausdrücklich ausgenommenen
+  Slices gelten die jeweiligen Startbedingungen.
 - Die Slices zum Nachtaggen (slice-418 bis slice-432, slice-445, slice-447, slice-449 und slice-459, hervorgegangen
   aus slice-410 und den Closures von slice-418, slice-419 und slice-420) schreiben weder
   `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539`; die Regel „höchstens ein Slice dieser Welle in
   `in-progress/`“ und die Start-Bedingung „kein anderer Slice dieser Welle hält `in-progress/`“ der Modul-Slices
   zählen sie nicht mit. Für sie gilt die Start-Bedingung ihres Plans: kein Slice in `in-progress/` ändert Testdateien
   desselben Moduls in großem Umfang.
+- Nach der Closure von Slice 337 können die Engine-Fallslices
+  [slice-437](open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+  und [slice-439](open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+  neben der Modulfolge laufen. Beide ändern Testquellen von `blf-engine`. Untergrenzen und `SPEC-539` liegen
+  außerhalb ihres Schnitts. Wegen gemeinsamer Testdateien läuft 437 vor 439.
+  [slice-421](open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) misst danach den verbleibenden
+  Bestand für das Nachtaggen. Von diesen drei Slices hält jeweils höchstens einer `in-progress/`.
+- Bei paralleler Arbeit in der Engine- und Modulfolge werden beim Anspruch die geplanten Schreibpfade aus §3 gegen
+  die laufenden Slices abgeglichen. Der Vergleich vor der Zusammenführung hält zusätzlich die tatsächlichen
+  Schreibpfade gegen den neuen Stand von `main`. Gepflegte Testquellen und Testkit-Dateien werden je Pfad von
+  einem Lauf geändert. Die Startbedingung zur gleichzeitig bearbeiteten Komponente der Kernwelle gilt auch hier.
+  Jeder Implementer arbeitet in seinem eigenen Zweig und Arbeitsbaum (§6 in [AGENTS.md](../../../AGENTS.md)).
+  Die Zusammenführungen laufen nacheinander. Nach dem letzten Merge von `main` in den Zweig erzeugt der Lauf
+  die Matrix erneut und prüft die Stempel auf diesem Stand. Die Closure hält die nötigen Integrationsläufe und
+  `make gates` auf dem zusammengeführten Stand. Die Docker-Läufe der Closures laufen nacheinander.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make

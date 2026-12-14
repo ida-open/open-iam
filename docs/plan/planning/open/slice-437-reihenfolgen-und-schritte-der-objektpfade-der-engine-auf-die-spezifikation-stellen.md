@@ -228,9 +228,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`):
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
-liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
-Umfang (bei Konflikt mit [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
-läuft zuerst die Zusammenführung der Nummern, weil beide `ObjectWriteBackTest` berühren).
+liegt in `done/` und ist auf `main` gemergt.
+Die [Engine-Folge in Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)
+startet nach der Closure von Slice 337. Die Testdateien von `blf-engine` sind frei von laufenden Änderungen
+in großem Umfang. Bei Konflikt mit
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) läuft zuerst die
+Zusammenführung der Nummern, weil beide `ObjectWriteBackTest` berühren.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
