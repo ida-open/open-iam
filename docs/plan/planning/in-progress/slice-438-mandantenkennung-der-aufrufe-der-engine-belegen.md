@@ -154,9 +154,10 @@ Dateien; die Liste des Slice filtert sie nach Aufrufen an Speicher, Tresor, Guar
 
 **Messung am Start** (Stand `4b4a72440`, Zweig `slice-438`, vor dem ersten Fall; Zählregel wie oben): Die zwölf Dateien
 und ihre Zahlen stimmen mit der Tabelle überein — 10 Dateien mit Fall, 138 Fälle, davon 105 in den neun Dateien mit
-`@spec`, 33 in `ObjectComponentTest.kt` ohne Kennung. §1 und die DoD bleiben, wie sie stehen. `git grep -n tenantId` nennt
-am Start 36 Dateien; die Liste gilt den Klassen des Gegenstands von slice-334 (Lesesicht, Schreiben, Rückschreiben,
-Aufräumen nach dem Löschen, Rechteprüfung der Neuberechnung, Vorschau) und den Klassen, die sie aufrufen.
+`@spec`, 33 in `ObjectComponentTest.kt` ohne Kennung. §1 und die DoD bleiben, wie sie stehen.
+`git grep -n tenantId` nennt am Start 36 Dateien; die Liste gilt den Klassen des Gegenstands von slice-334
+(Lesesicht, Schreiben, Rückschreiben, Aufräumen nach dem Löschen, Rechteprüfung der Neuberechnung, Vorschau) und den
+Klassen, die sie aufrufen.
 
 **Suchbegriffe** (gegen das Risiko in §6): neben `tenantId` die Begriffe `scope`, `job.`, `instance.` und `caller.`.
 `caller.tenantId` und `job.tenantId` sind Mandanten des Aufrufers bzw. des Auftrags und stehen in der Liste;
@@ -207,10 +208,11 @@ Nicht in der Liste, mit Träger: `RecalculationScheduler` (Fälle der Neuberechn
 [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`, `RecalculationCatchup`,
 `RuleActivationWork` ([slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
 `ProcessStepEvaluation` ([slice-337](../open/slice-337-prozesskern-belegen.md)),
-`InitialCalculationProof` ([slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)). `RecalculationPreparation`,
-`RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung; kein offener Slice nennt sie mit
-Namen (Vorschlag an den Planner: slice-335 oder slice-346). Keine dieser Klassen ist Gegenstand von slice-334 mit Namen. Die Mutationen des `RecalculationScheduler` stehen unten mit Ausgang
-(Lauf auf `3c2fd01a0`), ohne dass dieser Slice sie schließt.
+`InitialCalculationProof` ([slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)).
+`RecalculationPreparation`, `RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung;
+kein offener Slice nennt sie mit Namen (Vorschlag an den Planner: slice-335 oder slice-346). Keine dieser Klassen ist
+Gegenstand von slice-334 mit Namen. Die Mutationen des `RecalculationScheduler` stehen unten mit Ausgang (Lauf auf
+`3c2fd01a0`), ohne dass dieser Slice sie schließt.
 
 
 **Vor dem ersten Fall:** Der Implementer schreibt die Liste aus dem Code (`git grep -n tenantId
@@ -307,9 +309,9 @@ von `ObjectMutationCommandRightsTest`.
 | `RuleGraphCalculationPreviewTest` | Vorschau in fremder Transaktion und mit fremdem Objekt, ohne Zugriff auf Lesesicht und Regelstände; Vermerke mit dem Speicher für bestimmte Werte | `SPEC-388` Nr. 1, `SPEC-441` Nr. 2 g) | `RuleGraphCalculationPreview` 50 (2), 258, `RecalculationBlockAccess` 26 |
 
 Die Doubles in `InMemory.kt` und in den Testklassen nehmen allein den Mandanten des Geltungsraums und werfen sonst
-`ScopeViolation` (`requireOwnTenant`); `InMemoryLedger` wertet den Mandanten des Schlüssels aus. Die Fälle, deren Mutation
-der Aufruf des Doubles allein meldet (etwa die Teilnehmer), zählen die Aufrufe oder halten den genannten Mandanten fest,
-sodass ein Fall rot wird, auch wenn eine andere Stelle dieselbe Ausnahme wirft.
+`ScopeViolation` (`requireOwnTenant`); `InMemoryLedger` wertet den Mandanten des Schlüssels aus. Die Fälle, deren
+Mutation der Aufruf des Doubles allein meldet (etwa die Teilnehmer), zählen die Aufrufe oder halten den genannten
+Mandanten fest, sodass ein Fall rot wird, auch wenn eine andere Stelle dieselbe Ausnahme wirft.
 
 
 ## 4. Trigger
