@@ -327,8 +327,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Gegenprobe, Umzug als Teilfolge der Basis. Ausgang:
   - V-1 (Wand `ProcessKernelTest`, 33 Zeilen): Träger slice-444 §6 und slice-337 §6 (oben). V-2 („je Umzug“): gelesen
     als ein Umzug (Mutationsprobe oben). V-3 (wortgleicher Ist-Hinweis an `END_ASSIGNMENT` und `ASSIGN_ROLE`):
-    hingenommen, er driftet nur mit einer Änderung der Stelle und wird mit slice-444 Nr. 11 zusammen entschieden. V-4 (Fallname
-    „… und kein Ereignis“): slice-444 Nr. 7. V-5 (Zahl der übernommenen Einheiten wechselt mit der Stichprobe): kein
+    hingenommen, er driftet nur mit einer Änderung der Stelle und wird mit slice-444 Nr. 11 zusammen entschieden.
+    V-4 (Fallname „… und kein Ereignis“): slice-444 Nr. 7. V-5 (Zahl der übernommenen Einheiten wechselt mit der Stichprobe): kein
     Befund, belegt ist `Selbstprobe und Stempel gueltig`.
 - **Risiken aus §6, Ausgang:** (1) Tag zählt eine Festlegung, die der Rumpf nicht prüft: eingetreten (F-1, F-2, F-5),
   im Slice geschlossen, Reste in den Trägern oben. (2) Der Slice ändert den Eingang vieler Einheiten: eingetreten, 24
@@ -345,7 +345,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   nicht, dass 25 Fälle etwa 45 brauchen. Plan §3 trägt die Planänderung nach, die Schwelle blieb, eine Ausnahme
   entstand nicht; der Zwischenstand `879c170b3` ist rot unter `make solid-check`. (b) F-1 bis F-3: Die Klasse
   „Ist-Hinweis falsch oder fehlt“ kehrt seit slice-418, slice-419 und slice-447 wieder
-  (`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`); F-1 war MEDIUM, weil der Satz „gilt so im Code“ den Aufbau des Falls beschrieb, nicht den Code. (c) Die Messdatei
+  (`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`); F-1 war MEDIUM, weil der Satz „gilt so im Code“ den Aufbau
+  des Falls beschrieb, nicht den Code. (c) Die Messdatei
   `stempel/test-blf-testing-jdk21.abdeckung` änderte bei gleichem Eingang bei jedem Lauf eine Zeile in
   `MemoryProcessEngine` und `MemoryLocks` (zweimal vom Koordinator beobachtet); der Slice committet sie nicht
   (`BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing`, Evidence slice-445).
