@@ -12,7 +12,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
 ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)); die Ränder der Tags
-trägt [slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
+trägt
+[slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 
 **Bezug:** [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
