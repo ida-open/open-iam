@@ -198,7 +198,7 @@ class ObjectDeletionCleanupTest {
     fun `die Loeschung nennt Speicher und Tresor den Mandanten des Objekts`() {
         versions = listOf(version(1, "email" to "T1.$tokenA"), version(2, "email" to "T1.$tokenC"))
         remove()
-        assertEquals(listOf(tenant), readTenants)
+        assertTrue(readTenants.isNotEmpty() && readTenants.all { it == tenant })
         assertEquals(listOf("email" to tokenA, "email" to tokenC), released.map { it.second to it.third })
         assertEquals(List(2) { tenant to tenant }, releaseTenants)
         assertEquals(1, openCausesRemoved)

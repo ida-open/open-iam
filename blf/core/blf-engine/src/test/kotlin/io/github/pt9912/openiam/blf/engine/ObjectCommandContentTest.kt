@@ -71,7 +71,8 @@ class ObjectCommandContentTest {
 
     /**
      * Neuer Aufruf und Wiederholung nennen der Schlüsselverwahrung bei jedem Aufruf (aktiver Schlüssel, Zustand,
-     * `mac`) den Mandanten des Befehls und bilden den MAC über denselben Mandanten.
+     * `mac`) den Mandanten des Befehls und bilden den MAC über denselben Mandanten. Die Zahl der Aufrufe (sechs) ist
+     * der Ist-Stand beider Wege; kein Satz nennt sie, sie stellt sicher, dass jede Stelle des Codes gesehen wird.
      *
      * @spec SPEC-443 Nr. 3
      * @spec SPEC-236 Nr. 1

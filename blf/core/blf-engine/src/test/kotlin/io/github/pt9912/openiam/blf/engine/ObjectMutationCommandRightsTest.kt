@@ -964,6 +964,7 @@ internal class ObjectMutationCommandRightsTest {
      * kennzeichnet den Typ `note` bzw. die Relation `link` als verwaltet.
      *
      * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
      */
     @Test
     fun `create weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -977,6 +978,7 @@ internal class ObjectMutationCommandRightsTest {
      * `update` weist einen verwalteten Typ und eine verwaltete eingebettete Relation ab.
      *
      * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
      */
     @Test
     fun `update weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -990,6 +992,7 @@ internal class ObjectMutationCommandRightsTest {
      * `delete` weist einen verwalteten Typ ab.
      *
      * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
      */
     @Test
     fun `delete weist einen verwalteten Typ ab`() {
@@ -1002,6 +1005,7 @@ internal class ObjectMutationCommandRightsTest {
      * `createRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
      */
     @Test
     fun `createRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -1014,6 +1018,7 @@ internal class ObjectMutationCommandRightsTest {
      * `deleteRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
      */
     @Test
     fun `deleteRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {

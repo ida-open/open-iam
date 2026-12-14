@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -154,6 +155,13 @@ class RecalculationRightCheckTenantTest {
 
     private fun tenantsOf(operation: String) = calls.filter { it.first == operation }.map { it.second }
 
+    /** Jeder Aufruf der Operation nennt den Mandanten des Auftrags; die Zahl der Aufrufe legt kein Satz fest. */
+    private fun assertOnlyOwn(operation: String) {
+        val tenants = tenantsOf(operation)
+        assertTrue(tenants.isNotEmpty(), operation)
+        assertEquals(emptyList<TenantId>(), tenants.filter { it != own }, operation)
+    }
+
     private fun blockOf(tenant: TenantId, baseline: TypedValue) =
         RecalculationBlock(tenant, objectId, "summary", baseline, listOf(titleInput), creator, since, 3)
 
@@ -166,7 +174,7 @@ class RecalculationRightCheckTenantTest {
     @Test
     fun `die Rechteprüfung öffnet den Wächter im Mandanten des Auftrags`() {
         run()
-        assertEquals(listOf(own), tenantsOf("guard.open"))
+        assertOnlyOwn("guard.open")
     }
 
     /**
@@ -179,7 +187,7 @@ class RecalculationRightCheckTenantTest {
     @Test
     fun `die offenen Urheber liest die Prüfung im Mandanten des Auftrags`() {
         run()
-        assertEquals(listOf(own), tenantsOf("openCauses"))
+        assertOnlyOwn("openCauses")
     }
 
     /**
@@ -191,7 +199,7 @@ class RecalculationRightCheckTenantTest {
     @Test
     fun `die Vermerke des Objekts liest die Prüfung im Mandanten des Auftrags`() {
         run()
-        assertEquals(listOf(own), tenantsOf("blocksOf"))
+        assertOnlyOwn("blocksOf")
     }
 
     /**
@@ -206,7 +214,7 @@ class RecalculationRightCheckTenantTest {
         blocksOf.getValue(own) += blockOf(own, TypedValue.Text("neu"))
         blocksOf.getValue(foreign) += blockOf(foreign, TypedValue.Text("neu"))
         run()
-        assertEquals(listOf(own), tenantsOf("removeBlock"))
+        assertOnlyOwn("removeBlock")
     }
 
     /**
@@ -220,7 +228,7 @@ class RecalculationRightCheckTenantTest {
     fun `ein abgewiesenes Rückschreiben schreibt den Vermerk im Mandanten des Auftrags`() {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         run()
-        assertEquals(listOf(own), tenantsOf("putBlock"))
+        assertOnlyOwn("putBlock")
     }
     /**
      * Mit dem Speicher für bestimmte Objektwerte liest die Prüfung die Vermerke des Objekts im Mandanten des Auftrags.
@@ -231,7 +239,7 @@ class RecalculationRightCheckTenantTest {
     @Test
     fun `die Vermerke des Objekts liest die Prüfung mit dem Speicher für bestimmte Werte im Mandanten des Auftrags`() {
         run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
-        assertEquals(listOf(own), tenantsOf("portableBlocksOf"))
+        assertOnlyOwn("portableBlocksOf")
     }
 
     /**
@@ -245,6 +253,6 @@ class RecalculationRightCheckTenantTest {
     fun `ein abgewiesenes Rückschreiben schreibt den Vermerk mit dem Speicher für bestimmte Werte im Mandanten`() {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
-        assertEquals(listOf(own), tenantsOf("putPortableBlock"))
+        assertOnlyOwn("putPortableBlock")
     }
 }

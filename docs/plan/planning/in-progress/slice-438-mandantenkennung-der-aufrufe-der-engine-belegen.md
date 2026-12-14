@@ -202,18 +202,17 @@ Ausdrucks; die Doubles nehmen allein den Mandanten des Geltungsraums, `requireOw
 | `ObjectCommandLedger`, `OutboxEventWriter` | 2 und 2 | Speicher (`find`, `dropDigests`, `append`), Prozessstarter | `ObjectComponentTest`, `ObjectMutationCommandRightsTest`, `OutboxEventWriterTest` |
 | `ObjectCommandContent` | 5 | Tresor (Schlüsselverwahrung: aktiver Schlüssel, Zustand, `mac`) | `ObjectCommandContentTest` |
 | `ObjectComponent` | 40, 7 Zweige von `checkManaged` | Speicher, Ledger, Zähler, Teilnehmer, Audit, Wächter | `ObjectComponentTest`, `ObjectMutationCommandRightsTest` |
-| `RelationExpressionReads`, `ReverseRelationReads` | 3 Bedingungen | Prüfung der Zeilen, die der Speicher liefert | keine (siehe „nicht tragend“) |
+| `RelationExpressionReads`, `ReverseRelationReads` | 3 Bedingungen | Prüfung der Zeilen, die der Speicher liefert | `RelationRowsOfForeignTenantTest` |
 
 Nicht in der Liste, mit Träger: `RecalculationScheduler` (Fälle der Neuberechnung:
 [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`, `RecalculationCatchup`,
 `RuleActivationWork` ([slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
 `ProcessStepEvaluation` ([slice-337](../open/slice-337-prozesskern-belegen.md)),
 `InitialCalculationProof` ([slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)).
-`RecalculationPreparation`, `RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung;
-kein offener Slice nennt sie mit Namen (Vorschlag an den Planner: slice-335 oder slice-346). Keine dieser Klassen ist
-Gegenstand von slice-334 mit Namen. Die Mutationen des `RecalculationScheduler` stehen unten mit Ausgang (Lauf auf
-`3c2fd01a0`), ohne dass dieser Slice sie schließt.
-
+`RecalculationPreparation`, `RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung und
+sind in keinem offenen Slice mit Namen geführt; ihre Mandanten-Argumente sind einzeln gemutet und stehen unten. Keine
+dieser Klassen ist Gegenstand von slice-334 mit Namen. Die Mutationen des `RecalculationScheduler` stehen unten mit
+Ausgang (erster Lauf der Reihe, vor den Fällen der Vermerke), ohne dass dieser Slice sie schließt.
 
 **Vor dem ersten Fall:** Der Implementer schreibt die Liste aus dem Code (`git grep -n tenantId
 blf/core/blf-engine/src/main/`), je Treffer Klasse, Aufruf und Ziel, und hält jede Zeile gegen die Spezifikation. Die
@@ -242,10 +241,10 @@ verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit
 `pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
 Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
 
-**Mutationsläufe, gefahren** (Wegwerfkopie des committeten Stands `d2b80dfb9` neben dem Repo, je Kandidat ein Lauf von
+**Mutationsläufe, gefahren** (Wegwerfkopie des Stands nach den Fällen zu Vorschau und Vermerken neben dem Repo, je Kandidat ein Lauf von
 `:blf-engine:test`, 236 Fälle; der Ausdruck des Mandanten wird durch `TenantId("fremd")` ersetzt, eine Bedingung durch
 `false` bzw. `true`, ein Aufruf von `checkManaged` entfällt, und der Typ- und der Relationszweig werden einzeln
-abgeschaltet). Der erste Lauf auf `09b7c6234` ließ von 167 Kandidaten 53 überleben; er gilt nicht als Beleg, die
+abgeschaltet). Der erste Lauf vor den Doubles der späteren Klassen ließ von 167 Kandidaten 53 überleben; er gilt nicht als Beleg, die
 Überlebenden sind mit den Fällen unten geschlossen und neu gefahren.
 
 | Klasse | Kandidaten | rot | Überlebende |
@@ -257,41 +256,60 @@ abgeschaltet). Der erste Lauf auf `09b7c6234` ließ von 167 Kandidaten 53 überl
 | `RecalculationBlockAccess` | 7 | 6 | Zeile 46 (nicht tragend) |
 | `RuleGraphCalculationPreview`, `PreviewTargets` | 16 | 16 | — |
 | `MutationReadView` | 3 | 3 | — |
-| `ObjectMutationRights` | 13 | 11 | Zeilen 135 und 148 (Reaktion nicht festgelegt) |
+| `ObjectMutationRights` | 13 | 11 | Zeilen 135 und 148 (Doppelsicherung, zusammen rot im Nachlauf) |
 | `ObjectRelationWriter` | 24 | 24 | — |
 | `ObjectMutationHooks`, `ObjectTransactions` | 8 | 8 | — |
 | `ObjectListings` | 5 | 5 | — |
 | `ObjectCommandLedger`, `OutboxEventWriter` | 4 | 4 | — |
 | `ObjectCommandContent` | 5 | 5 | — |
 | `ObjectComponent` (darunter die fünf Aufrufe und zwei Zweige von `checkManaged`) | 47 | 47 | — |
-| `RelationExpressionReads`, `ReverseRelationReads` | 6 | 3 | Zeilen 119, 124 und 41 (Reaktion nicht festgelegt) |
+| `RelationExpressionReads`, `ReverseRelationReads` | 6 | 3 | Zeilen 119, 124 und 41 (im Nachlauf mit Fall rot) |
 
-Zusammen 173 Kandidaten, 167 rot, 6 grün (die Zeile `ObjectRelationWriter` 147 meldete der Treiber einmal als
+Zusammen 173 Kandidaten, davon 167 rot, 6 grün (die Zeile `ObjectRelationWriter` 147 meldete der Treiber einmal als
 Übersetzungsfehler; von Hand gefahren ist sie rot). Die Zeilen der fünf `checkManaged`-Stellen und der beiden Zweige
 sind rot in den Fällen `create`/`update`/`delete`/`createRelation`/`deleteRelation weist einen verwalteten Typ … ab`
 von `ObjectMutationCommandRightsTest`.
 
-**Die sechs Überlebenden und ihr Ausgang** (`:blf-testing:test` lief für sie nicht; der Ausgang ist kein Fall):
+**Nachlauf zu den sechs Überlebenden** (Wegwerfkopie des Stands mit den Fällen von `RelationRowsOfForeignTenantTest`
+und der zwei Fälle zu fremden Zeilen in `ObjectMutationCommandRightsTest`, `:blf-engine:test`, 241 Fälle; die Fälle
+lassen die Form der Antwort offen, `ScopeViolation` oder Fehler der Auswertung, und prüfen die Wirkung):
+
+| Stelle | Mutation | Ergebnis |
+|---|---|---|
+| `RelationExpressionReads` 119 (Mandant der Kante) | Bedingung `false` | rot — `eine Relation eines anderen Mandanten aus dem Speicher wird nicht gefolgt` |
+| `RelationExpressionReads` 124 (Mandant des Ziels) | Bedingung `false` | rot — `ein Zielobjekt eines anderen Mandanten aus dem Speicher wird nicht gelesen` |
+| `ReverseRelationReads` 41 | Bedingung `false` | rot — `eine Relation eines anderen Mandanten liefert keine Quelle des rückwärts gelesenen Pfads` |
+| `ObjectMutationRights` 135 allein, 148 allein | Bedingung `true` | grün — die andere Prüfung fängt die Zeile (`update`); beim Löschen geht der Zugriff auf den Relationsspeicher mit dem Mandanten des gespeicherten Objekts voraus und wirft `ScopeViolation` |
+| `ObjectMutationRights` 135 und 148 zugleich | beide `true` | rot — `das Ändern eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht` |
+| `ObjectMutationRights` 148 mit `ObjectRelationWriter` 210 und 215 (Mandant des gespeicherten Objekts durch den des Geltungsraums ersetzt) | alle drei zugleich | rot — `das Löschen eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht` |
+
+**Die sechs Überlebenden und ihr Ausgang:**
 
 - `RecalculationBlockAccess` Zeile 46 (`portableOf`, Mandant im Schlüssel eines gelesenen Vermerks): **nicht tragend** —
   `git grep 'key.tenantId'` findet in `blf-engine` keine Stelle, die ihn liest; der Vermerk, der geschrieben wird,
   entsteht in `RecalculationRightCheck` mit dem Mandanten des Auftrags (rot).
-- `ObjectMutationRights` Zeilen 135 und 148 (`check(…tenantId == write.tenantId)`): Die Engine bricht mit einem
-  Programmfehler ab, wenn ein geplantes Objekt einen anderen Mandanten trägt; `SPEC-388` Nr. 1 verlangt `ScopeViolation`
-  vom Wächter, nicht von der Engine, und nennt keine Reaktion der Engine. Spezifikationssuche mit `ScopeViolation`,
-  `Programmfehler`, `Mandantenkennung in einer übergebenen Instanz`: keine Stelle für die Engine. Ausgang:
-  **Abweichung ohne Spec-Satz**, Träger
-  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (dort Nr. 3,
-  vertragswidrige Eingaben; die Reaktion auf ein Objekt eines anderen Mandanten steht nicht in der Liste und kommt
-  dazu, Vorschlag an den Planner).
-- `RelationExpressionReads` Zeilen 119 und 124, `ReverseRelationReads` Zeile 41 (Prüfung der Kante und des Zielobjekts,
-  die der Speicher liefert, auf den Mandanten): Ein Speicher, der eine Zeile eines anderen Mandanten liefert, bricht
-  `SPEC-300` Nr. 5 („kein Zugriff liest eine Zeile eines anderen Mandanten“); die Reaktion der Engine
-  (`EVALUATION_ERROR` mit „Ungültiger Relationspfad“) steht nirgends (Suche mit `Relationspfad`,
-  `Zeile eines anderen Mandanten`, `liefert`). Ausgang: **Abweichung ohne Spec-Satz**, Träger slice-434, dort Nr. 10
-  („Fehler eines aufgelösten Relationspfads“); ein Fall schriebe das Ist fest.
+- `ObjectMutationRights` Zeilen 135 und 148: **zwei Prüfungen derselben Aussage** (Doppelsicherung), einzeln nicht
+  tragend, zusammen belegt (Tabelle oben). Die Form der Antwort (im Ist `IllegalStateException` der Engine, `ScopeViolation`
+  des Speichers) legt keine Stelle der Spezifikation für die Engine fest; `SPEC-388` Nr. 1 nennt `ScopeViolation` für
+  eine übergebene Instanz an einen Vertrag. Die Fälle prüfen die Wirkung (kein Guard, kein Schreiben) und lassen beide
+  Formen zu.
+- `RelationExpressionReads` 119/124 und `ReverseRelationReads` 41: **mit Fall geschlossen** (Tabelle oben). Die Fälle
+  prüfen, dass die fremde Zeile weder gefolgt noch gelesen wird (`SPEC-300` Nr. 5); ob die Engine sie ablehnt (im Ist
+  `EVALUATION_ERROR` „Ungültiger Relationspfad“) oder übergeht, steht nirgends (Suche mit `Relationspfad`,
+  `Zeile eines anderen Mandanten`, `liefert`) und bleibt in den Fällen offen.
 
-**`RecalculationScheduler`** (Lauf auf `3c2fd01a0`, nicht Gegenstand): 27 Kandidaten, davon 17 grün — Träger
+**Übergabe an den Planner (Träger je Zeile).** Die Fälle schließen die Wirkung; offen ist je Zeile die Reaktion, die
+die Spezifikation festlegen kann. Dieser Slice schreibt in keine fremde Slice-Datei; die Zeilen sind so gefasst, dass
+der Planner sie bei der Closure übernimmt.
+
+| Zeile | Wortlaut der Stelle im Code | Ausgang | Nummer im Träger | Vorschlag |
+|---|---|---|---|---|
+| `ObjectMutationRights` 135/148 | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | keine: [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) führt sechzehn Stellen (Nr. 3 ist „Vertragswidrige Eingaben der Lesesicht“, nicht Zeilen des Speichers); eine neue Stelle | Träger fehlt: neue Stelle in slice-434 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ mit der Reaktion der Engine; danach legt der Fall sich auf eine Form fest |
+| `RelationExpressionReads` 119/124, `ReverseRelationReads` 41 | `edge.tenantId != source.tenantId`; `target.tenantId != source.tenantId`; `edge.tenantId != tenantId` → `invalidPath()` | Fälle vorhanden, Reaktion offen (Ist: `EVALUATION_ERROR`) | slice-434 Nr. 10 führt den Fehler eines aufgelösten Pfads (`PORT_NOT_CONFIGURED`), nicht die Zeile eines anderen Mandanten | dieselbe neue Stelle wie oben, oder Nr. 10 um diese Zeile erweitern |
+| `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | kein Träger: kein offener Slice nennt `RuleStands` | Träger fehlt: Punkt für [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) (Ausführungspfad) mit dem Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
+| `RecalculationPreparation` (10 Kandidaten), `RecalculationPriority` (2), `RuleStands` ohne 41/91 (5) | `job.tenantId` bzw. `tenantId` als Argument von Speicher, Regelständen und Rechten | alle rot, in `RecalculationTest` und `RecalculationLoadAuditTest`; kein Überlebender, nichts zu übernehmen | — | — |
+
+**`RecalculationScheduler`** (erster Lauf, nicht Gegenstand): 27 Kandidaten, davon 17 grün — Träger
 [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), das den Scheduler mit Namen führt.
 
 **Neue und geänderte Fälle** (Tag, Mutation, die ihn rot macht; alle Mutationen oben gesehen):
@@ -307,12 +325,15 @@ von `ObjectMutationCommandRightsTest`.
 | `ObjectCommandContentTest` | Schlüsselverwahrung beim neuen Aufruf und bei der Wiederholung | `SPEC-443` Nr. 3, `SPEC-236` Nr. 1 | `ObjectCommandContent` (5) |
 | `OutboxEventWriterTest` | Schreiber nennt dem `ProcessStarter` den Mandanten | `SPEC-300` Nr. 2 b) | `OutboxEventWriter` Zeile 53 |
 | `RuleGraphCalculationPreviewTest` | Vorschau in fremder Transaktion und mit fremdem Objekt, ohne Zugriff auf Lesesicht und Regelstände; Vermerke mit dem Speicher für bestimmte Werte | `SPEC-388` Nr. 1, `SPEC-441` Nr. 2 g) | `RuleGraphCalculationPreview` 50 (2), 258, `RecalculationBlockAccess` 26 |
+| `RelationRowsOfForeignTenantTest` | eine Relation, ein Zielobjekt und eine Relation des Rückwärtspfads eines anderen Mandanten aus dem Speicher werden weder gefolgt noch gelesen; ablehnen oder übergehen sind beide zulässig (Ist: `EVALUATION_ERROR`) | `SPEC-300` Nr. 5, `SPEC-441` Nr. 2 g) | `RelationExpressionReads` 119, 124, `ReverseRelationReads` 41 |
+| `ObjectMutationCommandRightsTest` | ein vom Speicher geliefertes Objekt eines anderen Mandanten erreicht beim Löschen und beim Ändern den Guard nicht; `ScopeViolation` und `IllegalStateException` sind beide zulässig (Ist je nach Pfad) | `SPEC-388` Nr. 1 | `ObjectMutationRights` 135 und 148 zugleich (Ändern); 148 mit `ObjectRelationWriter` 210 und 215 (Löschen) |
 
 Die Doubles in `InMemory.kt` und in den Testklassen nehmen allein den Mandanten des Geltungsraums und werfen sonst
 `ScopeViolation` (`requireOwnTenant`); `InMemoryLedger` wertet den Mandanten des Schlüssels aus. Die Fälle, deren
-Mutation der Aufruf des Doubles allein meldet (etwa die Teilnehmer), zählen die Aufrufe oder halten den genannten
-Mandanten fest, sodass ein Fall rot wird, auch wenn eine andere Stelle dieselbe Ausnahme wirft.
-
+Mutation der Aufruf des Doubles allein meldet (etwa die Teilnehmer), halten die genannten Mandanten fest, sodass ein
+Fall rot wird, auch wenn eine andere Stelle dieselbe Ausnahme wirft. Die Zahl der Aufrufe legt kein Satz fest: Die Fälle
+der Vermerke und der Löschung prüfen „mindestens ein Aufruf, alle im eigenen Mandanten“; allein
+`ObjectCommandContentTest` nennt die Zahl sechs, im KDoc als Ist-Stand beider Wege.
 
 ## 4. Trigger
 
