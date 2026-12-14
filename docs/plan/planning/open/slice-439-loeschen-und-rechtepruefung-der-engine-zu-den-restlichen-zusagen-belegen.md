@@ -73,7 +73,7 @@ V-6.
 - Keine Änderung von `src/main` — ein Fall zu Nr. 1 oder Nr. 2, der gegen die Spezifikation rot wird, bekommt einen
   Träger.
 - Keine Fälle der Mandantenkennung
-  ([slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und der
+  ([slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und der
   Reihenfolgen
   ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
   — andere Klassen.

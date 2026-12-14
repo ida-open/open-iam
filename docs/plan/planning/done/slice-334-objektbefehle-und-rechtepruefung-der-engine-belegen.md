@@ -855,7 +855,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Befunde der Verifikation und ihr Ausgang:** V-1 →
   [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md);
   V-2 →
-  [slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
+  [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
   (Name und Schleife, Stellennummer der Tags); V-5 und V-6 →
   [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (DoD
   enger gefasst, N-4 an den Architect); V-7 behoben (slice-434 nennt Nr. 7 und Nr. 13 mit vollem Wortlaut); V-8 durch
@@ -882,7 +882,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   DoD) und neu `BEO-ALL/dod-zeile-bindet-fall-an-klasse-die-ihn-nicht-traegt` (1×, Beleg V-5).
 - **Folge-Slices:**
   [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md),
-  [slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md),
+  [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md),
   [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (alle
   `wave-011-testabdeckung`) und der Träger
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
