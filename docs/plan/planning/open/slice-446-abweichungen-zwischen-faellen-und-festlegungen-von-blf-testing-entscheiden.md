@@ -14,18 +14,24 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087`.
+**Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5
+mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) ·
+`SPEC-455` Nr. 7 · `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c).
 
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
-**Datum:** 2026-12-13.
+[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern 5 bis 8 aus der
+Closure von
+[slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md)).
+**Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
 
 ---
 
@@ -40,9 +46,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
 Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
-Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 aufgefallen (Abweichungen 1 bis 3, V-5);
-dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die KDocs der Fälle nennen die Festlegung
-und das Ist („die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
+Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3,
+V-5) und von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3) aufgefallen; dort bekam keine eine
+Entscheidung, weil beide Slices nur Kommentare ändern. Die KDocs der Fälle nennen die Festlegung und das Ist
+(„die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
 auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
 
 1. **Altbestand mit `subjects` beim Löschen:** `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject wird
@@ -69,6 +76,42 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
    Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
    steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
+5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
+   Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
+   und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
+   „ist ein Aufruf des Providers oder des Tresors fehlgeschlagen … endet die Operation mit
+   `PSEUDONYMIZATION_UNAVAILABLE`“; `SPEC-240` Nr. 1 verlangt `release` je Token jeder Version (den Erfolgsweg prüft
+   der Fall nicht). Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` („Schlüssel oder Tresor
+   nicht verfügbar“) und `SPEC-235` Nr. 4 („Ist die Pseudonymisierung nicht möglich, scheitert die Mutation …“); keine
+   der Stellen nennt den ungebundenen Tresor. Lesart A: Eine der Stellen nennt den ungebundenen Tresor als Ausfall.
+   Lesart B: Der Fall bleibt Ist ohne Tag. Dieselbe Stelle `SPEC-236` Nr. 5 entscheidet
+   [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und Nr. 13,
+   Tresor in den Objektpfaden der Engine); beide Entscheidungen fallen zusammen.
+6. **Pflichtteilnehmer und Löschung:** `ObjectPortMutationBoundaryTest` „pflichtiger Modulteilnehmer lässt die
+   Objektlöschung bis zur Löschanbindung offen“ erwartet für einen Typ mit `participantRequired`
+   `POLICY_UNAVAILABLE` beim Löschen, bis die Markierung fehlt; der Fall trägt keinen Tag. `SPEC-440` Nr. 6 i) nennt
+   `participantRequired` als Markierung des Zieltyps, `SPEC-253` Nr. 12 d) `@ParticipantRequired` für `identity`; eine
+   Folge der Markierung für die Löschung nennt kein Satz (gesucht: `participantRequired`, Löschanbindung,
+   Modulteilnehmer in `SPEC-440`, `SPEC-253`, `SPEC-341`, `SPEC-125`; `SPEC-253` Nr. 10 d) und `SPEC-341` Nr. 1 nennen
+   die Kennzeichnung `teilnehmerpflichtig` und die Initialisierung ohne Teilnehmer, nicht die Löschung). Lesart A: Die
+   Folge steht in der Festlegung. Lesart B: Der Fall bleibt Ist ohne Tag. Die Zeile von `wave-005-iam` der Roadmap führt
+   das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell als Bau-Aufgabe (Trigger: Start
+   des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung gehört vor diesen Bau.
+7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
+   des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
+   der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
+   (`held == 0`), nennt kein Satz. Lesart A: `SPEC-455` Nr. 7 nennt die Folge nach dem Fall. Lesart B: Die Zusicherung
+   ist Ist des Doubles, der Tag trägt allein die erste. Denselben Fall macht
+   [slice-414](slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) unter Last stabil, ohne die Zusicherung zu
+   ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
+8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double
+   ohne Einschraenkung keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
+   bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
+   wann ein `teil` steht. Lesart A: `SPEC-299` Nr. 2 c) nennt den Bericht des Doubles ohne `teil`. Lesart B: Der zweite
+   Teil ist Ist; der Tag trägt allein den ersten.
+
+Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice; die Entscheidung löst sie auf oder ergänzt die
+Nummer (Regel 7 des Eintrags „seit slice-424“ in `wave-011-testabdeckung` §5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -88,9 +131,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 4 eine der Lesarten fest; wo die Spezifikation die Reaktion
-      nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`), ohne ADR und
-      Slice im Text.
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 8 eine der Lesarten fest; wo die Spezifikation die Reaktion
+      nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
+      `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
       den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
       aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
@@ -113,8 +156,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, Historie) | update | je Lesart: Reaktion genannt |
-| `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`) | update | die Fälle der Nummern 1 bis 4, ihre KDocs und Tags |
+| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4, `SPEC-440` Nr. 6 i), `SPEC-455` Nr. 7, `SPEC-429` Nr. 11 i), `SPEC-299` Nr. 2 c), Historie) | update | je Lesart: Reaktion genannt |
+| `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -130,7 +173,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist auf
 `main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
 liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in
-`in-progress/` ändert die vier Testdateien aus §3 (Ort: die Pläne in `in-progress/`).
+`in-progress/` ändert die sechs Testdateien aus §3, insbesondere
+[slice-414](slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) `EngineContractsTest` (Ort: die Pläne in
+`in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -144,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der vier Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
+Jede der acht Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
@@ -155,6 +200,11 @@ dasteht.
 
 - Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1 oder 3, Lesart A mit anderem Verhalten); dann ändern sich die
   Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt.
+- Nr. 7 oder Nr. 8, Lesart A mit anderem Verhalten des Doubles, ändert `blf/testing/blf-testing/src/main/`; dann
+  ändern sich die Stempel der Einheiten, die `blf-testing` im Klassenpfad nennen (wie Nr. 1 und Nr. 3).
+- Nr. 5 und [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und
+  Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Beide gehen an
+  denselben Architect-Lauf.
 - Nr. 2 und
   [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1 ändern denselben Satz von `SPEC-357` Nr.
   2; getrennt entschieden, widersprächen sie sich. Beide gehen an denselben Architect-Lauf.
