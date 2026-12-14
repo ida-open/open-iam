@@ -68,6 +68,13 @@ Die Vorteilsprüfung für rechtewirksame Relationswerte vereinigt die offenen Ur
 Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich belegt, dass die Policy einen
 aus einer Relationsänderung neu berechneten Wert zur Zuweisung und zum Entzug einer Rolle verwendet.
 
+Der Policy-Graph aus
+[slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
+§3 trägt die Gegenprobe für `SPEC-384` Nr. 2 f) am bestehenden Nachweis der Modellbindung. Sie vergleicht dieselbe
+Relationsfrage bei unverändert wirksamer Rolle, erreichbarem Ziel desselben Typs und unverändertem Pfad. Eine
+neutrale Quellressource hält das unabhängige Verbot aus dem Fall heraus. Der Zielwert allein entscheidet zwischen
+`ALLOW` und `DENY`.
+
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -87,7 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Referenzkomposition bindet die nach SPEC-384/385 nachgewiesene Policy und die beim Kompositionsstart
       erforderlichen Verträge. Ohne aktiven Stand verweigert der integrierte Weg, worüber die Policy entscheidet.
-      Der Fall wird bei einem Bruch des eingebundenen Verhaltens rot.
+      Beim aktiven Stand belegt die Gegenprobe derselben Relationsfrage `ALLOW` bei passendem und `DENY` bei
+      abweichendem Zielattribut. Rolle, Zieltyp und Pfad bleiben wirksam. Der Fall wird bei einem Bruch des
+      eingebundenen Verhaltens rot.
 - [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
       in keiner Komposition mehr; `make e2e-embedded` und `make keycloak-e2e-embedded`
       grün.
@@ -129,7 +138,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-policy` in der Referenzkomposition | update | Den lesenden Kernvertrag aus Slice 294 mit den produktiven Aufrufern verbinden |
 | Basiskomposition, Modell der Referenzanwendung | update | Modell liefern und aktivieren |
-| Tests | update | Fälle mit und ohne Modell |
+| Tests | update | Fälle mit und ohne Modell. `TenantPolicyGraphDurchstichTest.kt` trägt die Zielattribut-Gegenprobe. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
