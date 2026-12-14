@@ -165,7 +165,7 @@ Klassen, die sie aufrufen.
 `RecalculationCatchup` und `RuleActivationWork` als `WorkScope` des Betreibers vor: Der Mandant stammt dort aus
 `WorkScope.Tenant` bzw. aus dem Mandantensatz der Auflistung, und die Klassen sind nicht Gegenstand von slice-334. Sie
 stehen nicht in der Liste; ihre Fälle trägt
-[slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+[slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
 (Ausführung und Aktivierung der
 Neuberechnung), das beide Klassen nennt.
 
@@ -208,7 +208,7 @@ Ausdrucks; die Doubles nehmen allein den Mandanten des Geltungsraums, `requireOw
 Nicht in der Liste, mit Träger: `RecalculationScheduler` (Fälle der Neuberechnung:
 [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`,
 `RecalculationCatchup`,
-`RuleActivationWork` ([slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
+`RuleActivationWork` ([slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
 `ProcessStepEvaluation` ([slice-337](../open/slice-337-prozesskern-belegen.md)),
 `InitialCalculationProof` ([slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md)).
 `RecalculationPreparation`, `RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung und
@@ -307,7 +307,7 @@ Closure übernommen (Spalte „Nummer im Träger“, Verifikation V-1).
 |---|---|---|---|---|
 | `ObjectMutationRights` 148 (135 nicht tragend) | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ (Nr. 3 führt die Lesesicht, nicht Zeilen des Speichers) | eingetragen mit der Closure; nach der Festlegung legt der Fall sich auf eine Form fest |
 | `RelationExpressionReads` 119/124, `ReverseRelationReads` 41 | `edge.tenantId != source.tenantId`; `target.tenantId != source.tenantId`; `edge.tenantId != tenantId` → `invalidPath()` | Fälle vorhanden, Reaktion offen (Ist: `EVALUATION_ERROR`) | slice-434 Nr. 17, dieselbe Stelle wie oben (Nr. 10 führt den Fehler eines aufgelösten Pfads, `PORT_NOT_CONFIGURED`, nicht die Zeile eines anderen Mandanten) | eingetragen mit der Closure |
-| `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Punkt „`RuleStands`, Cache-Schlüssel“) und DoD „Ausführung“; kein anderer offener Slice nennt `RuleStands` | eingetragen mit der Closure; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
+| `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Punkt „`RuleStands`, Cache-Schlüssel“) und DoD „Ausführung“; kein anderer offener Slice nennt `RuleStands` | eingetragen mit der Closure; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
 | `RecalculationPreparation` (10 Kandidaten), `RecalculationPriority` (2), `RuleStands` ohne 41/91 (5) | `job.tenantId` bzw. `tenantId` als Argument von Speicher, Regelständen und Rechten | alle rot, in `RecalculationTest` und `RecalculationLoadAuditTest`; kein Überlebender, nichts zu übernehmen | — | — |
 
 **`RecalculationScheduler`** (erster Lauf, nicht Gegenstand): 27 Kandidaten, davon 17 grün — Träger
@@ -433,7 +433,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17
   (Architect; Reaktion der Engine auf eine Zeile oder ein Objekt eines anderen Mandanten aus dem Speicher:
   `ObjectMutationRights` 148, `RelationExpressionReads` 119 und 124, `ReverseRelationReads` 41) und
-  [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Cache-Schlüssel von
+  [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Cache-Schlüssel von
   `RuleStands` 41 und 91; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“).
   Hinweis ohne neuen Slice: Die 17 grünen Mutationen im `RecalculationScheduler` (erster Lauf) trägt
   [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), das die Klasse mit Namen führt; die

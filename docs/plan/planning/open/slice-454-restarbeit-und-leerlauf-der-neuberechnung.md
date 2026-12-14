@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Neuberechnung meldet bearbeitbaren Rest im Aufrufbereich korrekt und wartet bei leerer Arbeit das
 konfigurierte positive Intervall.
 
-**Befunde aus [slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 und
+**Befunde aus [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 und
 [Verifikation](../../../reviews/2026-12-14-slice-346-verifikation.md#befunde-und-übergabe):** Bei Übernahmegrenze 2
 und genau zwei fälligen Aufträgen schließt `runDue` beide ab und meldet `WorkResult(2, true)`. Bei leerer Arbeit
 wird ein konfiguriertes Intervall von 999.999 ns über `toMillis()` zu 0 ms.
@@ -105,7 +105,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+[slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
 liegt in `done/`. Ein eigener Arbeitsbaum reproduziert die Restmeldung bei Claim-Größe 2 und die auf 0 ms
 reduzierte Wartezeit bei 999.999 ns am übernommenen Stand.
 
