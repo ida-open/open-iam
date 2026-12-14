@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-304` Nr. 1 (Tabelle der Modulverträge) · `SPEC-388` Nr. 1 e) (1) und (2) als
 Orakel, unverändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-407`).
 
 **Autor:** Claude (Architect, aus dem Lerneintrag der Closure von `slice-394`). **Datum:** 2026-12-12.
 
