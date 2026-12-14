@@ -171,6 +171,24 @@ ohne Tag, davon 6 bei slice-448, bleiben 68):
 
 Die Zuordnung ist vor dem Lesen der Rümpfe geschätzt; was der Rumpf nicht trägt, bleibt ohne Tag.
 
+Fälle ohne Tag (21 im Slice nach dem Review; zwei weitere sind getaggt), Grund und gesuchte Begriffe
+in `spec/specification.md`:
+
+| Datei | Fall | Grund | Suchbegriffe |
+|---|---|---|---|
+| `AuditEventDraftTest.kt` | zwei Fälle zu den JVM-Konstruktoren | Kein Satz nennt die JVM-Konstruktoren; der Stand von `make port-signaturen-check` ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage | „Konstruktor“, „JVM“, „Defaultmaske“, „Kompatibilitätsaussage“ |
+| `AuditIdentityChangesTest.kt` | JVM-Konstruktoren | wie oben | wie oben |
+| `AuditSourceAndTargetChangesTest.kt` | JVM-Defaultkonstruktor | wie oben | wie oben |
+| `CauseSetTest.kt` | Gleichheit zweier `CauseSet` | SPEC-402 Nr. 1 nennt das Vereinigen, nicht die Gleichheit | „CauseSet“ mit „gleich“, „Gleichheit“, „Reihenfolge“ |
+| `ErrorCodeTest.kt` | Namensform der Codes | SPEC-204 Nr. 2 verlangt `[A-Z][A-Z0-9_]*` und nennt `make usability-check`; das Target gibt es in diesem Repo nicht, den Satz trägt kein Wächter und kein Fall; der Fall prüft ein anderes Muster | „usability-check“, „[A-Z]“, „Bezeichner“ |
+| `ErrorCodeTest.kt` | `BlfException` ohne Meldung | Kein Satz nennt die Standardmeldung | „BlfException“, „Meldung“ |
+| `RecalculationJobTest.kt` | Aktivierungsursache gehört zum Paket des Regelstands | SPEC-004 i) nennt das Paket der `ruleVersion` und legt die Gleichheit nahe, sagt sie nicht | „Aktivierungsursache“, „packageId“, „ruleVersion“ |
+| `PersistenceSettingsTest.kt` | Meldung nennt den Wert | Kein Satz nennt den Inhalt der Meldung | „Meldung nennt“, „IllegalArgumentException“, „Programmfehler“ |
+| `PostgresVaultSetupTest.kt` | drei Fälle | Die Form der Bezeichner der Einrichtung steht nicht in der Spezifikation | „Bezeichner“, `[a-z][a-z0-9_]`, „Betreiber-DDL“, „PostgresVaultSetup“, „Injection“, „Eigentümerrolle“, „Laufzeitrolle“, „Quellschema“ |
+| `PostgresConnectionPoolTest.kt` | acht Fälle | SPEC-441 Nr. 2 h) (1) bis (3) nennt diese Zweige nicht | „Vorrat“, „abort“, „Leihe“, „verliehen“, „Ersatzverbindung“, „schließt“, „Verbindungsquelle“ |
+| `BindTest.kt` | erster Fall | Die Bindung der JDBC-Werte steht nicht in der Spezifikation | „bind“, „bigint“, „boolean“, „TypedValue“ |
+
+
 - Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf die Zahlen neu und trägt
   je Datei die Zeile „Datei, Fälle ohne Tag, erwartete Festlegungen“ in diese Liste nach.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).

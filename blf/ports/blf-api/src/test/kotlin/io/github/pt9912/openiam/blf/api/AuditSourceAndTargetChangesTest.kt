@@ -82,7 +82,7 @@ class AuditSourceAndTargetChangesTest {
     }
 
     /**
-     * @spec SPEC-366 Nr. 3 d)
+     * @spec SPEC-366 Nr. 3 c) und d)
      * @spec SPEC-359 Nr. 10 b)
      */
     @Test
@@ -133,7 +133,10 @@ class AuditSourceAndTargetChangesTest {
         assertNull(denied.inventory)
     }
 
-    /** @spec SPEC-366 Nr. 3 e) */
+    /**
+     * @spec SPEC-366 Nr. 3 e)
+     * @spec SPEC-365 Nr. 5 f)
+     */
     @Test
     fun `Ersetztes Konto nennt Identität Suchwert und bestätigenden Principal`() {
         val searchValue = AuditAccountSearchValue(ByteArray(32) { it.toByte() })
@@ -202,7 +205,12 @@ class AuditSourceAndTargetChangesTest {
         assertEquals(removed, mapped.copy(targetChange = removed).targetChange)
     }
 
-    /** @spec SPEC-366 Nr. 3 c) */
+    /**
+     * Dass jeder andere Ausgang als `EXECUTED` und `REJECTED` abgewiesen wird, gilt so im Code; Nr. 3 c) nennt
+     * allein `REJECTED`.
+     *
+     * @spec SPEC-366 Nr. 3 c)
+     */
     @Test
     fun `Quellenlauf Bestandsaufnahme und gewöhnliche Zielaktionen prüfen ihre Ergebnisse`() {
         val settingRef = ObjectRef("TARGET_SETTING", null, "directory", null)
@@ -321,7 +329,7 @@ class AuditSourceAndTargetChangesTest {
      * Dass `actor` der ausgeführten Freigabe nicht der Systemkontext ist, gilt so im Code; die Stelle nennt den
      * bestätigenden Principal als `confirmedBy`.
      *
-     * @spec SPEC-483 Nr. 9 d)
+     * @spec SPEC-483 Nr. 9 b) und d)
      */
     @Test
     fun `Kontofreigabe unterscheidet bestätigte Ziele und Abweisung`() {
@@ -338,6 +346,10 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { denied.copy(reasonCode = null) }
     }
 
+    /**
+     * Kein Satz der Spezifikation nennt die JVM-Konstruktoren dieses Typs. `make port-signaturen-check` hält allein
+     * den Quelltext und ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage.
+     */
     @Test
     fun `JVM Defaultkonstruktor berücksichtigt frühere und neue Felder in zwei Masken`() {
         val draft = AuditEventDraft::class.java

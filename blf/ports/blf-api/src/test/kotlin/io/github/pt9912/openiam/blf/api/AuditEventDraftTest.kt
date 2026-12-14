@@ -68,6 +68,10 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { rejected.copy(tenantChange = suspension) }
     }
 
+    /**
+     * Kein Satz der Spezifikation nennt die JVM-Konstruktoren dieses Typs. `make port-signaturen-check` hält allein
+     * den Quelltext und ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage.
+     */
     @Test
     fun `der vollständige bisherige JVM-Konstruktor bleibt für Java sichtbar`() {
         val constructor = AuditEventDraft::class.java.getConstructor(
@@ -120,7 +124,13 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { lifecycle.copy(deleteSkippedTargets = listOf("target")) }
     }
 
-    /** @spec SPEC-267 Nr. 11 a) und b) */
+    /**
+     * Der Fall prüft den Aussteller-Parameter `TOKEN_RSA_MIN_BITS` und die beiden Transport-Parameter.
+     *
+     * @spec SPEC-480 Nr. 6 b)
+     * @spec SPEC-497
+     * @spec SPEC-267 Nr. 11 a) und b)
+     */
     @Test
     fun `Policy-Werte bewahren Zahl und codierte Werte ihres Parameters`() {
         assertEquals(3000, (policy.previousValue as PolicyChangeValue.RsaMinBits).value)
@@ -184,6 +194,10 @@ class AuditEventDraftTest {
         }
     }
 
+    /**
+     * Kein Satz der Spezifikation nennt die JVM-Konstruktoren dieses Typs. `make port-signaturen-check` hält allein
+     * den Quelltext und ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage.
+     */
     @Test
     fun `die bisherige Installationsform bleibt über ihre JVM-Konstruktoren verwendbar`() {
         val installed = tenantDraft.copy(tenantId = null, installationId = "contract-installation")
@@ -228,7 +242,7 @@ class AuditEventDraftTest {
     }
 
     /**
-     * @spec SPEC-336 Nr. 3
+     * @spec SPEC-336 Nr. 1 und Nr. 3
      * @spec SPEC-041 h) und i)
      */
     @Test

@@ -86,9 +86,10 @@ class AuditIdentityChangesTest {
     }
 
     /**
-     * Die UUID-Form von `linkRef` gilt so im Code; die Stelle nennt die Kennungen der Stellungen, nicht ihre Form.
+     * `linkRef` führt die Rollen-, Angebots- oder Kampagnenkennung als UUID-Text.
      *
      * @spec SPEC-341 Nr. 3 a)
+     * @spec SPEC-314 Nr. 8 b)
      */
     @Test
     fun `Ruhende Stellungen und Relationen behalten ihre eigene Referenzform`() {
@@ -208,7 +209,13 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { denied.copy(objectRef = ref("PRINCIPAL_BOOTSTRAP", "other")) }
     }
 
-    /** @spec SPEC-239 Nr. 5 und Nr. 7 b) */
+    /**
+     * Dass `grantId` bei `TARGET_APPLY` und `MIGRATION` fehlt, gilt so im Code; Nr. 5 nennt `grantId?` ohne
+     * Bedingung.
+     *
+     * @spec SPEC-239 Nr. 5 und Nr. 7 b)
+     * @spec SPEC-239 Nr. 2 und Nr. 7 (Systemkontext der technischen Phasen)
+     */
     @Test
     fun `Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei Migration`() {
         val rejectedGrant = baseline.copy(action = "REIDENTIFICATION",
@@ -271,7 +278,12 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { quarantined.copy(pseudonymizationRun = null) }
     }
 
-    /** @spec SPEC-501 Nr. 7 a), b) und e) */
+    /**
+     * Dass `actor` einer ausgeführten Entfernung nicht der Systemkontext ist, gilt so im Code; Nr. 7 nennt den
+     * Akteur nicht.
+     *
+     * @spec SPEC-501 Nr. 7 a), b), d) und e)
+     */
     @Test
     fun `Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte`() {
         val start = baseline.copy(action = "REFERENCE_REMOVAL", objectRef = ref("TARGET_REFERENCE", "directory"),
@@ -295,6 +307,11 @@ class AuditIdentityChangesTest {
         assertNull(denied.referenceRemoval?.references)
     }
 
+    /**
+     * Der Fall prüft `rightsChange` an `AUDIT_RESTORE`; ein Restore ändert keinen rechterelevanten Wert.
+     *
+     * @spec SPEC-123 a)
+     */
     @Test
     fun `Restore-Marker trägt keine Rechteänderung`() {
         val restore = baseline.copy(
@@ -305,6 +322,10 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { restore.copy(rightsChange = rightsChange) }
     }
 
+    /**
+     * Kein Satz der Spezifikation nennt die JVM-Konstruktoren dieses Typs. `make port-signaturen-check` hält allein
+     * den Quelltext und ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage.
+     */
     @Test
     fun `frühere JVM-Konstruktoren und beide neuen Defaultmasken bleiben aufrufbar`() {
         val types = arrayOf(

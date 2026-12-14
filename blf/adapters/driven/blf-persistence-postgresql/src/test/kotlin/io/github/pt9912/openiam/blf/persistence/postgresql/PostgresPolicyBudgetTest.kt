@@ -34,6 +34,12 @@ class PostgresPolicyBudgetTest {
         assertSame(original, recovery.suppressed.single())
     }
 
+    /**
+     * Der Fall prüft, dass der Verbindungsfehler als `SQLException` den Träger erreicht und nicht als Policy-Fehler
+     * endet; er prüft nicht, auf welche `TransactionFailed` der Träger ihn abbildet.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     */
     @Test
     fun `Verbindungsverlust behält die native SQL-Ausnahme auch bei zurückgesetztem Savepoint`() {
         val original = SQLException("Verbindung unterbrochen", "08006")
