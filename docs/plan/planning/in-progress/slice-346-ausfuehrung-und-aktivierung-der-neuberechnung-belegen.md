@@ -206,6 +206,15 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
   `WorkResult(processed=2, more=false)`, der Aufruf liefert `WorkResult(processed=2, more=true)`. Die
   Größengrenze bleibt im Testbestand belegt. Die Produktkorrektur erhält ihren Träger bei der Closure.
 
+- In den Zielklassen stieg die Abdeckung um 160 Zeilen und 136 Zweige. Die Cachefälle ergänzen einen Nachweis
+  für die Mandantentrennung auf Zeilen, die schon vor dem Slice liefen.
+- Gegenprobe am unveränderten Produktcode `3f3dfefb4`: `RecalculationWorker` erhält eine Leerlaufzeit
+  von 999.999 ns und keine fällige Arbeit. Der kleinste von 64 Aufrufabständen beträgt 1.148 ns.
+  `idleWait.toMillis()` ergibt für dieses positive Intervall 0. Die Produktkorrektur erhält ihren Träger
+  bei der Closure.
+- `make integration-test` meldete fünf Einheiten als PASS. Der Docker-Lauf erneuerte die drei Stempel
+  für Archiv, PostgreSQL-Persistenz und Keycloak. Die beiden DDL-Einheiten konnten ihre Stempel übernehmen.
+
 ### Benannt statt gebaut
 
 | Grenze | Beleg / Träger |
