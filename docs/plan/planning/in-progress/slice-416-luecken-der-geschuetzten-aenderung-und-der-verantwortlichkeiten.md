@@ -320,6 +320,15 @@ Die Matrix hatte keine Formbefunde, der Vertragsbericht 558 bestandene Fälle. `
 keine ungültige Integrations- oder Generator-Einheit. Der Diff gegen `565421d11a` enthält keinen
 E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
+### Fall → Ziel
+
+Der Name des Sperrtests benennt die beobachteten exklusiven Zählersperren im Endpunkthook. Der Objektportfall
+belegt für eine bestehende Relationskante getrennt die Endpunktsperren vor dem Lesen der Relation.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `MutationParticipantTest` „vor den Objektzeilen sperrt der Teilnehmer allein die Zähler der Identitäten, aufsteigend“ | `MutationParticipantTest` „der Endpunkthook sperrt allein die Zähler der Identitäten in vorzeichenloser Reihenfolge“ | Ziel hält alles |
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) liegt
