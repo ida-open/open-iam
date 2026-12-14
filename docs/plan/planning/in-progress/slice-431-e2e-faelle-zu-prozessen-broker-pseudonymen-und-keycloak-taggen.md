@@ -385,7 +385,8 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „das gemeldete Ende entfernt die Realm-Rolle, belegt durch Zurücklesen“ (`ohne-szenario`). Für `KC-E2E-003` fehlen
   Gruppen und Audit. `PROV-E2E-008` verlangt die weiteren Konten-Lebenszykluszustände.
 - „mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis“
-  (`ohne-szenario`). Für `KC-E2E-008` fehlen zusätzlich Rollen, Gruppen, Stammdatenänderung und Paginierung. Der Fall belegt die Anlage mit Eigentumskennzeichen.
+  (`ohne-szenario`). Für `KC-E2E-008` fehlen zusätzlich Rollen, Gruppen, Stammdatenänderung und Paginierung.
+  Der Fall belegt die Anlage mit Eigentumskennzeichen.
 - „eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene“ (`ohne-szenario`). Für `KC-E2E-004`
   beziehungsweise `PROV-E2E-014` fehlen der tatsächlich ausgelöste unbekannte Ausgang und das anschließende
   Replay-Orakel. Nachweis und Zielbenutzer sind vorab angelegt.
