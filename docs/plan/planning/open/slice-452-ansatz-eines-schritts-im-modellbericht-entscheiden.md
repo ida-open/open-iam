@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-433](../in-progress/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); Review F-2,
+[slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); Review F-2,
 Ausnahme 2 in §3 des Plans). **Datum:** 2026-12-14.
 
 ---
@@ -59,7 +59,7 @@ nennt (4) nichts. Der Satz „jede andere liest allein das Feld, an dem sie steh
 
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
-  [slice-433](../in-progress/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt
+  [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt
   selbst ist dort Ausnahme 2, die Schritte dahinter sind dort Nachbarn und bleiben es.
 - Keine Änderung der Reihenfolge der Prüfungen nach Nr. 10 c) — sie hängt nicht an der Lesart.
 - Keine Änderung des Lastenhefts — keine Lesart steht dort; ein Widerspruch wäre ein Change Request.
