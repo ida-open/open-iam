@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-access-jdk21
-hash 77ec2457ae4367b1544b86078f6a14012903fa198f4774c69b91f47eada12156
+hash df8808b20860dd63fc1c09a28881945b5093a979b9e31639444241ae9ad97457
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000100001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101111101111111110000000000000000000000001010111011000000000
 klasse f9eb6c0c32c01db1 io/github/pt9912/openiam/blf/api/AssignmentState 111000100000101010101101000000000000
@@ -52,7 +52,7 @@ klasse 2c539c69f0331ed4 io/github/pt9912/openiam/blf/api/RecordPage 110111100000
 klasse 8bb3316dafdfc3d0 io/github/pt9912/openiam/blf/api/RecordQuery 1110100010101111111111111100000000101101010011001011000000000000000000000
 klasse dc16a68ae207429e io/github/pt9912/openiam/blf/api/RecordValue$DateTime 11100000000000
 klasse 89b64037c0f40a40 io/github/pt9912/openiam/blf/api/RelationInstance 110100000000000000000000000000000000000
-klasse 9d5e9feb45ae32b7 io/github/pt9912/openiam/blf/api/RelationRef 111010000000000001000001
+klasse 9d5e9feb45ae32b7 io/github/pt9912/openiam/blf/api/RelationRef 111010000000000001100001
 klasse 228d88b0fbd234e2 io/github/pt9912/openiam/blf/api/Responsible 1111000000000100001
 klasse e890ead84c4d182c io/github/pt9912/openiam/blf/api/ResponsibleRole 1100000000000100001
 klasse 22b632fac2053dcf io/github/pt9912/openiam/blf/api/RightsChange 1101111000000000000000000000000000000000000000000000000000
@@ -66,6 +66,8 @@ klasse 432fcb1b6b8debeb io/github/pt9912/openiam/blf/api/RolesOfIdentity 1111000
 klasse d94857c6133b5ded io/github/pt9912/openiam/blf/api/ScopeViolation 1
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001101111100011
 klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
+klasse f5b8a03371439649 io/github/pt9912/openiam/blf/api/TransactionFailed 110110
+klasse aa758cc53505fef0 io/github/pt9912/openiam/blf/api/TransactionFailed$Kind 100011
 klasse 76c4c031d3a83394 io/github/pt9912/openiam/blf/api/TransactionScope$Tenant 11100000000011
 klasse c5bcefbbbd6cda9c io/github/pt9912/openiam/blf/api/TypedValue$Bool 1000000000011
 klasse c2a0cf92782bf72b io/github/pt9912/openiam/blf/api/TypedValue$Integer 1100000001001
@@ -135,7 +137,7 @@ klasse 1fff488c66b21b67 io/github/pt9912/openiam/blf/testing/memory/Removed 11
 klasse c88008d07c8c6163 io/github/pt9912/openiam/blf/testing/memory/ResourceListing 1111011110111111111000000000000000000000000000000000001111101111
 klasse 2caa639df53d6da1 io/github/pt9912/openiam/blf/testing/memory/UniqueCheck 1111000000000000000000000
 klasse 3ab5a119f48733f5 io/github/pt9912/openiam/blf/testing/memory/VersionKey 110000000000000001000000
-klasse 18255e03d1758eb1 io/github/pt9912/openiam/iam/access/AccessReadStoreKt 1111111111101111111111
+klasse 18255e03d1758eb1 io/github/pt9912/openiam/iam/access/AccessReadStoreKt 1111111111111111111111
 klasse dc6f3f4dd928024a io/github/pt9912/openiam/iam/access/AccessReadStoreKt$accessRows$1 111110111110100
 klasse 1143c139c57519ef io/github/pt9912/openiam/iam/access/AssignmentGate 1111000001111111111111111001111111111111111111111111111110011111111111111111111111111111111111011101111111111111111111111111011001100011111111111011111111111111111001110011011111111111111111111111111111111111111111111111111111110011111111111111
 klasse 44960672cef862ff io/github/pt9912/openiam/iam/access/AssignmentGate$Change 1101111111111
@@ -144,13 +146,13 @@ klasse 14d978a1621ca540 io/github/pt9912/openiam/iam/access/AssignmentGate$Handl
 klasse e0709cd1c0dde6f8 io/github/pt9912/openiam/iam/access/AssignmentGate$assign$1 1111
 klasse 1e73ca248dcc5016 io/github/pt9912/openiam/iam/access/AssignmentGate$end$1 1111
 klasse ac318be4cbefd9c8 io/github/pt9912/openiam/iam/access/OpenRoleRequest 111111000000000000000000000000000
-klasse 4fc1e9316b19dceb io/github/pt9912/openiam/iam/access/RecordEffectiveRoles 1100011111111111010111111101101111111101111111111111011110111111
-klasse 2edd0d3572aeb22e io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$Companion 11
-klasse 7974550c0bcb25a2 io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$StoredAssignment 11111111111111
-klasse 36b397b23c9607c6 io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$entries$2 11111
-klasse 50704a0db0e95e85 io/github/pt9912/openiam/iam/access/RecordPlannedAccess 110001111111110101111111101111111111
+klasse 27c83e4a8ca7fdb1 io/github/pt9912/openiam/iam/access/RecordEffectiveRoles 110111111111111111111111111111111111111111111111111111
+klasse 6223b9a739c2be1f io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$Companion 11
+klasse ca7fc75f2f010f78 io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$StoredAssignment 11111111111111
+klasse d09d4ff5a839e683 io/github/pt9912/openiam/iam/access/RecordEffectiveRoles$entries$2 11111
+klasse 50704a0db0e95e85 io/github/pt9912/openiam/iam/access/RecordPlannedAccess 110111111111111111111111101111111111
 klasse 0b5267552a12364b io/github/pt9912/openiam/iam/access/RecordPlannedAccess$Companion 11
-klasse 9ffaec615bb667d7 io/github/pt9912/openiam/iam/access/RoleResponsibilities 111111111111111100000111111111111111111111111111010111111111111111111111
+klasse 13c7d8455452080a io/github/pt9912/openiam/iam/access/RoleResponsibilities 111111111111111111011111111111111111111111111111111111010111111111111111111111
 klasse f3d02bfadb1df31b io/github/pt9912/openiam/iam/access/RoleResponsibilities$roles$1 11111100101111101110100
 klasse 5a2971fd086eba98 io/github/pt9912/openiam/iam/api/AssignmentState 111011
 klasse 63bbb8205da5a03d io/github/pt9912/openiam/iam/api/DirectoryAssignee 11111100000000000000100000000
