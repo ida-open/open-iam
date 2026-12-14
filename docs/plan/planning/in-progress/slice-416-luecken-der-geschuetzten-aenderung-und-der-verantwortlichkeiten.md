@@ -278,6 +278,12 @@ Der isolierte Teilnehmerfall nutzt den vorhandenen Mutations- und Speichervertra
   Teilnehmer-, Wächter- oder Lesevertrag belegen. §3 benennt den fehlenden Aufrufer und seine Abnahmegrenze.
 - **Rückführungsbeleg:** Der produktive Quellenpfad löste die Rückführung aus. Schnitt und Träger stehen in §3.
 
+- **Rückführungsbeleg G3:** Die Wurzelanlage hat einen produktiven Aufrufer. Die übrigen Organisationsbefehle
+  haben bislang ausschließlich den deklarierten Port. Bei einem wiederholt gewünschten Relationsbezug nimmt
+  die Planung die Endpunktsperren vor dem Abgleich mit dem vorhandenen Bezug. Der isolierte Teilnehmerfall
+  belegt hier weder den produktiven Aufrufer noch die Absicherung des Zählers gegen einen wirkungslosen Aufruf.
+  Der Neuschnitt ordnet die Pflichtorakel der produktiven Organisations- und Identitätsbefehle ihren Trägern zu.
+
 ## 5. Closure-Trigger
 
 Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz verankert Review und Verifikation.
