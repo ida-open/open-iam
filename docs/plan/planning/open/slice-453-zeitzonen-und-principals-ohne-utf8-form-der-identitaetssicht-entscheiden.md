@@ -24,7 +24,7 @@ UTF-8-Form).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md);
+[slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md);
 Review F-1, F-2 und F-5,
 Verifikation „Folgepunkte beim Planner“). **Datum:** 2026-12-14.
 
