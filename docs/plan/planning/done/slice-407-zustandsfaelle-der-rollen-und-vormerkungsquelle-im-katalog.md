@@ -217,8 +217,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 formulieren — sonst zählt das Register zwei Namen getrennt) ·
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-- **Stand der Closure:** Kopf des Implementers `766c763b2`, Review `7f32d3a15`, Verifikation `d7cc26080` (Text-Nacharbeit
-  bis `ecba57050`); `main` liegt im Zweig (Merge `96a5d2ff9`, `main` brachte allein den Anspruch auf slice-433). Die
+- **Stand der Closure:** Kopf des Implementers `766c763b2`, Review `7f32d3a15`, Verifikation `d7cc26080`
+  (Text-Nacharbeit bis `ecba57050`); `main` liegt im Zweig
+  (Merge `96a5d2ff9`, `main` brachte allein den Anspruch auf slice-433). Die
   Closure ändert weder Testquelle noch Spezifikation.
 - **Gegenstand und Ergebnis:** `SPEC-304` Nr. 1 führt `ERS-CT-01` (`EffectiveRoleSource`) und `PRS-CT-01`
   (`PlannedRelationSource`) mit Aufbau, Orakel nach `SPEC-388` Nr. 1 e) (1) bzw. (2) und Gegenprobe neben `CVP-CT-01`;
