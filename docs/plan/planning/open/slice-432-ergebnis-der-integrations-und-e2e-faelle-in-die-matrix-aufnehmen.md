@@ -41,7 +41,7 @@ Integration und E2E ein Ergebnis führt statt `nicht bewertet`. Anlass: Die Matr
 nicht bestandene ([SPEC-545](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Grenze 2
 des Sensors); danach tragen die Nachtag-Slices
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
 Tags in diese Arten, deren Ergebnis die Matrix als `nicht bewertet` führt. Die abgeschlossenen Läufe von 426 und 429
 zeigen die verfügbaren Quellen auf Einheits- und Fallebene (§3). Der Architect entscheidet über die Quelle, ihre
 Bindung an den Laufstand und den Umgang mit fehlenden Belegen.
@@ -50,7 +50,7 @@ Bindung an den Laufstand und den Umgang mit fehlenden Belegen.
 
 - Kein Nachtaggen — Tags in Integrations- und E2E-Quellen tragen
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-  [slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
+  [slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
   ändert keinen Testquelltext.
 - Kein strenger Modus und keine Aufnahme der Matrix in `make gates` — das ist der erste Re-Evaluierungs-Trigger der
   ADR (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`) und folgt der Closure der Nachtag-Slices.
