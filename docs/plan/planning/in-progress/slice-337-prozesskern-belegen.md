@@ -248,6 +248,43 @@ Befehlsfelder über seinen Aufrufer. Der erste Lauf wies das Testpaket ohne dess
 - Die gebundene Version durch die aktive ersetzen, die Digest-Prüfung übergehen, eine falsche Definition
   wählen oder einen tatsächlich ausgewerteten Feldwert durch einen konstanten Wert ersetzen.
 
+### Beobachtete Gegenproben
+
+Jede Zeile steht für einen isolierten `make test`-Lauf mit genau einem Eingriff in die bezeichnete Hauptquelle.
+Die Prozesskern- und Adapteraufrufproben liefen auf `338387809`, die beiden genauen Fälligkeitsgrenzen und die
+Worker- und Auswertungsproben auf `176e77085`. Die Instanzsicht lief auf `eace2d723`. Auf JDK 21 und JDK 25
+meldete JUnit den jeweils genannten Fall als fehlgeschlagen. Jeder Make-Aufruf endete mit Exit 2. Die Patches,
+Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
+`.harness/state/runs/slice-337/mutationen/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
+| Stelle | Einzelner Eingriff | Roter Fall auf beiden JDKs |
+|---|---|---|
+| Prozesskern (`ProcessKernel`) | Indexgrenze `next_run_at <= now` exklusiv machen | `ProcessWorkTest` „Hintergrundlauf meldet fällige Instanzen hinter der Gruppe“ |
+| Prozesskern (`ProcessKernel`) | Vorfälligkeit in `advance` übergehen | `ProcessWorkTest` „gueltige Lease wartet und ihr Ablauf gibt den begonnenen Schritt frei“ |
+| Prozesskern (`ProcessKernel`) | An `next_run_at == now` in `advance` noch warten | `ProcessWorkTest` „gueltige Lease wartet und ihr Ablauf gibt den begonnenen Schritt frei“ |
+| Übernahme (`ProcessClaimPlanner`) | Erschöpfung nach einem weiteren Versuch melden | `ProcessWorkTest` „abgelaufener letzter Versuch scheitert am gespeicherten Schritt“ |
+| Prozesskern (`ProcessKernel`) | Nach der Festschreibung den bisherigen Schritt speichern | `ProcessWorkTest` „neuer Kern setzt gespeicherten Schritt fort und Wiederholung wirkt einmal“ |
+| Prozesskern (`ProcessKernel`) | `more` trotz Folgeseite auf `false` setzen | `ProcessWorkTest` „Hintergrundlauf meldet fällige Instanzen hinter der Gruppe“ |
+| Adapteraufruf (`ProcessDispatch`) | Wiederholung unmittelbar statt nach Backoff vormerken | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Fälligen Auftrag bei Zeitgleichheit noch zurückstellen | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Erfolgreiche Quittung lässt `execution_pending` stehen | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Generation aus dem Quittungsvergleich entfernen | `ProcessDispatchTest` „alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen“ |
+| Adapteraufruf (`ProcessDispatch`) | Versuch aus dem Quittungsvergleich entfernen | `ProcessDispatchTest` „frühere Wake Quittung lässt erneuten Versuch derselben Vormerkung offen“ |
+| Hintergrundfaden (`ProcessWorker`) | `PROCESS_STEP` und `PROCESS_WAKE` vertauschen | `ProcessWorkerTest` „Worker waehlt Arbeit fuer beide Adapterbindungen“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Statusfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Definitionsfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Korrelationsfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Eine Zeile über die Seitengröße aufnehmen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Folgeabfrage an der letzten Zeile der Vorseite einschließen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Standard von 100 auf 101 erhöhen | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Mindestwert von 1 auf 0 senken | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Höchstwert von 1000 auf 1001 erhöhen | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Höchstwert von 1000 auf 999 senken | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Aktive Version 2 statt der gebundenen Version lesen | `ProcessStepEvaluationTest` „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Nur auf leeren Digest prüfen | `ProcessStepEvaluationTest` „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Erste statt der benannten Definition auswählen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Die Identitätskennung aus den Befehlsfeldern entfernen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
