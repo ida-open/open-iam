@@ -78,7 +78,7 @@ schneidet neu.
   (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`); die Aufnahme der Matrix in `make gates` ist eine eigene
   Entscheidung.
 - Kein Ergebnis für Integration und E2E — das trägt
-  [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
   dasselbe Werkzeug und teilen den Start-Trigger in §4.
 - Keine Änderung des Lastenhefts und keine Änderung der Untergrenzen — die Matrix ist ein Werkzeug der Entwicklung,
   und `tools/repo/coverage/untergrenzen.txt` bleibt unverändert.
@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`,
 `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
-[slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), und beide schärfen
+[slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), und beide schärfen
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Geprüft wird am
 Start mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`; wer zuerst startet, schließt zuerst, der
 zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach. Der Slice startet mit dem Lauf des
