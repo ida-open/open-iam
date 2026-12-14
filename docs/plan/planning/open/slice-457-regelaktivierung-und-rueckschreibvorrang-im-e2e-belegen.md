@@ -62,13 +62,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Lauf 1: T1 größer, T2 kleiner als die konfigurierte Gruppe, T3 ohne Regel. Stand 1 schreibt genau die zwei
       offenen Typaufträge im Aktivierungs-Commit. Erst der Worker legt Aufgaben an. Nach der ersten festgeschriebenen
       Gruppe von T1 hält er an. Stand 2 ergänzt genau einen offenen T1-Auftrag. Nach Freigabe schließen beide
-      T1-Aufträge getrennt mit exakter Objektmenge und Ursachenversion ab. T2 schließt unabhängig ab, T3
-      bleibt ohne Aufgabe. Erst danach wird Stand 3 mit allein geänderter Prozessdefinition ohne Auftrag wirksam.
+      T1-Aufträge getrennt mit exakter Objektmenge und Ursachenversion ab. `openActivations` führt beide T1-Aufträge
+      jeweils bis zu ihrem eigenen Abschluss, T2 nur solange offen und T3 zu keinem Zeitpunkt. T2 schließt
+      unabhängig ab, T3 bleibt ohne Aufgabe. Erst danach wird Stand 3 mit allein geänderter Prozessdefinition
+      ohne Auftrag wirksam.
 - [ ] Lauf 2: Allein Stand 1 dreimal aktivieren. Vor Commit bzw. beim Audit injizierte Fehler hinterlassen weder
-      Auftrag noch Aktivierungsereignis und behalten den bisherigen Stand. Nach erfolgreicher Aktivierung echten
-      Prozess nach der ersten festgeschriebenen T1-Gruppe abbrechen und neu starten. Prüfe je Schritt die offenen
-      Einträge, Duplikatfreiheit, `causeId` gleich `packageId`, `causeVersion` gleich `sequence` und Abschluss erst mit
-      der letzten Aufgabe. Je Typ und Stand bleiben Objektmenge und Status getrennt beobachtbar.
+      Auftrag noch Aktivierungsereignis und behalten den bisherigen Stand. Der erfolgreiche Commit erzeugt genau
+      die offenen Aufträge für T1 und T2 aus Stand 1, ohne bereits erzeugte Aufgaben. Den Prozess nach der ersten
+      festgeschriebenen T1-Gruppe abbrechen und neu starten. Je Objekt von T1 und T2 entsteht genau eine Aufgabe
+      mit `causeId` gleich `packageId` und `causeVersion` gleich `sequence` von Stand 1. Jeder Typauftrag schließt
+      mit seiner eigenen letzten Aufgabe. Eine kontrollierte Ausführung belegt den Abschluss von T2 bei offenem
+      T1. Die reguläre Bearbeitungsreihenfolge bleibt offen. T3 hat weder Auftrag noch Aufgabe. Prüfe nach jedem
+      Schritt die Menge in `openActivations` nach Paket, Stand und Typ: T1 und T2 stehen jeweils bis zum eigenen
+      Abschluss darin, T3 nie. Am Ende des Wiederanlaufs sind alle Aufgaben einmal vorhanden und alle
+      Aufträge abgeschlossen.
 - [ ] Rückschreiben nach `SPEC-004` j): älterer Auftrag schreibt bei ausstehendem neuerem. Bei zuerst wirksamem
       neuerem Ergebnis bleibt dieses erhalten, auch bei Bestätigung des vorhandenen Werts. Beobachte den
       atomaren Konkurrenzfall mit pausiertem altem Vergleich sowie Regelentfall, fehlenden gepinnten Stand

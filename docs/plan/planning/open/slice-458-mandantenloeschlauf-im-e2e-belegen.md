@@ -64,16 +64,23 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Frist und Gruppen: A enthält mehr Objekte als die Gruppengröße samt Verlauf, Relationen, Aufträgen,
       Tresor- und wartendem Outbox-Eintrag. B bleibt bedienbar und unverändert. Vormerken über den
-      Verwaltungsport. Bis eine Sekunde vor Fälligkeit keine Löschung. Zum Termin startet der Worker.
-      Nach der ersten festgeschriebenen Gruppe Prozessabbruch. Neustart setzt ohne Doppelwirkung fort
-      und der Scanner findet bei A keine Testdaten mehr in Objekt, Historie, Outbox, Aufträgen oder Tresor.
+      Verwaltungsport. Eine Sekunde vor Fälligkeit sind die Bestände erhalten. Zum Termin startet der Worker.
+      Die erste Transaktion des Löschlaufs setzt `erasureStartedAt` und speichert genau den Eintrag
+      `{ tenantId, deletedAt }` für A mit `deletedAt = erasureStartedAt` nach `SPEC-301` Nr. 5 b).
+      Prüfe den Eintrag am ersten Commit des Löschlaufs vor dem Prozessabbruch.
+      Nach der ersten festgeschriebenen Gruppe bricht der Prozess ab. Der Neustart setzt ohne Doppelwirkung fort.
+      Das Fixture belegt vorab A und B in jedem löschpflichtigen Bestand nach `SPEC-301` Nr. 5 b), etwa in den
+      Moduldatensätzen für Zugriffsanfragen. Am Ende des produktiven Laufs ist für A jeder dieser Bestände leer
+      und für B jeder Vergleichsbestand in Inhalt und Umfang unverändert. Der Scanner findet die synthetischen
+      Testwerte von A in Objekt, Historie, Outbox, Aufträgen und Tresor nicht mehr.
 - [ ] Schlüsselgrenze: gesteuerter Provider meldet nacheinander `PENDING`, `DESTROYED` mit einem Schlüssel ohne
       `destroyedAt` und vollständig `DESTROYED`. Bis dahin bleibt A `DELETION_PENDING` mit
       `iam.tenant.erasure.pending`, `CANCEL_DELETION` ergibt `TENANT_TRANSITION_INVALID` und A-Aufrufe bleiben
       `TENANT_SUSPENDED`. Danach `DELETED`. Je tatsächlich vernichtetem Pseudonymisierungsschlüssel genau ein
       `PSEUDONYM_KEY_CHANGE` mit `DESTROYED`, auch für vorher als vernichtet erfasste Schlüssel. Seit Löschbeginn
       kommt kein Eintrag des Schlüsselbestands hinzu. Signatur- und Verifikationsschlüssel verbleiben.
-- [ ] Abschluss: Das Löschprotokoll zeigt genau A und die aus `erasureStartedAt` bestimmte Zeit.
+- [ ] Abschluss: Der mit der ersten Transaktion festgeschriebene Protokolleintrag bleibt nach Neustart und
+      Abschluss unverändert und eindeutig.
       `verifyChain` bleibt auch nach `DELETED` `OK`. Die Änderung eines aufbewahrten Ereignisses ergibt
       `HASH_MISMATCH` für A. `CREATE` mit A ergibt `TENANT_ALREADY_EXISTS`.
 
@@ -102,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Fixture-Verzeichnis nach `SPEC-083` | neu oder ergänzen | Gleiches Mandanten-Fixture und geführte Uhr in beiden Kompositionen. |
+| Fixture-Verzeichnis nach `SPEC-083` | neu oder ergänzen | Gleiche Uhr, Bestandsbelegung und Vergleichsmenge je löschpflichtigem Speicher in beiden Kompositionen. |
 | `AustrittUeberAlleModuleTest.kt` und Mandanten-E2E der Referenzanwendung | Bestand als Speicherbeleg nutzen | Aufruf des Verwaltungsports, produktiver Worker, Persistenz und Testprovider im Szenario. |
 | `docs/developer/spec-abdeckung.md` | erzeugen | `TEN-E2E-004` mit vollständigem Orakel. |
 

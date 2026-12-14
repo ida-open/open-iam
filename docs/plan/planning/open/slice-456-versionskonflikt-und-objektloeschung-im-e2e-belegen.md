@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Berührte Spec-Stellen:** `SPEC-085` (`E2E-007`, `E2E-011`) · `SPEC-083` und `SPEC-084` · `SPEC-125` b), d) und f)
-· `SPEC-465` Nr. 3.
+**Berührte Spec-Stellen:** `SPEC-085` (`E2E-007`, `E2E-011`) · `SPEC-083` und `SPEC-084` ·
+`SPEC-123` · `SPEC-125` b), d) und f) · `SPEC-465` Nr. 3.
 
 **Verantwortlich:** —
 
@@ -69,8 +69,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `E2E-011`: Lösche O ohne eingehende Referenzen mit Historie, synthetischen Testwerten und beobachtetem
       wartendem Ereignis. O ist über den Objektport nicht lesbar und die Historie entfernt. Das alte Ereignis
       bleibt unverändert und trägt keine Attributwerte. Der Scanner findet die Werte in Objekt, Historie, Outbox
-      und Aufträgen nicht. Die konkrete Löschung erzeugt `OBJECT_DELETE` ohne Attributwerte und genau einen
-      Löscheintrag für `{ objectId, deletedAt }` im richtigen Mandanten nach `SPEC-125` f).
+      und Aufträgen nicht. Der fachliche Inhalt des konkreten `OBJECT_DELETE` besteht allein aus den zulässigen
+      Kennungen. Das Orakel vergleicht den vollständigen Fachfeldsatz und weist zusätzliche Fachfelder oder
+      Klartext als Fehler aus. Der Audit-Umschlag folgt `SPEC-123`.
+      Dieselbe Transaktion speichert genau einen Eintrag `{ tenantId, objectId, deletedAt }` nach `SPEC-125` f).
+      Prüfe die gespeicherte Mandantenkennung, Objektkennung und Löschzeit direkt am Datensatz. Die Lesesicht
+      des zugehörigen Mandanten zeigt zusätzlich die Projektion `{ objectId, deletedAt }`.
 
 - [ ] Jeder neue oder geänderte Fall ist fachlich getaggt. Die Katalogkennung wird erst am vollständigen
       Szenarionachweis vergeben. `make spec-abdeckung` endet ohne Formbefund und die erzeugte Matrix liegt vor.
@@ -98,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Fixture-Verzeichnis nach `SPEC-083` | neu oder ergänzen | Gemeinsame Fixtures für die beiden Katalogzeilen. |
-| `DurchstichTest.kt` und `ObjectDeletionCleanupDurchstichTest.kt` | ergänzen oder Fixture anbinden | Konkurrenz nach Gewinner, Löschumfang nach Zustand und Ausgabe. |
+| `DurchstichTest.kt` und `ObjectDeletionCleanupDurchstichTest.kt` | ergänzen oder Fixture anbinden | Gewinnerwert rücklesen, Löschumfang und Audit-Fachfelder prüfen, gespeicherten Löschprotokolleintrag samt Lesesicht vergleichen. |
 | `docs/developer/spec-abdeckung.md` | erzeugen | Zugehörige Anforderungen und Szenarien in den E2E-Fall-Tags. |
 
 ## 4. Trigger
