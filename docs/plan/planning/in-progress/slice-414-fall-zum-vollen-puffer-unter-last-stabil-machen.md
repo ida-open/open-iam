@@ -141,13 +141,15 @@ und `*EngineContractViolationTest*` (113 Fälle, vorher und nachher ohne Fehler)
 | M3 | `hold` zählt auch nach `close` und wartet (Zählung der Basis) | allein der neue Fall |
 | M4 | `hold` zählt nach `close`, gibt nicht frei | Hauptfall, neuer Fall |
 | M5 | `release` ruft `clock.changed()` nicht | allein der neue Fall (Meldung des Aufrufers) |
+| M6 | `close` ruft `clock.changed()` nicht | allein der neue Fall (Meldung aus dem Faden des Falls) |
 
+Der Hauptfall trägt keine der beiden Meldungen (M5, M6); beide trägt allein der neue Fall.
 Der Review (R4) bestätigt es für die Fassung der Basis: Der Hauptfall allein ist grün, nur der neue Fall fängt sie.
 M5 entspricht R3 des Reviews: Vor der Nacharbeit blieb sie grün (F-1).
 
 Zehn Läufe von `:blf-testing:cleanTest :blf-testing:test` unter 8 Busy-Schleifen (`CPUQuota=800%`) waren grün
 (`EngineContractsTest` je 9 Fälle). Sie belegen die Stabilität nicht: Bei 2 und 4 Treffern in je 800 Aufbauten (Tabelle
-oben) zeigen zehn grüne Läufe nichts. Die Stabilität tragen der belegte Mechanismus und die Mutationen M1 bis M5.
+oben) zeigen zehn grüne Läufe nichts. Die Stabilität tragen der belegte Mechanismus und die Mutationen M1 bis M6.
 
 Nicht geprüft: Ein Deadlock durch `clock.changed()` unter dem Monitor `buffer` in `release` ist aus dem Quelltext
 ausgeschlossen (die Uhren werten Bedingungen außerhalb ihrer Sperre aus und nehmen weder `buffer` noch `gate`), ein
