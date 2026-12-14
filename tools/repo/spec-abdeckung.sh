@@ -26,6 +26,7 @@
 # Vertragsfaelle, ein scheiterndes Werkzeug. Befunde auf stdout als `pfad:zeile: grund: kennung`, Hinweise und Summe
 # beginnen mit `spec-abdeckung:`.
 # Grenze (Nr. 6): Ob ein Fall die Festlegung prueft, die sein Tag nennt, prueft das Werkzeug nicht.
+# Tabellenzeilen definieren Kennungen am Zeilenanfang und nach horizontaler Einrueckung, ausserhalb von Codezaeunen.
 # Kopplung: die Erkennung ERKENNUNG in tools/repo/umzugsbilanz.sh (gelesen zwischen `read -r -d '' ERKENNUNG <<'AWK'`
 # und `AWK`; SPEC_ABDECKUNG_UMZUGSBILANZ nennt eine andere Datei), die Zeilenform der Herkunft und des Berichts in
 # tools/repo/stempel.sh, die Beispiele und Mutationen in tools/repo/spec-abdeckung-selbsttest.sh.
@@ -98,13 +99,24 @@ function anker(s) {
 	return s
 }
 function zelle(s) {
-	sub(/^\|[ \t]*/, "", s); sub(/[ \t]*\|.*$/, "", s)
+	sub(/[ \t]*\|.*$/, "", s)
 	if (s ~ /^`[^`]*`$/) s = substr(s, 2, length(s) - 2)
 	return s
 }
-FNR == 1 { zaun = 0; werkzeug = 0 }
-/^[ \t]*```/ { zaun = !zaun; next }
-zaun { next }
+FNR == 1 { zaun = ""; werkzeug = 0 }
+# Nur die Oeffnung liest einen Listenmarker. Die Schliessmarke steht auf ihrer eingerueckten Zeile.
+{
+	zaunzeile = $0
+	if (zaun == "") sub(/^[ \t]*([-+*]|[0-9]{1,9}[.)])[ \t]+/, "", zaunzeile)
+}
+match(zaunzeile, /^[ \t]*(```+|~~~+)/) {
+	marke = substr(zaunzeile, 1, RLENGTH); rest = substr(zaunzeile, RLENGTH + 1)
+	sub(/^[ \t]*/, "", marke)
+	if (zaun == "") zaun = marke
+	else if (index(marke, zaun) == 1 && rest ~ /^[ \t]*$/) zaun = ""
+	next
+}
+zaun != "" { next }
 datei == "L" && /^#+[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
 	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "L\t%s\t%s\n", id, anker($0)
@@ -112,8 +124,9 @@ datei == "L" && /^#+[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
 }
 datei != "S" { next }
 /^## / { werkzeug = ($0 ~ /^## 7\. Festlegungen der Harness-Werkzeuge/) ? 1 : 0; next }
-werkzeug == 2 && !/^\|/ { werkzeug = 0 }
-werkzeug == 1 && /^\|/ { werkzeug = 2 }
+{ tabelle = match($0, /^[ \t]*\|[ \t]*/); if (tabelle) zellen = substr($0, RLENGTH + 1) }
+werkzeug == 2 && !tabelle { werkzeug = 0 }
+werkzeug == 1 && tabelle { werkzeug = 2 }
 /^#+[ \t]+SPEC-[0-9]+([ \t]|$)/ {
 	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "S\t%s\n", id
@@ -124,8 +137,8 @@ werkzeug == 1 && /^\|/ { werkzeug = 2 }
 	printf "V\t%s\t%s\n", id, anker($0)
 	next
 }
-/^\|/ {
-	id = zelle($0)
+tabelle {
+	id = zelle(zellen)
 	if (id ~ /^SPEC-[0-9]+$/) { printf "S\t%s\n", id; if (werkzeug == 2) printf "W\t%s\n", id }
 	else if (id !~ /^LH-/ && id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) printf "K\t%s\n", id
 }

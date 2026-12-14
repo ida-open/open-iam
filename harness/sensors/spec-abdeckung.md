@@ -35,8 +35,9 @@ Eine Zeile eines KDoc oder Javadoc (`/** … */`), die nach `/**` bzw. `*` und L
 Tag. Das KDoc steht unmittelbar vor einer Klasse oder einem Fall; dazwischen stehen allein Annotationen, auch über
 mehrere Zeilen, keine Leerzeile und kein Kommentar. Das erste Wort ist die Kennung: `SPEC-<NNN>`, eine Kennung des
 Lastenhefts, eine Verfeinerung `LH-FA-<NN>.<a>` oder eine Katalog-Kennung aus der ersten Spalte einer Tabelle der
-Spezifikation (`REG-E2E-016`). Nach `LH-FA-<NN>` ist ein folgendes `Happy`, `Boundary` oder `Negative` das Kriterium;
-der Rest ist Freitext (`Nr. 3`) und steht allein in der Fallliste. Ein Tag der Klasse gilt für jeden ihrer Fälle;
+Spezifikation (`REG-E2E-016`), mit oder ohne Code-Span. Das erste `|` steht am Zeilenanfang oder nach Leerzeichen
+oder Tabulatoren. Nach `LH-FA-<NN>` ist ein folgendes `Happy`, `Boundary` oder `Negative` das Kriterium. Der Rest
+ist Freitext (`Nr. 3`) und steht allein in der Fallliste. Ein Tag der Klasse gilt für jeden ihrer Fälle;
 nennen Klasse und Fall dieselbe Kennung mit demselben Kriterium, zählt sie einmal, mit dem Freitext des Falls. Eine
 Kennung in einem Zeilen- oder Blockkommentar, im Rumpf oder im Namen ist kein Tag.
 
@@ -54,7 +55,8 @@ Fall und umgebende Klasse liefert die Erkennung von `make umzugsbilanz`
 
 Ein Tag in einem anderen Quellsatz zählt nicht, ebenso ein Tag an einem Fall der Art Unit, dessen Projekt keine Zeile
 in der Herkunft hat; der Lauf nennt ihn als Hinweis, ebenso einen Tag an einer Klasse ohne erkannten Fall. Integration
-und E2E lesen die Herkunft nicht.
+und E2E lesen die Herkunft nicht. Die externen Verbraucher-Beispiele haben keine eigene Herkunftszeile. Die
+Matrix kann den getaggten Unit-Fall des Testkits ausweisen, der das Ergebnis des Verbraucher-Laufs prüft.
 
 ## Die Matrix
 
@@ -92,9 +94,12 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    die Striche und Anführungszeichen bleiben stehen; einen falschen Anker meldet `make docs-check` an der Matrix.
    Ebenso eine Matrix, deren Block *Befunde* eine Kennung des Lastenhefts nennt, die dort nicht definiert ist: Sie steht
    ohne Verweis und ist für `make docs-check` eine Kennung ohne Link; eine Matrix mit Befund wird nicht committet.
-5. **Spezifikation** — Definiert ist, was als Überschrift oder in der ersten Spalte einer Tabelle steht, außerhalb
-   umzäunter Blöcke. Die Festlegungen eines Werkzeugs sind die der ersten Tabelle nach der Überschrift
-   `## 7. Festlegungen der Harness-Werkzeuge`; ändert sich diese Überschrift, stehen sie unter *Ohne Nachweis*.
+5. **Spezifikation** — Das Werkzeug liest Überschriften und Tabellenzeilen zeilenweise. Tabellenzeilen in Zitaten
+   und umzäunten Codeblöcken definieren keine Kennung. Ein Codezaun kann am Beginn einer eingerückten Zeile oder
+   direkt am Listenmarker öffnen. Die passende Schließmarke steht nach einer möglichen Einrückung für sich.
+   Die Festlegungen eines Werkzeugs sind die der ersten Tabelle
+   nach der Überschrift `## 7. Festlegungen der Harness-Werkzeuge`. Ändert sich die Überschrift, stehen die
+   Festlegungen unter *Ohne Nachweis*.
 
 **Wie groß der Ausschnitt ist, sagt der Lauf:** Die letzte Zeile nennt die Zahl der Fälle mit Kennung, der
 Festlegungen ohne Nachweis und der Befunde.
@@ -116,10 +121,14 @@ nicht definiert, auch mit angehängtem Satzzeichen) und `ohne-ziel` (das KDoc st
 `make spec-abdeckung-selbsttest` baut je Beispiel aus `tools/repo/spec-abdeckung/beispiele.sh` einen Baum in einem
 Wegwerfverzeichnis, mit Lastenheft, Spezifikation, Herkunft und Bericht der Vertragsfälle, und fährt das Werkzeug
 darin. Verglichen werden Exit, die Fallliste, die genaue Menge der Befundzeilen, genannte Zeilen von Ausgabe und Matrix
-und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf; bei Exit 2 darf weder Fallliste noch Matrix
-entstehen. Je Form des Tags, je Art, je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund
-`nicht-definiert` je Form der Kennung und je Form der Definition, für einen unlesbaren Bericht je Form; ein
-scheiterndes Werkzeug stellt ein Beispiel mit einem `tr`, das mit 1 endet, vorn im `PATH`. Ein Beispiel hält die
+und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf. Die Soll-Ausgabe kann auch vorgeben, dass
+eine Zeile fehlt. Bei Exit 2 darf weder Fallliste noch Matrix entstehen. Beispiele halten nackte und eingerückte
+Tabellenzeilen, Gegenproben in Zitaten und Codeblöcken sowie getaggte und ungetaggte Fälle ohne Herkunft. Die
+Codeproben halten Zaunöffnungen an Listenmarkern und echte Tabellen nach dem Zaun. Sie halten kürzere oder
+andersartige Marken und Marken mit Listenmarker oder Textrest als Code im aktiven Zaun. Je Form des Tags, je Art,
+je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund `nicht-definiert` je Form der Kennung und
+der Definition, für einen unlesbaren Bericht je Form.
+Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Beispiel hält die
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
 muss mindestens ein Beispiel rot machen; eine, die keines rot macht, ist Exit 1, eine, deren Muster im Werkzeug nicht

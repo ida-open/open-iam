@@ -7,6 +7,7 @@
 #   mit_vertrag              die Vertragsfaelle gehoeren zum Vergleich der Fallliste
 #   befund <zeile>           eine Befundzeile auf stdout; die Menge der Befundzeilen ist genau die Menge dieser Angaben
 #   zeile <text>             <text> steht in der Ausgabe (stdout und stderr)
+#   nicht_zeile <text>       <text> fehlt in der Ausgabe
 #   matrix <zeile>           <zeile> ist eine Zeile der Matrix
 #   nicht_matrix <zeile>     <zeile> ist keine Zeile der Matrix
 #   voll                     die Matrix ist genau stdin
@@ -364,6 +365,196 @@ b_disabled() {
 	matrix "| Unit | a/src/test/kotlin/p/AlphaTest.kt | AlphaTest | eins | \`SPEC-001\` | nicht gelaufen |"
 }
 
+# Kennung: Erste Spalte mit horizontaler Einrueckung; Freitext aendert den Schluessel nicht.
+b_katalogtabellen() {
+	cat >>spec/specification.md <<-'MD'
+
+		### SPEC-299 — Eigener Adapter
+
+		| ID | Fall |
+		|---|---|
+		| KAT-01 | Ebene Tabelle |
+
+		1. Eingerueckte Tabelle:
+
+		   | ID | Fall |
+		   |---|---|
+		   | `KAT-02` | Leerzeichen |
+	MD
+	printf '%s\n' $'\t| KAT-03 | Tabulator |' $' \t | `KAT-04` | Gemischt |' \
+		'   | KAT-05 | Im Freitext des Tags |' >>spec/specification.md
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec KAT-01
+		     * @spec KAT-02
+		     * @spec KAT-03
+		     * @spec KAT-04
+		     * @spec SPEC-299 Nr. 5 Vertragsfall KAT-05
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;KAT-01;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;KAT-02;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;KAT-03;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;KAT-04;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;SPEC-299;-;Nr. 5 Vertragsfall KAT-05;PASS
+	TSV
+	matrix '| `KAT-01` | 1 | 0 | 0 | 0 |'
+	matrix '| `KAT-02` | 1 | 0 | 0 | 0 |'
+	matrix '| `KAT-03` | 1 | 0 | 0 | 0 |'
+	matrix '| `KAT-04` | 1 | 0 | 0 | 0 |'
+	matrix '| `SPEC-299` | 1 | 0 | 0 | 0 |'
+	nicht_matrix '| `KAT-05` | 1 | 0 | 0 | 0 |'
+}
+
+# Befund: Die erste Spalte eines Zitats oder Codebeispiels definiert keine Kennung.
+b_katalog_im_beispiel() {
+	cat >>spec/specification.md <<-'MD'
+
+		> | ID | Fall |
+		> |---|---|
+		> | `DEMO-CT-01` | Zitat |
+
+		1. Codebeispiel:
+
+		   ````text
+		   ```
+		   | `DEMO-CT-02` | Code nach kuerzerer Marke |
+		   ~~~~
+		   | `DEMO-CT-05` | Code nach fremder Marke |
+		   ````
+
+		   ~~~text
+		   | `DEMO-CT-03` | Code in Tilden-Zaun |
+		   ~~~
+	MD
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec DEMO-CT-01
+		     * @spec DEMO-CT-02
+		     * @spec DEMO-CT-03
+		     * @spec DEMO-CT-04
+		     * @spec DEMO-CT-05
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 1
+	befund "$A1:3: nicht-definiert: DEMO-CT-01"
+	befund "$A1:4: nicht-definiert: DEMO-CT-02"
+	befund "$A1:5: nicht-definiert: DEMO-CT-03"
+	befund "$A1:6: nicht-definiert: DEMO-CT-04"
+	befund "$A1:7: nicht-definiert: DEMO-CT-05"
+}
+
+# Die Oeffnung kann Teil des Listenpunkts sein. Der Zaun endet an einer eigenen passenden Marke.
+b_codezaun_am_listenmarker() {
+	cat >>spec/specification.md <<-'MD'
+
+		1. ```text
+		   | FENCE-DEMO-01 | Zaun am nummerierten Punkt |
+		   - ```
+		   | FENCE-DEMO-02 | Hinter einem Listenmarker im Zaun |
+		   ``` fortsetzung
+		   | FENCE-DEMO-03 | Hinter einer Marke mit Textrest |
+		   ```
+
+		123456789) ~~~text
+		           | FENCE-DEMO-04 | Zaun am Punkt mit Klammer |
+		           ~~~
+
+		+	~~~text
+		  | FENCE-DEMO-05 | Zaun nach Plus |
+		  ~~~
+
+		* ```text
+		  | FENCE-DEMO-06 | Zaun nach Stern |
+		  ```
+
+		- ```text
+		  | FENCE-DEMO-07 | Zaun nach Bindestrich |
+		  ```
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-01 | Tabelle nach den Zaeunen |
+	MD
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec FENCE-DEMO-01
+		     * @spec FENCE-DEMO-02
+		     * @spec FENCE-DEMO-03
+		     * @spec FENCE-DEMO-04
+		     * @spec FENCE-DEMO-05
+		     * @spec FENCE-DEMO-06
+		     * @spec FENCE-DEMO-07
+		     * @spec LIST-CAT-01
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 1
+	befund "$A1:3: nicht-definiert: FENCE-DEMO-01"
+	befund "$A1:4: nicht-definiert: FENCE-DEMO-02"
+	befund "$A1:5: nicht-definiert: FENCE-DEMO-03"
+	befund "$A1:6: nicht-definiert: FENCE-DEMO-04"
+	befund "$A1:7: nicht-definiert: FENCE-DEMO-05"
+	befund "$A1:8: nicht-definiert: FENCE-DEMO-06"
+	befund "$A1:9: nicht-definiert: FENCE-DEMO-07"
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-01;-;-;PASS
+	TSV
+	matrix '| `LIST-CAT-01` | 1 | 0 | 0 | 0 |'
+}
+
+# Mehr als neun Ziffern oder fehlender Abstand lassen die Marke im Text stehen.
+b_zaunmarke_nach_text() {
+	cat >>spec/specification.md <<-'MD'
+
+		1.```text
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-02 | Tabelle hinter Text ohne Abstand |
+
+		1234567890. ~~~text
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-03 | Tabelle hinter Text mit zehn Ziffern |
+	MD
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec LIST-CAT-02
+		     * @spec LIST-CAT-03
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-02;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-03;-;-;PASS
+	TSV
+	matrix '| `LIST-CAT-02` | 1 | 0 | 0 | 0 |'
+	matrix '| `LIST-CAT-03` | 1 | 0 | 0 | 0 |'
+}
+
 # Art: Ergebnis der Einheit gleich mit welcher Entscheidung und welchem JDK.
 b_herkunft() {
 	datei g/src/test/kotlin/p/GammaTest.kt <<-'KT'
@@ -378,6 +569,7 @@ b_herkunft() {
 	faelle <<-'TSV'
 		g/src/test/kotlin/p/GammaTest.kt;GammaTest;eins;test;Unit;SPEC-005;-;-;PASS
 	TSV
+	matrix '| `SPEC-005` | 1 | 0 | 0 | 0 |'
 }
 
 # Art: anderer Quellsatz, Projekt ohne Herkunft, Klasse ohne Fall zaehlen nicht und stehen als Hinweis.
@@ -391,10 +583,15 @@ b_zaehlt_nicht() {
 		}
 	KT
 	datei x/src/test/kotlin/p/FremdTest.kt <<-'KT'
-		/** @spec SPEC-001 */
 		class FremdTest {
+		    /** @spec SPEC-001 */
 		    @Test
 		    fun zwei() {
+		    }
+
+		    /** Prüft SEC-01. */
+		    @Test
+		    fun ohneTag() {
 		    }
 		}
 	KT
@@ -407,7 +604,9 @@ b_zaehlt_nicht() {
 	KT
 	soll 0
 	zeile "spec-abdeckung: Hinweis: a/src/messung/kotlin/p/MessTest.kt: MessTest \"eins\": Quellsatz messung hat keine Art"
-	zeile "Projekt x hat keine Zeile in der Herkunft"
+	zeile 'FremdTest "zwei": Projekt x hat keine Zeile in der Herkunft'
+	nicht_zeile 'FremdTest "ohneTag":'
+	nicht_matrix '| `SEC-01` | 0 | 0 | 0 | 0 |'
 	zeile "spec-abdeckung: Hinweis: $A/Hilfe.kt: Klasse Hilfe traegt einen Tag und hat keinen erkannten Fall"
 	matrix "| \`SPEC-001\` |"
 }

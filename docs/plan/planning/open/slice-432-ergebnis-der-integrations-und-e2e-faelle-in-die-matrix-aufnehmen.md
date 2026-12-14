@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Integration und E2E ein Ergebnis führt statt `nicht bewertet`. Anlass: Die Matrix zählt getaggte Fälle dieser Arten,
 nicht bestandene ([SPEC-545](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Grenze 2
 des Sensors); danach tragen die Nachtag-Slices
-[slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
+[slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) Tags in diese Arten,
 ohne dass die Spalte einen Lauf zeigt. Zwei Lesarten stehen zur Entscheidung: Für Integration schreibt jeder Lauf nach
 `PASS` einen Stempel je Einheit (`integration-<Projekt>-jdk<z>`), den die Matrix wie die Herkunft der Unit-Einheiten
@@ -50,7 +50,7 @@ Testumgebung vorhanden, `make e2e-report` liest sie bereits.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Nachtaggen — Tags in Integrations- und E2E-Quellen tragen
-  [slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
+  [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
   [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md); dieser Slice
   ändert keinen Testquelltext.
 - Kein strenger Modus und keine Aufnahme der Matrix in `make gates` — das ist der erste Re-Evaluierungs-Trigger der
@@ -116,9 +116,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Nutzer oder der Architect hat die Aufnahme verlangt; mindestens ein
 Nachtag-Slice für Integration
-([slice-426](../open/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)) liegt in
-`done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`,
-`tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
+([slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md))
+liegt in `done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert
+`tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
 [slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), und beide
 schärfen [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Wer
 zuerst startet, schließt zuerst; der zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.

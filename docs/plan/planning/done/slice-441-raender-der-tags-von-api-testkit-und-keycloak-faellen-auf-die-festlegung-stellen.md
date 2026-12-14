@@ -86,7 +86,7 @@ V-5, V-6). Die Fälle liegen in `JavaCallersTest.java` (`open-iam-api`), `Keyclo
   dieser Slice stellt nur Fälle und Tags auf das, was heute gilt oder nach slice-440 gilt.
 - Keine Änderung von `src/main` — ein Fall, der nur mit geändertem Code grün wird, ist ein Befund für slice-440.
 - Kein Werkzeugrand von `make spec-abdeckung` und keine Herkunft des Verbraucher-Projekts — das trägt
-  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+  [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 - Keine Fälle für Festlegungen ohne Nachweis — die Matrix zeigt sie, die Fall-Slices der Module tragen sie.
 
 ## 2. Definition of Done

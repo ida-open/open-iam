@@ -8850,8 +8850,12 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    `@TestFactory` oder `@ParameterizedTest` wie in Anm. 11 Nr. 2. Je Zeile genau eine Kennung.
    - a) **Kennung:** `SPEC-<NNN>`, `LH-FA-<NN>`, `LH-QA-<NN>`, `LH-RB-<NN>`, eine Verfeinerung `LH-FA-<NN>.<a>` oder
      eine Katalog-Kennung: ein Wert der Form `<PRÄFIX>-<Nummer>`, in Code-Span oder ohne, in der ersten Spalte einer
-     Tabelle dieser Spezifikation. Definiert ist eine Kennung des Lastenhefts durch ihre Überschrift dort, eine
-     `SPEC-<NNN>` durch ihre Überschrift oder ihre Zeile in einer Tabelle dieser Spezifikation.
+     Tabelle dieser Spezifikation. Das erste `|` einer Tabellenzeile steht am Zeilenanfang oder nach führenden
+     Leerzeichen oder Tabulatoren. Tabellenzeilen in Zitaten und umzäunten Codeblöcken definieren keine Kennung.
+     Ein Codezaun kann am Zeilenbeginn mit optionaler Einrückung oder direkt hinter einem Listenmarker mit
+     Leerzeichen oder Tabulator öffnen. Die passende Schließmarke steht mit optionaler Einrückung für sich.
+     Definiert ist eine Kennung des Lastenhefts durch ihre Überschrift dort, eine `SPEC-<NNN>` durch ihre
+     Überschrift oder ihre Zeile in einer Tabelle dieser Spezifikation.
    - b) **Kriterium:** Folgt einer Kennung `LH-FA-<NN>` eines der Wörter `Happy`, `Boundary` oder `Negative`, ist es
      ihr Kriterium; nach jeder anderen Kennung ist es Freitext.
    - c) **Freitext:** Was nach Kennung und Kriterium steht (etwa `Nr. 9`), gehört nicht zum Schlüssel der Matrix; es
@@ -8862,7 +8866,9 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    - a) **Unit** (`src/test`): Ergebnis ist das der Einheit `test-<Projekt>-jdk<z>` in
      `build/stempel/abdeckung/herkunft` des letzten `make test` (Anm. 8 Nr. 3), gleich mit welcher Entscheidung. Bei
      `PASS` gilt jeder Fall der Einheit als bestanden, ein Fall mit `@Disabled` als nicht gelaufen. Ein Fall eines
-     Projekts ohne Zeile in der Herkunft zählt nicht und steht als Hinweis.
+     Projekts ohne Herkunftszeile erscheint mit Tag als Hinweis und fehlt in Fallliste und Matrix. Die externen
+     Verbraucher-Beispiele der Testkits haben keine eigene Herkunftszeile. Die Matrix kann den getaggten Unit-Fall
+     des Testkits ausweisen, der das Ergebnis des Verbraucher-Laufs prüft.
    - b) **Contract:** je Eintrag des Berichts unter `build/reports/contract-test/<modul>/contract-test.json` desselben
      `make test` (Anm. 6) die `ruleId` als Kennung und `ergebnis` als Ergebnis; ein Tag ist dafür nicht nötig.
    - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der
@@ -8899,7 +8905,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen. Integration und E2E haben kein
    Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits; kein Gate hält sie gleich mit dem
    Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
-   erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit.
+   erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit. Die
+   Tabellenzeilen für die Kennungen erkennt es ebenfalls zeilenweise am Text.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -23768,3 +23775,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-13 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 85 (SPEC-539) |
 | 2026-12-14 | Fallkatalog der Modulverträge: eigene Zustandsfälle `ERS-CT-01` der Rollenquelle (beendete Zuweisungen) und `PRS-CT-01` der Vormerkungsquelle (bestehende und beendete Zugriffe) in der Tabelle der Modulverträge (SPEC-304 Nr. 1) |
 | 2026-12-14 | Festlegungen zur Identitätssicht: Zeitzone des Mandanten fehlt oder ist unbekannt (SPEC-339 Nr. 2); `mac` ohne 32 Bytes (SPEC-346 Nr. 2 b)); Principal ohne UTF-8-Form (SPEC-346 Nr. 3 g)); Name der Operation und zweite Bindung der Anlage (SPEC-440 Nr. 6 j)); Quelle einer Verknüpfung nicht lesbar (SPEC-356 Nr. 7); Audit der abgewiesenen Anlage einer Einheit (SPEC-341 Nr. 3 b)) |
+| 2026-12-14 | Kennungen der Abdeckungsmatrix auch aus eingerückten Tabellen; Textform, Zitate und Codezäune auch an Listenmarkern; Verbraucher-Beispiele der Testkits ohne eigene Herkunft (SPEC-545 Anm. 12 Nr. 1 a), Nr. 2 a), Nr. 6) |
