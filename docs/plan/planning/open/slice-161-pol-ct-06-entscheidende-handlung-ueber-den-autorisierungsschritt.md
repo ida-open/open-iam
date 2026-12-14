@@ -1,4 +1,4 @@
-# Slice slice-161: `POL-CT-06`: entscheidende Handlung über den Autorisierungsschritt mit Zuordnung der Identität
+# Slice slice-161: `POL-CT-06` und `POL-CT-20` am Autorisierungsschritt belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -15,9 +15,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (j bis l);
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell);
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) (Scope: Zuordnung);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-382` Nr. 2 und Nr. 8 (`POL-CT-06`) · `SPEC-346` Nr. 3 · `SPEC-348` Nr. 2 · `SPEC-500`
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 2, Nr. 3 und Nr. 8 (`POL-CT-06`, `POL-CT-20`) · `SPEC-346` Nr. 3 ·
+`SPEC-348` Nr. 1 und Nr. 2 · `SPEC-383` · `SPEC-393` · `SPEC-087` · `SPEC-500`
 
 **Verantwortlich:** —
 
@@ -34,23 +36,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Fall `POL-CT-06` (`SPEC-382` Nr. 8) läuft im Gerüst von `slice-134` über den Autorisierungsschritt mit der
-ausgelieferten Umsetzung, allen Erlaubnissen und drei Principals — ohne zugeordnete Identität, mit Art `SERVICE`, mit
-`active` falsch: Das Ergebnis ist `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`, die Handlung ändert nichts, und die
-Abweisung steht im Audit der Handlung mit `REJECTED`. `ContractGateTest` führt `POL-CT-06` als Soll.
+**Ziel**
 
-**Herkunft:** [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt
-gebaut“
-(`POL-CT-06`); Review F-2, Verifikation V-1 und V-2.
+- `POL-CT-06` (`SPEC-382` Nr. 8) läuft im Gerüst von `slice-134` über den echten Autorisierungsschritt mit der
+  ausgelieferten Policy und allen Erlaubnissen. Die entscheidende Handlung weist einen Principal ohne zugeordnete
+  Identität mit `IDENTITY_CONTEXT_MISSING` ab und einen Principal mit Identität der Art `SERVICE` bzw. inaktiv mit
+  `ACCESS_DENIED`. Jede Abweisung erscheint im Audit der Handlung mit `REJECTED` und hat keine Wirkung.
+- `POL-CT-20` nutzt denselben Aufbau mit einer gewöhnlichen und einer vorbehaltenen Aktion. Die konkrete Policy
+  erlaubt dem Principal beide Aktionen, und der kontrollierte `SystemRoleProvider` liefert im erreichbaren Zustand
+  `security-officer`. Je Aktion wird der Provider werfend, länger als `POLICY_MAX_DURATION` blockierend und
+  `null` liefernd geprüft. Jeder Ausfall ergibt `POLICY_UNAVAILABLE`, der Policy-Port bleibt unaufgerufen,
+  die Handlung hat keine Wirkung und erzeugt kein Audit-Ereignis. Nach Wiederkehr liefert die Policy für beide
+  Aktionen `ALLOW`.
+
+**Herkunft:** `POL-CT-06` aus [slice-137](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md) §3
+„Benannt statt gebaut“ (Review F-2, Verifikation V-1 und V-2). `POL-CT-20` aus der Übergabe in §7 von
+[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Prüfung der nicht aktiven Identität im Schritt, die Systemrollen und die vorbehaltenen Aktionen — `slice-160`; der
-  Fall hier setzt sie voraus.
-- Die Zuordnung der Principals (`SPEC-346`) und die entscheidenden Handlungen selbst (`SPEC-348` Nr. 1) — Slices von
-  `wave-005-iam`; dieser Slice fährt den Fall an einer vorhandenen entscheidenden Handlung und baut keine eigene.
-- Eine abgeschwächte Fassung des Falls vor der Zuordnung — sie liefe unter der Kennung `POL-CT-06` und sagte mehr zu,
-  als sie hält (Review `slice-137`, Verdikt).
+- Implementierung der Prüfung inaktiver Identitäten, der Systemrollen oder der vorbehaltenen Aktionen. Beide Fälle
+  setzen die Umsetzung aus `slice-160` voraus.
+- Implementierung der Zuordnung (`SPEC-346`) oder der Handlungen (`SPEC-348` Nr. 1). Die Fälle brauchen vorhandene
+  Operationen aus `wave-005-iam` und teilen ihren Testaufbau.
+- Erneute Prüfung der Unit-Teilzusagen aus `SecurityTest`. Die Tags aus `slice-442` belegen bereits das Wartebudget
+  und die Abweisung vor Policy-Port und Lesesicht. Der neue Fall hält das vollständige Orakel an der Operation.
 
 ## 2. Definition of Done
 
@@ -62,8 +72,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `POL-CT-06` läuft grün gegen den Schritt mit der Zuordnung der Identität und der Bedingung entscheidender
       Handlungen (`SPEC-348` Nr. 2) und rot gegen eine Umsetzung, die einen der drei Principals durchlässt;
       `ContractGateTest` führt die Kennung als Soll.
-- [ ] Die Abweisung erscheint im Audit der Handlung mit `REJECTED`, und die Handlung ändert keinen Zustand (kein Objekt,
-      keine Relation, kein Ereignis).
+- [ ] Bei `POL-CT-06` erscheint die Abweisung im Audit der Handlung mit `REJECTED` und die Handlung ändert keinen
+      Zustand (kein Objekt, keine Relation, kein Ereignis).
+- [ ] `POL-CT-20` prüft mit echter Policy im Autorisierungsschritt sechs einzelne Ausfallaufrufe und zwei
+      Wiederanläufe nach der Satztabelle in §3. Jeder Ausfall liefert `POLICY_UNAVAILABLE` und hinterlässt null
+      Portaufrufe, keine fachliche Wirkung und kein Audit-Ereignis. Nach Wiederkehr mit `security-officer`
+      liefert die konkrete Policy für beide Aktionen `ALLOW`. `ContractGateTest` führt den Fall als Soll und
+      eine gezielte Vertragsverletzung macht ihn rot.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,15 +101,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` (`PolicyContract`) | update | `POL-CT-06` mit Aufbau und Orakel nach `SPEC-382` Nr. 8, ohne Abschwächung |
-| `blf-testing` (`ContractGateTest`, `PolicyDefect`) | update | Soll-Liste mit `POL-CT-06`; Verletzung, unter der der Fall rot wird |
-| Test der gewählten entscheidenden Handlung | update | der Schritt gegen die Zuordnung aus `open-iam-identity` |
+| `blf-testing` (`PolicyContract` und seine Fälle) | update | Katalogfälle `POL-CT-06` und `POL-CT-20` mit gemeinsamer Einrichtung der ausgelieferten Policy und des echten Autorisierungsschritts |
+| `blf-testing` (`ContractGateTest`, `PolicyDefect`) | update | Soll-Liste und gezielte Vertragsverletzungen; für `POL-CT-20` zeigt ein roter Gegenfall, dass die Abweisung bei Ausfall an der richtigen Grenze beobachtet wird |
+| Test der gewählten Operationen | update | Vorhandene Handlung mit Identitätszuordnung und ihr Audit; gewöhnliche und vorbehaltene Aktion mit Beobachtung von Policy-Port, Schreibwirkung und Audit am gemeinsamen Aufbau |
+| `blf/testing/blf-testing/verbraucher/src/test/kotlin/beispiel/BeispielPolicy.kt` | update | Bestehende Soll-Fallliste des Maven-Verbrauchers an den Vertragsbericht anbinden und gezielten Gegenfall für `POL-CT-05` erhalten |
 
-- Das Maven-Verbraucherbeispiel für `OWN-ADAPTER-04` übernimmt `POL-CT-06` in seine Soll-Fallliste, sobald es die
-  echte Schritt-Fixture der entscheidenden Handlung aufrufen kann. Das Beispiel prüft den zusätzlichen Positivfall
-  und behält die gezielte Verletzung für `POL-CT-05`.
-- Welche entscheidende Handlung den Fall trägt, wählt der Bau aus `SPEC-348` Nr. 1; die Wahl steht in §3 der
-  Plan-Fortschreibung.
+Die Wahl der aufrufbaren Operationen und ihrer Testdateien steht vor dem Start in §3. Die entscheidende Handlung kommt
+aus `SPEC-348` Nr. 1 und trägt `POL-CT-06`. Ist ihre Aktion auch für `POL-CT-20` geeignet, benutzt sie der zweite Fall
+für ihren Aktionstyp. Die zweite Aktion läuft über dieselbe Schrittkonfiguration mit der ausgelieferten Policy. Ein
+zählender Delegat beobachtet Aufrufe des Policy-Ports, und die vorhandene Operations-Fixture zeigt Schreibwirkung und
+Audit-Differenz je Aufruf. Kontrolliert werden die Antworten des Providers über Fehlerinjektion nach `SPEC-087`.
+Der Maven-Verbraucher führt `POL-CT-06` in der Soll-Fallliste, sobald seine vorhandene Fixture die echte Handlung
+aufrufen kann. Seine Soll-Liste für `POL-CT-20` folgt derselben über den Autorisierungsschritt ausführbaren Fixture.
+
+### Satztabelle und Zustände
+
+| Festlegung | Zustand oder Aufruf | Beobachtung |
+|---|---|---|
+| `SPEC-382` Nr. 8, `POL-CT-06`, `SPEC-348` Nr. 2 | Erlaubnis der konkreten Policy. Je eine Ausführung ohne Identitätszuordnung, mit Art `SERVICE` und mit `active` falsch | Ohne Zuordnung `IDENTITY_CONTEXT_MISSING`, sonst `ACCESS_DENIED`. Je Fall keine Wirkung, Audit der Handlung `REJECTED`. |
+| `SPEC-382` Nr. 3 und Nr. 8, `POL-CT-20`, `SPEC-087`, `SPEC-393` | Gewöhnliche Aktion × Provider wirft, blockiert über `POLICY_MAX_DURATION` oder liefert `null` | Je Aufruf `POLICY_UNAVAILABLE`, null Aufrufe am Policy-Port, keine Schreibwirkung und kein neues Audit-Ereignis. |
+| `SPEC-382` Nr. 3 und Nr. 8, `POL-CT-20`, `SPEC-383` | Vorbehaltene Aktion × dieselben drei Ausfälle | Je Aufruf `POLICY_UNAVAILABLE`, null Aufrufe am Policy-Port, keine Schreibwirkung und kein neues Audit-Ereignis. |
+| `SPEC-382` Nr. 8, `POL-CT-20` | Provider wieder erreichbar, liefert `security-officer`. Je ein neuer Aufruf beider Aktionen mit unveränderten Erlaubnissen und einem für beide Aktionen gültigen Principal | Je Aufruf `ALLOW` von der konkreten Policy. |
 
 ## 4. Trigger
 
@@ -103,15 +130,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [`slice-160`](../done/wave-003-persistenz/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md)
-liegt in `done/`,
-`resolve` setzt `Caller.identity` aus der Zuordnung nach `SPEC-346` Nr. 3, und mindestens eine entscheidende Handlung
-aus `SPEC-348` Nr. 1 ruft die Bedingung nach Nr. 2.
+liegt in `done/`. `resolve` setzt `Caller.identity` aus der Zuordnung nach `SPEC-346` Nr. 3, und eine vorhandene
+entscheidende Handlung nach `SPEC-348` Nr. 1 ruft die Bedingung nach Nr. 2. Im selben Aufbau sind gewöhnliche und
+vorbehaltene Aktion mit der ausgelieferten Policy, austauschbarem `SystemRoleProvider` und beobachtbarer Schreib-
+und Audit-Grenze aufrufbar.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Handlung, die den Fall trägt, ist nicht gebaut und müsste
-  hier entstehen; sie geht in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 8 ändert `POL-CT-06` in Aufbau oder Orakel.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine tragende Handlung oder ihre Schreib- oder Audit-Grenze
+  müsste produktiv gebaut werden. Die fehlende Umsetzung geht in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 8 ändert Aufbau oder Orakel von `POL-CT-06`
+  oder `POL-CT-20`.
 
 ## 5. Closure-Trigger
 
@@ -128,10 +157,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Fall prüft, was `slice-160` im Schritt hält, ein zweites Mal; fällt er unter der Mutation des Schrittes nicht rot,
-  hat er keinen eigenen Beobachter (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
-- Der Aufbau des Falls braucht ein Audit der Handlung und die Zuordnung zugleich und ist nicht herstellbar, wenn eine
-  der beiden im Gerüst fehlt (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`) — **Ausgang:** bei Closure.
+- `POL-CT-06` prüft die Sicherung aus `slice-160` erneut. Bleibt er bei einer Mutation des Schritts grün, fehlt ihm
+  ein eigener Beobachter (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
+- Beide Fälle brauchen die beobachtbare Audit-Grenze der Handlung. `POL-CT-06` braucht zusätzlich die Zuordnung,
+  `POL-CT-20` einen steuerbaren Provider und die beobachtbare Schreibgrenze. Fehlt ein Beobachter, lässt sich das
+  jeweilige Orakel im Gerüst nicht herstellen (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`).
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

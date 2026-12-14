@@ -52,7 +52,7 @@ Grenze:
    Spezifikation (drei Leerzeichen vor dem `|`), und zwei Fälle in `SecurityTest` („POL CT 20 gibt bei unverstrichener
    Zeit …“, „POL CT 20 weist Ausfall vor Policy und Lesesicht ab …“) tragen sie als Wort im Namen und keinen Tag
    (Review und Verifikation von slice-418, F-8, V-5). Die beiden Fälle belegen die Teilzusagen aus `SPEC-393` und
-   `SPEC-382` Nr. 3. Der vollständige Katalogfall bleibt als Grenze mit Übergabe an den Planner in §3 und §7.
+   `SPEC-382` Nr. 3. Den vollständigen Katalogfall führt §7 mit seinem Folge-Slice.
    Lesart A: Das Werkzeug liest die erste Spalte einer eingerückten Tabelle wie die am Zeilenanfang (Spezifikation
    und Werkzeug ändern sich, der Selbsttest bekommt ein Beispiel je Einrückung). Lesart B: Die Spezifikation führt
    die Tabelle am Zeilenanfang. Lesart C: Der Rand bleibt, mit Grund und Träger.
@@ -86,23 +86,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung und Spezifikation: Die Wahl des Architects steht für beide Fragen vor der Umsetzung in §3.
+- [x] Entscheidung und Spezifikation: Die Wahl des Architects steht für beide Fragen vor der Umsetzung in §3.
       `SPEC-545` Anm. 12 nennt die Tabellenformen und die Herkunftsgrenze ohne ADR- und Slice-Verweise.
-- [ ] Werkzeug und Beispiele: `make spec-abdeckung-selbsttest` deckt die Fälle der Satztabelle in §3 ab. Jede
+- [x] Werkzeug und Beispiele: `make spec-abdeckung-selbsttest` deckt die Fälle der Satztabelle in §3 ab. Jede
       Mutation der Liste färbt ein Beispiel rot. `make spec-abdeckung` endet mit Exit 0. Die Fallliste weist die
       betroffenen Unit-Fälle für `OWN-ADAPTER-06`, `SPEC-393` und `SPEC-382` Nr. 3 aus. `POL-CT-20` bleibt ohne
       Matrixzeile, der Rest steht in §7. Die IAM-Verbraucher-Probe bleibt im Testaufbau und ihr Herkunftshinweis
       entfällt mit ihrem Tag.
-- [ ] Sensor-Beschreibung und Index: `harness/sensors/spec-abdeckung.md` und die Zeile in `harness/README.md`
+- [x] Sensor-Beschreibung und Index: `harness/sensors/spec-abdeckung.md` und die Zeile in `harness/README.md`
       §Sensors folgen dem gebauten Stand im selben Commit (`AGENTS.md` §4); jede Zahl der Zeile hält ein Lauf.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -198,7 +198,7 @@ bleiben bei den vorhandenen Contract- und ABI-Prüfungen. Dieser Diff berührt k
   (`SPEC-382` Nr. 3). Das Ergebnis nach Wiederkehr stammt von einem synthetischen Policy-Port. Der volle
   Katalogfall verlangt die konkrete Policy-Umsetzung im Autorisierungsschritt sowie die Beobachtung an den
   Schreib- und Audit-Grenzen der Operation. Diese Träger liegen außerhalb der beiden Unit-Fälle. §7 hält den
-  verbleibenden Vertragsnachweis für den Planner fest.
+  verbleibenden Vertragsnachweis mit seinem Folge-Slice fest.
 - F-2: Die Spezifikationsdateien auf `bf7a596bf` enthalten eingerückte freistehende Backtick-Zäune. Die Probe
   ergänzt die direkte Öffnung an einem Aufzählungsmarker oder einer Nummer mit Punkt oder Klammer. Der
   Zeilenleser wertet Listenmarker bei der Öffnung aus. Im aktiven Zaun sind eine kürzere oder fremde Marke,
@@ -258,14 +258,44 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Übergabe an den Planner (F-1):** `POL-CT-20` vollständig an einer Trägeroperation mit konkreter Policy-Umsetzung
-und kontrolliertem `SystemRoleProvider` nachweisen. Für eine gewöhnliche und eine vorbehaltene Aktion sind die
-Fehlerinjektionen Ausnahme, überschrittenes Budget und fehlende Rollenmenge je auszuführen. Jede Abweisung lautet
-`POLICY_UNAVAILABLE`, bevor der Policy-Port aufgerufen wird, und hinterlässt weder Schreibwirkung noch Audit-Ereignis.
-Nach Rückkehr des Providers mit `security-officer` ergibt die konkrete Policy für beide Aktionen `ALLOW`. Die
-beiden Unit-Teilnachweise tragen die Tags aus §3. Vorgesehener Träger ist
-[slice-161](../open/slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md) mit seinem Aufbau
-für die Entscheidung an einer Operation. Der Planner hält die Trägerentscheidung vor der Closure fest.
+- **Was hat funktioniert.** Der Tabellenleser erfasst `OWN-ADAPTER-06` aus der eingerückten Tabelle. Der Unit-Fall
+  des IAM-Testkits beobachtet die Ergebnisdatei der externen Verbraucher-Probe. Die Probe behält ihre Kennung im
+  KDoc-Fließtext und erzeugt keinen Herkunftshinweis. Die [Entwickleranleitung](../../../developer/bauen-und-testen.md)
+  beschreibt die Tabellenform und die Herkunft genau für diese Probe.
+- **Was ging anders als geplant.** Das Review fand zwei zu breite Tags (`POL-CT-20`) und einen Codezaun direkt an
+  einem Listenmarker, an dem der Leser Code für eine Tabelle hielt. Der Hinweis zum KDoc-Fließtext war weiter gefasst
+  als der Aufbau. Die Nacharbeit stellt die Unit-Tags auf `SPEC-393` und `SPEC-382` Nr. 3, ergänzt Zaunproben und
+  präzisiert die Entwickleranleitung. `POL-CT-20` hat noch keine Zeile in der Abdeckungsmatrix.
+- **Review und Verifikation.** Die unabhängige Nachschau schließt F-1 bis F-3 am Implementer-Stand `302b01664`.
+  Die Verifikation bestätigt Entscheidung, Implementierung und Matrix auf diesem Stand. Validator n/a, weil die
+  Lieferung den internen Matrix-Sensor betrifft. [Erstbericht](../../../reviews/2026-12-14-slice-442-review.md),
+  [Nachschau](../../../reviews/2026-12-14-slice-442-review-nachschau.md),
+  [Verifikation](../../../reviews/2026-12-14-slice-442-verifikation.md)
+- **Sensor-Belege.** Auf `302b01664` endeten `make gates`, `make spec-abdeckung` und `make spec-abdeckung-selbsttest`
+  mit Exit 0. Die Verifikation bestätigte Fallliste und Matrix bytegleich und `make umzugsbilanz` ohne Befunde.
+  `make stempel-check` meldete alle Integrations- und Generator-Stempel gültig. Der geprüfte Diff enthält keinen
+  Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Gate-Beleg auf `main` folgt nach der Übernahme.
+- **Steering-Loop-Eintrag, geschärfte Prüfform.** Der Selbsttest einer Änderung am Tabellenleser prüft die genaue
+  Befundmenge und den Eintrag für die echte Tabelle nach einem Codezaun am Listenmarker. Eine falsch erkannte Codezeile
+  und eine falsch verworfene Tabellenzeile können im selben Lauf denselben Exit liefern. Die Probe
+  `codezaun_am_listenmarker` prüft deshalb auch die Falllisten- und Matrixzeile für die echte Tabelle.
+  Auslöser `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`.
+- **Beobachtungs-Register.** Je ein Beleg `evidence/slice-442.md` zu
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`, `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` und
+  `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle`. Die Erkennung eingerückter Tabellen schließt den Gegenfall
+  aus `slice-424` zu `BEO-ALL/katalog-kennung-der-ersten-spalte-gilt-als-tag-kennung`. Die drei Paarungen prüft
+  die Wellen-Closure.
+- **Folge-Slice.** [slice-161](../open/slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md)
+  übernimmt `POL-CT-20` im gemeinsamen Aufbau mit `POL-CT-06`. Der vollständige Nachweis verlangt den echten
+  Autorisierungsschritt mit der ausgelieferten Policy und kontrolliertem `SystemRoleProvider`. Für die gewöhnliche
+  und die vorbehaltene Aktion lautet das Ergebnis bei Ausnahme, Zeitüberschreitung oder fehlender Rollenmenge
+  `POLICY_UNAVAILABLE`, ohne Portaufruf, Schreibwirkung oder Audit-Ereignis. Nach Wiederkehr mit
+  `security-officer` ergibt die konkrete Policy für beide Aktionen `ALLOW`.
+- **Risiken aus §6.**
+  1. Code und Zitate liefern scheinbare Tabellenkennungen: **entfallen**. Die Leserregeln und roten Gegenproben
+     halten den Ausschluss in den vereinbarten Zeilenformen. F-2 und sein Ausgang stehen in der Nachschau.
+  2. Geänderte Kommentare machen Stempel ungültig: **entfallen**. Die Läufe beobachteten `PASS` für die geänderten
+     Eingänge und schrieben ihre Stempel. Die Verifikation bestätigte die Stempel am geprüften Stand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
