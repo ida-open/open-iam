@@ -328,8 +328,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - V-1 (Wand `ProcessKernelTest`, 33 Zeilen): Träger slice-444 §6 und slice-337 §6 (oben). V-2 („je Umzug“): gelesen
     als ein Umzug (Mutationsprobe oben). V-3 (wortgleicher Ist-Hinweis an `END_ASSIGNMENT` und `ASSIGN_ROLE`):
     hingenommen, er driftet nur mit einer Änderung der Stelle und wird mit slice-444 Nr. 11 zusammen entschieden.
-    V-4 (Fallname „… und kein Ereignis“): slice-444 Nr. 7. V-5 (Zahl der übernommenen Einheiten wechselt mit der Stichprobe): kein
-    Befund, belegt ist `Selbstprobe und Stempel gueltig`.
+    V-4 (Fallname „… und kein Ereignis“): slice-444 Nr. 7. V-5 (Zahl der übernommenen Einheiten wechselt mit der
+    Stichprobe): kein Befund, belegt ist `Selbstprobe und Stempel gueltig`.
 - **Risiken aus §6, Ausgang:** (1) Tag zählt eine Festlegung, die der Rumpf nicht prüft: eingetreten (F-1, F-2, F-5),
   im Slice geschlossen, Reste in den Trägern oben. (2) Der Slice ändert den Eingang vieler Einheiten: eingetreten, 24
   Stempel geändert, `make gates` fuhr sie, keiner gelöscht, `make stempel-check` grün. (3) Matrix nach einem Merge von
