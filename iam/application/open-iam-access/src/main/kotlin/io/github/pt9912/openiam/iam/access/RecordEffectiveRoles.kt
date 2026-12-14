@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
@@ -25,23 +27,22 @@ class RecordEffectiveRoles(
         if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
         return entries(tx, tenantId, identityId)
             .filter { it.validFrom <= at && (it.validTo == null || at < it.validTo) }
-            .mapNotNull { entry ->
-                permissions(tx, tenantId, entry.roleId)?.let { RoleGrant(entry.roleId, entry.id, it) }
+            .map { entry ->
+                RoleGrant(entry.roleId, entry.id, permissions(tx, tenantId, entry.roleId))
             }.toList()
     }
 
     override fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate> {
         requireAccessScope(tx, tenantId)
         if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
-        val open = requests?.roleAssignments(tx, tenantId, identityId).orEmpty().mapNotNull { request ->
-            permissions(tx, tenantId, request.roleId)?.let {
-                RoleAssignmentCandidate.OpenAssignRequest(
-                    request.requestId, request.roleId, it, request.validFrom, request.validTo,
-                )
-            }
+        val open = requests?.roleAssignments(tx, tenantId, identityId).orEmpty().map { request ->
+            RoleAssignmentCandidate.OpenAssignRequest(
+                request.requestId, request.roleId, permissions(tx, tenantId, request.roleId),
+                request.validFrom, request.validTo,
+            )
         }
-        val stored = entries(tx, tenantId, identityId).mapNotNull { entry ->
-            permissions(tx, tenantId, entry.roleId)?.let { entry.withPermissions(it) }
+        val stored = entries(tx, tenantId, identityId).map { entry ->
+            entry.withPermissions(permissions(tx, tenantId, entry.roleId))
         }.toList()
         return stored + open
     }
@@ -51,8 +52,8 @@ class RecordEffectiveRoles(
             .filter { AssignmentState.valueOf(it.accessText("state")) != AssignmentState.ENDED }
             .map(::StoredAssignment)
 
-    private fun permissions(tx: Transaction, tenantId: TenantId, roleId: String): Set<String>? {
-        val role = objects.role(tx, tenantId, roleId) ?: return null
+    private fun permissions(tx: Transaction, tenantId: TenantId, roleId: String): Set<String> {
+        val role = objects.role(tx, tenantId, roleId) ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         return (role.properties.getValue("permissions") as ObjectValue.TextList).values.toSet()
     }
 

@@ -5,11 +5,20 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandStore
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DeletionDeclarations
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -18,10 +27,12 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStandContent
@@ -69,19 +80,44 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     private var sequence = 0L
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
     val audit = ObjectPortKernelAudit()
-    val commands = MemoryCommandStore(null)
+    val visits = mutableListOf<Pair<Transaction, String>>()
+    private val commandStorage = MemoryCommandStore(null)
+    val commands: CommandStore = object : CommandStore by commandStorage {
+        override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey) =
+            commandStorage.lock(tx, tenantId, key).also { visits += tx to "ledger" }
+    }
+    private val counterStorage = MemoryCounterStore(null)
+    private val counters: CounterStore = object : CounterStore by counterStorage {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
+            counterStorage.lock(tx, tenantId, counter, mode, expected).also { visits += tx to "rights" }
+    }
+    private val relationStorage = MemoryRelationStore(null)
+    private val relations: RelationStore = object : RelationStore by relationStorage {
+        override fun bySource(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+        ) = relationStorage.bySource(tx, tenantId, relationTypeId, sourceId, after, limit).also {
+            visits += tx to "relations"
+        }
+    }
     val jobs: RecalculationStore = MemoryRecalculationStore(null).let {
         if (typedOnlyJobs) TypedOnlyRecalculationStore(it) else it
     }
     val storage: ObjectStore = observedObjects(MemoryObjectStore(null))
-    val component = ObjectComponent(
+    val component = bindComponent()
+
+    fun bindComponent(
+        participants: List<MutationParticipant> = emptyList(),
+        moduleCreations: List<ModuleObjectCreation> = emptyList(),
+        guards: List<MutationGuard> = emptyList(),
+        equality: PseudonymValueEquality? = null,
+    ) = ObjectComponent(
         unitOfWork, storage, OutboxEventWriter(outbox), this, audit, this,
-        emptyList(), { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
-        ledger = DefaultCommandLedger(commands, { Instant.EPOCH }), counters = MemoryCounterStore(null),
-        isManagedType = managedTypes::contains,
-        relations = MemoryRelationStore(null), relationAccess = { _, id -> relationFlags[id] },
+        participants, { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
+        ledger = DefaultCommandLedger(commands, { Instant.EPOCH }), counters = counters,
+        isManagedType = managedTypes::contains, relations = relations, relationAccess = { _, id -> relationFlags[id] },
         initialized = { initialized }, effectIds = UUID::randomUUID,
         recalculation = RecalculationScheduler(RuleStands(this, ProcessDeclarations(emptyList())), jobs, { Instant.EPOCH }),
+        moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality,
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
@@ -91,7 +127,16 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         override fun find(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
         ): ObjectInstance? = store.find(tx, tenantId, typeId, objectId, forUpdate).also { stored ->
+            visits += tx to "object-read"
             if (forUpdate && stored != null) state.objectLocks += Triple(tenantId, typeId, objectId)
+        }
+
+        override fun insert(
+            tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+            equalityForms: Map<String, List<EqualityForm>>,
+        ) {
+            visits += tx to "object-insert"
+            store.insert(tx, tenantId, instance, equalityForms)
         }
     }
 
@@ -180,7 +225,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
             val resource = question.resource
             val allowed = when (question.action) {
                 "object.read" -> readable(caller.tenantId, resource, rights)
-                "object.create" -> resource.typeId in rights.create
+                "object.create", "organisation.manage" -> resource.typeId in rights.create
                 "object.update" -> resource.typeId in rights.update
                 "object.delete" -> resource.typeId in rights.delete
                 "relation.create" -> resource.relationTypeId in rights.createRelation

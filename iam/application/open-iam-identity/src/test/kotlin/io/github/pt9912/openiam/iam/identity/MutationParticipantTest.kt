@@ -4,6 +4,9 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
@@ -17,8 +20,14 @@ import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.domain.IdentityKind
 import io.github.pt9912.openiam.iam.domain.LifecycleReason
@@ -29,6 +38,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * [IdentityMutationParticipant] über die gebundenen Doubles ([IdentityWelt]) und eine [RecordSicht], die Sperren und
@@ -40,6 +50,7 @@ class MutationParticipantTest {
     private val now = Instant.parse("2099-12-13T08:00:00Z")
     private val welt = IdentityWelt()
     private val sicht = RecordSicht(welt.records)
+    private val observedRelationAccess = mutableListOf<String>()
     private val catalog = object : CatalogView {
         override fun snapshot(typeId: String) = null
         override fun relation(relationTypeId: String) = RELATIONS[relationTypeId]?.let { (source, target) ->
@@ -48,7 +59,10 @@ class MutationParticipantTest {
     }
     private val participant = IdentityMutationParticipant(
         sicht, welt.directory, welt.dormancy, RecordAssignmentRevision(sicht), catalog,
-        { _, relationTypeId -> RelationPortAccess(managed = relationTypeId in MANAGED) }, Clock { now },
+        { _, relationTypeId ->
+            observedRelationAccess += relationTypeId
+            RelationPortAccess(managed = relationTypeId in MANAGED)
+        }, Clock { now },
     )
 
     private fun lock(targets: MutationTargets) = welt.tx { participant.lock(it, welt.tenant, targets) }
@@ -80,10 +94,20 @@ class MutationParticipantTest {
      */
     @Test
     fun `die Anlage einer Einheit erhöht den Organisationszähler in lock`() {
-        lock(MutationTargets(ORG_UNIT, createsObject = true))
+        val unit = instance(ORG_UNIT)
+        welt.tx { tx ->
+            participant.lock(tx, welt.tenant, MutationTargets(ORG_UNIT, createsObject = true))
+            assertEquals(listOf(
+                RecordSicht.Call("get", ORG, emptyList(), LockMode.EXCLUSIVE),
+                RecordSicht.Call("insertIfAbsent", ORG, emptyList(), null),
+            ), sicht.calls)
+            assertEquals(1L, revision(tx, ORG))
+            participant.applied(tx, welt.tenant, MutationChange(objects = listOf(PlannedObjectChange(null, unit))))
+        }
 
-        assertTrue(ORG to LockMode.EXCLUSIVE in sicht.locks())
-        raised(1, revision(ORG))
+        assertEquals(2, sicht.calls.size)
+        assertEquals(listOf(1L, 0L, null), tenantRevisions())
+        assertNull(revision(ASSIGNMENTS, unit.id))
     }
 
     /**
@@ -107,29 +131,47 @@ class MutationParticipantTest {
     }
 
     /**
-     * Das Löschen einer Identität nimmt in `lock` den Organisationszähler und den Zähler der Zuordnungen
-     * ausschließlich, danach den Quellenzähler, in der Sperrreihenfolge. Das ausgeführte Delta erhöht beide Zähler
-     * und den Zähler `assignmentRevision` der gelöschten Identität.
+     * Der eindeutig typisierte Löschanlass erhöht die drei Mandantenzähler vor dem Lesen. Das Delta mit
+     * entfernten Organisations- und Verantwortungsrelationen erhöht diese Zeilen kein zweites Mal.
      *
      * @spec SPEC-337 Nr. 4
      * @spec SPEC-346 Nr. 10
      * @spec SPEC-341 Nr. 9
      * @spec SPEC-386 Nr. 6
      * @spec SPEC-341 Nr. 1 c)
+     * @spec SPEC-362 Nr. 4
      */
     @Test
     fun `das Löschen einer Identität sperrt und erhöht Organisations- und Zuordnungszähler`() {
-        val identity = welt.identity()
-        lock(MutationTargets(IDENTITY, deletesObject = true))
-
-        assertEquals(listOf(ORG, PRINCIPALS, SOURCES), sicht.locks().map { it.first })
-        assertEquals(listOf(LockMode.EXCLUSIVE, LockMode.EXCLUSIVE), sicht.locks().take(2).map { it.second })
-
-        applied(MutationChange(objects = listOf(PlannedObjectChange(instance(IDENTITY, identity), null))))
-
-        raised(1, revision(ORG))
-        raised(1, revision(PRINCIPALS))
-        raised(1, revision(ASSIGNMENTS, identity))
+        val objects = MemoryObjectStore(null)
+        val identity = instance(IDENTITY)
+        val second = instance(IDENTITY)
+        welt.tx { tx -> listOf(identity, second).forEach { objects.insert(tx, welt.tenant, it) } }
+        for ((i, target) in listOf(identity, second).withIndex()) {
+            sicht.calls.clear()
+            welt.tx { tx ->
+                participant.lock(tx, welt.tenant, MutationTargets(IDENTITY, deletesObject = true))
+                val next = i.toLong() + 1
+                assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
+                assertEquals(
+                    expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
+                    sicht.calls,
+                )
+                val before = checkNotNull(objects.find(tx, welt.tenant, IDENTITY, target.id, true))
+                assertTrue(objects.delete(tx, welt.tenant, IDENTITY, target.id, before.version))
+                val relations = listOf(
+                    RelationRef("identity_unit", before.id, UUID.randomUUID()),
+                    RelationRef(RESPONSIBLE, UUID.randomUUID(), before.id),
+                )
+                participant.applied(tx, welt.tenant, MutationChange(
+                    objects = listOf(PlannedObjectChange(before, null)), removedRelations = relations,
+                ))
+                assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
+                assertEquals(expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
+                    sicht.calls.filter { it.table in TENANT_REVISIONS })
+            }
+            assertEquals(1L, revision(ASSIGNMENTS, target.id))
+        }
     }
 
     /**
@@ -192,8 +234,8 @@ class MutationParticipantTest {
      */
     @Test
     fun `vor den Objektzeilen sperrt der Teilnehmer allein die Zähler der Identitäten, aufsteigend`() {
-        val low = UUID.fromString("00000000-0000-4000-8000-000000000001")
-        val high = UUID.fromString("00000000-0000-4000-8000-000000000002")
+        val low = UUID.fromString("7fffffff-0000-4000-8000-000000000001")
+        val high = UUID.fromString("80000000-0000-4000-8000-000000000002")
         val unit = UUID.fromString("00000000-0000-4000-8000-000000000000")
         welt.tx {
             participant.lockBeforeObjects(it, welt.tenant, listOf(
@@ -321,6 +363,11 @@ class MutationParticipantTest {
             val result = rejected(event)
             assertEquals(action, result.action, type)
             assertEquals("MANAGED_WRITE", result.organisation?.transition, type)
+            assertEquals(type.takeUnless { it == ORG_UNIT }, result.organisation?.relationTypeId, type)
+            assertNull(result.organisation?.identityId, type)
+            assertNull(result.organisation?.unitId, type)
+            assertNull(result.organisation?.linkSourceId, type)
+            assertNull(result.organisation?.linkTargetId, type)
             assertNull(result.organisation?.parentUnitId, type)
             assertNull(result.organisation?.managerId, type)
             assertNull(result.organisation?.responsibleId, type)
@@ -328,6 +375,193 @@ class MutationParticipantTest {
         }
         val role = draft("role")
         assertEquals(role, rejected(role))
+    }
+
+    /** @spec SPEC-341 Nr. 1 c) */
+    @Test
+    fun `der Audit-Teilnehmer prüft den Tenant auch ohne Schreibzugriff`() {
+        fun draft(type: String) = AuditEventDraft(
+            welt.tenant, UUID.randomUUID(), Actor("https://idp.example", "writer"), "OBJECT_CHANGE",
+            ObjectRef("OBJECT", type, UUID.randomUUID().toString(), null), now, "corr", "REJECTED",
+            "MANAGED_TYPE_WRITE_REJECTED",
+        )
+        for (type in listOf(ORG_UNIT, "role")) {
+            for (scope in listOf(TransactionScope.Tenant(TenantId("foreign")), TransactionScope.Installation)) {
+                assertThrows<ScopeViolation> {
+                    welt.unitOfWork.execute(scope) { participant.rejected(it, welt.tenant, draft(type)) }
+                }
+            }
+        }
+        assertTrue(sicht.calls.isEmpty())
+    }
+
+    /** @spec SPEC-340 Nr. 1 a) */
+    @Test
+    fun `nur deklarierte unverwaltete Relation erzeugt einen Ruheeintrag beim Austritt`() {
+        val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
+        val ordinary = RelationRef("probe_link", UUID.randomUUID(), left)
+        val undeclared = RelationRef("undeclared", UUID.randomUUID(), left)
+        val managed = RelationRef("managed_probe", left, UUID.randomUUID())
+        val system = RelationRef("account_of", UUID.randomUUID(), left)
+
+        applied(MutationChange(addedRelations = listOf(ordinary, undeclared, managed, system)))
+
+        assertEntry(entries().single(), ordinary, listOf(left))
+        assertEquals(listOf("probe_link", "managed_probe"), observedRelationAccess)
+    }
+
+    /**
+     * @spec SPEC-341 Nr. 9
+     * @spec SPEC-341 Nr. 11 b)
+     */
+    @Test
+    fun `advance schreibt tatsächliche Revisionen genau einmal in vorzeichenloser Reihenfolge`() {
+        val low = UUID.fromString("7fffffff-0000-4000-8000-000000000001")
+        val high = UUID.fromString("80000000-0000-4000-8000-000000000002")
+        val assignment = RecordAssignmentRevision(sicht)
+        welt.tx { assignment.advance(it, welt.tenant, listOf(high)) }
+        sicht.calls.clear()
+
+        welt.tx { assignment.advance(it, welt.tenant, listOf(high, low, high)) }
+
+        assertEquals(listOf(
+            RecordSicht.Call("get", ASSIGNMENTS, listOf(RecordValue.Uuid(low)), LockMode.EXCLUSIVE),
+            RecordSicht.Call("insertIfAbsent", ASSIGNMENTS, emptyList(), null),
+            RecordSicht.Call("get", ASSIGNMENTS, listOf(RecordValue.Uuid(high)), LockMode.EXCLUSIVE),
+            RecordSicht.Call("update", ASSIGNMENTS, listOf(RecordValue.Uuid(high)), null),
+        ), sicht.calls)
+        assertEquals(1L, revision(ASSIGNMENTS, low))
+        assertEquals(2L, revision(ASSIGNMENTS, high))
+    }
+
+    /**
+     * @spec SPEC-337 Nr. 2
+     * @spec SPEC-362 Nr. 4
+     */
+    @Test
+    fun `isolierte Löschung schreibt keine Zähler bei Abweisung Rücknahme und Replay`() {
+        val objects = MemoryObjectStore(null)
+        val commands = MemoryCommandStore(null)
+        val identity = instance(IDENTITY)
+        val key = CommandKey(welt.tenant, CommandCaller.Principal("https://idp.example", "writer"), "delete", "one")
+        welt.tx { objects.insert(it, welt.tenant, identity) }
+
+        fun delete(refusal: Boolean = false, rollback: Boolean = false) = welt.tx { tx ->
+            commands.lock(tx, welt.tenant, key)?.let { return@tx it.result }
+            participant.lock(tx, welt.tenant, MutationTargets(IDENTITY, deletesObject = true))
+            assertEquals(listOf(1L, 1L, 1L), TENANT_REVISIONS.map { revision(tx, it) })
+            val stored = checkNotNull(objects.find(tx, welt.tenant, IDENTITY, identity.id, true))
+            if (refusal) throw RefusedDeletion()
+            assertTrue(objects.delete(tx, welt.tenant, IDENTITY, identity.id, stored.version))
+            participant.applied(tx, welt.tenant,
+                MutationChange(objects = listOf(PlannedObjectChange(stored, null))))
+            val result = "{}"
+            commands.put(tx, welt.tenant, CommandRecord(key, now, "digest", null, emptyList(), result, emptyList()))
+            if (rollback) throw RefusedDeletion()
+            result
+        }
+
+        assertThrows<RefusedDeletion> { delete(refusal = true) }
+        assertEquals(listOf(null, 0L, null), tenantRevisions())
+        assertThrows<RefusedDeletion> { delete(rollback = true) }
+        assertEquals(listOf(null, 0L, null), tenantRevisions())
+        assertNull(revision(ASSIGNMENTS, identity.id))
+        assertEquals("{}", delete())
+        sicht.calls.clear()
+        assertEquals("{}", delete())
+        assertTrue(sicht.calls.isEmpty())
+        assertEquals(listOf(1L, 1L, 1L), tenantRevisions())
+        assertEquals(1L, revision(ASSIGNMENTS, identity.id))
+    }
+
+    /**
+     * @spec SPEC-341 Nr. 1 c)
+     * @spec SPEC-356 Nr. 7
+     */
+    @Test
+    fun `vor der Quellabfrage sperrt nur die Änderung beide bestehenden Vorgaben geteilt`() {
+        val identity = welt.identity()
+        val source = UUID.randomUUID()
+        val sourceKey = RecordValue.Uuid(source)
+        val configurationKey = listOf(sourceKey, TypedValue.Integer(1))
+        welt.tx { tx ->
+            welt.records.insert(tx, welt.tenant, "iam_source", Record(mapOf(
+                "source_id" to sourceKey, "state" to TypedValue.Text("ACTIVE"),
+                "effective_version" to TypedValue.Integer(1), "version" to TypedValue.Integer(1),
+            )))
+            welt.records.insert(tx, welt.tenant, "iam_source_configuration", Record(mapOf(
+                "source_id" to sourceKey, "config_version" to TypedValue.Integer(1),
+                "columns" to sourceColumns("mail"),
+            )))
+            welt.records.insert(tx, welt.tenant, "iam_source_link", Record(mapOf(
+                "source_id" to sourceKey, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
+                "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("k"),
+                "correlation_mac" to TypedValue.Text("m"), "version" to TypedValue.Integer(1),
+            )))
+        }
+        lock(MutationTargets(IDENTITY, createsObject = true))
+        assertTrue(sicht.calls.isEmpty())
+        val sources = RecordSourceAttributes(sicht)
+        fun checkSource(attribute: String) = welt.tx { tx ->
+            sicht.calls.clear()
+            participant.lock(tx, welt.tenant, MutationTargets(IDENTITY))
+            assertEquals(setOf(attribute), sources.led(tx, welt.tenant, identity))
+            assertEquals(listOf(
+                RecordSicht.Call("get", PRINCIPALS, emptyList(), LockMode.SHARED),
+                RecordSicht.Call("get", SOURCES, emptyList(), LockMode.SHARED),
+                RecordSicht.Call("find", "iam_source_link", emptyList(), LockMode.NONE),
+                RecordSicht.Call("get", "iam_source", listOf(sourceKey), LockMode.NONE),
+                RecordSicht.Call("get", "iam_source_configuration", configurationKey, LockMode.NONE),
+            ), sicht.calls)
+        }
+
+        checkSource("mail")
+        welt.tx { tx ->
+            advanceRevision(welt.records, tx, welt.tenant, SOURCES, emptyList())
+            assertTrue(welt.records.update(tx, welt.tenant, "iam_source_configuration", configurationKey,
+                Record(mapOf("columns" to sourceColumns("mail"))), Record(mapOf("columns" to sourceColumns("name")))))
+        }
+        checkSource("name")
+        assertEquals(listOf(null, 0L, 1L), tenantRevisions())
+    }
+
+    private fun sourceColumns(attribute: String) =
+        RecordValue.Json("[{\"attributeId\":\"$attribute\",\"led\":true}]")
+
+    private fun expectedDeletionWrites(writeOperation: String) = TENANT_REVISIONS.flatMap { table ->
+        val operation = if (table == PRINCIPALS) "update" else writeOperation
+        listOf(RecordSicht.Call("get", table, emptyList(), LockMode.EXCLUSIVE),
+            RecordSicht.Call(operation, table, emptyList(), null))
+    }
+
+    private fun tenantRevisions() = welt.tx { tx -> TENANT_REVISIONS.map { revision(tx, it) } }
+
+    private fun revision(tx: Transaction, table: String): Long? =
+        (welt.records.get(tx, welt.tenant, table, emptyList(), LockMode.NONE)?.fields?.get("revision")
+            as TypedValue.Integer?)?.value
+
+    private class RefusedDeletion : RuntimeException()
+
+    /**
+     * @spec SPEC-337 Nr. 2
+     * @spec SPEC-341 Nr. 11 b)
+     */
+    @Test
+    fun `Endpunktsperren für leeres Relationsdelta erhöhen keine Revision`() {
+        val source = welt.identity()
+        val target = welt.identity()
+        welt.tx { tx ->
+            participant.lock(tx, welt.tenant, MutationTargets(IDENTITY, setOf("identity_manager")))
+            participant.lockBeforeObjects(tx, welt.tenant, listOf(
+                MutationObjectReference(IDENTITY, source), MutationObjectReference(IDENTITY, target),
+            ))
+            participant.applied(tx, welt.tenant, MutationChange())
+        }
+
+        assertEquals(listOf(null, 0L, null), tenantRevisions())
+        assertNull(revision(ASSIGNMENTS, source))
+        assertNull(revision(ASSIGNMENTS, target))
+        assertTrue(sicht.calls.all { it.operation == "get" })
     }
 
     private fun assertEntry(entry: Record, relation: RelationRef, people: List<UUID>) {
@@ -348,6 +582,7 @@ class MutationParticipantTest {
         const val SOURCES = RecordSourceAttributes.REVISION_TABLE
         const val ASSIGNMENTS = "iam_assignment_revision"
         const val PARTIES = "party_person_ids"
+        val TENANT_REVISIONS = listOf(ORG, PRINCIPALS, SOURCES)
         val RELATIONS = mapOf(
             "identity_unit" to (IDENTITY to ORG_UNIT), "identity_manager" to (IDENTITY to IDENTITY),
             RESPONSIBLE to (IDENTITY to IDENTITY), "org_unit_parent" to (ORG_UNIT to ORG_UNIT),
