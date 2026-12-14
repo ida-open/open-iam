@@ -155,7 +155,10 @@ Aussagen-Berührung steht hier gar nicht.
   Paket, Namen und Rümpfe unverändert, samt den Hilfen `draft`, `identityChanges` und `sourceAndTargetChanges`.
   Grund: Detekt zählt KDoc-Zeilen gegen `MAX_LINES_PER_CLASS` (600). `SecurityTest` besteht auf `main` mit 806 Zeilen
   und scheitert mit den Tags bei 875; der Spielraum liegt bei 20 bis 34 Zeilen, die 25 Fälle brauchen etwa 45. Die
-  Schwelle bleibt, eine Ausnahme entsteht nicht. Der Umzug steht im eigenen Commit vor den Tags.
+  Schwelle bleibt, eine Ausnahme entsteht nicht. Der Umzug steht in einem eigenen Commit nach den Tags; der Commit der
+  Tags ist ein Zwischenstand mit rotem `make solid-check` und die Tags der zehn Fälle wandern mit dem Umzug.
+  Planänderung zur Reihenfolge: Wortlaut davor: „Der Umzug steht im eigenen Commit vor den Tags.“ Grund: Die Schwelle
+  zeigte sich erst am Lauf mit den Tags; die Historie führt die Reihenfolge, wie sie war.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
