@@ -199,10 +199,30 @@ Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar der Spalte ist 
    (`attributes`, `undetermined`, ein unbekanntes Feld bzw. `kind`, `active`, `attributes`); `typeId`, `objectId` und
    `identityId` sind gelesen. Ein Eintrag der gelesenen Liste ohne Wert dort nimmt die Zelle als Ursache.
 
-**Mutationsliste** (Wegwerfbaum `open-iam-s433-mut`, je Probe `:blf-policy:test` über `ModelRuleReadingTest` und
-`ModelCaseReadingTest`): die drei Mutationen N4, N6 und M4 aus §1, je Eintragsart die Mutation „die lesende Prüfung
-hängt vom Nachbarfeld ab“ für jedes Feld der Tabelle „Nachbarn je Eintrag“, das die Prüfung nicht liest. Das Ergebnis
-steht in §6 (Probe, rot oder gleichwertig, Fall).
+**Stand 6: zwei Nachbarn zugleich.** Eine Prüfung, die am Wert eines Nachbarn hängt, dessen Feld keine Zelle liest
+(`permission` an `effect`, `principalType` an `issuer`), fällt nur auf, wenn beide Felder zugleich einen Verstoß tragen.
+Dafür legt `assertReadings` zu jedem Paar von Nachbarn derselben Zelle den Stand „mit Wert, liest, und frei“ mit beiden
+an; erwartet ist die geordnete Vereinigung. Ausgenommen sind Paare, deren Pfad ineinander liegt, und `typeId` einer
+Ressource mit `proposed`, `proposedRelations` und `objectId`, die `typeId` lesen ((4): „`proposed` liest `typeId`“).
+
+**Mutationsliste** (Wegwerfbaum `open-iam-s433-mut`, ein Klon des committeten Stands; je Probe `:blf-policy:test` über
+`ModelRuleReadingTest` und `ModelCaseReadingTest`, die Probe danach verworfen). Rot heißt: mindestens ein Fall der
+Klassen rot.
+
+| Probe | Änderung am Leser | Ergebnis | roter Fall |
+|---|---|---|---|
+| N4 | `identityId` eines Principals nur mit Wert von `issuer` geprüft | rot | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
+| N6 | `call` nur mit Wert von `caseId` | rot | `call liest kein anderes Feld des Pruefalls` |
+| M4 | `assignedTo` einer Rolle nur mit Wert von `permissions` | rot | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` (Nachbar `permissions`) |
+| Rb | `path` einer Regel nur mit Wert von `effect` | rot | `Weg und Quelle der Regel lesen resource` u. a. |
+| Ra | `permission` einer Regel nur mit Wert von `effect` | rot (nur mit Stand 6; mit dem fünften Stand allein grün) | acht Fälle, u. a. `Weg und Quelle der Regel lesen resource` |
+| Ca | `objectId` eines Objekts nur mit Wert von `typeId` | rot | `Werte eines Objekts lesen typeId und attributes` u. a. |
+| Cc | dasselbe in anderer Schreibweise | rot | wie Ca |
+| Cb | `systemRoles` je Eintrag nur mit Wert von `principalType` (Filter hinter der Listenprüfung) | grün, gleichwertig: der Nachbarverstoß von `systemRoles` ist keine Liste und endet vor dem Filter | kein Fall |
+| Cb2 | `principalType` nur mit Wert von `issuer` | rot (nur mit Stand 6) | `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage` |
+
+Offen bleibt, was keine Zelle und kein Paar zeigt: eine Prüfung, die an drei Feldern zugleich hängt, und eine, die an
+einem Eintrag einer anderen Liste hängt, den kein Fall mit einem Verstoß belegt.
 
 ## 4. Trigger
 
