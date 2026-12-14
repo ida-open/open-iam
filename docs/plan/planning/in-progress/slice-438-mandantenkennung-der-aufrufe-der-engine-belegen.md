@@ -324,7 +324,7 @@ der Planner sie bei der Closure übernimmt.
 | `ObjectCommandContentTest` | Schlüsselverwahrung beim neuen Aufruf und bei der Wiederholung | `SPEC-443` Nr. 3, `SPEC-236` Nr. 1 | `ObjectCommandContent` (5) |
 | `OutboxEventWriterTest` | Schreiber nennt dem `ProcessStarter` den Mandanten | `SPEC-300` Nr. 2 b) | `OutboxEventWriter` Zeile 53 |
 | `RuleGraphCalculationPreviewTest` | Vorschau in fremder Transaktion und mit fremdem Objekt, ohne Zugriff auf Lesesicht und Regelstände; Vermerke mit dem Speicher für bestimmte Werte | `SPEC-388` Nr. 1, `SPEC-441` Nr. 2 g) | `RuleGraphCalculationPreview` 50 (2), 258, `RecalculationBlockAccess` 26 |
-| `RelationRowsOfForeignTenantTest` | eine Relation, ein Zielobjekt und eine Relation des Rückwärtspfads eines anderen Mandanten aus dem Speicher werden weder gefolgt noch gelesen; ablehnen oder übergehen sind beide zulässig (Ist: `EVALUATION_ERROR`) | `SPEC-300` Nr. 5, `SPEC-441` Nr. 2 g) | `RelationExpressionReads` 119, 124, `ReverseRelationReads` 41 |
+| `RelationRowsOfForeignTenantTest` | eine Relation, ein Zielobjekt und eine Relation des Rückwärtspfads eines anderen Mandanten aus dem Speicher werden weder gefolgt noch gelesen; ablehnen oder übergehen sind beide zulässig (Ist: `EVALUATION_ERROR`) | `SPEC-300` Nr. 6, `SPEC-441` Nr. 2 g) | `RelationExpressionReads` 119, 124, `ReverseRelationReads` 41 |
 | `ObjectMutationRightsTest` | ein Objekt eines anderen Mandanten im Delta (Löschen, Ändern, Anlegen; beide Überladungen von `check`) erreicht den Guard nicht; `ScopeViolation` und `IllegalStateException` sind beide zulässig | `SPEC-388` Nr. 1 | `ObjectMutationRights` 148 |
 
 Die Doubles in `InMemory.kt` und in den Testklassen nehmen allein den Mandanten des Geltungsraums und werfen sonst

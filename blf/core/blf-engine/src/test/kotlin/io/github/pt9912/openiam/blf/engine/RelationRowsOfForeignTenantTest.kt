@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Liefert ein Speicher entgegen seinem Vertrag eine Zeile eines anderen Mandanten, wirkt sie weder auf den Pfad noch
- * auf die Quellen des Lesens.
+ * auf die Quellen des Lesens. Dass der Speicher keine solche Zeile liefert, verlangt der Vertrag des Persistenzadapters
+ * als Voraussetzung; der Fall hält die Verteidigung der Engine: Die Zeile verhält sich wie nicht vorhanden.
  *
  * Der Aufbau der Fälle: Die Doubles geben gezielt eine Relation oder ein Objekt des Mandanten `fremd` heraus, sonst
  * stimmen Kennungen, Relationsart und Typ. Die Fälle lassen beide Formen der Antwort zu: das Ablehnen der Zeile mit
@@ -55,7 +56,7 @@ internal class RelationRowsOfForeignTenantTest {
     }
 
     /**
-     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-300 Nr. 6
      * @spec SPEC-441 Nr. 2 g)
      */
     @Test
@@ -72,7 +73,7 @@ internal class RelationRowsOfForeignTenantTest {
     }
 
     /**
-     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-300 Nr. 6
      * @spec SPEC-441 Nr. 2 g)
      */
     @Test
@@ -97,7 +98,7 @@ internal class RelationRowsOfForeignTenantTest {
     }
 
     /**
-     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-300 Nr. 6
      * @spec SPEC-441 Nr. 2 g)
      */
     @Test

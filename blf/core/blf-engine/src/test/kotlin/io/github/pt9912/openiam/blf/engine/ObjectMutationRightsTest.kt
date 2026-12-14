@@ -161,7 +161,8 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
     /**
      * Gibt ein Speicher entgegen seinem Vertrag ein Objekt eines anderen Mandanten, erreicht das Delta den
      * `RightsChangeGuard` nicht. Der Fall lässt die Form der Antwort offen (`ScopeViolation` nach der Festlegung der
-     * Verträge, `IllegalStateException` der Engine im Ist) und prüft die Wirkung.
+     * Verträge, `IllegalStateException` der Engine im Ist) und prüft die Wirkung. Der Vertrag verlangt `ScopeViolation`
+     * vom Guard; der Fall hält allein die Abweisung vor dem Guard, deren Form keine Festlegung nennt (Ist).
      *
      * @spec SPEC-388 Nr. 1
      */
