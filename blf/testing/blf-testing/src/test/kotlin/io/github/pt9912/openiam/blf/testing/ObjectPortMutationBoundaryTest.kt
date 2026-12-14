@@ -52,6 +52,7 @@ class ObjectPortMutationBoundaryTest {
     private val reader = fixture.principal(tenant, "reader", ObjectRights(readTypes = rights.readTypes))
     private val values = mapOf("name" to TypedValue.Text("name"))
 
+    /** @spec SPEC-440 Nr. 5 e) bis g) */
     @Test
     fun `bei verwalteten Typen kommt Berechtigung vor Sperre und die Sperre vor Version`() {
         val subject = component.create(admin, ObjectCreation("seed", "item", values))
@@ -62,6 +63,7 @@ class ObjectPortMutationBoundaryTest {
         assertTrue(state.deletions.isEmpty())
     }
 
+    /** @spec SPEC-440 Nr. 5 f) */
     @Test
     fun `verwaltete Relation blockiert eigenständige und eingebettete Änderungen`() {
         val source = component.create(admin, ObjectCreation("source", "item", values))
@@ -90,6 +92,7 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(values, component.get(admin, "item", source.objectId).properties)
     }
 
+    /** @spec SPEC-386 Nr. 5 */
     @Test
     fun `ein aktiver Modellstand stoppt neue Relationswirkungen und Objektlöschung vollständig`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -106,6 +109,15 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(1L, component.createRelation(admin, relation).version)
     }
 
+    /**
+     * Der Fall legt keinen Tresor an: Das Löschen eines Objekts, dessen frühere Version ein Token trägt, endet mit
+     * `PSEUDONYMIZATION_UNAVAILABLE`, und die Historie bleibt unverändert. Nr. 1 von SPEC-240 verlangt `release` je
+     * Token jeder Version, den Erfolgsweg prüft der Fall nicht; Nr. 5 von SPEC-236 nennt den fehlgeschlagenen Aufruf
+     * des Tresors, nicht den ungebundenen. Ob ein ungebundener Tresor als ausgefallen gilt, nennt kein Satz; der Fall
+     * hält diese Lesart fest, sie steht offen. Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` der
+     * Fehlercodes (SPEC-120: „Schlüssel oder Tresor nicht verfügbar“) und Nr. 4 von SPEC-235 (Ist die Pseudonymisierung
+     * nicht möglich, scheitert die Mutation); auch sie nennen den ungebundenen Tresor nicht.
+     */
     @Test
     fun `eine historische Tokenreferenz braucht beim Löschen einen gebundenen Tresor`() {
         val id = UUID.randomUUID()
@@ -121,6 +133,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(2, state.history.size)
     }
 
+    /**
+     * Der Tag trägt die fehlende Löschsicht (SPEC-440 Nr. 6 i)); den Objektbezug der Berechtigungsfrage, den der
+     * Fall ebenfalls prüft, trägt dieser Tag nicht.
+     *
+     * @spec SPEC-440 Nr. 6 i)
+     */
     @Test
     fun `fehlende Löschsicht erhält Objektbezug der Berechtigung und hindert den Commit`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
@@ -140,6 +158,7 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.outbox, state.outbox)
     }
 
+    /** @spec SPEC-440 Nr. 6 i) */
     @Test
     fun `eine belegte leere Rückwärtssicht lässt einen gewöhnlichen Typ löschen`() {
         fixture.declareType("plain", setOf("name"))
@@ -152,6 +171,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(listOf(id), state.deletions.map { it.objectId })
     }
 
+    /**
+     * Ein Typ mit der Markierung `participantRequired` lässt die Objektlöschung mit `POLICY_UNAVAILABLE` scheitern, bis
+     * die Markierung fehlt. Die Festlegung nennt `participantRequired` als Markierung des Zieltyps (SPEC-440 Nr. 6 i))
+     * und `@ParticipantRequired` für `identity` (SPEC-253 Nr. 12 d)); eine Folge der Markierung für die Löschung nennt
+     * kein Satz. Der Fall hält diese Folge fest, sie steht offen.
+     */
     @Test
     fun `pflichtiger Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen`() {
         val subject = component.create(admin, ObjectCreation("seed", "item", values))
@@ -162,6 +187,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(2L, component.delete(admin, deletion).version)
     }
 
+    /**
+     * Der Tag trägt den Satz zu den Attributwerten in wartenden Aufträgen (SPEC-125 d)); der Fall prüft, dass ein
+     * Auftrag ohne Wert nach der Löschung unverändert bleibt, und das nennt der Satz nicht.
+     *
+     * @spec SPEC-125 d)
+     */
     @Test
     fun `ein wertfreier ausstehender Auftrag bleibt nach Löschung seines Objekts erhalten`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -176,6 +207,7 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(job, state.jobs[tenant to jobId])
     }
 
+    /** @spec SPEC-388 Nr. 5 */
     @Test
     fun `Löschen entfernt eigene offene Urheber auch ohne gebundenen Auftrag`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
@@ -195,6 +227,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(listOf(otherCause), state.openCauses)
     }
 
+    /**
+     * @spec SPEC-125 d)
+     * @spec SPEC-388 Nr. 5
+     */
     @Test
     fun `Löschen entfernt den Vermerk mit seinem Basiswert auch ohne offene Arbeit`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
@@ -207,6 +243,7 @@ class ObjectPortMutationBoundaryTest {
         assertTrue(state.blocks.isEmpty())
     }
 
+    /** @spec SPEC-440 Nr. 5 g) bis h) */
     @Test
     fun `eine falsche Relationsversion kommt vor einem falschen Attributwert`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -227,6 +264,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.commands, state.commands)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-386 Nr. 6
+     */
     @Test
     fun `entgegengesetzte Relationsbefehle sperren beide Enden in derselben Ordnung`() {
         val first = component.create(admin, ObjectCreation("first", "item", values)).objectId
@@ -256,6 +297,7 @@ class ObjectPortMutationBoundaryTest {
         assertLockOrder { component.delete(admin, ObjectDeletion("delete-source", "item", first, 1)) }
     }
 
+    /** @spec SPEC-125 b) */
     @Test
     fun `eine mit dem Ziel zu entfernende Relation speichert die Löschung als eigene Wirkung`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -270,6 +312,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(setOf("OBJECT_DELETE", "RELATION_DELETE"), state.audit.takeLast(2).map { it.action }.toSet())
     }
 
+    /**
+     * @spec SPEC-443 Nr. 4
+     * @spec SPEC-440 Nr. 5 e)
+     */
     @Test
     fun `beim Replay einer Relationsänderung wird die Lesbarkeit ihres Ziels erneut geprüft`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -288,6 +334,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(first, component.createRelation(admin, command))
     }
 
+    /**
+     * @spec SPEC-440 Nr. 5 n)
+     * @spec SPEC-441 Nr. 2 e)
+     */
     @Test
     fun `ein fehlgeschlagenes Abschlussaudit rollt Objektwert, Relation, Outbox und Ledger gemeinsam zurück`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
@@ -313,6 +363,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals("audit", state.writes.last())
     }
 
+    /**
+     * @spec SPEC-440 Nr. 2 f)
+     * @spec SPEC-443 Nr. 4
+     */
     @Test
     fun `Löschen protokolliert Objekt und ausgehende Relation genau einmal`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId

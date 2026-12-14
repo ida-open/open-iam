@@ -69,7 +69,7 @@ Der Architect wählt je Nummer vor dem ersten Eingriff (§3).
 
 - Keine Änderung von Fällen oder Tags außerhalb von `Vertragsprobe.kt`, der Umlenkung zu `OWN-ADAPTER-06` und der zwei
   Fälle „POL CT 20 …“ — die Fälle der Module tragen die Slices der Nachtag-Reihe und
-  [slice-441](slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
+  [slice-441](../in-progress/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 - Keine Aufnahme der Ergebnisse von Integrations- und E2E-Fällen in die Matrix — das trägt
   [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 - Kein strenger Modus und keine Formprüfung in `make gates` — die Entscheidung darüber folgt nach

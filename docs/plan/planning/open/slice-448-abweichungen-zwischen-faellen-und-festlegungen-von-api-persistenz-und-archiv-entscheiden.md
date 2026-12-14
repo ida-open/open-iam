@@ -109,7 +109,7 @@ Es sind elf Fälle: sechs ohne Tag, fünf mit Tag.
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Bestandsfälle ohne Kennung und keine Fälle ohne Satz in der Spezifikation — die trägt
-  [slice-449](slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
+  [slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
 - Keine Entscheidung zu den Sätzen anderer Module — `blf-testing` trägt
   [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md), die

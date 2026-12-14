@@ -1,4 +1,4 @@
-# Slice slice-447: Bestandsfälle ohne Kennung von blf-testing taggen
+# Slice slice-449: Bestandsfälle ohne Kennung von blf-api, blf-persistence-postgresql und blf-archive-postgresql taggen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -17,10 +17,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** Claude (Zweig `slice-447`).
+**Verantwortlich:** Claude (Zweig `slice-449`).
 
 **Autor:** Claude (Planner, Closure von
-[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
+[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -34,37 +34,36 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jeder Bestandsfall von `blf-testing`, den ein Satz der Spezifikation trägt und der nach slice-420 keinen Tag
-trägt, steht in der Tag-Form nach
+**Ziel:** Jeder Bestandsfall von `blf-api`, `blf-persistence-postgresql` und `blf-archive-postgresql` (Quellsatz
+`src/test`), den ein Satz der Spezifikation trägt und der nach slice-419 keinen Tag trägt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, mit der Nummer, die der
-Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-420: 70 von
-261 Fällen ohne Tag (Messung aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung`; der Lauf misst beim Start
-neu). Davon gehören nicht in diesen Slice: vier Fälle, die ein Ist ohne Festlegung festschreiben (Träger
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md):
-„ein Altbestand
-mit Objekt-Subject …“, „unbekannte Quellprofile …“ und die zwei Fälle der Zahl der Lesungen in
-`TenantAllowlistCatalogTest`); es bleiben 66: 47 in zwölf Dateien, deren Kommentar der Basis von slice-420 keine
-Kennung nannte, und 19 in Dateien mit Kennung. Das Verbraucher-Projekt unter `blf/testing/blf-testing/verbraucher`
-(1 Fall) bleibt außen: Die Herkunft der Verbraucher-Projekte entscheidet
-[slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-419: 74 von
+158 Fällen ohne Tag (Messung aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung`; der Lauf misst beim
+Start neu). Davon gehören nicht in diesen Slice: sechs Fälle, die ein Ist ohne Festlegung festschreiben oder deren
+Lesart offen ist (Träger
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md):
+„Entwurf eines anderen Mandanten“, „Textform der Eingaben der Laufzeit“, „limit 0 und darunter“, die Abweisung in
+`BindTest`, „Schemaergänzung braucht mindestens eine Tabelle“, „Outbox-Bereichsregeln“); es bleiben 68: 56 in neun
+Dateien, deren Kommentar der Basis von slice-419 keine Kennung nannte, und 12 in Dateien mit Kennung.
 
-Kandidaten, nach Dateiname und Fallname gelesen (Stand slice-420), **nicht** gegen die Rümpfe; der Lauf liest jeden
-Rumpf, bevor er den Tag setzt, und sucht die Stelle nach Stichwort, Fehlercode und Operation:
+Kandidaten, nach Dateiname und Fallname gelesen (Stand slice-419), **nicht** gegen die Rümpfe; der Lauf liest jeden
+Rumpf, bevor er den Tag setzt, und sucht die Stelle nach Stichwort, Fehlercode, Operation, Typ- und Spaltenname und
+der Wirkung, die der Fall verneint (wave-011-testabdeckung §5, Regel 9):
 
-- `ManualContractClockTest` (5): Uhr der Fälle und Abwesenheitsbeweis ohne Wandzeit (`SPEC-087`, `SPEC-299` Nr. 2 d)).
-- `EngineContractsTest` (8), `ObjectPortKernelContractTest` (1), `TypedOnlyStoreContractTest` (1): Vertragsfälle der
-  Engine-Ports und der Fixture-Kennungen (`SPEC-299` Nr. 2 und die Festlegung des jeweiligen Ports).
-- `MemoryDoublesTest` (5): mandantengebundene Doubles (`SPEC-300` Nr. 3, `SPEC-301` Nr. 6, `SPEC-441` Nr. 2).
-- `ObjectPortMutationBoundaryTest` (16), `ObjectCommandBoundaryTest` (2), `LocalRelationSchedulingTest` (1),
-  `RelationPathRecalculationTest` (2), `NumericRecalculationTest` (3): Objektpfade (`SPEC-440` Nr. 5, `SPEC-441` Nr. 4
-  und Nr. 6, `SPEC-386`, `SPEC-388`).
-- `AuditDrivingViolationTest` (2), `ModuleScopeViolationTest` (1): Selbstprüfung der Verletzungstests (`SPEC-299`
-  Nr. 2).
-- Die 19 Fälle in Dateien mit Kennung: 13 Selbstprüfungen der Verletzungstests („jede eingespielte Verletzung ist in
-  einem Port verbaut“, „der Port einer Verletzung folgt dem Präfix“), drei in `ContractGateTest` (Portkataloge,
-  doppelte Modulvertragskennung, Adapter mit Prüfung des Geltungsraums), je einer in `ObjectPortDeletionReplayTest`
-  (Rollback der Löschung, `SPEC-440` Nr. 5), `BrokerMessageIntakeTest` (gleichzeitige Brokerprüfungen, `SPEC-402`
-  Nr. 3) und `KennungOrderTest` (Kontrollfall zur Ordnung, `SPEC-441` Nr. 4 e)).
+- `AuditEventDraftTest` (13), `AuditIdentityChangesTest` (13), `AuditSourceAndTargetChangesTest` (14): Kettenkennung,
+  Aktionen und Referenzen der Audit-Ereignisse (`SPEC-123`, `SPEC-441` Nr. 7 und die Festlegungen der Audit-Gruppen).
+- `RecalculationJobTest` (2): Paketkennungen der Aktivierungsursachen und ihre Bindung an den Regelstand.
+- `CommandRecordJsonTest` (2): gespeicherte Fragen des Befehlsprotokolls (Reihenfolge, Ressourcenkennungen, Abweisung
+  vorgeschlagener Attributwerte).
+- `PersistenceSettingsTest` (3): Grundeinstellung und Untergrenzen mit `INSTALLATION_CONFIGURATION_INVALID`.
+- `PostgresPolicyBudgetTest` (2), `PostgresUnitOfWorkTest` (4): Transaktionsträger, `CONFLICT` und `UNAVAILABLE`,
+  Vorrat der Verbindungen (`SPEC-441` Nr. 1 und Nr. 2).
+- `PostgresVaultSetupTest` (3): zulässige Bezeichner der Einrichtung des Tresors (`SPEC-236`).
+- Die zwölf Fälle in Dateien mit Kennung: `PostgresConnectionPoolTest` 8 (zweites `close`, `abort`, nach `close`,
+  Unterbrechung, Öffnen scheitert zweimal, nach dem Schließen, Ausnahme unverpackt; `SPEC-441` Nr. 2 h) (1) bis (3)
+  nennt nach der Lesung von Review und Verifikation keinen dieser Zweige), `ErrorCodeTest` 2 (Namensform und Meldung
+  der Codes), `CauseSetTest` 1 („gleich sind zwei `CauseSet` …“, `SPEC-402` Nr. 1), `BindTest` 1 („Text, Zahl und
+  Wahrheitswert werden gebunden“).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -72,15 +71,21 @@ Rumpf, bevor er den Tag setzt, und sucht die Stelle nach Stichwort, Fehlercode u
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); Lücken zeigt die Matrix.
 - Kein Tag für einen Fall, dessen Rumpf eine Festlegung nicht prüft, und keiner für einen Fall, der das Ist
   festschreibt, wo die Spezifikation schweigt — der Fall bleibt ohne Tag und steht mit Grund in §7; die Entscheidung
-  darüber trägt der Architect (slice-446 für die vier Fälle oben).
+  darüber trägt der Architect (slice-448 für die sechs Fälle oben).
 - Keine neuen Sätze in der Spezifikation — eine Lücke der Spezifikation ist Sache des Architects; der Slice nennt sie
   in §7 mit Träger.
-- Kein Tag für die Selbstprüfungen der Verletzungstests („jede eingespielte Verletzung ist verbaut“), wo `SPEC-299`
-  Nr. 2 sie nicht nennt — sie prüfen das Gerüst der Probe, nicht eine Festlegung; steht der Satz doch dort, trägt der
-  Fall den Tag.
+- Keine Tags in den vier Hilfsdateien ohne Fall der Persistenz und keine Änderung der Fälle mit Tag aus slice-419 — sie
+  sind gelesen; die fünf Fälle mit Tag und offener Lesart (Träger slice-448) ändert allein jener Slice.
+- Keine Fälle des Quellsatzes `src/integration` dieser Module — die tragen slice-426 bis slice-428.
 - Kein strenger Modus und keine Formprüfung in `make gates` — die Entscheidung folgt der Closure des letzten
   Nachtag-Slice.
 - Kein Umbenennen von Fällen — ein umbenannter Fall wäre für `make umzugsbilanz` ein Wegfall.
+- Keine Aufnahme in
+  [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
+  — sein Plan, seine
+  Dateitabelle und seine Kandidatenliste führen vier andere Module, sein Start hängt an anderen Slices
+  (slice-307 bis slice-309), und 85 plus 68 Fälle verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in
+  diesem Fall die Teilung nach Modulen vor.
 
 ## 2. Definition of Done
 
@@ -89,7 +94,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (66 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
+- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (68 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
       Wortlaut der Festlegung trägt, oder steht in §7 mit Grund (kein Satz trägt ihn · der Rumpf prüft ihn nicht); die
       Liste der Kandidaten aus §1 ist abgearbeitet.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
@@ -118,13 +123,35 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` (die 12 Dateien ohne Kennung und die 19 Fälle in Dateien mit Kennung, siehe §1) | update | 66 Bestandsfälle: KDoc mit `@spec`, soweit ein Satz sie trägt |
+| `blf/ports/blf-api/src/test/` (sechs Dateien der Tabelle unten) | update | 45 Bestandsfälle: KDoc mit `@spec`, soweit ein Satz sie trägt |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (sieben Dateien der Tabelle unten) | update | 23 Bestandsfälle, wie oben |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
-- Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf Dateien, Fälle und Fälle
-  ohne Tag aus `build/spec-abdeckung/faelle.tsv` gegen die Quellen und trägt je Datei die Zeile „Datei, Fälle ohne Tag,
-  erwartete Festlegungen“ in diese Liste nach.
+Dateien des Gegenstands, gemessen am Kopf von slice-419 (`c814ee360`; Fälle: Zeilen mit `@Test`, `@TestFactory`,
+`@ParameterizedTest` oder `@RepeatedTest`; Fälle mit Tag aus `build/spec-abdeckung/faelle.tsv`):
+
+| Modul | Datei | Fälle | ohne Tag | Stand der Kennung |
+|---|---|---|---|---|
+| blf-api | `AuditEventDraftTest.kt` | 13 | 13 | keine Kennung der Basis |
+| blf-api | `AuditIdentityChangesTest.kt` | 13 | 13 | keine Kennung der Basis |
+| blf-api | `AuditSourceAndTargetChangesTest.kt` | 14 | 14 | keine Kennung der Basis |
+| blf-api | `RecalculationJobTest.kt` | 2 | 2 | keine Kennung der Basis |
+| blf-api | `CauseSetTest.kt` | 10 | 1 | Datei mit Tags |
+| blf-api | `ErrorCodeTest.kt` | 7 | 2 | Datei mit Tags |
+| blf-persistence-postgresql | `CommandRecordJsonTest.kt` | 2 | 2 | keine Kennung der Basis |
+| blf-persistence-postgresql | `PersistenceSettingsTest.kt` | 3 | 3 | keine Kennung der Basis |
+| blf-persistence-postgresql | `PostgresPolicyBudgetTest.kt` | 2 | 2 | keine Kennung der Basis |
+| blf-persistence-postgresql | `PostgresUnitOfWorkTest.kt` | 4 | 4 | keine Kennung der Basis |
+| blf-persistence-postgresql | `PostgresVaultSetupTest.kt` | 3 | 3 | keine Kennung der Basis |
+| blf-persistence-postgresql | `PostgresConnectionPoolTest.kt` | 19 | 8 | Datei mit Tags |
+| blf-persistence-postgresql | `BindTest.kt` | 2 | 1 | Datei ohne Tag; der zweite Fall: slice-448 |
+
+Summe: 68 Fälle in 13 Dateien (45 in `blf-api`, 23 in der Persistenz); `blf-archive-postgresql` trägt keinen Fall
+ohne Tag.
+
+- Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf die Zahlen neu und trägt
+  je Datei die Zeile „Datei, Fälle ohne Tag, erwartete Festlegungen“ in diese Liste nach.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
@@ -136,21 +163,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist
-auf `main` gemergt (Tags und KDocs der Dateien stehen dort), und kein Slice in `in-progress/` ändert Testdateien von
-`blf-testing` in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
-[slice-407](../open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md),
-[slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) und
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
+[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
+`done/` und ist auf `main` gemergt (Tags und KDocs der Dateien aus §3 stehen dort), und kein Slice in `in-progress/`
+ändert Testdateien dieser Module in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
+[slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) bis
+[slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
+[slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) bis
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) und
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
+der `PostgresConnectionPoolTest` und `BindTest` mit diesem Slice teilt).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Mehr als die Hälfte der Fälle verlangt ein Urteil, das der Wortlaut nicht trägt;
-  dann geht jede Stelle mit Nummer an den Architect (Ort: §7).
-- `in-progress` → `open` (blockiert): Einer der Slices slice-407, slice-415 oder slice-446 ändert Testdateien aus §3 in
-  großem Umfang und hält `in-progress/`.
-
-`make spec-abdeckung` endet ohne Befund der Form, die Matrix liegt mit Commit vor, und `make gates` ist grün.
+- `in-progress` → `next` (zu groß): Mehr als die Hälfte der Fälle verlangt ein Urteil, das der Wortlaut nicht trägt,
+  oder der Lauf trägt `blf-api` und die Persistenz nicht in einem Zug; dann teilt der Planner nach Modulen
+  (`blf-api` 45 Fälle in sechs Dateien, Persistenz 23 in sieben), und jede Stelle ohne tragenden Satz geht mit Nummer
+  an den Architect (Ort: §7).
+- `in-progress` → `open` (blockiert): Einer der Slices aus der Start-Bedingung ändert Testdateien aus §3 in großem
+  Umfang und hält `in-progress/`.
 
 ## 5. Closure-Trigger
 
@@ -167,8 +197,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Tag, der einen Fall für eine Festlegung zählt, die sein Rumpf nicht prüft: Die Nummern des Plans sind nach dem
+- Ein Tag, der einen Fall für eine Festlegung zählt, die sein Rumpf nicht prüft: Die Kandidaten des Plans sind nach dem
   Namen gelesen, nicht gegen die Rümpfe; der Lauf liest den Rumpf zuerst, das Review jeden neuen Tag.
+- Ein Kommentar, der die Spezifikation verneint, ohne dass der Lauf sie nach Typ-, Spaltenname und Wirkung gesucht hat
+  (`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`): Der Lauf nennt die Suchbegriffe je verneinendem Satz
+  in seinem Bericht.
 - Der Slice ändert den Eingang vieler Einheiten (§3, Kosten der Läufe); `make gates` fährt sie alle.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet
   (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`): Ein Merge-Konflikt dort wird nie von Hand gelöst, die Matrix wird
@@ -209,8 +242,9 @@ in Testquellen, Stempel und die Matrix dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
 `BEO-ALL/bestandsfall-ohne-kennung-bleibt-ohne-nachweis` — die Klasse dieses Slice;
-`BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das Review liest ihn
-gegen den Wortlaut; `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` — die Matrix wird nach dem letzten Merge von
-`main` neu erzeugt.
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` — Regel 9 der Welle gilt für jede Verneinung der
+Spezifikation; `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das
+Review liest ihn gegen den Wortlaut; `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` — die Matrix wird nach dem
+letzten Merge von `main` neu erzeugt.
 
 Alle berührten Sub-Areas GF.

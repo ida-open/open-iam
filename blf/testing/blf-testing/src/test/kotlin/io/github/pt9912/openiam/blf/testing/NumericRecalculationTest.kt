@@ -35,6 +35,12 @@ import org.junit.jupiter.api.assertThrows
 
 /** Numerische Ausdrücke eines Regelpakets über Neuberechnung und Schrittauswertung, gegen die gebundenen Doubles. */
 internal class NumericRecalculationTest {
+    /**
+     * @spec SPEC-460 Nr. 6
+     * @spec SPEC-460 Nr. 7
+     * @spec SPEC-460 Nr. 10
+     * @spec LH-FA-03.a Wiederholung
+     */
     @Test
     fun `Ausdruck speichert typisierte Ergebnisse und Wiederholung erzeugt keine Version`() {
         val world = World(validRules())
@@ -63,6 +69,11 @@ internal class NumericRecalculationTest {
         assertEquals(events, world.events())
     }
 
+    /**
+     * @spec SPEC-460 Nr. 7
+     * @spec SPEC-460 Nr. 10
+     * @spec SPEC-004 j)
+     */
     @Test
     fun `Rechenfehler schreibt weder erste Wirkung noch Objektversion oder Ereignis`() {
         for ((name, value) in failures()) {
@@ -78,6 +89,7 @@ internal class NumericRecalculationTest {
         }
     }
 
+    /** @spec SPEC-460 Nr. 7 */
     @Test
     fun `numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand`() {
         val world = World(emptyMap(), processPackage())

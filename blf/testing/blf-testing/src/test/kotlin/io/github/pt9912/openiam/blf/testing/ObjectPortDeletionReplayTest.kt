@@ -78,6 +78,10 @@ class ObjectPortDeletionReplayTest {
         assertEquals(legacy.copy(digest = null, macKeyId = null), state.commands[legacyKey])
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 a)
+     * @spec SPEC-443 Nr. 7
+     */
     @Test
     fun `Rollback der Löschung hält den alten Digest beim Objekt`() {
         val creation = ObjectCreation("source", "item", values)

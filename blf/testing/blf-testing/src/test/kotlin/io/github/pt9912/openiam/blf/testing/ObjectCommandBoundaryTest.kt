@@ -54,6 +54,11 @@ internal class ObjectCommandBoundaryTest {
         setOf("object.create", "object.update", "object.read"), Instant.EPOCH, UUID(0, 7).toString(),
     )
 
+    /**
+     * @spec SPEC-460 Nr. 8
+     * @spec SPEC-254 Nr. 5
+     * @spec SPEC-443 Nr. 3
+     */
     @Test
     fun `der Objektport misst Text in Codepunkten und weist ein einzelnes Surrogat ab`() {
         for ((name, value) in listOf("nullzeichen" to "\u0000", "zeichen" to "😀")) {
@@ -74,6 +79,7 @@ internal class ObjectCommandBoundaryTest {
         assertEquals(ErrorCode.COMMAND_ID_CONFLICT, replay.code)
     }
 
+    /** @spec SPEC-440 Nr. 5 e) bis h) */
     @Test
     fun `verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab`() {
         val managed = ObjectInstance(tenant, UUID(0, 1), MANAGED, "", 1, mapOf("name" to TypedValue.Text("Einheit")))

@@ -9,6 +9,10 @@ import org.junit.jupiter.api.Test
 
 /** Der Speicher ohne `PortableRecalculationBlocks` besteht den Vertragslauf von `RecalculationStore`. */
 class TypedOnlyStoreContractTest {
+    /**
+     * @spec SPEC-441 Nr. 6 i)
+     * @spec SPEC-441 Nr. 9
+     */
     @Test
     fun `der Speicher der Aufträge ohne portablen Zugang besteht den Vertragslauf`() {
         val subject = MemoryPersistence().recalculationStoreTypedOnly()

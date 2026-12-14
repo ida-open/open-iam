@@ -126,6 +126,14 @@ class ContractGateTest {
         ContractReport(observedCases).assertPassed()
     }
 
+    /**
+     * Je Port mit genau einem Katalog entspricht die Folge der Fixture-Kennungen der Liste, und die Driving Ports der
+     * Liste führen Fälle im Bericht. Ein Port ohne Katalog überspringt der Fall; dass ein Port ohne Fall ein Fehler des
+     * Prüfaufbaus ist, belegt er nicht, der Tag nennt allein die gleiche Menge Fälle je Port.
+     *
+     * @spec SPEC-299 Nr. 2 b)
+     * @spec SPEC-299 Nr. 2 d)
+     */
     @Test
     fun `die beobachteten Portkataloge behalten ihre Fixture-Kennungen`() {
         val expected = expectedFixtures + MemoryEngineContracts.expectedFixtures
@@ -148,6 +156,10 @@ class ContractGateTest {
         assertTrue(report.cases.none { it.portId in moduleIds && it.partial != null })
     }
 
+    /**
+     * `registerModules` aus der Testquelle wirft bei einer doppelten Kennung eine `IllegalStateException`. Den Fehler
+     * des Prüfaufbaus mit Exit 2 für eine doppelt registrierte Kennung hält `make contract-test`, nicht dieser Fall.
+     */
     @Test
     fun `eine doppelte Modulvertragskennung scheitert beim Registrieren`() {
         val id = RightsChangeGuardContract.PORT_ID
@@ -235,6 +247,7 @@ class ContractGateTest {
         assertEquals(setOf("memory"), report.cases.map { it.adapterId }.toSet())
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `ein Adapter mit Pruefung des Geltungsraums und der Installationsform besteht die Faelle von AuditLog`() {
         val checked = AuditLogContract.run("memory-checking") {
