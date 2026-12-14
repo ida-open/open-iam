@@ -95,7 +95,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       entfällt mit ihrem Tag.
 - [x] Sensor-Beschreibung und Index: `harness/sensors/spec-abdeckung.md` und die Zeile in `harness/README.md`
       §Sensors folgen dem gebauten Stand im selben Commit (`AGENTS.md` §4); jede Zahl der Zeile hält ein Lauf.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -274,7 +274,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Sensor-Belege.** Auf `302b01664` endeten `make gates`, `make spec-abdeckung` und `make spec-abdeckung-selbsttest`
   mit Exit 0. Die Verifikation bestätigte Fallliste und Matrix bytegleich und `make umzugsbilanz` ohne Befunde.
   `make stempel-check` meldete alle Integrations- und Generator-Stempel gültig. Der geprüfte Diff enthält keinen
-  Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Gate-Beleg auf `main` folgt nach der Übernahme.
+  Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `make gates -j2` auf `main` endete auf `f42424fcd` mit Exit 0.
+- **Belegstände auf `main`.** Die Korrektur der Lifecycle-Commit-Nachrichten ließ die Dateibäume unverändert.
+  `9bbf082c3` entspricht dem geprüften Implementer-Stand `302b01664`, `173bed382` dem Integrationslauf auf
+  `bf7a596bf` und `a267612d8` dem Gate-Stand `f42424fcd`. Zwischen den jeweiligen Paaren änderte sich keine Datei.
 - **Steering-Loop-Eintrag, geschärfte Prüfform.** Der Selbsttest einer Änderung am Tabellenleser prüft die genaue
   Befundmenge und den Eintrag für die echte Tabelle nach einem Codezaun am Listenmarker. Eine falsch erkannte Codezeile
   und eine falsch verworfene Tabellenzeile können im selben Lauf denselben Exit liefern. Die Probe
