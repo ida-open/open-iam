@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation) ·
 `SPEC-026` · `SPEC-094` · `SPEC-300` Nr. 4 und 8 · `SPEC-301` Nr. 6 a) · `SPEC-354` · `SPEC-402` Nr. 3 ·
 `SPEC-418` · `SPEC-421` · `SPEC-428` Nr. 1, 3 und 7 ·
-`SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
+`SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-465` Nr. 1 und 4 · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
 `SPEC-539` (Untergrenzen) · `SPEC-542` Anm. 10 Nr. 7 (Auslöser für E2E).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-336`).
@@ -143,6 +143,7 @@ Die Testdateien in der Tabelle liegen unter
 | `BrokerMessageIntakeTest.kt` | ergänzen | Aufnahme, Abschalten, Transportfelder, Spur, Frist und Prüfwert |
 | `BrokerConsumerIntakeTest.kt` | neu | Hülle, Quittung und Signale der erklärten Verbraucher |
 | `CalculationBrokerRoleTest.kt` | neu | Mandantengebundene Auftragserzeugung und Wiederholung über den verifizierten Eingang mit Commit-Orakel |
+| `BrokerEventRow.kt` | neu | Vollständige Ereigniszeilen als Eingabe-Fixture mit kanonischer Hülle und Prüfwert |
 | `harness/README.md`, `harness/sensors/test.md` | update | Testbindung der neuen Broker-Eingangsfälle im Sensorindex und in der Sensorbeschreibung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update bei Anhebung | Gekoppelte Untergrenze nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 |
 | `docs/developer/spec-abdeckung.md` | neu erzeugt | Matrix aus `make spec-abdeckung` nach dem letzten Merge von `main` in den Zweig |
@@ -159,8 +160,9 @@ Schnittstellen gegen die gebundenen Doubles.
   auf. Eine delegierende Beobachtung nimmt die Zahl der Transaktionen auf. Für einen Ausfall nach dem Schreiben setzt
   `ContractFaults` den nächsten Commit gezielt auf `UNAVAILABLE`. Eine defekte Trace-Lesung bleibt als Gegenfall zur
   Lesung eines historischen oder beschädigten Stands auf genau ein Feld beschränkt.
-- `OutboxEventWriter` schreibt gültige Umschläge mit `CauseSet`. Der Fall übernimmt Typ, Header und Bytes aus derselben
-  Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über `trace` lesbar. Jeder Mandant verwendet
+- Die Fixture schreibt Ereigniszeilen mit kanonischem Umschlag und `CauseSet`. Ein Objektereignis trägt den registrierten
+  Snapshot und die Änderungsart, ein deklariertes Ereignis Definition und Instanz. Der Fall übernimmt Typ, Header
+  und Bytes aus derselben Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über `trace` lesbar. Jeder Mandant verwendet
   eigene installationsweit eindeutige Objektkennungen, Relationen und einen eigenen Regelstand. Das Orakel liest die
   Spur bzw. die festgeschriebenen Aufträge im gebundenen Speicher. Für die Zähler und Warnungen gilt die exportierte
   Liste aus `MemoryObservability` mit der exakten Häufigkeit und den je Signal zulässigen Feldern.
@@ -188,7 +190,7 @@ Schnittstellen gegen die gebundenen Doubles.
 | Rolle und Typ | unbekanntes Abonnement zugleich mit kaputter Hülle; unbekannter Ereignistyp zugleich ohne Mandant; bekannter, von Rolle nicht geführter Typ zugleich ohne Mandant; verarbeitbarer Typ | Für ein ungebundenes Abonnement kein fachlicher Zugriff; nicht lesbarer Typ wird gezählt, bekannter Fremdtyp wirkungslos quittiert, verarbeitbarer Typ geht zur Prüfung (`SPEC-429` Nr. 5 d), 6, `SPEC-421`). Der Bestand prüft `RETRY` für ungebundenes Abonnement als Orakel an der Fixture-Grenze. |
 | Transport | Mandant vorhanden, fehlend, leer, ungültig; UUID vorhanden, fehlend, kaputt, verkürzt; fehlender Mandant plus kaputte UUID; weitere Header neben den zugesagten | Ein fehlender Mandant macht die Zustellung endgültig wirkungslos. Eine nicht lesbare Nachricht wird wirkungslos quittiert und gezählt. Bei der Meldung gilt die Mandantenprüfung am Eingang vor der Trace-Suche (`SPEC-300` Nr. 8, `SPEC-429` Nr. 4 und 6, `SPEC-421`). |
 | Spur und Zeit | gültige Spur, keine Spur, gleicher Schlüssel nur im anderen Mandanten, Spur ohne Urheber; ohne `sentAt`, just vor, genau am und just nach Fristende, auch nach Entfernen; fehlende Spur, fehlende Urheber und abgelaufene Spur je zugleich mit verändertem Prüfwert | Gültige Urheber und Zeitpunkt kommen aus der Spur des Mandanten; fehlende oder abgelaufene Spur ergibt `CAUSES_MISSING` vor Prüfwertvergleich, ACK ohne fachliche Wirkung. Ausfall der Transaktion ergibt `RETRY`. (`SPEC-402` Nr. 3 a) bis e), h), `SPEC-300` Nr. 8). |
-| Prüfwert | passende Hülle, abweichender registrierter Typ, abweichende Bytes, geänderte Schreibweise der UUID bei gleicher UUID, anderer Mandant mit und ohne gespeicherte Spur; fehlender oder historischer Prüfwert; abweichender Trace-Kontext | Nur die vier geschützten Werte bestimmen den Vergleich, ein ungleicher/fehlender Prüfwert weist vor der Wirkung ab; anderer Trace-Kontext lässt dieselben vier Werte passieren (`SPEC-402` Nr. 3 g) bis i), `SPEC-429` Nr. 4 und 6). |
+| Prüfwert | passende Hülle, abweichender registrierter Typ, abweichende Bytes, geänderte Schreibweise der UUID bei gleicher UUID, fremder Mandant ohne Spur und separate Spur mit gezielt verfälschtem Mandantenanteil des Prüfwerts; fehlender oder historischer Prüfwert; abweichender Trace-Kontext | Nur die vier geschützten Werte bestimmen den Vergleich, ein ungleicher/fehlender Prüfwert weist vor der Wirkung ab; anderer Trace-Kontext lässt dieselben vier Werte passieren (`SPEC-402` Nr. 3 g) bis i), `SPEC-429` Nr. 4 und 6). |
 | Erklärte Verbraucher | passende und fremde Typen, bestätigende Teilnehmer, `RETRY`, Ausnahme, nachfolgender bestätigender Teilnehmer; abgewiesene Hülle; bereits bestätigtes Ereignis eines gesperrten Mandanten | Typgenaue Hülle und Aufrufe, ACK wenn alle bestätigen; andernfalls RETRY und je Fehlschlag genau ein Zähler und eine WARN-Meldung mit Korrelationskennung ohne Inhalt oder Ausnahme. Frist-/Prüfwertabweisung erreicht keinen Verbraucher. Sperre des Mandanten hält die Rolle bei bestätigtem Ereignis nicht an (`SPEC-492` Nr. 2, Nr. 8 c) bis g), `SPEC-493`). |
 | Calculation-Consumer | verifiziertes Objekt- und Relationsereignis, Wiederholung nach Commit, auch einer Relationslöschung nach Anlage eines neuen vorgelagerten Schritts; gleiche Version anderer Ursache, gleiche Ursache mit neuer Version, anderer Mandant mit eigenen Objekt- und Ursachenkennungen bei gleicher Versionsnummer; fehlgeschlagener Commit und erneute Zustellung; gesperrter Mandant | Festgeschriebene Aufträge je Schlüssel und Mandant, Wiederholung ohne neuen Auftrag, kein ACK des Bruchs oder vor dem Commit; nach Wiederholung genau einmal wirksam. Gesperrte Neuberechnung ruht (`SPEC-026`, `SPEC-094`, `SPEC-429` Nr. 6, `SPEC-301` Nr. 6 a), Neuberechnung Nr. 1 bis 3). |
 
@@ -203,6 +205,7 @@ Schnittstellen gegen die gebundenen Doubles.
 | `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 9 c) bis e) | Aufnahme-/Abschaltfälle belegen die Teilnehmerkante: kein Zugriff vor `READY`, `startWorkers` und Freigabe, Abschluss vor/nach der Frist. Die vorhandenen Verifikationsfälle belegen gemeinsame Typmenge und gleichzeitige Prüfungen. Nachholen, Backoff, Initialisierungsbericht und `shutdown(timeout)` als Ganzes liegen bei den Lifecycle-/Broker-Vertragsfällen (`FLC-SC`, `MSG-CT`, E2E-028/-029/-051/-052); sie benötigen eine vollständige Komposition. |
 | `SPEC-429` Nr. 5, 7 und 11 f), i), j) | `BrokerIntakeBindingTest` führt die gebundenen Rollen, Namen und Typmengen sowie ungültige Konfiguration. Brokerziele, gleiches Abonnement auf anderen Instanzen, Haltbarkeit, Annahme der ersten Zustellung und geänderte Installationskennung auf dem Broker führen `MSG-CT` nach Nr. 11 und `MSG-E2E-009`. Die Endpunktprüfung gegen veränderten Typ/Inhalt führt `MSG-E2E-010` zusätzlich am Adapter. |
 | `SPEC-492` Nr. 1, 2 und 8, `SPEC-493` | Die Bindungsfälle prüfen die erklärten IDs und Typmengen. Der Eingangsfall prüft die Hülle, typgenaue Teilnehmer, Abweisung vor Aufruf, Fehler/Meldung, ACK und Nachweis der Zustellung bei bestehender Mandantensperre. Nr. 8 b), d), e), f), h), i) laufen an der Kompositionsgrenze bzw. am Broker (`MSG-CT`, E2E-047/-048/-049/-051/-052); die Aufrufe des Verbrauchers in den Driving Port sind dessen Testgegenstand. |
+| `SPEC-465` Nr. 1 und 4 | Die regulären Vorzustände führen die vollständigen Feldmengen von Objekt, Relation und deklariertem Ereignis. Die Negativproben ändern erst die Transportfelder oder den gelesenen Prüfwert. Das Schreiben des Umschlags im produktiven Sender bleibt beim Ereignisvertrag. |
 | `SPEC-539` | `make coverage-check` aus gültigen Unit-Stempeln misst die Untergrenze der Engine, einschließlich Engine-Ausführungen im Testquellsatz von `blf-testing`. |
 
 ### Benannt statt gebaut
