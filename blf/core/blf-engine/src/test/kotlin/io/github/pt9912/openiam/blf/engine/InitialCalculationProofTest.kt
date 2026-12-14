@@ -79,8 +79,11 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
         inputsRead = setOf(AttributeRef(before.typeId, "given_name"), AttributeRef(before.typeId, "family_name")),
     )
 
-    private fun check(order: RecalculationJob = job, before: ObjectInstance = stored) =
-        unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> proof.check(tx, order, before, prepare(before)) }
+    private fun check(
+        order: RecalculationJob = job,
+        before: ObjectInstance = stored,
+        calculation: RecalculationPreparation.Prepared = prepare(before),
+    ) = unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> proof.check(tx, order, before, calculation) }
 
     private fun assertProofUnavailable(verify: () -> Unit) {
         val failure = assertThrows(BlfException::class.java) { verify() }
@@ -96,6 +99,21 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     fun `Die Anlage belegt die erste Bestimmung eines fehlenden oder unbestimmten Werts`() {
         check()
         check(before = stored.copy(properties = stored.properties + ("display_name" to UndeterminedValue)))
+    }
+
+    /**
+     * Der direkte Nachweis setzt einen neuen bestimmten Wert voraus.
+     *
+     * @spec SPEC-386 Nr. 4 e)
+     */
+    @Test
+    fun `Ein fehlendes oder unbestimmtes Ergebnis ist keine erste Bestimmung`() {
+        val unbestimmt = stored.copy(properties = stored.properties + ("display_name" to UndeterminedValue))
+        val ohneErgebnis = prepare(unbestimmt).copy(changed = stored.copy(version = 2))
+        val unbestimmtesErgebnis = prepare(stored).copy(changed = unbestimmt.copy(version = 2))
+
+        assertProofUnavailable { check(before = unbestimmt, calculation = ohneErgebnis) }
+        assertProofUnavailable { check(calculation = unbestimmtesErgebnis) }
     }
 
     /** @spec SPEC-386 Nr. 4 e) */

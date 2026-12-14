@@ -212,7 +212,8 @@ Einreichen, Integrität und Geltungsraum beim Laden samt Audit `LOADED`, die Rei
 Aktivierung. Ihr Aufbau `ModellWelt` liegt über `SatzWelt` mit `RulePackageCatalog`, `TenantAllowlist`, `SchemaQuery`
 und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`.
 
-`RecalculationSchedulerTest`, `RecalculationCatchupTest` und `InitialCalculationProofTest` in `blf-engine` prüfen
+`RecalculationSchedulerTest`, `RecalculationTest`, `RecalculationCatchupTest` und `InitialCalculationProofTest` in
+`blf-engine` prüfen
 Auftragsursachen und offene Eingaben, fällige Änderungen über mehrere Gruppen sowie den Nachweis der Erstbestimmung.
 
 `RecalculationCatchupTest`, `BrokerMessageIntakeTest`, `ModelRecalculationTest`, `EmbeddedRelationCommandTest`,

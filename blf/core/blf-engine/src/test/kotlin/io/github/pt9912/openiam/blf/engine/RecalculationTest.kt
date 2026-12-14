@@ -143,6 +143,39 @@ internal class RecalculationTest : RecalculationFixture() {
         assertEquals(listOf(jobIds.sorted()), attachments.map { it.sorted() })
     }
 
+    /**
+     * Eine Anlage am Pfadende erreicht ein anderes Anfangsobjekt rückwärts über die Relation.
+     *
+     * @spec LH-FA-03.a Nr. 2
+     */
+    @Test
+    fun `Anlage eines Pfadendes plant den Auftrag für die erreichte Wurzel`() {
+        val root = ObjectInstance(a, UUID(0, 60), "identity", "", 1, names("Grace", "Hopper"))
+        val created = ObjectInstance(a, UUID(0, 61), "identity", "", 1, names("Ada", "Lovelace"))
+        state.objects[Triple(a, root.typeId, root.id)] = root
+        state.objects[Triple(a, created.typeId, created.id)] = created
+        val edge = RelationInstance(a, UUID(0, 62), "manager", root.id, created.id, 1)
+        val links = object : RelationStore by UnusedRelations {
+            override fun byTarget(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+            ): List<RelationInstance> {
+                requireOwnTenant(tx, tenantId)
+                return listOf(edge).filter {
+                    it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId
+                }
+            }
+        }
+        val local = RecalculationScheduler(managerStand(), jobs, clock, relations = links)
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val scheduled = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            local.schedule(tx, a, null, created, causes)
+        }
+
+        val rootJob = scheduled.single { it.objectId == root.id }
+        assertEquals(created.id, rootJob.causeId)
+        assertEquals(created.version, rootJob.causeVersion)
+    }
+
     private fun managerStand(): RuleStands {
         val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
             relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),

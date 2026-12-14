@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -122,6 +123,27 @@ internal class RecalculationSchedulerTest : RecalculationFixture() {
             assertThrows(ScopeViolation::class.java) { scheduler.schedule(tx, a, null, foreign, causes) }
         }
         assertEquals(emptyList<Any>(), jobsOf(a) + jobsOf(b))
+    }
+
+    /**
+     * Ein gleichnamiges Attribut eines anderen registrierten Typs ist kein Ende des Lesepfads.
+     *
+     * @spec LH-FA-03.a Nr. 2
+     */
+    @Test
+    fun `Gleichnamiges Attribut eines anderen Typs plant keinen Auftrag`() {
+        val identity = checkNotNull(catalog.snapshot("identity"))
+        val profile = identity.copy(typeId = "profile")
+        val typedCatalog = StubCatalog(listOf(identity, profile)).apply { activate(a, anzeige) }
+        val typedScheduler = RecalculationScheduler(RuleStands(typedCatalog, ProcessDeclarations(emptyList())), jobs, clock)
+        val before = first.copy(typeId = profile.typeId)
+        val after = before.copy(version = 2, properties = names("Augusta", "Lovelace"))
+
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertEquals(emptyList<Any>(), typedScheduler.schedule(tx, a, before, after, causes))
+        }
+
+        assertEquals(emptyList<Any>(), jobsOf(a))
     }
 
     private fun brokerScheduler(): RecalculationScheduler {

@@ -160,6 +160,29 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         assertNull(rows.single().jobs)
     }
 
+    /**
+     * Der Gesamtaufruf zählt je Mandant eine Gruppe und meldet jede im Geltungsraum verbleibende fällige Einheit.
+     *
+     * @spec SPEC-486 Nr. 1 a)
+     */
+    @Test
+    fun `Ein fälliger Rest im ersten Mandanten bleibt im Gesamtaufruf sichtbar`() {
+        catalog.activate(a, anzeige)
+        catalog.activate(b, anzeige)
+        val other = source.copy(tenantId = b, id = UUID(0, 2))
+        state.objects[Triple(a, source.typeId, source.id)] = source.copy(version = 3)
+        state.objects[Triple(b, other.typeId, other.id)] = other
+        seedChange(10, 2, null, inOutbox = false)
+        seedChange(11, 3, null, inOutbox = false)
+        seedChange(12, 2, null, inOutbox = false, changedObject = other)
+        val catchup = worker()
+
+        assertEquals(WorkResult(2, true), catchup.runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.AllTenants))
+        assertEquals(listOf(1, 1), listOf(jobsOf(a).size, jobsOf(b).size))
+        assertEquals(WorkResult(1, false), catchup.runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.AllTenants))
+        assertEquals(listOf(2, 1), listOf(jobsOf(a).size, jobsOf(b).size))
+    }
+
     /** @spec SPEC-486 Nr. 1 a) und b) */
     @Test
     fun `Ausfall eines Mandanten lässt den nächsten Mandanten nachholen`() {
