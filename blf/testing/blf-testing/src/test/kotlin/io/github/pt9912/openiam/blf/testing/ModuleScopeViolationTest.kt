@@ -26,6 +26,10 @@ class ModuleScopeViolationTest {
         Probe(ResponsibilitySourceContract.PORT_ID, "responsibility.rolesOf", "rolesOf mit abweichendem Mandanten"),
     )
 
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-304 Nr. 1
+     */
     @TestFactory
     fun `der Fall entdeckt fehlende Scope-Pruefungen und verfruehte Zugriffe`() = probes.flatMap { probe ->
         ModuleScopeViolation.entries.map { violation ->

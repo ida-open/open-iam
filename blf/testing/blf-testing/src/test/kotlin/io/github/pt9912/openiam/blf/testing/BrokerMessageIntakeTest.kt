@@ -188,6 +188,11 @@ internal class BrokerMessageIntakeTest {
         assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
     }
 
+    /**
+     * Zwei gleichzeitige Prüfungen führen eine Prüfung des Brokers aus und teilen deren Ergebnis. Nr. 9 e) von SPEC-429
+     * nennt nur, dass der Prozess nach `VERIFIED` nicht erneut prüft; die Gleichzeitigkeit vor `VERIFIED` nennt kein
+     * Satz.
+     */
     @Test
     fun `gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg`() {
         val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), verified = false)

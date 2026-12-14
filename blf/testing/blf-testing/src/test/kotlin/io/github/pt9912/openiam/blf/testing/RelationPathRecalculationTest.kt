@@ -69,6 +69,10 @@ internal class RelationPathRecalculationTest {
         { _, _ -> RecalculationRights(null, emptyMap()) }, relations = relations,
     )
 
+    /**
+     * @spec SPEC-460 Nr. 3
+     * @spec SPEC-460 Nr. 10
+     */
     @Test
     fun `zwei skalare Schritte lesen am Endobjekt und ein fehlender Schritt lässt den Wert entfallen`() {
         seed()

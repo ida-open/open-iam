@@ -18,3 +18,6 @@ Eintrag.
 **Wirkung seit slice-419:** Der Satz, der die Spezifikation verneint, nennt seine Suchbegriffe im Bericht, und die
 Suche schließt Typ-, Feld- und Spaltennamen und die verneinte Wirkung ein (`wave-011-testabdeckung` §5, Regel 9 in der
 Fassung „seit slice-419“); die Wellen-Closure liest den Eintrag.
+
+**Wirkung seit slice-447:** Auch ein in der Nacharbeit neu gesetzter Tag wird gegen den Rumpf gelesen
+(`wave-011-testabdeckung` §5, Regel 11 in der Fassung „seit slice-447“); die Wellen-Closure liest den Eintrag.

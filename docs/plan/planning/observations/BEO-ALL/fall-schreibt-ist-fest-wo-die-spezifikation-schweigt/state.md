@@ -18,3 +18,6 @@ Abweichungen aus slice-424: slice-440 und slice-441.
 Nr. 1 h), `SPEC-383`, `SPEC-403` Nr. 3, `SPEC-128`, `SPEC-236` g), `SPEC-446` Nr. 3 h) und i), `SPEC-256` Nr. 2,
 `SPEC-470` Nr. 2). Die fünf verneinenden KDoc-Sätze, die eine Stelle hatten, schließt Regel 9 in der Fassung „seit
 slice-419“ (Suchbegriffe je Satz im Bericht).
+
+**Wirkung seit slice-447:** Träger der Abweichungen aus slice-447: slice-446 (Nr. 5 bis 8: ungebundener Tresor,
+`participantRequired` beim Löschen, `held == 0`, `MSG-CT-15` ohne Teil-Vermerk).

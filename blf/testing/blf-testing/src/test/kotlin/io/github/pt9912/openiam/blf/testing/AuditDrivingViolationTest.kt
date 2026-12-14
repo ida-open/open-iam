@@ -67,6 +67,7 @@ class AuditDrivingViolationTest {
         keyRecord(AuditDrivingDefect.RECORD_FALSE_ON_UNREADABLE, "IKR-SC-02"),
     )
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jede Verletzung faerbt genau den erwarteten Fall rot`() = violations.map { violation ->
         DynamicTest.dynamicTest("${violation.port} ${violation.defect}") {
@@ -77,6 +78,7 @@ class AuditDrivingViolationTest {
         }
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `jeder Fall hat eine Gegenprobe`() = AuditDrivingMemoryContracts.expectedFixtures.map { (port, fixtures) ->
         DynamicTest.dynamicTest(port) {

@@ -88,6 +88,11 @@ internal class LocalRelationSchedulingTest {
         { _, _ -> RecalculationRights(null, emptyMap()) }, relations = relations,
     )
 
+    /**
+     * @spec LH-FA-03.a Nr. 1
+     * @spec LH-FA-03.a Nr. 2
+     * @spec LH-FA-03.a Nr. 3
+     */
     @Test
     fun `lokaler Commit findet alle Ausgangsobjekte über bestehende Kanten`() {
         val edges = seed()
