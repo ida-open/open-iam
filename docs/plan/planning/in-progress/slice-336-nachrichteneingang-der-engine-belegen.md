@@ -344,6 +344,12 @@ Die Matrix enthält 1.673 Fälle mit Kennung und meldet 0 Formbefunde. Der Vertr
 Laufprotokoll, Fallliste und JUnit-Berichte liegen unter
 `.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
+`make integration-test` endete auf `dcaba1713` mit Exit 0. Die Integrationseinheiten für Archiv-PostgreSQL,
+Persistenz-PostgreSQL und Keycloak liefen gegen ihre Testumgebungen und meldeten `PASS`. Die Generator-Einheit des
+Archivs lief als Stichprobe. Das Target übernahm den gültigen Stempel der Generator-Einheit für Persistenz.
+Lauf und Berichte liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
