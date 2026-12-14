@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle.
+**Welle:** ohne Welle. Vorgesehen für `wave-013-architekturregeln` (Zeile der
+[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet).
 
 **Bezug:**
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),

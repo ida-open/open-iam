@@ -350,7 +350,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   auf Slice 291 und Slice 300.
   [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
   folgt auf Slice 326.
-- Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der wellenlose
+- Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der für `wave-005-iam` vorgesehene
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
