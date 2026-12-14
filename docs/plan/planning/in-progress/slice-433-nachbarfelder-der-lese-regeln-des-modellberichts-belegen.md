@@ -96,12 +96,113 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-policy/src/test/` (`ModelReadings`) | update | fünfter Stand in `assertReadings` |
+| `blf/core/blf-policy/src/test/` (`ModelNeighbors`) | neu | Nachbarfelder je Eintrag und der Aufbau mit einem Nachbarn |
 | `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelCaseReadingTest`) | update | je Zelle der Nachbarfall |
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`) | update, falls ein Fall (4) verletzt zeigt | Leser folgt dem Satz |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
-Matrix der Zellen und Mutationsliste schreibt der Implementer hier vor dem ersten Fall; die Zellen richten sich nach den
-Feldern, die ein Verweis oder eine Prüfung in `ModelPackageReader` und `ModelCaseReader` liest.
+### Ist-Messung am Start (Schritt 12)
+
+Gegenstand sind die Testquellen von `blf-policy` zu den Lese-Regeln (`git ls-files blf/core/blf-policy/src/test`, `.kt`
+und `.java`): `ModelReadings.kt` (60 Zeilen, `assertReadings` mit vier Ständen), `ModelRuleReadingTest.kt` (405 Zeilen,
+17 Fälle, davon 10 `assertReadings`-Fälle mit 33 `Reading`), `ModelCaseReadingTest.kt` (325 Zeilen, 10 Fälle, davon 9
+`assertReadings`-Fälle mit 27 `Reading`). `ModelDuplicateReadingTest.kt` (D01 bis D04) belegt die Doppel in dem Stand
+„Doppel und weiterer Verstoß“ und bleibt unberührt; `ModelFixture.kt` bleibt unberührt. Kein Fall entfällt oder zieht
+um; eine Tabelle `Fall → Ziel` entfällt. `src/main` bleibt unberührt, wenn kein Fall (4) verletzt zeigt (§1).
+
+### Zustandsraum: der fünfte Stand
+
+Zu den vier Ständen aus slice-411 kommt ein fünfter. Er ist je `Reading` ein Fall je Nachbarfeld:
+
+| Stand | Erwartung | Gilt für |
+|---|---|---|
+| mit Wert, liest, und frei | der Verstoß der lesenden Prüfung und der Verstoß am Nachbarfeld, geordnet nach Nr. 10 c), einen gleichen einmal | (4) zweiter Punkt: „jede andere läuft, auch an demselben Objekt und an jedem Eintrag derselben Liste“ und „jede andere liest allein das Feld, an dem sie steht“ |
+
+Aufbau: der Stand „mit Wert, liest“ jeder Zelle, in den ein Nachbar den Wert eines Felds nimmt (`ModelNeighbors.kt`:
+ein Wert der falschen Art oder ein unbekannter Wert, je Feld einer; ein Feld, das ein Verstoß trifft, hat keinen Wert).
+Erwartung aus (4), nicht aus dem Ist: Ein Nachbar ist ein Feld, das (4) für die Prüfung nicht nennt. Hängt der Bericht
+vom Nachbarn ab, ist er kein Nachbar, sondern ein gelesenes Feld, und steht in Spalte „liest“.
+
+**Nachbarn je Eintrag** (jedes Feld des Eintrags, das die Prüfung nicht liest):
+
+| Eintrag | Nachbarfelder |
+|---|---|
+| Regel (`rules[1]`) | `effect`, `actions`, `resource`, `attributes`, `condition`, `permission`, `path`, `relationTypes`, `target`, `process`, ein unbekanntes Feld; dazu eine zweite Regel mit Verstoß |
+| `target` | `typeId`, `path`, `condition`, ein unbekanntes Feld |
+| Schritt hinter dem geprüften | ein Schritt mit unbekannter Richtung hinter dem Schritt der Prüfung |
+| Teil `args[1]` der Bedingung | eine unzulässige Funktion neben dem geprüften Knoten |
+| geschütztes Attribut | `typeId`, `attributeId`, `onDenied`, ein unbekanntes Feld |
+| `principals[i]` | `issuer`, `principalId`, `principalType`, `identityId`, `systemRoles`, ein unbekanntes Feld |
+| `roles[i]` | `roleId`, `permissions`, `owners`, `assignedTo`, ein unbekanntes Feld |
+| `identities[i]` | `identityId`, `kind`, `active`, `attributes`, ein unbekanntes Feld |
+| `objects[i]` | `typeId`, `objectId`, `attributes`, `undetermined`, ein unbekanntes Feld |
+| `relations[i]` | `relationTypeId`, `sourceId`, `targetId`, `dormant`, ein unbekanntes Feld |
+| `request.resource` | `kind`, `typeId`, `objectId`, `proposed`, `proposedRelations`, ein unbekanntes Feld |
+| `request` | `principal`, `process` (mit der Bedingung über beide Felder an `request`), `action`, `resource`, `attributeId`, `relationTypeId` und `targetRef` zusammen, ein unbekanntes Feld |
+| `proposedRelations[i]` | `relationTypeId`, `targetId`, ein unbekanntes Feld |
+| Prüffall | `caseId`, `state`, `call`, `request`, `expected`, ein unbekanntes Feld; dazu ein zweiter Prüffall mit Verstoß |
+| Liste, in der die Prüfung am Eintrag steht | ein weiterer Eintrag derselben Liste mit Verstoß (`actions`, `attributes`, `relationTypes`, `undetermined`, `assignedTo`, `proposedRelations`, `roles`, `principals`, `objects`, `relations`) |
+
+**Matrix der Zellen** (Zellen und Namen wie in slice-411; Spalte „liest“ nennt die Felder des Eintrags und der gelesenen
+Einträge, die kein Nachbar sind, mit dem Satz aus (4), der sie nennt):
+
+| Zelle | liest (kein Nachbar) |
+|---|---|
+| R01 | `resource` (Aktionen lesen `resource`) |
+| R02, R03 | `resource`, `actions` (`attributes` liest beide); Einträge von `attributes` liegen unter dem Feld (Ausnahme 1) |
+| R02b | `resource` (Einträge lesen allein `resource`); ein weiterer Eintrag von `attributes` als Nachbar |
+| R04, R05 | `resource`, `actions` (`relationTypes` liest beide) |
+| R06 | `resource`; ein weiterer Eintrag von `relationTypes` als Nachbar |
+| R07, R08 | `resource`, `actions`; unter `target` kein Nachbar (Ausnahme 1) |
+| R09 bis R11 | `resource`, `actions`, `effect` (fehlendes `target`) |
+| R12, R13 | `resource`, `effect` und der Inhalt von `target` (`typeId`, `path`, `condition`: Leere); `actions` ist Nachbar |
+| R14, R15 | `relationTypes`, `resource`, `actions` (`relationTypes` liest es) und `target.typeId` selbst; `path` und `condition` unter `target` sind Nachbarn |
+| R16 | wie R14 und `target.typeId` (ohne `typeId` beginnt der Weg am Typ aus `relationTypes` und `resource`); Schritt dahinter als Nachbar, Schritt selbst Ausnahme 2 |
+| R17 | `target.typeId`; Regel und `path` sind Nachbarn |
+| R18 | wie R14 und `target.typeId` |
+| R19 | `resource`; Schritt dahinter als Nachbar, Schritt selbst Ausnahme 2 |
+| R20 | `resource`; der Knoten daneben als Nachbar |
+| R21 | `resource` und alle Schritte davor; Schritt dahinter als Nachbar |
+| R22 | alle Schritte (das Ende bei `identity` liest alle) |
+| R23 bis R29 | `resource`, `actions`, `permission`, `path`, `condition`, `target` (`process` liest sie) und über `target` `effect` und `relationTypes`; unter `process` kein Nachbar (Ausnahme 1) |
+| R30 | `resource` (Quelle der Argumente); der Knoten daneben als Nachbar; ein Verstoß der Form am Knoten selbst nimmt ihm den Typ und ist kein Nachbar |
+| R31 | `resource` (Quelle des obersten Knotens) |
+| R32 | `typeId`, `attributeId` |
+| C01 bis C04, C09, C10 | `typeId` und `objectId` jedes Eintrags von `objects`, `identityId` jedes Eintrags von `identities`; `relationTypeId` des Endes bzw. der Anfrage; `kind` und `typeId` der Ressource, wo (4) sie nennt |
+| C05, C06 | `identityId` jedes Eintrags von `identities` |
+| C07, C08 | `typeId`, `objectId` bzw. `relationTypeId`, `sourceId`, `targetId` beider Einträge |
+| C11 bis C13 | `typeId`; bei `undetermined` auch `attributes` |
+| C14 bis C18 | `kind` (und bei `objectId` `typeId`, bei `action` `attributeId`, `relationTypeId`) |
+| C19 bis C22, C25 | `typeId` der Ressource (und `kind`, wo (4) es nennt) |
+| C23, C24 | `relationTypeId` der Anfrage bzw. der vorgeschlagenen Beziehung |
+| C26, C27 | `kind`, `attributeId`, `relationTypeId` (`action` liest alle drei), `typeId` |
+| K01, K02 (neu) | `call.time` und `call.permissions` lesen allein ihr Feld: kein gelesenes Feld, jeder Nachbar des Prüffalls |
+
+**Satztabelle:** Jeder Satz von (4) behält seine Zelle aus slice-411; der fünfte Stand deckt die Sätze „jede andere läuft,
+auch an demselben Objekt und an jedem Eintrag derselben Liste“ und „jede andere liest allein das Feld, an dem sie steht,
+und die Felder darunter“ je Zelle der Matrix. Der Satz „was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
+Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar der Spalte ist kein Fall, sondern der Stand „ohne Wert, liest“.
+
+**Ausnahmen, benannt statt gebaut** (kein Fall, weil (4) die Folge nicht trägt):
+
+1. Unter einem Feld, das an seiner Stelle nicht stehen darf (`target`, `attributes`, `relationTypes` bei einer Aktion,
+   die sie nicht zulässt; `process` einer Regel, die `SPEC-384` Nr. 2 g) nicht entspricht), wird nichts geprüft; ein
+   Nachbar unter diesem Feld ist kein Nachbar, sondern entfällt nach (4) erster Punkt.
+2. **Abweichung (Träger [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
+   Architect, berührt `SPEC-387` Nr. 9 b); die Zeile fehlt dort noch):** Der Ansatz eines Schritts (`path[i].relation`)
+   liest im Code den ganzen Schritt, also `direction`, `repeat` und jedes unbekannte Feld desselben Schritts
+   (`ModelRelations.path`, `step.checked`); (4) nennt für ihn den Typ am Beginn des Wegs und die Schritte davor. Ob
+   `direction` des eigenen Schritts hinzugehört (der Ansatz hängt an ihr), ob `repeat` und ein unbekanntes Feld es tun,
+   ist eine Festlegung der Spezifikation. Kein Fall für ein Nachbarfeld im selben Schritt; die Schritte dahinter sind
+   Nachbarn.
+3. In den gelesenen Einträgen (`objects`, `identities`) sind die Felder Nachbarn, die der Verweis nicht liest
+   (`attributes`, `undetermined`, ein unbekanntes Feld bzw. `kind`, `active`, `attributes`); `typeId`, `objectId` und
+   `identityId` sind gelesen. Ein Eintrag der gelesenen Liste ohne Wert dort nimmt die Zelle als Ursache.
+
+**Mutationsliste** (Wegwerfbaum `open-iam-s433-mut`, je Probe `:blf-policy:test` über `ModelRuleReadingTest` und
+`ModelCaseReadingTest`): die drei Mutationen N4, N6 und M4 aus §1, je Eintragsart die Mutation „die lesende Prüfung
+hängt vom Nachbarfeld ab“ für jedes Feld der Tabelle „Nachbarn je Eintrag“, das die Prüfung nicht liest. Das Ergebnis
+steht in §6 (Probe, rot oder gleichwertig, Fall).
 
 ## 4. Trigger
 
