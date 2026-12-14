@@ -97,7 +97,7 @@ Dazu ein Punkt ohne Abweichung, der allein einen Fall braucht:
 |---|---|---|
 | `spec/specification.md` | update | Sätze zu E2 bis E7 und eine Historienzeile stehen (Architect); E1 braucht keinen Satz |
 | `iam/application/open-iam-identity/src/main/` | update | E1: `RecordIdentityDirectory` (`present` entfällt); E4: `PrincipalRecords.find` (Prüfung der UTF-8-Form vor dem Paar); sonst nichts in `src/main` |
-| `iam/application/open-iam-identity/src/test/` | update | Fälle zu E1 bis E7, je mit `@spec` und rot gesehener Mutation (Tabelle unten) |
+| `iam/application/open-iam-identity/src/test/` | update | Fälle zu E1 bis E7, je mit `@spec` und rot gesehener Mutation (Tabelle unten): neu `DeletedIdentityTest` und `IdentityViewGapsTest`, erweitert `ModuleCreationTest` und `RecordSourceAttributesTest` |
 | `iam/application/open-iam-identity/src/test/` | update | E8: Fall zu `RecordPrincipalIdentity.lockAssignments` über die gebundenen Doubles, mit einer Sicht von `RecordStore`, die Sperrart und Aufrufe festhält (wie P12 in slice-345) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -184,7 +184,8 @@ Gemessen am 2026-12-14 auf `3de76460f` mit `main` bei `251bb2ebd` (`git ls-files
 Wand `MAX_LINES_PER_CLASS` von 600.
 
 **Bestandsfälle, die E1 und E4 rot färben:** keine. Mit den Änderungen an `RecordIdentityDirectory` und
-`PrincipalRecords.find` laufen `:open-iam-identity:test`, `:open-iam-access:test` und `:referenzanwendung:test` grün; der
+`PrincipalRecords.find` laufen `:open-iam-identity:test`, `:open-iam-access:test` und `:referenzanwendung:test`
+grün; der
 Fall „eine Person in DELETED erfüllt die Bedingung nicht“ (`ACCESS_DENIED` aus `requireDecisive`, nach der Änderung
 über `active = false`) und `RoleResponsibilitiesTest` halten das alte Verhalten nicht fest. Kein Fall entfällt oder
 zieht um; die Tabelle `Fall → Ziel` entfällt.
@@ -206,6 +207,11 @@ Sperre nicht, sie steht in `SPEC-386` Nr. 6 und gilt der Prüfung, die der Fall 
 | E5 | `ModuleCreationTest` | `binding()` nennt Typ und Operation, die zweite `bind` je Bindung: `IllegalStateException` | `SPEC-440` Nr. 6 j) | Name der Operation geändert; `check(!::creator.isInitialized)` entfällt |
 | E6 | `RecordSourceAttributesTest` | je Zweig nach der Verknüpfung `PERSISTENCE_UNAVAILABLE` | `SPEC-356` Nr. 7 | je Zweig `?: return emptySet()` statt `?: unavailable()` |
 | E7 | `ModuleCreationTest` | `auditDraft` bei `REJECTED`: `CREATE_UNIT` ohne `unitId` | `SPEC-341` Nr. 3 b) | `takeIf { outcome == "EXECUTED" }` entfällt |
+
+**Rot gesehen** am 2026-12-14 in einer Wegwerfkopie von `98af3c0dc`: Jede Mutation der Tabelle färbt den Fall rot,
+bei E3 je `>= 32` und `<= 32` und bei E6 je Zweig der Spalte „Mutation“. Eine Mutation von `source_id` der
+Verknüpfung in `RecordSourceAttributes` färbt keinen Fall: Die Spalte ist im Schema `required`, der Zweig ist durch
+Daten nicht erreichbar; `columns` der Konfiguration (ebenfalls `required`) ist nicht mutiert.
 
 **Akzeptierte Negative (einmalig und harmlos, hier entschieden):**
 
