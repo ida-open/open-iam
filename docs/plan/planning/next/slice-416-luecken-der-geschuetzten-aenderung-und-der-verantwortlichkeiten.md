@@ -17,7 +17,7 @@ Nr. 11 b) · `SPEC-346` Nr. 10 · `SPEC-356` Nr. 7 · `SPEC-362` Nr. 4 · `SPEC-
 `SPEC-388` Nr. 1 e). Abgleich: `SPEC-235` Nr. 4 · `SPEC-236` Nr. 5 · `SPEC-308` Nr. 1 b) und Nr. 4 ·
 `SPEC-314` Nr. 1 · `SPEC-441` Nr. 4 e) · `SPEC-446` Nr. 3 f).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect, Zweig `slice-416`).
 
 **Autor:** Claude (Implementer, aus
 [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) §3; G7 bis G13 aus der Nacharbeit zu
