@@ -18821,7 +18821,8 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      Zeile neu anzulegen ist. Bei einer gewöhnlichen Änderung einer bestehenden Identität hält der Teilnehmer
      den Zuordnungs- und den Quellenzähler geteilt, bevor er die Schutzvorgaben der Quelle liest. Eine Anlage
      ohne beteiligte Zuordnung liest keine bestehende Quellenbindung und braucht diese Sperren nicht.
-     Der Teilnehmer weist keine Änderung ab. Mehrere Implementierungen werden alle gerufen, darunter `open-iam-access` für Zugriffe (SPEC-424) und
+     Der Teilnehmer weist keine Änderung ab. Mehrere Implementierungen werden alle gerufen, darunter
+     `open-iam-access` für Zugriffe (SPEC-424) und
      `open-iam-governance` für Anfragen zu gelöschten Zielobjekten (SPEC-425), und `open-iam-provisioning` für die
      Aufträge (SPEC-451 Nr. 6). Der generische Kern kennt die IAM-Module nicht (SPEC-061);
    - d) `DormancyRecorder`, implementiert von `open-iam-identity`: schreibt in der Transaktion des Aufrufers den
