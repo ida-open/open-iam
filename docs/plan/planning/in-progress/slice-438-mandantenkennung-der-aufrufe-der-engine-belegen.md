@@ -86,30 +86,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zustandsraum und Satztabelle: §3 trägt vor dem ersten Fall die Liste aller Mandanten-Argumente in
+- [x] Zustandsraum und Satztabelle: §3 trägt vor dem ersten Fall die Liste aller Mandanten-Argumente in
       `blf/core/blf-engine/src/main/` aus `git grep -n tenantId` (Klasse, Aufruf, Ziel: Speicher, Tresor, Guard,
       Participant, Policy) mit den Ständen „eigener Mandant“ und „fremder Mandant“ je Zelle und dem Fall oder dem Grund
       der Ausnahme; die Satztabelle führt jeden Satz von `SPEC-441` Nr. 2 g) und `SPEC-300` Nr. 6 zur Mandantengrenze
       mit Zelle und Fall.
-- [ ] Fälle: Die Doubles werten die Mandantenkennung aus; je Zelle ein Fall, der unter der Mutation „fremder Mandant“ in
+- [x] Fälle: Die Doubles werten die Mandantenkennung aus; je Zelle ein Fall, der unter der Mutation „fremder Mandant“ in
       `:blf-engine:test` rot wird — darunter die sieben Aufrufe aus der Verifikation V-2. Die fünf
       `checkManaged`-Stellen von `ObjectComponent` (`MANAGED_TYPE_WRITE_REJECTED`) tragen kein Mandanten-Argument und
       stehen nicht in der Liste aus `git grep`; für sie gilt je Stelle ein Fall, der unter der Mutation „Aufruf
       entfernt“ rot wird (§3), und §3 nennt die Stelle der Zusage vor dem Fall. Ein Fall, der nur in `blf-testing` rot
       wird, zählt nicht.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt `@spec` mit der Stelle, die er prüft, die Stellennummer ist gegen den
+- [x] Tags: Jeder neue oder geänderte Fall trägt `@spec` mit der Stelle, die er prüft, die Stellennummer ist gegen den
       Wortlaut gelesen; `make spec-abdeckung` ist gelaufen, die Matrix ist committet.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -298,14 +298,14 @@ lassen die Form der Antwort offen, `ScopeViolation` oder Fehler der Auswertung, 
   `Zeile eines anderen Mandanten`, `liefert`) und bleibt in den Fällen offen.
 
 **Übergabe an den Planner (Träger je Zeile).** Die Fälle schließen die Wirkung; offen ist je Zeile die Reaktion, die
-die Spezifikation festlegen kann. Dieser Slice schreibt in keine fremde Slice-Datei; die Zeilen sind so gefasst, dass
-der Planner sie bei der Closure übernimmt.
+die Spezifikation festlegen kann. Dieser Slice schreibt in keine fremde Slice-Datei; der Planner hat die Zeilen mit der
+Closure übernommen (Spalte „Nummer im Träger“, Verifikation V-1).
 
-| Zeile | Wortlaut der Stelle im Code | Ausgang | Nummer im Träger | Vorschlag |
+| Zeile | Wortlaut der Stelle im Code | Ausgang | Nummer im Träger | Stand |
 |---|---|---|---|---|
-| `ObjectMutationRights` 148 (135 nicht tragend) | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | keine: [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) führt sechzehn Stellen (Nr. 3 ist „Vertragswidrige Eingaben der Lesesicht“, nicht Zeilen des Speichers); eine neue Stelle | Träger fehlt: neue Stelle in slice-434 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ mit der Reaktion der Engine; danach legt der Fall sich auf eine Form fest |
-| `RelationExpressionReads` 119/124, `ReverseRelationReads` 41 | `edge.tenantId != source.tenantId`; `target.tenantId != source.tenantId`; `edge.tenantId != tenantId` → `invalidPath()` | Fälle vorhanden, Reaktion offen (Ist: `EVALUATION_ERROR`) | slice-434 Nr. 10 führt den Fehler eines aufgelösten Pfads (`PORT_NOT_CONFIGURED`), nicht die Zeile eines anderen Mandanten | dieselbe neue Stelle wie oben, oder Nr. 10 um diese Zeile erweitern |
-| `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | kein Träger: kein offener Slice nennt `RuleStands` | Träger fehlt: Punkt für [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) (Ausführungspfad) mit dem Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
+| `ObjectMutationRights` 148 (135 nicht tragend) | `check(change.after?.tenantId == write.tenantId)`; `check(objects.all { … it.tenantId == write.tenantId })` | Fälle vorhanden, Form der Antwort offen (Programmfehler der Engine, `ScopeViolation` am Speicher) | [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17 „Zeile oder Objekt eines anderen Mandanten aus dem Speicher“ (Nr. 3 führt die Lesesicht, nicht Zeilen des Speichers) | eingetragen mit der Closure; nach der Festlegung legt der Fall sich auf eine Form fest |
+| `RelationExpressionReads` 119/124, `ReverseRelationReads` 41 | `edge.tenantId != source.tenantId`; `target.tenantId != source.tenantId`; `edge.tenantId != tenantId` → `invalidPath()` | Fälle vorhanden, Reaktion offen (Ist: `EVALUATION_ERROR`) | slice-434 Nr. 17, dieselbe Stelle wie oben (Nr. 10 führt den Fehler eines aufgelösten Pfads, `PORT_NOT_CONFIGURED`, nicht die Zeile eines anderen Mandanten) | eingetragen mit der Closure |
+| `RuleStands` 41 (Nachschlagen) und 91 (Ablegen) im Cache-Schlüssel `key(tenantId, stand)` | `loaded[key(tenantId, stand)]` | grün einzeln: ein falscher Schlüssel kostet allein ein erneutes Laden; die gemeinsame Mutation (Schlüssel ohne Mandanten, ein Stand eines Mandanten für einen anderen) ist nicht gefahren | [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Punkt „`RuleStands`, Cache-Schlüssel“) und DoD „Ausführung“; kein anderer offener Slice nennt `RuleStands` | eingetragen mit der Closure; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“ |
 | `RecalculationPreparation` (10 Kandidaten), `RecalculationPriority` (2), `RuleStands` ohne 41/91 (5) | `job.tenantId` bzw. `tenantId` als Argument von Speicher, Regelständen und Rechten | alle rot, in `RecalculationTest` und `RecalculationLoadAuditTest`; kein Überlebender, nichts zu übernehmen | — | — |
 
 **`RecalculationScheduler`** (erster Lauf, nicht Gegenstand): 27 Kandidaten, davon 17 grün — Träger
@@ -371,8 +371,14 @@ dasteht.
 - Die Liste aus `git grep` übersieht einen Aufruf, dessen Mandant nicht `tenantId` heißt (etwa aus einem Objekt
   gelesen). — **Ausgang:** weiter offen, bis der Lauf es zeigt; der Implementer ergänzt die Suche um `scope`,
   `job.` und `instance.` und nennt die Suchbegriffe in §3.
+  **Ausgang: entfallen** — §3 nennt die Suchbegriffe (`tenantId`, `scope`, `job.`, `instance.`, `caller.`); die Liste
+  führt `job.tenantId` und `caller.tenantId`, `instance.` führt in `blf-engine` kein Mandanten-Argument, und die
+  Klassen mit `WorkScope` stehen mit ihrem Träger außerhalb des Gegenstands (§3).
 - Ein Double, das Zeilen je Mandant führt, ändert das Verhalten bestehender Fälle. — **Ausgang:** die bestehenden Fälle
   laufen vor dem ersten neuen Fall grün (`make test`), und die Umzugsbilanz zeigt keinen Wegfall.
+  **Ausgang: entfallen** — die Verifikation zählt 32 neue und 0 entfernte `@Test` gegen `main`, `make umzugsbilanz`
+  endet mit PASS (bilanzpflichtig 0, Befunde 0), und die Rümpfe der Bestandsfälle ändern sich nicht; die Doubles
+  verschärfen allein (`requireOwnTenant`).
 
 ## 7. Closure-Notiz
 
@@ -388,7 +394,80 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Stand der Closure:** Kopf des Implementers `497a9f450` (Matrix und Stempel nach dem Tag der fremden Zeilen und dem
+  Merge von `main`; `main` bei `3c6abe8a4` liegt im Zweig, `git log HEAD..main` ist leer), Review `d52bdfb12`,
+  Verifikation `0f7619b28`. Die Closure ändert weder Quelltext noch Spezifikation noch Matrix; sie trägt die Übergabe
+  in zwei Träger-Dateien ein (`6abd00d8f`).
+- **Reiner Test-Slice** (`git diff --stat 3c6abe8a4 HEAD` vor der Closure-Notiz, 34 Dateien, 1731 Einfügungen, 110
+  Löschungen): 16 Dateien unter `blf/core/blf-engine/src/test/` (1245 Einfügungen, 61 Löschungen), 12 unter `stempel/`
+  (41, 31), die Matrix `docs/developer/spec-abdeckung.md`, drei Pläne (dieser, slice-434, slice-346), zwei Reports
+  unter `docs/reviews/`. Nichts unter `blf/core/blf-engine/src/main/`, `spec/`, `referenzanwendung/` oder `tools/repo/`.
+  Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, also kein E2E-Lauf (die Verifikation liest dasselbe).
+- **Gegenstand und Ergebnis:** Die Doubles von `blf-engine` nehmen allein den Mandanten des Geltungsraums und werfen
+  sonst `ScopeViolation` (`requireOwnTenant`), `InMemoryLedger` wertet den Mandanten des Schlüssels aus. 32 neue Fälle
+  (die Verifikation zählt 32 neue und 0 entfernte `@Test` gegen `main`; `:blf-engine:test` fährt 240 Fälle), darunter
+  die sieben Aufrufe aus V-2 von slice-334, die fünf `checkManaged`-Stellen, `ObjectListingsTenantTest`,
+  `ObjectRemovalLocksTenantTest`, `RelationRowsOfForeignTenantTest` und der Fall zum Delta in
+  `ObjectMutationRightsTest`. Der Zuwachs der Tags gegen `main` deckt sich mit der Matrix: `SPEC-300` +19, `SPEC-388`
+  +5, `SPEC-441` +20; `SPEC-442` hat fünf Fälle.
+- **Mutationsproben:** 173 Kandidaten aus `git grep -n tenantId` und den Suchbegriffen, je einzeln im Wegwerfbaum:
+  167 rot, 6 grün mit Ausgang (`RecalculationBlockAccess` 46 und `ObjectMutationRights` 135 nicht tragend;
+  `ObjectMutationRights` 148, `RelationExpressionReads` 119 und 124, `ReverseRelationReads` 41 mit Fall rot). Die
+  Verifikation fuhr M1 bis M5 selbst nach (Zeilen 119, 124, 41, 148, `removeBlock`), je genau ein Fall rot, der im Plan
+  genannte.
+- **Review:** [Review](../../../reviews/2026-12-14-slice-438-review.md): 0 HIGH, 1 MEDIUM, 3 LOW, 2 INFO. F-1 (MEDIUM,
+  Träger führt den Gegenstand nicht): mit der Closure eingetragen, siehe unten. F-2 (LOW, Mutation überlebt, obwohl
+  beide Formen zulässig sind): geschlossen mit `RelationRowsOfForeignTenantTest` und dem Fall zum Delta. F-3 (LOW,
+  Commits ohne Auflösung auf `main`): der Plan nennt die Wegwerfkopie nach dem Stand, nicht nach dem Hash. F-4 (LOW,
+  Aufrufzahl ohne Satz): die Fälle prüfen „mindestens ein Aufruf, alle im eigenen Mandanten“, allein
+  `ObjectCommandContentTest` nennt sechs als Ist. F-5 und F-6 (INFO): ohne Änderung, `main` liegt im Zweig.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-438-verifikation.md), Verdikt erfüllt mit
+  Auflagen. Auflage 1 (V-1, Träger) ist mit der Closure erfüllt: slice-434 Nr. 17 und slice-346 §3 mit DoD
+  „Ausführung“ (Tabelle „Übergabe an den Planner“ in §3 trägt die Nummern). Auflage 2 (V-2, V-3, beide LOW, Tag und
+  KDoc) hat der Implementer geschlossen (`9b9c657e5`): die drei Fälle der Relationen tragen `SPEC-300` Nr. 6 und
+  `SPEC-441` Nr. 2 g), am Fall zum Delta nennt das KDoc die Abweisung vor dem Guard als Ist ohne Festlegung; §3 bildet
+  es ab. Auflage 3 (diese Notiz, `main` im Zweig) und 4 (Klasse, unten) sind mit der Closure erfüllt.
+- **Folge-Slices dieser Closure:** keiner angelegt. Die Träger sind vorhandene Slices:
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17
+  (Architect; Reaktion der Engine auf eine Zeile oder ein Objekt eines anderen Mandanten aus dem Speicher:
+  `ObjectMutationRights` 148, `RelationExpressionReads` 119 und 124, `ReverseRelationReads` 41) und
+  [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Cache-Schlüssel von
+  `RuleStands` 41 und 91; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“).
+  Hinweis ohne neuen Slice: Die 17 grünen Mutationen im `RecalculationScheduler` (erster Lauf) trägt
+  [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), das die Klasse mit Namen führt; die
+  Mandanten-Argumente von `RecalculationPreparation` und `RecalculationPriority` sind rot und brauchen nichts.
+- **Beobachtung ohne Eintrag hier:** Ein `make test` dieses Laufs scheiterte einmal an `EngineContractsTest > nach dem
+  Fall haelt ein voller Puffer …` (`blf-testing`), der Wiederholungslauf war grün. Das ist ein Auftreten von
+  `BEO-ALL/flackernder-fall-unter-last`; den Eintrag in dessen `evidence/` schreibt slice-414, nicht diese Closure.
+- **Risiken aus §6, Ausgang:** (1) Aufruf mit anderem Namen übersehen: entfallen (Suchbegriffe in §3). (2) Doubles
+  ändern Bestandsfälle: entfallen (0 `@Test` entfernt, Umzugsbilanz PASS).
+- **Was hat funktioniert:** Die Liste aus dem Code statt aus den Fällen (`wave-011-testabdeckung` §5, Regel 1): Der
+  erste Lauf über 167 Kandidaten ließ 53 überleben, die Fälle schlossen sie bis auf sechs mit Ausgang; ohne die
+  Auswertung der Kennung in den Doubles wäre kein Kandidat rot geworden. Ebenso die Lesung der Träger-Dateien durch
+  Review und Verifikation gegen die Nummern, die der Plan nannte.
+- **Was ging anders als geplant:** (a) Die Übergabe an den Planner nannte im Plan Träger, die den Gegenstand nicht
+  führten (Review F-1, Verifikation V-1); der Plan sagte selbst „Träger fehlt“, der Eintrag in die Träger-Dateien war
+  die Closure. (b) Zwei Tags nannten mehr, als der Rumpf prüft (V-2, V-3). (c) Der erste Mutationslauf lag vor den
+  Doubles der späteren Klassen und gilt nicht als Beleg; der Plan führt den zweiten.
+- **Doku-Update:** keines (Testquellen, kein öffentlicher Vertrag); Validator: n/a (interne Sicht, kein
+  Nutzerverhalten).
+- **Steering-Loop-Eintrag (Lerneintrag):** Keine neue Regel, eine benannte Lücke. Die Befundklasse „Benannter Träger
+  führt den Gegenstand nicht“ (Review F-1 von slice-407, hier Review F-1 und Verifikation V-1) hat nach einer Runde
+  ihre Benennung (die Klasse steht in den Reports, die Regel „Ein genannter Träger führt den konkreten übernommenen
+  Satz …“ in `.claude/commands/implement-slice.md` Schritt 24; die Verifikation führt sie als Klasse aus slice-334)
+  und seit dieser Closure ihren zweiten Schritt: den Eintrag im Register. Offen bleibt, wo die Regel greift: Sie liest
+  der Closure zu („Die Closure liest den Auslöser zusammen mit dem Zieltext des Trägers“), der Plan nennt den Träger
+  aber früher, und
+  erst das Review liest ihn; hier hat der Plan die Lücke selbst als „Träger fehlt“ markiert, und die Closure trug sie
+  ein, ohne einen Slice anzulegen. Ein weiterer Satz wäre dieselbe Forderung erneut; die Wellen-Closure liest den
+  Eintrag (52 Evidence-Dateien). Träger der Beobachtungen: `BEO-ALL/uebergebener-befund-ohne-traeger`,
+  `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`.
+- **Beobachtungs-Register:** Evidence `slice-438.md` in `BEO-ALL/uebergebener-befund-ohne-traeger` (F-1, V-1),
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2; 134 Evidence-Dateien) und `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
+  (V-2, V-3; zwölf Evidence-Dateien, Zeile in `state.md`); die Wellen-Closure liest die Einträge. Keine neue
+  Beobachtung.
+- **Drei Paarungen:** von der Wellen-Closure von `wave-011-testabdeckung` zu prüfen (Anker: `wave-011-testabdeckung`
+  §5; Folge-Slices: 434, 346, 335 als vorhandene Träger; Register: drei Beobachtungen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
