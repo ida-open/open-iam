@@ -132,8 +132,8 @@ Aussagen-Berührung steht hier gar nicht.
   - `EngineContractsTest` 8: `SPEC-299`, `SPEC-454`, `SPEC-429`, `SPEC-455` (1: Fadenhygiene).
   - `ObjectPortKernelContractTest` 1: `SPEC-299`. `TypedOnlyStoreContractTest` 1: `SPEC-441`.
   - `MemoryDoublesTest` 5: `SPEC-441`, `SPEC-446`.
-  - `ObjectPortMutationBoundaryTest` 16: `SPEC-440`, `SPEC-441`, `SPEC-386`, `SPEC-388`, `SPEC-125`, `SPEC-443`,
-    `SPEC-240`, `SPEC-236` (1: Modulteilnehmer-Folge).
+  - `ObjectPortMutationBoundaryTest` 16: `SPEC-440`, `SPEC-441`, `SPEC-386`, `SPEC-388`, `SPEC-125`, `SPEC-443`
+    (2 ohne Tag: Tresor bei historischer Tokenreferenz, Modulteilnehmer-Folge).
   - `ObjectCommandBoundaryTest` 2: `SPEC-460`, `SPEC-254`, `SPEC-443`, `SPEC-440`.
   - `LocalRelationSchedulingTest` 1: die Verfeinerung `.a` von
     [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
@@ -142,8 +142,8 @@ Aussagen-Berührung steht hier gar nicht.
   - `AuditDrivingViolationTest` 3: `SPEC-299` (1: Katalog-Selbstprüfung). `ModuleScopeViolationTest` 1: `SPEC-299`,
     `SPEC-304`.
   - In Dateien mit Kennung 19: `ObjectPortDeletionReplayTest` 1 (`SPEC-441`, `SPEC-443`), `ContractGateTest` 2 von 3
-    (`SPEC-299`); ohne Tag 16: 13 Selbstprüfungen der Verletzungstests, der Portkatalog-Fall in `ContractGateTest`,
-    `BrokerMessageIntakeTest` (gleichzeitige Prüfung) und `KennungOrderTest` (Kontrollfall).
+    (`SPEC-299`); ohne Tag 16: 13 Selbstprüfungen der Verletzungstests, die doppelte Modulvertragskennung in
+    `ContractGateTest`, `BrokerMessageIntakeTest` (gleichzeitige Prüfung) und `KennungOrderTest` (Kontrollfall).
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
