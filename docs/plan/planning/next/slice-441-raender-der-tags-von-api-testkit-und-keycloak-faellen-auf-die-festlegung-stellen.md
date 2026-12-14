@@ -60,7 +60,7 @@ V-5, V-6). Die Fälle liegen in `JavaCallersTest.java` (`open-iam-api`), `Keyclo
    Driving Ports sind die Verträge“) und von einem Vertrag nur: kein Typ in der Signatur ist eine `@JvmInline` Value
    Class, keine Operation `suspend`. Der Freitext nennt die größere Zusage, die Fälle belegen Übersetzung und Gleichheit
    der aufgezeichneten Menge. **Der Slice hängt hier an der Antwort des Architects zu „Vertrag“ in `SPEC-104`**
-   ([slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+   ([slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
    Nr. 8): Ohne sie stellt der Slice den Tag auf die kleinere Zusage.
 4. **`tenantIdIsAClassWithValueEquality`** (F-16): `isValid("a b")` ist der Bezeichner nach `SPEC-301` Nr. 1 a) und
    trägt keinen Tag; `assertNotEquals` der Hashwerte von `t1` und `t2` fordert mehr, als Wertgleichheit verlangt; der
@@ -81,11 +81,11 @@ V-5, V-6). Die Fälle liegen in `JavaCallersTest.java` (`open-iam-api`), `Keyclo
 
 - Keine Festlegung in der Spezifikation und keine Entscheidung über Abweichungen zwischen Fall und Festlegung
   (Standard-Rolle, Mehrdeutigkeit, Realm `master`, Schreibweise, Fallkatalog) — das ist
-  [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
+  [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
   dieser Slice stellt nur Fälle und Tags auf das, was heute gilt oder nach slice-440 gilt.
 - Keine Änderung von `src/main` — ein Fall, der nur mit geändertem Code grün wird, ist ein Befund für slice-440.
 - Kein Werkzeugrand von `make spec-abdeckung` und keine Herkunft des Verbraucher-Projekts — das trägt
-  [slice-442](slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 - Keine Fälle für Festlegungen ohne Nachweis — die Matrix zeigt sie, die Fall-Slices der Module tragen sie.
 
 ## 2. Definition of Done
@@ -173,7 +173,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 abgeschlossen und liegt in `done/` auf `main` (erfüllt, keine Bedingung mehr); der Start verlangt: Kein Slice in
 `in-progress/` ändert `JavaCallersTest.java` oder Testdateien von `open-iam-connector-keycloak` in großem Umfang (bei
 Konflikt mit
-[slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+[slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
 läuft zuerst dessen Closure, weil beide `KeycloakTargetVergleichTest` und `JavaCallersTest` berühren).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
