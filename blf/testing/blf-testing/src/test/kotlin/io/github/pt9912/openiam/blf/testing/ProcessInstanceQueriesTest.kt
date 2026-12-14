@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
 import io.github.pt9912.openiam.blf.api.ProcessInstanceView
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
@@ -23,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -91,22 +93,23 @@ internal class ProcessInstanceQueriesTest {
     @Test
     fun `get projiziert den gespeicherten Stand und verschweigt ein fehlendes Objekt`() {
         val tenant = test.tenant("ansicht", ProcessWorld.WAITING)
-        val kernel = test.kernel()
-        val ref = test.startWaiting(kernel, tenant)
+        val subject = subject(tenant)
+        val correlation = UUID(0, 19).toString()
+        test.start(test.kernel(), tenant, subject, correlation, "CREATED")
         val row = test.instances(tenant).single()
-        val subject = (row.fields.getValue("subject_id") as RecordValue.Uuid).value
+        val instance = (row.fields.getValue("instance_id") as RecordValue.Uuid).value
         val read = port(tenant)
         val caller = context(tenant, "process.read", "object.read")
         val expected = ProcessInstanceView(
-            ref.instanceId, "frist", "frist", "1", ProcessStatus.RUNNING, "anfang", ref.correlationId,
+            instance, "frist", "frist", "1", ProcessStatus.RUNNING, "anfang", correlation,
             subject, 0, ProcessWorld.START, ProcessWorld.START.plusSeconds(60),
         )
 
-        assertEquals(expected.copy(subjectId = null), read.get(caller, ref.instanceId))
+        assertEquals(expected, read.get(caller, instance))
         test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, subject, "identity", "", 1, emptyMap()))
+            assertTrue(objects.delete(tx, tenant, "identity", subject, 1))
         }
-        assertEquals(expected, read.get(caller, ref.instanceId))
+        assertEquals(expected.copy(subjectId = null), read.get(caller, instance))
         assertEquals(listOf(row), test.instances(tenant))
     }
 
@@ -115,14 +118,19 @@ internal class ProcessInstanceQueriesTest {
     fun `jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus`() {
         val tenant = test.tenant("filter", twoDefinitions())
         val kernel = test.kernel()
-        test.startWaiting(kernel, tenant)
-        val template = test.instances(tenant).single()
+        val expired = test.startWaiting(kernel, tenant)
+        test.offset = Duration.ofSeconds(60)
+        assertEquals(ProcessNext.DONE, kernel.advance(expired).next)
+        val failed = test.instances(tenant).single()
+        assertEquals("FAILED", test.field(failed, "status"))
+        val live = test.startWaiting(kernel, tenant)
+        val template = test.instances(tenant).single {
+            it.fields["instance_id"] == RecordValue.Uuid(live.instanceId)
+        }
         val correlation = UUID(0, 20).toString()
         test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             val same = mapOf("correlation_id" to TypedValue.Text(correlation))
-            insert(tx, tenant, template, 1, same + mapOf(
-                "status" to TypedValue.Text("COMPLETED"), "current_step" to TypedValue.Text("END"), "wait_until" to null,
-            ))
+            insert(tx, tenant, failed, 1, same)
             insert(tx, tenant, template, 2, same + ("definition_id" to TypedValue.Text("andere_frist")))
             insert(tx, tenant, template, 3, mapOf("correlation_id" to TypedValue.Text(UUID(0, 21).toString())))
             insert(tx, tenant, template, 4, same)
