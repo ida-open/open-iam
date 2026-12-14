@@ -10,7 +10,9 @@ import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -63,7 +65,8 @@ class EngineContractsTest {
 
     /**
      * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
-     * Testdoubles mehr gehalten wird, nennt kein Satz.
+     * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf die Freigabe, die der Aufrufer der
+     * Uhr meldet; die Uhr stellt [RELEASE] erst vor, wenn kein Faden mehr läuft, und das Warten ist dann gescheitert.
      *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
@@ -86,11 +89,43 @@ class EngineContractsTest {
             )
         }
         assertEquals(setOf("OBS-CT-03"), report.failures.map { it.fixtureId }.toSet())
-        val held = adapters.map { (adapter, clock) ->
-            clock.awaitUntil(RELEASE) { adapter.blocked() == 0 }
-            adapter.blocked()
-        }
+        val released = adapters.map { (adapter, clock) -> clock.awaitUntil(RELEASE) { adapter.blocked() == 0 } }
+        assertEquals(List(adapters.size) { true }, released, "Freigabe gemeldet je Fall")
+        val held = adapters.map { (adapter, _) -> adapter.blocked() }
         assertEquals(List(adapters.size) { 0 }, held, "gehaltene Aufrufer je Fall")
+    }
+
+    /**
+     * Ein voller Puffer hält vor `close` den Aufrufer, der ihn überläuft, und zählt ihn; danach zählt kein Durchlauf
+     * mehr, auch nicht für die Dauer des Durchlaufs. Das Testdouble trägt die Zählung, keine Festlegung der
+     * Spezifikation.
+     */
+    @Test
+    fun `nach close zaehlt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
+        val wall = ContractClock.wall()
+        val seen = AtomicInteger()
+        lateinit var adapter: MemoryObservability
+        val clock = object : ContractClock by wall {
+            override fun awaitUntil(timeout: Duration, condition: () -> Boolean): Boolean {
+                seen.accumulateAndGet(adapter.blocked(), ::maxOf)
+                return wall.awaitUntil(timeout, condition)
+            }
+        }
+        adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL, clock)
+        repeat(MemoryObservability.CAPACITY) { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        val caller = clock.start("memory-held-caller") { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        val holding = wall.awaitUntil(RELEASE) { adapter.blocked() == 1 }
+        assertTrue(holding, "der volle Puffer hält den Aufrufer vor close")
+
+        adapter.close()
+        caller.join(JOIN_LIMIT_MILLIS)
+        assertFalse(caller.isAlive, "der Aufrufer ist nach close frei")
+        assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach close")
+
+        seen.set(0)
+        repeat(OVERRUN) { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        assertEquals(0, seen.get(), "gezählte Aufrufer während eines Durchlaufs nach close")
+        assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach den Durchläufen")
     }
 
     /**
@@ -140,5 +175,7 @@ class EngineContractsTest {
 
     private companion object {
         val RELEASE: Duration = Duration.ofSeconds(5)
+        const val JOIN_LIMIT_MILLIS = 20_000L
+        const val OVERRUN = 3
     }
 }

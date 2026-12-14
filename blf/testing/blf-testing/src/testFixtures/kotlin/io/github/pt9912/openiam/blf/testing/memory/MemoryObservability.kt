@@ -14,13 +14,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Adapter und Empfänger im Speicher: Signale gehen in einen Puffer der Größe [CAPACITY], der Export liest die
  * Momentwerte und liefert den Puffer an den Empfänger, wenn er erreichbar ist; ein voller Puffer verwirft das neue
- * Signal. [close] gibt jeden Aufrufer frei, den ein voller Puffer mit `BLOCKS_WHEN_FULL` auf [clock] hält; [blocked]
- * zählt sie.
+ * Signal. [close] gibt jeden Aufrufer frei, den ein voller Puffer mit `BLOCKS_WHEN_FULL` auf [clock] hält, und meldet
+ * die Freigabe an [clock]; [blocked] zählt die Aufrufer, die ein voller Puffer hält. Nach [close] hält der Puffer
+ * keinen Aufrufer mehr, [blocked] bleibt 0.
  */
 class MemoryObservability(
     private val defect: EngineDefect?,
@@ -41,13 +41,16 @@ class MemoryObservability(
 
     @Volatile
     private var closed = false
-    private val waiting = AtomicInteger()
+
+    /** Die Sperre für [held]: Ein Aufrufer meldet sich unter ihr an, und `close` setzt [closed] unter ihr. */
+    private val gate = Any()
+    private var held = 0
 
     /** Die Zahl der Aufrufer, die ein voller Puffer gerade hält. */
-    fun blocked(): Int = waiting.get()
+    fun blocked(): Int = synchronized(gate) { held }
 
     override fun close() {
-        closed = true
+        synchronized(gate) { closed = true }
         clock.changed()
     }
 
@@ -77,16 +80,26 @@ class MemoryObservability(
     private fun offer(signal: ReceivedSignal) {
         if (!reachable && defect == EngineDefect.THROWS_WHEN_UNREACHABLE) error("Empfänger nicht erreichbar")
         synchronized(buffer) {
-            waiting.incrementAndGet()
-            try {
-                if (buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) {
+            if (buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL && hold()) {
+                try {
                     clock.awaitUntil(HELD) { closed }
+                } finally {
+                    release()
                 }
-            } finally {
-                waiting.decrementAndGet()
             }
             if (buffer.size < CAPACITY) buffer.add(signal)
         }
+    }
+
+    /** Wahr, wenn der Aufrufer hält; nach [close] hält keiner. */
+    private fun hold(): Boolean = synchronized(gate) {
+        if (!closed) held++
+        !closed
+    }
+
+    private fun release() {
+        synchronized(gate) { held-- }
+        clock.changed()
     }
 
     override fun count(name: String, delta: Long, attributes: Map<String, String>) {
