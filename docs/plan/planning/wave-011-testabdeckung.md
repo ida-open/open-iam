@@ -357,6 +357,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `causes`) und die Wirkung, die der Fall verneint (ein Satz zu Log, Trace oder Audit nennt den Gegenstand nicht beim
   Namen). Review und Verifikation halten die Liste gegen eine Suche nach diesen Wendungen im Diff. · seit slice-419 —
   Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
+- Ein Nachtag-Slice schärft Regel 11 des Eintrags „seit slice-420“ (Lerneintrag von
+  [slice-447](in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md): Review F-1 und F-2 standen
+  als „Tag nennt mehr, als der Fall prüft“, und die Nacharbeit zu F-4 setzte einen neuen Tag derselben Klasse, V-2):
+  (11, geschärft) Ein Tag, den die Nacharbeit neu setzt, auch zu einem Befund „vergessene Zuordnung“, ist ein neuer
+  Tag: Der Lauf liest ihn vor dem Commit Satz für Satz gegen den Rumpf, einschließlich dessen, was der Rumpf
+  überspringt (`continue`, `?: return`, nicht geprüfte Zweige), und der Tag nennt allein die Teile, die der Fall
+  prüft; der Rest steht im KDoc. · seit slice-447 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger:
+  Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den
