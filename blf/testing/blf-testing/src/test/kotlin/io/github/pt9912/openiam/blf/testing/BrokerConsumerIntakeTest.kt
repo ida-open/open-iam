@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import java.time.Instant
@@ -106,7 +107,11 @@ internal class BrokerConsumerIntakeTest {
         }
         val acknowledged = ConsumerProbe("ack", RELATION)
         val port = intake(retry, failing, acknowledged)
-        val message = sentMessage()
+        val payloadTarget = UUID.fromString("0995d18c-4c69-4bb2-a7de-5068b5aade20")
+        val message = sentMessage(target = payloadTarget)
+        val body = message.body.decodeToString()
+        val payload = (JsonReader.read(body) as Map<*, *>)["payload"] as Map<*, *>
+        assertEquals(payloadTarget.toString(), payload["targetId"])
         assertEquals(IntakeResult.RETRY, port.receive(SUBSCRIPTION, message))
         assertEquals(listOf(1, 1, 1), listOf(retry, failing, acknowledged).map { it.received.size })
         val signal = signals()
@@ -121,7 +126,8 @@ internal class BrokerConsumerIntakeTest {
         for (warning in warnings) {
             assertEquals(LogLevel.WARN, warning.level)
             assertFalse(warning.message.contains(EXCEPTION_DETAIL))
-            assertFalse(warning.message.contains(message.body.decodeToString()))
+            assertFalse(warning.message.contains(body))
+            assertFalse(warning.message.contains(payloadTarget.toString()), "targetId im WARN-Freitext")
         }
         assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(SUBSCRIPTION, message))
         assertEquals(listOf(2, 2, 2), listOf(retry, failing, acknowledged).map { it.received.size })
@@ -144,20 +150,20 @@ internal class BrokerConsumerIntakeTest {
         return port
     }
 
-    private fun sentMessage(): InboundMessage = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-        val event = UUID.randomUUID()
-        val relation = UUID.randomUUID()
-        val source = UUID.randomUUID()
-        val target = UUID.randomUUID()
-        val draft = EventDraft(event, RELATION, relation, 1, NOW, CORRELATION, source.toString(),
-            mapOf("relationId" to relation.toString(), "relationTypeId" to ModellWelt.DOCUMENT_LINK, "sourceId" to source.toString(),
-                "targetId" to target.toString(), "version" to 1L, "change" to "CREATED"),
-            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "fixture"))))
-        OutboxEventWriter(world.outbox).append(tx, TENANT, draft)
-        val row = world.outbox.unsent(tx, TENANT, null, 2).single()
-        assertTrue(world.outbox.markSent(tx, TENANT, event, NOW))
-        InboundMessage(row.type, row.headers, row.body)
-    }
+    private fun sentMessage(target: UUID = UUID.randomUUID()): InboundMessage =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            val event = UUID.randomUUID()
+            val relation = UUID.randomUUID()
+            val source = UUID.randomUUID()
+            val draft = EventDraft(event, RELATION, relation, 1, NOW, CORRELATION, source.toString(),
+                mapOf("relationId" to relation.toString(), "relationTypeId" to ModellWelt.DOCUMENT_LINK, "sourceId" to source.toString(),
+                    "targetId" to target.toString(), "version" to 1L, "change" to "CREATED"),
+                CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "fixture"))))
+            OutboxEventWriter(world.outbox).append(tx, TENANT, draft)
+            val row = world.outbox.unsent(tx, TENANT, null, 2).single()
+            assertTrue(world.outbox.markSent(tx, TENANT, event, NOW))
+            InboundMessage(row.type, row.headers, row.body)
+        }
 
     private fun signals(): List<ReceivedSignal> {
         observability.export()
