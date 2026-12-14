@@ -217,19 +217,47 @@ zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 **Gelesen wurden** (nicht im Kopf als Änderung): `SPEC-349` Nr. 7, `SPEC-366` Nr. 10 bis Nr. 12, `SPEC-363`,
 `SPEC-364`, `SPEC-441` Nr. 10, `SPEC-220` Nr. 3, `SPEC-137`, `SPEC-135`.
 
-**Lesarten und Grenzen.** (1) „Typen und Kennungen nach `SPEC-341` Nr. 10“ in `SPEC-349` Nr. 7 und `SPEC-366` Nr. 10
-führt die Typen, nicht den Satz zur Voreinstellung; der Slice liest ihn so, und die Schleife auf die Ports mit Wortlaut
-zu stellen steht in (4). (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects (slice-440 Nr. 8) trägt der Tag
-die kleinere Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt:
-`sourcePortBestehtAusDreiTeilenOhneEigeneOperation` (Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7); `TGT-CT-12`
-zweiter Fall (der Connector führt kein freischaltbares Feld, das `SPEC-450` Nr. 10 für `keycloak` nennt; `emailVerified`
-kommt im Hauptcode nicht vor); `readState` mit `Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und
-Gruppenpfad (slice-440 Nr. 5). (4) Die fünf Rümpfe sind geändert, in dieser Reihenfolge: die Schleife von
-`keineOperationTraegtEineVoreinstellung` läuft über die vierzehn Ports mit Satz (vorher alle neunundzwanzig Typen
-von `PORTS`, jetzt `PORTS_MIT_VOREINSTELLUNGSSATZ`); `assertEquals(10, declared(AccessRequestPort.class).size())` ist
-`assertFalse(declared(AccessRequestPort.class).isEmpty())`; in `tenantIdIsAClassWithValueEquality` entfällt
-`assertNotEquals` der Hashwerte, es kommen `Modifier.isFinal`, `assertThrows(RuntimeException.class, () -> new
-TenantId(null))` und `isValid` für `a`, 64 mal `a`, `Az09_-`, die Länge 0, die Länge 65, `a b` und `a.b` hinzu.
+**Lesarten und Grenzen.** (1) Lesart ohne Votum des Architects: „Typen und Kennungen nach `SPEC-341` Nr. 10“ in
+`SPEC-349` Nr. 7 und `SPEC-366` Nr. 10 verweist nach dem Wortlaut auf Typen und Kennungen; ein Satz zur Voreinstellung
+steht dort nicht, und `SPEC-366` Nr. 10 nennt den Satz nicht im Verweis. Der Slice stellt die Schleife darum auf die
+vierzehn Ports mit Satz (4). Die Frage an den Architect, ob der Verweis den Satz einschließt, hat als Träger
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
+dessen Nummern 1 bis 8 die Stelle noch nicht führen; die Closure ordnet sie dort zu. Bis dahin bleibt
+eine Voreinstellung an den Ports ohne Satz grün. (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects
+([slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+Nr. 8) trägt der Tag die kleinere Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt, mit Träger:
+`sourcePortBestehtAusDreiTeilenOhneEigeneOperation` (Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7; Hinweis für den
+Architect: `SPEC-366` Nr. 10 nennt den Port selbst als aus drei Teilen bestehend und verweist dabei auf `SPEC-441`
+Nr. 10 und `SPEC-181`, was für die Lesart B dort spricht); `readState` mit `Master` (slice-440 Nr. 4); Schreibweise von
+Rolle, Client und Gruppenpfad (slice-440 Nr. 5); den Code `MAPPING_VIOLATION` ohne Feld für das Kennzeichen
+(slice-440 Nr. 3). Ohne Träger: `TGT-CT-12` zweiter Fall — der Connector führt kein freischaltbares Feld, das `SPEC-450`
+Nr. 10 für `keycloak` nennt, und `emailVerified` kommt im Hauptcode nicht vor; Träger offen, Koordinator oder Architect,
+die Closure ordnet zu; in der Roadmap trägt `wave-006-adapter` den Fall 2 nicht. (4) Die fünf Rümpfe sind geändert, in
+dieser Reihenfolge: die Schleife von `keineOperationTraegtEineVoreinstellung` läuft über die vierzehn Ports mit Satz
+(vorher alle Typen von `PORTS`, jetzt `PORTS_MIT_VOREINSTELLUNGSSATZ`);
+`assertEquals(10, declared(AccessRequestPort.class).size())` ist
+`assertFalse(declared(AccessRequestPort.class).isEmpty())`;
+in `tenantIdIsAClassWithValueEquality` entfällt `assertNotEquals` der Hashwerte, es kommen `Modifier.isFinal`,
+`assertThrows(RuntimeException.class, () -> new TenantId(null))` und `isValid` für `a`, 64 mal `a`, `Az09_-`, die Länge
+0, die Länge 65, `a b` und `a.b` hinzu.
+
+**Aussagen „nicht geprüft“ und „nennt nicht“ im KDoc.** Jede trägt einen Träger oder sagt, dass das Ist die Festlegung
+ist:
+
+| Stelle im KDoc | Träger oder Aussage |
+|---|---|
+| `JavaCallersTest`: Vertrag ohne Satz zur Java-Nutzbarkeit | slice-440 Nr. 8 |
+| `JavaCallersTest`: Voreinstellung an Ports ohne Satz bleibt grün | Lesart (1) oben, Träger slice-448 |
+| `JavaCallersTest`: Art der Ausnahme von `TenantId` | `SPEC-300` und `SPEC-301` nennen keine Art; das Ist ist die Festlegung |
+| `JavaCallersTest`: Zahl für einen einzelnen Port | `SPEC-181` nennt keine; das Ist ist die Festlegung |
+| `KeycloakTargetTest`: `readState` und `MAPPING_VIOLATION` bei `Master` | slice-440 Nr. 4 |
+| `KeycloakTargetOwnershipTest`: Code `MAPPING_VIOLATION` ohne Feld | slice-440 Nr. 3 |
+| `KeycloakTargetVergleichTest`, `KeycloakTargetKindsTest`: Schreibweise der Rollen, Clients, Gruppenpfade | slice-440 Nr. 5; zwei Pfad-Fälle werden rot, wenn die Schreibweise nicht beachtet wird |
+| `KeycloakTargetKindsTest`: `TGT-CT-12` zweiter Fall, Feld | Träger offen (Lesart (3)) |
+
+**Stempel der Integrationseinheit.** Die Änderung der Testquellen des Keycloak-Connectors machte den Stempel
+`integration-open-iam-connector-keycloak-jdk21` ungültig; auf `main` ist er gültig. `make contract-test` und
+`make integration-test-open-iam-connector-keycloak` liefen mit Exit 0 und schrieben den Stempel neu, er steht im Commit.
 
 **Mutationen** (Wegwerfkopie der committeten Stände `fb997e387` und `cee5ecad9`, je Lauf `:open-iam-api:test` bzw.
 `:open-iam-connector-keycloak:test` unter `systemd-run` mit `MemoryMax=8G`, nur der Hauptcode mutiert, danach
