@@ -66,7 +66,7 @@ einschließlich Dateitabelle und DoD).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen E2E-Dateien des Quellsatzes `src/durchstich` trägt
-  [slice-431](../next/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+  [slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
   Die verbliebenen Unit-Testkommentare unter `src/test` trägt
   [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
 - Keine Tags in den 15 Hilfsdateien der beiden Gruppen (`AuditVerifierPostgresFixture.kt`,
@@ -139,7 +139,7 @@ Fälle zählt je Datei `grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|Repea
 Kennungen und Fundorte stammen aus Treffern für `LH-`, `SPEC-`, `E2E-`, `ISO-` und `-SC-` im Dateiinhalt.
 Der Quellsatz enthält 61 Kotlin-Dateien, davon 44 mit 184 Fällen. Die Tabelle erfasst 33 Testdateien mit 128 Fällen
 und 15 Hilfsdateien. Die übrigen 11 Testdateien mit 56 Fällen und zwei Hilfsdateien stehen in §3 von
-[slice-431](../next/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 | Gruppe | Testdateien (Fälle) | Dateien mit `@spec` (getaggte Fälle) | Dateien mit Kennung im Kommentar ohne `@spec` (Fälle) | Dateien mit Kennung im Code ohne `@spec` (Fälle) | Dateien ohne Kennung (Fälle) |
 |---|---|---|---|---|---|
@@ -212,7 +212,7 @@ Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
 allein für die, die §7 als ohne Szenario nennt. Der Gesamt-Exit berücksichtigt auch den übrigen Bestand und
 fehlende Szenarien je Anforderung. Die Zuordnung der übrigen E2E-Fälle trägt
-[slice-431](../next/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+[slice-431](../in-progress/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
   E2E-Stufe trägt `@spec LH-FA-<NN>` und die Tabellenkennung seines Szenarios. Der Anforderungs-Tag nennt ein
