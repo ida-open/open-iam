@@ -172,7 +172,7 @@ dasteht.
 - Klassen-Tag über gemischte Fälle: nicht eingetreten in den gelesenen Klassen; die Tags sitzen an den Fällen, wo sie
   Verschiedenes prüfen (`KeycloakTargetKindsTest`, `SourcePortTypesTest`). Eine verwandte Form trat ein: ein Tag nennt
   mehr, als der Fall prüft (F-1, F-3, F-15); Träger
-  [slice-441](../next/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
+  [slice-441](../in-progress/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
   und [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md).
 - Eingang vieler Einheiten: eingetreten für 14 von 48 Test-Einheiten (sieben Projekte je in `jdk21` und `jdk25`) und
   für `integration-open-iam-connector-keycloak-jdk21`; Messung in §7.
@@ -269,7 +269,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
     (Nr. 1 bis 7), dort auch die Frage zu „Vertrag“ in `SPEC-104` (Nr. 8).
   - F-12, F-13, F-15, F-16 (Ränder von `JavaCallersTest`): Träger
-    [slice-441](../next/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
+    [slice-441](../in-progress/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
   - F-6 (`OWN-ADAPTER-06` in eingerückter Tabelle) und F-7 (Verbraucher-Projekt ohne Herkunftszeile): Träger
     [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
   - F-4 (entfallene Kennungen): hier erfüllt, Liste oben. F-5: hier erfüllt, `JavaCallersTest.java` ist in Tag-Form
@@ -302,7 +302,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices dieser Closure** (alle in `open/`, in den Wellen geführt; geprüft):
   [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
   (wave-004-kern, Architect: sieben Abweichungen und die Frage zu „Vertrag“),
-  [slice-441](../next/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
+  [slice-441](../in-progress/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
   (wave-011-testabdeckung, Test-Slice: Ränder der Tags),
   [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: Werkzeugrand und Herkunft).
