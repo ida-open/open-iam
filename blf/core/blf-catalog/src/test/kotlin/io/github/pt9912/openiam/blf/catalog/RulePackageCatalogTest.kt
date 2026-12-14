@@ -27,6 +27,10 @@ class RulePackageCatalogTest {
 
     private fun code(block: () -> Unit) = fixture.code(block)
 
+    /**
+     * @spec SPEC-041 f), g) (1) und h)
+     * @spec SPEC-027
+     */
     @Test
     fun `Uebergabe vergibt sequence und speichert, Aktivierung macht den Stand aktiv`() {
         val first = submit(pkg()).stand
@@ -47,6 +51,13 @@ class RulePackageCatalogTest {
         assertEquals(ErrorCode.RULE_PACKAGE_SUPERSEDED, code { catalog.activate(context(), "anzeige", "1", first.digest) })
     }
 
+    /**
+     * @spec SPEC-041 h)
+     * @spec SPEC-463 Nr. 1 und Nr. 2
+     * @spec SPEC-461 Nr. 2
+     * @spec SPEC-011
+     * @spec SPEC-460 Nr. 5
+     */
     @Test
     fun `ein fehlerhaftes Paket wird abgewiesen, ohne dass etwas gespeichert wird, und die Abweisung ist erfasst`() {
         val broken = listOf(
@@ -71,6 +82,11 @@ class RulePackageCatalogTest {
            "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "check"}]}]}
     """.trimIndent().toByteArray()
 
+    /**
+     * @spec SPEC-457 Nr. 3
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-005 Nr. 2
+     */
     @Test
     fun `ein gebundener Prozesskern weist ein Rollenereignis ohne Erzeuger bei Uebergabe ab`() {
         val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
@@ -82,6 +98,10 @@ class RulePackageCatalogTest {
         assertEquals(listOf("REJECTED", "PROCESS_DEFINITION_INVALID"), listOf(event.outcome, event.reasonCode))
     }
 
+    /**
+     * @spec SPEC-440 Nr. 6 g)
+     * @spec SPEC-457 Nr. 3
+     */
     @Test
     fun `ohne Prozesskern wird der Entwurf angenommen und seine Aktivierung abgewiesen`() {
         val stand = submit(assignmentObserver()).stand
@@ -94,6 +114,10 @@ class RulePackageCatalogTest {
             fixture.audit.map { it.outcome to it.reasonCode })
     }
 
+    /**
+     * @spec SPEC-457 Nr. 3
+     * @spec SPEC-465 Nr. 4
+     */
     @Test
     fun `Aktivierung prueft die Ereignisbindung eines ohne Prozesskern entgegengenommenen Entwurfs`() {
         val stand = submit(assignmentObserver()).stand
@@ -125,6 +149,7 @@ class RulePackageCatalogTest {
     private fun noteBranch(target: String) =
         """{"stepId":"route","type":"BRANCH","on":"check","then":"$target","otherwise":"END"}"""
 
+    /** @spec SPEC-462 Nr. 1 a) */
     @Test
     fun `Paketuebergabe weist erreichbare Anlage im Rueckkehrbereich mit Audit ab`() {
         val bound = fixture.catalog(declarations = createDeclaration)
@@ -148,6 +173,13 @@ class RulePackageCatalogTest {
             fixture.audit.map { it.outcome to it.reasonCode })
     }
 
+    /**
+     * Dass `RuleChecker.check` eine gespeicherte Definition mit erreichbarer Anlage liest und allein
+     * `checkCreationPaths` sie abweist, gilt so im Code; die Spezifikation nennt die Zulassung bei der Paketübergabe
+     * und für bereits aktive Fassungen eine Nachfolgefassung, nicht das Lesen einer gespeicherten Definition.
+     *
+     * @spec SPEC-462 Nr. 1 a)
+     */
     @Test
     fun `der Graph einer alten Definition bleibt lesbar`() {
         val bound = fixture.catalog(declarations = createDeclaration)
@@ -158,6 +190,7 @@ class RulePackageCatalogTest {
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.checkCreationPaths(saved) })
     }
 
+    /** @spec SPEC-462 Nr. 1 a) */
     @Test
     fun `Paketuebergabe laesst Anlage vor dem Rueckkehrbereich zu`() {
         val bound = fixture.catalog(declarations = createDeclaration)
@@ -167,6 +200,7 @@ class RulePackageCatalogTest {
         fixture.read { tx -> assertEquals(listOf(stand), bound.activeStands(tx, tenant)) }
     }
 
+    /** @spec SPEC-461 Nr. 2 a) */
     @Test
     fun `ohne Prozesskern bleibt der Graph eines bestehenden aktiven Pakets mit Prozess wirksam`() {
         val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
@@ -187,6 +221,14 @@ class RulePackageCatalogTest {
         fixture.read { tx -> assertEquals(listOf(independent, legacy), catalog.activeStands(tx, tenant)) }
     }
 
+    /**
+     * Der Fall prüft `ACCESS_DENIED` ohne Wirkung; im Audit steht allein das Ereignis der Übergabe. Der
+     * Autorisierungsschritt des Falls wirft eine einfache `BlfException` ohne Ereignis; das `REJECTED`-Ereignis einer
+     * Abweisung, das die Spezifikation nennt (SPEC-041 e) und h)), prüft der Fall nicht. Der Code erfasst es über
+     * `AuditedAuthorizationRejection`.
+     *
+     * @spec SPEC-041 g) (4)
+     */
     @Test
     fun `ohne Berechtigung keine Wirkung und kein Ereignis`() {
         assertEquals(ErrorCode.ACCESS_DENIED, code { submit(pkg(), context("rulepackage.activate")) })
@@ -195,6 +237,10 @@ class RulePackageCatalogTest {
         assertEquals(listOf("EXECUTED"), fixture.audit.map { it.outcome })
     }
 
+    /**
+     * @spec SPEC-461 Nr. 2 a)
+     * @spec SPEC-041 d), e) und g) (3)
+     */
     @Test
     fun `Aktivierung prueft mit den aktiven Staenden anderer Pakete und den Digest`() {
         val first = submit(pkg()).stand
@@ -214,6 +260,7 @@ class RulePackageCatalogTest {
         assertEquals(listOf("REJECTED", "EXECUTED", "REJECTED", "REJECTED"), fixture.audit.takeLast(4).map { it.outcome })
     }
 
+    /** @spec SPEC-041 g) (1) und (3) */
     @Test
     fun `ein zweiter Digest derselben Version wird nach der Aktivierung des ersten nicht aktiviert`() {
         val first = submit(pkg()).stand
@@ -230,6 +277,7 @@ class RulePackageCatalogTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 e) */
     @Test
     fun `bei CONFLICT laeuft die Transaktion erneut, hoechstens TRANSACTION_MAX_ATTEMPTS mal`() {
         fixture.conflicts = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS - 1

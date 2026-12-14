@@ -42,6 +42,11 @@ class PseudonymEqualityFormsTest {
         recorded
     }
 
+    /**
+     * @spec SPEC-237 Nr. 1 bis Nr. 3
+     * @spec SPEC-236 Nr. 3 a)
+     * @spec SPEC-235 Nr. 7
+     */
     @Test
     fun `deterministische Formen stimmen bytegenau über aktive und frühere lesbare Schlüssel`() {
         val retired = expectedForm(previous.keyId, "Å")
@@ -58,6 +63,10 @@ class PseudonymEqualityFormsTest {
         assertTrue(vault.calls.isEmpty())
     }
 
+    /**
+     * @spec SPEC-236 Nr. 3 a) und Nr. 5
+     * @spec SPEC-235 Nr. 7 d)
+     */
     @Test
     fun `ein unbekannter tatsächlich genutzter MAC-Schlüssel weist ab und ein vernichteter bildet keine Form`() {
         val former = expectedForm(previous.keyId, "Å")
@@ -70,6 +79,10 @@ class PseudonymEqualityFormsTest {
         assertEquals(1, equality.forms(tx, attribute, Pseudonymization.DETERMINISTIC, proposed).size)
     }
 
+    /**
+     * @spec SPEC-237 Nr. 4
+     * @spec SPEC-236 Nr. 5
+     */
     @Test
     fun `TOKENIZED verwendet vorhandene Suchschlüssel und erkennt den gespeicherten Fremdstand`() {
         val value = TypedValue.Text("Probe")
@@ -85,6 +98,10 @@ class PseudonymEqualityFormsTest {
         unavailable { equality.matches(tx, attribute, Pseudonymization.TOKENIZED, stored, value) }
     }
 
+    /**
+     * @spec SPEC-237 Nr. 4
+     * @spec SPEC-236 Nr. 3 d)
+     */
     @Test
     fun `eine zusätzliche eingeführte Suchform beeinträchtigt eine vorhandene lesbare Tokenform nicht`() {
         val value = TypedValue.Text("Probe")
@@ -96,6 +113,7 @@ class PseudonymEqualityFormsTest {
         assertTrue(equality.matches(tx, attribute, Pseudonymization.TOKENIZED, PseudonymizedValue("T1.$token"), value))
     }
 
+    /** @spec SPEC-236 Nr. 5 */
     @Test
     fun `der erfasste frühere MAC-Schlüssel fehlt auch bei einem aktuellen gespeicherten Wert`() {
         val current = expectedForm(active.keyId, "Probe")
@@ -105,6 +123,7 @@ class PseudonymEqualityFormsTest {
         assertTrue(vault.calls.isEmpty())
     }
 
+    /** @spec SPEC-236 Nr. 5 */
     @Test
     fun `unlesbarer früherer Schlüssel weist auch bei passender aktiver Form wertfrei ab`() {
         val current = expectedForm(active.keyId, "Probe")
@@ -113,6 +132,7 @@ class PseudonymEqualityFormsTest {
         assertTrue(vault.calls.isEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 2 g) */
     @Test
     fun `ein fremder Transaktionsmandant erreicht weder Verwahrung noch Tresor`() {
         assertThrows<ScopeViolation> {

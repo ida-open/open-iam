@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test
 
 /** Feste Prüfdaten für beide Verfahren mit unabhängiger UTF-8-Projektion und öffentlichen SPKI-Schlüsseln. */
 class AuditCheckpointSignaturesTest {
+    /** @spec SPEC-222 Nr. 2 c) */
     @Test
     fun `feste Signaturen decken Mandant Installation Gap und alle Felder ab`() {
         val vectors = checkNotNull(javaClass.getResource("/audit-checkpoint-signatures.tsv")).readText().trim().lines()
@@ -61,6 +62,12 @@ class AuditCheckpointSignaturesTest {
         )
     }
 
+    /**
+     * Die Abweisung unzulässiger Zeichenketten ist eine `IllegalArgumentException`;
+     * die Spezifikation nennt „abgewiesen“.
+     *
+     * @spec SPEC-222 Nr. 2 c)
+     */
     @Test
     fun `Unterschiede in exakter Long-Darstellung und ungültiger Unicode werden sichtbar`() {
         val vectors = mapOf(

@@ -19,3 +19,5 @@ Falls unter `SPEC-383`: slice-448 (Nr. 2).
 **Wirkung seit slice-447:** Ein Tag, den die Nacharbeit neu setzt, wird vor dem Commit gegen den Rumpf gelesen
 (`wave-011-testabdeckung` §5, Regel 11 in der Fassung „seit slice-447“). Mit slice-447 sieben Evidence-Dateien; die
 Wellen-Closure liest den Eintrag.
+
+**Wirkung seit slice-445:** Mit slice-445 acht Evidence-Dateien; die Wellen-Closure liest den Eintrag.
