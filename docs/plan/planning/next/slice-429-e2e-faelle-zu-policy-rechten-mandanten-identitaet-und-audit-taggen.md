@@ -65,7 +65,7 @@ einschließlich Dateitabelle und DoD).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen E2E-Dateien des Quellsatzes `src/durchstich` und der Quellsatz `src/test` gehören zu
-  [slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+  [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 - Keine Tags in den 15 Hilfsdateien der beiden Gruppen (`AuditVerifierPostgresFixture.kt`,
   `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `ProzessRechteFixture.kt`, `TenantPolicyGraphFixture.kt`,
   `TenantPolicyGraphModel.kt`, `ArchivePostgresFixture.kt`, `Mandanten.kt`, `CalculationGraphFixture.kt`,
@@ -132,7 +132,7 @@ Fälle zählt je Datei `grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|Repea
 Kennungen und Fundorte stammen aus Treffern für `LH-`, `SPEC-`, `-E2E-` und `-SC-` im Dateiinhalt.
 Der Quellsatz enthält 61 Kotlin-Dateien, davon 44 mit 184 Fällen. Die Tabelle erfasst 33 Testdateien mit 128 Fällen
 und 15 Hilfsdateien. Die übrigen 11 Testdateien mit 56 Fällen und zwei Hilfsdateien stehen in §3 von
-[slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+[slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 | Gruppe | Testdateien (Fälle) | Dateien mit `@spec` (getaggte Fälle) | Dateien mit Kennung im Kommentar ohne `@spec` (Fälle) | Dateien mit Kennung im Code ohne `@spec` (Fälle) | Dateien ohne Kennung (Fälle) |
 |---|---|---|---|---|---|
@@ -204,7 +204,7 @@ Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
 allein für die, die §7 als ohne Szenario nennt. Der Gesamt-Exit berücksichtigt auch den übrigen Bestand und
 fehlende Szenarien je Anforderung. Die Zuordnung der übrigen E2E-Fälle trägt
-[slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+[slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
   E2E-Stufe trägt `@spec LH-FA-<NN>` mit Kriterium und die Katalog-Kennung seines Szenarios (`<PRÄFIX>-E2E-<NNN>`,
@@ -235,9 +235,9 @@ ist `Accepted`, `make spec-abdeckung` und `make e2e-report` stehen in `make help
 Nachtag-Slices gilt nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Maßstab sind die §3-Dateitabellen
 der Pläne in `in-progress/` auf `main`. Umfangreiche Änderungen an Testdateien der Referenzanwendung oder jede Änderung
 an einer der Testdateien aus diesem §3 blockieren den Start. Die §3-Dateitabellen von
-[slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
-[slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
-[slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) führen Unit-Quellen und
+[slice-351](../open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
+[slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
+[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) führen Unit-Quellen und
 Testnähte.
 
 **E2E-Closure:** Die Closure fährt jedes bestehende Target nach dem letzten Merge von `main` in den Zweig. Sie
