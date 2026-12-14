@@ -226,7 +226,7 @@ zieht um: Die Umzugsbilanz verlangt keine Zeile „Fall → Ziel“.
 steht dort nicht, und `SPEC-366` Nr. 10 nennt den Satz nicht im Verweis. Der Slice stellt die Schleife darum auf die
 vierzehn Ports mit Satz (4). Die Frage an den Architect, ob der Verweis den Satz einschließt, hat als Träger
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
-dort Nr. 13 (mit der Closure nachgetragen). Bis zur Entscheidung bleibt
+dort Nr. 18 (mit der Closure nachgetragen). Bis zur Entscheidung bleibt
 eine Voreinstellung an den Ports ohne Satz grün. (2) „Vertrag“ in `SPEC-104`: bis zur Antwort des Architects
 ([slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
 Nr. 8) trägt der Tag die kleinere Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt, mit Träger:
@@ -251,7 +251,7 @@ ist:
 | Stelle im KDoc | Träger oder Aussage |
 |---|---|
 | `JavaCallersTest`: Vertrag ohne Satz zur Java-Nutzbarkeit | slice-440 Nr. 8 |
-| `JavaCallersTest`: Voreinstellung an Ports ohne Satz bleibt grün | Lesart (1) oben, Träger slice-448 Nr. 13 |
+| `JavaCallersTest`: Voreinstellung an Ports ohne Satz bleibt grün | Lesart (1) oben, Träger slice-448 Nr. 18 |
 | `JavaCallersTest`: Art der Ausnahme von `TenantId` | `SPEC-300` und `SPEC-301` nennen keine Art; das Ist ist die Festlegung |
 | `JavaCallersTest`: Zahl für einen einzelnen Port | `SPEC-181` nennt keine; das Ist ist die Festlegung |
 | `KeycloakTargetTest`: `readState` und `MAPPING_VIOLATION` bei `Master` | slice-440 Nr. 4 |
