@@ -65,9 +65,9 @@ class EngineContractsTest {
 
     /**
      * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
-     * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf die Freigabe, die der Aufrufer der
-     * Uhr meldet. Die Uhr stellt [RELEASE] vor, sobald alle über sie gestarteten Fäden auf ihr warten oder fertig sind;
-     * ist die Bedingung dann falsch, endet das Warten des Falls mit `false`.
+     * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf `blocked() == 0`; die Meldung der
+     * Freigabe an die Uhr trägt allein der Fall nach `close`. Die Uhr stellt [RELEASE] vor, sobald alle über sie
+     * gestarteten Fäden auf ihr warten oder fertig sind; ist die Bedingung dann falsch, endet das Warten mit `false`.
      *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
@@ -99,14 +99,16 @@ class EngineContractsTest {
     /**
      * Ein voller Puffer hält vor `close` den Aufrufer, der ihn überläuft, und zählt ihn; danach zählt kein Durchlauf
      * mehr, auch nicht für die Dauer des Durchlaufs. Das Testdouble trägt die Zählung, keine Festlegung der
-     * Spezifikation. Der gehaltene Aufrufer meldet seine Freigabe selbst an die Uhr (`changed`); der Fall zählt die
-     * Meldungen aus seinem Faden.
+     * Spezifikation. `close` und der gehaltene Aufrufer melden je eine Änderung (`changed`) an die Uhr; der Fall zählt
+     * die Meldungen aus dem Faden des Falls und aus dem des Aufrufers.
      */
     @Test
     fun `nach close zaehlt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
         val wall = ContractClock.wall()
         val seen = AtomicInteger()
         val reportedByCaller = AtomicInteger()
+        val reportedByClose = AtomicInteger()
+        val testThread = Thread.currentThread()
         lateinit var adapter: MemoryObservability
         lateinit var caller: Thread
         val clock = object : ContractClock by wall {
@@ -117,6 +119,7 @@ class EngineContractsTest {
 
             override fun changed() {
                 if (Thread.currentThread() === caller) reportedByCaller.incrementAndGet()
+                if (Thread.currentThread() === testThread) reportedByClose.incrementAndGet()
                 wall.changed()
             }
         }
@@ -134,6 +137,7 @@ class EngineContractsTest {
         caller.join(JOIN_LIMIT_MILLIS)
         assertFalse(caller.isAlive, "der Aufrufer ist nach close frei")
         assertEquals(1, reportedByCaller.get(), "Meldungen der Freigabe aus dem Faden des Aufrufers")
+        assertEquals(1, reportedByClose.get(), "Meldungen von close aus dem Faden des Falls")
         assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach close")
 
         seen.set(0)
