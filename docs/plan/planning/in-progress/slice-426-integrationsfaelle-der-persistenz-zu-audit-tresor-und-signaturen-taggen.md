@@ -15,7 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c) und Nr. 5) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 und Nr. 4 a)) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts.
 
-**Berührte Spec-Stellen:** [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 (Tag und Herkunft der Vertragsfälle).
+**Berührte Spec-Stellen:**
+[`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12
+(Tag und Herkunft der Vertragsfälle).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-426`).
 
