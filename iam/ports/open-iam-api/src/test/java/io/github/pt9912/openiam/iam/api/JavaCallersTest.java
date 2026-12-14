@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.pt9912.openiam.blf.api.Actor;
@@ -176,22 +177,30 @@ class JavaCallersTest {
     }
 
     /**
-     * Gleiche Werte sind gleich und haben gleiche Hashwerte, verschiedene Werte sind verschieden, und das Leerzeichen
-     * gehört nicht zum Bezeichner. Der Fall fordert außerdem verschiedene Hashwerte für {@code t1} und {@code t2}, was
-     * Wertgleichheit nicht verlangt. Nicht geprüft: die Finalität der Klasse, ein {@code null} aus Java, Länge und
-     * übrige Zeichen des Bezeichners.
+     * Gleiche Werte sind gleich und haben gleiche Hashwerte, verschiedene Werte sind verschieden. Die Klasse ist final,
+     * ein {@code null} aus Java endet mit einer Ausnahme, und {@code isValid} nimmt die Zeichen {@code [A-Za-z0-9_-]}
+     * mit einer Länge von 1 bis 64 an und weist ein Leerzeichen, ein anderes Zeichen, die Länge 0 und die Länge 65 ab.
+     * Nicht geprüft: welche Ausnahme das {@code null} und eine ungültige Form im Konstruktor auslösen; die Spezifikation
+     * nennt dort keine Art.
      *
-     * @spec SPEC-300 Nr. 2 b) TenantId mit Wertgleichheit
-     * @spec SPEC-301 Nr. 1 a) ein Leerzeichen gehört nicht zum Bezeichner
+     * @spec SPEC-300 Nr. 2 b) TenantId als finale Klasse mit Wertgleichheit, ein null aus Java ist ein Programmfehler
+     * @spec SPEC-301 Nr. 1 a) Bezeichner aus A-Za-z0-9_- mit 1 bis 64 Zeichen, ein Leerzeichen gehört nicht dazu
      */
     @Test
     void tenantIdIsAClassWithValueEquality() {
         assertEquals(new TenantId("t1"), new TenantId("t1"));
         assertEquals(new TenantId("t1").hashCode(), new TenantId("t1").hashCode());
         assertEquals("t1", new TenantId("t1").getValue());
-        assertEquals(false, TenantId.isValid("a b"));
         assertNotEquals(new TenantId("t1"), new TenantId("t2"));
-        assertNotEquals(new TenantId("t1").hashCode(), new TenantId("t2").hashCode());
+        assertTrue(java.lang.reflect.Modifier.isFinal(TenantId.class.getModifiers()));
+        assertThrows(RuntimeException.class, () -> new TenantId(null));
+        assertTrue(TenantId.isValid("a"));
+        assertTrue(TenantId.isValid("a".repeat(64)));
+        assertTrue(TenantId.isValid("Az09_-"));
+        assertFalse(TenantId.isValid(""));
+        assertFalse(TenantId.isValid("a".repeat(65)));
+        assertFalse(TenantId.isValid("a b"));
+        assertFalse(TenantId.isValid("a.b"));
     }
 
     /** @spec JAV-01 */
@@ -466,8 +475,8 @@ class JavaCallersTest {
 
     /**
      * Die dreizehn Ports der Liste sind die Auswahl des Falls; keiner trägt ein Teil-Interface, die Zählung ist die der
-     * Operationen, die das Interface selbst deklariert. Der Fall hält außerdem die Zahl zehn für
-     * {@code AccessRequestPort} fest; SPEC-181 legt sie nicht fest.
+     * Operationen, die das Interface selbst deklariert. Der Fall verlangt, dass die Liste Operationen zählt; eine Zahl
+     * für einen einzelnen Port legt SPEC-181 nicht fest und der Fall nicht.
      *
      * @spec SPEC-181 höchstens elf Operationen je Interface, gezählt an dreizehn Ports ohne Teil-Interface
      */
@@ -476,26 +485,20 @@ class JavaCallersTest {
         for (Class<?> port : NEW_PORTS) {
             assertTrue(declared(port).size() <= 11, port.getName() + ": " + declared(port).size());
         }
-        assertEquals(10, declared(AccessRequestPort.class).size());
+        assertFalse(declared(AccessRequestPort.class).isEmpty());
     }
 
-    private static final List<Class<?>> PORTS = List.of(TenantAdministrationPort.class, IdentityPort.class,
-            OrganisationPort.class, IdentityLifecyclePort.class, DormancyPort.class, PrincipalLinkPort.class,
-            PrincipalBootstrapPort.class, SourcePort.class, SourcePortConfiguration.class,
-            SourcePortRuns.class, SourcePortLinks.class, RoleCatalogPort.class, RoleAssignmentPort.class,
-            AccessOfferPort.class, AccessGrantPort.class, AccessRequestPort.class, SodExceptionPort.class,
-            RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
-            InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class, DormancyRecorder.class,
-            AssignmentRevision.class, MatchAttributeDirectory.class, MultiUserTargetPermissions.class,
-            UnapprovedAssignments.class);
+    private static final List<Class<?>> PORTS_MIT_VOREINSTELLUNGSSATZ = List.of(TenantAdministrationPort.class,
+            IdentityPort.class, OrganisationPort.class, DormancyPort.class, IdentityLifecyclePort.class,
+            RoleCatalogPort.class, RoleAssignmentPort.class, AccessOfferPort.class, AccessGrantPort.class,
+            AccessRequestPort.class, SodExceptionPort.class, RecertificationPort.class, DeputyPort.class,
+            AccessReportPort.class);
 
     /**
-     * Die Schleife läuft über neunundzwanzig Typen und prüft an jedem, dass keine Operation eine Voreinstellung trägt.
-     * Die Spezifikation nennt das für vierzehn: {@code TenantAdministrationPort}, die vier Driving Ports von Identität,
-     * Organisation, Ruhe und Lebenszyklus und die neun Ports von Zugriff und Governance. Für die übrigen fünfzehn
-     * ({@code PrincipalLinkPort}, {@code PrincipalBootstrapPort}, {@code SourcePort} samt drei Teilen,
-     * {@code ProvisioningOrderPort}, {@code InventoryPort}, {@code TargetMappingPort}, {@code TargetAdoptionPort} und
-     * die fünf Verträge) hält der Fall das Ist; kein Tag nennt sie.
+     * Die Schleife läuft über die vierzehn Ports, für die die Spezifikation es sagt: {@code TenantAdministrationPort}
+     * (SPEC-301 Nr. 8), die vier Driving Ports von Identität, Organisation, Ruhe und Lebenszyklus (SPEC-341 Nr. 10) und
+     * die neun Ports von Zugriff und Governance (SPEC-314 Nr. 8). Die übrigen fünfzehn Typen der API prüft der Fall
+     * nicht; eine Voreinstellung dort bleibt grün.
      *
      * @spec SPEC-301 Nr. 8 TenantAdministrationPort ohne Voreinstellung eines Parameters
      * @spec SPEC-301 Nr. 3 c) permitted von list ohne Voreinstellung
@@ -504,7 +507,7 @@ class JavaCallersTest {
      */
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
-        for (Class<?> port : PORTS) {
+        for (Class<?> port : PORTS_MIT_VOREINSTELLUNGSSATZ) {
             List<Class<?>> carriers = new java.util.ArrayList<>(List.of(port));
             try {
                 carriers.add(Class.forName(port.getName() + "$DefaultImpls"));
