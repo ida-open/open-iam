@@ -83,6 +83,12 @@ class FreigabenachweisTest {
         assertEquals(listOf("k-author", "k-frueher", "k-approver"), held.signatures.map { it.keyId })
     }
 
+    /**
+     * Die Komposition weist den Wert mit einer `IllegalArgumentException` ab; die Spezifikation nennt
+     * `INSTALLATION_CONFIGURATION_INVALID` bei der Initialisierung.
+     *
+     * @spec SPEC-354
+     */
     @Test
     fun `eine INSTALLATION_ID ausserhalb der Form nimmt die Komposition nicht an`() {
         listOf("", "a b", "x".repeat(65)).forEach { assertThrows<IllegalArgumentException> { fixture.catalog(it) } }

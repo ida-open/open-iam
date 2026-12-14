@@ -302,6 +302,10 @@ class ProcessKernelTest {
         assertEquals(listOf("c"), correlations, "die Auswertung erhält die correlationId der Instanz")
     }
 
+    /**
+     * @spec SPEC-124
+     * @spec SPEC-465 Nr. 4
+     */
     @Test
     fun `die Instanz haelt das Objekt, das Ereignis und den Zeitpunkt aus der Zeile`() {
         val objectId = UUID.randomUUID()
@@ -316,6 +320,7 @@ class ProcessKernelTest {
         )
     }
 
+    /** @spec SPEC-462 Nr. 2 a) */
     @Test
     fun `ein Ereignis eines anderen Typs und eines anderen Objekttyps legen keine Instanz an`() {
         val otherEvent = Events.entry("RecertificationEscalated.v1", UUID.randomUUID(), mapOf("campaignId" to "x"), "c", now)
@@ -329,6 +334,10 @@ class ProcessKernelTest {
         assertEquals(emptyMap<String, Record>(), rows)
     }
 
+    /**
+     * @spec SPEC-462 Nr. 2 a)
+     * @spec SPEC-465 Nr. 4
+     */
     @Test
     fun `ein RoleAssignmentChanged erreicht den Typfilter und legt keine Instanz einer ObjectChanged-Definition an`() {
         val identityId = UUID.randomUUID()
@@ -341,6 +350,10 @@ class ProcessKernelTest {
         assertEquals(emptyMap<String, Record>(), rows, "Objekt identity und kein change: allein der Typ hält es ab")
     }
 
+    /**
+     * @spec SPEC-462 Nr. 6 c)
+     * @spec SPEC-124
+     */
     @Test
     fun `trigger_occurred_at kommt unverkuerzt aus dem Feld der Zeile, nicht aus dem Umschlag`() {
         val exact = Instant.parse("2026-12-01T10:00:00.123456Z")
@@ -354,6 +367,11 @@ class ProcessKernelTest {
         assertEquals(RecordValue.DateTime(exact), rows.values.single().fields["trigger_occurred_at"])
     }
 
+    /**
+     * Der Lauf listet allein aktive Mandanten; die Spezifikation nennt „ohne die in DELETED“.
+     *
+     * @spec SPEC-486 Nr. 1 a)
+     */
     @Test
     fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
         kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
@@ -361,6 +379,7 @@ class ProcessKernelTest {
         assertEquals(listOf<TenantState?>(TenantState.ACTIVE), listed)
     }
 
+    /** @spec SPEC-454 Nr. 3 b), c) und d) */
     @Test
     fun `advance beendet nur die adressierte faellige Instanz und setzt keine Timerlease`() {
         val timer = Events.objectChanged(UUID.randomUUID(), "timer", "CREATED", "timer-1", now)
@@ -381,6 +400,7 @@ class ProcessKernelTest {
         assertEquals(0, evaluations)
     }
 
+    /** @spec SPEC-462 Nr. 6 a), b) und c) */
     @Test
     fun `vorgemerktes Ereignis wird einmal verbraucht und Wiederzustellung weckt nicht erneut`() {
         val trigger = Events.objectChanged(UUID.randomUUID(), "awaits", "CREATED", "events", now)
@@ -402,6 +422,12 @@ class ProcessKernelTest {
         assertEquals(TypedValue.Text("FAILED"), rows[ref.instanceId.toString()]?.fields?.get("status"))
     }
 
+    /**
+     * Der Fall deckt `POLICY_UNAVAILABLE`, nicht `POLICY_LIMIT_EXCEEDED`.
+     *
+     * @spec SPEC-454 Nr. 3 c)
+     * @spec SPEC-124
+     */
     @Test
     fun `voruebergehend unlesbare Policy verbraucht keinen Schrittversuch`() {
         val trigger = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "policy", now)
@@ -434,6 +460,15 @@ class ProcessKernelTest {
         return kernel.step(kernel.claim(tenant).single())
     }
 
+    /**
+     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
+     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
+     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     *
+     * @spec SPEC-401 Nr. 3 c)
+     * @spec SPEC-443 Nr. 6 a) und c)
+     * @spec SPEC-386 Nr. 6
+     */
     @Test
     fun `END_ASSIGNMENT wiederholt unter SHARED und entfernt die Aufzeichnung im Abschlusscommit`() =
         assertCommandReplay(
@@ -441,6 +476,15 @@ class ProcessKernelTest {
             replayLocks = listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger"),
         )
 
+    /**
+     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
+     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
+     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     *
+     * @spec SPEC-401 Nr. 3 c)
+     * @spec SPEC-443 Nr. 6 a) und c)
+     * @spec SPEC-386 Nr. 6
+     */
     @Test
     fun `ASSIGN_ROLE wiederholt ohne zweiten Handler und entfernt die Aufzeichnung im Abschlusscommit`() =
         assertCommandReplay(
@@ -498,6 +542,14 @@ class ProcessKernelTest {
         rows[id] = Record(rows.getValue(id).fields + ("current_step" to TypedValue.Text("apply")))
     }
 
+    /**
+     * Das Umschalten der Sperre des Rechtezählers von `ADVANCE` auf `SHARED` bei der Wiederholung gilt so im Code; die
+     * Spezifikation nennt die vorab bestimmte Sperre mit Neubeginn bei Abweichung, nicht das Umschalten zwischen den
+     * beiden Modi.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-386 Nr. 6
+     */
     @Test
     fun `Konflikte vor und nach Replay-Umschalten teilen das Limit von zwei Versuchen`() {
         val limited = kernel(attempts = 2)
@@ -518,6 +570,7 @@ class ProcessKernelTest {
         assertEquals(TypedValue.Text("apply"), rows.getValue(first.instanceId.toString()).fields["current_step"])
     }
 
+    /** @spec SPEC-401 Nr. 3 e) */
     @Test
     fun `eine Abweisung mit Ereignis erfasst es in eigener Transaktion, der Schritt wird wiederholt`() {
         thrown = CommandRejected("OBJECT_NOT_FOUND", rejection)
@@ -529,6 +582,7 @@ class ProcessKernelTest {
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
     }
 
+    /** @spec SPEC-401 Nr. 3 e) */
     @Test
     fun `eine Abweisung ohne Ereignis erfasst keines, der Schritt wird dennoch wiederholt`() {
         thrown = CommandRejected("OBJECT_NOT_FOUND")
@@ -539,6 +593,7 @@ class ProcessKernelTest {
         assertEquals(TypedValue.Text("RUNNING"), rows.values.single().fields["status"])
     }
 
+    /** @spec SPEC-401 Nr. 3 e) */
     @Test
     fun `eine andere Ausnahme des Handlers erfasst kein Ereignis`() {
         thrown = IllegalStateException("Ausfall")
@@ -548,6 +603,11 @@ class ProcessKernelTest {
         assertEquals(emptyList<AuditEventDraft>(), appended)
     }
 
+    /**
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-402 Nr. 8
+     * @spec SPEC-124
+     */
     @Test
     fun `eine Abweisung wegen eigener Vorteile oder fehlender Urheber fuehrt ohne Wiederholung nach FAILED`() {
         for (code in listOf("OWN_ADVANTAGE_REJECTED", "CAUSES_MISSING")) {

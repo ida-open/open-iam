@@ -43,6 +43,10 @@ class CommandLedgerTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }, { now })
 
+    /**
+     * @spec SPEC-443 Nr. 3 und Nr. 7
+     * @spec SPEC-444
+     */
     @Test
     fun `Principal gilt an der Grenze und verwendet die aufgezeichnete MAC-Schluesselkennung`() {
         ledger.record(tx, principal, CommandDigest("first", "retired"), reply, emptyList())
@@ -64,6 +68,7 @@ class CommandLedgerTest {
         assertNull(ledger.lookup(tx, principal) { error("abgelaufene Aufzeichnung ist neu") })
     }
 
+    /** @spec SPEC-443 Nr. 6 */
     @Test
     fun `Prozess gilt bis zum Abschluss ohne Inhaltsvergleich und laesst Principal unberuehrt`() {
         ledger.record(tx, process, null, reply, emptyList())

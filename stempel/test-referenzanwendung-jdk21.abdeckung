@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash b355bb3b1560d035067a8e6f849bcf3572d7c1b3b0111fad918e73fd9ee8b8c2
+hash 4a94f8cce7c775e9de47796bfb4ac1548f6ead2b1a64d3a0d5618a353d8dbf4b
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000

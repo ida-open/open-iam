@@ -21,3 +21,7 @@ Fassung „seit slice-419“); die Wellen-Closure liest den Eintrag.
 
 **Wirkung seit slice-447:** Auch ein in der Nacharbeit neu gesetzter Tag wird gegen den Rumpf gelesen
 (`wave-011-testabdeckung` §5, Regel 11 in der Fassung „seit slice-447“); die Wellen-Closure liest den Eintrag.
+
+**Wirkung seit slice-445:** Ein Satz „gilt so im Code“ liest den Hauptcode der Stelle, nicht den Stand-In oder das
+Double des Falls (`wave-011-testabdeckung` §5, Regel 9 in der Fassung „seit slice-445“); die Wellen-Closure liest den
+Eintrag.

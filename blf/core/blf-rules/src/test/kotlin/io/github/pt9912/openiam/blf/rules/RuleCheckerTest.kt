@@ -61,6 +61,10 @@ class RuleCheckerTest {
 
     private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
 
+    /**
+     * @spec SPEC-461 Nr. 2 b)
+     * @spec SPEC-027
+     */
     @Test
     fun `liefert den dependencyGraph aus den attr-Knoten`() {
         val graph = RuleChecker.check(
@@ -80,6 +84,12 @@ class RuleCheckerTest {
         )
     }
 
+    /**
+     * @spec SPEC-461 Nr. 2 a) und b)
+     * @spec SPEC-027
+     * @spec SPEC-460 Nr. 3 c)
+     * @spec SPEC-011
+     */
     @Test
     fun `Relationspfad führt den Endtyp und erhält Zyklen über Typgrenzen`() {
         val first = identity.copy(relationDefinitions = listOf(RelationDefinition("unit", "unit", 0, 1)))
@@ -97,6 +107,10 @@ class RuleCheckerTest {
         assertEquals(ErrorCode.RULE_CYCLE_DETECTED, code { RuleChecker.check(circular, definitions::get, declarations) })
     }
 
+    /**
+     * @spec SPEC-460 Nr. 3 c), Nr. 5 und Nr. 11
+     * @spec SPEC-186 Nr. 3
+     */
     @Test
     fun `unbekannte Relationen und unpassende Endtypen werden vor der Aktivierung abgewiesen`() {
         val first = identity.copy(relationDefinitions = listOf(
@@ -116,6 +130,10 @@ class RuleCheckerTest {
         }
     }
 
+    /**
+     * @spec SPEC-460 Nr. 3 c) und Nr. 5
+     * @spec SPEC-461 Nr. 2 b)
+     */
     @Test
     fun `Mehrfachpfade behalten im Graph den Endtyp und prüfen den Elementtyp des Ziels`() {
         val calculated = PropertyDefinition("amounts", DataType.LIST, elementType = DataType.DECIMAL, calculated = true)
@@ -144,6 +162,8 @@ class RuleCheckerTest {
      * Lesen bei einem Dezimaltext mit führender Null, die Prüfung bei Rundungsstellen über 18 oder aus einem Attribut,
      * bei Text statt Zahl und bei `min` mit einem skalaren Argument. Beide Fehlerarten führt die Einreichung als
      * `RULE_PACKAGE_REJECTED`; eine `PackageFormatException` hier betrifft keine Prozessdefinition.
+     *
+     * @spec SPEC-460 Nr. 4, Nr. 5 und Nr. 6
      */
     @Test
     fun `numerisch unzulässige Argumente nennen ihren Ausdruckspfad`() {
@@ -179,6 +199,11 @@ class RuleCheckerTest {
         return """{"op":"attr","source":"resource","name":"$name","path":[$jsonPath]}"""
     }
 
+    /**
+     * @spec SPEC-460 Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 2
+     * @spec SPEC-463 Nr. 1 b) und Nr. 5
+     */
     @Test
     fun `Typ, Ziel und Bezug auf die Snapshots werden geprueft`() {
         val text = """{"op": "concat", "args": [${attr("given_name")}, ${attr("family_name")}]}"""
@@ -195,6 +220,10 @@ class RuleCheckerTest {
         assertEquals(List(8) { ErrorCode.RULE_PACKAGE_REJECTED }, codes)
     }
 
+    /**
+     * @spec SPEC-461 Nr. 2 a)
+     * @spec SPEC-011
+     */
     @Test
     fun `direkte und transitive Zyklen weisen mit RULE_CYCLE_DETECTED ab`() {
         val direct = pkg(rule("r", "display_name", """{"op": "trim", "args": [${attr("display_name")}]}"""))
@@ -210,6 +239,10 @@ class RuleCheckerTest {
         assertEquals(2, RuleChecker.check(chain, snapshots, declarations).size)
     }
 
+    /**
+     * @spec SPEC-461 Nr. 2 a)
+     * @spec SPEC-011
+     */
     @Test
     fun `ueber mehrere Pakete hoechstens ein Schreiber je Attribut und kein Zyklus`() {
         val first = RuleChecker.check(pkg(rule("a", "display_name", """{"op": "trim", "args": [${attr("sort_name")}]}"""), packageId = "p1"), snapshots, declarations)
@@ -237,6 +270,13 @@ class RuleCheckerTest {
         declared,
     ).content
 
+    /**
+     * Dass der Graph keinen Eintrag der DECIDE-Regel führt, gilt so im Code; die Spezifikation führt den Graphen bei
+     * den berechneten Attributen (SPEC-461 Nr. 2 b)) und nennt für DECIDE, dass sie nichts schreibt.
+     *
+     * @spec SPEC-462 Nr. 3 und Nr. 4
+     * @spec SPEC-461 Nr. 4
+     */
     @Test
     fun `DECIDE steht nicht im Graph, eine Definition nennt DECIDE und Felder vom Typ UUID`() {
         val graph = RuleChecker.check(process("berichte", attr("${'$'}id")), snapshots, declarations)
@@ -245,6 +285,10 @@ class RuleCheckerTest {
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots, declarations) })
     }
 
+    /**
+     * @spec SPEC-462 Nr. 2 und Nr. 3
+     * @spec SPEC-465 Nr. 4
+     */
     @Test
     fun `eine geladene Definition bindet die DECIDE-Regel an identity und verlangt ihren Ereigniserzeuger`() {
         val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)))
@@ -265,6 +309,15 @@ class RuleCheckerTest {
         ),
     )
 
+    /**
+     * Unter der eigenen Deklaration des Falls gilt `identityId` als `TEXT`; die Spezifikation nennt `UUID`. Der Fall
+     * belegt, dass die Typen der Felder aus den `ProcessDeclarations` kommen, und prüft mit der Deklaration der
+     * Spezifikation, dass `identityId` als `UUID` gilt.
+     *
+     * @spec SPEC-457 Nr. 3
+     * @spec SPEC-462 Nr. 4
+     * @spec SPEC-401 Nr. 1 a)
+     */
     @Test
     fun `den Typ eines Feldes nennt die Deklaration des Befehls`() {
         val textual = declaring(AttributeType.TEXT, AttributeType.UUID)
@@ -293,6 +346,7 @@ class RuleCheckerTest {
         assertEquals("p/r $message", actual)
     }
 
+    /** @spec SPEC-460 Nr. 5 und Nr. 6 */
     @Test
     fun `coalesce, eq und ne verlangen Argumente gleichen Typs`() {
         val text = attr("given_name")
@@ -307,6 +361,10 @@ class RuleCheckerTest {
         assertRejected("${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "flag", call("ne", flag, text))
     }
 
+    /**
+     * @spec SPEC-460 Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `coalesce hat den Typ seiner Argumente, eq und ne haben BOOLEAN`() {
         val text = attr("given_name")
@@ -315,6 +373,10 @@ class RuleCheckerTest {
         assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("ne", text, text))
     }
 
+    /**
+     * @spec SPEC-460 Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `if verlangt eine BOOLEAN-Bedingung und Zweige gleichen Typs und hat den Typ der Zweige`() {
         val text = attr("given_name")
@@ -328,6 +390,10 @@ class RuleCheckerTest {
         assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "flag", call("if", flag, text, text))
     }
 
+    /**
+     * @spec SPEC-460 Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `and, or und not verlangen BOOLEAN und haben den Typ BOOLEAN`() {
         val text = attr("given_name")
@@ -342,6 +408,10 @@ class RuleCheckerTest {
         assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("not", flag))
     }
 
+    /**
+     * @spec SPEC-460 Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `isNull und exists haben den Typ BOOLEAN, exists verlangt einen attr-Knoten`() {
         val text = attr("given_name")
@@ -356,6 +426,7 @@ class RuleCheckerTest {
         )
     }
 
+    /** @spec SPEC-460 Nr. 5 */
     @Test
     fun `ein Fehler in einem verschachtelten Argument nennt seinen Pfad`() {
         val text = attr("given_name")
@@ -366,6 +437,12 @@ class RuleCheckerTest {
         )
     }
 
+    /**
+     * Dass `$id` nicht als gelesenes Attribut des Graphen gilt, ist der Ist-Zustand des Codes;
+     * die Spezifikation nennt `$id` als Objektkennung.
+     *
+     * @spec SPEC-460 Nr. 3 a)
+     */
     @Test
     fun `das Attribut id hat den Typ UUID und gilt nicht als gelesenes Attribut`() {
         val graph = graphOf("flag", call("eq", id, id))

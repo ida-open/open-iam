@@ -13,11 +13,25 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 
 class ProcessWorkerTest {
+    /**
+     * Dass der Fehler einer Bereinigung die übrige Arbeit nicht aufhält, gilt so im Code; die Spezifikation
+     * nennt den Worker und seine Arbeiten, nicht den Ausfall einer davon.
+     *
+     * @spec SPEC-454 Nr. 7
+     * @spec SPEC-462 Nr. 6 e)
+     */
     @Test
     fun `Bereinigungsfehler hält den lokalen Prozessschritt nicht auf`() {
         runsRegularWorkAfterCleanupFailure(BackgroundWork.PROCESS_STEP, withAdapter = false)
     }
 
+    /**
+     * Dass der Fehler einer Bereinigung die übrige Arbeit nicht aufhält, gilt so im Code; die Spezifikation
+     * nennt den Worker und seine Arbeiten, nicht den Ausfall einer davon.
+     *
+     * @spec SPEC-454 Nr. 4
+     * @spec SPEC-462 Nr. 6 e)
+     */
     @Test
     fun `Bereinigungsfehler hält den Adapteraufruf nicht auf`() {
         runsRegularWorkAfterCleanupFailure(BackgroundWork.PROCESS_WAKE, withAdapter = true)
