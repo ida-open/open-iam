@@ -12,3 +12,6 @@ vier Fälle, die das Ist festschreiben.
 **Ausgang (blf-testing):** slice-447 hat die 67 Bestandsfälle im Umfang abgearbeitet: 46 mit Tag, 21 ohne Tag mit
 Grund in seiner Closure; dazu vier Fälle bei slice-446. Die Zahl 66 der Evidence slice-420 war um den Fall mit voll
 qualifizierter Annotation zu klein.
+
+**Ausgang (blf-rules, blf-catalog, blf-process, blf-security):** slice-445 hat 85 der 87 Bestandsfälle im Umfang mit
+Tag versehen; fünf Fälle bleiben zu Recht ohne Tag oder bei slice-442 und slice-444, ohne Rest in diesen Modulen.

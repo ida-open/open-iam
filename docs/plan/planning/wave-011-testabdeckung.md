@@ -375,6 +375,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   überspringt (`continue`, `?: return`, nicht geprüfte Zweige), und der Tag nennt allein die Teile, die der Fall
   prüft; der Rest steht im KDoc. · seit slice-447 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger:
   Closure dieser Welle.
+- Ein Nachtag-Slice schärft Regel 9 des Eintrags „seit slice-419“ (Lerneintrag von
+  [slice-445](done/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md): Review F-1
+  stand als „Dass die Abweisung kein Ereignis erzeugt, gilt so im Code“, und der Code erfasst das Ereignis; nur der
+  Stand-In des Falls wirft ohne eines): (9, geschärft) Ein Satz „gilt so im Code“ liest den Hauptcode der Stelle, nicht
+  den Aufbau des Falls; erzeugt ein Stand-In oder Double das Ist, nennt das KDoc den Aufbau („der Aufbau des Falls
+  wirft ohne …“) und die Stelle der Spezifikation, die der Fall nicht prüft. · seit slice-445 — Durchsetzung: Review
+  und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den
