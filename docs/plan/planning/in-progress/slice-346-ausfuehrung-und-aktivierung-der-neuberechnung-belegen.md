@@ -229,7 +229,7 @@ stehen weiterhin unter „Beobachtete Läufe“.
   bei der Closure.
 - `make integration-test` meldete fünf Einheiten als PASS. Der Docker-Lauf erneuerte die drei Stempel
   für Archiv, PostgreSQL-Persistenz und Keycloak. Die beiden DDL-Einheiten konnten ihre Stempel übernehmen.
-  `make stempel-check` auf `3b07451ed` bestätigte alle Stempel. Bis zum Review bestanden 19 neue Fälle auf JDK 21 und 25.
+  `make stempel-check` auf `3b07451ed` bestätigte alle Stempel. Bis zum Review bestanden 19 Fälle auf JDK 21 und 25.
 
 - Nacharbeit auf `f3f801fc5`: Die 20 Fälle bestanden unter JDK 21 und 25. `make spec-abdeckung` meldete
   0 Formbefunde. Das Abdeckungsgate meldete für `blf-engine` erneut 2.961 von 3.201 Zeilen (92,5 %) und
@@ -240,6 +240,10 @@ stehen weiterhin unter „Beobachtete Läufe“.
   bei konfigurierten 999.999 ns auf 2.011 ns.
 - Nach der Review-Nacharbeit bestätigte `make integration-test` erneut fünf Einheiten als PASS. Der Docker-Lauf
   erneuerte die Stempel für Archiv, PostgreSQL-Persistenz und Keycloak.
+- Auf `6934dc65c` bestätigte `SnapshotForm.derive` beide Snapshot-Digests der Ereignisfixture. Die vier
+  Ereignisfälle bestanden unter JDK 21 und 25. `make spec-abdeckung` meldete 1.331 Fälle mit Kennung und
+  0 Formbefunde. `make coverage-check` bestätigte alle 22 Module, darunter für `blf-engine` erneut 92,5 %
+  Zeilen und 78,9 % Zweige. Die Prüfeingänge aller fünf Integrationsstempel entsprechen denen ihres PASS-Laufs.
 
 ### Benannt statt gebaut
 
@@ -255,12 +259,19 @@ stehen weiterhin unter „Beobachtete Läufe“.
 
 ### Beobachtete Mutationsproben
 
-Die einzelnen Gegenproben liefen auf `3f3dfefb4` in zwei getrennten Wegwerf-Arbeitsbäumen.
-Alle 78 Änderungen färbten den genannten Test rot. Beim Cache brach die Mutation das gemeinsame
-Schlüsselfeld für Nachschlagen und Ablegen zugleich. Jede Probe lief gegen die zugehörige Unit-Klasse auf JDK 21.
+Alle 84 Einzelproben färbten den genannten Test in getrennten Wegwerf-Arbeitsbäumen unter JDK 21 rot.
+Nach der Unterbrechung des Engine-Laufs startete `event-eingabe-ziel` erneut auf `f3f801fc5`. Die zuvor
+bestätigten Ergebnisse blieben protokolliert. Alle 20 Ereignisproben liefen auf der konsistenten Katalogfixture
+von `6934dc65c` erneut. `git diff --name-only f3f801fc5 6934dc65c -- blf` nennt allein
+`CalculationEventTest.kt`. Die übrigen Einträge belegen die quellgleichen Fälle auf dem ersten Teststand.
 
 | Stelle | Einzeln geänderte Bedingung | Roter Fall |
 |---|---|---|
+| `RecalculationWorker` | `val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false` → `val moreActivations = catchup?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `val workPort = catchup ?: return false` → `val workPort = activation ?: return false` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | Aktivierung an `catchup` und Nachholen an `activation` binden | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort |
+| `RecalculationWorker` | `repeat(threads)` → `repeat(threads + 1)` | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
+| `RecalculationWorker` | `Thread.sleep(idleWait.toMillis())` → `Thread.sleep(37)` | `RecalculationWorkerTest`: Leerlauf verwendet die konfigurierte Wartezeit |
 | `CalculationEvent` | `input.objectId == change.source.id &&` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
 | `CalculationEvent` | `&& input.causeId == change.id` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
 | `CalculationEvent` | `&& input.causeVersion == change.version` entfällt | `CalculationEventTest`: Relationsereignis bindet Quellobjekt Ursache Version Typ und Ziel |
@@ -288,14 +299,15 @@ Schlüsselfeld für Nachschlagen und Ablegen zugleich. Jede Probe lief gegen die
 | `RecalculationWorker` | `!moreActivations &&` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
 | `RecalculationWorker` | `&& !moreCatchup` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
 | `RecalculationWorker` | `&& !moreRecalculations` entfällt | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
-| `RecalculationWorker` | `Thread.sleep(idleWait.toMillis())` → `Thread.yield()` | `RecalculationWorkerTest`: Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `Thread.sleep(idleWait.toMillis())` → `Thread.yield()` | `RecalculationWorkerTest`: Leerlauf verwendet die konfigurierte Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
 | `RecalculationWorker` | `lastFailure.set(failure) false` → `throw failure` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort |
 | `RecalculationWorker` | `workPort.runDue(work, WorkScope.AllTenants)` → `workPort.runDue(work, WorkScope.Installation)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort |
 | `RecalculationWorker` | `require(threads >= 1)` → `require(threads >= 0)` | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
-| `RecalculationWorker` | `require(threads >= 1)` → `require(threads >= 2)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `require(threads >= 1)` → `require(threads >= 2)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Leerlauf verwendet die konfigurierte Wartezeit · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
 | `RecalculationWorker` | `&& !idleWait.isZero` entfällt | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
 | `RecalculationWorker` | `!idleWait.isNegative &&` entfällt | `RecalculationWorkerTest`: Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit |
-| `RecalculationWorker` | `repeat(threads)` → `repeat(threads - 1)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationWorker` | `repeat(threads)` → `repeat(threads - 1)` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Leerlauf verwendet die konfigurierte Wartezeit · Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
+| `RecalculationRunner` | Gleichen Objektwert mit erhöhter Version ohne Ereignis schreiben | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab |
 | `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now, claimSize + 1)` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
 | `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now, claimSize - 1)` | `RecalculationRunnerClaimTest`: Eine volle Gruppe mit Rest und die Teilgruppe schliessen getrennt ab · Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
 | `RecalculationRunner` | `jobs.due(tx, tenantId, now, claimSize)` → `jobs.due(tx, tenantId, now.plusNanos(1_000), claimSize)` | `RecalculationRunnerClaimTest`: Uebernahme schreibt nur die begrenzte Gruppe faelliger Auftraege fest |
