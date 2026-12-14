@@ -1,14 +1,14 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
@@ -120,10 +121,12 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     companion object {
         const val TYPE = "person"
         val LEASE: Duration = Duration.ofSeconds(30)
-        private val PERSON = SchemaSnapshot(TYPE, listOf(
-            AttributeDeclaration("name", AttributeType.TEXT, required = true),
-            AttributeDeclaration("display", AttributeType.TEXT, required = false, calculated = true),
-        ).associateBy { it.attributeId })
-        private val TEAM = SchemaSnapshot("team", mapOf("name" to AttributeDeclaration("name", AttributeType.TEXT, true)))
+        private val PERSON = SnapshotForm.derive(TYPE, listOf(
+            PropertyDefinition("name", DataType.TEXT, required = true),
+            PropertyDefinition("display", DataType.TEXT, calculated = true),
+        ), emptyList())
+        private val TEAM = SnapshotForm.derive("team", listOf(
+            PropertyDefinition("name", DataType.TEXT, required = true),
+        ), emptyList())
     }
 }

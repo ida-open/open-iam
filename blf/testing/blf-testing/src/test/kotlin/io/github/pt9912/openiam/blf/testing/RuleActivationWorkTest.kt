@@ -75,7 +75,7 @@ internal class RuleActivationWorkTest {
      *
      * @spec LH-FA-03.a Nr. 4
      * @spec SPEC-004 i) und k)
-     * @spec SPEC-402 Nr. 2 Weitergabe der Urheber einer Aktivierung
+     * @spec SPEC-402 Nr. 3 CauseSet des Aktivierungsauftrags am Objektauftrag
      */
     @Test
     fun `Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort`() {
