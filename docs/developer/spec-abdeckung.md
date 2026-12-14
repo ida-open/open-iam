@@ -104,6 +104,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `DMA-CT-01` | 0 | 1 | 0 | 0 |
 | `DMA-CT-02` | 0 | 1 | 0 | 0 |
 | `DMA-CT-03` | 0 | 1 | 0 | 0 |
+| `ERS-CT-01` | 0 | 1 | 0 | 0 |
 | `FLC-SC-01` | 0 | 1 | 0 | 0 |
 | `FLC-SC-02` | 0 | 1 | 0 | 0 |
 | `FLC-SC-03` | 0 | 1 | 0 | 0 |
@@ -387,6 +388,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `PRC-CT-06` | 0 | 1 | 0 | 0 |
 | `PROV-E2E-019` | 8 | 0 | 0 | 0 |
 | `PROV-E2E-022` | 17 | 0 | 0 | 0 |
+| `PRS-CT-01` | 0 | 1 | 0 | 0 |
 | `PSEUDO-E2E-006.1` | 0 | 1 | 0 | 0 |
 | `PSEUDO-E2E-006.10` | 0 | 1 | 0 | 0 |
 | `PSEUDO-E2E-006.11` | 0 | 1 | 0 | 0 |
@@ -544,7 +546,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-300` | 5 | 0 | 0 | 0 |
 | `SPEC-301` | 6 | 0 | 0 | 0 |
 | `SPEC-302` | 3 | 0 | 0 | 0 |
-| `SPEC-304` | 2 | 0 | 0 | 0 |
+| `SPEC-304` | 4 | 0 | 0 | 0 |
 | `SPEC-308` | 2 | 0 | 0 | 0 |
 | `SPEC-314` | 4 | 0 | 0 | 0 |
 | `SPEC-336` | 45 | 0 | 0 | 0 |
@@ -575,7 +577,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-385` | 2 | 0 | 0 | 0 |
 | `SPEC-386` | 31 | 0 | 0 | 0 |
 | `SPEC-387` | 45 | 0 | 0 | 0 |
-| `SPEC-388` | 27 | 0 | 0 | 0 |
+| `SPEC-388` | 29 | 0 | 0 | 0 |
 | `SPEC-401` | 9 | 0 | 0 | 0 |
 | `SPEC-402` | 13 | 0 | 0 | 0 |
 | `SPEC-403` | 2 | 0 | 0 | 0 |

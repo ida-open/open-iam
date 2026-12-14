@@ -11,6 +11,14 @@ interface PlannedAccess {
     fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef)
 
     fun request(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef)
+
+    /** Stellt einen bestehenden Zugriff her, der nicht mehr vorgemerkt ist. */
+    fun reserveExisting(tenantId: TenantId, identityId: UUID, relation: RelationRef): Unit =
+        throw UnsupportedOperationException("PlannedAccess.reserveExisting fehlt in der Fixture")
+
+    /** Stellt einen beendeten Zugriff her. */
+    fun reserveEnded(tenantId: TenantId, identityId: UUID, relation: RelationRef): Unit =
+        throw UnsupportedOperationException("PlannedAccess.reserveEnded fehlt in der Fixture")
 }
 
 class PlannedRelationSubject(
@@ -20,7 +28,7 @@ class PlannedRelationSubject(
     val accesses: ModuleContractAccess,
 )
 
-/** Isolationsfall der PlannedRelationSource aus SPEC-304 Nr. 1. */
+/** Fälle der PlannedRelationSource aus SPEC-304 Nr. 1: `ISO-01` und `PRS-CT-01`, der Zustand des Zugriffs. */
 object PlannedRelationSourceContract {
     const val PORT_ID = "planned-relation-source"
     private val A = ContractTenants.A
@@ -37,9 +45,15 @@ object PlannedRelationSourceContract {
     private val onlyRequestedInB = RelationRef(OTHER_ACCESS, inBoth, contractId(14))
     private val requestedInA = RelationRef(ACCESS, inBoth, contractId(15))
     private val reservedForIdentityInB = RelationRef(ACCESS, onlyInB, contractId(12))
+    private val scheduled = RelationRef(ACCESS, inBoth, contractId(21))
+    private val existing = RelationRef(ACCESS, inBoth, contractId(22))
+    private val ended = RelationRef(ACCESS, inBoth, contractId(23))
 
     fun run(adapterId: String, factory: () -> PlannedRelationSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
+        runCases(
+            PORT_ID, adapterId, factory,
+            listOf(ContractCase("ISO-01", ::isolation), ContractCase("PRS-CT-01", ::accessState)),
+        )
 
     private fun PlannedRelationSubject.planned(tenantId: TenantId, identityId: UUID, excluded: String? = null) =
         unitOfWork.read(tenantId) { tx -> source.planned(tx, tenantId, identityId, excluded) }
@@ -72,5 +86,23 @@ object PlannedRelationSourceContract {
                 source.planned(tx, B, inBoth, SHARED_REQUEST)
             }
         }
+    }
+
+    /**
+     * `PRS-CT-01`: Unter A ist `scheduled` vorgemerkt, `existing` besteht und `ended` ist beendet; unter B tragen
+     * dieselben Zugriffe andere Zustände. `planned` liefert allein die vorgemerkten Zugriffe des aufgerufenen
+     * Mandanten.
+     */
+    private fun accessState(subject: PlannedRelationSubject) = with(subject) {
+        access.reserve(A, inBoth, scheduled)
+        access.reserveExisting(A, inBoth, existing)
+        access.reserveEnded(A, inBoth, ended)
+        access.reserveExisting(B, inBoth, scheduled)
+        access.reserve(B, inBoth, existing)
+        access.reserve(B, inBoth, ended)
+        sameEntries("planned unter A ohne bestehende und beendete Zugriffe", planned(A, inBoth), setOf(scheduled))
+        sameEntries(
+            "planned unter B mit den Zuständen aus A vertauscht", planned(B, inBoth), setOf(existing, ended),
+        )
     }
 }
