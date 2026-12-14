@@ -160,6 +160,24 @@ zurück zum **Plan** (13) — den Plan verfeinern, nicht den Kontext neu lesen. 
 Schritt 1 signalisiert einen Kontext-Defekt. Ein struktureller Fehlschnitt (zu groß / blockiert)
 ist eine Lifecycle-Rücksprungkante (11).
 
+## Läufe und Speicher (gilt für jede Rolle, die Befehle ausführt)
+
+Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
+
+- **Jeder schwere Lauf hat einen Speicherdeckel:** `systemd-run --user --scope -q -p MemoryMax=<Wert>` und `timeout`.
+  Das gilt für `make gates`, Gradle, Integrationstests, `make docs-check-host`, Mutationsproben und **jeden
+  `python3`-Aufruf**, auch ein kleines Skript; Untersuchungsskripte außerdem mit `python3 -I`. Den Wert wählt der Lauf
+  nach dem Speicher des Rechners, auf dem er steht: Ein einzelner Lauf darf den Rechner nicht erschöpfen.
+- **Mutationen** laufen nur in einer Wegwerfkopie des committeten Stands.
+- **Vor einem schweren Lauf** `free -g` und `pgrep -ax make` lesen: Die Deckel der laufenden Läufe und des neuen passen
+  zusammen in den freien Speicher. Dann dürfen mehrere Gates gleichzeitig laufen; passen sie nicht, wartet der neue Lauf.
+- **Warten** mit `timeout 1500 bash -c 'while pgrep -x make >/dev/null; do sleep 20; done'`, nie mit `pgrep -f`, nie
+  auf eine Zeile, die nie kommt. Hintergrundprozesse, die der Lauf gestartet hat, endet er vor dem Bericht; sonst
+  erreicht der Bericht den Auftraggeber nicht.
+- **E2E-Targets** laufen nur an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf.
+
+Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
+
 ## Pre-completion-Checkliste (Modul 9, Schritt 8 — letzte Handlung der Implementer-Rolle)
 
 17. Doku, ADR-Index und README aktualisieren, falls ein öffentlicher Vertrag berührt ist.

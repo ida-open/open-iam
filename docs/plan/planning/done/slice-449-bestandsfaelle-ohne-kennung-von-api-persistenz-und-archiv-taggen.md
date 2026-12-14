@@ -81,7 +81,7 @@ der Wirkung, die der Fall verneint (wave-011-testabdeckung §5, Regel 9):
   Nachtag-Slice.
 - Kein Umbenennen von Fällen — ein umbenannter Fall wäre für `make umzugsbilanz` ein Wegfall.
 - Keine Aufnahme in
-  [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
+  [slice-445](../done/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
   — sein Plan, seine
   Dateitabelle und seine Kandidatenliste führen vier andere Module, sein Start hängt an anderen Slices
   (slice-307 bis slice-309), und 85 plus 68 Fälle verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in
@@ -280,23 +280,24 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   ihre Gründe stehen hier, die Suchbegriffe in §3; Träger der Lücke ist `slice-448` mit der Nummer je Gruppe:
   - 4 JVM-Konstruktoren der Audit-Typen (`AuditEventDraftTest` 2, `AuditIdentityChangesTest` 1,
     `AuditSourceAndTargetChangesTest` 1): kein Satz nennt sie; der Stand von `make port-signaturen-check` ist nach
-    `SPEC-532` Anm. 7 Nr. 1 keine Kompatibilitätsaussage. Träger: `slice-448` Nr. 9.
+    `SPEC-532` Anm. 7 Nr. 1 keine Kompatibilitätsaussage. Träger: `slice-448` Nr. 13.
   - 4 Fälle zu Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`: `CauseSetTest` „gleich sind zwei
     CauseSet“ (`SPEC-402` Nr. 1 nennt das Vereinigen), `ErrorCodeTest` Namensform (`SPEC-204` Nr. 2 nennt `make
     usability-check`, das Target gibt es nicht, den Satz trägt kein Wächter und kein Fall) und `BlfException` ohne
     Meldung (kein Satz), `RecalculationJobTest` „Aktivierungsursache gehoert zum Paket des Regelstands“ (`SPEC-004` i)
-    legt die Gleichheit nahe, sagt sie nicht). Träger: `slice-448` Nr. 10.
+    legt die Gleichheit nahe, sagt sie nicht). Träger: `slice-448` Nr. 14.
   - 5 Fälle der Einstellungen, der Einrichtung des Tresors und der Bindung: `PersistenceSettingsTest` „die Meldung nennt
     den Wert“ (`SPEC-514`, `-515`, `-530` nennen den Code, nicht die Meldung), `PostgresVaultSetupTest` 3 (die Form der
     Bezeichner steht nicht in der Spezifikation), `BindTest` „Text, Zahl und Wahrheitswert werden gebunden“ (die
-    JDBC-Bindung steht dort nicht). Träger: `slice-448` Nr. 12.
+    JDBC-Bindung steht dort nicht). Träger: `slice-448` Nr. 16.
   - 8 Fälle des Vorrats der Verbindungen: `PostgresConnectionPoolTest`; `SPEC-441` Nr. 2 h) (1) bis (3) nennt keinen
-    dieser Zweige. Träger: `slice-448` Nr. 13.
+    dieser Zweige. Träger: `slice-448` Nr. 17.
   Die Ist-Anteile getaggter Fälle, die das KDoc „gilt so im Code“ nennt (`grantId` bei `TARGET_APPLY` und `MIGRATION`,
   `actor` nicht der Systemkontext, getrennte Puffer des Suchwerts, andere Ausgänge des Quellenlaufs, Zustände `40001`,
   `40P01`, `55P03`, Form der Paketkennung der Aktivierungsursache, Ausnahmetyp der Einstellungen), tragen `slice-448`
-  Nr. 10 bis 13. Das Maß: 4 + 4 + 5 + 8 = 21. Die sechs Fälle, die ein Ist ohne Festlegung festschreiben, tragen
-  `slice-448` Nr. 1 bis 8. Kein neuer Slice: Die Nummern 9 bis 13 sind je ein Thema in dem Träger, dessen Gegenstand sie
+  Nr. 14 bis 17. Das Maß: 4 + 4 + 5 + 8 = 21. Die sechs Fälle, die ein Ist ohne Festlegung festschreiben, tragen
+  `slice-448` Nr. 1 bis 8. Kein neuer Slice: Die Nummern 13 bis 17 sind je ein Thema in dem Träger, dessen Gegenstand
+  sie
   sind (Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv).
 - **Review** (`docs/reviews/2026-12-14-slice-449-review.md`, merge-blockierend schmal): F-1 MEDIUM, KDoc von „Ruhende
   Stellungen und Relationen“ verneinte die Form der Referenz, wo `SPEC-314` Nr. 8 b) sie nennt: Verneinung entfernt,
@@ -306,13 +307,13 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   F-5 LOW, „Restore-Marker“ ohne Tag, Grund `NON_MUTATION_ACTIONS` (eine Größe im Code): `SPEC-123` a) trägt ihn,
   getaggt, geschlossen. F-6 LOW, „Verbindungsverlust“ ohne Tag: `SPEC-382` Nr. 1 b) mit KDoc auf den geprüften Teil,
   geschlossen. F-7 INFO, Ist-Anteile getaggter Fälle ohne Nummer: KDoc mit Nummer der Stelle, geschlossen (Rest bei
-  `slice-448` Nr. 11). F-8 INFO, Gründe nirgends im Bestand: §3 trägt die Tabelle, §7 die Gruppen (A-2).
+  `slice-448` Nr. 15). F-8 INFO, Gründe nirgends im Bestand: §3 trägt die Tabelle, §7 die Gruppen (A-2).
 - **Verifikation** (`docs/reviews/2026-12-14-slice-449-verifikation.md`, erfüllt mit zwei Auflagen): A-1 und A-2 sind
   diese Notiz und der Gate-Lauf oben. V-1 INFO: „Verweisentfernung“ trägt `SPEC-501` Nr. 3 für die Abweisung des
   Systemkontexts, im Tag steht allein Nr. 7; V-2 INFO: der Tag des Quellenlaufs nennt `SPEC-366` Nr. 3 c), ein Tag auf
   `SPEC-123` d) wäre möglich. Beide stimmen in der Sache, blockieren nicht und sind INFO, nicht umgesetzt: Die
   Entscheidung
-  über den Rest dieser Fälle trifft `slice-448` Nr. 11, die beide Stellen nennt.
+  über den Rest dieser Fälle trifft `slice-448` Nr. 15, die beide Stellen nennt.
 - **Läufe und Belege:** `make stempel-check` Exit 0 („Selbstprobe und Stempel gueltig“, keine Integrations- oder
   Generator-Einheit ohne gültigen Stempel); `make umzugsbilanz` PASS (2309 Fälle gegen 2309, keine Befunde);
   `make solid-check` Exit 0; `make spec-abdeckung-selbsttest` Exit 0; `make spec-abdeckung` im Review Exit 0 ohne
@@ -346,7 +347,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Fälle sind Lücken der Spezifikation (JVM-Konstruktoren, Gleichheit `CauseSet`, Namensform und Meldung der Codes mit
   dem
   fehlenden `make usability-check` nach `SPEC-204` Nr. 2, Bezeichner der Tresor-Einrichtung, JDBC-Bindung, Zweige des
-  Vorrats, SQL-Zustände); Träger: `slice-448` Nr. 9 bis 13. Beobachtung: Die Klasse „Tag deckt nur den Teil des Rumpfs“
+  Vorrats, SQL-Zustände); Träger: `slice-448` Nr. 13 bis 17. Beobachtung: Die Klasse „Tag deckt nur den Teil des Rumpfs“
   hat
   mit diesem Slice acht Evidence-Dateien; ihr Träger ist die Wellen-Closure von `wave-011-testabdeckung`, die über einen
   Sensor (Suche nach „gilt so im Code“ und „nennt … nicht“ im Diff mit Nummer des Trägers) entscheidet.

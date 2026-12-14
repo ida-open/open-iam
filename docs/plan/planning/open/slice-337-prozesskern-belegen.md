@@ -187,6 +187,11 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
+- Wand `ProcessKernelTest`: ab der Zeile `class` 567 Zeilen, 33 Zeilen Spielraum unter `MAX_LINES_PER_CLASS` (600,
+  `SPEC-180`). Ein Fall oder KDoc dort misst den Spielraum vorher; reicht er nicht, ziehen Fälle mit Eintrag in
+  `### Fall → Ziel` in eine Klasse desselben Pakets, die Schwelle bleibt. Derselbe Hinweis steht bei
+  [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
+  (Nr. 9 und Nr. 11).
 
 ## 7. Closure-Notiz
 

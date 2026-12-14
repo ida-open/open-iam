@@ -134,7 +134,7 @@ vergessen wird.
 | [slice-439](open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Löschen und Rechteprüfung der Engine zu den restlichen Zusagen belegen | Testquellen von `blf-engine` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-441](in-progress/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md) | Ränder der Tags von API-, Testkit- und Keycloak-Fällen auf die Festlegung stellen | Testquellen von `open-iam-api` und `open-iam-connector-keycloak` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-442](open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) | Eingerückte Tabelle und Herkunft des Verbraucher-Projekts in der Abdeckung entscheiden | Spezifikation, Werkzeug der Matrix (`tools/repo/spec-abdeckung.sh`, Architect) | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-445](in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) | Bestandsfälle ohne Kennung von blf-rules, blf-catalog, blf-process und blf-security taggen | Testquellen von `blf-rules`, `blf-catalog`, `blf-process`, `blf-security` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-445](done/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) | Bestandsfälle ohne Kennung von blf-rules, blf-catalog, blf-process und blf-security taggen | Testquellen von `blf-rules`, `blf-catalog`, `blf-process`, `blf-security` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-447](done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md) | Bestandsfälle ohne Kennung von blf-testing taggen | Testquellen von `blf-testing` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-449](done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) | Bestandsfälle ohne Kennung von blf-api, blf-persistence-postgresql und blf-archive-postgresql taggen | Testquellen von `blf-api`, `blf-persistence-postgresql` | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-335](open/slice-335-neuberechnung-der-engine-belegen.md) | Neuberechnung der Engine belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
@@ -199,7 +199,7 @@ Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SP
 WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
 
 Die Lücken der Spezifikation, die der Nachtag von `blf-api` und der Persistenz fand (21 Fälle ohne tragenden Satz und
-Ist-Anteile getaggter Fälle), tragen die Nummern 9 bis 13 von
+Ist-Anteile getaggter Fälle), tragen die Nummern 13 bis 17 von
 [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 in `wave-004-kern` §4.
 
@@ -380,6 +380,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   überspringt (`continue`, `?: return`, nicht geprüfte Zweige), und der Tag nennt allein die Teile, die der Fall
   prüft; der Rest steht im KDoc. · seit slice-447 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger:
   Closure dieser Welle.
+- Ein Nachtag-Slice schärft Regel 9 des Eintrags „seit slice-419“ (Lerneintrag von
+  [slice-445](done/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md): Review F-1
+  stand als „Dass die Abweisung kein Ereignis erzeugt, gilt so im Code“, und der Code erfasst das Ereignis; nur der
+  Stand-In des Falls wirft ohne eines): (9, geschärft) Ein Satz „gilt so im Code“ liest den Hauptcode der Stelle, nicht
+  den Aufbau des Falls; erzeugt ein Stand-In oder Double das Ist, nennt das KDoc den Aufbau („der Aufbau des Falls
+  wirft ohne …“) und die Stelle der Spezifikation, die der Fall nicht prüft. · seit slice-445 — Durchsetzung: Review
+  und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
   `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den

@@ -21,3 +21,7 @@ slice-419“ (Suchbegriffe je Satz im Bericht).
 
 **Wirkung seit slice-447:** Träger der Abweichungen aus slice-447: slice-446 (Nr. 5 bis 8: ungebundener Tresor,
 `participantRequired` beim Löschen, `held == 0`, `MSG-CT-15` ohne Teil-Vermerk).
+
+**Wirkung seit slice-445:** Träger der Abweichungen aus slice-445: slice-444 (Nr. 7 bis 13: `REJECTED`-Ereignis,
+`INSTALLATION_ID`, aktive Mandanten, Bereinigung im Worker, Sperren je Versuch, `identityId`, gespeicherte Definition)
+und slice-448 (Nr. 9 bis 12: Long-Darstellung, I-JSON und Geltungsraum, Feldwerte des Abbruchs, werfender Log-Handler).

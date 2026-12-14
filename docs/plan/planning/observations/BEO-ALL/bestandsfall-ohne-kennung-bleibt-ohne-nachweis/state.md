@@ -13,7 +13,9 @@ vier Fälle, die das Ist festschreiben.
 Grund in seiner Closure; dazu vier Fälle bei slice-446. Die Zahl 66 der Evidence slice-420 war um den Fall mit voll
 qualifizierter Annotation zu klein.
 
-**Ausgang (api, Persistenz, Archiv):** slice-449 hat die 68 Bestandsfälle abgearbeitet: 47 mit Tag, 21 ohne Tag mit
-Grund
-in seiner Closure; die Lücken der Spezifikation hinter den 21 und die Ist-Anteile getaggter Fälle tragen `slice-448`
-Nr. 9 bis 13, die sechs Fälle, die das Ist festschreiben, `slice-448` Nr. 1 bis 8.
+**Ausgang (blf-rules, blf-catalog, blf-process, blf-security):** slice-445 hat 85 der 87 Bestandsfälle im Umfang mit
+Tag versehen; fünf Fälle bleiben zu Recht ohne Tag oder bei slice-442 und slice-444, ohne Rest in diesen Modulen.
+
+**Ausgang (api, Persistenz, Archiv):** slice-449 hat die 68 Bestandsfälle abgearbeitet: 47 mit Tag, 21 ohne Tag
+mit Grund in seiner Closure; die Lücken der Spezifikation hinter den 21 und die Ist-Anteile getaggter Fälle tragen
+`slice-448` Nr. 13 bis 17, die sechs Fälle, die das Ist festschreiben, `slice-448` Nr. 1 bis 8.
