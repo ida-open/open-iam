@@ -263,7 +263,9 @@ und kontrolliertem `SystemRoleProvider` nachweisen. Für eine gewöhnliche und e
 Fehlerinjektionen Ausnahme, überschrittenes Budget und fehlende Rollenmenge je auszuführen. Jede Abweisung lautet
 `POLICY_UNAVAILABLE`, bevor der Policy-Port aufgerufen wird, und hinterlässt weder Schreibwirkung noch Audit-Ereignis.
 Nach Rückkehr des Providers mit `security-officer` ergibt die konkrete Policy für beide Aktionen `ALLOW`. Die
-beiden Unit-Teilnachweise tragen die Tags aus §3. Abschlussbelege und Trägerzuordnung folgen an der Closure.
+beiden Unit-Teilnachweise tragen die Tags aus §3. Vorgesehener Träger ist
+[slice-161](../open/slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md) mit seinem Aufbau
+für die Entscheidung an einer Operation. Der Planner hält die Trägerentscheidung vor der Closure fest.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
