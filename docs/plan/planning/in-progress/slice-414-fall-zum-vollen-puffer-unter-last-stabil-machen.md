@@ -120,12 +120,38 @@ Bedingung (der Fund `[0, 0, 1, 0]` durch Ablauf von `RELEASE`) kam in 1600 Aufba
 - `MemoryObservability` zählt einen Aufrufer erst, wenn er hält, und nach `close` keinen mehr: Anmeldung und
   `close` laufen unter derselben Sperre, `close` setzt die Marke unter ihr. Ein Aufrufer, der die Marke gesetzt
   findet, wartet nicht und zählt nicht; wird der Zähler 0, bleibt er 0. Das Freigeben meldet der Aufrufer der Uhr
-  (`changed`), das Ereignis, auf das der Fall wartet.
+  (`changed`). Der neue Fall beobachtet diese Meldung aus dem Faden des Aufrufers; der Hauptfall hängt nicht an ihr,
+  weil auch das Ende des gestarteten Fadens der Manual-Uhr eine Änderung meldet.
 - Der Fall wartet über `awaitUntil(RELEASE)` auf `blocked() == 0`, hält das Ergebnis fest (`true`) und liest
   danach noch einmal; beides ist nach `close` stabil. `RELEASE` bleibt, was es ist (Zeit der Uhr des Falls, kein
   Wandzeit-Wert der Zusage).
 - Ein neuer Fall hält die Eigenschaft des Doubles: nach `close` hält ein voller Puffer keinen Aufrufer, auch nicht für
-  die Dauer eines Durchlaufs (`blocked()` ist beim Warten des Durchlaufs 0, und er wartet nicht).
+  die Dauer eines Durchlaufs (`blocked()` ist beim Warten des Durchlaufs 0, und er wartet nicht). Er zählt auch die
+  Meldungen `changed`, die der freigegebene Aufrufer aus seinem Faden gibt (genau eine).
+
+### Mutationen und Läufe unter Last
+
+Mutationen in einer Wegwerfkopie des committeten Stands, Lauf `:blf-testing:test --tests '*EngineContractsTest*'`
+und `*EngineContractViolationTest*` (113 Fälle, vorher und nachher ohne Fehler):
+
+| Nr. | Mutation in `MemoryObservability` | rot |
+|---|---|---|
+| M1 | `close` setzt `closed` nicht (ein Aufrufer bleibt gehalten) | Hauptfall, neuer Fall |
+| M2 | `release` zählt nicht herunter | Hauptfall, neuer Fall |
+| M3 | `hold` zählt auch nach `close` und wartet (Zählung der Basis) | allein der neue Fall |
+| M4 | `hold` zählt nach `close`, gibt nicht frei | Hauptfall, neuer Fall |
+| M5 | `release` ruft `clock.changed()` nicht | allein der neue Fall (Meldung des Aufrufers) |
+
+Der Review (R4) bestätigt es für die Fassung der Basis: Der Hauptfall allein ist grün, nur der neue Fall fängt sie.
+M5 entspricht R3 des Reviews: Vor der Nacharbeit blieb sie grün (F-1).
+
+Zehn Läufe von `:blf-testing:cleanTest :blf-testing:test` unter 8 Busy-Schleifen (`CPUQuota=800%`) waren grün
+(`EngineContractsTest` je 9 Fälle). Sie belegen die Stabilität nicht: Bei 2 und 4 Treffern in je 800 Aufbauten (Tabelle
+oben) zeigen zehn grüne Läufe nichts. Die Stabilität tragen der belegte Mechanismus und die Mutationen M1 bis M5.
+
+Nicht geprüft: Ein Deadlock durch `clock.changed()` unter dem Monitor `buffer` in `release` ist aus dem Quelltext
+ausgeschlossen (die Uhren werten Bedingungen außerhalb ihrer Sperre aus und nehmen weder `buffer` noch `gate`), ein
+Fall dafür besteht nicht.
 
 ### Gelesen wurden
 
