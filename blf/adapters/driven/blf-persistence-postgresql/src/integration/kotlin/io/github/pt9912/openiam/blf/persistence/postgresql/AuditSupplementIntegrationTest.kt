@@ -41,6 +41,10 @@ class AuditSupplementIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /**
+     * @spec SPEC-123 Manipulationserkennung a) (1) · vollständige kanonische Audit-Ergänzungen
+     * @spec SPEC-441 Nr. 7 · unveränderte Felder über Append, Lesen und Archiv
+     */
     @Test
     fun `alle Ergänzungen behalten Bytes und exakte Fachwerte in beiden PostgreSQL-Ketten`() {
         val db = derived()
@@ -78,6 +82,7 @@ class AuditSupplementIntegrationTest {
         assertEquals(records.takeLast(1), db.unit.execute(scope) { db.chain.records(it, scope, lastArchived, 2) })
     }
 
+    /** @spec SPEC-441 Nr. 7 · gewöhnliches Lesen unlesbarer Audit-Zeilen */
     @Test
     fun `fremde Kernschlüssel und fehlerhafte Ergänzungen machen die Audit-Zeile unlesbar`() {
         val db = derived()

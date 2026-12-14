@@ -37,6 +37,7 @@ class PostgresCommandLockIntegrationTest {
         unitOfWork = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     }
 
+    /** @spec SPEC-441 Nr. 8 · gesperrter noch unbelegter Befehlsschlüssel */
     @Test
     fun `direktes put wartet auf die Sperre des noch unbelegten Schlüssels`() {
         val record = record(key)
@@ -56,6 +57,7 @@ class PostgresCommandLockIntegrationTest {
         assertEquals(record, unitOfWork.execute(scope) { tx -> store.lock(tx, tenant, key) })
     }
 
+    /** @spec SPEC-443 Nr. 2 · Sperre je Mandant, Aufrufer, Operation und Kennung */
     @Test
     fun `Mandant Aufrufer Operation und Kennung bilden unabhängige Sperren`() {
         val neighbors = listOf(

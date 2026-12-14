@@ -38,6 +38,7 @@ class DezimallistenIntegrationTest {
         unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
     }
 
+    /** @spec SPEC-254 Nr. 6 · kanonische Dezimalstrings auf Objektspalte und Historie */
     @Test
     fun `Objektspalte und Historie lesen nur kanonische Dezimalstrings und bewahren bestehende Listen`() {
         val id = UUID(0, 1)

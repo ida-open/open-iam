@@ -47,6 +47,7 @@ class PortableRecalculationBlocksIntegrationTest {
     private val now = Instant.parse("2030-07-14T12:23:34.123456789Z")
     private val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
+    /** @spec SPEC-441 Nr. 6 i) · gemeinsame Vermerke des skalaren und des portablen Zugangs */
     @Test
     fun `alte Zeilen bleiben im skalaren und im portablen Port lesbar`() {
         val database = database()
@@ -75,6 +76,7 @@ class PortableRecalculationBlocksIntegrationTest {
         assertEquals(existing.size, database.inTenant(a) { store.blocks(it, a, null, 10).size })
     }
 
+    /** @spec SPEC-441 Nr. 6 i) · portabler Rundlauf und Abweisung durch skalare Leser */
     @Test
     fun `alle portablen Werte bleiben typisiert und alte Leser weisen sie ab`() {
         val database = database()
@@ -106,6 +108,7 @@ class PortableRecalculationBlocksIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 6 i) · Erhalt des Dezimalwerts im Vermerk */
     @Test
     fun `zwei Dezimaldarstellungen gelten gleich und ungültige Form bleibt ein Fehler`() {
         val database = database()
@@ -130,6 +133,7 @@ class PortableRecalculationBlocksIntegrationTest {
         assertThrows<IllegalStateException> { database.read(decimal.key) }
     }
 
+    /** @spec SPEC-441 Nr. 6 i) · gültige Unicode-Skalarwerte im portablen Vermerk */
     @Test
     fun `skalarer Objekttext erfordert gültige Unicode-Codepunkte`() {
         val database = database()
@@ -151,6 +155,7 @@ class PortableRecalculationBlocksIntegrationTest {
         assertEquals("Ungültige Form des Ausgangswerts der Neuberechnung", readError.message)
     }
 
+    /** @spec SPEC-441 Nr. 6 d) bis f) und i) · Compare-and-Set, Seiten und Mandantenbereinigung */
     @Test
     fun `Version Seitengrenze und Mandantenbereinigung gelten auch für portable Werte`() {
         val database = database()

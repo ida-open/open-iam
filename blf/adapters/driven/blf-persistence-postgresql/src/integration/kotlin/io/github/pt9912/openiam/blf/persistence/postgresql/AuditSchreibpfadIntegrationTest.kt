@@ -65,6 +65,10 @@ class AuditSchreibpfadIntegrationTest {
     private val appended = Instant.parse("2026-12-03T10:00:01.789Z")
     private val stamp = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
 
+    /**
+     * @spec SPEC-441 Nr. 2 b), d) und Nr. 7 · Ereignis, Kopf und Rollback
+     * @spec SPEC-352 Nr. 1 · Bindung und Wurzel der Installationskette
+     */
     @Test
     fun `beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -117,6 +121,7 @@ class AuditSchreibpfadIntegrationTest {
         assertNotEquals(changed["event_hash"], rawHash(changed, installed = true))
     }
 
+    /** @spec SPEC-441 Nr. 7 · konkurrierender Installationsappend am gesperrten Kettenkopf */
     @Test
     fun `der konkurrierende Installationsappend wartet am SELECT des vorhandenen Kopfs`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
@@ -162,6 +167,7 @@ class AuditSchreibpfadIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 7 · Fortschreiben des vorhandenen Kettenkopfes */
     @Test
     fun `ein Altstand in der Referenztabelle wird ohne Neusiegelung fortgeschrieben`() {
         val db = Database(umgebung.leereDatenbank())

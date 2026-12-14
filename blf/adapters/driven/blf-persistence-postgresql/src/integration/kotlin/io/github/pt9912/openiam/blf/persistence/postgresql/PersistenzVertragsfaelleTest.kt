@@ -91,6 +91,7 @@ class PersistenzVertragsfaelleTest {
 
     private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
+    /** @spec SPEC-441 Nr. 3 d) · vollständiger Mandantensatz mit exakten Zeitpunkten */
     @Test
     fun `der Mandantenspeicher erfüllt seinen Vertrag und hält exakte Zeitpunkte`() {
         val url = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
@@ -144,6 +145,7 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /** @spec SPEC-441 Nr. 6 · Werte und zeitliche Fälligkeit des Neuberechnungsspeichers */
     @Test
     fun `RecalculationStore erfüllt den Persistenzvertrag und hält exakte Werte`() {
         val url = umgebung.datenbank(GRUNDSCHEMA)
@@ -248,6 +250,7 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /** @spec SPEC-446 Nr. 2 und Nr. 3 h) · Abweisung nicht deklarierter Tabellen im Mandantenpfad */
     @Test
     fun `RecordStore mit Modulressourcen weist im Mandantenpfad jede nicht deklarierte Tabelle ab`() {
         SatzspeicherTabellen(unit(umgebung.datenbank(REFERENZSCHEMA)), DdlFixtureQuellen.modulKopien(REFERENZSCHEMA))

@@ -83,6 +83,7 @@ class ProvisionierungsspeicherIntegrationTest {
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
         unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
+    /** @spec SPEC-300 Nr. 5 · Zielrelationen je Mandant */
     @Test
     fun `byTarget liefert allein die Relationen des eigenen Mandanten`() {
         val a = tenant()
@@ -94,6 +95,7 @@ class ProvisionierungsspeicherIntegrationTest {
         assertEquals(listOf(own), tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) })
     }
 
+    /** @spec SPEC-300 Nr. 5 · Quellrelationen je Mandant */
     @Test
     fun `bySource liefert allein die Relationen der Quelle im eigenen Mandanten`() {
         val a = tenant()
@@ -106,6 +108,7 @@ class ProvisionierungsspeicherIntegrationTest {
         assertTrue(tx(a) { relations.bySource(it, a, "role_assignment", identity, null, 10) }.isEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 4 e) · Ordnung und Seitenübergang von bySource */
     @Test
     fun `bySource blättert mit after aufsteigend nach relationId, ohne den Cursor und ohne Wiederholung`() {
         val a = tenant()
@@ -136,6 +139,7 @@ class ProvisionierungsspeicherIntegrationTest {
         )
     }
 
+    /** @spec SPEC-441 Nr. 4 e) · vorzeichenlose Kennung von bySource */
     @Test
     fun `bySource ordnet die Kennung als vorzeichenlose Bytefolge, auch mit gesetztem höchsten Bit`() {
         val a = tenant()
@@ -153,6 +157,7 @@ class ProvisionierungsspeicherIntegrationTest {
         assertEquals(listOf(ordered[3]), page(ordered[2]))
     }
 
+    /** @spec SPEC-441 Nr. 4 b) · erwartete Version beim Löschen */
     @Test
     fun `delete entfernt allein bei passender Version`() {
         val a = tenant()
@@ -165,6 +170,7 @@ class ProvisionierungsspeicherIntegrationTest {
         assertTrue(tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) }.isEmpty())
     }
 
+    /** @spec SPEC-300 Nr. 5 · Fälligkeitsabfrage auf Aufträge des Mandanten */
     @Test
     fun `die Abfrage über den Index der Fälligkeit liefert allein Aufträge des eigenen Mandanten`() {
         val a = tenant()
@@ -189,6 +195,7 @@ class ProvisionierungsspeicherIntegrationTest {
         assertEquals(listOf(TypedValue.Text("a")), due.map { it.fields["correlation_id"] })
     }
 
+    /** @spec SPEC-451 Nr. 7 · Zielvorgabe und Verifikation in der Textkodierung */
     @Test
     fun `Sollzustand und Verifikation erhalten freie Zieltexte einschließlich U+0000`() {
         val tenant = tenant()

@@ -66,6 +66,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         eventId, UUID.randomUUID(), at, "t", "k", emptyMap(), null, ByteArray(1), digest, causes,
     )
 
+    /** @spec SPEC-441 Nr. 5 · Trace-Felder vor Versand und Mandantentrennung */
     @Test
     fun `trace nennt Kennung, Zeitpunkt, Urheber und Prüfwert der Zeile des Mandanten, ohne sentAt`() {
         val a = newTenant()
@@ -83,6 +84,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         assertNull(tx(a) { outbox.trace(it, a, UUID.randomUUID()) })
     }
 
+    /** @spec SPEC-441 Nr. 5 · Trace ohne gültiges CauseSet */
     @Test
     fun `trace einer Zeile ohne gültiges CauseSet nennt keine causes`() {
         val a = newTenant()
@@ -102,6 +104,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         assertEquals("digest", trace.messageDigest)
     }
 
+    /** @spec SPEC-441 Nr. 4 d) und Nr. 5 · begrenzte Outbox-Löschung je Mandant */
     @Test
     fun `eraseTenant der Outbox entfernt höchstens limit Zeilen des Mandanten und nennt ihre Zahl`() {
         val a = newTenant()
@@ -117,6 +120,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         assertEquals("b", tx(b) { outbox.trace(it, b, inB) }?.messageDigest)
     }
 
+    /** @spec SPEC-441 Nr. 2 g) · Bereichsprüfung der Neuberechnungsoperationen */
     @Test
     fun `die Neuberechnungsoperationen weisen einen fremden Transaktionsbereich ab`() {
         val a = newTenant()
@@ -149,6 +153,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         )
     }
 
+    /** @spec SPEC-441 Nr. 2 g) (3) · fremder Mandant im Auftrag */
     @Test
     fun `update und insert eines Auftrags eines anderen Mandanten sind eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
@@ -181,6 +186,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
     /** Kennung mit gesetztem höchsten Bit: vorzeichenlos die größte, nach `UUID.compareTo` die kleinste. */
     private fun high(low: Long) = UUID(Long.MIN_VALUE, low)
 
+    /** @spec SPEC-441 Nr. 6 · Auftragsreihenfolge, Status und Seitenfilter */
     @Test
     fun `list ordnet nach der vorzeichenlosen jobId, filtert nach status und objectId und blättert mit after`() {
         val a = newTenant()
@@ -209,6 +215,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         assertEquals(listOf(inB), tx(b) { jobs.list(it, b, null, null, null, 10) })
     }
 
+    /** @spec SPEC-441 Nr. 6 b) · Zählung und unerledigte Aufträge je Mandant */
     @Test
     fun `countPending, countQuarantined und unfinished zählen je Mandant und Stand der Regeln`() {
         val a = newTenant()
@@ -238,6 +245,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         assertEquals(emptyList<RecalculationJob>(), tx(a) { jobs.unfinished(it, a, emptyList()) })
     }
 
+    /** @spec SPEC-441 Nr. 6 f) · begrenzte Löschung der Neuberechnungszeilen je Mandant */
     @Test
     fun `eraseTenant der Aufträge entfernt höchstens limit Aufträge des Mandanten und nennt ihre Zahl`() {
         val a = newTenant()

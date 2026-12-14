@@ -60,6 +60,7 @@ class AuftragsspeicherUpgradeIntegrationTest {
         this.umgebung = umgebung
     }
 
+    /** @spec SPEC-441 Nr. 6 · Fälligkeit, offene Aktivierungen, Urheber und Vermerke */
     @Test
     fun `vorhandene Auftragszeile und öffentliche Verträge auf dem additiven Referenzschema`() {
         val db = Database(umgebung.leereDatenbank())
@@ -76,6 +77,7 @@ class AuftragsspeicherUpgradeIntegrationTest {
         exactValues(db)
     }
 
+    /** @spec SPEC-441 Nr. 6 · Fälligkeit und Lease-CAS nach Upgrade und Rückweg */
     @Test
     fun `neutrales Upgrade erhält UUID-Aufträge und rollt vor der ersten Aktivierungsursache zurück`() {
         val db = Database(umgebung.datenbank(AUFTRAG_HISTORISCH, mandanten = false))

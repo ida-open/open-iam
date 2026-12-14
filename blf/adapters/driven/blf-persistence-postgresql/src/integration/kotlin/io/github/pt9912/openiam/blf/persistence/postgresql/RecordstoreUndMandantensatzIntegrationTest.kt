@@ -117,6 +117,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
     private fun violation(tenant: TenantId, call: (Transaction) -> Unit): RecordViolation =
         assertThrows(RecordViolation::class.java) { tx(tenant) { call(it) } }
 
+    /** @spec SPEC-446 Nr. 3 g) und j) · belegter Primärschlüssel und Vergleich von Text */
     @Test
     fun `insertIfAbsent legt an, meldet false bei belegtem Schlüssel und lässt den Datensatz stehen`() {
         val a = newTenant()
@@ -133,6 +134,10 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertNull(get(a, "code-2"))
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 g) · Meldung von Tabelle und Constraint
+     * @spec SPEC-300 Nr. 6 · kein Bezug auf Daten des anderen Mandanten in der Meldung
+     */
     @Test
     fun `eine Verletzung nennt Tabelle und Constraint ohne Wert und ohne anderen Mandanten`() {
         val a = newTenant()
@@ -160,6 +165,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertNotNull(get(a, "no-code-2"))
     }
 
+    /** @spec SPEC-446 Nr. 3 g) · doppelter Primärschlüssel und Rollback */
     @Test
     fun `zweites insert derselben Transaktion meldet primary_key und rollt das erste insert zurück`() {
         val tenant = newTenant()
@@ -172,6 +178,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertNull(get(tenant, "same"))
     }
 
+    /** @spec SPEC-446 Nr. 3 g) · Konflikt zweier konkurrierender Anlagen */
     @Test
     fun `konkurrierende Inserts lassen genau einen Gewinner und melden dem anderen die Kollision`() {
         val tenant = newTenant()
@@ -196,6 +203,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertNotNull(get(tenant, "race"))
     }
 
+    /** @spec SPEC-446 Nr. 3 g) · Check- und Restrict-Verletzungen */
     @Test
     fun `check und restrict werden mit dem Constraint aus den Serverfeldern gemeldet`() {
         val tenant = newTenant()
@@ -210,6 +218,10 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertNotNull(get(tenant, "restricted"))
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 g) · Pflichtspalte und Fremdschlüssel ohne Erfolg
+     * @spec SPEC-256 Nr. 11 · Fremdschlüssel je Mandant
+     */
     @Test
     fun `required und Fremdschlüssel sind RecordViolation mit Spalte oder Name des Constraints`() {
         val a = newTenant()
@@ -240,6 +252,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertEquals(text("p1"), get(a, "c1", child)?.get("parent"))
     }
 
+    /** @spec SPEC-446 Nr. 3 e) · Löschen per Compare-and-Set */
     @Test
     fun `delete wirkt allein bei passendem expected`() {
         val a = newTenant()
@@ -277,6 +290,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         insert(b, row("r1", "g1", 2), row("r2", "g1", 7), row("b1", "g1", 4), row("d0", "d", 0), row("d9", "d", 9))
     }
 
+    /** @spec SPEC-446 Nr. 3 f) · Reihenfolge, Filter und Grenzinklusion der Indexabfrage */
     @Test
     fun `find ordnet nach Index und Primärschlüssel, begrenzt mit from und to und kehrt mit descending um`() {
         val a = newTenant()
@@ -305,6 +319,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertEquals(byKey.reversed(), ids(a, query(index = null, descending = true)))
     }
 
+    /** @spec SPEC-446 Nr. 3 f) · next und after */
     @Test
     fun `next steht genau dann, wenn weitere Datensätze folgen, und after liefert die Seite dahinter`() {
         val a = newTenant()
@@ -341,6 +356,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertEquals(listOf("r8", "r1", "r4"), resized)
     }
 
+    /** @spec SPEC-446 Nr. 3 f) · Zählung mit Abfragefiltern je Mandant */
     @Test
     fun `count zählt ohne after, limit, descending und lock, mit equals, from und to, und je Mandant`() {
         val a = newTenant()
@@ -364,6 +380,10 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertEquals(1L, count(b, query("d", from = at(5, true))))
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 a) · fremder Mandant bei allen RecordStore-Operationen
+     * @spec SPEC-441 Nr. 2 g) · Geltungsraum ohne Daten fremder Mandanten
+     */
     @Test
     fun `jede Operation mit dem Mandanten B ist in TENANT von A eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
@@ -396,6 +416,10 @@ class RecordstoreUndMandantensatzIntegrationTest {
         assertEquals(text("nur B"), get(b, "x")?.get("note"), "eraseTenant mit A änderte B")
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 a) · Sichtbarkeit des Installationssatzes
+     * @spec SPEC-441 Nr. 2 b) · gemeinsamer Rollback der Transaktion
+     */
     @Test
     fun `Installationsdaten sind aus der Mandantentransaktion sichtbar und nehmen an deren Rollback teil`() {
         val a = newTenant()
@@ -447,6 +471,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 g) (2) · Ablehnung vor SQL bei falschem Geltungsraum */
     @Test
     fun `falsche Mandantenpaarung wird bei allen RecordStore Operationen vor SQL abgewiesen`() {
         val tenant = newTenant()
@@ -472,6 +497,7 @@ class RecordstoreUndMandantensatzIntegrationTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 3 d) · gespeicherter Mandantensatz mit since */
     @Test
     fun `der Mandantensatz gibt since`() {
         val id = newTenant()
