@@ -29,14 +29,10 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
-import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
-import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
-import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
-import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -46,6 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -95,9 +92,10 @@ internal class BrokerMessageIntakeTest {
         val wrongTenant = message.headers + ("tenantId" to FOREIGN.value)
         rejection(port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "CAUSES_MISSING", OBJECT)
 
-        val writerDigest = checkNotNull(trace(TENANT, message)?.messageDigest)
-        stored(FOREIGN, OBJECT, eventId(message)) { writerDigest }
-        rejection(port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val foreign = stored(FOREIGN, OBJECT, UUID.randomUUID()) { row ->
+            brokerFixtureDigest(row.type, TENANT, row.eventId.toString(), row.body)
+        }
+        rejection(port, PROCESS, foreign, "EVENT_MESSAGE_MISMATCH", OBJECT)
         rejection(port, PROCESS, InboundMessage(OBJECT, message.headers - "tenantId", message.body),
             "TENANT_CONTEXT_MISSING", OBJECT)
         val unreadableId = message.headers + ("messageId" to "1-0-0-0-1")
@@ -105,7 +103,7 @@ internal class BrokerMessageIntakeTest {
         rejection(port, PROCESS, InboundMessage("unregistered-type", message.headers, message.body), "unreadable",
             "unreadable")
 
-        val stale = stored(TENANT, OBJECT, UUID.randomUUID()) { "wrong-digest-in-persistence" }
+        val stale = stored(TENANT, OBJECT, UUID.randomUUID()) { Sha256.hex("verfälscht".encodeToByteArray()) }
         rejection(port, PROCESS, stale, "EVENT_MESSAGE_MISMATCH", OBJECT)
         val withoutDigest = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), outbox = object :
             OutboxStore by world.outbox {
@@ -309,7 +307,7 @@ internal class BrokerMessageIntakeTest {
     }
 
     /**
-     * @spec SPEC-428 Nr. 3 h)
+     * @spec SPEC-428 Nr. 1 Freigabe am Worker-Teilnehmer
      * @spec SPEC-428 Nr. 7
      * @spec SPEC-429 Nr. 9 c)
      */
@@ -348,20 +346,25 @@ internal class BrokerMessageIntakeTest {
      * @spec SPEC-429 Nr. 6
      */
     @Test
-    fun `eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist`() {
+    fun `eine laufende Zustellung bestätigt den Commit vor Ablauf der Abschaltfrist`() {
         val first = message(TENANT, RELATION, UUID.randomUUID())
         val second = message(TENANT, RELATION, UUID.randomUUID())
         val cases = mapOf(LifecycleState.SHUTTING_DOWN to IntakeResult.ACKNOWLEDGE,
             LifecycleState.CLOSED to IntakeResult.RETRY)
         for ((finishIn, response) in cases) {
+            val counter = "shutdown-${finishIn.name.lowercase()}"
+            val rejected = "$counter-rejected"
             val timing = ContractTiming(clock = ManualContractClock())
             val entered = Signal(timing)
             val release = Signal(timing)
             val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
-            val port = port(mapOf(BrokerKernelRole.PROCESS to BrokerRoleHandler { _, event ->
+            val port = port(mapOf(BrokerKernelRole.PROCESS to BrokerRoleHandler { tx, event ->
                 if (event.eventId == eventId(first)) {
+                    world.counters.lock(tx, event.tenantId, CounterKey.Package(counter), CounterMode.ADVANCE)
                     entered.release()
                     release.await()
+                } else {
+                    world.counters.lock(tx, event.tenantId, CounterKey.Package(rejected), CounterMode.ADVANCE)
                 }
                 IntakeResult.ACKNOWLEDGE
             }), lifecycle = lifecycle)
@@ -374,6 +377,9 @@ internal class BrokerMessageIntakeTest {
                 assertEquals(IntakeResult.RETRY, port.receive(PROCESS, second))
                 assertEquals(1, port.pendingDeliveries())
                 lifecycle.transitionTo(finishIn)
+                assertFalse(delivery.isDone())
+                assertEquals(0L, committed(counter), finishIn.name)
+                assertEquals(0L, committed(rejected), finishIn.name)
                 release.release()
                 delivery.result()
             } finally {
@@ -381,6 +387,9 @@ internal class BrokerMessageIntakeTest {
                 delivery.outcome()
             }
             assertEquals(response, result, finishIn.name)
+            if (response == IntakeResult.ACKNOWLEDGE) {
+                assertEquals(1L, committed(counter), finishIn.name)
+            }
             assertEquals(0, port.pendingDeliveries())
         }
     }
@@ -421,41 +430,40 @@ internal class BrokerMessageIntakeTest {
         world.counters.lock(it, TENANT, CounterKey.Package(name), CounterMode.READ)
     }
 
-    /** Eine Zeile, die der Schreiber der Engine ablegt, und die Nachricht, die der Broker aus ihr zustellt. */
     private fun message(tenant: TenantId, type: String, id: UUID): InboundMessage =
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            OutboxEventWriter(world.outbox).append(tx, tenant, draft(type, id))
-            val row = world.outbox.unhandled(tx, tenant, 100).single { it.eventId == id }
-            InboundMessage(row.type, row.headers, row.body)
-        }
+        persist(tenant, row(tenant, type, id))
 
-    /** Legt die Zeile des Schreibers mit dem Prüfwert [digest] über ihren Inhalt statt des berechneten ab. */
+    /** Legt eine vollständige Hülle mit dem für die Probe vorgegebenen Prüfwert ab. */
     private fun stored(tenant: TenantId, type: String, id: UUID, digest: (OutboxEntry) -> String): InboundMessage {
-        val scratch = MemoryDatabase()
-        val written = MemoryOutboxStore(scratch)
-        val row = MemoryUnitOfWork(scratch).execute(TransactionScope.Tenant(tenant)) { tx ->
-            OutboxEventWriter(written).append(tx, tenant, draft(type, id))
-            written.unhandled(tx, tenant, 100).single()
-        }
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            world.outbox.append(tx, tenant, OutboxEntry(
-                row.eventId, row.aggregateId, row.occurredAt, row.type, row.key, row.headers, row.traceContext,
-                row.body, digest(row), row.causes,
-            ))
-        }
-        return InboundMessage(row.type, row.headers, row.body)
+        val row = row(tenant, type, id)
+        return persist(tenant, OutboxEntry(
+            row.eventId, row.aggregateId, row.occurredAt, row.type, row.key, row.headers, row.traceContext,
+            row.body, digest(row), row.causes,
+        ))
     }
 
-    private fun draft(type: String, id: UUID): EventDraft {
-        val subject = UUID.randomUUID()
-        val payload = if (type == RELATION) {
-            mapOf("relationId" to subject.toString(), "relationTypeId" to "fixture_link", "sourceId" to id.toString(),
-                "targetId" to UUID.randomUUID().toString(), "version" to 1L, "change" to "CREATED")
-        } else {
-            mapOf("typeId" to "identity")
+    private fun persist(tenant: TenantId, row: OutboxEntry): InboundMessage =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.outbox.append(tx, tenant, row)
+            val stored = world.outbox.unhandled(tx, tenant, 100).single { it.eventId == row.eventId }
+            InboundMessage(stored.type, stored.headers, stored.body)
         }
-        val key = if (type == RELATION) id else subject
-        return EventDraft(id, type, subject, 1, OCCURRED, UUID(0, 7).toString(), key.toString(), payload, CAUSES)
+
+    private fun row(tenant: TenantId, type: String, id: UUID): OutboxEntry {
+        val subject = UUID.randomUUID()
+        val source = UUID.randomUUID()
+        val payload = when (type) {
+            OBJECT -> mapOf("typeId" to ModellWelt.TYPE, "change" to "CREATED")
+            RELATION -> mapOf("relationId" to subject.toString(), "relationTypeId" to ModellWelt.DOCUMENT_LINK,
+                "sourceId" to source.toString(), "targetId" to UUID.randomUUID().toString(), "version" to 1L,
+                "change" to "CREATED")
+            DECLARED -> mapOf("definitionId" to "fixture-notice", "instanceId" to subject.toString())
+            else -> error("Für $type gibt es keinen regulären Fixture-Entwurf")
+        }
+        val key = if (type == RELATION) source else subject
+        val schemaVersion = if (type == OBJECT) checkNotNull(ModellWelt.REGISTRY.snapshot(ModellWelt.TYPE)).version else null
+        val draft = EventDraft(id, type, subject, 1, OCCURRED, UUID(0, 7).toString(), key.toString(), payload, CAUSES)
+        return brokerEventRow(tenant, draft, schemaVersion)
     }
 
     private fun trace(tenant: TenantId, message: InboundMessage) = world.memoryUnitOfWork

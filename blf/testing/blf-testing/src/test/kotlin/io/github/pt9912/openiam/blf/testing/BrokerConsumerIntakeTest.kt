@@ -111,12 +111,13 @@ internal class BrokerConsumerIntakeTest {
         assertEquals(listOf(1, 1, 1), listOf(retry, failing, acknowledged).map { it.received.size })
         val signal = signals()
         val expected = listOf(retry, failing).map { mapOf("consumer" to it.consumerId, "event_type" to RELATION) }
-        assertEquals(expected.map { ReceivedSignal.Counter("blf.events.delivery.failed", 1, it) }.toSet(),
-            signal.filterIsInstance<ReceivedSignal.Counter>().toSet())
+        val counters = expected.map { ReceivedSignal.Counter("blf.events.delivery.failed", 1, it) }
+        assertEquals(counters.groupingBy { it }.eachCount(),
+            signal.filterIsInstance<ReceivedSignal.Counter>().groupingBy { it }.eachCount())
         val warnings = signal.filterIsInstance<ReceivedSignal.Log>()
-        assertEquals(2, warnings.size)
-        assertEquals(expected.map { it + mapOf("event_id" to message.headers.getValue("messageId"),
-            "tenant_id" to TENANT.value, "correlation_id" to CORRELATION) }.toSet(), warnings.map { it.fields }.toSet())
+        val warningFields = expected.map { it + mapOf("event_id" to message.headers.getValue("messageId"),
+            "tenant_id" to TENANT.value, "correlation_id" to CORRELATION) }
+        assertEquals(warningFields.groupingBy { it }.eachCount(), warnings.groupingBy { it.fields }.eachCount())
         for (warning in warnings) {
             assertEquals(LogLevel.WARN, warning.level)
             assertFalse(warning.message.contains(EXCEPTION_DETAIL))
@@ -149,7 +150,7 @@ internal class BrokerConsumerIntakeTest {
         val source = UUID.randomUUID()
         val target = UUID.randomUUID()
         val draft = EventDraft(event, RELATION, relation, 1, NOW, CORRELATION, source.toString(),
-            mapOf("relationId" to relation.toString(), "relationTypeId" to "fixture_link", "sourceId" to source.toString(),
+            mapOf("relationId" to relation.toString(), "relationTypeId" to ModellWelt.DOCUMENT_LINK, "sourceId" to source.toString(),
                 "targetId" to target.toString(), "version" to 1L, "change" to "CREATED"),
             CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "fixture"))))
         OutboxEventWriter(world.outbox).append(tx, TENANT, draft)

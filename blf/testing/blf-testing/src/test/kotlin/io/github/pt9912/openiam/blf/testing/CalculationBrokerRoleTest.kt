@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
@@ -36,7 +37,6 @@ import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
-import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
@@ -65,8 +65,14 @@ internal class CalculationBrokerRoleTest {
     private val scheduler = RecalculationScheduler(
         RuleStands(catalog, declarations), world.jobs, { NOW }, relations = world.relations, brokerScheduling = true,
     )
+    private val events = EventWriter { tx, tenant, event ->
+        val schemaVersion = if (event.type == ObjectComponent.OBJECT_CHANGED) {
+            checkNotNull(REGISTRY.snapshot(event.payload.getValue("typeId") as String)).version
+        } else null
+        world.outbox.append(tx, tenant, brokerEventRow(tenant, event, schemaVersion))
+    }
     private val objects = ObjectComponent(
-        world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization, world.audit,
+        world.memoryUnitOfWork, world.objects, events, world.authorization, world.audit,
         catalog, emptyList(), { NOW }, recalculation = scheduler, ledger = world.ledger { NOW }, counters = world.counters,
         relations = world.relations,
     )
@@ -83,7 +89,8 @@ internal class CalculationBrokerRoleTest {
         }
         lifecycle.transitionTo(LifecycleState.READY)
         intake.startWorkers()
-        for (tenant in listOf(TENANT, FOREIGN)) seed(tenant)
+        seed(TENANT, OBJECTS)
+        seed(FOREIGN, FOREIGN_OBJECTS)
     }
 
     @AfterEach
@@ -97,9 +104,9 @@ internal class CalculationBrokerRoleTest {
      */
     @Test
     fun `Objektversion Relation und Mandant bestimmen die festgeschriebenen Auftragsursachen`() {
-        val first = update(TENANT, expected = 1, actor = "first")
-        val next = update(TENANT, expected = 2, actor = "next")
-        val other = update(FOREIGN, expected = 1, actor = "other")
+        val first = update(TENANT, OBJECTS.source, expected = 1, actor = "first")
+        val next = update(TENANT, OBJECTS.source, expected = 2, actor = "next")
+        val other = update(FOREIGN, FOREIGN_OBJECTS.source, expected = 1, actor = "other")
         assertTrue(world.state.jobs.isEmpty())
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(next))
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(first))
@@ -110,10 +117,12 @@ internal class CalculationBrokerRoleTest {
         val committed = world.state.jobs.values.toList()
         assertEquals(4, committed.size)
         assertEquals(setOf(
-            Cause(TENANT, SOURCE, 2, "first"), Cause(TENANT, SOURCE, 3, "next"),
-            Cause(FOREIGN, SOURCE, 2, "other"), Cause(TENANT, EDGE, 2, "unlink"),
+            Cause(TENANT, OBJECTS.root, OBJECTS.source, 2, "first"),
+            Cause(TENANT, OBJECTS.root, OBJECTS.source, 3, "next"),
+            Cause(FOREIGN, FOREIGN_OBJECTS.root, FOREIGN_OBJECTS.source, 2, "other"),
+            Cause(TENANT, OBJECTS.root, OBJECTS.edge, 2, "unlink"),
         ), committed.map(::cause).toSet())
-        assertTrue(committed.all { it.objectId == ROOT && it.ruleVersion == RULE && it.status == RecalculationStatus.PENDING })
+        assertTrue(committed.all { it.ruleVersion == RULE && it.status == RecalculationStatus.PENDING })
     }
 
     /**
@@ -123,11 +132,11 @@ internal class CalculationBrokerRoleTest {
      */
     @Test
     fun `wiederholte Zustellung nutzt den abgeschlossenen Ursachenstand auch nach einer neuen Relation`() {
-        val message = update(TENANT, expected = 1, actor = "change")
+        val message = update(TENANT, OBJECTS.source, expected = 1, actor = "change")
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(message))
         val committed = world.state.jobs
-        assertEquals(ROOT, committed.values.single().objectId)
-        val addition = objects.createRelation(caller(TENANT, "link"), RelationCreation("link", LINK, OTHER_ROOT, SOURCE))
+        assertEquals(OBJECTS.root, committed.values.single().objectId)
+        val addition = objects.createRelation(caller(TENANT, "link"), RelationCreation("link", LINK, OBJECTS.otherRoot, OBJECTS.source))
         assertTrue(world.state.relations.containsKey(TENANT to addition.relationId))
 
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(message))
@@ -144,10 +153,10 @@ internal class CalculationBrokerRoleTest {
         val deletion = unlink()
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(deletion))
         val committed = world.state.jobs
-        assertEquals(ROOT, committed.values.single().objectId)
+        assertEquals(OBJECTS.root, committed.values.single().objectId)
         val relation = objects.createRelation(caller(TENANT, "prefix"),
-            RelationCreation("prefix", PREFIX, OTHER_ROOT, ROOT))
-        assertEquals(RelationInstance(TENANT, relation.relationId, PREFIX, OTHER_ROOT, ROOT, 1),
+            RelationCreation("prefix", PREFIX, OBJECTS.otherRoot, OBJECTS.root))
+        assertEquals(RelationInstance(TENANT, relation.relationId, PREFIX, OBJECTS.otherRoot, OBJECTS.root, 1),
             world.state.relations[TENANT to relation.relationId])
 
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(deletion))
@@ -161,7 +170,7 @@ internal class CalculationBrokerRoleTest {
      */
     @Test
     fun `gescheiterter Commit bleibt offen und die erneute Zustellung legt den Auftrag an`() {
-        val message = update(TENANT, expected = 1, actor = "change")
+        val message = update(TENANT, OBJECTS.source, expected = 1, actor = "change")
         val pending = world.state.openCauses.single()
         assertNull(pending.jobs)
         assertTrue(world.state.jobs.isEmpty())
@@ -174,8 +183,7 @@ internal class CalculationBrokerRoleTest {
 
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(message))
         val job = world.state.jobs.values.single()
-        assertEquals(Cause(TENANT, SOURCE, 2, "change"), cause(job))
-        assertEquals(ROOT, job.objectId)
+        assertEquals(Cause(TENANT, OBJECTS.root, OBJECTS.source, 2, "change"), cause(job))
         assertEquals(listOf(job.jobId), world.state.openCauses.single().jobs)
     }
 
@@ -185,7 +193,7 @@ internal class CalculationBrokerRoleTest {
      */
     @Test
     fun `im gesperrten Mandanten bleibt die Neuberechnung offen`() {
-        val message = update(TENANT, expected = 1, actor = "change")
+        val message = update(TENANT, OBJECTS.source, expected = 1, actor = "change")
         world.memoryUnitOfWork.execute(TransactionScope.Installation) { tx ->
             val current = checkNotNull(world.tenants.find(tx, TENANT, LockMode.EXCLUSIVE))
             world.tenants.update(tx, current.copy(state = TenantState.SUSPENDED, version = current.version + 1),
@@ -196,29 +204,36 @@ internal class CalculationBrokerRoleTest {
         assertNull(world.state.openCauses.single().jobs)
     }
 
-    private fun seed(tenant: TenantId) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+    private fun seed(tenant: TenantId, ids: GraphIds) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
         val root = checkNotNull(REGISTRY.snapshot(ROOT_TYPE))
         val source = checkNotNull(REGISTRY.snapshot(SOURCE_TYPE))
-        for (id in listOf(ROOT, OTHER_ROOT)) {
+        for (id in listOf(ids.root, ids.otherRoot)) {
             world.objects.insert(tx, tenant, ObjectInstance(tenant, id, ROOT_TYPE, root.version, 1, emptyMap()))
         }
         world.objects.insert(tx, tenant,
-            ObjectInstance(tenant, SOURCE, SOURCE_TYPE, source.version, 1, mapOf("name" to TypedValue.Text("alt"))))
-        world.relations.insert(tx, tenant, RelationInstance(tenant, EDGE, LINK, ROOT, SOURCE, 1))
+            ObjectInstance(tenant, ids.source, SOURCE_TYPE, source.version, 1, mapOf("name" to TypedValue.Text("alt"))))
+        world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1))
     }
 
-    private fun update(tenant: TenantId, expected: Long, actor: String): InboundMessage {
+    private fun update(tenant: TenantId, source: UUID, expected: Long, actor: String): InboundMessage {
         val known = events(tenant).map { it.headers.getValue("messageId") }.toSet()
-        objects.update(caller(tenant, actor), ObjectUpdate("update-$expected", SOURCE_TYPE, SOURCE, expected,
+        objects.update(caller(tenant, actor), ObjectUpdate("update-$expected", SOURCE_TYPE, source, expected,
             mapOf("name" to TypedValue.Text("Stand ${expected + 1}"))))
-        return events(tenant).single { it.headers.getValue("messageId") !in known }
+        val message = events(tenant).single { it.headers.getValue("messageId") !in known }
+        val eventId = UUID.fromString(message.headers.getValue("messageId"))
+        assertEquals(expected + 1, world.state.objects[Triple(tenant, SOURCE_TYPE, source)]?.version)
+        val entry = world.state.openCauses.single { it.tenantId == tenant && it.eventId == eventId }
+        assertEquals(source, entry.causeId)
+        assertEquals(expected + 1, entry.causeVersion)
+        assertNull(entry.jobs)
+        return message
     }
 
     private fun unlink(): InboundMessage {
         val priorEvents = events(TENANT).map { it.headers.getValue("messageId") }.toSet()
-        val deleted = objects.deleteRelation(caller(TENANT, "unlink"), RelationDeletion("unlink", LINK, EDGE, 1))
+        val deleted = objects.deleteRelation(caller(TENANT, "unlink"), RelationDeletion("unlink", LINK, OBJECTS.edge, 1))
         assertEquals(2L, deleted.version)
-        assertNull(world.state.relations[TENANT to EDGE])
+        assertNull(world.state.relations[TENANT to OBJECTS.edge])
         return events(TENANT).single { it.headers.getValue("messageId") !in priorEvents }
             .also { assertEquals("RelationChanged.v2", it.type) }
     }
@@ -229,11 +244,13 @@ internal class CalculationBrokerRoleTest {
 
     private fun receive(message: InboundMessage) = intake.receive(SUBSCRIPTION, message)
 
-    private fun cause(job: RecalculationJob) = Cause(job.tenantId, job.causeId,
+    private fun cause(job: RecalculationJob) = Cause(job.tenantId, job.objectId, job.causeId,
         job.causeVersion, job.causes.actors.single().principalId)
         .also { assertEquals(setOf(ActorRecord(ISSUER, it.actor)), job.causes.actors) }
 
-    private data class Cause(val tenant: TenantId, val id: UUID, val version: Long, val actor: String)
+    private data class Cause(val tenant: TenantId, val objectId: UUID, val id: UUID, val version: Long, val actor: String)
+
+    private data class GraphIds(val root: UUID, val otherRoot: UUID, val source: UUID, val edge: UUID)
 
     private companion object {
         const val ROOT_TYPE = "broker_calc_root"
@@ -246,10 +263,8 @@ internal class CalculationBrokerRoleTest {
         val TENANT = TenantId("calculation-probe")
         val FOREIGN = TenantId("calculation-foreign")
         val NOW: Instant = Instant.parse("2030-01-02T03:04:05Z")
-        val ROOT = UUID(0, 1)
-        val OTHER_ROOT = UUID(0, 2)
-        val SOURCE = UUID(0, 3)
-        val EDGE = UUID(0, 4)
+        val OBJECTS = GraphIds(UUID(0, 1), UUID(0, 2), UUID(0, 3), UUID(0, 4))
+        val FOREIGN_OBJECTS = GraphIds(UUID(0, 5), UUID(0, 6), UUID(0, 7), UUID(0, 8))
         val RULE = RuleVersion("broker-calculation", "1")
         val REGISTRY = TypeRegistry.register(listOf(object : TypeModuleProvider {
             override val types = listOf(Root::class.java, Source::class.java)

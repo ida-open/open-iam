@@ -405,6 +405,10 @@ dasteht.
 - Die Fixture kann einen Pflichtzustand an der Transaktions- oder Lifecycle-Grenze nicht herstellen. Die
   Satztabelle hält Aufbau und Träger der Probe fest.
 - Zeigt ein Fall eine Vertragsabweichung, führt §7 den Befund und seinen Folge-Slice auf.
+- `OutboxEventWriter` setzt derzeit kein `schemaVersion` auf `ObjectChanged.v2` (`SPEC-465` Nr. 1).
+  [Welle 004 §8](../wave-004-kern.md#8-lerneinträge-und-offene-punkte) führt den Befund aus `slice-145`. Der Trigger
+  ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur. Die Empfangs-Fixture verwendet die
+  registrierte Snapshot-Version und beobachtet separat die festgeschriebene Objektänderung mit ihrem offenen Eintrag.
 
 ## 7. Closure-Notiz
 
