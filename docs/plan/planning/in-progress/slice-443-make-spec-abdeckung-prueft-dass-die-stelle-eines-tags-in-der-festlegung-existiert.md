@@ -13,13 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 slice-371 und slice-407 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
 
-**Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 6; ist
+**Bezug:** [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) (`Proposed`) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 6; ist
 `Accepted` und wird nicht überschrieben, eine Änderung kommt als Folge-ADR) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (Herkunft der Ergebnisse, bleibt
 unberührt).
 
-**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie · `SPEC-121` Nr. 4
-(Exit, unverändert gelesen).
+**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie.
 
 **Verantwortlich:** Codex (Architect, Zweig `slice-443`).
 
@@ -135,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (Folge-ADR, falls der Architect sie verlangt), `docs/plan/adr/README.md` | neu, update | Schärfung von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) zur Stelle des Tags; Index nur mit der ADR |
+| `docs/plan/adr/` (Folge-ADR), `docs/plan/adr/README.md` | neu, update | [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) begrenzt die Änderung an [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) auf die Stellenprüfung und ihre Verweise |
 | `spec/specification.md` (`SPEC-545` Anm. 12 Nr. 1 c), Nr. 4, Nr. 5, Nr. 6, Historie) | update | Befund `stelle-nicht-definiert` und Gliederung, die das Werkzeug liest; ohne ADR- oder Slice-Kennung |
 | `tools/repo/spec-abdeckung.sh` | update | Gliederung der Festlegung lesen (`gueltig(k)` und `def[]` kennen heute nur die Kennung), Stelle aus dem Freitext lesen, Befundzeile `B pfad zeile stelle-nicht-definiert <Kennung und Stelle>` |
 | `tools/repo/spec-abdeckung/beispiele.sh` | update | je Zelle des Zustandsraums ein gestellter Baum (`b_nicht_definiert` und `b_randformen` sind die Nachbarn) |
@@ -144,6 +144,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md` §Sensors | update | Zeile von `make spec-abdeckung-selbsttest`; keine Zahl aus dem Bestand ohne Lauf |
 | `docs/developer/spec-abdeckung.md` | update, nur bei Änderung der Ausgabe | die Matrix bleibt bei Bestand ohne Befund byte-gleich und wird dann nicht neu erzeugt |
 
+Gelesen wurden `SPEC-121` Nr. 4 (Exit), `SPEC-185` Anm. 2, `SPEC-222` Nr. 5, `SPEC-454` Nr. 12 und `SPEC-542`
+Anm. 10 Nr. 8 (Gliederung) sowie Grenze 1 und 5 des [Sensors](../../../../harness/sensors/spec-abdeckung.md).
+
 - **Ansatz:** Das Werkzeug liest die Gliederung wie die Erkennung von `make umzugsbilanz` die Fälle liest: zeilenweise
   am Text, mit `awk`, ohne Parser (`SPEC-545` Anm. 12 Nr. 4). Keine neue Abhängigkeit, kein Docker, kein Gradle.
 - **Zustandsraum der Prüfung** — die Fälle des Selbsttests folgen aus den Ständen je Eingang; wo die Festlegung eine
@@ -151,27 +154,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Eingang | Stände |
 |---|---|
-| Kennung | `SPEC-<NNN>` mit Abschnitt unter einer Überschrift · `SPEC-<NNN>` allein mit Zeile in einer Tabelle ohne Abschnitt · tot (`nicht-definiert`) · `LH-…` · Katalog-Kennung |
-| Gliederung der Festlegung | nummeriert mit Buchstaben · nummeriert ohne Buchstaben · nur Buchstaben ohne Nummer · ohne Gliederung · Nummer in einem umzäunten Block oder in einer Tabelle (zählt nicht) · gleiche Nummer in zwei Festlegungen · Festlegung mit `Anm. n` |
-| Stelle im Freitext | keine · `Nr. k` · `Nr. k x)` · `Nr. k x) (m)` · `x)` allein · `Nr. j und Nr. k` · `Nr. j und Nr. k x)` · `Nr. j bis k` · `x) bis y)` · `Anm. n Nr. k x)` · Freitext hinter der Stelle (`Nr. 2 Prüfung nicht abschaltbar`, `Nr. 4 a) Status nicht ermittelbar`) |
+| Kennung | `SPEC-<NNN>` mit Abschnitt unter einer Überschrift · `SPEC-<NNN>` mit Anm.-Bindung aus Tabellenzelle · `SPEC-<NNN>` allein mit Tabellenzeile ohne solche Bindung · tot (`nicht-definiert`) · `LH-…` · Katalog-Kennung |
+| Gliederung der Festlegung | nummeriert mit Buchstaben · nummeriert ohne Buchstaben · nur Buchstaben ohne Nummer · `- (x)` · linksbündige Buchstabenliste nach Tabelle unter Nummer · ohne Gliederung · Marker im Codeblock, Zitat oder in Tabellenzelle (zählt nicht) · gleiche Nummer oder Anmerkung in zwei Abschnitten · Anmerkung mit und ohne Nummern |
+| Stelle im Freitext | keine · `Nr. k` · `Nr. k x)` · `Nr. k x) (m)` · `x)` allein · `Nr. j und Nr. k` · `Nr. j und Nr. k x)` · `Nr. j bis k` · `x) bis y)` · `Anm. n` · `Anm. n Nr. k x)` · Liste mit Komma, `und` oder ausgelassenem `Nr.` · Bereich mit vorhandenen Enden und Lücke in der Mitte · Freitext hinter der Stelle (`Nr. 2 Prüfung nicht abschaltbar`, `Nr. 4 a) Status nicht ermittelbar`) |
 | Lage des Tags | KDoc über mehrere Zeilen · einzeiliges `/** @spec … */` · mehrere Tags an einem Fall · Tag der Klasse und Tag des Falls mit derselben Kennung, verschiedener Stelle |
-| Stelle gegen Gliederung | Nummer da, Buchstabe da · Nummer da, Buchstabe tot · Nummer tot, Buchstabe da unter anderer Nummer · beide tot · Buchstabe unter Nummer, die keine Buchstaben trägt |
+| Stelle gegen Gliederung | Nummer da, Buchstabe da · Nummer da, Buchstabe tot · Nummer tot, Buchstabe da unter anderer Nummer · beide tot · Buchstabe unter Nummer, die keine Buchstaben trägt · Anmerkung in anderem Abschnitt oder ohne Bindung · gültiges Klassen-Tag und fehlerhaftes Fall-Tag derselben Kennung und umgekehrt |
 
-- **Paare mit Rangfolge:** tote Kennung gegen tote Stelle (Vorschlag: nur `nicht-definiert`) · tote Nummer gegen toten
-  Buchstaben (ein Befund oder zwei — Frage 2 des Architects) · Befund gegen `ohne-ziel` am selben KDoc (beide
-  gemeldet, wie bisher je Tag) · Exit 2 geht vor Exit 1 (`SPEC-545` Anm. 12 Nr. 4, unverändert).
+- **Paare mit Rangfolge:** Je Tag-Zeile ohne Ziel bleibt `ohne-ziel`; bei gebundenem Tag mit toter Kennung steht
+  `nicht-definiert`; bei gebundenem Tag mit definierter Kennung und mehreren toten Stellen steht ein
+  `stelle-nicht-definiert` mit der ersten gescheiterten Stelle oder dem gescheiterten Bereich. Exit 2 geht vor Exit 1.
 - **Mutationen der Prüfung** (jede mit mindestens einem roten Beispiel, Zahl und Namen stehen in §7):
   die Prüfung der Nummer entfällt · die Prüfung des Buchstabens entfällt · der Buchstabe wird gegen jede Nummer der
   Festlegung statt gegen die genannte gelesen · bei `Nr. j und Nr. k` wird nur die erste Nummer geprüft · eine Nummer
   in einem umzäunten Block zählt · die Gliederung einer Nachbar-Festlegung wird mitgelesen (Abschnittsgrenze
-  verschoben) · eine Kennung ohne Stelle erhält einen Befund · ein Tag mit totem `SPEC-` meldet beide Gründe.
+  verschoben) · eine Kennung ohne Stelle erhält einen Befund · ein Tag mit totem `SPEC-` meldet beide Gründe. Die
+  Gegenproben halten außerdem die Anm.-Bindung über ihre Tabellenzeile, Bereiche mit Lücke in der Mitte und die
+  Prüfung der Tags vor der Zusammenführung von Klasse und Fall.
 - **Beleg des Anlasses:** Die Funde der Nachschau (slice-334, slice-418, slice-420, slice-424) sind Stellen, die in der
   Gliederung der Festlegung so nicht stehen, eine Nummer oder ein Buchstabe unter der falschen Nummer. Je ein
   gestelltes Beispiel bildet diese beiden Formen nach; die Fundstellen selbst sind in den Closure-Notizen der Slices
   nachzulesen und werden hier nicht wiederholt.
-- **Lesart der Stelle:** Welche Randformen der Bestand trägt, zeigt `git grep -hE '@spec +SPEC-[0-9]+ ' --
-  '*.kt' '*.java'`; der Lauf misst am Start neu und stellt jede Form, die dort vorkommt und im Zustandsraum fehlt, in
-  den Zustandsraum nach.
+- **Lesart der Stelle:** Die vom Architect geprüften Formen und ihr Ausgang stehen im
+  [Bestandsabgleich](#bestandsabgleich). Der Implementer hält den endgültigen Leser gegen den dann aktuellen Bestand.
 
 ## 4. Trigger
 
@@ -242,7 +246,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Entscheidungsvorschlag und Übergabe
+
+[ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) steht auf `Proposed`. Die Annahme erklärt,
+ob `stelle-nicht-definiert` für den strukturierten Beginn gebundener `SPEC`-Tags ein Formbefund mit Exit 1 wird.
+Die folgenden Festlegungen und der vorbereitete Spec-Commit gelten nach dieser Annahme. Der Implementer beginnt dann
+mit Werkzeug und Selbsttest (`.claude/commands/implement-slice.md`, Schritt 13).
+
+1. **Gliederung:** Ein Zeilenleser adressiert Abschnitt, Anmerkung, Nummer und gegebenenfalls Buchstabe. Eine
+   unnummerierte Buchstabenliste hat einen leeren Nummernkontext. Die Beispiele in der folgenden Tabelle halten die
+   unterschiedlichen Schreibweisen. Ein Tabellenverweis auf `Anm. n` bindet allein die benannte Anmerkung des
+   eigenen Abschnitts. `Anm. n` kann ohne `Nr.` auflösen. Die Form `(m)` ist als numerischer Unterpunkt Freitext.
+2. **Vorrang:** Das Werkzeug behält die bisherigen Befunde für ein leeres oder ungebundenes Tag und eine tote
+   Kennung. Bei einem gebundenen Tag mit gültiger Kennung meldet es einmal `stelle-nicht-definiert` für den ersten
+   gescheiterten Bestandteil der Stellenfolge. `SPEC-999 Nr. 8 z)` ergibt bei gebundenem Tag `nicht-definiert`,
+   ein existierendes `SPEC` mit fehlender Nummer ergibt einen Stellenbefund auf der Nummer.
+3. **Geltung:** Die Stellenprüfung gilt für `SPEC`-Kennungen. Der Freitext zu Lastenheft und Katalog bleibt in der
+   Fallliste. Ein `Nr.` im weiteren Fließtext ist kein Prüfgegenstand, ebenso eine dezimale Aufzählung in einer
+   Tabellenzelle, ein Marker im Zitat oder im Codeblock.
+4. **Ausgaben:** Der fehlerhafte Tag entfällt aus Fallliste und Matrix. Eine gültige zweite Zeile derselben Kennung
+   trägt weiter. `@spec SPEC-441 Nr. 2 c) Zusatz` zählt mit demselben Schlüssel und Freitext wie zuvor. Der Selbsttest
+   vergleicht den vollständigen Inhalt beider Ausgaben bei einem Bestand ohne Befund mit dem bisherigen Soll.
+
+#### Bestandsabgleich
+
+Stand `f93c6f9eb`, `git grep -n -E '@spec[[:space:]]+SPEC-[0-9]+' -- '*.kt' '*.java'`, eingegrenzt auf Zeilen mit
+`/**` oder `*` vor dem Tag unter `src/`. Der textuelle Abgleich erfasste 2.101 Kandidatenzeilen. Einen strukturierten
+Beginn tragen 1.882 davon: 1.768 mit Nummer, 110 mit freiem Buchstaben und vier mit einer Anmerkung allein. Zwei
+Nummernstellentags beginnen mit einer Anmerkung. Die Stellenfolgen enthalten 204 Listentrenner und 13 Bereiche.
+Der Abgleich prüfte die aufgelösten Kennungen, Anmerkungen, Nummern, Buchstaben und Bereiche gegen die Gliederung;
+er fand bei der unten beschriebenen Lesart keine fehlende Stelle. Die tatsächliche Bindung an Klasse und Fall und
+Exit des Werkzeugs misst der Implementer mit `make spec-abdeckung`.
+
+| Vorkommen | Ausgang des Abgleichs |
+|---|---|
+| `SPEC-441 Nr. 2 g)` | Die Zahl steht am Anfang eines Absatzes, der Buchstabe in der folgenden Liste dieser Nummer. |
+| `SPEC-041 d), e) und i)` | Freie Buchstaben vor einer Nummer innerhalb derselben Überschrift; alle drei existieren. |
+| `SPEC-222 Nr. 5 d)` | `StoredAuditVerifierTest.kt` mit drei Tag-Zeilen. Die Spezifikation verwendet `- (d)` unter der Nummer. |
+| `SPEC-454 Nr. 12 b)` | `EngineContractsTest.kt`. Die linksbündige Buchstabenliste folgt auf die Katalogtabelle unter Nummer 12. |
+| `SPEC-185 Anm. 2` | Vier Tag-Zeilen. Die Definition in §3 enthält eine eigene Zelle `Anm. 2`; die Anmerkung in §3 löst auf. |
+| `SPEC-542 Anm. 10 Nr. 8 a)` | Zwei Tag-Zeilen. Die Definition in §7 führt `Anm. 10`; Nummer und Buchstabe liegen in dieser Anmerkung. |
+| `SPEC-256 Nr. 2 bis Nr. 4, Nr. 9 und Nr. 10` | Der Bereich und die zusätzlichen Nummern existieren innerhalb derselben Überschrift. |
+| `SPEC-440 Nr. 5 e) bis h)` | Die vier Buchstaben stehen alle unter Nummer 5. |
+| `SPEC-123 a) und Manipulationserkennung a) (1)` | `a)` ist eine freie Stelle. Der benannte Teilabschnitt ist Prosa und bleibt eine Review-Frage. |
+
+Die vier Kandidaten aus `SPEC-222` und `SPEC-454` fielen bei der engeren Form aus dem Planvorschlag auf. Sie lösen mit
+Klammerbuchstaben und dem Nummernkontext über eine Tabelle hinweg auf. Sowohl die Überschrift als auch die
+Tabellenbindung nutzen denselben Abschnitts- und Anmerkungszustand. Die Rückführung wegen separater Leser greift
+daher nicht. Der endgültige Bestandslauf, die Satztabelle mit Testbelegen und die übrigen Closure-Nachweise sind offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
