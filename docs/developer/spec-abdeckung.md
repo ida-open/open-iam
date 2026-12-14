@@ -105,7 +105,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `DMA-CT-02` | 0 | 1 | 0 | 0 |
 | `DMA-CT-03` | 0 | 1 | 0 | 0 |
 | `E2E-002` | 0 | 0 | 0 | 1 |
-| `E2E-007` | 0 | 0 | 0 | 1 |
 | `ERS-CT-01` | 0 | 1 | 0 | 0 |
 | `FLC-SC-01` | 0 | 1 | 0 | 0 |
 | `FLC-SC-02` | 0 | 1 | 0 | 0 |
@@ -159,11 +158,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | `JAV-01` | 22 | 0 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 1 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
 | [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 0 | 0 | 1 |
-| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy | 0 | 0 | 0 | 3 |
-| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 10 | 0 | 0 | 6 |
+| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 10 | 0 | 0 | 7 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | 1 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
@@ -496,7 +495,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-006` | 1 | 0 | 0 | 0 |
 | `SPEC-011` | 4 | 0 | 0 | 0 |
 | `SPEC-027` | 4 | 0 | 0 | 0 |
-| `SPEC-041` | 47 | 0 | 0 | 8 |
+| `SPEC-041` | 47 | 0 | 0 | 9 |
 | `SPEC-042` | 11 | 0 | 0 | 2 |
 | `SPEC-043` | 2 | 0 | 0 | 0 |
 | `SPEC-081` | 11 | 0 | 0 | 0 |
@@ -522,7 +521,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-166` | 23 | 0 | 0 | 0 |
 | `SPEC-172` | 3 | 0 | 0 | 0 |
 | `SPEC-181` | 1 | 0 | 0 | 0 |
-| `SPEC-185` | 2 | 0 | 0 | 1 |
+| `SPEC-185` | 2 | 0 | 0 | 2 |
 | `SPEC-186` | 6 | 0 | 0 | 0 |
 | `SPEC-193` | 2 | 0 | 0 | 0 |
 | `SPEC-199` | 2 | 0 | 0 | 0 |
@@ -554,40 +553,39 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-293` | 5 | 0 | 0 | 0 |
 | `SPEC-299` | 44 | 0 | 0 | 0 |
 | `SPEC-300` | 25 | 0 | 0 | 2 |
-| `SPEC-301` | 6 | 0 | 0 | 2 |
+| `SPEC-301` | 6 | 0 | 0 | 1 |
 | `SPEC-302` | 3 | 0 | 0 | 1 |
 | `SPEC-304` | 4 | 0 | 0 | 0 |
 | `SPEC-308` | 4 | 0 | 0 | 0 |
 | `SPEC-314` | 4 | 0 | 0 | 0 |
 | `SPEC-315` | 0 | 0 | 0 | 1 |
-| `SPEC-336` | 45 | 0 | 0 | 5 |
+| `SPEC-336` | 45 | 0 | 0 | 4 |
 | `SPEC-337` | 6 | 0 | 0 | 0 |
 | `SPEC-338` | 4 | 0 | 0 | 0 |
 | `SPEC-339` | 2 | 0 | 0 | 0 |
 | `SPEC-340` | 29 | 0 | 0 | 1 |
 | `SPEC-341` | 19 | 0 | 0 | 0 |
 | `SPEC-345` | 1 | 0 | 0 | 0 |
-| `SPEC-346` | 25 | 0 | 0 | 1 |
+| `SPEC-346` | 25 | 0 | 0 | 2 |
 | `SPEC-348` | 18 | 0 | 0 | 1 |
-| `SPEC-349` | 3 | 0 | 0 | 1 |
+| `SPEC-349` | 3 | 0 | 0 | 0 |
 | `SPEC-350` | 2 | 0 | 0 | 0 |
 | `SPEC-352` | 7 | 0 | 0 | 0 |
 | `SPEC-354` | 2 | 0 | 0 | 0 |
-| `SPEC-356` | 10 | 0 | 0 | 0 |
+| `SPEC-356` | 10 | 0 | 0 | 1 |
 | `SPEC-357` | 40 | 0 | 0 | 6 |
 | `SPEC-358` | 1 | 0 | 0 | 0 |
 | `SPEC-359` | 6 | 0 | 0 | 0 |
 | `SPEC-360` | 2 | 0 | 0 | 0 |
-| `SPEC-361` | 0 | 0 | 0 | 1 |
 | `SPEC-362` | 2 | 0 | 0 | 0 |
 | `SPEC-365` | 28 | 0 | 0 | 0 |
 | `SPEC-366` | 16 | 0 | 0 | 0 |
 | `SPEC-368` | 1 | 0 | 0 | 0 |
 | `SPEC-382` | 32 | 0 | 0 | 1 |
 | `SPEC-383` | 6 | 0 | 0 | 0 |
-| `SPEC-384` | 68 | 0 | 0 | 5 |
+| `SPEC-384` | 68 | 0 | 0 | 4 |
 | `SPEC-385` | 77 | 0 | 0 | 5 |
-| `SPEC-386` | 168 | 0 | 0 | 22 |
+| `SPEC-386` | 168 | 0 | 0 | 17 |
 | `SPEC-387` | 101 | 0 | 0 | 0 |
 | `SPEC-388` | 125 | 0 | 0 | 0 |
 | `SPEC-389` | 4 | 0 | 0 | 0 |
@@ -602,8 +600,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-411` | 2 | 0 | 0 | 0 |
 | `SPEC-428` | 6 | 0 | 0 | 5 |
 | `SPEC-429` | 8 | 0 | 0 | 0 |
-| `SPEC-440` | 49 | 0 | 0 | 2 |
-| `SPEC-441` | 102 | 0 | 6 | 10 |
+| `SPEC-440` | 49 | 0 | 0 | 3 |
+| `SPEC-441` | 102 | 0 | 6 | 12 |
 | `SPEC-442` | 5 | 0 | 0 | 0 |
 | `SPEC-443` | 12 | 0 | 0 | 8 |
 | `SPEC-444` | 1 | 0 | 0 | 0 |
@@ -685,6 +683,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Happy |
@@ -1121,6 +1120,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-351` |
 | `SPEC-353` |
 | `SPEC-355` |
+| `SPEC-361` |
 | `SPEC-363` |
 | `SPEC-364` |
 | `SPEC-367` |
@@ -1211,13 +1211,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | Festlegung | Integration | E2E |
 |---|---|---|
 | `E2E-002` | 0 | 1 |
-| `E2E-007` | 0 | 1 |
+| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 1 |
-| [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy | 0 | 3 |
 | `REG-E2E-016` | 0 | 1 |
 | `SPEC-249` | 0 | 6 |
 | `SPEC-315` | 0 | 1 |
-| `SPEC-361` | 0 | 1 |
 
 ## Festlegungen eines Werkzeugs
 
