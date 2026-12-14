@@ -165,6 +165,26 @@ mit Leerzeichen ohne Tabulator, Zulassen eines Zitats und Übergehen des Codezau
 Selbsttest prüft weiter den Hinweis für einen getaggten Fall ohne Herkunft. Der Lauf findet im Wegwerfbaum statt
 (`AGENTS.md` §6), mit `timeout` und Speicherdeckel (`systemd-run --user --scope -q -p MemoryMax=8G`).
 
+### Ist-Abgleich des Implementers
+
+| Datei | Fälle im Bestand | Erwartete Kennung an den betroffenen Fällen |
+|---|---|---|
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ContractGateTest.kt` | 5 | `OWN-ADAPTER-06` am Fall der Ergebnisdatei |
+| `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | 1 | `OWN-ADAPTER-06` als Fließtext im KDoc |
+| `blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt` | 18 | `POL-CT-20` an den beiden Fällen „POL CT 20 …“ |
+
+Der Sollvergleich der Fallliste hält je Einrückung die Katalog-Kennung und für den Abschnittstag die Kennung
+`SPEC-299` mit dem Katalog im Freitext. Die Matrix bestätigt die getrennten Zeilen. Der Gegenfall enthält
+zitierte Zeilen sowie Beispiele in Zäunen aus Backticks und Tilden. Die Herkunftsprobe enthält einen getaggten
+Fall mit Herkunft sowie je einen Fall ohne Herkunft, mit Tag und mit Fließtext. Der Selbsttest vergleicht dafür
+auch die negativen Ausgaben für Matrix und Herkunftshinweis.
+
+Der externe Verbraucher prüft weiter das Boundary-Kriterium „eigener Adapter“ aus
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität). Die zwei Ausgänge der
+Vertragsprobe stehen in ihrem Testaufbau. Breaking-Change-Freigabe, Port-Sichtbarkeit und weitere Port-Verträge
+bleiben bei den vorhandenen Contract- und ABI-Prüfungen. Dieser Diff berührt keinen der Auslöser in
+`SPEC-542` Anm. 10 Nr. 7.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
