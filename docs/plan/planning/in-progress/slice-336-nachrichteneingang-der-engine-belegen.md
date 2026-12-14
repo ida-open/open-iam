@@ -195,7 +195,7 @@ Schnittstellen gegen die gebundenen Doubles.
 | Stelle | Fall, Probe oder Grenze |
 |---|---|
 | Neuberechnung Nr. 1 bis 3, `SPEC-026` | `CalculationBrokerRoleTest` belegt Objektänderung, gelöschte Relation, Versionsschlüssel, gespeicherte Urheber, Mandant und Commit. Ruheeinträge entstehen ohne Ereignis (Nr. 1). In-Prozess-Ausführung und lokale atomare Objekt-/Auditmutation führen `ObjectPortKernelContractTest` und `RecalculationCatchupTest`; slice-346 trägt Worker-Folge und unveränderte Berechnung. |
-| `SPEC-094`, `SPEC-429` Nr. 3 und 6, Zuverlässigkeit | Die Calculation-Fälle wiederholen nach gelungenem oder gescheitertem Commit. Der geänderte Ereigniskörper und fremde registrierte Typ lösen im Eingangsfall keine Wirkung aus, die anschließende ursprüngliche Hülle wirkt genau einmal. Adapterweiterleitung, Backoff, keine Fehlerablage und Broker-Aufbewahrung führen `MSG-CT` nach `SPEC-429` Nr. 11; Prozessabbruch vor/nach Commit führt `SPEC-087`. Schlüsselübertragung und Prozesswirkung bleiben im Adapter-/Durchstichbeleg. |
+| `SPEC-094`, `SPEC-429` Nr. 3 und 6, Zuverlässigkeit | Die Calculation-Fälle wiederholen nach gelungenem oder gescheitertem Commit. Die Kernel-Fälle belegen die wirkungslose Abweisung bei geändertem Körper oder Typ. Der Verbraucher-Fall sendet zuerst den geänderten Körper, dann die ursprüngliche Hülle und belegt genau einen Aufruf. Adapterweiterleitung, Backoff, keine Fehlerablage und Broker-Aufbewahrung führen `MSG-CT` nach `SPEC-429` Nr. 11; Prozessabbruch vor/nach Commit führt `SPEC-087`. Schlüsselübertragung und Prozesswirkung bleiben im Adapter-/Durchstichbeleg. |
 | `SPEC-300` Nr. 8, `SPEC-429` Nr. 1 und 4 | `BrokerMessageIntakeTest` belegt fehlenden Mandanten, Verarbeitung des angegebenen Mandanten und bytegleiche Hülle. Der Schlüssel gehört zum Versand, die Typen und die Zustandsmenge zum Port. Kompositionsrolle, maximale Zahl gebundener Adapter und ein Broker je Installation gehören zu Initialisierungs- und Adapterbelegen. |
 | `SPEC-402` Nr. 3, `SPEC-421` | Trace- und Fristfälle belegen a), c), e), h) sowie die Zählerattribute. Die Probe auf gesendete Hüllen setzt b) im gebundenen Speicher voraus und sieht den Prüfwert weiter in der Spur. Versand und unveränderliche Bytes nach g) führt `OutboxMessageDigestTest` mit `MSG-E2E-010`; Abgrenzung i) ist der Text der Festlegung. d) und f) halten `RecalculationCatchupTest` und E2E-027, die Vereinigung mehrerer Ursachen belegen die übergebenen Ausführungsfälle aus slice-346. |
 | `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 9 c) bis e) | Aufnahme-/Abschaltfälle belegen die Teilnehmerkante: kein Zugriff vor `READY`, `startWorkers` und Freigabe, Abschluss vor/nach der Frist. Die vorhandenen Verifikationsfälle belegen gemeinsame Typmenge und gleichzeitige Prüfungen. Nachholen, Backoff, Initialisierungsbericht und `shutdown(timeout)` als Ganzes liegen bei den Lifecycle-/Broker-Vertragsfällen (`FLC-SC`, `MSG-CT`, E2E-028/-029/-051/-052); sie benötigen eine vollständige Komposition. |
@@ -333,6 +333,16 @@ String. Die Probe auf fehlenden Prüfwert tauscht daher den Kürzelschluss gegen
 Der Worker-Start ändert nach einem permanenten Stopp keine Aufnahmeentscheidung: `enter` hält den Stopp
 auch bei gesetztem Startflag. Die Eingangsprobe beobachtet die tragende Stoppbedingung in `enter`.
 
+
+### Auswertung des Unit-Stands
+
+Auf `4eae4d01a` liefen `make coverage-check`, `make spec-abdeckung`, `make contract-test` und
+`make docs-check-host` in einem Lauf mit Exit 0. Die vier Broker-Testklassen melden auf JDK 21 und 25 je
+21 bestandene Fälle. Die Engine erreicht 3.016 von 3.201 Zeilen (94,2 %) und 2.103 von 2.584 Zweigen (81,3 %).
+Die Untergrenze nach `SPEC-539` liegt bei 90 %. Das Target meldet für `blf-engine` keine Anhebung.
+Die Matrix enthält 1.673 Fälle mit Kennung und meldet 0 Formbefunde. Der Vertragsbericht meldet 558 Fälle `PASS`.
+Laufprotokoll, Fallliste und JUnit-Berichte liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
