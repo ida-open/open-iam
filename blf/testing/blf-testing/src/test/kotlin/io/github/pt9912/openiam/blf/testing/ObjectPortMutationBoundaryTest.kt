@@ -114,7 +114,9 @@ class ObjectPortMutationBoundaryTest {
      * `PSEUDONYMIZATION_UNAVAILABLE`, und die Historie bleibt unverändert. Nr. 1 von SPEC-240 verlangt `release` je
      * Token jeder Version, den Erfolgsweg prüft der Fall nicht; Nr. 5 von SPEC-236 nennt den fehlgeschlagenen Aufruf
      * des Tresors, nicht den ungebundenen. Ob ein ungebundener Tresor als ausgefallen gilt, nennt kein Satz; der Fall
-     * hält diese Lesart fest, sie steht offen.
+     * hält diese Lesart fest, sie steht offen. Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` der
+     * Fehlercodes (SPEC-120: „Schlüssel oder Tresor nicht verfügbar“) und Nr. 4 von SPEC-235 (Ist die Pseudonymisierung
+     * nicht möglich, scheitert die Mutation); auch sie nennen den ungebundenen Tresor nicht.
      */
     @Test
     fun `eine historische Tokenreferenz braucht beim Löschen einen gebundenen Tresor`() {

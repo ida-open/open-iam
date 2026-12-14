@@ -128,9 +128,9 @@ class ContractGateTest {
 
     /**
      * Je Port mit genau einem Katalog entspricht die Folge der Fixture-Kennungen der Liste, und die Driving Ports der
-     * Liste führen Fälle im Bericht.
+     * Liste führen Fälle im Bericht. Ein Port ohne Katalog überspringt der Fall; dass ein Port ohne Fall ein Fehler des
+     * Prüfaufbaus ist, belegt er nicht, der Tag nennt allein die gleiche Menge Fälle je Port.
      *
-     * @spec SPEC-299 Nr. 1 b)
      * @spec SPEC-299 Nr. 2 b)
      * @spec SPEC-299 Nr. 2 d)
      */

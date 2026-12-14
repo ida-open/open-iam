@@ -144,6 +144,8 @@ Aussagen-Berührung steht hier gar nicht.
   - In Dateien mit Kennung 19: `ObjectPortDeletionReplayTest` 1 (`SPEC-441`, `SPEC-443`), `ContractGateTest` 2 von 3
     (`SPEC-299`); ohne Tag 16: 13 Selbstprüfungen der Verletzungstests, die doppelte Modulvertragskennung in
     `ContractGateTest`, `BrokerMessageIntakeTest` (gleichzeitige Prüfung) und `KennungOrderTest` (Kontrollfall).
+  - Stand nach Review und Verifikation (Messbefehl aus `build/spec-abdeckung/faelle.tsv`, Fälle mit Tag): 237 im
+    Bestand, davon 46 in diesem Slice neu; ohne Tag 21 aus diesem Umfang und 4 für slice-446.
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
