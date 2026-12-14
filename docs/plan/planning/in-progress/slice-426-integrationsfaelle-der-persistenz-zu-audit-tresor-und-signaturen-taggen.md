@@ -160,7 +160,7 @@ Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 | `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | `SPEC-441` `SPEC-352` |
 | `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` · 1 ohne Tag |
 | `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
-| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | `SPEC-222` |
+| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | `SPEC-222` `SPEC-441` |
 | `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
 | `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | `SPEC-236` |
 | `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | `SPEC-446` `SPEC-441` `SPEC-451` |
@@ -261,7 +261,8 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 `AuditPruefLesebildIntegrationTest` vergleicht den vollständigen gespeicherten Prüfpunkt im Lese- und im
 Prüfpfad mit der Eingabe und verifiziert seine Signatur mit `PruefpunktBytes` (`SPEC-441` Nr. 7).
 Die Byteprojektion nach `SPEC-222` Nr. 2 c) hält `AuditCheckpointSignaturenIntegrationTest` mit externen
-Signaturen und einer Änderung der gespeicherten Signaturzeit um eine Nanosekunde.
+Signaturen und einer Änderung der gespeicherten Signaturzeit um eine Nanosekunde. Der Vektortest vergleicht auch
+den vollständigen gespeicherten Prüfpunkt im Lese- und Prüfpfad mit der Eingabe (`SPEC-441` Nr. 7).
 
 **Abweichungen und Träger**
 
