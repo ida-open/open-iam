@@ -8,16 +8,13 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -37,7 +34,7 @@ internal class RuleActivationWorkTest {
     private val scope = WorkScope.Tenant(tenant)
     private val fixture = RecalculationWorkFixture(tenant, other)
     private val world = fixture.world
-    private val published = mutableMapOf<Triple<TenantId, String, Long>, RuleStand>()
+    private val verifiedStands = mutableMapOf<Triple<TenantId, String, Long>, RuleStand>()
 
     private fun worker(
         initialized: Boolean = true,
@@ -50,13 +47,15 @@ internal class RuleActivationWorkTest {
 
     private fun readStand(tx: Transaction, tenantId: TenantId, packageId: String, sequence: Long): RuleStand? {
         check(tx.scope == TransactionScope.Tenant(tenantId))
-        return published[Triple(tenantId, packageId, sequence)]
+        return verifiedStands[Triple(tenantId, packageId, sequence)]
     }
 
     /** Der Eingang hält einen veröffentlichten Stand und seinen festgeschriebenen Aktivierungsauftrag. */
-    private fun activate(tenantId: TenantId = tenant, version: String = "1"): Pair<RuleStand, ActivationJob> {
-        val stand = fixture.publish(tenantId, version)
-        published[Triple(tenantId, stand.packageId, stand.sequence)] = stand
+    private fun activate(
+        tenantId: TenantId = tenant, version: String = "1", displayOperator: String = "trim",
+    ): Pair<RuleStand, ActivationJob> {
+        val stand = fixture.publish(tenantId, version, displayOperator)
+        verifiedStands[Triple(tenantId, stand.packageId, stand.sequence)] = stand
         val causes = CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(
             ActorRecord("https://idp.example", "author-$version"),
             ActorRecord("https://idp.example", "approver-$version"),
@@ -76,17 +75,17 @@ internal class RuleActivationWorkTest {
      *
      * @spec LH-FA-03.a Nr. 4
      * @spec SPEC-004 i) und k)
-     * @spec SPEC-402 Nr. 2
+     * @spec SPEC-402 Nr. 2 Weitergabe der Urheber einer Aktivierung
      */
     @Test
     fun `Aktivierungsarbeit setzt mit gespeichertem Cursor und gepinntem Stand fort`() {
-        val (stand, activation) = activate()
-        activate(other)
         val third = fixture.storeObject(tenant, 3)
         val first = fixture.storeObject(tenant, 1)
         val second = fixture.storeObject(tenant, 2)
         fixture.storeObject(tenant, 4, type = "team")
-        fixture.storeObject(other, 1)
+        fixture.storeObject(other, 5)
+        val (stand, activation) = activate()
+        activate(other)
 
         assertEquals(WorkResult(2, true), worker().runDue(BackgroundWork.RULE_ACTIVATION, scope))
         assertEquals(setOf(first, second), fixture.jobs(tenant).map { it.objectId }.toSet())
@@ -119,18 +118,18 @@ internal class RuleActivationWorkTest {
      * Auftrag eines späteren Stands ist getrennt bearbeitbar. Ein Auftrag ohne Objekte endet ebenfalls.
      *
      * @spec LH-FA-03.a Nr. 4
-     * @spec SPEC-486 Nr. 1
+     * @spec SPEC-486 Nr. 1 Gruppen mit und ohne offenen Rest
      */
     @Test
     fun `Volle letzte Gruppen und getrennte Staende enden am richtigen Rand`() {
-        val (earlier, _) = activate()
         fixture.storeObject(tenant, 1)
         fixture.storeObject(tenant, 2)
+        val (earlier, _) = activate()
         assertEquals(WorkResult(2, false), worker().runDue(BackgroundWork.RULE_ACTIVATION, scope))
         assertTrue(open().isEmpty())
 
-        val (later, _) = activate(version = "2")
-        val (latest, _) = activate(version = "3")
+        val (later, _) = activate(version = "2", displayOperator = "lower")
+        val (latest, _) = activate(version = "3", displayOperator = "upper")
         assertEquals(2, open().size)
         assertEquals(WorkResult(2, true), worker().runDue(BackgroundWork.RULE_ACTIVATION, scope))
         assertEquals(1, open().size)
@@ -156,8 +155,8 @@ internal class RuleActivationWorkTest {
      */
     @Test
     fun `Aktivierungsarbeit materialisiert keinen fehlenden oder fremden Stand`() {
-        val (stand, activation) = activate()
         fixture.storeObject(tenant, 1)
+        val (stand, activation) = activate()
         for (unavailable in listOf(null, stand.copy(packageId = "anderes-paket"), stand.copy(sequence = stand.sequence + 1))) {
             val failing = worker(load = { _, _, _, _ -> unavailable })
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
@@ -172,16 +171,15 @@ internal class RuleActivationWorkTest {
      * Ein abgewiesener Ladevorgang hinterlässt die Aufträge des Mandanten unverändert und liefert ein Ladeaudit.
      * Der Sammelaufruf verarbeitet den anderen Mandanten und meldet anschließend den Ausfall.
      *
-     * @spec LH-FA-14.a
      * @spec SPEC-041 i)
      * @spec SPEC-486 Nr. 1 b)
      */
     @Test
     fun `Ladeabweisung haelt den Auftrag an und die anderen Mandanten arbeiten weiter`() {
+        fixture.storeObject(tenant, 1)
+        val otherId = fixture.storeObject(other, 2)
         val (stand, activation) = activate()
         activate(other)
-        fixture.storeObject(tenant, 1)
-        val otherId = fixture.storeObject(other, 1)
         val failing = worker(load = { tx, tenantId, packageId, sequence ->
             if (tenantId == tenant) throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
             readStand(tx, tenantId, packageId, sequence)
@@ -210,35 +208,26 @@ internal class RuleActivationWorkTest {
      * @spec SPEC-428 Nr. 2 a)
      * @spec SPEC-486 Nr. 3
      * @spec SPEC-301 Nr. 6 a)
-     * @spec SPEC-420
+     * @spec SPEC-420 Mindestgrenze der Aktivierungsgruppe
      */
     @Test
     fun `Aktivierungsarbeit prueft Initialisierung Geltungsraum und Mandant`() {
-        val (_, activation) = activate()
         fixture.storeObject(tenant, 1)
+        val (_, activation) = activate()
         assertFailure(ErrorCode.NOT_INITIALIZED, worker(initialized = false), BackgroundWork.CLEANUP, WorkScope.Installation)
         assertFailure(ErrorCode.SCHEMA_VALIDATION_FAILED, worker(), BackgroundWork.CLEANUP, scope)
         assertFailure(ErrorCode.SCHEMA_VALIDATION_FAILED, worker(), BackgroundWork.RULE_ACTIVATION, WorkScope.Installation)
         val deleted = TenantId("geloescht")
-        fixture.inTenant(deleted) { tx ->
-            world.tenants.insert(tx, Tenant(deleted, TenantState.DELETED, 4, fixture.now))
-        }
+        fixture.deletedTenant(deleted)
         for (gone in listOf(TenantId("unbekannt"), deleted)) {
             assertFailure(ErrorCode.TENANT_UNKNOWN, worker(), BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(gone))
         }
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, assertThrows<BlfException> { worker(groupSize = 0) }.code)
         assertEquals(WorkResult(0, false), worker(groupSize = 1).runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(other)))
 
-        for (state in listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)) {
-            fixture.inTenant(tenant) { tx ->
-                val before = checkNotNull(world.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
-                val change = before.copy(
-                    state = state, version = before.version + 1, since = fixture.now,
-                    locks = listOf(TenantLock(fixture.now)),
-                    deletionDueAt = fixture.now.plusSeconds(86_400).takeIf { state == TenantState.DELETION_PENDING },
-                )
-                check(world.tenants.update(tx, change, before.version))
-            }
+        val states = mapOf(TenantState.SUSPENDED to fixture.now.minusSeconds(1), TenantState.DELETION_PENDING to fixture.now)
+        for ((state, since) in states) {
+            fixture.restTenant(tenant, state, since)
             assertEquals(WorkResult(0, false), worker().runDue(BackgroundWork.RULE_ACTIVATION, scope))
             assertEquals(listOf(activation), open())
             assertTrue(fixture.jobs(tenant).isEmpty())

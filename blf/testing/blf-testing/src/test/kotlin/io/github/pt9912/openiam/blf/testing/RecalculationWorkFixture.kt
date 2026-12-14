@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -13,7 +14,10 @@ import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -31,6 +35,7 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     val world = EngineWorld(*tenantIds)
     val now: Instant = Instant.parse("2026-12-01T10:00:00Z")
     val clock = Clock { now }
+    private val objectIds = mutableSetOf<UUID>()
     private val catalog = PackageCatalog(listOf(PERSON, TEAM))
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val component = ObjectComponent(
@@ -41,37 +46,67 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
-    fun publish(tenant: TenantId, version: String = "1"): RuleStand =
+    fun publish(tenant: TenantId, version: String = "1", displayOperator: String = "trim"): RuleStand =
         catalog.activate(tenant, """
             {"formatVersion":"1","packageId":"display","version":"$version","schemaRefs":["person"],"rules":[{
               "ruleId":"display","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"display",
-                "value":{"op":"attr","source":"resource","name":"name"}}}]}
+                "value":{"op":"$displayOperator","args":[{"op":"attr","source":"resource","name":"name"}]}}}]}
         """.trimIndent())
 
     fun storeObject(tenant: TenantId, number: Long, type: String = TYPE): UUID {
-        val id = UUID(0, number)
-        val (snapshot, values) = when (type) {
-            TYPE -> PERSON to VALUES
-            "team" -> TEAM to mapOf("name" to TypedValue.Text("Betrieb"))
-            else -> error("Unbekannter Typ im Testaufbau")
-        }
-        inTenant(tenant) { tx ->
-            world.objects.insert(tx, tenant, ObjectInstance(tenant, id, type, snapshot.version, 1, values))
-        }
-        return id
+        val snapshot = checkNotNull(catalog.snapshot(type))
+        val created = newObject(tenant, number, snapshot, "Ada")
+        inTenant(tenant) { tx -> world.objects.insert(tx, tenant, created) }
+        return created.id
     }
 
-    /** Ein Auftrag mit [dueAt] nach der Testuhr wartet nach einem Versuch bis zum nächsten Aufruf. */
+    /** Die Erstberechnung setzt den Zielwert in Version 2. Die Änderung in Version 3 lässt ihren Zielwert gleich. */
     fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now): RecalculationJob {
-        val objectId = storeObject(tenant, number)
+        val created = newObject(tenant, number, PERSON, "Ada")
+        val calculated = created.copy(version = 2, properties = created.properties + ("display" to TypedValue.Text("Ada")))
+        val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(" Ada ")))
         val attempts = if (dueAt.isAfter(now)) 1 else 0
         val job = RecalculationJob(
-            tenant, UUID(1, number), objectId, TYPE, RuleVersion(stand.packageId, stand.version), objectId, 1,
-            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "ada"))),
+            tenant, UUID(1, number), changed.id, TYPE, RuleVersion(stand.packageId, stand.version), changed.id,
+            changed.version, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "ada"))),
             RecalculationStatus.PENDING, attempts, dueAt, attempts.toLong(), null,
         )
-        inTenant(tenant) { tx -> world.jobs.insert(tx, tenant, job) }
+        inTenant(tenant) { tx ->
+            world.objects.insert(tx, tenant, created)
+            check(world.objects.update(tx, tenant, calculated, created.version))
+            check(world.objects.update(tx, tenant, changed, calculated.version))
+            world.jobs.insert(tx, tenant, job)
+        }
         return job
+    }
+
+    private fun newObject(tenant: TenantId, number: Long, snapshot: SchemaSnapshot, name: String): ObjectInstance {
+        val id = UUID(0, number)
+        check(objectIds.add(id))
+        return ObjectInstance(tenant, id, snapshot.typeId, snapshot.version, 1, mapOf("name" to TypedValue.Text(name)))
+    }
+
+    fun restTenant(tenant: TenantId, state: TenantState, since: Instant = now) {
+        world.memoryUnitOfWork.execute(TransactionScope.Installation) { tx ->
+            val before = checkNotNull(world.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
+            val current = before.copy(
+                state = state, version = before.version + 1, since = since,
+                locks = if (before.state == TenantState.ACTIVE) before.locks + TenantLock(since) else before.locks,
+                deletionDueAt = since.plus(Duration.ofDays(30)).takeIf { state == TenantState.DELETION_PENDING },
+            )
+            check(world.tenants.update(tx, current, before.version))
+        }
+    }
+
+    /** Der Löschlauf ist vollständig, die Installation führt noch den Mandantensatz und dessen Sperrzeitraum. */
+    fun deletedTenant(tenant: TenantId) {
+        world.memoryUnitOfWork.execute(TransactionScope.Installation) { tx ->
+            world.tenants.insert(tx, Tenant(
+                tenant, TenantState.DELETED, 3, now,
+                locks = listOf(TenantLock(now.minus(Duration.ofDays(31)))),
+                erasureStartedAt = now.minusSeconds(1),
+            ))
+        }
     }
 
     fun jobs(tenant: TenantId): List<RecalculationJob> =
@@ -90,6 +125,5 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
             AttributeDeclaration("display", AttributeType.TEXT, required = false, calculated = true),
         ).associateBy { it.attributeId })
         private val TEAM = SchemaSnapshot("team", mapOf("name" to AttributeDeclaration("name", AttributeType.TEXT, true)))
-        private val VALUES = mapOf("name" to TypedValue.Text("Ada"), "display" to TypedValue.Text("Ada"))
     }
 }

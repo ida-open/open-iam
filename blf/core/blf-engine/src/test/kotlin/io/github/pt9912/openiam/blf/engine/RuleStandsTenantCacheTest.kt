@@ -22,10 +22,9 @@ internal class RuleStandsTenantCacheTest {
      * Mandanten können denselben Dateiinhalt je unter eigenem Freigabenachweis entgegennehmen. Die Digestprüfung
      * des aktiven Stands von B greift auch bei identischen deklarierten Metadaten und einem warmen Cache von A.
      *
-     * @spec SPEC-027
-     * @spec SPEC-041 d) und e)
-     * @spec SPEC-300 Nr. 7
-     * @spec SPEC-463 Nr. 4 und 6
+     * @spec SPEC-041 d) und e) Digestprüfung beim Laden
+     * @spec SPEC-300 Nr. 7 Zuordnung des Regelstands zum Mandanten
+     * @spec SPEC-463 Nr. 4 gleicher Dateidigest bei getrennten Freigaben
      */
     @Test
     fun `Aktives Laden prueft die gespeicherten Bytes jedes Mandanten`() {
@@ -46,10 +45,9 @@ internal class RuleStandsTenantCacheTest {
      * Der gepinnte Stand gehört zum Mandanten des Auftrags. Die referenzierte Ladeprüfung weist die veränderten
      * gespeicherten Bytes von B auch bei warmem Cache von A ab.
      *
-     * @spec SPEC-004 i)
-     * @spec SPEC-027
-     * @spec SPEC-041 d) und e)
-     * @spec SPEC-300 Nr. 7
+     * @spec SPEC-004 i) Referenz auf den gepinnten Paketstand
+     * @spec SPEC-041 d) und e) Digestprüfung beim Laden
+     * @spec SPEC-300 Nr. 7 Zuordnung des Regelstands zum Mandanten
      */
     @Test
     fun `Referenziertes Laden nutzt keinen Cacheeintrag eines fremden Mandanten`() {

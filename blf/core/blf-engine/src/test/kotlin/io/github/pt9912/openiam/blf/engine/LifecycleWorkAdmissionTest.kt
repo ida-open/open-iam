@@ -16,7 +16,7 @@ internal class LifecycleWorkAdmissionTest {
      * Koordinierte Aufrufe sehen denselben Zustand wie der Lebenszyklus, auch nach Rückkehr zu CREATED beim Scheitern
      * der Initialisierung und beim Abschalten.
      *
-     * @spec SPEC-428 Nr. 1, 3 h), 4 und 7
+     * @spec SPEC-428 Nr. 1 gemeinsamer Zustand der Koordination
      */
     @Test
     fun `Koordinierte Arbeit sieht den gesetzten Lebenszykluszustand`() {
@@ -37,7 +37,7 @@ internal class LifecycleWorkAdmissionTest {
      * Der Übergang kann erst wirksam werden, wenn der bereits koordinierte Aufruf die gemeinsame Serialisierung
      * verlassen hat. Der nächste koordinierte Aufruf sieht danach SHUTTING_DOWN.
      *
-     * @spec SPEC-428 Nr. 1 und 7
+     * @spec SPEC-428 Nr. 1 Serialisierung von Zustandswechsel und Aufnahme
      */
     @Test
     fun `Zustandswechsel wartet auf die laufende koordinierte Entscheidung`() {

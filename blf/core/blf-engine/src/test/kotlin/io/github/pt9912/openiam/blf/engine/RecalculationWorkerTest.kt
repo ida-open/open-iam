@@ -7,65 +7,72 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.FutureTask
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import jdk.jfr.Recording
+import jdk.jfr.consumer.RecordingFile
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 
 @Timeout(10)
 internal class RecalculationWorkerTest {
+    private data class Call(val binding: BackgroundWork, val work: BackgroundWork, val scope: WorkScope)
+
     /**
-     * Die drei Arbeitsarten laufen mit ALL_TENANTS. Nach einem einmaligen Ausfall der Neuberechnung führt derselbe
-     * Faden einen weiteren Aufruf aus.
+     * Jede Arbeitsart erreicht ihre gebundene Umsetzung mit ALL_TENANTS. Nach einem einmaligen Ausfall der
+     * Neuberechnung führt derselbe Faden einen weiteren Aufruf aus und der Worker hält den Fehlercode fest.
      *
-     * @spec SPEC-486 Nr. 1 a) und Nr. 3
-     * @spec SPEC-004 j)
+     * @spec SPEC-486 Nr. 1 a) Arbeitsart und Geltungsraum des Worker-Aufrufs
      */
     @Test
     fun `Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort`() {
-        val calls = mutableListOf<Pair<BackgroundWork, WorkScope>>()
+        val calls = mutableListOf<Call>()
         val continued = CountDownLatch(1)
         val failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
         var attempts = 0
         val runner = BackgroundWorkPort { work, scope ->
-            calls += work to scope
+            calls += Call(BackgroundWork.RECALCULATION, work, scope)
             if (attempts++ == 0) throw failure
             continued.countDown()
             WorkResult(0, false)
         }
-        val auxiliary = BackgroundWorkPort { work, scope ->
-            calls += work to scope
+        fun auxiliary(binding: BackgroundWork) = BackgroundWorkPort { work, scope ->
+            calls += Call(binding, work, scope)
             WorkResult(0, false)
         }
-        val worker = RecalculationWorker(runner, idleWait = Duration.ofMillis(1), activation = auxiliary, catchup = auxiliary)
+        val worker = RecalculationWorker(
+            runner, idleWait = Duration.ofMillis(1),
+            activation = auxiliary(BackgroundWork.RULE_ACTIVATION),
+            catchup = auxiliary(BackgroundWork.RECALCULATION_CATCHUP),
+        )
 
         worker.use {
             it.start()
             continued.await()
         }
         assertEquals(
-            setOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RECALCULATION),
-            calls.map { it.first }.toSet(),
+            setOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RECALCULATION)
+                .map { Call(it, it, WorkScope.AllTenants) }.toSet(),
+            calls.toSet(),
         )
-        assertTrue(calls.all { it.second == WorkScope.AllTenants })
-        assertTrue(calls.count { it.first == BackgroundWork.RECALCULATION } >= 2)
-        assertSame(failure, worker.lastFailure.get())
+        assertTrue(calls.count { it.binding == BackgroundWork.RECALCULATION } >= 2)
+        assertEquals(failure.code, (worker.lastFailure.get() as? BlfException)?.code)
     }
 
     /**
-     * Bei drei Antworten ohne Rest wartet der Faden nach dem Durchlauf. Meldet eine beliebige Arbeitsart Rest,
+     * Bei drei Antworten ohne Rest wartet der Faden nach dem Durchlauf. Meldet eine beliebige gebundene Arbeit Rest,
      * beginnt er den nächsten Durchlauf noch vor dem Leerlauf.
      *
-     * @spec SPEC-004 j)
-     * @spec SPEC-512
-     * @spec LH-FA-03.a Nr. 4 und 5
+     * @spec SPEC-004 j) Leerlauf bei fehlender fälliger Arbeit
      */
     @Test
     fun `Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf`() {
@@ -76,23 +83,15 @@ internal class RecalculationWorkerTest {
             val release = CountDownLatch(1)
             val rounds = AtomicInteger()
             val thread = AtomicReference<Thread>()
-            val port = BackgroundWorkPort { work, _ ->
-                if (work == BackgroundWork.RECALCULATION) {
-                    thread.set(Thread.currentThread())
-                    if (rounds.incrementAndGet() == 1) {
-                        first.countDown()
-                    } else {
-                        try {
-                            release.await()
-                        } catch (_: InterruptedException) {
-                            Thread.currentThread().interrupt()
-                        }
-                    }
-                }
-                WorkResult(0, work == withMore)
+            val runner = BackgroundWorkPort { _, _ ->
+                thread.set(Thread.currentThread())
+                if (rounds.incrementAndGet() == 1) first.countDown() else release.awaitUntilReleased()
+                WorkResult(0, withMore == BackgroundWork.RECALCULATION)
             }
+            val activation = BackgroundWorkPort { _, _ -> WorkResult(0, withMore == BackgroundWork.RULE_ACTIVATION) }
+            val catchup = BackgroundWorkPort { _, _ -> WorkResult(0, withMore == BackgroundWork.RECALCULATION_CATCHUP) }
 
-            RecalculationWorker(port, idleWait = Duration.ofMinutes(1), activation = port, catchup = port).use {
+            RecalculationWorker(runner, idleWait = Duration.ofMinutes(1), activation = activation, catchup = catchup).use {
                 try {
                     it.start()
                     first.await()
@@ -115,23 +114,57 @@ internal class RecalculationWorkerTest {
     }
 
     /**
-     * Zwei konfigurierte Fäden können gleichzeitig je einen Aufruf übernehmen. Eine Konfiguration mit null Fäden
-     * oder nichtpositivem Leerlaufintervall weist der Aufbau ab.
+     * Beide Konfigurationswerte kommen als angeforderte Schlafdauer beim JDK an, nachdem die Arbeit keinen Rest
+     * gemeldet hat. Das Laufzeitereignis hält den Parameter des Schlafaufrufs fest.
      *
-     * @spec SPEC-511
-     * @spec SPEC-512
+     * @spec SPEC-512 konfigurierte Leerlaufwartezeit
+     */
+    @Test
+    fun `Leerlauf verwendet die konfigurierte Wartezeit`(@TempDir temporary: Path) {
+        val path = temporary.resolve("leerlauf.jfr")
+        val expected = Recording().use { recording ->
+            recording.enable("jdk.ThreadSleep").withThreshold(Duration.ZERO)
+            recording.start()
+            val byThread = listOf(Duration.ofMillis(13), Duration.ofMillis(37)).associateBy(::runThroughSleep)
+            recording.stop()
+            recording.dump(path)
+            byThread
+        }
+        val sleepDurations = RecordingFile.readAllEvents(path)
+            .filter { it.eventType.name == "jdk.ThreadSleep" }
+            .groupBy({ it.thread.javaThreadId }, { it.getDuration("time") })
+        for ((id, duration) in expected) {
+            assertEquals(setOf(duration), sleepDurations[id].orEmpty().toSet())
+        }
+    }
+
+    private fun runThroughSleep(idle: Duration): Long {
+        val completedSleep = CompletableFuture<Long>()
+        var attempts = 0
+        val port = BackgroundWorkPort { _, _ ->
+            if (++attempts == 2) completedSleep.complete(Thread.currentThread().threadId())
+            WorkResult(0, false)
+        }
+        return RecalculationWorker(port, idleWait = idle).use {
+            it.start()
+            completedSleep.get()
+        }
+    }
+
+    /**
+     * Genau zwei konfigurierte Fäden starten und übernehmen je einen Aufruf. Konfigurationen mit null Fäden oder
+     * einer nichtpositiven Leerlaufwartezeit werden beim Aufbau abgewiesen.
+     *
+     * @spec SPEC-511 konfigurierte Fadenzahl und Mindestwert
+     * @spec SPEC-512 positive Leerlaufwartezeit
      */
     @Test
     fun `Worker fuehrt die konfigurierte Anzahl Faeden mit positiver Wartezeit`() {
-        val started = LinkedBlockingQueue<Thread>()
+        val entered = CountDownLatch(2)
         val release = CountDownLatch(1)
         val port = BackgroundWorkPort { _, _ ->
-            started.add(Thread.currentThread())
-            try {
-                release.await()
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
+            entered.countDown()
+            release.awaitUntilReleased()
             WorkResult(0, false)
         }
 
@@ -140,13 +173,28 @@ internal class RecalculationWorkerTest {
         assertThrows<IllegalArgumentException> { RecalculationWorker(port, idleWait = Duration.ofNanos(-1)) }
         RecalculationWorker(port, threads = 1, idleWait = Duration.ofNanos(1)).close()
 
-        RecalculationWorker(port, threads = 2).use {
+        RecalculationWorker(port, threads = 2).use { worker ->
+            val group = ThreadGroup("recalculation-worker-test")
+            val start = FutureTask { worker.start() }
+            val launcher = Thread(group, start, "worker-test-launcher")
             try {
-                it.start()
-                assertEquals(2, setOf(started.take(), started.take()).size)
+                launcher.start()
+                launcher.join()
+                start.get()
+                assertEquals(2, Thread.getAllStackTraces().keys.count { it.threadGroup === group })
+                entered.await()
             } finally {
                 release.countDown()
+                launcher.join()
             }
+        }
+    }
+
+    private fun CountDownLatch.awaitUntilReleased() {
+        try {
+            await()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 }
