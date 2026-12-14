@@ -108,7 +108,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` auf `main` grün. Die Closure prüft die Integrations- und Generatorstempel nach
+- [x] `make gates` auf `main` grün. Die Closure prüft die Integrations- und Generatorstempel nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a). Ändert der Diff einen Auslöser
       nach `SPEC-542` Anm. 10 Nr. 7, fährt sie alle bestehenden E2E-Targets je einmal und nacheinander nach der
       letzten Zusammenführung mit `main` und vor dem Merge nach `main`
@@ -483,6 +483,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `SPEC-512` verlangt eine positive Wartezeit, beobachtet ist die Rundung von 999.999 ns auf 0 ms.
 - **Risiken aus §6:** Die Entscheidung zur Untergrenze ist mit 90 % erledigt. Die Produktabweichungen sind
   eingetreten und tragen denselben Folgeslice.
+- **Gate-Beleg auf `main`.** `make gates -j2` endete auf `a3c328c1c` mit Exit 0. `make stempel-check` bestätigte
+  gültige Integrations- und Generatorstempel. Die Zeilenabdeckung von `blf-engine` beträgt 92,5 % bei 90 % Untergrenze.
 - **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
