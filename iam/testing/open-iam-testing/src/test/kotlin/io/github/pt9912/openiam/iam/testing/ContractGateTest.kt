@@ -49,7 +49,7 @@ class ContractGateTest {
         )
     }
 
-    /** @spec SPEC-299 Nr. 5 Vertragsfall OWN-ADAPTER-06 */
+    /** @spec OWN-ADAPTER-06 */
     @Test
     fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {
         val result = Path.of(checkNotNull(System.getProperty("openiam.vertragsverbraucher.ergebnisse")))

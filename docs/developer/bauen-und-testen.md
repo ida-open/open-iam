@@ -464,8 +464,8 @@ die jeweils zulässigen Zustände abgewiesener Zielübergänge.
 
 Ein Testfall nennt die Festlegung, die er prüft, mit einer Zeile `@spec <Kennung>` im KDoc der Klasse oder des Falls
 ([`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 1). Die Kennung ist eine
-`SPEC-<NNN>`, eine Kennung des Lastenhefts, eine Verfeinerung oder eine Katalog-Kennung der Spezifikation; nach
-`LH-FA-<NN>` darf `Happy`, `Boundary` oder `Negative` folgen, der Rest der Zeile ist Freitext. Ein Tag der Klasse gilt
+`SPEC-<NNN>`, eine Kennung des Lastenhefts, eine Verfeinerung oder eine Katalog-Kennung aus der ersten Spalte
+einer Spezifikationstabelle. Die Tabelle kann eingerückt sein. Nach `LH-FA-<NN>` darf `Happy`, `Boundary` oder `Negative` folgen, der Rest der Zeile ist Freitext. Ein Tag der Klasse gilt
 für jeden ihrer Fälle. Zwischen KDoc und Klasse oder Fall stehen allein Annotationen. Ab der Annahme von
 [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5) trägt ein neuer Fall seine
 Kennungen in dieser Form, ebenso ein Fall, dessen KDoc sich ohnehin ändert. Eine Kennung, die der
@@ -479,6 +479,9 @@ Fall nicht prüft, bekommt keinen Tag; das hält das Review, nicht das Werkzeug.
  */
 class PostgresCounterStoreIntegrationTest {
 ```
+
+Unit-Fälle zählen mit der Herkunft ihrer Test-Einheit. Bei den externen Verbraucher-Beispielen steht die Kennung
+im Fließtext des KDoc. Der Tag gehört an den Fall des Testkits, der das Ergebnis des Verbraucher-Laufs prüft.
 
 `make spec-abdeckung` schreibt danach die [Matrix](spec-abdeckung.md); der Slice, der Tags setzt, committet sie mit.
 Form, Art, Ergebnis und Grenze stehen im [Sensor](../../harness/sensors/spec-abdeckung.md).

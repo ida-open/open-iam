@@ -43,7 +43,11 @@ herkunft-ungeprueft|s/^\[ -f "\$herkunft" \] \&\& \[ -s "\$herkunft" \] || die/t
 bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$bericht fehlt/true || die "$bericht fehlt/
 kopf-ungeprueft|s/if (\$0 !~ \/^\\{"gate":"contract-test",\/)/if (0)/
 code-span-als-katalog-uebersehen|/if (s ~ \/^`\[^`\]\*`\$\/) s = substr(s, 2, length(s) - 2)/d
-zaun-uebersehen|/zaun = !zaun; next/d
+tabelle-nur-am-zeilenanfang|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^/
+tabelle-ohne-tabulator|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^ */
+zitat-als-tabelle|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^[ \\t>]*/
+zaun-uebersehen|/^zaun != "" { next }$/d
+fremder-oder-kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/1/
 werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/s/if (werkzeug == 2) printf "W\\t%s\\n", id//
 lh-rb-als-festlegung|s/\$1 == "L" \&\& \$2 !~ \/^LH-RB-\//$1 == "L"/
 katalog-uebersehen|s/printf "K\\t%s\\n", id$/id = id/
@@ -81,6 +85,7 @@ faelle() { tr ';' '\t' >"$SOLL/faelle"; }
 mit_vertrag() { : >"$SOLL/vertrag"; }
 befund() { printf '%s\n' "$1" >>"$SOLL/befunde"; }
 zeile() { printf '%s\n' "$1" >>"$SOLL/zeilen"; }
+nicht_zeile() { printf '%s\n' "$1" >>"$SOLL/nicht_zeilen"; }
 matrix() { printf '%s\n' "$1" >>"$SOLL/matrix"; }
 nicht_matrix() { printf '%s\n' "$1" >>"$SOLL/nicht"; }
 voll() { cat >"$SOLL/voll"; }
@@ -188,6 +193,10 @@ pruefe() {
 	local z
 	if [ -f "$SOLL/zeilen" ]; then
 		while IFS= read -r z; do grep -qF -- "$z" "$out" || melde "fehlt in der Ausgabe: $z"; done <"$SOLL/zeilen"
+	fi
+	if [ -f "$SOLL/nicht_zeilen" ]; then
+		while IFS= read -r z; do ! grep -qF -- "$z" "$out" || melde "steht in der Ausgabe: $z"; done \
+			<"$SOLL/nicht_zeilen"
 	fi
 	if [ -f "$SOLL/matrix" ]; then
 		while IFS= read -r z; do grep -qxF -- "$z" "$md" 2>/dev/null || melde "fehlt in der Matrix: $z"; done \
