@@ -17,7 +17,8 @@ DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
 
-**Berührte Spec-Stellen:** `SPEC-126` · `SPEC-441` Nr. 4 c) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
+**Berührte Spec-Stellen:** `SPEC-125` b) und c) · `SPEC-126` · `SPEC-386` Nr. 9 a) · `SPEC-440` Nr. 2 f) und h) ·
+`SPEC-441` Nr. 4 c) · `SPEC-442` · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
 **Verantwortlich:** —
 
@@ -34,31 +35,24 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die zwei Zusagen, die die DoD von slice-334 nannte und die seine Klassen nicht trugen, haben ihre Fälle
-an der Klasse, die sie trägt. Die Zuordnung des Bestandsfalls zum Vergleich pseudonymisierter Werte ist geklärt und die
-fachliche Präzisierung hat einen Träger.
+**Ziel:** Die Fälle zum referenzierten Löschen prüfen den sichtbaren Zustand nach Abweisung und nach Löschung.
+Für die Rechteprüfung ist jeder Beleg der Zusage seines Aufrufpfads zugeordnet. Die Zuordnung des Bestandsfalls zum
+Vergleich pseudonymisierter Werte ist geklärt und die fachliche Präzisierung hat einen Träger.
 
 Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-5
 und
 V-6.
 
-1. **Löschen, Negative:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative
-   (Löschen)“: Solange ein anderes Objekt auf O verweist, wird die Löschung mit eindeutiger Fehlerkennung abgelehnt, O
-   und
-   die Referenzierer bleiben unverändert. Die DoD von slice-334 band die Zeile an `ObjectDeletionCleanup`; die Klasse
-   räumt Tresorverweise und Daten der Neuberechnung, sie prüft keine Referenzen. Den Fall trägt der Pfad, der
-   `OBJECT_REFERENCED` aus dem Speicher auf die Abweisung abbildet (`ObjectComponent`, Löschen). Der Slice liest zuerst,
-   welche Klasse es ist, und schreibt den Fall dorthin: Abweisung mit Fehlerkennung, O unverändert, Referenzierer
-   unverändert, kein Ereignis, kein Audit der Löschung (soweit `SPEC-441` Nr. 4 c) und `SPEC-126` es sagen, nicht
-   soweit das Ist es zeigt).
-2. **Rechteprüfung der Neuberechnung:** `SPEC-126` und
-   [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) haben an `RecalculationRightCheck` keinen
-   Tag: Die 19 Fälle tragen Tag-Zeilen zu `SPEC-386` (11), `SPEC-388` (1), `SPEC-402` (2), `SPEC-440` (1) und `SPEC-441`
-   (3); `SPEC-126` trägt allein ein Fall in `ObjectAttributeChecksTest`,
-   [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) keiner. Der Slice liest, welche Sätze von
-   `SPEC-126` die Rechteprüfung der Neuberechnung berühren (Deny-by-default, `ACCESS_DENIED`, geschützte Werte in
-   Fehlermeldungen und Payloads, Mandantengrenze), und taggt die Fälle, die sie prüfen, oder schreibt die fehlenden; die
-   Sätze, die sie nicht berühren, stehen als Ausnahme mit Grund in der Satztabelle.
+1. **Referenziertes Löschen:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
+   verlangt die Abweisung mit Fehlerkennung und den unveränderten Zustand von O und seiner Referenzierer. Nach
+   Entfernen der letzten blockierenden Referenz ist O nach der Löschung nicht mehr lesbar und die Löschung ist
+   auditiert. `ObjectComponent.delete` prüft gewöhnliche eingehende Referenzen über `ObjectRelationWriter`.
+   Der Pfad für eine Verletzung aus `ObjectStore.delete` übersetzt separat `StoreViolation(OBJECT_REFERENCED)`.
+   §3 benennt die Unit-Zustände und den jeweiligen Portbeleg.
+2. **Rechteprüfung:** `RecalculationRightCheck` beurteilt mit `RightsChangeGuard` die Rechtewirkung des geplanten
+   Rückschreibens für dessen Urheber. `SPEC-386` Nr. 9 a) trägt die Reaktion des Workers auf dieses Ergebnis.
+   `SPEC-126` und [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) betreffen die
+   Zugriffsentscheidung und die beobachtbare Antwort. §3 nennt die konkreten Aufrufe, Belege und offenen Zellen.
 3. **N-4 (Architect, 2026-12-14):** `SPEC-366` Nr. 1 a) verlangt den transaktionalen Guard-Aufruf mit `change`.
    `SPEC-356` Nr. 7 bestimmt die Gleichheit pseudonymisierter Werte und schützt geführte Attribute, solange eine
    Identität verknüpft ist. Die Bedeutung der vom Kern für den Guard mitgegebenen Vergleichsinformation bleibt offen.
@@ -91,17 +85,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Löschen: Satztabelle der Kriterien von
-      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
-      zum Löschen (Boundary, Negative) mit Zelle und Fall; ein Fall
-      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative für „referenziert“
-      in der
-      Klasse, die `OBJECT_REFERENCED` abbildet; der Fall wird unter der Mutation „Löschung trotz Referenz zugelassen“
-      und „Referenzierer verändert“ rot.
-- [ ] Rechte: Satztabelle von `SPEC-126` (jeder Satz: Zelle mit Fall an `RecalculationRightCheck` oder Ausnahme mit
-      Grund) und von [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation); jeder Fall, der einen
-      Satz prüft, trägt `@spec` mit der Stelle, deren Nummer gegen den Wortlaut gelesen ist; keine Zelle ohne Fall
-      steht als gedeckt.
+- [ ] Löschen: Die Zustandsfälle in §3 belegen für
+      [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative Fehlercode und
+      unveränderte Objekte und Relationen sowie für Boundary den erfolgreichen Übergang nach Entfernen der letzten
+      Referenz. Die Übersetzung der Speicherverletzung hat ihren eigenen Fall. Eine Löschung trotz Referenz und
+      eine persistierte Änderung eines Referenzierers trotz Abweisung machen die Negativfälle rot.
+- [ ] Rechte: Die Satzmatrix in §3 nennt zu `SPEC-126` und
+      [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) den belegten Teil, den Träger und
+      die offenen Zellen. Ein Fall zum Fehlerpfad des `RightsChangeGuard` belegt den Code und den Zustand der
+      Neuberechnungsvermerke nach `SPEC-386` Nr. 9 a). Ein `@spec` zählt für die tatsächlich geprüfte Stelle.
 - [ ] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
       Prüfung. Die unbelegte Tag-Zuordnung ist entfernt und in §3 mit Grund und Träger erfasst. Der fachliche Nachweis
       nach Präzisierung des Vertrags steht in der DoD von
@@ -129,31 +121,74 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` (Test des Löschpfads in `ObjectComponent`) | update | Fall [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative für das Löschen mit Referenz |
-| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`, `ObjectAttributeChecksTest`) | update | `@spec` `SPEC-126` und [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), fehlende Fälle |
-| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | Update des KDoc bei N-4 | Technische Prüfung präzise beschreiben und unbelegte Zuordnung entfernen |
+| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | update | Löschfälle am Driving Port, Bestandsfall zur Speicherübersetzung und KDoc zu N-4 |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Fehler bei der Rechteprüfung des Rückschreibens nach `SPEC-386` Nr. 9 a) |
+| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`) | Bestandsabgleich | `SPEC-126`, vorhandener `HIDE`-Fall |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die vier
-Testdateien, die §3 nennt oder aus dem Ziel folgen (`RecalculationRightCheckTest.kt`, `ObjectAttributeChecksTest.kt`,
-`ObjectMutationCommandRightsTest.kt`, `ObjectComponentTest.kt`) (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`,
-`@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
-Katalog-Kennungen im Text der Datei. Summe: 4 Dateien mit Fall (78 Fälle), davon 3 mit `@spec` (45 Fälle), 0 mit Kennung
-im Kommentar (0) und 1 ohne Kennung (33); keine Hilfsdatei ohne Fall. Der Lauf misst am Start neu (Schritt 12 von
-`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+**Dateien des Gegenstands** — drei Dateien mit 53 Fällen am geprüften Stand von `main` (`2feeddc05`), alle drei
+mit `@spec`. Gemessen mit `git ls-files` für die drei genannten Dateinamen unter `blf/core/blf-engine/src/test/`,
+`grep -cE '^[[:space:]]*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'` und `grep -c '@spec'`. Der Lauf
+misst am Start nach slice-437 neu (Schritt 12 von `implement-slice.md`) und gleicht die Aufrufpfade und Orakel
+von §3 gegen den dann geltenden Wortlaut und Engine-Stand ab.
 
-Bestand zu Nr. 1 des Ziels: Der Fall `eine Verletzung OBJECT_REFERENCED beim Loeschen der Objektzeile ist
-OBJECT_REFERENCED` in `ObjectMutationCommandRightsTest` trägt `SPEC-441` Nr. 4 c) und prüft Fehlerkennung und dass die
-Objektzeile bleibt; Referenzierer, Ereignis und Audit der Löschung prüft er nicht, und kein Fall dieser Dateien trägt
-[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative.
+| Datei | Fälle | `@spec`-Zeilen | Gegenstand |
+|---|---|---|---|
+| `ObjectMutationCommandRightsTest.kt` | 30 | 18 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative (referenziertes Löschen), `SPEC-441` Nr. 4 c), N-4 |
+| `RecalculationRightCheckTest.kt` | 19 | 18 | `SPEC-386` Nr. 9 a), Rechtewirkung des Rückschreibens |
+| `ObjectAttributeChecksTest.kt` | 4 | 6 | `SPEC-126`, Auslassung des mit `HIDE` entschiedenen Attributs |
 
-| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
-|---|---|---|---|---|
-| `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | `SPEC-126`, [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) (Satztabelle am Start); heute `SPEC-386`, `SPEC-388`, `SPEC-402`, `SPEC-440`, `SPEC-441` |
-| `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | `SPEC-126` (ein Tag vorhanden); Rest am Start zu messen |
-| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen); ein Fall zu `OBJECT_REFERENCED` trägt `SPEC-441` Nr. 4 c). N-4 bleibt gemäß der Zuordnung unter der Tabelle ohne Tag. |
-| `ObjectComponentTest.kt` | 33 | 0 | — | Klasse für den Fall zu Nr. 1 des Ziels am Start zu bestimmen (`git grep -n OBJECT_REFERENCED`) |
+**Zustände beim Löschen** ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+`SPEC-125` b) und c), `SPEC-440` Nr. 2 f) und h)).
+
+| Kriterium und Ausgangslage | Orakel nach dem Aufruf | Fallträger |
+|---|---|---|
+| Negative (Löschen), mindestens eine gewöhnliche eingehende Referenz | `OBJECT_REFERENCED`. O, sämtliche Referenzierer mit Werten und Versionen sowie ihre Kanten bleiben erhalten. Für den abgewiesenen Löschaufruf sind kein `OBJECT_DELETE` mit `EXECUTED` und kein löschendes `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall in `ObjectMutationCommandRightsTest`. Zwei gewöhnliche Links auf ein Ziel, Ablehnung mit zwei und nach Entfernen eines Links mit einer verbleibenden Referenz. `OCP-SC-07` prüft am Driving Port bereits die Abweisung und den Stand des Zielobjekts und seiner ausgehenden Relationen. |
+| Boundary (Löschen), letzte gewöhnliche eingehende Referenz entfernt | Nach Entfernen des letzten Links und autorisierter Löschung mit aktueller Version ergibt erneutes Lesen `OBJECT_NOT_FOUND`. Zum Ziel sind `OBJECT_DELETE` mit `EXECUTED` und das löschende `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall mit derselben Ausgangslage und der regulären Relationslöschung. `OCP-SC-07` beobachtet bereits die erfolgreiche Löschantwort und die entfernten ausgehenden Relationen. |
+| `SPEC-441` Nr. 4 c), Verletzung beim Entfernen der Objektzeile | Am Driven Port wird die referenzierte Zeile mit `StoreViolation(OBJECT_REFERENCED)` abgewiesen. Die Engine meldet `ErrorCode.OBJECT_REFERENCED` für diese Speicherverletzung. | `PERS-CT-04` in `ObjectStoreContract` prüft ein- und ausgehende Relationen. Der PostgreSQL-Fall in `ObjektUndRelationsspeicherIntegrationTest` prüft den Adapter. Der vorhandene Übersetzungsfall in `ObjectMutationCommandRightsTest` injiziert die Speicherverletzung und prüft Code und vorhandene Zeile. |
+
+Der neue Unit-Fall kann `person` als Ziel und gewöhnliche `link`-Kanten von zwei `note`-Objekten im vorhandenen Aufbau
+verwenden. Vor jeder Abweisung bildet er den Ausgangszustand ab, nach dem Aufruf liest er den Zustand erneut.
+`relationRows` im Testaufbau liegt außerhalb des Zustands, den `InMemoryUnitOfWork` wiederherstellt. Der Vergleich
+belegt den beobachteten Relationszustand des Unit-Aufbaus. Atomarität in PostgreSQL gehört zum Persistenzvertrag.
+`SPEC-442` bestimmt, wann eine abgewiesene Operation ein eigenes Audit hinterlässt. Das Orakel oben fragt nach
+dem Audit einer erfolgreichen Löschung für den betreffenden Aufruf. Die IAM-Ausnahmen und die Prüfreihenfolge
+nach `SPEC-125` c) liegen außerhalb dieser Zustandsfälle.
+
+**Zugriffsentscheidung nach `SPEC-126`.** `RecalculationRightCheck` ruft einen `RightsChangeGuard` für den
+geplanten Rechteunterschied auf. `DefaultAuthorizationStep` ruft den `PolicyPort` für die Zugriffsentscheidung auf.
+Die Unit-Fälle in §3 weisen nur die jeweilige Wirkung am aufgerufenen Pfad aus.
+
+| Satz oder Satzgruppe | Fallträger, beobachtete Zusage und offene Zelle |
+|---|---|
+| Policy-Aufruf für Objekte und Attribute; ohne Erlaubnis `DENY`; Ausnahmen nach `SPEC-382` Nr. 5 | `DefaultAuthorizationStep` mit der angebundenen Policy (`SPEC-382`, `SPEC-383`). Die rollenbasierten Objektport-Fälle prüfen konkrete Antworten. Das Rückschreiben des Workers fällt unter `SPEC-382` Nr. 5 f) und `SPEC-004` h). |
+| Schreibberechtigung vor Versionsprüfung | Objekt-Commands und deren Policy-Aufruf. Die Fälle zur Reihenfolge gehören zu slice-437. Die Rechtewirkung des geplanten Rückschreibens folgt `SPEC-386`. |
+| Geschütztes Attribut: `HIDE` lässt andere Werte sichtbar, `DENY` ergibt `ACCESS_DENIED`; Vorgabe ohne Festlegung beim Lesen und Schreiben | `ObjectAttributeChecksTest` prüft für vorgegebenes `HIDE` die Auslassung eines Attributs und die Attributabfragen. Entscheidung, Ausschließlichkeit sowie die Vorgaben ohne Festlegung gehören zur Policy nach `SPEC-385` Nr. 7 und ihrer Portbindung. Die Zellen bleiben durch den `HIDE`-Fall allein offen. |
+| Geschützte Werte fehlen in Antworten, Ereignis-Payloads und Fehlermeldungen | Der vorhandene `HIDE`-Fall belegt die Antwort eines Objektabrufs. Ereignisse und Fehlermeldungen brauchen eigene Ausgabefälle am jeweiligen Port. `SEC-01`, `SEC-12` und `SEC-31` benennen die Kriterien in `SPEC-057`. |
+| Existenzaussagen: fehlend oder nicht lesbar; Typrecht `ALL_OF_TYPE`; `ACCESS_DENIED` bzw. `OBJECT_NOT_FOUND` | `OQP-SC-01` (`ObjectQueryScenarios`) am Driving Port prüft den Code bei eingeschränktem und uneingeschränktem Typrecht und gleiche Texte für die Fälle mit `ACCESS_DENIED`. |
+| `RELATION_INVALID` unterscheidet fehlende und nicht lesbare Ziele nicht; `OBJECT_REFERENCED` nennt nur lesbare Referenzierer | `OCP-SC-08` prüft gleichen Code und Text der Relationsabweisung. `OCP-SC-07` prüft, dass die Kennung des nicht lesbaren Referenzierers fehlt. Die Ausgabe einer lesbaren Kennung wird dort nicht geprüft. Die Speicherverletzung trägt keine Leseberechtigung. |
+| Ausnahme `decide`: Freigabe ohne Lese-/Listenrecht; unbekannter oder mandantenfremder Vorschlag nur mit uneingeschränktem Leserecht unterscheidbar | Die IAM-Command- und Query-Pfade nach `SPEC-308` Nr. 2 f) und Nr. 3 sowie `SPEC-423` Nr. 2 und Nr. 3 tragen diesen Vertrag. Sie gehören nicht zum Rückschreiben des Workers. |
+| Ausnahme `FAILED`: `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` auch bei einem nicht lesbaren Objekt | Die Auflösung einer `PolicyDecision.FAILED` und die Antwort am Objektport gehören zur Zugriffsentscheidung. Ein injiziertes `RightsCheck.Reject` prüft den Worker unter `SPEC-386`. |
+| Mandant des Aufrufs; bei fremder Kennung gleicher Code und Text wie bei fehlender Kennung | `OQP-SC-01` prüft die Codes für beide Ausgänge und gleiche Texte bei `ACCESS_DENIED`. Der Textvergleich für `OBJECT_NOT_FOUND` steht als eigene Zelle am Objektport. `RecalculationRightCheckTenantTest` aus slice-438 prüft die interne Mandantenweitergabe für Guard und Speicher. |
+
+**Messmethode von [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).**
+Die folgenden Träger ergänzen den Unit-Beitrag, soweit ihre Orakel die jeweilige Zelle beobachten.
+
+| Kriterium | Träger und Reichweite |
+|---|---|
+| Rollenmatrix für Lesen, Schreiben, Listen, Referenzen, Fehlermeldungen | Objektport-Fälle `OQP-SC-01`, `OQP-SC-04`, `OCP-SC-07` und `OCP-SC-08` und Policy-Fälle nach `SPEC-057`. Die Satzmatrix hält die konkreten lokalen Belege fest. |
+| Mandantenfremde Objekte, Listen, Referenzen, Ereignisse und Fehler sowie Zugriffsentscheidungen und -abfragen | Objekt- und Relationsports, Ereignisauslieferung und IAM gemäß `SPEC-300` und den verknüpften Kriterien in `SPEC-057` und `SPEC-085`. `E2E-006`, `E2E-010` und `E2E-020` sind Katalogkriterien. Ein Unit-Fall zum Guard deckt diese Pfade nicht ab. |
+| Weitere mandantenfremde IAM- und Organisationsressourcen, Rechte aus Beziehungen, Erklärungen/Stapel/Listen, Quell- und Zielzugänge, Principal-Zuordnungen und Bindung an die Authentisierung | Jeweilige IAM-, Quellen-, Ziel- und Driving-Adapter-Verträge gemäß den Verweisen der Messmethode. Diese Vertragsgrenzen liegen außerhalb des Löschens und des Rückschreibens. |
+
+**Unit-Orakel zum Worker.** `RecalculationRightCheckTest` beobachtet bereits die geprüften Urheber bei `Allow` und
+`UndeterminedValue` mit Vermerk bei `OWN_ADVANTAGE_REJECTED` bzw. `POLICY_LIMIT_EXCEEDED`. Bei
+`POLICY_UNAVAILABLE` prüft der vorhandene Fall den geworfenen Code und die Liste neu geschriebener Vermerke.
+Der zusätzliche Zustand für `SPEC-386` Nr. 9 a) (2) und (3) ist ein bestehender Vermerk, dessen Eingaben alle
+neu geschrieben sind, bei einem Wert, der von `baseline` abweicht. Bei `POLICY_UNAVAILABLE` wirft der Aufruf diesen
+Code, und der Vermerk wird im Unit-Aufbau weder ersetzt noch entfernt. Bei `Allow` liefert derselbe Aufbau den
+neuen Wert und entfernt den Vermerk mit dessen Version. Die Abschlusstransaktion des Workers und die Wiederholung
+des Auftrags folgen `SPEC-004` h) und j). `RecalculationTest` prüft bereits den Versuchszähler bei Policyfehlern.
 
 **Tag-Zuordnung N-4:** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen
 Pseudonyme an den Guard“ prüft den Inhalt der Map für einen verglichenen Wert und für eine Änderung eines anderen
@@ -165,15 +200,9 @@ KDoc und Matrix folgen dieser Zuordnung. Name, Quellsatz, Aufbau und beide Asser
 Der spätere fachliche Nachweis liegt bei
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 
-**Vor dem ersten Fall:** (1) Der Implementer liest `SPEC-126` Satz für Satz und
-[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative des
-Löschens und legt die Satztabelle an (Satz, Klasse, Fall oder Ausnahme mit Grund). (2) Er sucht für Nr. 1 die Klasse
-mit `OBJECT_REFERENCED` (`git grep -n OBJECT_REFERENCED blf/core/blf-engine/src/main/`) und nennt sie. (3) Er hält den
-Befund N-4 beim Abgleich der Tag-Zuordnung fest. Erst dann Fälle.
-
-**Zustandsraum Löschen:** Referenzen auf O (keine · eine · mehrere · die letzte entfernt) gegen Ausgang (gelingt ·
-abgelehnt mit Fehlerkennung); Referenzierer und O nach der Ablehnung (unverändert). Die Zelle „die letzte entfernt“ ist
-die Boundary (Löschen) aus dem Lastenheft und hat in slice-334 vier Fälle.
+**Vor dem ersten Fall:** Der Implementer prüft am gültigen Start die Satzmatrix und die Testdateien gegen den
+Engine-Stand nach slice-437. Er hält fest, welche offenen Zellen dort bereits einen passenden Fall haben, und
+bestätigt die Tag-Zuordnung für N-4. Offene Zellen an anderen Pfaden bleiben als solche kenntlich.
 
 **Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
 committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
@@ -182,11 +211,9 @@ verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit
 `pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
 Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
 
-Erste Mutationen, geplant: Löschung trotz Referenz zugelassen (`OBJECT_REFERENCED` nicht abgewiesen); Referenzierer
-nach der Ablehnung verändert; in `RecalculationRightCheck` die Entscheidung `DENY` als Erlaubnis gelesen (Deny-by-
-default gebrochen); ein geschützter Wert in der Fehlermeldung; die Prüfung im Mandanten eines anderen Auftrags (die
-Mandanten-Mutationen selbst trägt slice-438).
-
+Mutationsorakel im lokalen Unit-Aufbau: Abweisung bei einer blockierenden Referenz, unveränderte Referenzierer nach
+der Abweisung, erfolgreicher Abschluss nach Entfernen der letzten Referenz und unveränderter bestehender
+Neuberechnungsvermerk bei `POLICY_UNAVAILABLE`.
 
 ## 4. Trigger
 
@@ -224,10 +251,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Klasse mit `OBJECT_REFERENCED` ist nicht `ObjectComponent`, und der Fall braucht einen Aufbau, den keine
-  Testklasse
-  hat. — **Ausgang:** weiter offen, bis der Lauf es zeigt; ein Aufbau über Sichtbarkeit oder Konstruktor hinaus geht
-  zurück zur Zerlegung.
+- Die Zustandsfälle verwenden gewöhnliche, blockierende Links. Die Eignung des Aufbaus nach slice-437 und die
+  getrennte Beobachtung der beiden Löschfehlerpfade weist der Lauf nach. — **Ausgang:** weiter offen.
+- Ein Test des Guards mit einem vorgegebenen Ergebnis liefert keine Aussage über die Zugriffsentscheidung oder
+  deren Ausgabe. Die offenen Antwortzellen bleiben bis zum passenden Beleg am Objektport offen. — **Ausgang:**
+  weiter offen.
 - Eine falsche Tag-Zuordnung zu N-4 zählt in der Matrix als fachlicher Beleg. Bei der Closure belegen der erzeugte
   Bericht und die unveränderte ausführbare Prüfung die Korrektur. §7 nennt den offenen fachlichen Nachweis mit
   [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 als Träger.
