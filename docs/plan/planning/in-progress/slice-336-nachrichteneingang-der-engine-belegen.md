@@ -164,10 +164,10 @@ Schnittstellen gegen die gebundenen Doubles.
   registrierte Snapshot-Version und die Änderungsart, ein deklariertes Ereignis Definition und Instanz. Der Fall
   übernimmt Typ, Header und Bytes aus derselben Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über
   `trace` lesbar. Jeder Mandant verwendet eigene installationsweit eindeutige Objektkennungen, Relationen und einen
-  eigenen Regelstand. Das Orakel liest die Spur und die festgeschriebenen Aufträge im gebundenen Speicher. Für die Zähler
+  eigenen Regelstand. Das Orakel liest Spur und Aufträge im gebundenen Speicher. Für die Zähler
   und Warnungen gilt die exportierte Liste aus `MemoryObservability` mit exakter Häufigkeit und zulässigen Feldern.
 - Die Neuberechnung nutzt registrierte Snapshots für Objekte und Relationen sowie einen aktiven Stand je Mandant.
-  `ObjectComponent` schreibt die Änderung und ihre offene Eingabe. Vor dem Empfang bleibt diese ungebunden. Danach tragen
+  `ObjectComponent` schreibt die Änderung und ihre offene Eingabe. Vor dem Empfang bleibt sie offen. Danach führen
   die erwarteten Aufträge Kennung und Version der Ursache, Objekt, Regelstand und Urheber. Die Löschung führt `sourceId`
   und `targetId` aus ihrer gespeicherten Hülle. Exakte Gleichheit beim Replay bezieht sich auf den festgeschriebenen
   Auftragsbestand.
@@ -355,6 +355,34 @@ Archivs lief als Stichprobe. Das Target übernahm den gültigen Stempel der Gene
 Lauf und Berichte liegen unter
 `.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
+### Nacharbeit aus Review F-1 bis F-5
+
+`make test`, `make coverage-check`, `make spec-abdeckung` und `make contract-test` belegen den Korrekturstand
+`9cbaf411c`. Auf JDK 21 und 25 bestanden je 21 Broker-Fälle. Abdeckung und Fallzahl entsprechen dem Unit-Stand oben.
+Die getrennten Kennungen aus F-1 sind in persistierten Objektänderungen, offenen Ursachen und Aufträgen sichtbar.
+F-4 verwendet die vollständigen Feldmengen gemäß `SPEC-465` Nr. 1 und 4. F-5 bindet den Startfall an die
+Teilnehmerfreigabe nach `SPEC-428` Nr. 1. Die isolierten Gegenproben auf `9cbaf411c` endeten wie folgt.
+
+| Stelle | Einzelne Mutation | Roter Fall oder Orakel |
+|---|---|---|
+| `BrokerIntakeSignals.deliveryFailed` | Derselbe Zähleraufruf zweimal | Der Vergleich der Häufigkeiten im Fehlschlagfall von `BrokerConsumerIntakeTest` |
+| `BrokerIntakeSignals.deliveryFailed` | Delta zwei statt eins | Derselbe Häufigkeitsvergleich mit veränderter Zählerprobe |
+| `BrokerIntakeSignals.deliveryFailed` | Dieselbe Warnung zweimal | Der Vergleich der Warnungen je gescheitertem Verbraucher |
+| `BrokerMessageIntake.receiveAdmitted` | Rollback nach der Handlerwirkung und trotzdem ACK | Der Abschaltfall erwartet bei ACK den festgeschriebenen Zählerstand eins und findet null |
+| `BrokerIntakeAdmission.finish` | ACK nach `CLOSED` zulassen | Der Abschaltfall verlangt beim späten Abschluss `RETRY` |
+| `BrokerIntakeAdmission.finish` | In `SHUTTING_DOWN` auch vor Fristende `RETRY` liefern | Der Abschaltfall verlangt bei Abschluss vor Fristende `ACKNOWLEDGE` |
+| `BrokerIntakeAdmission.enter` | Zweite Aufnahme in `SHUTTING_DOWN` zulassen | Der Abschaltfall verlangt `RETRY` für neu eintreffende Arbeit |
+| `BrokerMessageIntake.verify` | Spur im anderen Mandanten lesen | Transport-, Frist- und Abschaltfälle erkennen die fehlende Verarbeitung der richtigen Spur |
+| `BrokerMessageIntake.verify` | Abweichenden vorhandenen Prüfwert akzeptieren | Der Transportfall weist den abweichenden Prüfwert ab |
+| `BrokerMessageIntake.receiveAdmitted` | Rollenfremden Typ mit `RETRY` beantworten | Typfilter und Broker-Freigabefall verlangen wirkungsloses ACK |
+| `RecalculationScheduler.scheduleRoot` | Quellobjekt statt der erreichten Wurzel im Auftrag speichern | Der Calculation-Fall vergleicht den Wurzelbezug je Mandant |
+| `RecalculationScheduler.scheduleRoot` | Ursachenversion im Auftrag um eins erhöhen | Der Calculation-Fall vergleicht die auslösende Version |
+| `RecalculationScheduler.receive` | Aufträge ohne offene Eingabe materialisieren | Der Wiederholungsfall prüft den unveränderten Auftragsbestand nach neuem Relationspfad |
+
+Die Ergebnisliste `review-mutationen/ergebnisse.tsv` enthält die Fallnamen. Die einzelnen Logs zeigen den
+Assertionsfehler und den Make-Exit 2. Die Berichte liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -407,7 +435,8 @@ dasteht.
 - Zeigt ein Fall eine Vertragsabweichung, führt §7 den Befund und seinen Träger auf.
 - `OutboxEventWriter` setzt derzeit kein `schemaVersion` auf `ObjectChanged.v2` (`SPEC-465` Nr. 1).
   Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen den Befund
-  aus `slice-145`. Der Trigger ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur. Die Empfangs-Fixture verwendet die
+  aus `slice-145`. Der Trigger ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur.
+  Die Empfangs-Fixture verwendet die
   registrierte Snapshot-Version und beobachtet separat die festgeschriebene Objektänderung mit ihrem offenen Eintrag.
 
 ## 7. Closure-Notiz
