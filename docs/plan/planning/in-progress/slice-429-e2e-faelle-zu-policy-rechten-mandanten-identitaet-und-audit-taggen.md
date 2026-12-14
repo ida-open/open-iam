@@ -129,35 +129,36 @@ Aussagen-Berührung steht hier gar nicht.
 **Dateien des Gegenstands.** Gemessen auf `main` (`33e02aa77`, 2026-12-14) mit
 `git ls-files -- 'referenzanwendung/src/durchstich/*.kt' 'referenzanwendung/src/durchstich/*.java'`.
 Fälle zählt je Datei `grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'`.
-Kennungen und Fundorte stammen aus Treffern für `LH-`, `SPEC-`, `-E2E-` und `-SC-` im Dateiinhalt.
+Kennungen und Fundorte stammen aus Treffern für `LH-`, `SPEC-`, `E2E-`, `ISO-` und `-SC-` im Dateiinhalt.
 Der Quellsatz enthält 61 Kotlin-Dateien, davon 44 mit 184 Fällen. Die Tabelle erfasst 33 Testdateien mit 128 Fällen
 und 15 Hilfsdateien. Die übrigen 11 Testdateien mit 56 Fällen und zwei Hilfsdateien stehen in §3 von
 [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 | Gruppe | Testdateien (Fälle) | Dateien mit `@spec` (getaggte Fälle) | Dateien mit Kennung im Kommentar ohne `@spec` (Fälle) | Dateien mit Kennung im Code ohne `@spec` (Fälle) | Dateien ohne Kennung (Fälle) |
 |---|---|---|---|---|---|
-| 1 | 14 (61) | 0 (0) | 5 (19) | 1 (3) | 8 (39) |
-| 2 | 19 (67) | 1 (1) | 4 (27) | 0 (0) | 14 (38) |
+| 1 | 14 (61) | 0 (0) | 6 (20) | 1 (3) | 7 (38) |
+| 2 | 19 (67) | 1 (1) | 8 (41) | 0 (0) | 10 (24) |
 
-Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`). Bei Abweichung zieht er §1, die DoD und die
-Dateitabelle im selben Commit nach.
+Die Startmessung auf `379a62be7` bestätigt Datei- und Fallmenge. Sie erfasst auch die in KDocs genannten
+Katalogformen `E2E-NNN` und `ISO-NN`. §7 nennt die Fälle ohne passende Szenario-Zeile und den jeweiligen Teilbeleg.
+Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor der Änderung.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Bestand | erwartete Festlegungen |
 |---|---|---|---|---|
-| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | Vier Katalog-Zeilen, Zuordnung je Fall am Start |
-| `TenantPolicyRuleDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `TenantModelPostgresTest.kt` | 10 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `TenantAllowlistPostgresTest.kt` | 6 | 0 | SPEC-336 | Szenario und Anforderung am Start zu messen |
-| `MutationRightsPostgresTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `MutationRightsBackgroundPostgresTest.kt` | 2 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Szenario und Anforderung am Start zu messen |
-| `ProzessRechtePostgresTest.kt` | 5 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Szenario und Anforderung am Start zu messen |
-| `AccessReadDurchstichTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `AccessSourcesContractDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `OperatorBindingPostgresTest.kt` | 6 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `AuditVerifierDurchstichTest.kt` | 3 | 0 | `AVR-SC-01`, `AVR-SC-02`, `AVR-SC-03` (Literale im ersten Fall) | `SPEC-482` Nr. 9 führt sie als Prüffälle einer Aufzählung. Zuordnung zu einem Tabellen-Szenario je Fall prüfen |
-| `AustrittUeberAlleModuleTest.kt` | 1 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-301 SPEC-446 | Szenario und Anforderung am Start zu messen |
-| `PrincipalIdentityDurchstichTest.kt` | 13 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `SourcePseudonymEqualityDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | `SPEC-384` · `SPEC-385` · `SPEC-441` |
+| `TenantPolicyRuleDurchstichTest.kt` | 2 | 0 | — | `SPEC-384` · `SPEC-460` |
+| `TenantModelPostgresTest.kt` | 10 | 0 | — | `SPEC-384` · `SPEC-386` · `SPEC-042` · `SPEC-041` · `SPEC-385` |
+| `TenantAllowlistPostgresTest.kt` | 6 | 0 | SPEC-336 | `SPEC-336` · `SPEC-185` |
+| `MutationRightsPostgresTest.kt` | 3 | 0 | — | `SPEC-386` |
+| `MutationRightsBackgroundPostgresTest.kt` | 2 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | `SPEC-386` |
+| `ProzessRechtePostgresTest.kt` | 5 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | `SPEC-401` · `SPEC-386` · `SPEC-443` · `SPEC-441` |
+| `AccessReadDurchstichTest.kt` | 3 | 0 | — | `SPEC-315` |
+| `AccessSourcesContractDurchstichTest.kt` | 1 | 0 | `ISO-01` (Vertragskatalog der Verantwortungsquelle) | Fallliste in §7 |
+| `OperatorBindingPostgresTest.kt` | 6 | 0 | — | `SPEC-357` |
+| `AuditVerifierDurchstichTest.kt` | 3 | 0 | `AVR-SC-01`, `AVR-SC-02`, `AVR-SC-03` (Literale im ersten Fall) | `SPEC-482` · `SPEC-222` |
+| `AustrittUeberAlleModuleTest.kt` | 1 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-301 SPEC-446 | `SPEC-446` · `SPEC-301` |
+| `PrincipalIdentityDurchstichTest.kt` | 13 | 0 | — | `SPEC-428` · `SPEC-349` · `SPEC-346` · `SPEC-348` |
+| `SourcePseudonymEqualityDurchstichTest.kt` | 1 | 0 | — | `SPEC-443` · `SPEC-361` |
 | `AuditVerifierPostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `MutationRightsFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `MutationRightsModel.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
@@ -166,25 +167,25 @@ Dateitabelle im selben Commit nach.
 | `TenantPolicyGraphModel.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `ArchivePostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `Mandanten.kt` | 0 | — | SPEC-453 | kein Fall, kein Tag-Ziel |
-| `DurchstichTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-249 | Szenario und Anforderung am Start zu messen |
-| `NeuberechnungTest.kt` | 11 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) SPEC-249 | Szenario und Anforderung am Start zu messen |
-| `CalculationMessagingDurchstichTest.kt` | 4 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RecalculationCatchupDurchstichTest.kt` | 4 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RecalculationPriorityPostgresTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RecalculationStandUpgradePostgresTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `ModelRecalculationPostgresTest.kt` | 8 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RuleActivationPostgresTest.kt` | 7 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RuleActivationProcessTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) `REG-E2E-016` `SPEC-460` | Die drei Tags stehen am ersten Fall. Zuordnung je Fall am Start prüfen |
-| `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | SPEC-256 | Szenario und Anforderung am Start zu messen |
-| `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `ObjectMutationLockDurchstichTest.kt` | 3 | 0 | SPEC-386 | Szenario und Anforderung am Start zu messen |
-| `ObjectVersionProvenancePostgresTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `ProvenanceUpgradeCatalogTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RegistryObjectPortDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RegistryLegacyDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `RegistryTextUpgradeDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `PostgresSchemaDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `DurchstichTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-249 | `SPEC-042` · `SPEC-382` · `SPEC-443` · `SPEC-249` · `SPEC-441` · `SPEC-300` · `SPEC-440` · `SPEC-302` · `E2E-007` · [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| `NeuberechnungTest.kt` | 11 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) SPEC-249 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-249` · `SPEC-461` · `SPEC-041` · `SPEC-004` · `SPEC-386` · `SPEC-301` · `SPEC-300` |
+| `CalculationMessagingDurchstichTest.kt` | 4 | 0 | `E2E-002` | `E2E-002` · [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-386` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) |
+| `RecalculationCatchupDurchstichTest.kt` | 4 | 0 | — | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-486` · `SPEC-441` |
+| `RecalculationPriorityPostgresTest.kt` | 2 | 0 | `E2E-053` | `SPEC-004` |
+| `RecalculationStandUpgradePostgresTest.kt` | 1 | 0 | — | Fallliste in §7 |
+| `ModelRecalculationPostgresTest.kt` | 8 | 0 | — | `SPEC-386` · `SPEC-004` · `SPEC-041` |
+| `RuleActivationPostgresTest.kt` | 7 | 0 | `E2E-053` | `SPEC-441` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) · `SPEC-428` · `SPEC-386` · `SPEC-041` |
+| `RuleActivationProcessTest.kt` | 1 | 0 | `E2E-053` | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) |
+| `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) `REG-E2E-016` `SPEC-460` | `REG-E2E-016` · `SPEC-460` · [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) · `SPEC-340` |
+| `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | `E2E-011` · SPEC-256 | `SPEC-125` · `SPEC-443` · `SPEC-386` |
+| `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | `SPEC-386` |
+| `ObjectMutationLockDurchstichTest.kt` | 3 | 0 | SPEC-386 | `SPEC-386` · `SPEC-443` |
+| `ObjectVersionProvenancePostgresTest.kt` | 3 | 0 | — | `SPEC-441` |
+| `ProvenanceUpgradeCatalogTest.kt` | 2 | 0 | — | Fallliste in §7 |
+| `RegistryObjectPortDurchstichTest.kt` | 2 | 0 | — | `SPEC-440` |
+| `RegistryLegacyDurchstichTest.kt` | 1 | 0 | — | Fallliste in §7 |
+| `RegistryTextUpgradeDurchstichTest.kt` | 1 | 0 | — | Fallliste in §7 |
+| `PostgresSchemaDurchstichTest.kt` | 1 | 0 | — | `SPEC-256` |
 | `CalculationGraphFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `RecalculationPriorityFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `RegistryTextEqualityProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
@@ -297,6 +298,442 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
+
+### Fallzuordnung des Implementers
+
+Die Startprüfung ordnet 3 Fällen eine Katalogkennung zu. Die übrigen 125 Fälle
+stehen unten mit ihren jeweiligen Prüfgegenständen und Kataloglücken. Davon bleiben 16 vollständig ohne Tag.
+Soweit ein Fall eine einzelne Festlegung belegt, nennt sein KDoc die belegte Klausel. Das Urteil über neue
+oder enger geschnittene Szenarien trägt der Architect nach der Closure.
+
+| Datei | Fall | vollständiges Szenario |
+|---|---|---|
+| `DurchstichTest.kt` | „zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT“ | `E2E-007` |
+| `CalculationMessagingDurchstichTest.kt` | „lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte“ | `E2E-002` |
+| `MultiRelationPathDurchstichTest.kt` | „REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse“ | `REG-E2E-016` |
+
+#### Fälle ohne Szenario
+
+**`TenantPolicyGraphDurchstichTest.kt`**
+
+- „signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus“ (`ohne-szenario`). Der Graph
+  belegt Rollen- und Relationsregeln. Für POL-E2E-001 fehlen das Zeitfenster und die Mutation, für POL-E2E-004 die
+  Tiefen-, Aufwands- und Zyklusfälle, für POL-E2E-006 der Principal ohne Identität und für POL-E2E-011 der zweite
+  Mandant.
+- „ein Fremdcommit nach Modelllesung wird erst in der nächsten Entscheidung sichtbar“ (`ohne-szenario`). Ein
+  Fremdcommit wird erst bei der Folgeentscheidung wirksam. POL-E2E-003 fordert weitere Arten des Entzugs sowie
+  Entscheidungen einer zweiten Instanz.
+- „nicht lesbare Relation liefert einen Fehler statt fachlicher Abwesenheit“ (`ohne-szenario`). Eine nicht lesbare
+  Relation führt zu POLICY_UNAVAILABLE; POL-E2E-009 verlangt zusätzlich die asynchrone Verarbeitung und die
+  ausgefallene eigene Port-Umsetzung.
+- „blockierte Graphlesung hält Aufruferfrist ein und lässt die Lesetransaktion verwendbar“ (`ohne-szenario`). Die
+  blockierte Graphlesung hält die Aufruferfrist ein; POL-E2E-004 beschreibt Auswertungsgrenzen für Tiefe und Aufwand.
+- „Sperrkonflikt im Graphen behält das Signal des Transaktionsträgers“ (`ohne-szenario`). Der Lock-Timeout bleibt ein
+  Konflikt des Transaktionsträgers. POL-E2E-009 beschreibt eine fachliche Nichtverfügbarkeit mit Wiederaufnahme.
+
+**`TenantPolicyRuleDurchstichTest.kt`**
+
+- „Compiler und echter Aufruf vergleichen Zeitpunkte an der Mikrosekundengrenze“ (`ohne-szenario`). Die Staffelung um
+  eine Mikrosekunde prüft call.time. In POL-E2E-001 begrenzt die Zeitbedingung eine Änderung über eine
+  Eigentümergruppe.
+- „signiertes Modell vergleicht Dezimalwerte aus PostgreSQL nach ihrem Zahlenwert“ (`ohne-szenario`).
+  PostgreSQL-Dezimalwerte gleicher und verschiedener Zahlenwerte werden verglichen. REG-E2E-004 verlangt eine Reihe
+  verschiedener Rechenoperatoren an berechneten Attributen.
+
+**`TenantModelPostgresTest.kt`**
+
+- „ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert“ (`ohne-szenario`). Das signierte Modell
+  wird geprüft und liest echte Objektwerte. POL-E2E-001 verlangt Rollen und eine Eigentümergruppe, POL-E2E-005 die
+  Simulation eines Entwurfs mit unverändert erlaubtem Aufruf.
+- „Schemaport der Modellkomposition verwendet die konfigurierte Kennungsform“ (`ohne-szenario`). Der Schemaport
+  akzeptiert die eingestellte Kennungsform. E2E-037 verlangt zusätzlich Typliste, Rechteabweisung und Vergleich vor
+  der Initialisierung.
+- „Mandant Signatur Paketart und hoechste Aktivierungssequenz bleiben an ihren Geltungsraum gebunden“
+  (`ohne-szenario`). POL-E2E-012 und E2E-022 verlangen weitere Signaturvarianten, Modelle der Installation und weitere
+  Übergabe- bzw. Wiederherstellungsvarianten.
+- „Fehler bei Prueffaellen Identitaet und Audit aendern den Modellstand nicht“ (`ohne-szenario`). Der Fall beobachtet
+  auch Identitäts- und Auditfehler. POL-E2E-008 verlangt zusätzlich Modelle ohne Prüffall und ohne Freigabe sowie ein
+  Skript.
+- „ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit“ (`ohne-szenario`). Die
+  manipulierte aktive Fassung ergibt FAILED und einen Ladebeleg; POL-E2E-009 verlangt zusätzlich asynchrone
+  Verarbeitung und Wiederaufnahme.
+- „regulärer Objektport behält den Modelllesestand bis zum Ende des Aufrufs“ (`ohne-szenario`). E2E-008 kombiniert den
+  Snapshot-Wechsel mit einem fehlenden gepinnten Regelstand. Der Fall beobachtet den Modelllesestand beim Objektlesen.
+- „wartende Liste sieht den Rechteentzug nach der regulären exklusiven Sperre“ (`ohne-szenario`). Der Fall misst einen
+  wartenden Aufruf nach dem Commit des Entzugs; POL-E2E-003 verlangt weitere Entzugsvarianten und die zweite Instanz.
+- „wartende Liste sieht Rechteentzug auch beim ersten Eintrag des Rechtezählers“ (`ohne-szenario`). Der Fall misst den
+  Entzug bei der ersten Zählerzeile; POL-E2E-003 geht über diese Sperrvariante hinaus.
+- „kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist“ (`ohne-szenario`). Der kalte
+  Katalog hat nach einer langsamen Metadatenabfrage ein Restbudget. POL-E2E-004 misst Grenzen der Graphenauswertung.
+- „ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit“ (`ohne-szenario`). Der gespeicherte fremde
+  Nachweis führt zu Ladeaudit und POLICY_UNAVAILABLE. E2E-022 prüft unter anderem die fremde Übergabe und Aktivierung.
+
+**`TenantAllowlistPostgresTest.kt`**
+
+- „Mandanten gesperrt, geloescht und getrennt“ (`ohne-szenario`). TEN-E2E-003 und E2E-020 verlangen andere Ports und
+  Aufrufkontexte als die Betreiberübergabe der Freigabeschlüssel.
+- „Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln“ (`ohne-szenario`). Gemischte
+  Altbelege nach Rotation und deren Betreiberbindung sind in E2E-022 nicht als Ablauf beschrieben.
+- „Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos“ (`ohne-szenario`). E2E-022 verlangt
+  gleichzeitige Paketaktivierungen, der Fall prüft konkurrierende Schlüsselübergaben.
+- „Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op“ (`ohne-szenario`). Ausfall und
+  instanzbezogene Sperre bei der Schlüsselübernahme sind in E2E-022 nicht als Fall beschrieben.
+- „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“ (`ohne-szenario`). Der
+  Fall verwendet eine abgewiesene Auditzeile während der Schlüsselübernahme, keine in E2E-022 genannte
+  Signaturvariante.
+- „parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar“ (`ohne-szenario`).
+  Die historische Schlüsselzeile wird während einer Leseoperation gelöscht. E2E-008 verlangt den fehlenden gepinnten
+  Regelstand bei einer Mutation.
+
+**`MutationRightsPostgresTest.kt`**
+
+- „Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl“ (`ohne-szenario`). Der
+  Wechsel wird zwischen Vorbereitung und Sperre injiziert; POL-E2E-046 verlangt zwei fachliche Änderungen, die erst
+  gemeinsam einen Vorteil ergeben.
+- „Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl“ (`ohne-szenario`). Der
+  Regelstand wechselt während der Vorbereitung. E2E-008 fordert auch den fehlenden gepinnten Stand.
+- „wiederholter Standwechsel endet an der Versuchsschranke ohne Fachschreibvorgang“ (`ohne-szenario`). Wiederholte
+  Standwechsel enden vor der Mutation. E2E-008 beschreibt einen Snapshot-Wechsel während der Auswertung und zusätzlich
+  den fehlenden gepinnten Stand.
+
+**`MutationRightsBackgroundPostgresTest.kt`**
+
+- „Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person“ (`ohne-szenario`). POL-E2E-033
+  verlangt einen Prozess über EMIT_EVENT und WAIT_FOR_EVENT, der Fall weist nach Rückschreiben eine Rolle über den
+  Prozess zu.
+- „Rückschreiben und Prozessbefehl zugunsten der auslösenden Person werden nach zwei Schritten abgewiesen“
+  (`ohne-szenario`). POL-E2E-033 verlangt zusätzlich einen Command der begünstigten Person und den Policy-Ausfall.
+  POL-E2E-044 verlangt die Bestätigung und ihre Gegenfälle.
+
+**`ProzessRechtePostgresTest.kt`**
+
+- „die Verarbeitung weist einer fremden Identitaet die Rolle zu, der eigenen nicht“ (`ohne-szenario`). Eigene
+  Rollenzuweisung und Gegenprobe mit fremder Person sind Teil von POL-E2E-038; dort fehlen hier Zugriffsanfrage,
+  Entscheidung und Abgleichsmerkmal.
+- „die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt“ (`ohne-szenario`).
+  POL-E2E-032 verlangt weitere Wege des Entzugs und Rollenänderungen; dieser Fall beobachtet END_ASSIGNMENT im
+  Prozess.
+- „eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet“ (`ohne-szenario`).
+  Der Gegenfall zum eigenen Verbot ist in POL-E2E-032 nicht als Prozessablauf beschrieben.
+- „derselbe Schritt mit derselben commandId hat keine zweite Wirkung“ (`ohne-szenario`). Der Fall wiederholt einen
+  Prozessschritt über dieselbe Kennung. E2E-034 verlangt weitere Wiederholungs- und Konfliktvarianten.
+- „ein scheiternder Mitschreiber rollt Zuweisung, Relation, Revision, Ereignis und Audit zurueck“ (`ohne-szenario`).
+  E2E-032 verlangt Fehler nach jedem Schreiben, beim Commit und weitere konkurrierende Mutationen.
+
+**`AccessReadDurchstichTest.kt`**
+
+- „Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter“ (`ohne-szenario`). POL-E2E-003
+  beobachtet fachliche Policy-Entscheidungen nach weiteren Entzugsarten. Hier werden die Zuweisungsquellen an ihrer
+  Zeitgrenze gelesen.
+- „Vormerkungen stammen aus den Access-Sätzen des Mandanten“ (`ohne-szenario, ohne Tag`). Die Access-Lesesicht für
+  vorgemerkte Zugriffe und die fehlende Governance-Anbindung sind kein Szenario von POL-E2E-020 oder TEN-E2E-008.
+- „Owner-Paare bleiben bei mehrfacher Zuordnung eindeutig und Ruhen folgt dem Principal“ (`ohne-szenario, ohne Tag`).
+  Der Quellenadapter dedupliziert Owner-Paare und berücksichtigt ruhende Zuordnung. GOV-E2E-014 verlangt Ruhen,
+  Wiederkehr und Bestätigung in einem fachlichen Ablauf.
+
+**`AccessSourcesContractDurchstichTest.kt`**
+
+- „Verantwortungsquelle hält den ISO-01-Katalog in PostgreSQL“ (`ohne-szenario, ohne Tag`). ISO-01 im Funktionsnamen
+  gehört zum Vertragskatalog der Verantwortungsquelle. Die gleichnamigen Tabellenzeilen der Spezifikation betreffen
+  RecordStore-/Mandantenisolation beziehungsweise Schlüsselbestände.
+
+**`OperatorBindingPostgresTest.kt`**
+
+- „eine unaufgeloeste Entfernen-ID ohne Teilnehmer sperrt den bisherigen Zugang bis zum Erfolg“ (`ohne-szenario`). Die
+  offene Entfernen-Kennung ohne Teilnehmer ist kein Kataloglauf zu Quellen oder Provisionierungszielen.
+- „ein freier Wert wartet auf Commit und nach Rollback uebernimmt der zweite Mandant“ (`ohne-szenario`). SEC-45
+  behandelt mehrere unerlaubte Zugänge über die fachliche Schnittstelle; die geprüfte Claim-Reservierung bis Commit
+  oder Rollback ist davon ein eigener Konkurrenzfall.
+- „ein fehlender Mandant hinterlaesst auch nach Restore keinen reaktivierbaren Stand“ (`ohne-szenario`). Die
+  Bindungsübergabe und Restore-Nachprüfung für einen nie angelegten Mandanten gehören nicht zu TEN-E2E-006, das einen
+  abgeschlossenen Löschlauf wiederholt.
+- „Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende“ (`ohne-szenario`). Geprüft
+  werden verbleibende Referenzen vor der Freigabe und das Entwerten der Belegung nach Restore. TEN-E2E-006 prüft einen
+  wiederhergestellten gelöschten Mandanten.
+- „Claim-Schluessel halten die drei kanonischen Vorräume auseinander“ (`ohne-szenario`). Die drei Wertarten der
+  Belegung werden im Persistenzschlüssel verglichen. Die Katalogzeile SEC-45 fordert Abweisung fachlicher Aufrufe.
+- „eine spaetere lokale Stoerung kann nicht hinter einem fruehen Commit verschwinden“ (`ohne-szenario`). Der zweite
+  Übergabeversuch führt nach einem früheren Commit zur lokalen Sperre; keine passende Katalogvariante zur
+  Betreiberübergabe.
+
+**`AuditVerifierDurchstichTest.kt`**
+
+- „die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL“ (`ohne-szenario`). AVR-SC-01, AVR-SC-02 und
+  AVR-SC-03 stehen in einer Aufzählung mit Vertragsfällen. Die Katalogzeile E2E-028 verlangt einen ganzen
+  Initialisierungsablauf.
+- „Operator-JVM meldet 0 1 und 2 über PostgreSQL und reale konfigurierbare Prüf-Schlüssel“ (`ohne-szenario`). Die drei
+  CLI-Ausgänge werden mit PostgreSQL geprüft. E2E-022 fordert für den Auditanteil ein manipuliertes Ereignis des
+  Installationsaudits nach der Paketfreigabe.
+- „Operator-JVM meldet allein die Prüfpunktverspätung mit Fenster und Exit 0“ (`ohne-szenario`). SEC-97 fordert
+  zusätzlich Signaturausfall, Wiederholungen mit einem parallelen Append und eine Kettenkürzung.
+
+**`AustrittUeberAlleModuleTest.kt`**
+
+- „eraseTenant auf jedem Speicher der Komposition leert die Modultabellen von A und lässt B stehen“ (`ohne-szenario`).
+  TEN-E2E-004 verlangt einen Aufruf der Mandantenverwaltung mit Frist und kleinen Gruppen über mehrere Arten von
+  Beständen. Der Fall ruft die einzelnen Speicher direkt auf.
+
+**`PrincipalIdentityDurchstichTest.kt`**
+
+- „registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage“ (`ohne-szenario`). E2E-028 verlangt auch
+  Aufrufe aller Driving Ports während der Initialisierung sowie ausgelöste Arbeit und Meldungen.
+- „vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen“ (`ohne-szenario`). Geprüft wird
+  die fehlende Restore-Bindung bei vorhandenem Archivvermerk. E2E-025 verlangt einen tatsächlichen Restore mit
+  Wiederanwendung.
+- „bereits gebundene Ablage muss beim Start erreichbar sein“ (`ohne-szenario`). RCV-E2E-004 verlangt auch den
+  laufenden Betrieb sowie Nachschreiben nach Rückkehr.
+- „vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen“ (`ohne-szenario`). E2E-025
+  verlangt den Restore der Datenhaltung und prüft das danach wieder gelöschte Objekt und eine gesetzte Sperre.
+- „fachliche Personenanlage schreibt Objekt und Lifecycle einmalig“ (`ohne-szenario, ohne Tag`). Einmalige
+  Personenanlage und Lifecycle-Replay am Fachport. E2E-034 umfasst zusätzliche Lösch-, Konflikt- und
+  Wiederholungsvarianten.
+- „direkte Organisationsanlage wird ohne Fachänderung erfasst“ (`ohne-szenario, ohne Tag`). Eine direkte Anlage am
+  Objektport wird am geschützten Organisationstyp abgewiesen. E2E-060 behandelt mehrere Arten verbotener
+  Typdeklarationen beim Registrieren.
+- „führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an“ (`ohne-szenario, ohne Tag`).
+  Berechtigung und Wiederholung der Wurzelanlage; IDN-E2E-002 verlangt unter anderem Zyklen, Mandantengrenze und
+  Löschen.
+- „gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab“ (`ohne-szenario, ohne Tag`). Eine
+  gewöhnliche Relation und der Ruheeintrag werden nach einer Revisionssperre festgeschrieben. GOV-E2E-014 fordert
+  einen fachlichen Ablauf mit Austritt, Wiederkehr und Bestätigung.
+- „geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest“ (`ohne-szenario,
+  ohne Tag`). Quellschutz und protokollierte Urheberschaft laufen in einem Objektbefehl. QUE-E2E-001 beginnt mit einer
+  angewandten Quelle und einer neuen Lieferdatei.
+- „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“ (`ohne-szenario`). Geprüft werden
+  lesende Principal-Auflösung und protokollierter fehlender Kontext. Das Szenario E2E-010 fordert zusätzliche
+  fachliche Objekte, Relationen und einen Auftrag.
+- „Lesesicht bindet Typregistratur und listet die registrierte Relation“ (`ohne-szenario, ohne Tag`). Der Fall liest
+  einen registrierten Relationstyp; E2E-031 umfasst dessen Anlage und Mutation sowie die Versions-, Audit- und
+  Schemafälle.
+- „anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden Schlüssel“ (`ohne-szenario`). Die
+  Ursachen für abgewiesene Auflösung sind Varianten der PostgreSQL-Zuordnung. Kein Katalogablauf vergleicht die drei
+  Ausgänge.
+- „Personenprojektion enthält Dienstidentität und wartet auf eine konkurrierende Zuordnung“ (`ohne-szenario`). Die
+  Projektion und eine konkurrierende Zuordnung werden geprüft. Die Katalogfälle zum Selbstausschluss prüfen fachliche
+  Handlungen nach der Zuordnung.
+
+**`SourcePseudonymEqualityDurchstichTest.kt`**
+
+- „geführte gleiche Werte behalten Form, Version und Tresorverweis“ (`ohne-szenario`). PSEUDO-E2E-001 vergleicht
+  mehrere Anlagen und Leseergebnisse; der Fall vergleicht geschützte Werte bestehender Attribute und beobachtet
+  Version, Tresor sowie Audit.
+
+**`DurchstichTest.kt`**
+
+- „Legacy-Löschung prüft Berechtigung und Pflichtteilnehmer ohne versuchte Relationstabellenabfrage“ (`ohne-szenario,
+  ohne Tag`). Der Fall beobachtet Berechtigung und fehlende Pflichtteilnehmer bei der Legacy-Löschung. E2E-011 und
+  E2E-012 verlangen eine Löschung bzw. einen konkreten Relationsbestand.
+- „gebundener Schemaport verwendet die konfigurierte Kennungsform“ (`ohne-szenario`). E2E-046 verlangt mehrere
+  Konfigurationen und Kennungsformen an Commands sowie die Unterscheidung der Fehler.
+- „Objektlesen mit inaktiver Identitaet wird im Log und ohne Audit abgewiesen“ (`ohne-szenario`). POL-E2E-007 verlangt
+  alle inaktiven Lebenszyklusvarianten mit Rollen und Beziehungen.
+- „Principal wiederholt Anlage und Änderung nach Inhaltsvergleich und erneuter Erlaubnis“ (`ohne-szenario`). E2E-034
+  verlangt unter anderem gleichzeitig wiederholte Befehle, Lösch-Replay und einen abweichenden pseudonymisierten Wert.
+- „gebundene Command-Aufbewahrung gilt einschließlich ihrer Zeitgrenze“ (`ohne-szenario`). Die Command-Aufbewahrung
+  wird exakt an der Frist geprüft. E2E-027 prüft die Frist der Messaging-Zustellung.
+- „abgewiesener Erstaufruf verbraucht seine Command-ID nicht“ (`ohne-szenario`). E2E-034 verlangt zusätzlich weitere
+  Replay-, Konflikt- und Löschvarianten.
+- „Identitaet anlegen und aendern bis zur Datenbank“ (`ohne-szenario`). E2E-001 verlangt die ausdrückliche Prüfung der
+  abgeleiteten und gespeicherten Schema-Version; der Fall beobachtet Fachzustand, Historie, Outbox, Audit und
+  Lifecycle.
+- „ein Fehler nach dem Schreiben hinterlaesst nichts, eine Abweisung ebenso“ (`ohne-szenario`). E2E-032 verlangt eine
+  Fehlerinjektion an jedem Schreiben und beim Commit sowie mehrere Arten konkurrierender Mutationen.
+- „ein zweiter Mandant kann die Identitaet weder lesen noch aendern“ (`ohne-szenario`). E2E-010 setzt zwei Mandanten
+  mit gleichen Eindeutigkeitswerten voraus und umfasst auch Löschung, Gleichheitsauswahl, Fremdrelation und weiteren
+  Bestand.
+- „eine unbekannte Attributkennung weist die Anlage ab und erfasst die Abweisung“ (`ohne-szenario`). E2E-031 verlangt
+  neben der unbekannten Attributkennung einen vollständigen Ablauf für Objekte und Relationen.
+- „gesperrter und unbekannter Mandant werden vor jedem Schreiben abgewiesen“ (`ohne-szenario`). E2E-020 verlangt
+  zusätzlich fehlenden und widersprüchlichen Kontext sowie den Verwaltungskontext am Datenport.
+
+**`NeuberechnungTest.kt`**
+
+- „Paket aktivieren, dann rechnen Anlage und Aenderung eines gelesenen Attributs den Anzeigenamen neu“
+  (`ohne-szenario`). E2E-002 verlangt zusätzlich einen Mehrfachpfad mit Löschung, Neuanlage und doppelt zugestelltem
+  Ereignis in beiden Kompositionen.
+- „ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette“
+  (`ohne-szenario`). E2E-018 verlangt direkte und transitive Zyklen mit einem bereits aktiven bisher gültigen Stand.
+- „ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette“
+  (`ohne-szenario`). E2E-022 verlangt zusätzliche Signatur- und Scope-Varianten und die Aktivierungsreihenfolge.
+- „zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben“ (`ohne-szenario`). Geprüft
+  werden konkurrierende Replikate ohne doppelte Ereigniszustellung. Für E2E-005 fehlt der Prozessabbruch nach Commit.
+- „PostgreSQL laesst geteilte Worker parallel laufen und die wartende Aktivierung hat Vorrang“ (`ohne-szenario`).
+  E2E-053 verlangt Aktivierungsaufträge je Typ und weitere Läufe; der Fall misst Sperrreihenfolge beim laufenden
+  Worker.
+- „nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis“ (`ohne-szenario`). Geprüft
+  wird erneute Übernahme mit verdrängtem Ergebnis des Alt-Workers, nicht ein Prozessabbruch im Sinne von E2E-005.
+- „wer die Lease verloren hat, schreibt nicht zurueck, auch bevor der neue Halter verarbeitet“ (`ohne-szenario`). Der
+  alte Halter versucht vor dem neuen Halter zu schreiben; E2E-053 vergleicht dagegen zwei zulässige Aufträge
+  verschiedener Aktivierungsstände.
+- „nach der Sperre des Mandanten schreibt ein uebernommener Auftrag nicht zurueck“ (`ohne-szenario`). TEN-E2E-005
+  verlangt zusätzlich Provisionierung und fällige Identitätslöschung während und nach der Sperre.
+- „zwei gleichzeitige erste Uebergaben in einem neuen Mandanten gelingen beide“ (`ohne-szenario`). E2E-022 verlangt
+  konkurrierende Aktivierungen; hier werden zwei Paketübergaben im leeren Mandanten nummeriert.
+- „der Auftrag entsteht im Commit der Mutation - scheitert sie, bleibt auch kein Auftrag“ (`ohne-szenario`). E2E-032
+  erfordert Ausfälle an jedem Schreibschritt und beim Commit; der Fall injiziert den Fehler beim Mitschreiber der
+  Anlage.
+- „Auftraege und Pakete bleiben im Mandanten“ (`ohne-szenario`). E2E-021 verlangt zusätzlich gleichen Aufbau mit
+  Pseudonymen, Prozessen, Outbox und Audit in beiden Mandanten.
+
+**`CalculationMessagingDurchstichTest.kt`**
+
+- „gemeinsame Pfadlöschung konvergiert bei unterschiedlichen Aufgabenmengen“ (`ohne-szenario`). E2E-002 beschreibt das
+  aufeinanderfolgende Löschen und Wiederanlegen einer Kante. Dieser Fall löscht verschiedene Pfadkanten gemeinsam und
+  vergleicht die Auftragsmengen.
+- „verspätete Zustellung nach Quellenlöschung überlässt die Wirkung ihren Pfadlöschungen“ (`ohne-szenario`).
+  Abweichend von E2E-002 wird die Quelle selbst gelöscht und werden ihre älteren Ereignisse verspätet geliefert.
+- „verspätete Blatt-Anlage findet die inzwischen angebundene Wurzel“ (`ohne-szenario`). Die verspätete Anlage und die
+  inzwischen verbundene Wurzel sind ein anderer Ablauf als in E2E-002 mit geändertem Attribut und Kantenwechsel.
+
+**`RecalculationCatchupDurchstichTest.kt`**
+
+- „Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen“ (`ohne-szenario`). Das Szenario
+  E2E-002 beschreibt Verarbeitung von Ereignissen und deren Replay, keine Nachholung nach Ablauf oder Entfernung der
+  Outbox-Zeile.
+- „gesperrter Mandant ruht und ein fälliger Rest wird angezeigt“ (`ohne-szenario`). TEN-E2E-005 beobachtet mehrere
+  Arbeiten der Mandanten und die Zeitsteuerung. Hier wird der Nachhollauf an seiner Gruppengröße geprüft.
+- „PostgreSQL sperrt Quellen nach Typ auch bei umgekehrter Kennungsreihenfolge“ (`ohne-szenario`). Die konkrete
+  PostgreSQL-Sperrfolge bei zwei Quelltypen ist kein Ablauf in E2E-002.
+- „zwei Nachholläufe zählen einen offenen Anlass ohne Quellenzeile einmal“ (`ohne-szenario`). Zwei Nachholler
+  konkurrieren um einen Eintrag ohne Quellobjekt. E2E-002 beobachtet doppelte Ereigniszustellung.
+
+**`RecalculationPriorityPostgresTest.kt`**
+
+- „neuer Gleichwert sperrt nur den betroffenen alten Schreibvorgang nach pausierter Vorbereitung“ (`ohne-szenario`).
+  Teilbeleg für die Konkurrenzprobe aus E2E-053; Regelentfall und fehlender gepinnter Stand sind in den E2E-Fällen
+  nicht enthalten.
+- „alter Auftrag schreibt weitergefuehrtes Attribut solange der Nachfolger aussteht“ (`ohne-szenario`). Teilbeleg zum
+  erlaubten älteren Rückschreiben aus E2E-053. Die Probe erfasst außerdem monotonen Stand und die Löschung über die
+  Objektversion.
+
+**`RecalculationStandUpgradePostgresTest.kt`**
+
+- „d migrate erhaelt alte Auftraege mit und ohne Paketquittung“ (`ohne-szenario, ohne Tag`). Historische offene
+  Aufträge mit und ohne Paketquittung werden über erzeugtes DDL migriert. E2E-053 behandelt fachliche Aktivierung und
+  Rückschreiben; dieses Upgrade hat keine Katalogzeile.
+
+**`ModelRecalculationPostgresTest.kt`**
+
+- „signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus“ (`ohne-szenario`).
+  POL-E2E-009 verlangt zusätzlich Prozessschritt, Auftrag und erneute Verarbeitung nach Wiederkehr.
+- „geteilte Kontrolle und Modellwechsel zur ersten relevanten Bestimmung haben verschiedene Zaehlerwirkung“
+  (`ohne-szenario`). Statuswechsel bei der ersten Bestimmung und die geteilte Kontrolle sind Teilvarianten zur
+  Nebenläufigkeit. POL-E2E-046 verlangt zwei fachliche Änderungen, die erst gemeinsam einen Vorteil ergeben.
+- „Anlage Replay und offener Wert tragen denselben originaren Auftrag im Outbox-Commit“ (`ohne-szenario`). Ursache und
+  Replay beim Anlegen werden beobachtet. E2E-034 fordert zusätzlich Löschung, versuchte Inhaltsänderung und weitere
+  Gegenfälle.
+- „fehlende Anlage und unabgearbeiteter Urheber einer gelesenen Eingabe sperren Erstbestimmung“ (`ohne-szenario`).
+  POL-E2E-037 verlangt zwei verschiedene Handelnde und einen erst gemeinsamen Vorteil; hier wird zwischen gelesener
+  und irrelevanter Eingabe unterschieden.
+- „verlorene Lease und abgewiesenes Audit lassen Ursachen und rechtenrelevanten Wert stehen“ (`ohne-szenario`). Die
+  Sperre der Ursachen bei zwei Ausfallarten ist kein Katalogablauf; E2E-053 misst primär die Aktivierungsaufträge.
+- „Abschluss entfernt allein das erledigte Token und erhaelt den zweiten Bezug“ (`ohne-szenario`). Die zwei offenen
+  Bezüge derselben Ursache sind kein Ablauf der Katalogzeile E2E-002.
+- „fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege“ (`ohne-szenario`). Unterscheidung
+  zwischen fehlendem Modell, beschädigtem Paket und abgewiesenem Ladeaudit; POL-E2E-009 verlangt zusätzliche
+  Verarbeitungsarten und die Wiederkehr der Policy.
+- „letzte Lease macht Quarantaene und regulaeres Ladeaudit in PostgreSQL gemeinsam sichtbar“ (`ohne-szenario`).
+  E2E-038 verlangt list und resume über den Driving Port samt Berechtigungsgrenze. Hier wird der gemeinsame Commit von
+  Ladeaudit und Quarantäne geprüft.
+
+**`RuleActivationPostgresTest.kt`**
+
+- „abgeloester Stand und sein Nachfolger materialisieren getrennt nach Neustart“ (`ohne-szenario`). Teilbeleg für Lauf
+  1 von E2E-053. Die Katalogzeile umfasst außerdem Prozessabbruch und Gegenproben beim Rückschreiben.
+- „Audit und Abbruch vor dem Commit lassen Aktivierung und Gruppe vollstaendig zurueckrollen“ (`ohne-szenario`).
+  Teilbeleg für die Fehlerinjektionen von Lauf 2 in E2E-053. Der tatsächliche Prozessabbruch in
+  RuleActivationProcessTest läuft nach der Aktivierung zweier Stände, ohne diese beiden Fehlerinjektionen.
+- „zwei Worker lesen denselben Cursor und schreiben jede Seitengruppe einmal“ (`ohne-szenario`). Gleichzeitiges Lesen
+  desselben Cursors ist ein anderer Ablauf als das Anhalten und Freigeben in E2E-053.
+- „die Referenzkompositionen binden den Aktivierungsport an ihre Initialisierung“ (`ohne-szenario`). E2E-028
+  beobachtet alle Driving Ports und mehrere Lebenszyklusphasen.
+- „teilt den Rechtezaehler vor Mandant und Aktivierungsauftrag“ (`ohne-szenario`). Die Sperrfolge ist kein Gegenfall
+  der Katalogzeile E2E-053.
+- „veraenderte historische Quittung stoppt die Gruppe ohne Cursorfortschritt“ (`ohne-szenario`). E2E-053 nennt den
+  fehlenden gepinnten Stand beim Rückschreiben; der Fall beobachtet eine beschädigte Quittung beim Anlegen der
+  Aufträge.
+- „Ladeaudit der Aktivierungsgruppe rollt bei Speicherausfall zurueck und behaelt seine Korrelation“
+  (`ohne-szenario`). E2E-053 fordert den Auditfehler der Aktivierung. Der Fall injiziert ihn nachträglich beim Laden
+  des bereits aktiven Stands.
+
+**`RuleActivationProcessTest.kt`**
+
+- „neue JVM nimmt aktivierte Stände nach einem Prozessabbruch vollständig auf“ (`ohne-szenario`). Teilbeleg zur
+  Wiederaufnahme in Lauf 2 von E2E-053; der Fall aktiviert zwei Stände und enthält die vorangehenden Fehlerpfade der
+  Aktivierung nicht.
+
+**`MultiRelationPathDurchstichTest.kt`**
+
+- „ein unbestimmtes Attribut stoppt DECIDE vor dem Prozesszweig mit Folgebefehl“ (`ohne-szenario`). REG-E2E-005
+  verwendet fehlende Werte und coalesce; hier bricht ein Prozess vor dem Folgebefehl wegen eines unbestimmten Werts
+  ab.
+
+**`ObjectDeletionCleanupDurchstichTest.kt`**
+
+- „Löschen gibt historische Referenzen und wartende Werte atomar frei“ (`ohne-szenario`). Der Fall ist der Kernanteil
+  von E2E-011. Die Ausgaben des Audit-Ereignisses und die vollständige Form des Löschprotokolls werden nicht gegen die
+  Zeile geprüft.
+
+**`ObjectDeletionCauseLockDurchstichTest.kt`**
+
+- „Löschen und Auftragsabschluss warten in derselben Urheberreihenfolge“ (`ohne-szenario`). Geprüft wird die
+  gemeinsame Sperrordnung über verschiedene Objekte. E2E-011 enthält keine Konkurrenz mit einem Auftragsabschluss.
+
+**`ObjectMutationLockDurchstichTest.kt`**
+
+- „wartender abgelaufener Wertbefehl hält den Schlüssel ohne die Befehlszeile zu blockieren“ (`ohne-szenario`).
+  E2E-034 behandelt Wiederholungen des Löschens und andere Inhalte, nicht den wartenden ausgelaufenen Befehl mit
+  gleichzeitigem Löschen.
+- „Digestentzug erfasst einen erst während der Löschplanung festgeschriebenen Wertbefehl“ (`ohne-szenario`). E2E-011
+  betrachtet den Löschumfang eines bereits vorhandenen Objekts, nicht den während der Löschplanung festgeschriebenen
+  Befehl.
+- „gegenläufige Relationen warten am gleichen ersten Ende und beide Transaktionen wirken“ (`ohne-szenario`). E2E-032
+  fordert gleichzeitige Relationserzeugung mit gemeinsamer Überschreitung der Kardinalität. Hier gelingen beide
+  Schreibvorgänge nach Sperrung desselben ersten Endes.
+
+**`ObjectVersionProvenancePostgresTest.kt`**
+
+- „Objektport bindet die genaue Ereignisherkunft und behält sie nach Outbox-Bereinigung“ (`ohne-szenario`). E2E-001
+  und E2E-031 prüfen Anlage bzw. Versionsänderung, aber keinen erhaltenen Herkunftsbeleg nach Outbox-Bereinigung.
+- „gebundenes Registry-Upgrade erhält die alte Zeile und der Objektport schreibt mit Beleg“ (`ohne-szenario`). Das
+  Registry-Upgrade mit Kataloggegenprobe und nachfolgender Version hat keine Katalogzeile.
+- „gebundenes Legacy-Upgrade ergänzt die Historie mit zugehöriger alter Zeile“ (`ohne-szenario`). Die Übernahme
+  vorhandener Legacy-Versionen und der zugehörigen Tabellen über den Upgradeweg hat keine Katalogzeile.
+
+**`ProvenanceUpgradeCatalogTest.kt`**
+
+- „Typ audit_history behält die Objekttabelle und ergänzt beide echten Historien“ (`ohne-szenario, ohne Tag`). Die
+  Installationsmenge der Objekthistorien wird selbst bei einem Typ mit Namensende history richtig ausgewählt. Der
+  Katalog führt den Upgradefall nicht.
+- „Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen“ (`ohne-szenario, ohne Tag`).
+  Ein Teilplan scheitert vor dem DDL gegen beide vollständigen Kataloge; der Katalog führt keine solche
+  Upgradegegenprobe.
+
+**`RegistryObjectPortDurchstichTest.kt`**
+
+- „ein unveraendertes Update haelt Thread und laufende Transaktion am Writer fest“ (`ohne-szenario, ohne Tag`).
+  Bindung des Writers an den Thread und die noch laufende Transaktion am No-op. E2E-032 verlangt fachliche
+  Transaktionsfehler und Rollback.
+- „Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab“ (`ohne-szenario`). ISO-04
+  verlangt denselben Wert in zwei Mandanten vor der Abweisung einer weiteren Anlage. Der Fall arbeitet in einem
+  Mandanten und prüft auch Änderung und Attributpfad.
+
+**`RegistryLegacyDurchstichTest.kt`**
+
+- „Bestandsdaten behalten Versionen und Relation und der Registry Objektport schreibt weiter“ (`ohne-szenario, ohne
+  Tag`). Das Fixture übernimmt Bestandswerte und eine Relation manuell zwischen zwei Aufbauten. E2E-031 verlangt
+  fachliche Mutationen, keinen Upgrade- oder Migrationstest.
+
+**`RegistryTextUpgradeDurchstichTest.kt`**
+
+- „gebundener Übergang bewahrt Registry-Altwerte und prüft beide Kataloge“ (`ohne-szenario, ohne Tag`). Geprüft werden
+  Textgleichheit, dokumentierte Altwerte und DDL mit Gegenproben am Ausgangs- und Zielkatalog. Der Katalog führt
+  keinen solchen Versionswechsel.
+
+**`PostgresSchemaDurchstichTest.kt`**
+
+- „Produktdatenbank enthält die IAM-Modultabellen und das Command-Schema“ (`ohne-szenario`). START-E2E-001 fordert
+  einen Start mit mehreren Adaptern; dieser Fall prüft die Tabellen und eindeutigen Indizes des vorbereiteten Schemas.
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 

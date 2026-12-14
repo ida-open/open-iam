@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 
 /** Die Produktdatenbank der Komposition trägt die IAM-Modultabellen und das Command-Schema. */
 class PostgresSchemaDurchstichTest {
+    /** @spec SPEC-256 Ausgelieferte Modultabellen und Constraints */
     @Test
     fun `Produktdatenbank enthält die IAM-Modultabellen und das Command-Schema`() {
         val expected = listOf(

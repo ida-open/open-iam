@@ -80,6 +80,7 @@ class AccessReadDurchstichTest {
         if (::archive.isInitialized) archive.close()
     }
 
+    /** @spec SPEC-315 Wirksamkeit innerhalb der Gültigkeit */
     @Test
     fun `Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter`() {
         val a = tenant()

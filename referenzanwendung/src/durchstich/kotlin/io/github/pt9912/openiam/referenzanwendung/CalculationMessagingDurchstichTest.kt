@@ -39,6 +39,11 @@ import org.junit.jupiter.api.io.TempDir
 
 /** E2E-002 für Aufträge und Rückschreiben in beiden Calculation-Kompositionen. */
 class CalculationMessagingDurchstichTest {
+    /**
+     * @spec E2E-002
+     * @spec LH-FA-03 Happy Neuberechnung nach Pfad- und Eingabeänderungen
+     * @spec LH-FA-03 Boundary Wiederholte Zustellung
+     */
     @Test
     fun `lokaler Commit und Calculation-Eingang ergeben dieselben Aufträge und Werte`(@TempDir work: Path) {
         val local = CalculationGraphFixture("calculation_e2e_local", Files.createDirectory(work.resolve("local")), false)
@@ -126,6 +131,7 @@ class CalculationMessagingDurchstichTest {
         assertEquals(text("erstes"), value(6, "summary"))
     }
 
+    /** @spec SPEC-386 Nr. 8 e) Anlage und Wiederholung der Aufträge für Pfadlöschungen */
     @Test
     fun `gemeinsame Pfadlöschung konvergiert bei unterschiedlichen Aufgabenmengen`(@TempDir work: Path) {
         val local = CalculationGraphFixture(
@@ -189,6 +195,7 @@ class CalculationMessagingDurchstichTest {
 
     private data class JobKey(val root: UUID, val stand: RuleVersion, val cause: UUID, val version: Long)
 
+    /** @spec LH-FA-03.a Nr. 4 Verspätete Zustellung und gelöschte Quelle */
     @Test
     fun `verspätete Zustellung nach Quellenlöschung überlässt die Wirkung ihren Pfadlöschungen`(@TempDir work: Path) {
         CalculationGraphFixture("calculation_late_source", work, true).use { graph ->
@@ -223,6 +230,7 @@ class CalculationMessagingDurchstichTest {
         }
     }
 
+    /** @spec LH-FA-03.a Nr. 4 Verspätete Blattanlage */
     @Test
     fun `verspätete Blatt-Anlage findet die inzwischen angebundene Wurzel`(@TempDir work: Path) {
         val local = CalculationGraphFixture(

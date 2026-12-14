@@ -82,6 +82,10 @@ class TenantModelPostgresTest {
     @AfterEach
     fun closePool() = app.close()
 
+    /**
+     * @spec SPEC-384 Nr. 4 Prüffälle ausführen
+     * @spec SPEC-386 Nr. 1 Rechterelevanz
+     */
     @Test
     fun `ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert`() {
         seed()
@@ -103,6 +107,7 @@ class TenantModelPostgresTest {
         assertTrue(approvals.all { it.author?.principalId == Freigabe.ERSTELLER && it.approver?.principalId == Freigabe.FREIGEBER })
     }
 
+    /** @spec SPEC-042 h) Korrelationskennung */
     @Test
     fun `Schemaport der Modellkomposition verwendet die konfigurierte Kennungsform`() {
         val allowSchema = rule("schemalesen", "schema.read", "TENANT", permits("read"))
@@ -121,6 +126,7 @@ class TenantModelPostgresTest {
         }
     }
 
+    /** @spec SPEC-384 Aktivierungsreihenfolge und Geltungsraum */
     @Test
     fun `Mandant Signatur Paketart und hoechste Aktivierungssequenz bleiben an ihren Geltungsraum gebunden`() {
         val older = submit(packageBytes("frueher"))
@@ -149,6 +155,7 @@ class TenantModelPostgresTest {
         assertFalse(current.packageId == privileged.packageId)
     }
 
+    /** @spec SPEC-384 Nr. 4 Gescheiterter Prüffall */
     @Test
     fun `Fehler bei Prueffaellen Identitaet und Audit aendern den Modellstand nicht`() {
         val current = install(packageBytes("laeuft"))
@@ -175,6 +182,7 @@ class TenantModelPostgresTest {
         assertEquals(next, active())
     }
 
+    /** @spec SPEC-041 d), e) und i) Laden mit beschädigtem Inhalt */
     @Test
     fun `ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit`() {
         seed()
@@ -201,6 +209,7 @@ class TenantModelPostgresTest {
         assertEquals(1, events().count { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
     }
 
+    /** @spec SPEC-385 Nr. 10 Lesestand des Objektports */
     @Test
     fun `regulärer Objektport behält den Modelllesestand bis zum Ende des Aufrufs`() {
         seed()
@@ -216,10 +225,12 @@ class TenantModelPostgresTest {
         rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(reader, TYPE, OBJECT_ID) }
     }
 
+    /** @spec SPEC-386 Nr. 6 Lesestand nach der exklusiven Sperre */
     @Test
     fun `wartende Liste sieht den Rechteentzug nach der regulären exklusiven Sperre`() =
         assertReaderSeesRevocation(initialCounter = true)
 
+    /** @spec SPEC-386 Nr. 6 Erstbindung des Rechtezählers */
     @Test
     fun `wartende Liste sieht Rechteentzug auch beim ersten Eintrag des Rechtezählers`() =
         assertReaderSeesRevocation(initialCounter = false)
@@ -289,6 +300,7 @@ class TenantModelPostgresTest {
         false
     }
 
+    /** @spec SPEC-385 Nr. 6 Restfrist beim Modellladen */
     @Test
     fun `kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist`() {
         seed()
@@ -387,6 +399,7 @@ class TenantModelPostgresTest {
         }
     }
 
+    /** @spec SPEC-041 d), e) und i) Laden mit fremdem Freigabenachweis */
     @Test
     fun `ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit`() {
         seed()

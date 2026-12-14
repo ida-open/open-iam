@@ -47,6 +47,7 @@ class TenantAllowlistPostgresTest {
     private val freigabe = Freigabe()
     private val other = Freigabe()
 
+    /** @spec SPEC-336 Nr. 1 Mandant und Initialisierung */
     @Test
     fun `Mandanten gesperrt, geloescht und getrennt`() {
         app().use { application ->
@@ -75,6 +76,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    /** @spec SPEC-336 Nr. 4 Übernommene Schlüsselhistorie */
     @Test
     fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
         app(legacyKeys = freigabe.eintraege).use { application ->
@@ -100,6 +102,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    /** @spec SPEC-336 Nr. 2 und Nr. 3 Übernahme und No-op */
     @Test
     fun `Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos`() {
         app().use { first ->
@@ -120,6 +123,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    /** @spec SPEC-336 Nr. 5 Instanzsperre nach Auditfehler */
     @Test
     fun `Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op`() {
         app().use { failed ->
@@ -151,6 +155,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    /** @spec SPEC-336 Nr. 5 Speicherabweisung und Wiederaufnahme */
     @Test
     fun `ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam`() {
         app().use { application ->
@@ -173,6 +178,7 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    /** @spec SPEC-185 Anm. 2 Historienstand beim Paketladen */
     @Test
     fun `parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar`() {
         val history = HistoryReads()

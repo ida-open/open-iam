@@ -94,6 +94,7 @@ class OperatorBindingPostgresTest {
         }
     }
 
+    /** @spec SPEC-357 Nr. 2 und Nr. 3 Übergabe einer aufzulösenden Entfernen-ID */
     @Test
     fun `eine unaufgeloeste Entfernen-ID ohne Teilnehmer sperrt den bisherigen Zugang bis zum Erfolg`() {
         val port = adoption()
@@ -111,6 +112,7 @@ class OperatorBindingPostgresTest {
         assertEquals(1, events(A).size)
     }
 
+    /** @spec SPEC-357 Nr. 2 a) Konkurrierende Belegung */
     @Test
     fun `ein freier Wert wartet auf Commit und nach Rollback uebernimmt der zweite Mandant`() {
         compete(rollback = false)
@@ -157,6 +159,7 @@ class OperatorBindingPostgresTest {
         }
     }
 
+    /** @spec SPEC-357 Nr. 2 a) und Nr. 3 Kein Stand ohne Mandant */
     @Test
     fun `ein fehlender Mandant hinterlaesst auch nach Restore keinen reaktivierbaren Stand`() {
         val missing = TenantId("unregistered")
@@ -179,6 +182,7 @@ class OperatorBindingPostgresTest {
         assertNull(version(missing))
     }
 
+    /** @spec SPEC-357 Nr. 2 a) Freigabe und Restore */
     @Test
     fun `Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende`() {
         val fixture = Fixture()
@@ -200,6 +204,7 @@ class OperatorBindingPostgresTest {
         assertNull(port.activeTarget(B, "target", "binding", "keycloak"))
     }
 
+    /** @spec SPEC-357 Nr. 2 a) Claim-Schlüssel */
     @Test
     fun `Claim-Schluessel halten die drei kanonischen Vorräume auseinander`() {
         val port = adoption()
@@ -217,6 +222,7 @@ class OperatorBindingPostgresTest {
         ), claims().keys)
     }
 
+    /** @spec SPEC-357 Nr. 3 Instanzsperre nach späterem Fehlschlag */
     @Test
     fun `eine spaetere lokale Stoerung kann nicht hinter einem fruehen Commit verschwinden`() {
         val afterCommit = CountDownLatch(1)

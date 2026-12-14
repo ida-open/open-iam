@@ -74,6 +74,11 @@ class ObjectDeletionCleanupDurchstichTest {
     private val values = mapOf("name" to TypedValue.Text(NAME))
     private val calculationDate = ObjectValue.Date(LocalDate.parse("2030-07-14"))
 
+    /**
+     * @spec SPEC-125 Persistenzumfang und Löschprotokoll
+     * @spec SPEC-443 Nr. 7 Digestentzug
+     * @spec SPEC-386 Nr. 8 e) Offene Ursachen
+     */
     @Test
     fun `Löschen gibt historische Referenzen und wartende Werte atomar frei`(@TempDir work: Path) {
         val url = installDerivedSchema("deletion_cleanup", Referenzschema.registry(registry), work)

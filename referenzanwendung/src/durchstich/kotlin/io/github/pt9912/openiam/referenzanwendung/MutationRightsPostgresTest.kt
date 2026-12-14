@@ -32,6 +32,7 @@ class MutationRightsPostgresTest {
         if (::archive.isInitialized) archive.close()
     }
 
+    /** @spec SPEC-386 Nr. 6 Neue Sperrauswahl nach Modellwechsel */
     @Test
     fun `Modellwechsel zwischen Vorbereitung und Sperre wiederholt den Befehl mit neuer Sperrwahl`() {
         fixture("rights-model-switch").use { test ->
@@ -54,6 +55,7 @@ class MutationRightsPostgresTest {
         }
     }
 
+    /** @spec SPEC-386 Nr. 6 Wiederholung nach Paketaktivierung */
     @Test
     fun `Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl`() {
         fixture("rights-rule-switch").use { test ->
@@ -73,6 +75,7 @@ class MutationRightsPostgresTest {
         }
     }
 
+    /** @spec SPEC-386 Nr. 6 Wiederholung bis zur Versuchsschranke */
     @Test
     fun `wiederholter Standwechsel endet an der Versuchsschranke ohne Fachschreibvorgang`() {
         fixture("rights-attempts").use { test ->

@@ -44,6 +44,8 @@ class MutationRightsBackgroundPostgresTest {
     /**
      * Der Handelnde setzt `x_department` der zweiten Identität. Beide Rückschreiben und die Zuweisung wirken, denn
      * keines gibt ihm ein Recht; das Ereignis jedes Rückschreibens trägt ihn als Urheber.
+     *
+     * @spec SPEC-386 Nr. 8 b) bis d) Urheber über mehrere Schritte
      */
     @Test
     fun `Neuberechnung und Prozess wirken nach zwei Schritten zugunsten einer anderen Person`() {
@@ -84,6 +86,8 @@ class MutationRightsBackgroundPostgresTest {
      * Danach weist der Prozess aus einer Änderung der anderen Person ihm die Rolle zu. Der zweite Schritt trägt seine
      * Urheber, und `summary` gleich [TEAM_VALUE] gibt ihm mit der Rolle das Leserecht am Prüfobjekt: Die Prüfung weist
      * das Rückschreiben ab, `summary` wird unbestimmt, mit Vermerk und Audit `REJECTED`.
+     *
+     * @spec SPEC-386 Nr. 8 und Nr. 9 a) Eigener Vorteil und unbestimmter Wert
      */
     @Test
     fun `Rückschreiben und Prozessbefehl zugunsten der auslösenden Person werden nach zwei Schritten abgewiesen`() {

@@ -36,6 +36,10 @@ class AustrittUeberAlleModuleTest {
         app.close()
     }
 
+    /**
+     * @spec SPEC-446 Nr. 3 i) Löschen nach Mandant
+     * @spec SPEC-301 Nr. 5 b) Erasure über die Modul-Datensätze
+     */
     @Test
     fun `eraseTenant auf jedem Speicher der Komposition leert die Modultabellen von A und lässt B stehen`() {
         val tables = moduleTenantTables()

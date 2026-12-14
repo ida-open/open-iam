@@ -40,6 +40,7 @@ class ProzessRechtePostgresTest {
     private fun fixture(name: String, forbidden: String = Basiskomposition.REPORTS_READ, hold: Boolean = false) =
         ProzessRechteFixture(url, name, archive.archive(), forbidden, hold)
 
+    /** @spec SPEC-401 Nr. 2 Zuweisungsschranke */
     @Test
     fun `die Verarbeitung weist einer fremden Identitaet die Rolle zu, der eigenen nicht`() {
         fixture("prozess-zuweisung").use { test ->
@@ -68,6 +69,7 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /** @spec SPEC-386 Nr. 7 b) Ende einer Zuweisung */
     @Test
     fun `die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt`() {
         fixture("prozess-entzug").use { test ->
@@ -105,6 +107,7 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /** @spec SPEC-386 Nr. 7 b) Erlaubnis am Berechtigungsnamen */
     @Test
     fun `eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet`() {
         fixture("prozess-erlaubnis", forbidden = "reports.export").use { test ->
@@ -121,6 +124,7 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /** @spec SPEC-443 Nr. 6 a) Wiederholung einer Zuweisung und eines Entzugs */
     @Test
     fun `derselbe Schritt mit derselben commandId hat keine zweite Wirkung`() {
         fixture("prozess-wiederholung", hold = true).use { test ->
@@ -146,6 +150,7 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 7 Rollback eines Mitschreibers */
     @Test
     fun `ein scheiternder Mitschreiber rollt Zuweisung, Relation, Revision, Ereignis und Audit zurueck`() {
         fixture("prozess-rollback").use { test ->

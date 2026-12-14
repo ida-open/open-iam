@@ -51,6 +51,7 @@ class ObjectDeletionCauseLockDurchstichTest {
     private val jobs = PostgresRecalculationStore()
     private val value = TypedValue.Text("Unverändert")
 
+    /** @spec SPEC-386 Nr. 8 e) Offene Ursachen bei Löschung und Abschluss */
     @Test
     fun `Löschen und Auftragsabschluss warten in derselben Urheberreihenfolge`(@TempDir work: Path) {
         val url = installDerivedSchema("deletion_cause_lock", Referenzschema.registry(registry), work)

@@ -27,6 +27,7 @@ class RecalculationPriorityPostgresTest {
         url = installDerivedSchema("priority_probe", schema, work)
     }
 
+    /** @spec SPEC-004 j) Atomarer Vorrang bei Bestätigung desselben Werts */
     @Test
     fun `neuer Gleichwert sperrt nur den betroffenen alten Schreibvorgang nach pausierter Vorbereitung`() =
         RecalculationPriorityFixture(url, "priority-race").use { fixture ->
@@ -68,6 +69,7 @@ class RecalculationPriorityPostgresTest {
             assertTrue(fixture.open(id).isEmpty())
         }
 
+    /** @spec SPEC-004 j) Älterer Abschluss vor dem neueren */
     @Test
     fun `alter Auftrag schreibt weitergefuehrtes Attribut solange der Nachfolger aussteht`() =
         RecalculationPriorityFixture(url, "priority-pending").use { fixture ->

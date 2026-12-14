@@ -27,6 +27,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** PostgreSQL belegt Aufträge aus abgelaufenen oder entfernten Outbox-Zeilen. */
 class RecalculationCatchupDurchstichTest {
+    /** @spec LH-FA-03.a Nr. 5 Nachholen abgelaufener und entfernter Ereignisse */
     @Test
     fun `Nachholen bindet abgelaufene und entfernte Änderungen in begrenzten Gruppen`(@TempDir work: Path) {
         var now = Instant.parse("2026-01-10T12:00:00Z")
@@ -70,6 +71,7 @@ class RecalculationCatchupDurchstichTest {
         }
     }
 
+    /** @spec SPEC-486 Nr. 1 Ruhender Mandant und bearbeitbarer Rest */
     @Test
     fun `gesperrter Mandant ruht und ein fälliger Rest wird angezeigt`(@TempDir work: Path) {
         var now = Instant.parse("2026-01-10T12:00:00Z")
@@ -89,6 +91,7 @@ class RecalculationCatchupDurchstichTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 4 b) Ordnung der gesperrten Objektzeilen */
     @Test
     fun `PostgreSQL sperrt Quellen nach Typ auch bei umgekehrter Kennungsreihenfolge`(@TempDir work: Path) {
         CalculationGraphFixture("catchup_lock_order", work, broker = true, leafRule = true).use { graph ->
@@ -116,6 +119,7 @@ class RecalculationCatchupDurchstichTest {
         }
     }
 
+    /** @spec LH-FA-03.a Nr. 5 Entfernen offener Ursachen ohne verbleibende Quelle */
     @Test
     fun `zwei Nachholläufe zählen einen offenen Anlass ohne Quellenzeile einmal`(@TempDir work: Path) {
         CalculationGraphFixture("catchup_missing_source", work, broker = true).use { graph ->

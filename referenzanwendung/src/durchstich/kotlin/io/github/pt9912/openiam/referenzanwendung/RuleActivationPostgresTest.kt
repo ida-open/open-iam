@@ -88,6 +88,10 @@ class RuleActivationPostgresTest {
         url = installDerivedSchema("rule_activation_probe", schema, work)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 6 Aktivierungsaufträge je Typ und Stand
+     * @spec LH-FA-03.a Nr. 4 Auftragsanlage nach Aktivierung
+     */
     @Test
     fun `abgeloester Stand und sein Nachfolger materialisieren getrennt nach Neustart`() = with(Scene("activation-overlap")) {
         val first = activate(submit("1"))
@@ -118,6 +122,7 @@ class RuleActivationPostgresTest {
         assertEquals(WorkResult(0, false), group(fresh))
     }
 
+    /** @spec SPEC-441 Nr. 7 Rollback von Aktivierung und Gruppe */
     @Test
     fun `Audit und Abbruch vor dem Commit lassen Aktivierung und Gruppe vollstaendig zurueckrollen`() =
         with(Scene("activation-rollback")) {
@@ -153,6 +158,7 @@ class RuleActivationPostgresTest {
             assertTrue(listed().all { it.ruleVersion.version == first.version && it.causeVersion == first.sequence })
         }
 
+    /** @spec SPEC-441 Nr. 6 Gleichzeitige Fortschreibung des Cursors */
     @Test
     fun `zwei Worker lesen denselben Cursor und schreiben jede Seitengruppe einmal`() = with(Scene("activation-race")) {
         val first = activate(submit("1"))
@@ -172,6 +178,7 @@ class RuleActivationPostgresTest {
         assertTrue(listed().all { it.causeVersion == first.sequence })
     }
 
+    /** @spec SPEC-428 Nr. 2 Initialisierungsgrenze der Aktivierungsarbeit */
     @Test
     fun `die Referenzkompositionen binden den Aktivierungsport an ihre Initialisierung`() {
         val scope = WorkScope.Tenant(TenantId("activation-initialized"))
@@ -195,12 +202,14 @@ class RuleActivationPostgresTest {
         }.code)
     }
 
+    /** @spec SPEC-386 Nr. 6 Sperrfolge für Aktivierungsarbeit */
     @Test
     fun `teilt den Rechtezaehler vor Mandant und Aktivierungsauftrag`() = with(Scene("activation-lock-order")) {
         activate(submit("1"))
         assertEquals(listOf("rights:SHARED", "tenant:SHARED", "jobs", "stand"), observeGroupLockOrder())
     }
 
+    /** @spec SPEC-041 e) und i) Integritätsabweisung beim Laden einer historischen Quittung */
     @Test
     fun `veraenderte historische Quittung stoppt die Gruppe ohne Cursorfortschritt`() = with(Scene("activation-bad-receipt")) {
         val first = activate(submit("1"))
@@ -218,6 +227,7 @@ class RuleActivationPostgresTest {
         assertLoadedRejection(first, rejectedLoads().single())
     }
 
+    /** @spec SPEC-041 i) Korrelation des Ladeaudits */
     @Test
     fun `Ladeaudit der Aktivierungsgruppe rollt bei Speicherausfall zurueck und behaelt seine Korrelation`() =
         with(Scene("activation-load-audit-retry")) {
