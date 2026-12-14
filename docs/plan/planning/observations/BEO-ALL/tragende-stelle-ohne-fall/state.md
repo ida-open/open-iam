@@ -13,3 +13,6 @@ die Entscheidung liegt beim Menschen (Closure-Notiz von `wave-012-teststufen`, S
 **Wirkung seit slice-334:** Die Liste tragender Stellen entsteht aus dem Code des Gegenstands, nicht aus den Fällen
 und nicht aus den Zeilen ohne Fall (`wave-011-testabdeckung` §5, Regel 1); Träger der Mandantenkennung der Engine:
 slice-438.
+
+**Wirkung seit slice-433:** Kein neuer Träger: Die Klasse „überlebende Mutation als gleichwertig geführt“
+stand mit Probe Cb im Review und schloss mit den Listeneinträgen als Nachbarn; die Wellen-Closure liest den Eintrag.

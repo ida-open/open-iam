@@ -143,7 +143,7 @@ vergessen wird.
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
 | [slice-411](done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
-| [slice-433](in-progress/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) | Nachbarfelder der Lese-Regeln des Modellberichts | SPEC-387 |
+| [slice-433](done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) | Nachbarfelder der Lese-Regeln des Modellberichts | SPEC-387 |
 | [slice-435](open/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md) | Zustand nach gescheitertem Schreiben des Kontos | SPEC-253 |
 | [slice-436](open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md) | Grenze „Feld ohne Felder“ beim ausstehenden Entzug | SPEC-137 |
 | [slice-434](open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) | Reaktionen der Objektpfade der Engine | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
@@ -151,6 +151,7 @@ vergessen wird.
 | [slice-444](open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440, SPEC-041, SPEC-354, SPEC-486, SPEC-454, SPEC-462, SPEC-386 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
+| [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
 
 ### Anschlussbedingungen aus der Roadmap
 
