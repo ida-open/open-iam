@@ -165,7 +165,8 @@ Klassen, die sie aufrufen.
 `RecalculationCatchup` und `RuleActivationWork` als `WorkScope` des Betreibers vor: Der Mandant stammt dort aus
 `WorkScope.Tenant` bzw. aus dem Mandantensatz der Auflistung, und die Klassen sind nicht Gegenstand von slice-334. Sie
 stehen nicht in der Liste; ihre Fälle trägt
-[slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) (Ausführung und Aktivierung der
+[slice-346](../in-progress/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
+(Ausführung und Aktivierung der
 Neuberechnung), das beide Klassen nennt.
 
 **Satztabelle** (jeder Satz zur Mandantengrenze, mit Zelle und Fall; die Zellen sind „eigener Mandant“ = Aufruf mit dem
