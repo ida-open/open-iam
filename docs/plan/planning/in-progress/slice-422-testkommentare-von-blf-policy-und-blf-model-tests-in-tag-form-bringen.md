@@ -80,7 +80,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -329,6 +329,9 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
   und null Formbefunden. Die Matrix enthält die Zuordnungen dieses Slice zusammen mit dem Stand des Tabellenlesers.
   `5eca372da` und `cd088bd90` tragen dieselben Dateibäume wie `231397cb5` und `e2b338b67`. Zwischen den jeweiligen
   Paaren änderte sich bei der Korrektur der Lifecycle-Nachrichten keine Datei.
+- **Gate-Beleg auf `main`.** `make gates -j2` endete auf `6d75d6309` mit Exit 0. `make stempel-check` meldete alle
+  Integrations- und Generator-Stempel gültig. Der Lauf schrieb eine Abdeckungsmessdatei von `blf-testing` neu,
+  die zusammen mit diesem Beleg vorliegt.
 - **E2E und Validator.** Der Slice-Diff enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Validator
   entfällt bei einem internen Testnachweis ohne Änderung am öffentlichen Vertrag.
 - **Risiken aus §6.** (1) Zuordnung über Klassen-Tags: entfallen. F-3 und N-1 wurden im Slice bereinigt, die fünf
