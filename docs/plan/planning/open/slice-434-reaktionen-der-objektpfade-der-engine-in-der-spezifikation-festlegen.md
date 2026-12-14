@@ -10,16 +10,22 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Festlegung das Ist ändert,
-den Hauptcode wie die übrigen Träger der Welle; die Fälle zu den Stellen bleiben Sache von
-[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md).
+den Hauptcode wie die übrigen Träger der Welle. Die Ausgangsfälle stammen aus
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), die später hinzugekommenen
+bezeichnet §1 an der jeweiligen Stelle.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
+[ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
+[ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
 **Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 · `SPEC-386` Nr. 6 und Nr. 9 a) ·
-`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d) · `SPEC-300` Nr. 5 und Nr. 6.
+`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d) · `SPEC-300` Nr. 5 und Nr. 6 ·
+`SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a).
 
 **Verantwortlich:** —
 
@@ -36,10 +42,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Engine an siebzehn Stellen ihrer Objektpfade tut, an denen sie heute
-schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen 1 bis 16 sind
-beim Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe. Nr. 17 kam beim
-Belegen von slice-438 hinzu:
+**Ziel:** Die Spezifikation klärt die Reaktionen und Portzusagen an den folgenden Stellen der Objektpfade. Ein Fall
+belegt jede festgelegte Aussage. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus slice-438 und Nr. 18 aus
+slice-439.
 
 1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
    ausgewerteten Ausdrucksknoten; die Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`,
@@ -101,6 +106,21 @@ Belegen von slice-438 hinzu:
     gefolgt noch gelesen, kein Guard-Aufruf) belegen schon `RelationRowsOfForeignTenantTest` und der Fall zum Delta in
     `ObjectMutationRightsTest` (slice-438); beide lassen die Form offen und legen sich nach der Festlegung auf sie fest.
     Aufgenommen mit der Closure von slice-438 (Planänderung 2026-12-14, Planner).
+18. **Vergleichsinformation am `MutationGuard`** (N-4 aus
+    [slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) §1 Nr. 3,
+    Architect, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung, jeweils nach
+    Berechtigung und Versionsprüfung in der Transaktion. `SPEC-356` Nr. 7 bestimmt den Quellschutz und hält einen
+    pseudonymisierten Wert für unverändert, wenn eine Gleichheitsform die gespeicherte Form ist. Der Wortlaut lässt
+    den Inhalt der Vergleichsinformation in `change` offen. Im Bestand liefert die Engine bei einer Objektänderung
+    die Kennungen verglichener Attribute zum betreffenden Objekt. Bei einem abweichenden geplanten Attributzustand
+    unterscheidet der Identitätswächter mit dieser Information `ATTRIBUTE_SOURCE_MANAGED` nach durchgeführtem
+    Vergleich von `PSEUDONYMIZATION_UNAVAILABLE` bei fehlendem Vergleichsergebnis.
+    Die Präzisierung bestimmt, welche Aussage der Guard zur Gleichheit, zur bestätigten Abweichung und bei fehlendem
+    Vergleichsergebnis für den Quellschutz benötigt. Sie hält den fachlichen Umgang mit unveränderten Werten und die
+    Fehlerreaktionen gegen `SPEC-356` Nr. 7, `SPEC-236` und den Portvertrag. Die konkrete Datenstruktur ist eine
+    gesonderte Frage der öffentlichen API nach
+    [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
+    Ein Fall erhält den fachlichen Tag aus der geschärften Stelle, sobald seine Assertions diese Aussage belegen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -135,10 +155,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-172`, `SPEC-235`, `SPEC-386`, `SPEC-388`, `SPEC-440`, `SPEC-441`, Historie) | update | Reaktionen der Stellen aus §1 |
+| `spec/specification.md` (Stellen im Kopf und Historie) | update | Reaktionen und Portzusagen aus §1 |
 | `blf/core/blf-engine/src/test/` | update | Fälle zu den festgelegten Reaktionen |
 | `blf/core/blf-engine/src/main/` | update (bedingt) | wo die Festlegung das Ist ändert |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Bestandsfall zu Nr. 18** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen
+Pseudonyme an den Guard“ sichert das vorhandene Guard-Argument ab. Nach der Präzisierung bestimmt das Orakel, ob der
+Bestandsfall die Portzusage selbst belegt oder ein eigener Fall die Reaktion des Identitätswächters prüfen muss.
+Die getrennten Zustände (gleich · nach Vergleich verschieden · Vergleichsergebnis fehlt) und die Zuordnung zum
+betreffenden Objekt sind der Ausgang für den Fall und seine rote Gegenprobe. Die Testquelle für die Reaktion des
+Identitätswächters bestimmt der Plan vor dem Code anhand des Orakels und der vorhandenen Modulgrenze.
 
 ## 4. Trigger
 
