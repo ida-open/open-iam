@@ -53,8 +53,9 @@ class RoleResponsibilitiesTest {
     /** @spec SPEC-388 Nr. 1 e) (3) */
     @Test
     fun `fehlende und leere Owner sind Fehler im Lesestand`() {
+        val tenant = TenantId("invalid-roles")
+        memory.write(tenant) { tx -> memory.addObject(tx, tenant, AssignmentGate.IDENTITY, identity, emptyMap()) }
         for (invalid in listOf(null, ObjectValue.TextList(emptyList()))) {
-            val tenant = TenantId(UUID.randomUUID().toString())
             val role = UUID.randomUUID()
             storeRole(tenant, role, invalid)
 
@@ -74,6 +75,7 @@ class RoleResponsibilitiesTest {
     fun `nur kanonischer UUID Text gelangt zum Rollenspeicher`() {
         val tenant = TenantId("uuid-roles")
         val role = UUID.fromString("12345678-abcd-4000-8000-0123456789ab")
+        memory.write(tenant) { tx -> memory.addObject(tx, tenant, AssignmentGate.IDENTITY, identity, emptyMap()) }
         storeRole(tenant, role, ObjectValue.TextList(listOf(CanonicalJson.write(listOf(owner.issuer, owner.principalId)))))
 
         assertEquals(OwnersOfRole(1, listOf(Responsible(identity, false))), memory.write(tenant) { tx ->
@@ -89,7 +91,6 @@ class RoleResponsibilitiesTest {
     }
 
     private fun storeRole(tenant: TenantId, role: UUID, storedOwners: ObjectValue.TextList?) = memory.write(tenant) { tx ->
-        memory.addObject(tx, tenant, AssignmentGate.IDENTITY, identity, emptyMap())
         val properties = mapOf(
             "name" to text(role), "description" to text("Testrolle"),
             "permissions" to ObjectValue.TextList(listOf("p-read")),
