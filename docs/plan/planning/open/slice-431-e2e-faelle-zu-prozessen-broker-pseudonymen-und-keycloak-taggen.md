@@ -1,4 +1,4 @@
-# Slice slice-431: E2E-Fälle zu Prozessen, Broker, Pseudonymen, Keycloak und Referenzanwendung-Unit taggen
+# Slice slice-431: E2E-Fälle zu Prozessen, Broker, Pseudonymen, Keycloak taggen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -40,11 +40,8 @@ und zum Keycloak-Ziel tragen ihr Szenario und ihre Anforderung als `@spec`: elf 
 `ProzessLadeauditDurchstichTest`, `BrokerIntakePostgresTest`, `PseudonymKeyStoreDurchstichTest`,
 `PostgresPseudonymVaultDurchstichTest`, `KeycloakDurchstichTest`, `GanzerWegTest` und
 `BetreibergebundenesKeycloakZielTest`; die zwei Dateien mit den Tags `keycloak` und `ganzer-weg`,
-`KeycloakDurchstichTest` und `GanzerWegTest`, laufen in `make keycloak-e2e-embedded`, die übrigen neun in `make
-e2e-embedded`). Dazu kommen die Unit-Testkommentare der Referenzanwendung (`src/test`, neun Dateien mit 64 Fällen, davon
-vier Dateien mit 35 Fällen mit Kennung im Kommentar und fünf ohne Kennung mit 29 Fällen, dazu fünf Hilfsdateien ohne
-Fall): Jede Datei unter `referenzanwendung/` löst die E2E-Läufe aus, deshalb tragen sie dieselbe Closure statt einer
-eigenen.
+`KeycloakDurchstichTest` und `GanzerWegTest`, laufen in `make keycloak-e2e-embedded`. Die übrigen neun laufen in
+`make e2e-embedded`).
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
@@ -66,8 +63,9 @@ Tabelle der Abgrenzung nennt).
   Szenario liefert `make e2e-report`, die Aufnahme in die Matrix trägt
   [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
-- Keine Tags für Unit-Fälle der Referenzanwendung ohne Kennung im Kommentar — wie bei den Unit-Slices: kein Umformen,
-  sondern neues Urteil; die Fälle von slice-351 bis slice-353 tragen ihre Tags selbst.
+- Die verbleibenden Unit-Testkommentare unter `referenzanwendung/src/test` übernimmt
+  [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
+  nach Slice 353. Die E2E-Zuordnung unter `src/durchstich` hat einen eigenen Start-Trigger.
 
 ## 2. Definition of Done
 
@@ -79,15 +77,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Tags: Jeder Fall der elf Dateien unter `src/durchstich`, den ein Szenario des Katalogs trägt, trägt `@spec` mit
       Anforderung (`LH-FA-<NN>` mit Kriterium) und der Katalog-Kennung seines Szenarios
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); jeder andere Fall bleibt ohne Katalog-Kennung
-      und steht mit Datei in §7. In den neun Dateien unter `src/test` wird eine Kennung im Kommentar zum `@spec`, wo der
-      Fall sie prüft; ein Fall ohne Kennung bleibt ohne Tag, und §7 nennt je Datei seine Zahl.
+      und steht mit Datei in §7.
 - [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
       `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
       keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
 - [ ] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
-      `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
+      `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. Bei einem Befund
+      fährt die Closure `make integration-test` und committet die entstandenen Stempel.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -107,12 +105,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | 11 Dateien unter `referenzanwendung/src/durchstich/kotlin/…/referenzanwendung/` (Liste in §1) | update | Tag-Form, Anforderung und Szenario nach Nr. 1 f) und Nr. 5 der ADR; nur KDoc und Kommentare |
-| neun Testdateien unter `referenzanwendung/src/test/` | update | Tag-Form nach Nr. 1 und 5 der ADR (Umformen; Fälle ohne Kennung bleiben ohne Tag) |
-| `harness/sensors/e2e-report.md` | update | nur im Slice, der als letzter der Gruppe schließt: Satz über den Bestand ohne Tags auf den Ist-Stand bringen |
+| `harness/sensors/e2e-report.md` | update | Als letzter E2E-Nachtag-Slice den Satz zum Bestand ohne Tags auf den Ist-Stand bringen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
+**Dateien des Gegenstands** — am gepushten Planstand `7a8e195b7` mit `git ls-files` über die in §1
 genannten Dateien und die Hilfsdateien daneben in `referenzanwendung/src/durchstich` (`.kt` und `.java`); Fälle sind die
 Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`,
 `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 11 Dateien mit Fall (56 Fälle), davon 0 mit `@spec` (0 Fälle), 4
@@ -135,30 +132,6 @@ von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD 
 | `BrokerIntakePostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `BrokerDigestProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über dem
-Verzeichnis `referenzanwendung/src/test` (Unit-Stufe) (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`,
-`@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
-Katalog-Kennungen im Text der Datei. Summe: 9 Dateien mit Fall (64 Fälle), davon 0 mit `@spec` (0 Fälle), 4 mit Kennung
-im Kommentar (35) und 5 ohne Kennung (29); 5 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von
-`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
-
-| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
-|---|---|---|---|---|
-| `AuditKopplungCoreTest.kt` | 3 | 0 | — | am Start zu messen |
-| `BasiskompositionTest.kt` | 19 | 0 | — | am Start zu messen |
-| `DateiSecretProviderTest.kt` | 16 | 0 | SPEC-187 | wie Spalte davor; Stelle am Start zu messen |
-| `DdlFixtureCoreTest.kt` | 10 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
-| `DurchstichAltformTest.kt` | 4 | 0 | — | am Start zu messen |
-| `ListenobjektTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `PolicyDatenTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `PrincipalpaarKopplungTest.kt` | 1 | 0 | — | am Start zu messen |
-| `ProvisionierungsauftragKopplungTest.kt` | 2 | 0 | — | am Start zu messen |
-| `RealmRechteKopplungTest.kt` | 1 | 0 | SPEC-212 | wie Spalte davor; Stelle am Start zu messen |
-| `RegistryStoreTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `SchemaAbleitungTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `TestZertifikate.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `TypartefakteTest.kt` | 8 | 0 | SPEC-076 SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
-
 Kosten der Läufe: Jede Datei unter `referenzanwendung/` ist ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7; die Closure
 fährt jedes bestehende E2E-Target nach Nr. 1 dort (`make help` nennt sie), nacheinander und nie zugleich mit einem
 anderen Slice ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)): `make e2e-embedded`
@@ -167,11 +140,8 @@ Zur Größenordnung nennt die Closure von wave-012-teststufen 335 s und 175 s; E
 Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `test-referenzanwendung-jdk<z>`
 (Verzeichnis des Projekts): `make test` fährt sie neu und `make gates` schreibt den Stempel. Nach den E2E-Läufen fährt
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
-allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
-([slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
-[slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
-er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
-Folge-Slice des Architects ihn löst.
+allein für die, die §7 als ohne Szenario nennt. Offene Nachweise aus Slice 429 oder aus §7 dieses Slice können im
+Gesamtbericht weiter zu Exit 1 führen. Die Closure ordnet die Befunde ihren Fallmengen zu.
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
   E2E-Stufe trägt `@spec LH-FA-<NN>` mit Kriterium und die Katalog-Kennung seines Szenarios (`<PRÄFIX>-E2E-<NNN>`,
@@ -185,8 +155,8 @@ Folge-Slice des Architects ihn löst.
 - Ein Szenario, das mehrere Fälle tragen, steht an jedem von ihnen; `make e2e-report` bewertet es als bestanden, wenn
   jeder Fall mit dem Szenario in jeder Komposition `PASS` ist.
 - Satztabelle und Zustandsraum der DoD eines Test-Slice entfallen: Der Slice schreibt keinen Fall.
-- Der Satz in `harness/sensors/e2e-report.md` („das Nachtaggen trägt …“) ist nach dem letzten Slice der Gruppe falsch;
-  er gehört zur Closure des Slice, der als letzter schließt (§3, letzte Zeile der Tabelle).
+- Die Closure gleicht den Bestandssatz im Sensor `harness/sensors/e2e-report.md` mit dem Bericht für die gesamte
+  E2E-Fallmenge ab.
 
 ## 4. Trigger
 
@@ -194,22 +164,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
-ist `Accepted`, `make spec-abdeckung` und `make e2e-report` liegen auf `main`;
-[slice-351](../open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
-[slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
-[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) bringen die
-Unit-Fälle der Referenzanwendung in `src/test`; dieser Slice startet erst nach der Closure von
-[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md), damit er den Rest
-der Unit-Dateien nimmt. Die E2E-Dateien allein könnten vorher starten (Teilung durch den Planner, falls die Wartezeit
-stört). Kein Slice in `in-progress/` ändert Dateien unter `referenzanwendung/` in großem Umfang, und kein anderer
-Slice hält die E2E-Läufe seiner Closure zugleich.
+ist `Accepted`, `make spec-abdeckung` und `make e2e-report` liegen auf `main`. Slice 429 liegt in `done/` und ist auf
+`main` gemergt. §3 hält den Startabgleich der 11 E2E-Testdateien fest. Kein Slice in `in-progress/` ändert die
+betroffenen Testdateien oder die Referenzkomposition in großem Umfang. Die Closure fährt ihre E2E-Targets, sobald
+kein anderer Slice den Docker-Slot hält. Slice 416 führt im Plan Testquellen von `open-iam-identity` und
+`open-iam-access`. Betrifft sein Diff einen E2E-Auslöser, laufen die E2E-Targets der beiden Closures nacheinander.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Zuordnung zu Szenarien passt nicht in einen Lauf; dann
   teilt der Planner nach Dateien.
-- `in-progress` → `open` (blockiert): Ein Slice in `in-progress/` ändert dieselben E2E-Dateien (etwa einer der Slices
-  351 bis 353 oder aus wave-004-kern) oder hält die E2E-Läufe; dieser Slice wartet auf dessen Closure.
+- `in-progress` → `open` (blockiert): Ein Slice in `in-progress/` ändert dieselben E2E-Dateien oder die
+  Referenzkomposition in großem Umfang. Die Zuordnung wartet auf deren gemeinsamen Stand. Die E2E-Läufe selbst
+  werden seriell ausgeführt.
 - Zurück an den Implementer (E2E-Lauf der Closure rot): Ist ein E2E-Target rot, geht der Slice nach
   [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) zurück, auch wenn der Diff nur Kommentare
   ändert.
@@ -272,7 +239,7 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt Kommentare
-in Testquellen des Quellsatzes `durchstich` und `test`, Stempel und die Matrix dieser einen Sub-Area.
+in Testquellen des Quellsatzes `durchstich`, Stempel und die Matrix dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
 `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das Review liest ihn

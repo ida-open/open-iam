@@ -65,8 +65,10 @@ einschließlich Dateitabelle und DoD).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die übrigen E2E-Dateien des Quellsatzes `src/durchstich` und der Quellsatz `src/test` gehören zu
+- Die übrigen E2E-Dateien des Quellsatzes `src/durchstich` trägt
   [slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+  Die verbliebenen Unit-Testkommentare unter `src/test` trägt
+  [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
 - Keine Tags in den 15 Hilfsdateien der beiden Gruppen (`AuditVerifierPostgresFixture.kt`,
   `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `ProzessRechteFixture.kt`, `TenantPolicyGraphFixture.kt`,
   `TenantPolicyGraphModel.kt`, `ArchivePostgresFixture.kt`, `Mandanten.kt`, `CalculationGraphFixture.kt`,
