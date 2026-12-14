@@ -193,6 +193,12 @@ internal object Near {
         "$path[$index]", listOf(violation("$path[$index]", ruleId)), listOf((at + index) to value),
     )
 
+    /** `time`, `permissions` und ein unbekanntes Feld von `call`. */
+    fun call(vararg except: String) = Fields(
+        "$CASE.call", null, listOf("call"),
+        mapOf("time" to Bad("gestern"), "permissions" to Bad("x"), "x" to Bad("1")),
+    ).near(*except)
+
     fun case(vararg except: String) = Fields(
         CASE, null, emptyList(), mapOf(
             "caseId" to Bad(""), "state" to Bad("x"), "call" to Bad("x"), "request" to Bad("x"),

@@ -393,8 +393,8 @@ class ModelCaseReadingTest {
 
     /**
      * `time` und `permissions` von `call` lesen allein ihr Feld: Neben einem Verstoß an `caseId`, `state`, `request`,
-     * `expected` oder einem unbekannten Feld nennt der Bericht beide, und der Verstoß von `call` steht für sich allein
-     * im Bericht, wenn kein Nachbar ihn begleitet.
+     * `expected`, dem anderen Feld von `call` oder einem unbekannten Feld nennt der Bericht beide;
+     * ohne Nachbar steht der Verstoß von `call` für sich allein im Bericht.
      */
     @Test
     fun `call liest kein anderes Feld des Pruefalls`() {
@@ -407,7 +407,7 @@ class ModelCaseReadingTest {
                 model(rules = listOf(readRule(), rule("create", "object.create")), cases = listOf(case)),
             ).contentErrors
             if (report(broken) != listOf(own)) failed += "$field allein: ${report(broken)}"
-            for (neighbor in Near.case("call")) {
+            for (neighbor in Near.case("call") + Near.call(field)) {
                 val expected = (listOf(own) + neighbor.errors).sortedBy { it.fieldPath }
                 if (report(broken.with(neighbor)) != expected) {
                     failed += "$field neben ${neighbor.label}: erwartet $expected, war ${report(broken.with(neighbor))}"
