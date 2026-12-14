@@ -436,10 +436,15 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
 
     override fun snapshot(typeId: String) = snapshots.singleOrNull { it.typeId == typeId }
 
-    override fun activeStands(tx: Transaction, tenantId: TenantId) = active[tenantId].orEmpty().map { it.stand }
+    override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> {
+        requireOwnTenant(tx, tenantId)
+        return active[tenantId].orEmpty().map { it.stand }
+    }
 
-    override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
-        active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
+    override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? {
+        requireOwnTenant(tx, tenantId)
+        return active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
+    }
 }
 
 internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger {

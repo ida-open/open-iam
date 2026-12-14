@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -80,7 +81,9 @@ class RuleGraphCalculationPreviewTest {
 
     private val preview = RuleGraphCalculationPreview(
         RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
-        UnusedRelations, NoOpenJobs, { _, _, _ -> View() }, { _, _, relations -> relations.map { false } },
+        UnusedRelations, NoOpenJobs,
+        { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
+        { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
     )
 
     @Test
@@ -248,16 +251,27 @@ class RuleGraphCalculationPreviewTest {
 
     /** Ohne Aktivierungsaufträge, offene Aufträge, offene Urheber und Vermerke. */
     private object NoOpenJobs : RecalculationStore by InMemoryJobs(InMemoryState()) {
-        override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> = emptyList()
+        override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> {
+            requireOwnTenant(tx, tenantId)
+            return emptyList()
+        }
 
-        override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
-            emptyList()
+        override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> {
+            requireOwnTenant(tx, tenantId)
+            return emptyList()
+        }
 
-        override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
-            emptyList()
+        override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
+            requireOwnTenant(tx, tenantId)
+            return emptyList()
+        }
 
-        override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String):
-            RecalculationBlock? = null
+        override fun findBlock(
+            tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+        ): RecalculationBlock? {
+            requireOwnTenant(tx, tenantId)
+            return null
+        }
     }
 
     private companion object {

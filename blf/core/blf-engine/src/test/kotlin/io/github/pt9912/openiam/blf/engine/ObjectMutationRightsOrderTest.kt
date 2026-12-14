@@ -118,8 +118,8 @@ class ObjectMutationRightsOrderTest {
     )
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { _, _ -> model },
-        { _, _ -> RecalculationRights(null, emptyMap()) },
+        { tx, tenant -> requireOwnTenant(tx, tenant); model },
+        { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
         rightsGuard,
     )
     private val port = ObjectComponent(

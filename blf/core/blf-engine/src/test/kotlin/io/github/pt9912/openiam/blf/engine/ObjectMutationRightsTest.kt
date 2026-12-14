@@ -30,8 +30,8 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
 
     private val rights = ObjectMutationRights(
         stands,
-        { _, _ -> activeModel },
-        { _, _ -> RecalculationRights(null, mappings) },
+        { tx, tenant -> requireOwnTenant(tx, tenant); activeModel },
+        { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, mappings) },
         UnusedGuard,
     )
 
@@ -81,8 +81,8 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         val withPaths = StubCatalog(listOf(snapshot))
         val pathRights = ObjectMutationRights(
             RuleStands(withPaths, ProcessDeclarations(emptyList())),
-            { _, _ -> modelOf(attributes = setOf("display_name")) },
-            { _, _ -> RecalculationRights(null, emptyMap()) },
+            { tx, tenant -> requireOwnTenant(tx, tenant); modelOf(attributes = setOf("display_name")) },
+            { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
             UnusedGuard,
         )
         fun mode() = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->

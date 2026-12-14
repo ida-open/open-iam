@@ -42,7 +42,10 @@ internal abstract class RecalculationFixture {
     protected val clock = io.github.pt9912.openiam.blf.api.Clock { now }
     protected val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     protected val jobs = InMemoryJobs(state)
-    protected val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
+    protected val noRights = RecalculationRightsSource { tx, tenant ->
+        requireOwnTenant(tx, tenant)
+        RecalculationRights(null, emptyMap())
+    }
     protected val scheduler = RecalculationScheduler(stands, jobs, clock)
     protected val component = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
