@@ -17,8 +17,9 @@ Untergrenze wie [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität). Keine neue Anforderung des
 Lastenhefts.
 
-**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 a) und Nr. 6 · `SPEC-299` Nr. 5 und `SPEC-382`
-Nr. 8 als Kataloge · `SPEC-513` Anm. 6 und `SPEC-537` Anm. 8 Nr. 3 als Grundlage der Herkunft.
+**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 a) und Nr. 6 · `SPEC-299` Nr. 5 (`OWN-ADAPTER-06`) ·
+`SPEC-382` Nr. 3 und `SPEC-393` für die Unit-Teilnachweise, `SPEC-382` Nr. 8 für deren Grenze · `SPEC-513` Anm. 6
+und `SPEC-537` Anm. 8 Nr. 3 als Grundlage der Herkunft.
 
 **Verantwortlich:** Codex (Architect, Zweig `slice-442`).
 
@@ -50,8 +51,8 @@ Grenze:
    Derselbe Rand zeigte sich bei der Katalog-Kennung `POL-CT-20`: Sie steht in einer eingerückten Tabelle der
    Spezifikation (drei Leerzeichen vor dem `|`), und zwei Fälle in `SecurityTest` („POL CT 20 gibt bei unverstrichener
    Zeit …“, „POL CT 20 weist Ausfall vor Policy und Lesesicht ab …“) tragen sie als Wort im Namen und keinen Tag
-   (Review und Verifikation von slice-418, F-8, V-5). Der Tag `@spec POL-CT-20` kommt an diese beiden Fälle, sobald
-   die Entscheidung gilt (Lesart A oder B); bei Lesart C bleibt er aus, und die Grenze steht mit beiden Kennungen.
+   (Review und Verifikation von slice-418, F-8, V-5). Die beiden Fälle belegen die Teilzusagen aus `SPEC-393` und
+   `SPEC-382` Nr. 3. Der vollständige Katalogfall bleibt als Grenze mit Übergabe an den Planner in §3 und §7.
    Lesart A: Das Werkzeug liest die erste Spalte einer eingerückten Tabelle wie die am Zeilenanfang (Spezifikation
    und Werkzeug ändern sich, der Selbsttest bekommt ein Beispiel je Einrückung). Lesart B: Die Spezifikation führt
    die Tabelle am Zeilenanfang. Lesart C: Der Rand bleibt, mit Grund und Träger.
@@ -88,8 +89,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Entscheidung und Spezifikation: Die Wahl des Architects steht für beide Fragen vor der Umsetzung in §3.
       `SPEC-545` Anm. 12 nennt die Tabellenformen und die Herkunftsgrenze ohne ADR- und Slice-Verweise.
 - [ ] Werkzeug und Beispiele: `make spec-abdeckung-selbsttest` deckt die Fälle der Satztabelle in §3 ab. Jede
-      Mutation der Liste färbt ein Beispiel rot. `make spec-abdeckung` endet mit Exit 0 und weist die Unit-Fälle
-      für `OWN-ADAPTER-06` und `POL-CT-20` aus. Die Verbraucher-Probe bleibt im Testaufbau und ihr Herkunftshinweis
+      Mutation der Liste färbt ein Beispiel rot. `make spec-abdeckung` endet mit Exit 0. Die Fallliste weist die
+      betroffenen Unit-Fälle für `OWN-ADAPTER-06`, `SPEC-393` und `SPEC-382` Nr. 3 aus. `POL-CT-20` bleibt ohne
+      Matrixzeile, der Rest steht in §7. Die IAM-Verbraucher-Probe bleibt im Testaufbau und ihr Herkunftshinweis
       entfällt mit ihrem Tag.
 - [ ] Sensor-Beschreibung und Index: `harness/sensors/spec-abdeckung.md` und die Zeile in `harness/README.md`
       §Sensors folgen dem gebauten Stand im selben Commit (`AGENTS.md` §4); jede Zahl der Zeile hält ein Lauf.
@@ -118,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/spec-abdeckung.md`, `harness/README.md` | update | Beschreibung und Zeile folgen dem gebauten Stand |
 | `iam/testing/open-iam-testing/src/test/kotlin/` (`ContractGateTest`) | update | Tag `OWN-ADAPTER-06` an der Prüfung der Ergebnisdatei |
 | `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | update | KDoc nennt den Vertragsfall im Fließtext |
-| `blf/core/blf-security/src/test/` (`SecurityTest`, die zwei Fälle „POL CT 20 …“) | update | Tag `POL-CT-20` an beiden Fällen |
+| `blf/core/blf-security/src/test/` (`SecurityTest`, die zwei Fälle „POL CT 20 …“) | update | Unit-Teilnachweise `SPEC-393` und `SPEC-382` Nr. 3 |
 | `docs/developer/spec-abdeckung.md`, `docs/developer/` (Anleitung zur Matrix) | update | Matrix nach `make spec-abdeckung` und Anleitung, soweit sie die Regeln beschreibt |
 | `stempel/` | update | Vom Testlauf beobachtete Stempel der betroffenen Einheiten (`AGENTS.md` §3.8) |
 
@@ -156,6 +158,9 @@ Messungen. Eine Folge-ADR ist entbehrlich. Der Selbsttest der Matrix ist nach `S
 | Tabellenzeile am Zeilenanfang oder eingerückt mit Leerzeichen, Tabulatoren oder beiden; gültige erste Spalte, Tag nennt sie | Kennung definiert, Fall und Matrixzeile für diese Kennung |
 | Gültige erste Spalte; Tag nennt `SPEC-299` und führt die Katalog-Kennung im Freitext | Fall und Matrixzeile für `SPEC-299`; Freitext in der Fallliste |
 | Kennung steht ausschließlich in einem Zitat oder umzäunten Codeblock oder kommt in keiner Tabelle vor; Tag nennt sie | Befund `nicht-definiert`, Exit 1 |
+| Zaunöffnung direkt nach geordnetem oder ungeordnetem Listenmarker mit horizontalem Abstand | Kennungen im Zaun sind undefiniert; die echte Tabelle nach der Schließmarke definiert ihre Kennung |
+| Zaunmarke mit Listenmarker, fremdem Zeichen, zu wenig Zeichen oder Textrest in einem aktiven Zaun | Der Zaun bleibt aktiv, bis eine reine, passende Schließmarke folgt |
+| Nummernähnlicher Text ohne horizontalen Abstand oder mit mehr als neun Ziffern vor der Zaunmarke | Der Text öffnet keinen Zaun; die folgende Tabelle definiert ihre Kennung |
 | Unit-Projekt hat eine Herkunftszeile mit `PASS`; Fall hat einen gültigen Tag | Fall zählt für die getaggte Kennung |
 | Unit-Projekt hat keine Herkunftszeile; Fall hat einen gültigen Tag | Hinweis; Fall fehlt in Fallliste und Matrix |
 | Unit-Projekt hat keine Herkunftszeile; Fall führt die Kennung im Fließtext ohne Tag | Fall fehlt in Fallliste und Matrix; kein Herkunftshinweis für diesen Fall |
@@ -171,7 +176,7 @@ Selbsttest prüft weiter den Hinweis für einen getaggten Fall ohne Herkunft. De
 |---|---|---|
 | `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ContractGateTest.kt` | 5 | `OWN-ADAPTER-06` am Fall der Ergebnisdatei |
 | `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | 1 | `OWN-ADAPTER-06` als Fließtext im KDoc |
-| `blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt` | 18 | `POL-CT-20` an den beiden Fällen „POL CT 20 …“ |
+| `blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt` | 18 | `SPEC-393` am Zeitbudget, `SPEC-382` Nr. 3 an Ausfall und Wiederkehr |
 
 Der Sollvergleich der Fallliste hält je Einrückung die Katalog-Kennung und für den Abschnittstag die Kennung
 `SPEC-299` mit dem Katalog im Freitext. Die Matrix bestätigt die getrennten Zeilen. Der Gegenfall enthält
@@ -184,6 +189,22 @@ Der externe Verbraucher prüft weiter das Boundary-Kriterium „eigener Adapter�
 Vertragsprobe stehen in ihrem Testaufbau. Breaking-Change-Freigabe, Port-Sichtbarkeit und weitere Port-Verträge
 bleiben bei den vorhandenen Contract- und ABI-Prüfungen. Dieser Diff berührt keinen der Auslöser in
 `SPEC-542` Anm. 10 Nr. 7.
+
+### Nacharbeit aus dem Review
+
+- F-1: Der direkte Rollen-Warteschritt belegt bei unverbrauchtem Budget 1000 ms und die Abweisung des Timeouts
+  als `POLICY_UNAVAILABLE` (`SPEC-393`). Die zweite Probe belegt bei werfendem, blockierendem oder `null`
+  lieferndem Provider die Abweisung vor Policy-Port und Lesesicht und die frische Abfrage mit Wiederkehr
+  (`SPEC-382` Nr. 3). Das Ergebnis nach Wiederkehr stammt von einem synthetischen Policy-Port. Der volle
+  Katalogfall verlangt die konkrete Policy-Umsetzung im Autorisierungsschritt sowie die Beobachtung an den
+  Schreib- und Audit-Grenzen der Operation. Diese Träger liegen außerhalb der beiden Unit-Fälle. §7 hält den
+  verbleibenden Vertragsnachweis für den Planner fest.
+- F-2: Die Spezifikationsdateien auf `bf7a596bf` enthalten eingerückte freistehende Backtick-Zäune. Die Probe
+  ergänzt die direkte Öffnung an einem Aufzählungsmarker oder einer Nummer mit Punkt oder Klammer. Der
+  Zeilenleser wertet Listenmarker bei der Öffnung aus. Im aktiven Zaun sind eine kürzere oder fremde Marke,
+  eine Marke nach einem Listenmarker und eine Schließmarke mit Textrest Code. Mutationen der Öffnung und der
+  Schließbedingungen müssen je eine Probe rot machen. Eine echte Tabelle nach dem Zaun hält dessen Ende.
+- F-3: Die Entwickleranleitung benennt die KDoc-Form allein an der IAM-Verbraucher-Probe.
 
 ## 4. Trigger
 
@@ -237,7 +258,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+**Übergabe an den Planner (F-1):** `POL-CT-20` vollständig an einer Trägeroperation mit konkreter Policy-Umsetzung
+und kontrolliertem `SystemRoleProvider` nachweisen. Für eine gewöhnliche und eine vorbehaltene Aktion sind die
+Fehlerinjektionen Ausnahme, überschrittenes Budget und fehlende Rollenmenge je auszuführen. Jede Abweisung lautet
+`POLICY_UNAVAILABLE`, bevor der Policy-Port aufgerufen wird, und hinterlässt weder Schreibwirkung noch Audit-Ereignis.
+Nach Rückkehr des Providers mit `security-officer` ergibt die konkrete Policy für beide Aktionen `ALLOW`. Die
+beiden Unit-Teilnachweise tragen die Tags aus §3. Abschlussbelege und Trägerzuordnung folgen an der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
