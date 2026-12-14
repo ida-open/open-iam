@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -140,6 +142,10 @@ internal class ProcessInstanceQueriesTest {
         val caller = context(tenant, "process.read")
         val filter = ProcessInstanceFilter(ProcessStatus.RUNNING, "frist", correlation)
         val before = test.instances(tenant)
+        val scope = TransactionScope.Tenant(tenant)
+        val rightsBefore = test.satz.unit.execute(scope) {
+            test.satz.counters.lock(it, tenant, CounterKey.Rights, CounterMode.ADVANCE)
+        }
         val first = read.list(caller, filter, limit = 1)
         assertEquals(listOf(UUID(0, 4)), first.items.map { it.instanceId })
         val second = read.list(caller, filter, cursor = requireNotNull(first.nextCursor), limit = 1)
@@ -149,7 +155,11 @@ internal class ProcessInstanceQueriesTest {
         assertEquals(emptyList<ProcessInstanceView>(), empty.items)
         assertNull(empty.nextCursor)
         assertEquals(before, test.instances(tenant))
-        assertTrue(test.satz.records(TransactionScope.Tenant(tenant)).isEmpty())
+        assertTrue(test.satz.records(scope).isEmpty())
+        val rightsAfter = test.satz.unit.execute(scope) {
+            test.satz.counters.lock(it, tenant, CounterKey.Rights, CounterMode.READ)
+        }
+        assertEquals(rightsBefore, rightsAfter, "Rechtezähler nach der Prozessliste")
     }
 
     /**

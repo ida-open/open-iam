@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.testing.memory.memory
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
 /** Ausgewertete Regel- und Befehlsfelder am gebundenen Stand und im Transaktionskontext des Aufrufers. */
@@ -36,6 +37,7 @@ internal class ProcessStepEvaluationTest {
     private val catalog = PackageCatalog(listOf(SNAPSHOT), DECLARATIONS)
     private val bound = catalog.activate(TENANT, rulePackage("1", false))
     private val active = catalog.activate(TENANT, rulePackage("2", true))
+    private val alternate = catalog.activate(TENANT, rulePackage("1", true, packageId = "other-evaluation"))
     private val reads = mutableListOf<Read>()
     private val objects = object : ObjectStore by world.objects {
         override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean):
@@ -45,7 +47,7 @@ internal class ProcessStepEvaluationTest {
         }
     }
     private val activeCatalog = object : CatalogView by catalog {
-        override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(active)
+        override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(active, alternate)
     }
     private val evaluate: StepEvaluation = ProcessStepEvaluation(RuleStands(activeCatalog, DECLARATIONS), objects)
 
@@ -59,8 +61,11 @@ internal class ProcessStepEvaluationTest {
             assertEquals(true, run(tx, old, first).matched)
             assertEquals(false, run(tx, old, second).matched)
             assertEquals(false, run(tx, ref(active, "auswahl", "check"), first).matched)
+            val other = ref(alternate, "auswahl", "check")
+            assertEquals(false, assertDoesNotThrow { run(tx, other, first) }.matched)
+            assertEquals(true, run(tx, other, second).matched)
             assertEquals(
-                listOf(first, second, first).map { Read(tx, TENANT, TYPE, it, false) },
+                listOf(first, second, first, first, second).map { Read(tx, TENANT, TYPE, it, false) },
                 reads,
             )
         }
@@ -154,8 +159,8 @@ internal class ProcessStepEvaluationTest {
         fun fields(identity: UUID, role: UUID) =
             mapOf("identityId" to TypedValue.Text(identity.toString()), "roleId" to TypedValue.Text(role.toString()))
 
-        fun rulePackage(version: String, eligible: Boolean) = """
-            {"formatVersion":"1","packageId":"process-evaluation","version":"$version","schemaRefs":["$TYPE"],
+        fun rulePackage(version: String, eligible: Boolean, packageId: String = "process-evaluation") = """
+            {"formatVersion":"1","packageId":"$packageId","version":"$version","schemaRefs":["$TYPE"],
              "rules":[{"ruleId":"bound_rule","typeId":"$TYPE",
                "when":{"op":"eq","args":[{"op":"attr","source":"resource","name":"eligible"},
                                         {"op":"literal","type":"BOOLEAN","value":$eligible}]},

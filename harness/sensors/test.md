@@ -21,8 +21,8 @@ erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
-mit beobachteter Referenz und Quittung. Dort prüfen weitere Fälle die Prozesslesesicht und die Schreibfreiheit der
-gebundenen Schrittauswertung anhand der Schreibmenge der Aufrufertransaktion.
+mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
+bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
 
 ## Testbindung von Objektmutation und IAM-Zugriffssicht
 
