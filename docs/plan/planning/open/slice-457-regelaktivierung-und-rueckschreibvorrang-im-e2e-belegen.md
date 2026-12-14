@@ -59,6 +59,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
+Für beide Läufe gilt: Jeder erfolgreich aktivierte Stand ist mit dem Commit wirksam, bevor der Worker für
+diesen Stand Aufgaben anlegt. Nach jedem Schritt prüft der Lauf den aktiven Stand und die gespeicherten
+Datensätze der Aktivierungsaufträge und der Aufgaben nach Paket, Stand und Typ, auch nach deren Abschluss.
+
 - [ ] Lauf 1: T1 größer, T2 kleiner als die konfigurierte Gruppe, T3 ohne Regel. Stand 1 schreibt genau die zwei
       offenen Typaufträge im Aktivierungs-Commit. Erst der Worker legt Aufgaben an. Nach der ersten festgeschriebenen
       Gruppe von T1 hält er an. Stand 2 ergänzt genau einen offenen T1-Auftrag. Nach Freigabe schließen beide
@@ -66,8 +70,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       jeweils bis zu ihrem eigenen Abschluss, T2 nur solange offen und T3 zu keinem Zeitpunkt. T2 schließt
       unabhängig ab, T3 bleibt ohne Aufgabe. Erst danach wird Stand 3 mit allein geänderter Prozessdefinition
       ohne Auftrag wirksam.
-- [ ] Lauf 2: Allein Stand 1 dreimal aktivieren. Vor Commit bzw. beim Audit injizierte Fehler hinterlassen weder
-      Auftrag noch Aktivierungsereignis und behalten den bisherigen Stand. Der erfolgreiche Commit erzeugt genau
+- [ ] Lauf 2: Allein Stand 1 dreimal aktivieren. Beide Fehlversuche, vor dem Commit und beim Audit, behalten
+      den bisherigen aktiven Stand. Jeder erzeugt weder Aktivierungsauftrag noch Aufgabe noch ein
+      `RULE_PACKAGE_CHANGE` für die Aktivierung. Die gespeicherten Auftrags- und Aufgabendatensätze bleiben
+      unverändert. Der erfolgreiche Commit erzeugt genau
       die offenen Aufträge für T1 und T2 aus Stand 1, ohne bereits erzeugte Aufgaben. Den Prozess nach der ersten
       festgeschriebenen T1-Gruppe abbrechen und neu starten. Je Objekt von T1 und T2 entsteht genau eine Aufgabe
       mit `causeId` gleich `packageId` und `causeVersion` gleich `sequence` von Stand 1. Jeder Typauftrag schließt
@@ -78,9 +84,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Aufträge abgeschlossen.
 - [ ] Rückschreiben nach `SPEC-004` j): älterer Auftrag schreibt bei ausstehendem neuerem. Bei zuerst wirksamem
       neuerem Ergebnis bleibt dieses erhalten, auch bei Bestätigung des vorhandenen Werts. Beobachte den
-      atomaren Konkurrenzfall mit pausiertem altem Vergleich sowie Regelentfall, fehlenden gepinnten Stand
-      (`RULE_SNAPSHOT_UNAVAILABLE`) und vollständig ausgelassene Ergebnisse. Der vollständig ausgelassene
-      Auftrag endet ohne Objektmutation und verschwindet aus den offenen Einträgen.
+      atomaren Konkurrenzfall mit pausiertem altem Vergleich. Entfällt die Regel für die einzige Berechnung
+      des Altauftrags, bleiben Wert und Objektversion unverändert. Fehlt der gepinnte Stand, meldet der Worker
+      `RULE_SNAPSHOT_UNAVAILABLE`. Unter diesem Fehler bleibt das Objekt ohne Rückschreiben unverändert.
+      Bei vollständig ausgelassenen Ergebnissen bleiben Objekt und Objektversion unverändert. Es entsteht kein
+      Objektänderungsereignis. Der Auftrag endet in `COMPLETED` und verschwindet aus den offenen Einträgen.
 
 - [ ] Jeder neue oder geänderte Fall ist fachlich getaggt. Die Katalogkennung wird erst am vollständigen
       Szenarionachweis vergeben. `make spec-abdeckung` endet ohne Formbefund und die erzeugte Matrix liegt vor.
@@ -108,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Fixture-Verzeichnis nach `SPEC-083` | neu oder ergänzen | Gemeinsames Fixture für T1, T2, T3, beide Abläufe und die Gegenproben. |
-| `RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt` und `RecalculationPriorityPostgresTest.kt` | Teilbelege anbinden | Kontrollierter Haltepunkt, Prozessabbruch, persistierte Aufgaben und Rückschreibvorrang. |
+| `RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt` und `RecalculationPriorityPostgresTest.kt` | Teilbelege anbinden | Aktiven Stand, Auftrags- und Aufgabendatensätze je Schritt prüfen. Kontrollierten Haltepunkt, Prozessabbruch und Rückschreibvorrang belegen. |
 | `docs/developer/spec-abdeckung.md` | erzeugen | Katalogkennung erst nach dem vollständigen Nachweis. |
 
 ## 4. Trigger

@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
 **Berührte Spec-Stellen:** `SPEC-085` (`E2E-007`, `E2E-011`) · `SPEC-083` und `SPEC-084` ·
-`SPEC-123` · `SPEC-125` b), d) und f) · `SPEC-465` Nr. 3.
+`SPEC-123` · `SPEC-125` b), d) und f) · `SPEC-440` Nr. 3 · `SPEC-465` Nr. 3.
 
 **Verantwortlich:** —
 
@@ -63,8 +63,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `E2E-007`: Zwei berechtigte Aufrufer desselben Mandanten lesen dieselbe Version und schreiben verschiedene
-      Werte mit derselben erwarteten Version. Vergleiche den Konflikt des anderen Aufrufs mit dem tatsächlich
-      erfolgreichen Aufruf. Objektport und persistierter Stand zeigen dessen Wert und genau eine neue Version.
+      Werte mit derselben erwarteten Version. Der unterlegene Aufruf endet mit `OBJECT_VERSION_CONFLICT`
+      nach `SPEC-440` Nr. 3. Objektport und persistierter Stand zeigen den Wert des erfolgreichen Aufrufs und
+      genau eine neue Version.
       Historie und Audit belegen genau eine erfolgreiche Änderung.
 - [ ] `E2E-011`: Lösche O ohne eingehende Referenzen mit Historie, synthetischen Testwerten und beobachtetem
       wartendem Ereignis. O ist über den Objektport nicht lesbar und die Historie entfernt. Das alte Ereignis
