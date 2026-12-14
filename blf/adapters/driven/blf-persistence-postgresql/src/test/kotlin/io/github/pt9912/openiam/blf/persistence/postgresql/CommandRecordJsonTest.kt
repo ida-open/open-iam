@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class CommandRecordJsonTest {
+    /** @spec SPEC-443 Nr. 4 und Nr. 8 */
     @Test
     fun `Fragen behalten Reihenfolge und Ressourcenkennungen`() {
         val questions = listOf(
@@ -23,6 +24,12 @@ class CommandRecordJsonTest {
         assertEquals(questions, CommandRecordJson.readQuestions(CommandRecordJson.questions(questions)))
     }
 
+    /**
+     * Der Fall prüft die Abweisung eines vorgeschlagenen Attributwerts. Die Ausnahme `IllegalArgumentException` gilt
+     * so im Code; die Stelle sagt, dass `resource` allein Kennungen führt.
+     *
+     * @spec SPEC-443 Nr. 8
+     */
     @Test
     fun `gespeicherte Fragen weisen vorgeschlagene Attributwerte ab`() {
         val question = Question("object.create", Resource(ResourceKind.NEW, "device",

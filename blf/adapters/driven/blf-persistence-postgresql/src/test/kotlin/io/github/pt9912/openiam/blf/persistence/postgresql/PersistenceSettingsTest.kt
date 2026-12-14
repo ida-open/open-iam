@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Test
 import java.time.Duration
 
 class PersistenceSettingsTest {
+    /**
+     * @spec SPEC-514 Zahl der Verbindungen
+     * @spec SPEC-515 Wartegrenze
+     * @spec SPEC-530 Höchstalter
+     */
     @Test
     fun `die Grundeinstellung ist die der Spezifikation`() {
         val settings = PersistenceSettings()
@@ -15,6 +20,14 @@ class PersistenceSettingsTest {
         assertEquals(Duration.ofMinutes(30), settings.connectionMaxLifetime)
     }
 
+    /**
+     * Die Ausnahme `IllegalArgumentException` mit dem Code am Anfang der Meldung gilt so im Code; die Stellen nennen
+     * den Code `INSTALLATION_CONFIGURATION_INVALID`, nicht den Ausnahmetyp.
+     *
+     * @spec SPEC-514 Untergrenze 1
+     * @spec SPEC-515 mehr als 0
+     * @spec SPEC-530 mehr als 0
+     */
     @Test
     fun `die Untergrenzen sind gueltig, ein Wert darunter ist INSTALLATION_CONFIGURATION_INVALID`() {
         PersistenceSettings(connections = 1, connectionWait = Duration.ofNanos(1), connectionMaxLifetime = Duration.ofNanos(1))

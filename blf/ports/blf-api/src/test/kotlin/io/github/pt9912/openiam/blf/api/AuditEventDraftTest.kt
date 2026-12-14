@@ -37,6 +37,10 @@ class AuditEventDraftTest {
 
     private val suspension = TenantChange(TenantChangeTransition.SUSPEND, TenantState.SUSPENDED, TenantState.ACTIVE)
 
+    /**
+     * @spec SPEC-123 a)
+     * @spec SPEC-354
+     */
     @Test
     fun `ein bisheriger Mandantenaufruf und ein Installationsereignis tragen genau ihre Kettenkennung`() {
         assertEquals(tenant, tenantDraft.tenantId)
@@ -55,6 +59,7 @@ class AuditEventDraftTest {
         }
     }
 
+    /** @spec SPEC-301 Nr. 4 */
     @Test
     fun `Installationsabweisung nennt nie einen Mandantenzustand`() {
         val rejected = tenantDraft.copy(tenantId = null, installationId = "contract-installation", action = "TENANT_CHANGE",
@@ -79,6 +84,7 @@ class AuditEventDraftTest {
         assertEquals(tenantDraft, event)
     }
 
+    /** @spec SPEC-227 Nr. 1 */
     @Test
     fun `Lebenszyklusgründe und jeder Kalendertag können unabhängig fehlen`() {
         val event = tenantDraft.copy(action = "LIFECYCLE_CHANGE", lifecycle = lifecycle)
@@ -114,6 +120,7 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { lifecycle.copy(deleteSkippedTargets = listOf("target")) }
     }
 
+    /** @spec SPEC-267 Nr. 11 a) und b) */
     @Test
     fun `Policy-Werte bewahren Zahl und codierte Werte ihres Parameters`() {
         assertEquals(3000, (policy.previousValue as PolicyChangeValue.RsaMinBits).value)
@@ -139,6 +146,12 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { policy.copy(justification = "freier Text") }
     }
 
+    /**
+     * @spec SPEC-123 a)
+     * @spec SPEC-227 Nr. 1
+     * @spec SPEC-301 Nr. 4
+     * @spec SPEC-352 Nr. 6
+     */
     @Test
     fun `Audit-Gruppen sind ihrer Aktion zugeordnet und im bestimmbaren Fall Pflicht`() {
         assertThrows<IllegalArgumentException> { tenantDraft.copy(lifecycle = lifecycle) }
@@ -153,6 +166,7 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { tenantDraft.copy(action = "TENANT_CHANGE") }
     }
 
+    /** @spec SPEC-301 Nr. 4 */
     @Test
     fun `Mandantenübergang und Abweisung unterscheiden vorhandenen und unbekannten Zustand`() {
         val changed = tenantDraft.copy(action = "TENANT_CHANGE", tenantChange = suspension,
@@ -196,6 +210,7 @@ class AuditEventDraftTest {
         )
     }
 
+    /** @spec SPEC-123 Ausgewertete Regeln */
     @Test
     fun `Auswertungen und Entscheidungskennung stehen getrennt und bewahren die Standreihenfolge`() {
         val decision = UUID(0, 3)
@@ -212,6 +227,10 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { event.copy(evaluations = stands.reversed()) }
     }
 
+    /**
+     * @spec SPEC-336 Nr. 3
+     * @spec SPEC-041 h) und i)
+     */
     @Test
     fun `Allowlist und Regelpaket tragen nur ihre zugeordneten Angaben`() {
         val changes = AllowlistChange(listOf("added"), listOf("removed"), listOf("changed"))
@@ -241,6 +260,11 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { loaded.copy(approver = approver) }
     }
 
+    /**
+     * @spec SPEC-411 Nr. 10
+     * @spec SPEC-429 Nr. 13
+     * @spec SPEC-492 Nr. 7 e)
+     */
     @Test
     fun `Ablage und Zustellung erfassen einen Entscheidungsverweis in der Installation`() {
         val reference = AuditDecisionJustification("decisions:ops/13")
@@ -261,6 +285,10 @@ class AuditEventDraftTest {
         }
     }
 
+    /**
+     * @spec SPEC-123 Aufbewahrung c) und e), Manipulationserkennung a) (3)
+     * @spec SPEC-222 Nr. 5
+     */
     @Test
     fun `Aufbewahrung Entfernung und Restore besitzen ihre eigenen Felder`() {
         val transferred = AuditRetentionRange(2, Instant.EPOCH, Instant.EPOCH.plusSeconds(5))
@@ -296,6 +324,10 @@ class AuditEventDraftTest {
         assertThrows<IllegalArgumentException> { tenantDraft.copy(chainMaintenance = restore) }
     }
 
+    /**
+     * @spec SPEC-352 Nr. 7 f)
+     * @spec SPEC-403 Nr. 4
+     */
     @Test
     fun `Zusammenfassung und Bestätigung tragen nur Angaben ihres Vorgangs`() {
         val summary = IssuerRejectionSummary(3, Instant.EPOCH, Instant.EPOCH.plusSeconds(1))

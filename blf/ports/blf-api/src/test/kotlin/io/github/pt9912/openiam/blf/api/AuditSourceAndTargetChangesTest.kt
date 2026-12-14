@@ -37,6 +37,10 @@ class AuditSourceAndTargetChangesTest {
     private val binding = AuditBindingChange(listOf("binding"), emptyList(), emptyList(), listOf(singleHolder))
     private val release = AuditAccountRelease(listOf("directory"))
 
+    /**
+     * @spec SPEC-123 a)
+     * @spec SPEC-352 Nr. 6
+     */
     @Test
     fun `jede Audit-Gruppe prüft Mandantenkette und Aktion unabhängig`() {
         val variants = listOf(
@@ -57,6 +61,7 @@ class AuditSourceAndTargetChangesTest {
         }
     }
 
+    /** @spec SPEC-366 Nr. 3 a) */
     @Test
     fun `Quellenherkunft stimmt mit den separat erfassten Quellenkennungen überein`() {
         val organisation = AuditOrganisationChange("SET_MANAGER", identityId = id, sourceId = sourceId)
@@ -76,6 +81,10 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { organisationDraft.copy(actor = Actor("system", "provisioning-worker")) }
     }
 
+    /**
+     * @spec SPEC-366 Nr. 3 d)
+     * @spec SPEC-359 Nr. 10 b)
+     */
     @Test
     fun `Quellenlauf bindet Laufreferenz und die Zahlen zum Anhaltegrund`() {
         val draft = baseline.copy(action = "SOURCE_RUN_CHANGE", objectRef = ref("SOURCE_RUN", runId), sourceRun = sourceRun)
@@ -101,6 +110,7 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { holdReason.copy(affected = -1) }
     }
 
+    /** @spec SPEC-366 Nr. 3 e) */
     @Test
     fun `Bestandsaufnahme unterscheidet Lauf Identität und Kontoausnahme`() {
         val run = baseline.copy(action = "INVENTORY_RUN", objectRef = ref("INVENTORY_RUN", runId), inventory = inventory)
@@ -123,6 +133,7 @@ class AuditSourceAndTargetChangesTest {
         assertNull(denied.inventory)
     }
 
+    /** @spec SPEC-366 Nr. 3 e) */
     @Test
     fun `Ersetztes Konto nennt Identität Suchwert und bestätigenden Principal`() {
         val searchValue = AuditAccountSearchValue(ByteArray(32) { it.toByte() })
@@ -140,6 +151,11 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { confirmed.copy(actor = system) }
     }
 
+    /**
+     * Die getrennten Puffer für Ein- und Ausgabe gelten so im Code; die Stelle nennt die 32 Bytes des Suchwerts.
+     *
+     * @spec SPEC-366 Nr. 3 e)
+     */
     @Test
     fun `Suchwert bleibt nach Änderungen am Eingabe- und Ausgabepuffer gleich`() {
         val input = ByteArray(32) { it.toByte() }
@@ -158,6 +174,10 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { AuditAccountSearchValue(ByteArray(33)) }
     }
 
+    /**
+     * @spec SPEC-408 Nr. 9
+     * @spec SPEC-366 Nr. 3 b)
+     */
     @Test
     fun `Zieleinstellung und Abbildung tragen die zugehörigen Feldgruppen`() {
         val mapped = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), targetChange = target)
@@ -182,6 +202,7 @@ class AuditSourceAndTargetChangesTest {
         assertEquals(removed, mapped.copy(targetChange = removed).targetChange)
     }
 
+    /** @spec SPEC-366 Nr. 3 c) */
     @Test
     fun `Quellenlauf Bestandsaufnahme und gewöhnliche Zielaktionen prüfen ihre Ergebnisse`() {
         val settingRef = ObjectRef("TARGET_SETTING", null, "directory", null)
@@ -208,6 +229,7 @@ class AuditSourceAndTargetChangesTest {
         }
     }
 
+    /** @spec SPEC-408 Nr. 9 a) und d) */
     @Test
     fun `Ausgeführtes APPROVE trägt die Kennung der Neuableitung`() {
         val details = AuditTargetChange("APPROVE", changeId = id, derivationId = runId, state = "APPLIED",
@@ -223,6 +245,7 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { approved.copy(targetChange = noDerivation) }
     }
 
+    /** @spec SPEC-408 Nr. 9 c) */
     @Test
     fun `Neuableitung bindet Fehleintrag und Wiederaufnahme an das Ereignis`() {
         val failed = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), outcome = "QUARANTINED",
@@ -252,6 +275,7 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { denied.copy(reasonCode = null) }
     }
 
+    /** @spec SPEC-408 Nr. 9 d) */
     @Test
     fun `Abgewiesene Zielaktionen halten nur den bekannten Stand ihres Datensatzes`() {
         val attempt = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(),
@@ -269,6 +293,10 @@ class AuditSourceAndTargetChangesTest {
         assertEquals(early, attempt.copy(targetChange = early).targetChange)
     }
 
+    /**
+     * @spec SPEC-357 Nr. 2 und Nr. 7 a)
+     * @spec SPEC-366 Nr. 3 b)
+     */
     @Test
     fun `Bindungsänderung bindet Kennungen und Verweis an fachliche Erklärung`() {
         val draft = baseline.copy(action = "OPERATOR_BINDING_CHANGE", objectRef = bindingRef(), bindingChange = binding)
@@ -289,6 +317,12 @@ class AuditSourceAndTargetChangesTest {
         assertEquals("x".repeat(128), singleHolder.copy(justification = "x".repeat(128)).justification)
     }
 
+    /**
+     * Dass `actor` der ausgeführten Freigabe nicht der Systemkontext ist, gilt so im Code; die Stelle nennt den
+     * bestätigenden Principal als `confirmedBy`.
+     *
+     * @spec SPEC-483 Nr. 9 d)
+     */
     @Test
     fun `Kontofreigabe unterscheidet bestätigte Ziele und Abweisung`() {
         val executed = baseline.copy(action = "ACCOUNT_RELEASE", accountRelease = release)

@@ -31,6 +31,10 @@ class AuditIdentityChangesTest {
         keyId = "key", references = listOf(removalEntry),
     )
 
+    /**
+     * @spec SPEC-123 a)
+     * @spec SPEC-352 Nr. 6
+     */
     @Test
     fun `acht Feldgruppen bleiben an Mandantenkette und Audit-Aktion gebunden`() {
         val variants = listOf(
@@ -57,6 +61,10 @@ class AuditIdentityChangesTest {
         assertNull(baseline.referenceRemoval)
     }
 
+    /**
+     * @spec SPEC-341 Nr. 3
+     * @spec SPEC-123 c)
+     */
     @Test
     fun `Organisationsgruppen und Zeitzonenwechsel haben ihren eigenen Bezug`() {
         val variants = mapOf(
@@ -77,6 +85,11 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { zoneDraft.copy(objectRef = ref("LIFECYCLE_SETTING", "other")) }
     }
 
+    /**
+     * Die UUID-Form von `linkRef` gilt so im Code; die Stelle nennt die Kennungen der Stellungen, nicht ihre Form.
+     *
+     * @spec SPEC-341 Nr. 3 a)
+     */
     @Test
     fun `Ruhende Stellungen und Relationen behalten ihre eigene Referenzform`() {
         val position = AuditOrganisationChange("CONFIRM", identityId = id, linkKind = AuditDormantLinkKind.REVIEWER,
@@ -96,6 +109,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkTargetId = null)) }
     }
 
+    /** @spec SPEC-341 Nr. 3 b) */
     @Test
     fun `Eine Abweisung übernimmt keinen angestrebten Organisationsstand`() {
         val attempted = AuditOrganisationChange("MANAGED_WRITE", identityId = id)
@@ -119,6 +133,7 @@ class AuditIdentityChangesTest {
         assertEquals(id, failedMove.copy(outcome = "EXECUTED", reasonCode = null).organisation?.unitId)
     }
 
+    /** @spec SPEC-341 Nr. 3 b) */
     @Test
     fun `Verwalteter Schreibversuch gehört nur zur Aktion seiner bekannten Art`() {
         val attempted = AuditOrganisationChange("MANAGED_WRITE")
@@ -147,6 +162,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { denied.copy(objectRef = responsible) }
     }
 
+    /** @spec SPEC-349 Nr. 3 a) und c) */
     @Test
     fun `Zuordnungsabweisung ohne Zeile und Identitätskontextabweisung nutzen verschiedene Formen`() {
         val denied = baseline.copy(
@@ -162,6 +178,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { context.copy(principalLink = denied.principalLink) }
     }
 
+    /** @spec SPEC-349 Nr. 3 a) */
     @Test
     fun `Endzustände von Zuordnungen schützen Principal-Angaben und Fristübergänge nennen ihren Auslöser`() {
         for (transition in listOf(AuditPrincipalLinkTransition.DETACHED, AuditPrincipalLinkTransition.REJECTED,
@@ -178,6 +195,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { scheduled.copy(outcome = "VERIFIED") }
     }
 
+    /** @spec SPEC-349 Nr. 3 b) */
     @Test
     fun `Bootstrap-Abweisung und Restore-Schließung behalten den Bezug des Mandanten`() {
         val denied = baseline.copy(action = "PRINCIPAL_BOOTSTRAP_OPENING", outcome = "REJECTED",
@@ -190,6 +208,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { denied.copy(objectRef = ref("PRINCIPAL_BOOTSTRAP", "other")) }
     }
 
+    /** @spec SPEC-239 Nr. 5 und Nr. 7 b) */
     @Test
     fun `Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei Migration`() {
         val rejectedGrant = baseline.copy(action = "REIDENTIFICATION",
@@ -224,6 +243,10 @@ class AuditIdentityChangesTest {
         }
     }
 
+    /**
+     * @spec SPEC-241 Nr. 2 c)
+     * @spec SPEC-484 Nr. 4
+     */
     @Test
     fun `Lauf-Fortschritt gehört zum bezeichneten Lauf und kann bei Abweisung fehlen`() {
         val running = baseline.copy(action = "PSEUDONYMIZATION_RUN", objectRef = ref("PSEUDONYMIZATION_RUN"),
@@ -248,6 +271,7 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { quarantined.copy(pseudonymizationRun = null) }
     }
 
+    /** @spec SPEC-501 Nr. 7 a), b) und e) */
     @Test
     fun `Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte`() {
         val start = baseline.copy(action = "REFERENCE_REMOVAL", objectRef = ref("TARGET_REFERENCE", "directory"),
