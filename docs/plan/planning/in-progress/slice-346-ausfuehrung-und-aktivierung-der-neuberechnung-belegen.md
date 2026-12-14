@@ -209,6 +209,17 @@ bestehenden Pin auf dem Endstand. `make gates` fährt die Unit-Matrix auf JDK 21
 ungültige Integrationseinheiten, erneuert `make integration-test` deren Stempel. Die beiden Produktabweichungen
 stehen weiterhin unter „Beobachtete Läufe“.
 
+Die Nachschau auf `3b42b6425` nennt N-1 und N-2. `RecalculationWorkFixture.kt` leitet die Snapshots
+für `person` und `team` mit `SnapshotForm.derive` ab. Reguläre Objektzeilen führen deren kanonische Version
+nach `SPEC-255` Nr. 2 und `SPEC-440` Nr. 2 g). Die Objektfolge bei gleicher Berechnung verwendet in allen
+Versionen denselben Snapshot. `RuleActivationWorkTest.kt` ordnet die beobachtete Übernahme von `causes`
+an den Objektauftrag `SPEC-402` Nr. 3 zu.
+
+Die Gegenproben auf diesem Stand halten das stumme Objektschreiben, Übernahme und Scope beim Runner sowie
+Gruppe, Cursor, gepinnten Stand und Urheberweitergabe bei Aktivierung. Die Belege für quellgleiche Klassen
+bleiben am zugehörigen ursprünglichen Teststand. Die regulären Hüllen der Engine tragen weiterhin die bereits
+geprüften Snapshot-Versionen. Die Nacharbeit erneuert Matrix, Abdeckung und Stempelprüfung.
+
 ### Beobachtete Läufe
 
 - Ausgang `2cecd5774`: `make docs-check` und `make coverage-check` waren grün.
