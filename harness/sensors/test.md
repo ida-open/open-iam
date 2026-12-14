@@ -14,6 +14,8 @@ Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mand
 Lifecycle-Koordination sowie Bindungen, Fäden und Leerlauf des Workers. Der Testquellsatz von `blf-testing`
 prüft Claim, ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung
 der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
+Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
+erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
 ## Grenze
 

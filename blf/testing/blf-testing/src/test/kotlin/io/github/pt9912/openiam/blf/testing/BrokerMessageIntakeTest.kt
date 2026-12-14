@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -43,8 +44,10 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -56,7 +59,7 @@ internal class BrokerMessageIntakeTest {
     private val world = EngineWorld(TENANT, FOREIGN)
     private val observability = MemoryObservability(null)
     private val clock = ContractClock.wall()
-    private val now: Instant = OCCURRED
+    private var now: Instant = OCCURRED
     private var connections = 0
     private val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -230,13 +233,168 @@ internal class BrokerMessageIntakeTest {
         }
     }
 
+    /**
+     * @spec SPEC-300 Nr. 8
+     * @spec SPEC-421
+     * @spec SPEC-429 Nr. 6
+     */
+    @Test
+    fun `nicht lesbare Transportfelder enden vor dem Persistenzzugriff`() {
+        val message = message(TENANT, RELATION, UUID.randomUUID())
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process")))
+        val before = connections
+        val missingTenant = listOf(message.headers - "tenantId", message.headers + ("tenantId" to ""))
+        for (headers in missingTenant) {
+            rejection(port, PROCESS, InboundMessage(RELATION, headers - "messageId", message.body),
+                "TENANT_CONTEXT_MISSING", RELATION)
+        }
+        val unreadable = listOf(
+            message.headers + ("tenantId" to "foreign tenant"),
+            message.headers - "messageId",
+            message.headers + ("messageId" to "invalid"),
+        )
+        for (headers in unreadable) {
+            rejection(port, PROCESS, InboundMessage(RELATION, headers, message.body), "unreadable", "unreadable")
+        }
+        rejection(port, PROCESS, InboundMessage("Unregistered.v1", emptyMap(), message.body),
+            "unreadable", "unreadable")
+        assertEquals(before, connections)
+        assertEquals(0L, committed("process"))
+    }
+
+    /**
+     * @spec SPEC-402 Nr. 3 a)
+     * @spec SPEC-402 Nr. 3 c)
+     * @spec SPEC-402 Nr. 3 e)
+     * @spec SPEC-402 Nr. 3 h)
+     */
+    @Test
+    fun `Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung`() {
+        val message = message(TENANT, RELATION, UUID.randomUUID())
+        val unsent = message(TENANT, RELATION, UUID.randomUUID())
+        val sent = now.plusSeconds(17)
+        val end = sent.plus(Duration.ofDays(1))
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            assertTrue(world.outbox.markSent(tx, TENANT, eventId(message), sent))
+        }
+        val handled = mutableListOf<VerifiedBrokerEvent>()
+        val port = port(mapOf(BrokerKernelRole.PROCESS to BrokerRoleHandler { _, event ->
+            handled += event
+            IntakeResult.ACKNOWLEDGE
+        }), retentionDays = 1)
+
+        now = end.minusNanos(1)
+        val traceHeaders = message.headers + ("traceparent" to "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, InboundMessage(RELATION, traceHeaders, message.body)))
+        val event = handled.single()
+        assertEquals(eventId(message), event.eventId)
+        assertEquals(TENANT, event.tenantId)
+        assertEquals(OCCURRED, event.occurredAt)
+        assertEquals(CAUSES, event.causes)
+        assertArrayEquals(message.body, event.body)
+        assertTrue(signals().isEmpty())
+
+        now = end
+        val altered = InboundMessage(RELATION, message.headers, message.body + 0.toByte())
+        rejection(port, PROCESS, altered, "CAUSES_MISSING", RELATION)
+        now = end.plusNanos(1)
+        rejection(port, PROCESS, message, "CAUSES_MISSING", RELATION)
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            assertEquals(1, world.outbox.purgeSent(tx, TENANT, sent, 1))
+        }
+        assertNull(trace(TENANT, message))
+        rejection(port, PROCESS, altered, "CAUSES_MISSING", RELATION)
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, unsent))
+        assertEquals(listOf(eventId(message), eventId(unsent)), handled.map { it.eventId })
+    }
+
+    /**
+     * @spec SPEC-428 Nr. 3 h)
+     * @spec SPEC-428 Nr. 7
+     * @spec SPEC-429 Nr. 9 c)
+     */
+    @Test
+    fun `Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf`() {
+        val message = message(TENANT, RELATION, UUID.randomUUID())
+        val lifecycle = LifecycleWorkAdmission()
+        val port = port(mapOf(BrokerKernelRole.PROCESS to handler("process")), verified = false, lifecycle = lifecycle)
+        val broker = broker(port)
+        broker.setReadRight(false)
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        lifecycle.transitionTo(LifecycleState.INITIALIZING)
+        val before = connections
+        assertThrows(BlfException::class.java) { port.verifyBroker(broker, Durability.REQUIRED) }
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        broker.setReadRight(true)
+        assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(broker, Durability.REQUIRED))
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        lifecycle.transitionTo(LifecycleState.READY)
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertEquals(before, connections)
+        port.startWorkers()
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, message))
+        assertEquals(1L, committed("process"))
+
+        lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        lifecycle.transitionTo(LifecycleState.CLOSED)
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertEquals(before + 1, connections)
+        assertEquals(1L, committed("process"))
+    }
+
+    /**
+     * @spec SPEC-428 Nr. 7
+     * @spec SPEC-429 Nr. 6
+     */
+    @Test
+    fun `eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist`() {
+        val first = message(TENANT, RELATION, UUID.randomUUID())
+        val second = message(TENANT, RELATION, UUID.randomUUID())
+        val cases = mapOf(LifecycleState.SHUTTING_DOWN to IntakeResult.ACKNOWLEDGE,
+            LifecycleState.CLOSED to IntakeResult.RETRY)
+        for ((finishIn, response) in cases) {
+            val timing = ContractTiming(clock = ManualContractClock())
+            val entered = Signal(timing)
+            val release = Signal(timing)
+            val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
+            val port = port(mapOf(BrokerKernelRole.PROCESS to BrokerRoleHandler { _, event ->
+                if (event.eventId == eventId(first)) {
+                    entered.release()
+                    release.await()
+                }
+                IntakeResult.ACKNOWLEDGE
+            }), lifecycle = lifecycle)
+            val delivery = Background(timing) { port.receive(PROCESS, first) }
+            val result = try {
+                entered.await()
+                assertEquals(1, port.pendingDeliveries())
+                lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
+                port.stopWorkers()
+                assertEquals(IntakeResult.RETRY, port.receive(PROCESS, second))
+                assertEquals(1, port.pendingDeliveries())
+                lifecycle.transitionTo(finishIn)
+                release.release()
+                delivery.result()
+            } finally {
+                release.release()
+                delivery.outcome()
+            }
+            assertEquals(response, result, finishIn.name)
+            assertEquals(0, port.pendingDeliveries())
+        }
+    }
+
     private fun port(
         handlers: Map<BrokerKernelRole, BrokerRoleHandler>,
         outbox: OutboxStore = world.outbox,
         verified: Boolean = true,
+        lifecycle: LifecycleWorkAdmission = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) },
+        retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
     ): BrokerMessageIntake {
-        val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
-        val binding = BrokerIntakeBinding(INSTALLATION, DECLARATIONS, InitializationRequest(), handlers)
+        val binding = BrokerIntakeBinding(
+            INSTALLATION, DECLARATIONS, InitializationRequest(), handlers, retentionDays = retentionDays,
+        )
         val port = BrokerMessageIntake(binding, unitOfWork, outbox, { now }, observability, lifecycle)
         if (verified) {
             port.verifyBroker(broker(port), Durability.REQUIRED)
@@ -290,8 +448,14 @@ internal class BrokerMessageIntakeTest {
 
     private fun draft(type: String, id: UUID): EventDraft {
         val subject = UUID.randomUUID()
-        return EventDraft(id, type, subject, 1, OCCURRED, "fixture-correlation", subject.toString(),
-            mapOf("typeId" to "identity"), CAUSES)
+        val payload = if (type == RELATION) {
+            mapOf("relationId" to subject.toString(), "relationTypeId" to "fixture_link", "sourceId" to id.toString(),
+                "targetId" to UUID.randomUUID().toString(), "version" to 1L, "change" to "CREATED")
+        } else {
+            mapOf("typeId" to "identity")
+        }
+        val key = if (type == RELATION) id else subject
+        return EventDraft(id, type, subject, 1, OCCURRED, UUID(0, 7).toString(), key.toString(), payload, CAUSES)
     }
 
     private fun trace(tenant: TenantId, message: InboundMessage) = world.memoryUnitOfWork
