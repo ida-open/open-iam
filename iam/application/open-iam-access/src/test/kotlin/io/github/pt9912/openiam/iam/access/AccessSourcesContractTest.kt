@@ -262,7 +262,9 @@ class AccessSourcesContractTest {
         }
     }
 
-    /** @spec SPEC-388 Nr. 1 e) (1) */
+    /** @spec SPEC-388 Nr. 1 e) (1)
+     * @spec SPEC-314 Nr. 1
+     */
     @Test
     fun `unended bewahrt gespeicherte Zuweisung und offene Anfragen derselben Rolle`() {
         val fixture = AccessContractFixture()
@@ -285,11 +287,16 @@ class AccessSourcesContractTest {
 
         fixture.memory.write(tenant) { tx ->
             assertEquals(listOf(stored), rolesWithoutGovernance.unended(tx, tenant, identity))
-            assertEquals(listOf(stored) + requests, fixture.roles.unended(tx, tenant, identity))
+            val candidates = fixture.roles.unended(tx, tenant, identity)
+            val expected = setOf(stored) + requests
+            assertEquals(expected, candidates.toSet())
+            assertEquals(expected.size, candidates.size)
         }
     }
 
-    /** @spec SPEC-388 Nr. 1 e) (2) */
+    /** @spec SPEC-388 Nr. 1 e) (2)
+     * @spec SPEC-314 Nr. 1
+     */
     @Test
     fun `planned vereinigt Vormerkungen und Anfragen nach dem Ausschluss einer Anfrage`() {
         val fixture = AccessContractFixture()
@@ -308,10 +315,13 @@ class AccessSourcesContractTest {
 
         fixture.memory.write(tenant) { tx ->
             assertEquals(listOf(stored), plannedWithoutGovernance.planned(tx, tenant, identity, null))
-            val union = listOf(stored, requested, another)
-            assertEquals(union, fixture.planned.planned(tx, tenant, identity, null))
-            assertEquals(union, fixture.planned.planned(tx, tenant, identity, "overlap"))
-            assertEquals(listOf(stored, another), fixture.planned.planned(tx, tenant, identity, "requested"))
+            val union = setOf(stored, requested, another)
+            val expected = mapOf(null to union, "overlap" to union, "requested" to setOf(stored, another))
+            for ((excludedRequest, relations) in expected) {
+                val actual = fixture.planned.planned(tx, tenant, identity, excludedRequest)
+                assertEquals(relations, actual.toSet())
+                assertEquals(relations.size, actual.size)
+            }
         }
     }
 
