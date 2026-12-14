@@ -119,8 +119,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
       und [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - [ ] `make gates` grün und alle Integrations- und Generator-Stempel am Verifikationsstand gültig
-      (`make stempel-check`). Fehlt ein gültiger Stempel, fährt der Implementer `make integration-test` und committet
-      die erzeugten Stempel. Für einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 fährt die Closure alle E2E-Targets
+      (`make stempel-check`). Fehlt ein gültiger Stempel, erzeugt der Implementer den bestandenen Bericht mit
+      `make contract-test`, fährt `make integration-test` und committet die erzeugten Stempel.
+      Für einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 fährt die Closure alle E2E-Targets
       nacheinander auf dem Stand, der nach `main` geht, und verankert je Target Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -181,24 +182,30 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
 
 **Zustände und Orakel:**
 
-- **Geltungsraum und Zeilenmandant.** `TENANT(A)` mit A und B, `INSTALLATION` mit A und B. Aufrufmandant und Mandant
-  im Objekt, in der Relation, im Schlüssel/Record oder im Löscheintrag stimmen überein oder weichen ab. Abweichung
-  ergibt `ScopeViolation` in beiden Geltungsräumen ohne Lese-, Sperr- oder Schreibauftrag und ohne Mandantenkennung
-  in der Meldung. Bei passendem Geltungsraum beobachtet der Unit-Fall die Bindung an A und den leeren
-  Ergebnisausgang. Die Gleichheit der Ergebnisse bei Fremd- und Fehlbestand hält der echte PostgreSQL-Fall.
-  `ObjektUndRelationsspeicherIntegrationTest` prüft Geltungsraum, fremden Datensatz und fremde Objektzeile.
+- **Geltungsraum und Zeilenmandant.** `TENANT(A)` erlaubt Aufrufe für A, `INSTALLATION` für A und B. In
+  `TENANT(A)` ergibt der Aufruf für B eine `ScopeViolation`. Trägt ein Objekt, eine Relation, ein Schlüssel,
+  ein Record oder ein Löscheintrag selbst einen Mandanten, muss er in beiden Geltungsräumen zum Aufruf passen.
+  Die Abweisung geht allen Datenhaltungsoperationen voraus; ihre Meldung enthält keine Mandantenkennung.
+  Der Unit-Fall beobachtet den Argumentvergleich und die Weitergabe des jeweiligen Aufrufmandanten. Der reale
+  Transaktionsraum und die Gleichheit der Ergebnisse bei fremdem und fehlendem Bestand bleiben PostgreSQL-Orakel.
+  `ObjektUndRelationsspeicherIntegrationTest` prüft die Ablehnung im fremden `TENANT`, das abweichende Objektargument
+  im `TENANT` und das wirkungslose Update einer fremden Objektzeile.
   `PersistenzVertragsfaelleTest` führt `PERS-CT-18`, `PERS-CT-19`, `ISO-01` und `ISO-03` des `CommandStoreContract`
-  sowie `PERS-CT-18` der Objekt- und Relationsverträge am registrierten Schema. Der Rollback liegt bei `UnitOfWork`.
+  am Grundschema und `PERS-CT-18` der Objekt- und Relationsverträge am registrierten Schema. Der Rollback liegt bei
+  `UnitOfWork`.
 - **Objekt und Historie.** Vorhanden, fehlend oder fremd. `find` mit und ohne Sperrauftrag, Seite ohne `after`, nach
   bestehender oder fehlender Kennung und leerer Rest. `insert` und erfolgreiche `update` schreiben dieselbe Version
   in Live und Historie. Kein Treffer beim Versionsvergleich ergibt `false` ohne Historienauftrag. `versions` hält
   gespeicherte Zustände getrennt einschließlich der aktuellen Version. `ObjektUndRelationsspeicherIntegrationTest`
   prüft Mandant und Schemaversion in Zeile und Historie, die Byteordnung der Seiten und den fremden Update-Mandanten.
+  Der Unit-Fall belegt die Auswahl des Sperrmodus. Der genannte Integrationsfall liest das Altobjekt ohne Sperrauftrag.
   `PERS-CT-20` und `PERS-CT-21` am registrierten Schema halten weitere Historien- und Formfälle bei Slice 348.
 - **Objektlöschung.** Passende Version entfernt Zustand, Historie und Berechnungsstand. Fehlende oder veraltete
-  Version lässt sie stehen und ergibt `false`. Referenzverletzung am Löschauftrag übersetzt die spezifizierten
+  Version lässt sie stehen und ergibt `false`. Für den Berechnungsstand beobachtet der Unit-Fall den Auftrag bei
+  Erfolg und sein Ausbleiben bei fehlendem Treffer. Referenzverletzung am Löschauftrag übersetzt die spezifizierten
   Fremdschlüsselzustände je einzeln nach `OBJECT_REFERENCED`. Andere Speicherfehler folgen der Transaktionsbehandlung.
-  `ObjektUndRelationsspeicherIntegrationTest` prüft Version, Referenz, Objekt und Historie.
+  `ObjektUndRelationsspeicherIntegrationTest` prüft Version, Referenz, Objekt und Historie. Das Entfernen des
+  Berechnungsstands nach `SPEC-441` Nr. 6 h) ist in diesem Fall unbeobachtet.
   `PersistenzVertragsfaelleTest` hält `PERS-CT-04` an registrierten Tabellen mit `RESTRICT` und ohne explizite
   Löschaktion. Das Orakel des lokalen Protokolls folgt unten.
 - **Relation.** `find`, `between`, `bySource` und `byTarget` nehmen ihre jeweiligen Schlüssel samt Mandant und Typ.
@@ -215,7 +222,8 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
   leeren Fragen und Subjekten. `removeByCaller` adressiert Aufrufer und Mandant. `PostgresCommandLockIntegrationTest`
   prüft Warten beim unbelegten Schlüssel und unabhängige Schlüssel. `CommandStoreContract` hält `PERS-CT-01`,
   `PERS-CT-08` und Isolation einschließlich `removeByCaller` und Mandantentilgung. `CommandRecordJsonTest` belegt
-  den vorhandenen Feld-Rundweg. Ledger und Prozesskern entscheiden Replay, Digest und `COMMAND_ID_CONFLICT`.
+  den vorhandenen Feld-Rundweg, `PostgresCommandStoreIntegrationTest` die genaue gespeicherte Zeit. Ledger und
+  Prozesskern entscheiden Wiederholung, Inhaltsvergleich sowie `COMMAND_ID_CONFLICT` nach `SPEC-443`.
 - **Befehlsbereinigung.** `purge` wählt allein Principal und die strikte Zeitgrenze. Vor, genau an und nach der Grenze,
   auch innerhalb einer Mikrosekunde. `eraseTenant` wählt alle Aufrufer des Mandanten. Beide geben das Limit weiter
   und liefern die Zahl der gelöschten Zeilen. `dropDigests` wählt Mandant und Objektbezug und entfernt nur die zwei
@@ -249,6 +257,12 @@ Exit 2 für Zweig, fehlende übersetzte Klasse oder unzulässiges Modul. Dazu ge
 `make coverage-fixtures` und die Festlegung in `SPEC-537` und `SPEC-539`. Die vorhandenen Klassen des
 Gegenstands enthalten Verzweigungen. Die Eignung einer neuen Naht wird am übersetzten Stand geprüft. Eine Klasse
 ohne vollständigen Integrationsbeleg bleibt im Nenner.
+
+Eine schmale Umsetzung allein für den bereits berechneten Befehlssperrschlüssel kann sich auf
+`PostgresCommandLockIntegrationTest` und `PERS-CT-08` stützen. Aufruferkodierung, Schlüsselbildung und Wahl des
+Auftrags bleiben in der gemessenen Adapterlogik. Eine Umsetzung, die eine Altobjektzeile sperrt, Berechnungsstände
+bei der Löschung entfernt oder beim Anlegen registrierter Relationen die gewöhnliche Eindeutigkeit abbildet,
+braucht einen entsprechenden PostgreSQL-Nachweis vor der Ausnahme.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
