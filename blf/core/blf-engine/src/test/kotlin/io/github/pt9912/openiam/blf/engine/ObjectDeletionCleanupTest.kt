@@ -43,6 +43,7 @@ class ObjectDeletionCleanupTest {
     private val released = mutableListOf<Triple<String, String, String>>()
     /** Mandant jedes Aufrufs von `versions` und der Mandant, den `release` als Argument und im Kontext trägt. */
     private val readTenants = mutableListOf<TenantId>()
+    private var versionReads = 0
     private val releaseTenants = mutableListOf<Pair<TenantId, TenantId>>()
     /** Tresor des Doubles: `release` hält Typ, Attribut und Token fest oder scheitert mit `releaseFailure` (`SPEC-240` Nr. 1). */
     private var releaseFailure: RuntimeException? = null
@@ -59,6 +60,7 @@ class ObjectDeletionCleanupTest {
     }
     private val reads = object : ObjectStoreReads by InMemoryObjects(InMemoryState()) {
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
+            versionReads++
             requireOwnTenant(tx, tenantId)
             readTenants += tenantId
             return versions
@@ -178,6 +180,7 @@ class ObjectDeletionCleanupTest {
         versions = listOf(version(1, "email" to "T1.$tokenA"))
         assertThrows<ScopeViolation> { remove(scope = other) }
         assertThrows<ScopeViolation> { remove(stored = version(2, owner = other)) }
+        assertEquals(0, versionReads)
         versions = listOf(version(1, owner = other))
         assertThrows<ScopeViolation> { remove() }
         assertEquals(emptyList<Any>(), released)

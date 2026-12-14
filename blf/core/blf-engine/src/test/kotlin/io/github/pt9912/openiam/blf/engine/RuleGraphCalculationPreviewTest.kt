@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -10,11 +11,14 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
@@ -26,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -37,6 +42,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * `RuleGraphCalculationPreview.preview` nach SPEC-388 Nr. 1 d) über Fakes der Lesesicht, der Aufträge und des Katalogs:
@@ -198,6 +204,99 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(withDormant.effort, values(atLimit).effort)
         val below = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort - 1))
         assertEquals(PreviewResult.LimitExceeded, below)
+    }
+
+    private val stranger = TenantId("anderer")
+    private val strangerTx = object : Transaction {
+        override val scope = TransactionScope.Tenant(stranger)
+    }
+
+    /** Anzahl der Lesezugriffe auf die aktiven Regelstände über den Katalog dieses Falls. */
+    private var standReads = 0
+    private val countingCatalog = object : CatalogView by catalog {
+        override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> {
+            standReads++
+            return catalog.activeStands(tx, tenantId)
+        }
+    }
+    private val countingPreview = RuleGraphCalculationPreview(
+        RuleStands(countingCatalog, ProcessDeclarations(emptyList())), countingCatalog, InMemoryObjects(InMemoryState()),
+        UnusedRelations, NoOpenJobs,
+        { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
+        { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
+    )
+
+    /**
+     * Eine Vorschau für den Mandanten der Vorschau in der Transaktion eines anderen Mandanten ist `ScopeViolation`
+     * vor jedem Zugriff auf die Regelstände.
+     *
+     * @spec SPEC-388 Nr. 1
+     */
+    @Test
+    fun `eine Transaktion eines anderen Mandanten ist ScopeViolation vor dem Datenzugriff`() {
+        assertThrows<ScopeViolation> { countingPreview.preview(strangerTx, tenant, raised, selection) }
+        assertEquals(0, standReads)
+    }
+
+    /**
+     * Ein geplantes Objekt eines anderen Mandanten, im Vorher- wie im Nachherbild, ist `ScopeViolation` vor jedem
+     * Zugriff auf die Regelstände.
+     *
+     * @spec SPEC-388 Nr. 1
+     */
+    @Test
+    fun `ein geplantes Objekt eines anderen Mandanten ist ScopeViolation vor dem Datenzugriff`() {
+        val foreignObject = ObjectInstance(stranger, teamId, "team", "", 1, emptyMap())
+        val before = PlannedChange(listOf(PlannedObjectChange(foreignObject, null)), emptyList())
+        val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject)), emptyList())
+        assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, before, selection) }
+        assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, after, selection) }
+        assertEquals(0, standReads)
+    }
+
+    /** Mandant jedes Aufrufs von `findPortableBlock`, in der Reihenfolge der Aufrufe. */
+    private val portableReads = mutableListOf<TenantId>()
+
+    /** Der Speicher mit der Erweiterung für bestimmte Objektwerte; ohne Vermerke. */
+    private val portableJobs = object : RecalculationStore by NoOpenJobs, PortableRecalculationBlocks {
+        override fun findPortableBlock(
+            tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+        ): PortableRecalculationBlock? {
+            requireOwnTenant(tx, tenantId)
+            portableReads += tenantId
+            return null
+        }
+
+        override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID):
+            List<PortableRecalculationBlock> = error("nicht gebraucht")
+
+        override fun putPortableBlock(
+            tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+        ): Boolean = error("nicht gebraucht")
+
+        override fun portableBlocks(
+            tx: Transaction, tenantId: TenantId, after: RecalculationBlockKey?, limit: Int,
+        ): List<PortableRecalculationBlock> = error("nicht gebraucht")
+    }
+
+    /**
+     * Mit dem Speicher für bestimmte Objektwerte liest die Vorschau den Vermerk jedes berechneten Attributs im
+     * Mandanten der Vorschau.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-388 Nr. 1
+     */
+    @Test
+    fun `die Vorschau liest die Vermerke mit dem Speicher für bestimmte Werte im Mandanten der Vorschau`() {
+        val portablePreview = RuleGraphCalculationPreview(
+            RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
+            UnusedRelations, portableJobs,
+            { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
+            { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
+        )
+        values(portablePreview.preview(tx, tenant, raised, selection))
+        assertTrue(portableReads.isNotEmpty())
+        assertEquals(setOf(tenant), portableReads.toSet())
     }
 
     /**

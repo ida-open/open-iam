@@ -7,8 +7,11 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -93,6 +96,32 @@ class RecalculationRightCheckTenantTest {
             return true
         }
     }
+    /** Der Speicher mit der Erweiterung für bestimmte Objektwerte: Lesen und Schreiben der Vermerke gehen darüber. */
+    private val portableStore = object : RecalculationStore by store, PortableRecalculationBlocks {
+        override fun findPortableBlock(
+            tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+        ): PortableRecalculationBlock? = error("nicht gebraucht")
+
+        override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID):
+            List<PortableRecalculationBlock> {
+            requireOwnTenant(tx, tenantId)
+            calls += "portableBlocksOf" to tenantId
+            return emptyList()
+        }
+
+        override fun putPortableBlock(
+            tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+        ): Boolean {
+            requireOwnTenant(tx, tenantId)
+            check(block.key.tenantId == tenantId)
+            calls += "putPortableBlock" to tenantId
+            return true
+        }
+
+        override fun portableBlocks(
+            tx: Transaction, tenantId: TenantId, after: RecalculationBlockKey?, limit: Int,
+        ): List<PortableRecalculationBlock> = error("nicht gebraucht")
+    }
     private var verdict: RightsCheck = RightsCheck.Allow(setOf(0))
     private val guard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
@@ -112,7 +141,7 @@ class RecalculationRightCheckTenantTest {
         RecalculationStatus.IN_PROGRESS, 0, Instant.EPOCH, 1, null,
     )
 
-    private fun run() {
+    private fun run(rightCheck: RecalculationRightCheck = this.rightCheck) {
         val after = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("neu")))
         val prepared = RecalculationPreparation.Prepared(
             null, stored.version, after, CounterMode.ADVANCE, relevant = setOf("summary"),
@@ -192,5 +221,30 @@ class RecalculationRightCheckTenantTest {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         run()
         assertEquals(listOf(own), tenantsOf("putBlock"))
+    }
+    /**
+     * Mit dem Speicher für bestimmte Objektwerte liest die Prüfung die Vermerke des Objekts im Mandanten des Auftrags.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 2 d)
+     */
+    @Test
+    fun `die Vermerke des Objekts liest die Prüfung mit dem Speicher für bestimmte Werte im Mandanten des Auftrags`() {
+        run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
+        assertEquals(listOf(own), tenantsOf("portableBlocksOf"))
+    }
+
+    /**
+     * Mit dem Speicher für bestimmte Objektwerte schreibt ein abgewiesenes Rückschreiben den Vermerk im Mandanten des
+     * Auftrags.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 2 d)
+     */
+    @Test
+    fun `ein abgewiesenes Rückschreiben schreibt den Vermerk mit dem Speicher für bestimmte Werte im Mandanten`() {
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
+        assertEquals(listOf(own), tenantsOf("putPortableBlock"))
     }
 }
