@@ -43,7 +43,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 zum verbleibenden Sperrvermerk passende Datensätze auch nach der Wiederanwendung aus Löschprotokoll und
 Vermerkarchiv als gesperrt ab.
 
-**Übernimmt:** Aus [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+**Übernimmt:** Aus
+[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 G1 den produktiven Verknüpfungs- und Vermerkschreiber sowie die Bindung der vollständigen IAM-Identitätslöschung
 mit Ablage, Restore und anschließendem Quellenlauf.
 
