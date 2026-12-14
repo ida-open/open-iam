@@ -49,7 +49,8 @@ Nachricht und ihre Signale sowie Quittung, Wiederholung und deduplizierte Auftra
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Fälle prüfen `blf-engine` im Quellsatz `test` von `blf-testing` gegen die dort gebundenen Doubles
-  ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b)).
+  nach Nr. 2 b) von
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
   Brokerbetrieb, reale Adapter, Prozesslogik und Provisionierung haben eigene Vertrags- und Durchstichbelege. Der
   Zustellnachweis aus `SPEC-094` betrifft hier Wiederholung und fachliche Idempotenz bei der Auftragsanlage.
 - Eine Testnaht im Hauptcode braucht vor dem Code eine begründete Zeile in §3. Eine Naht über Sichtbarkeit oder
@@ -129,7 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Startstand:** `dc37976f9`, `make coverage-check` mit Exit 0. `blf-engine` belegt 2.961 von 3.201 Zeilen (92,5 %)
 und 2.039 von 2.584 Zweigen (78,9 %), Untergrenze 90 %. Das Target prüfte 22 Module. Der Lauf liegt unter
 `.harness/state/runs/slice-336/start-coverage.log` <!-- d-check:ignore (Laufbeleg im Arbeitsbaum) -->. Das Ergebnis
-entspricht dem kombinierten Stand aus [slice-346 §7](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md#7-closure-notiz),
+entspricht dem kombinierten Stand aus
+[slice-346 §7](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md#7-closure-notiz),
 der Quittung, doppelte Zustellung und Broker-Prüfwert an diesen Slice übergibt.
 
 Die Testdateien in der Tabelle liegen unter
@@ -203,7 +205,8 @@ Schnittstellen gegen die gebundenen Doubles.
 
 ### Benannt statt gebaut
 
-- Die lokale Engine-Kante umfasst den Doppel-Nachweis von [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+- Die lokale Engine-Kante umfasst den Doppel-Nachweis von
+  [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
   auf Ebene der Auftragsanlage. Die Ablehnung zyklischer Entwürfe trägt `RulePackageRejectionTest`, die Ergebniswerte
   des Workers tragen die Ausführungs- und Aktivierungsbelege in
   [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
@@ -224,7 +227,112 @@ Objektwiederholung grün. Bei einem Objekt liefert die leere Attributmenge keine
 verarbeitet die Löschung der Relation `A → B` mit einem Regelpfad, der einen Vorgänger von A liest. Bei der ersten
 Zustellung erreicht der direkte Pfad A und der längere Pfad keinen Vorgänger. Nach dem Commit legt ein regulärer
 Relationsbefehl `C → A` an. Die Wiederholung der ursprünglichen Nachricht quittiert den vorhandenen Stand, ohne
-für C einen Auftrag aus derselben Ursache anzulegen. §§1 und 2 grenzen weiterhin die Auftragsanlage am Broker-Eingang ab.
+für C einen Auftrag aus derselben Ursache anzulegen.
+
+### Beobachtete Gegenproben
+
+Die isolierten Läufe belegen 87 unterschiedliche rote Gegenproben.
+Die Fälle von `CalculationBrokerRoleTest` liefen auf `c7745062d`, die übrigen Fälle auf `5efdc1ec9`.
+Je Zeile wurde genau diese Änderung auf die Hauptquelle angewandt und für die bezeichnete Testklasse ausgeführt.
+JUnit meldete mindestens die angegebenen Fehler, und der fokussierte Make-Aufruf endete mit Exit 2.
+Testlisten, Mutationswerkzeug und Einzellaufprotokolle liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
+| Stelle | Mutation | Roter Fall |
+|---|---|---|
+| `BrokerIntakeBinding` | `[A-Za-z0-9_-]{1,64}` durch `[A-Za-z0-9_-]{0,64}` ersetzen | `BrokerIntakeBindingTest` „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `[A-Za-z0-9_-]{1,64}` durch `[A-Za-z0-9_-]{1,65}` ersetzen | `BrokerIntakeBindingTest` „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `[A-Za-z0-9_-]{1,64}` durch `[A-Za-z0-9_-]{1,63}` ersetzen | `BrokerIntakeBindingTest` „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `[A-Za-z0-9_-]{1,64}` durch `[A-Za-z0-9_.-]{1,64}` ersetzen | `BrokerIntakeBindingTest` „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `retentionDays <= 0` durch `retentionDays < 0` ersetzen | `BrokerIntakeBindingTest` „Aufbewahrungsfrist muss mindestens einen ganzen Tag betragen“ |
+| `BrokerIntakeBinding` | `retentionDays <= 0` durch `retentionDays <= 1` ersetzen | `BrokerIntakeBindingTest` „Aufbewahrungsfrist muss mindestens einen ganzen Tag betragen“ |
+| `BrokerIntakeBinding` | Fehlende Erklärung bei leerer Anmeldung zur Fehlerprüfung durchreichen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ · „Aufbewahrungsfrist muss mindestens einen ganzen Tag betragen“ · „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `proposed == null && ports.isEmpty()` durch `proposed == null` ersetzen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `proposed == null && ports.isEmpty()` durch `ports.isEmpty()` ersetzen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `proposed.isNullOrEmpty()` durch `proposed == null` ersetzen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `proposed.size != ports.size \|\|` entfernen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `proposed.toSet() != ids \|\|` durch `false \|\|` ersetzen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `ids.size != ports.size \|\|` entfernen | `BrokerIntakeBindingTest` „Erklärung und Anmeldung enthalten dieselben eindeutigen Verbraucher“ |
+| `BrokerIntakeBinding` | `[a-z0-9-]{1,64}` durch `[a-z0-9-]{0,64}` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `[a-z0-9-]{1,64}` durch `[a-z0-9-]{1,65}` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `[a-z0-9-]{1,64}` durch `[a-z0-9-]{1,63}` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `[a-z0-9-]{1,64}` durch `[A-Za-z0-9-]{1,64}` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `it.types.isEmpty() \|\|` entfernen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `!knownTypes.containsAll(it.types)` durch `false` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `!knownTypes.containsAll(it.types)` durch `it.types.none { type -> type in knownTypes }` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `participants.flatMap { it.types }.toSet()` durch `participants.first().types` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ · „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerIntakeBinding` | `if (role == BrokerKernelRole.RECALCULATION) CORE_EVENTS else knownTypes` durch `knownTypes` ersetzen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerIntakeBinding` | `if (role == BrokerKernelRole.RECALCULATION) CORE_EVENTS else knownTypes` durch `CORE_EVENTS` ersetzen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerIntakeBinding` | `blf_${installationId}_${role.subscriptionSuffix}` durch `blf_${installationId.lowercase()}_${role.subscriptionSuffix}` ersetzen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ · „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `blf_${installationId}_consumer` durch `blf_${installationId.lowercase()}_consumer` ersetzen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerMessageIntake` | `state != LifecycleState.READY \|\| !started` durch `!started` ersetzen | `BrokerMessageIntakeTest` „Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf“ |
+| `BrokerMessageIntake` | `!started \|\| stopped` durch `stopped` ersetzen | `BrokerMessageIntakeTest` „Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf“ |
+| `BrokerMessageIntake` | `stopped \|\| !verified` durch `!verified` ersetzen | `BrokerMessageIntakeTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ |
+| `BrokerMessageIntake` | `stopped \|\| !verified` durch `stopped` ersetzen | `BrokerMessageIntakeTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ |
+| `BrokerMessageIntake` | `if (state == LifecycleState.CLOSED) IntakeResult.RETRY else result` durch `result` ersetzen | `BrokerMessageIntakeTest` „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ |
+| `BrokerMessageIntake` | `if (state == LifecycleState.CLOSED) IntakeResult.RETRY else result` durch `if (state != LifecycleState.READY) IntakeResult.RETRY else result` ersetzen | `BrokerMessageIntakeTest` „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ |
+| `BrokerMessageIntake` | `count++` durch `count += 2` ersetzen | `BrokerMessageIntakeTest` „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ |
+| `BrokerMessageIntake` | `count--` durch `count -= 2` ersetzen | `BrokerMessageIntakeTest` „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ |
+| `BrokerMessageIntake` | `if (it == BrokerVerdict.VERIFIED) admission.brokerVerified()` durch `admission.brokerVerified()` ersetzen | `BrokerMessageIntakeTest` „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ |
+| `BrokerMessageIntake` | Vorzeitige Rückgabe des bereits bestätigten `VERIFIED` entfernen | `BrokerMessageIntakeTest` „gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg“ · „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ |
+| `BrokerMessageIntake` | `binding.roles[subscription] ?: return IntakeResult.RETRY` durch `binding.roles[subscription] ?: binding.roles.values.first()` ersetzen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `if (message.type !in role.types) return IntakeResult.ACKNOWLEDGE` durch `if (message.type !in role.types) return IntakeResult.RETRY` ersetzen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ |
+| `BrokerMessageIntake` | Rollenfilter vor Prüfung bekannter Typen ausführen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerMessageIntake` | `?: reject(IntakeRejection.CAUSES_MISSING) val causes` durch `?: throw RetryDelivery() val causes` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `trace.causes ?: reject(IntakeRejection.CAUSES_MISSING)` durch `trace.causes ?: reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)` ersetzen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `clock.now() >= it.plus(binding.retention)` durch `clock.now() > it.plus(binding.retention)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | `clock.now() >= it.plus(binding.retention)` durch `clock.now() >= it.plus(binding.retention).minusNanos(1)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | `clock.now() >= it.plus(binding.retention)` durch `clock.now() >= it.plus(binding.retention).plusNanos(1)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | `it.plus(binding.retention) } == true` durch `it.plus(binding.retention) } != false` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ · „Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf“ |
+| `BrokerMessageIntake` | `reject(IntakeRejection.CAUSES_MISSING) } if (trace.messageDigest` durch `reject(IntakeRejection.EVENT_MESSAGE_MISMATCH) } if (trace.messageDigest` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | `trace.messageDigest == null \|\| trace.messageDigest != delivery.digest()` durch `trace.messageDigest != null && trace.messageDigest != delivery.digest()` ersetzen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `trace.messageDigest == null \|\| trace.messageDigest != delivery.digest()` durch `trace.messageDigest == null` ersetzen | `BrokerMessageIntakeTest` „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `outbox.trace(tx, delivery.tenantId, delivery.eventId)` durch `outbox.trace(tx, TenantId("intake-foreign"), delivery.eventId)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ · „Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf“ |
+| `BrokerMessageIntake` | `signals.rejected(type, rejection.reason) IntakeResult.ACKNOWLEDGE` durch `signals.rejected(type, rejection.reason) IntakeResult.RETRY` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | `tenant.isNullOrEmpty()` durch `tenant == null` ersetzen | `BrokerMessageIntakeTest` „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | `if (!TenantId.isValid(tenant)) reject(IntakeRejection.UNREADABLE)` durch `if (!TenantId.isValid(tenant)) reject(IntakeRejection.TENANT_CONTEXT_MISSING)` ersetzen | `BrokerMessageIntakeTest` „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | `headers["messageId"] ?: reject(IntakeRejection.UNREADABLE)` durch `headers["messageId"] ?: error("messageId fehlt")` ersetzen | `BrokerMessageIntakeTest` „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | Fehler des Parsers als Ausnahme statt endgültiger Abweisung beantworten | `BrokerMessageIntakeTest` „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | `if (!eventId.toString().equals(messageId, ignoreCase = true)) reject(IntakeRejection.UNREADABLE)` entfernen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerDelivery` | `selectedHeaders.getValue("messageId"), body)` durch `eventId.toString(), body)` ersetzen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerMessageIntake` | `if (checked.type !in consumer.types) continue` entfernen | `BrokerConsumerIntakeTest` „passende Verbraucher erhalten die Hülle auch nach Mandantensperre“ |
+| `BrokerMessageIntake` | `} catch (failure: RuntimeException) { IntakeResult.RETRY` durch `} catch (failure: RuntimeException) { IntakeResult.ACKNOWLEDGE` ersetzen | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `BrokerMessageIntake` | `complete = false` durch `return IntakeResult.RETRY` ersetzen | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `BrokerMessageIntake` | `if (result != IntakeResult.ACKNOWLEDGE) {` durch `if (result == IntakeResult.ACKNOWLEDGE) {` ersetzen | `BrokerConsumerIntakeTest` „passende Verbraucher erhalten die Hülle auch nach Mandantensperre“ · „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ · „abgewiesene Hülle erreicht keinen erklärten Verbraucher“ |
+| `BrokerMessageIntake` | `return if (complete) IntakeResult.ACKNOWLEDGE else IntakeResult.RETRY` durch `return IntakeResult.ACKNOWLEDGE` ersetzen | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `BrokerDelivery` | Filter der an den Verbraucher gereichten Header entfernen | `BrokerConsumerIntakeTest` „passende Verbraucher erhalten die Hülle auch nach Mandantensperre“ |
+| `BrokerDelivery` | `"messageId", "traceparent", "tracestate"` durch `"messageId", "tracestate"` ersetzen | `BrokerConsumerIntakeTest` „passende Verbraucher erhalten die Hülle auch nach Mandantensperre“ |
+| `BrokerDelivery` | `"messageId", "traceparent", "tracestate"` durch `"messageId", "traceparent"` ersetzen | `BrokerConsumerIntakeTest` „passende Verbraucher erhalten die Hülle auch nach Mandantensperre“ |
+| `BrokerIntakeSignals` | `observer.count("blf.events.delivery.failed", 1, attributes)` entfernen | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `BrokerIntakeSignals` | Fehlgeschlagene Zustellung mit `INFO` statt `WARN` melden | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `BrokerIntakeSignals` | `fields + ("correlation_id" to correlation)` durch `fields` ersetzen | `BrokerConsumerIntakeTest` „RETRY und Ausnahme signalisieren je einen Fehlschlag bis alle Verbraucher bestätigen“ |
+| `CalculationBrokerRole` | `if (tenant?.state != TenantState.ACTIVE) return IntakeResult.RETRY` durch `if (tenant == null) return IntakeResult.RETRY` ersetzen | `CalculationBrokerRoleTest` „im gesperrten Mandanten bleibt die Neuberechnung offen“ |
+| `BrokerMessageIntake` | `} catch (failure: RuntimeException) { IntakeResult.RETRY` durch `} catch (failure: RuntimeException) { IntakeResult.ACKNOWLEDGE` ersetzen | `CalculationBrokerRoleTest` „gescheiterter Commit bleibt offen und die erneute Zustellung legt den Auftrag an“ · „im gesperrten Mandanten bleibt die Neuberechnung offen“ |
+| `BrokerMessageIntake` | `role.handler.receive(tx, event) != IntakeResult.ACKNOWLEDGE` durch `role.handler.receive(tx, event) == IntakeResult.ACKNOWLEDGE` ersetzen | `CalculationBrokerRoleTest` „gescheiterter Commit bleibt offen und die erneute Zustellung legt den Auftrag an“ · „Objektversion Relation und Mandant bestimmen die festgeschriebenen Auftragsursachen“ · „wiederholte Zustellung nutzt den abgeschlossenen Ursachenstand auch nach einer neuen Relation“ · „wiederholte Relationslöschung erzeugt keinen Auftrag über einen neuen Pfad“ · „im gesperrten Mandanten bleibt die Neuberechnung offen“ |
+| `RecalculationScheduler` | `root.id, stand, change.id, change.version, forUpdate = false)` durch `root.id, stand, change.relation?.targetId ?: change.id, change.version, forUpdate = false)` ersetzen | `CalculationBrokerRoleTest` „Objektversion Relation und Mandant bestimmen die festgeschriebenen Auftragsursachen“ |
+| `RecalculationScheduler` | `root.id, stand, change.id, change.version, forUpdate = false)` durch `root.id, stand, change.id, change.version + 1, forUpdate = false)` ersetzen | `CalculationBrokerRoleTest` „Objektversion Relation und Mandant bestimmen die festgeschriebenen Auftragsursachen“ |
+| `RecalculationScheduler` | `it.changeId == event.eventId && it.jobs == null` durch `it.changeId == event.eventId` ersetzen | `CalculationBrokerRoleTest` „wiederholte Zustellung nutzt den abgeschlossenen Ursachenstand auch nach einer neuen Relation“ · „wiederholte Relationslöschung erzeugt keinen Auftrag über einen neuen Pfad“ |
+| `RecalculationScheduler` | `it.changeId == event.eventId && it.jobs == null` durch `it.jobs == null` ersetzen | `CalculationBrokerRoleTest` „Objektversion Relation und Mandant bestimmen die festgeschriebenen Auftragsursachen“ |
+| `RecalculationScheduler` | Auftragsmaterialisierung auch ohne offene Eingabe aufrufen | `CalculationBrokerRoleTest` „wiederholte Relationslöschung erzeugt keinen Auftrag über einen neuen Pfad“ |
+| `BrokerIntakeBinding` | `[A-Za-z0-9_-]{1,64}` durch `[A-Za-z0-9_-]{2,64}` ersetzen | `BrokerIntakeBindingTest` „Installationskennung reicht von einem bis zu 64 zulässigen Zeichen“ |
+| `BrokerIntakeBinding` | `[a-z0-9-]{1,64}` durch `[a-z0-9-]{2,64}` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ |
+| `BrokerIntakeBinding` | `CORE_EVENTS + declarations.eventTypes.map { it.type }` durch `CORE_EVENTS + declarations.eventTypes.filter { it.declared }.map { it.type }` ersetzen | `BrokerIntakeBindingTest` „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerIntakeBinding` | `CORE_EVENTS + declarations.eventTypes.map { it.type }` durch `CORE_EVENTS + declarations.eventTypes.filterNot { it.declared }.map { it.type }` ersetzen | `BrokerIntakeBindingTest` „Verbraucherkennung und Typmenge werden je Teilnehmer geprüft“ · „nur gebundene Rollen führen den unveränderten Namen und ihre Typen“ |
+| `BrokerIntakeBinding` | `Duration.ofDays(retentionDays.toLong())` durch `Duration.ofHours(retentionDays.toLong())` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | `clock.now() >= it.plus(binding.retention)` durch `clock.now() >= trace.occurredAt.plus(binding.retention)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | Hülle vor der Typprüfung auswerten | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerMessageIntake` | Prüfwert vor Ablauf der Frist prüfen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ |
+| `BrokerMessageIntake` | Prüfwert vor dem Lesen der Urheber prüfen | `BrokerMessageIntakeTest` „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ |
+| `BrokerDelivery` | Ereigniskennung vor dem Mandanten aus den Headern lesen | `BrokerMessageIntakeTest` „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerDelivery` | `OutboxMessageDigest.hex(type, tenantId.value, selectedHeaders.getValue("messageId"), body)` durch `io.github.pt9912.openiam.blf.model.Sha256.hex(body)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „eine laufende Zustellung quittiert nur vor Ablauf der Abschaltfrist“ · „Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe“ · „Worker nimmt nur in READY nach Start und Brokerprüfung Arbeit auf“ |
+| `BrokerIntakeSignals` | `observer.count("blf.events.rejected", 1, attributes)` entfernen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+| `BrokerIntakeSignals` | `mapOf("event_type" to type, "code" to reason.code)` durch `mapOf("event_type" to type)` ersetzen | `BrokerMessageIntakeTest` „Fristende hat Vorrang vor dem Prüfwert und fehlt bei offener Versandbestätigung“ · „historischer Body Digest bleibt erhalten und wird im Intake abgewiesen“ · „Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ · „nicht lesbare Transportfelder enden vor dem Persistenzzugriff“ |
+
+Die explizite Prüfung auf fehlenden Prüfwert führt zum selben Fehler wie sein Vergleich mit dem berechneten
+String. Die Probe auf fehlenden Prüfwert tauscht daher den Kürzelschluss gegen einen Pfad, der ihn zulässt.
+Der Worker-Start ändert nach einem permanenten Stopp keine Aufnahmeentscheidung: `enter` hält den Stopp
+auch bei gesetztem Startflag. Die Eingangsprobe beobachtet die tragende Stoppbedingung in `enter`.
+
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
