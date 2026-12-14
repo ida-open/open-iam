@@ -21,8 +21,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** [Neuberechnung Nr. 1 bis 3](../../../../spec/specification.md#lh-fa-03a--recalculation) ·
 `SPEC-026` · `SPEC-094` · `SPEC-300` Nr. 4 und 8 · `SPEC-301` Nr. 6 a) · `SPEC-354` · `SPEC-402` Nr. 3 ·
 `SPEC-418` · `SPEC-421` · `SPEC-428` Nr. 1, 3 und 7 ·
-`SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-465` Nr. 1 und 4 · `SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` ·
-`SPEC-539` (Untergrenzen) · `SPEC-542` Anm. 10 Nr. 7 (Auslöser für E2E).
+`SPEC-429` Nr. 1, 3 bis 7, 9 c) bis e) und 11 f), i), j) · `SPEC-465` Nr. 1 und 4 ·
+`SPEC-492` Nr. 1, 2 und 8 · `SPEC-493` · `SPEC-539` (Untergrenzen) · `SPEC-542` Anm. 10 Nr. 7 (Auslöser für E2E).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-336`).
 
@@ -160,17 +160,17 @@ Schnittstellen gegen die gebundenen Doubles.
   auf. Eine delegierende Beobachtung nimmt die Zahl der Transaktionen auf. Für einen Ausfall nach dem Schreiben setzt
   `ContractFaults` den nächsten Commit gezielt auf `UNAVAILABLE`. Eine defekte Trace-Lesung bleibt als Gegenfall zur
   Lesung eines historischen oder beschädigten Stands auf genau ein Feld beschränkt.
-- Die Fixture schreibt Ereigniszeilen mit kanonischem Umschlag und `CauseSet`. Ein Objektereignis trägt den registrierten
-  Snapshot und die Änderungsart, ein deklariertes Ereignis Definition und Instanz. Der Fall übernimmt Typ, Header
-  und Bytes aus derselben Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über `trace` lesbar. Jeder Mandant verwendet
-  eigene installationsweit eindeutige Objektkennungen, Relationen und einen eigenen Regelstand. Das Orakel liest die
-  Spur bzw. die festgeschriebenen Aufträge im gebundenen Speicher. Für die Zähler und Warnungen gilt die exportierte
-  Liste aus `MemoryObservability` mit der exakten Häufigkeit und den je Signal zulässigen Feldern.
-- Die Neuberechnung nimmt für beide Mandanten registrierte Snapshots für Objekte und ihre Relation, je einen aktiven
-  Stand und gültige Objekt-/Relationsänderungen über `ObjectComponent`. Der Calculation-Consumer arbeitet dieselben
-  offenen Eingaben ab. Vor dem Empfang bleiben sie ungebunden. Danach tragen die erwarteten Aufträge Kennung und
-  Version der Ursache, Objekt, Regelstand und Urheber. Ereignisse betreffen installationsweit eindeutige Objekte mit mandantengebundenen Versionen. Die Löschung führt `sourceId`/`targetId` aus ihrer gespeicherten Hülle und lässt die verbleibenden
-  Verbindungen stehen. Exakte Gleichheit beim Replay bezieht sich auf den festgeschriebenen Auftragsbestand.
+- Die Fixture schreibt Ereigniszeilen mit kanonischem Umschlag und `CauseSet`. Ein Objektereignis trägt die
+  registrierte Snapshot-Version und die Änderungsart, ein deklariertes Ereignis Definition und Instanz. Der Fall
+  übernimmt Typ, Header und Bytes aus derselben Zeile. `markSent` setzt den Fristbeginn und lässt die Spur über
+  `trace` lesbar. Jeder Mandant verwendet eigene installationsweit eindeutige Objektkennungen, Relationen und einen
+  eigenen Regelstand. Das Orakel liest die Spur und die festgeschriebenen Aufträge im gebundenen Speicher. Für die Zähler
+  und Warnungen gilt die exportierte Liste aus `MemoryObservability` mit exakter Häufigkeit und zulässigen Feldern.
+- Die Neuberechnung nutzt registrierte Snapshots für Objekte und Relationen sowie einen aktiven Stand je Mandant.
+  `ObjectComponent` schreibt die Änderung und ihre offene Eingabe. Vor dem Empfang bleibt diese ungebunden. Danach tragen
+  die erwarteten Aufträge Kennung und Version der Ursache, Objekt, Regelstand und Urheber. Die Löschung führt `sourceId`
+  und `targetId` aus ihrer gespeicherten Hülle. Exakte Gleichheit beim Replay bezieht sich auf den festgeschriebenen
+  Auftragsbestand.
 - Für die Abschaltkante hält der Rollenhandler die bereits aufgenommene Zustellung an einem Rendezvous. Der Test stellt
   mit `LifecycleWorkAdmission` die vom Lifecycle gesetzten Zustände nach und liest `pendingDeliveries`. Ein Zähler
   bildet die Wirkung des Handlers in der Aufnahmetransaktion ab. Ein separater Leseaufruf prüft den festgeschriebenen
@@ -404,10 +404,10 @@ dasteht.
 
 - Die Fixture kann einen Pflichtzustand an der Transaktions- oder Lifecycle-Grenze nicht herstellen. Die
   Satztabelle hält Aufbau und Träger der Probe fest.
-- Zeigt ein Fall eine Vertragsabweichung, führt §7 den Befund und seinen Folge-Slice auf.
+- Zeigt ein Fall eine Vertragsabweichung, führt §7 den Befund und seinen Träger auf.
 - `OutboxEventWriter` setzt derzeit kein `schemaVersion` auf `ObjectChanged.v2` (`SPEC-465` Nr. 1).
-  [Welle 004 §8](../wave-004-kern.md#8-lerneinträge-und-offene-punkte) führt den Befund aus `slice-145`. Der Trigger
-  ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur. Die Empfangs-Fixture verwendet die
+  Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen den Befund
+  aus `slice-145`. Der Trigger ist der Start des Slice zur Bindung des `EventWriter` an die Typregistratur. Die Empfangs-Fixture verwendet die
   registrierte Snapshot-Version und beobachtet separat die festgeschriebene Objektänderung mit ihrem offenen Eintrag.
 
 ## 7. Closure-Notiz
