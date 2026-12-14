@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c) und Nr. 5) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 1 und Nr. 4 a)) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts.
 
-**Berührte Spec-Stellen:** —
+**Berührte Spec-Stellen:** [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 (Tag und Herkunft der Vertragsfälle).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-426`).
 
@@ -147,52 +147,54 @@ grep -E '^\s*(//|/\*|\*)' "$datei" |
 ```
 
 Die Zuordnung der Kennungen zum Kommentar und zum Fallnamen folgt den Fundzeilen. Summen stehen in §1.
-Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`). Bei einer Abweichung zieht er §1, die DoD und
-die Tabelle im selben Commit nach.
+Die Wiederholungsmessung am Stand von `33e02aa77` bestätigt 32 Testdateien mit 151 Fällen und elf Hilfsdateien.
+Die letzte Spalte zeigt die fallweise Zuordnung nach Abgleich der Assertions mit der Spezifikation.
+Die Festlegungen mit ihren Unterpunkten stehen im KDoc des Falls oder seiner Klasse.
+Die Kennungen im Fallnamen und im Rumpf sind unter der Tabelle ausgewiesen.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
-| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | wie Spalte davor; Stelle am Start zu messen |
-| `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
-| `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
+| `AuditPruefLesebildIntegrationTest.kt` | 6 | 0 | SPEC-222 | `SPEC-441` `SPEC-222` `SPEC-314` |
+| `AuditSchreibpfadIntegrationTest.kt` | 3 | 0 | — | `SPEC-441` `SPEC-352` |
+| `AuditLesepfadIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `AuditSupplementIntegrationTest.kt` | 2 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
+| `AuditCheckpointSignaturenIntegrationTest.kt` | 1 | 0 | — | `SPEC-222` |
+| `KetteMitDriftIntegrationTest.kt` | 1 | 0 | SPEC-123 SPEC-441 | `SPEC-123` `SPEC-441` |
+| `PostgresPseudonymVaultIntegrationTest.kt` | 3 | 0 | — | `SPEC-236` |
+| `PersistenzSignaturenIntegrationTest.kt` | 9 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-402 SPEC-441 SPEC-446 | `SPEC-446` `SPEC-441` `SPEC-451` `SPEC-402` |
 | `AuditSupplementVectors.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PruefpunktBytes.kt` | 0 | — | SPEC-222 | kein Fall, kein Tag-Ziel |
 | `CommitFehler.kt` | 0 | — | SPEC-087 SPEC-441 | kein Fall, kein Tag-Ziel |
-| `ObjektUndRelationsspeicherIntegrationTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `RecordstoreUndMandantensatzIntegrationTest.kt` | 14 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
-| `ProvisionierungsspeicherIntegrationTest.kt` | 7 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-300 SPEC-446 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresRecordValuesIntegrationTest.kt` | 6 | 0 | — | `PERS-CT-14` im Fallnamen; siehe unten |
-| `PostgresRecordMigrationIntegrationTest.kt` | 3 | 0 | — | am Start zu messen |
-| `PostgresCounterStoreIntegrationTest.kt` | 6 | 1 | SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| `PostgresCommandStoreIntegrationTest.kt` | 2 | 0 | — | am Start zu messen |
-| `PostgresCommandLockIntegrationTest.kt` | 2 | 0 | SPEC-443 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresTenantLockIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `RegistryObjectPortIntegrationTest.kt` | 4 | 0 | — | am Start zu messen |
-| `ObjectVersionProvenanceIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `DezimallistenIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
-| `PrincipalLinkIntegrationTest.kt` | 1 | 0 | — | am Start zu messen |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | 12 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | `SPEC-300` `SPEC-441` `SPEC-256` · 2 ohne Tag |
+| `RecordstoreUndMandantensatzIntegrationTest.kt` | 14 | 0 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 SPEC-446 | `SPEC-446` `SPEC-300` `SPEC-256` `SPEC-441` |
+| `ProvisionierungsspeicherIntegrationTest.kt` | 7 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-300 SPEC-446 | `SPEC-300` `SPEC-441` `SPEC-451` |
+| `PostgresRecordValuesIntegrationTest.kt` | 6 | 0 | — | `SPEC-446` `PERS-CT-14` |
+| `PostgresRecordMigrationIntegrationTest.kt` | 3 | 0 | — | — · 3 ohne Tag |
+| `PostgresCounterStoreIntegrationTest.kt` | 6 | 1 | SPEC-441 | `SPEC-441` (Klassentag) |
+| `PostgresCommandStoreIntegrationTest.kt` | 2 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `PostgresCommandLockIntegrationTest.kt` | 2 | 0 | SPEC-443 | `SPEC-441` `SPEC-443` |
+| `PostgresTenantLockIntegrationTest.kt` | 1 | 0 | — | `SPEC-441` |
+| `RegistryObjectPortIntegrationTest.kt` | 4 | 0 | — | `SPEC-441` `SPEC-256` `SPEC-254` · 1 ohne Tag |
+| `ObjectVersionProvenanceIntegrationTest.kt` | 1 | 0 | — | `SPEC-441` |
+| `DezimallistenIntegrationTest.kt` | 1 | 0 | — | `SPEC-254` |
+| `PrincipalLinkIntegrationTest.kt` | 1 | 0 | — | `SPEC-349` |
 | `SatzspeicherTabellen.kt` | 0 | — | SPEC-446 | kein Fall, kein Tag-Ziel |
 | `PolicyDatenSicht.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
 | `MitPersistenzUmgebung.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PersistenzTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` | 8 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| `PostgresOutboxStoreIntegrationTest.kt` | 7 | 0 | — | am Start zu messen |
-| `PostgresRecalculationIntegrationTest.kt` | 6 | 0 | — | am Start zu messen |
-| `PortableRecalculationBlocksIntegrationTest.kt` | 5 | 0 | — | am Start zu messen |
-| `PostgresSchemaIntegrationTest.kt` | 1 | 0 | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | wie Spalte davor; Stelle am Start zu messen |
-| `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
-| `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | am Start zu messen |
-| `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | am Start zu messen |
-| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `PERS-CT-16` im Fallnamen und Rumpf; siehe unten |
+| `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` | 8 | 0 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-441 | `SPEC-441` |
+| `PostgresOutboxStoreIntegrationTest.kt` | 7 | 0 | — | `SPEC-441` · 1 ohne Tag |
+| `PostgresRecalculationIntegrationTest.kt` | 6 | 0 | — | `SPEC-441` |
+| `PortableRecalculationBlocksIntegrationTest.kt` | 5 | 0 | — | `SPEC-441` |
+| `PostgresSchemaIntegrationTest.kt` | 1 | 0 | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) `SPEC-256` `SPEC-446` |
+| `NeutralesUpgradeIntegrationTest.kt` | 3 | 0 | SPEC-542 | — · 3 ohne Tag |
+| `AuftragsspeicherUpgradeIntegrationTest.kt` | 2 | 0 | — | `SPEC-441` |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | 4 | 0 | — | — · 4 ohne Tag |
+| `PersistenzVertragsfaelleTest.kt` | 13 | 0 | SPEC-081 SPEC-542 | `SPEC-441` `SPEC-446` · 10 ohne Tag |
 | `OutboxZeilen.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `ArchiveIntegrationTest.kt` | 6 | 0 | SPEC-411 SPEC-542 | `SPEC-411` `SPEC-267` |
 | `ArchiveTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
-| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `KeycloakIntegrationTest.kt` | 6 | 0 | SPEC-135 SPEC-212 SPEC-220 SPEC-450 SPEC-542 | `SPEC-450` `SPEC-212` `SPEC-135` `SPEC-220` |
 | `KeycloakTestumgebung.kt` | 0 | — | SPEC-542 | kein Fall, kein Tag-Ziel |
 | `KeycloakZiel.kt` | 0 | — | SPEC-299 | kein Fall, kein Tag-Ziel |
 
@@ -221,6 +223,37 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
 - Der Fall `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16` in `PersistenzVertragsfaelleTest`
   prüft auch, dass sein Bericht diesen Vertragsfall enthält. Die Matrix erhält die Vertragskennung über die
   `ruleId` im Bericht. Die DoD verlangt einen eigenen Tag für eine zusätzliche Festlegung, wenn der Fall sie prüft.
+
+**Fälle ohne Tag**
+
+| Datei | Fall | Grund |
+|---|---|---|
+| `AuditLesepfadIntegrationTest.kt` | „ein fremder erster Installationsprüfpunkt wird beim Wechsel vom leeren Kopf nicht zurückgegeben“ | Abweisung am gespeicherten Installationskopf bei vorhandener fremder Installation: konkreter Übergang bei zuerst allein gespeichertem Prüfpunkt ohne eigene Festlegung im Vertrag |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „hoehere erledigte Berechnung stoppt das Upgrade fuer offene Jobs und historische Cursor“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor; die Spec regelt das Rückschreiben des Workers, der Fall startet den Worker nicht |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorinstallierte leere Zieltabelle verdeckt keinen Vorrangkonflikt im Altbestand“ | Upgrade-Wächter für ältere offene Aufträge und historische Aktivierungscursor bei leerer vorinstallierter Tabelle |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „fehlende historische Quittung sperrt den nicht entscheidbaren Vorrang“ | Upgrade-Wächter bei fehlender historischer Quittung |
+| `BerechnungsstandUpgradeIntegrationTest.kt` | „vorhandener unvollstaendiger Zielstand bricht ab und bleibt unveraendert“ | Upgrade-Wächter bei vorhandener unvollständiger Zieltabelle |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Zugriffs erhält eine unbefristete Zuweisung mit bisheriger Version“ | Bestandsübergang einer Zuweisung: der Fall prüft Daten und Version beim Upgrade, keine Operation des Zuweisungsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade der Identität ergänzt Revisionssätze und bewahrt Objekt und Lebenslauf“ | Bestandsübergang einer Identität: der Fall prüft Daten und Revisionssatz beim Upgrade, keine Operation des Identitätsports |
+| `NeutralesUpgradeIntegrationTest.kt` | „Upgrade des Pseudonymstands erhält die Bindungszeile und ergänzt einen leeren Schlüsselstand“ | Bestandsübergang des Pseudonymstands: der Fall prüft Bindungszeile und leere Zieltabelle beim Upgrade |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Einordnung der doppelten Relationskennung auf der Altform; keine Spezifikationsstelle legt den hier beobachteten Fehler außerhalb von StoreViolation fest |
+| `ObjektUndRelationsspeicherIntegrationTest.kt` | „Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt“ | Gleichheitsform in der Altform: Fall hält deren fehlende Umsetzung für einen Eintrag; die Spezifikation verlangt die Speicherung im passenden Schema |
+| `PersistenzVertragsfaelleTest.kt` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Bericht: CommandStore-Vertragsfälle; der Zusatz prüft Null als Limit, dessen Fehlerfolge für diesen Port die Festlegung nicht nennt |
+| `PersistenzVertragsfaelleTest.kt` | „OutboxStore erfüllt den Persistenzvertrag“ | Bericht: OutboxStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „Tresor erfüllt VLT-CT und Isolation mit eingeschränktem Anwendungslogin“ | Bericht: Tresor- und Isolationsvertragsfälle; Nutzung des eingeschränkten Logins ist Teil des Aufbaus |
+| `PersistenzVertragsfaelleTest.kt` | „AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16“ | Bericht: AuditChainStore-Vertragsfälle, einschließlich Prüfung des Berichtseintrags PERS-CT-16 |
+| `PersistenzVertragsfaelleTest.kt` | „AuditLog erfüllt den Persistenzvertrag“ | Bericht: AuditLog-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „CounterStore erfüllt den Persistenzvertrag“ | Bericht: CounterStore-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „Objekt- und Relationsverträge gelten mit RESTRICT und ohne ausdrückliche Löschaktion“ | Bericht: Objekt- und Relationsvertragsfälle in beiden Schemas |
+| `PersistenzVertragsfaelleTest.kt` | „UnitOfWork erfüllt den Persistenzvertrag mit Fehlern vor und nach dem Commit“ | Bericht: UnitOfWork-Vertragsfälle |
+| `PersistenzVertragsfaelleTest.kt` | „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ | Bericht: RecordStore-Vertragsfälle auf der Modulressource |
+| `PersistenzVertragsfaelleTest.kt` | „PolicyDataSource erfüllt PDS-CT und Isolation auf der Lesesicht“ | Bericht: PolicyDataSource- und Isolationsvertragsfälle |
+| `PostgresCommandStoreIntegrationTest.kt` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Aufbewahrung von Nanosekunden und Ersetzen der bestehenden Zeile: eine eigene Auflösung oder Ersetz-Semantik legt der Speichervertrag für diese Operation nicht fest |
+| `PostgresOutboxStoreIntegrationTest.kt` | „Abgeleitete Submikrosekunden-CHECKs erlauben NULL und beide Grenzen und weisen Überläufe ab“ | Adapterinternes Restfeld und die beiden Grenzen seines CHECK; die Spec beschreibt fachliche Zeiten, keine PostgreSQL-Restspalte |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung“ | Erhalt alter PostgreSQL-Kodierungen im technischen Vorschritt |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen“ | Atomarer PostgreSQL-Vorschritt bei drei Datenfehlern der Altform |
+| `PostgresRecordMigrationIntegrationTest.kt` | „Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation“ | Gleichheit des installierten Katalogs mit dem Ziel nach technischem Vorschritt und Prozessupgrade |
+| `RegistryObjectPortIntegrationTest.kt` | „eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler“ | Mehrdeutiges typeOf in einem künstlichen Datenstand: die Signatur legt den konkreten Integritätsfehler nicht fest |
 
 ## 4. Trigger
 
