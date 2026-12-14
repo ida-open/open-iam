@@ -103,7 +103,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-testing` | [slice-407](../open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md), [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md), Slices aus wave-004-kern, die Vertragsfälle ändern | Fälle der Dateien, die diese Slices nicht anfassen | jetzt für Dateien ohne offenen Test-Slice |
+| `blf-testing` | [slice-407](../next/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md), [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md), Slices aus wave-004-kern, die Vertragsfälle ändern | Fälle der Dateien, die diese Slices nicht anfassen | jetzt für Dateien ohne offenen Test-Slice |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -192,7 +192,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
-[slice-407](../open/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) liegt in `open/` und
+[slice-407](../next/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) liegt in `open/` und
 ändert Testquellen von `blf-testing`; er hält diesen Slice nicht auf, solange er nicht in `in-progress/` liegt. Kein
 Slice in `in-progress/` ändert Testdateien eines Moduls dieser Gruppe in großem Umfang.
 
