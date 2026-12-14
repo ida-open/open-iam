@@ -16,7 +16,8 @@ Nr. 5) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 4) 
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme).
 
-**Berührte Spec-Stellen:** —
+**Berührte Spec-Stellen:** [`SPEC-542`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
+Anm. 10 Nr. 1 und Nr. 6 b) (E2E-Läufe aus der DoD).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-429`).
 
@@ -125,6 +126,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/e2e-report.md` | update | nur im Slice, der als letzter der Gruppe schließt: Satz über den Bestand ohne Tags auf den Ist-Stand bringen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
+
+**Gelesen wurden** die Framework-, Regel-, Mandanten-, Policy-, Governance-, Identitäts- und Pseudonymkataloge
+(`SPEC-085`, `SPEC-466`, `SPEC-304`, `SPEC-399`, `SPEC-317`, `SPEC-344`, `SPEC-242`), die Audit-Vertragsfälle
+(`SPEC-482` Nr. 9) und die Tag-Form (`SPEC-545` Anm. 12).
 
 **Dateien des Gegenstands.** Gemessen auf `main` (`33e02aa77`, 2026-12-14) mit
 `git ls-files -- 'referenzanwendung/src/durchstich/*.kt' 'referenzanwendung/src/durchstich/*.java'`.
