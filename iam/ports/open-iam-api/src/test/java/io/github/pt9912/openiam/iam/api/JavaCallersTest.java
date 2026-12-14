@@ -181,8 +181,8 @@ class JavaCallersTest {
      * Gleiche Werte sind gleich und haben gleiche Hashwerte, verschiedene Werte sind verschieden. Die Klasse ist final,
      * ein {@code null} aus Java endet mit einer Ausnahme, und {@code isValid} nimmt die Zeichen {@code [A-Za-z0-9_-]}
      * mit einer Länge von 1 bis 64 an und weist ein Leerzeichen, ein anderes Zeichen, die Länge 0 und die Länge 65 ab.
-     * nennt dort keine Art, das Ist ist die Festlegung: eine Ausnahme genügt.
-     * nennt dort keine Art, das Ist ist die Festlegung: eine Ausnahme genügt.
+     * Nicht geprüft: welche Ausnahme das {@code null} und eine ungültige Form im Konstruktor auslösen. Die Spezifikation
+     * nennt dort keine Art, und das Ist ist die Festlegung: Eine Ausnahme genügt.
      *
      * @spec SPEC-300 Nr. 2 b) TenantId als finale Klasse mit Wertgleichheit, ein null aus Java ist ein Programmfehler
      * @spec SPEC-301 Nr. 1 a) Bezeichner aus A-Za-z0-9_- mit 1 bis 64 Zeichen, ein Leerzeichen gehört nicht dazu

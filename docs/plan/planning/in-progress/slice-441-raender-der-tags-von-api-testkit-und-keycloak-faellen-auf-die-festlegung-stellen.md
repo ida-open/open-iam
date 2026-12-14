@@ -140,6 +140,10 @@ Dateien, die §1 nennt: `JavaCallersTest.java` (`iam/ports/open-iam-api/src/test
 der Datei. Summe: 5 Dateien mit Fall (98 Fälle), davon 5 mit `@spec` (98 Fälle), 0 mit Kennung im Kommentar (0) und 0
 ohne Kennung (0); 0 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`); weicht
 die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+Die `@spec`-Zeilen übersteigen die Fälle um Mehrfach-Tags (JavaCallersTest 32 gegen 31, KeycloakTargetVergleichTest
+4 gegen 3, KeycloakTargetKindsTest 45 gegen 33, KeycloakTargetOwnershipTest 7 gegen 7, KeycloakTargetTest 43 gegen
+24). Jeder der 98 Fälle trug am Start schon ein `@spec`; der Slice setzt keine fehlenden Tags nach, sondern stellt
+ihre Ränder und drei Rümpfe auf die Festlegung. Eine Zahl „vorher ohne Tag“ gibt es nicht.
 
 Katalog-Kennungen des Plans: `JAV-01` und `TGT-CT-12` stehen in der ersten Spalte einer nicht eingerückten Tabelle der
 Spezifikation und sind taggbar. Die Zahl „29 Typen“ der Stelle 1 stimmt mit der Liste `PORTS` in `JavaCallersTest.java`
@@ -232,7 +236,7 @@ Nr. 10 und `SPEC-181`, was für die Lesart B dort spricht); `readState` mit `Mas
 Rolle, Client und Gruppenpfad (slice-440 Nr. 5); den Code `MAPPING_VIOLATION` ohne Feld für das Kennzeichen
 (slice-440 Nr. 3). Ohne Träger: `TGT-CT-12` zweiter Fall — der Connector führt kein freischaltbares Feld, das `SPEC-450`
 Nr. 10 für `keycloak` nennt, und `emailVerified` kommt im Hauptcode nicht vor; Träger offen, Koordinator oder Architect,
-die Closure ordnet zu; in der Roadmap trägt `wave-006-adapter` den Fall 2 nicht. (4) Die fünf Rümpfe sind geändert, in
+die Closure ordnet zu; in der Roadmap trägt `wave-006-adapter` den Fall 2 nicht. (4) Die drei Rümpfe sind geändert, in
 dieser Reihenfolge: die Schleife von `keineOperationTraegtEineVoreinstellung` läuft über die vierzehn Ports mit Satz
 (vorher alle Typen von `PORTS`, jetzt `PORTS_MIT_VOREINSTELLUNGSSATZ`);
 `assertEquals(10, declared(AccessRequestPort.class).size())` ist
