@@ -281,11 +281,11 @@ dasteht.
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
   Katalog-Kennung gegen die Szenario-Zeile der Spezifikation. **Ausgang: eingetreten.** F-1 bis F-4 und N-1 sind in
   der Zuordnung behoben. Den offenen fachlichen Nachweis aus F-2 und N-1 trägt
-  [slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
+  [slice-455](../next/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
 - Viele Fälle des Bestands können ohne Szenario bleiben, weil der Durchstich Verhalten prüft, das der Katalog nicht
   als Szenario führt. Das ist kein Fehler des Slice, sondern eine benannte Spec-Lücke mit Träger (Architect); §7 zählt
   sie je Datei. **Ausgang: eingetreten.** Die Fallliste in §7 unterscheidet Teilbelege und fehlende Orakel.
-  [slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2 trägt die konkreten
+  [slice-455](../next/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2 trägt die konkreten
   Architect-Entscheide.
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
   der teuerste Teil des Slice. **Ausgang: entfallen.** Die beiden Targets liefen sequenziell in zusammen 445 s.
@@ -360,7 +360,7 @@ abweichendem Attribut. So kann der Fall einen Bruch der Zielbedingung unabhängi
 Die Aktivierungsfälle belegen Teilabläufe von `E2E-053`. Für den vollständigen Nachweis fehlen die durchgehende
 Ablauffolge und die in §2 des Folgeslice genannten Gegenproben. Den Abgleich der offenen Pflicht-Orakel mit der
 Katalogfassung und ihren Trägern übernimmt
-[slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
+[slice-455](../next/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
 
 **Fallliste und Katalog:** `ohne-szenario` bezeichnet hier den Fall ohne vollständige Katalogzuordnung. Die Liste
 enthält Teilbelege zu bestehenden Szenarien, eigenständige Vertragsproben wie `AVR-SC-01` bis `AVR-SC-03` und

@@ -50,8 +50,8 @@ aus [slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identit
 - Die übrige Fallinventur aus slice-429 bleibt der Beleg des Nachtaggens. Eine technische Variante oder ein
   Teilbeleg begründet für sich keine weitere Pflichtzeile des Katalogs.
 - Form und Verlinkung von Vertragsfall-Kennungen führen
-  [slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
-  [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+  [slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
+  [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 
 ## 2. Definition of Done
 
@@ -106,7 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 Quellen für die Satztabelle sind `DurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`,
 `AustrittUeberAlleModuleTest.kt`, `RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt`,
 `RecalculationPriorityPostgresTest.kt` und `TenantPolicyGraphDurchstichTest.kt` im Quellsatz `durchstich`.
-[slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt den Versionskonflikt
+[slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt den Versionskonflikt
 am Speicher, [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) den
 Engine-Nachweis der Auftragsgruppen. Der Architect liest diese Belege gegen die Durchstich-Orakel.
 
