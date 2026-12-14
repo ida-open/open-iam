@@ -127,13 +127,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RecalculationWorkFixture.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Gebundene Speicher und nach Mandant getrennte Ausgangsbestände für Ausführung und Aktivierung |
-| `RecalculationRunnerClaimTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Fälligkeit, Übernahmegrenze und Lease nach `SPEC-004`, `SPEC-486`, `SPEC-510` |
-| `RecalculationWorkerTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Aufruf und Wartebedingungen der Fäden nach `SPEC-004`, `SPEC-486`, `SPEC-511`, `SPEC-512` |
-| `LifecycleWorkAdmissionTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Gemeinsamer Zustand und Serialisierung nach `SPEC-428` Nr. 1 und 7 |
-| `CalculationEventTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Fachliche Ursache und Hüllenformat nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3 und `SPEC-465` |
-| `RuleStandsTenantCacheTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Ladeprüfung je Mandant nach `SPEC-027`, `SPEC-041`, `SPEC-300` Nr. 7 |
-| `RuleActivationWorkTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-testing` | Aktivierungsaufträge materialisieren, fortsetzen und bei Ladefehler erhalten, nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) |
+| [RecalculationWorkFixture.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationWorkFixture.kt) | neu in `blf-testing` | Gebundene Speicher und nach Mandant getrennte Ausgangsbestände für Ausführung und Aktivierung |
+| [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | neu in `blf-testing` | Fälligkeit, Übernahmegrenze und Lease nach `SPEC-004`, `SPEC-486`, `SPEC-510` |
+| [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | neu in `blf-engine` | Aufruf und Wartebedingungen der Fäden nach `SPEC-004`, `SPEC-486`, `SPEC-511`, `SPEC-512` |
+| [LifecycleWorkAdmissionTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/LifecycleWorkAdmissionTest.kt) | neu in `blf-engine` | Gemeinsamer Zustand und Serialisierung nach `SPEC-428` Nr. 1 und 7 |
+| [CalculationEventTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/CalculationEventTest.kt) | neu in `blf-engine` | Fachliche Ursache und Hüllenformat nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3 und `SPEC-465` |
+| [RuleStandsTenantCacheTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RuleStandsTenantCacheTest.kt) | neu in `blf-engine` | Ladeprüfung je Mandant nach `SPEC-027`, `SPEC-041`, `SPEC-300` Nr. 7 |
+| [RuleActivationWorkTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RuleActivationWorkTest.kt) | neu in `blf-testing` | Aktivierungsaufträge materialisieren, fortsetzen und bei Ladefehler erhalten, nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Fälle zur Engine-Neuberechnung in beiden Testeinheiten, Persistenzaufbau im BLF-Testkit |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update bei höherer Sperrklinke | Gemessene Untergrenze nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7; Pin in `make docs-check` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix aus `make spec-abdeckung` mit Tags der neuen Fälle |
@@ -141,8 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Ausgangsmessung.** Auf `2cecd5774` meldete `make coverage-check` für `blf-engine` 2.801 von 3.201 Zeilen (87,5 %)
 und 1.903 von 2.584 Zweigen (73,6 %), Untergrenze 85 %, ohne Hinweis auf eine höhere Untergrenze.
-Für die betroffenen Klassen samt
-inneren Klassen meldet die vereinigte JaCoCo-Messung offene Zeilen für RuleActivationWork (105 von 110),
+Die vereinigte JaCoCo-Messung meldet für RuleActivationWork
+und seine inneren Klassen 105 von 110 offenen Zeilen. Die übrigen Klassen samt inneren Klassen:
 CalculationEvent (37 von 37), RecalculationWorker (34 von 57), RecalculationRunner (11 von 234), RuleStands (5 von 32)
 und LifecycleWorkAdmission (1 von 10). `make durchstich-abdeckung` misst den Zusatz aus den Tests mit Testumgebung.
 
@@ -192,6 +192,19 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
 | Die Aufgaben tragen die Ursache des gepinnten Stands. | RuleActivationWorkTest, zwei nacheinander berechtigt aktivierte Stände mit offenen Aufträgen | Paket, Version, Typ, Mandant, Sequenz und Urheber je einzeln aus anderer Quelle |
 | Der Stand muss zum Auftrag passen und bei Ladeabweisung bleibt der Auftrag offen. | RuleActivationWorkTest, fehlender Stand, je ein abweichendes Schlüsselfeld und Integritätsabweisung | Paket- und Sequenzvergleich je einzeln weglassen; Ladeaudit auslassen |
 | Uninitialisierte, ungebundene oder ruhende Aktivierungsarbeit hat keine Wirkung. | RuleActivationWorkTest, je Zustand aus der Matrix; für AllTenants unabhängiger Erfolg trotz Ausfall | Initialisierungsprüfung, Zustand, Scope oder Fehlerfortsetzung je einzeln umgehen |
+
+### Beobachtete Läufe
+
+- Ausgang `2cecd5774`: `make docs-check` und `make coverage-check` waren grün.
+  `make durchstich-abdeckung` misst für `blf-engine` 87,5 % Zeilen mit Testumgebung, 87,5 % in `make test` und
+  vereinigt 95,0 %. Die Zweige erreichen 61,7 %, 73,6 % und vereinigt 82,1 %. Für die Sperrklinke gilt `make test`.
+- Teststand `3f3dfefb4`: Das Abdeckungsgate meldet für `blf-engine` 2.961 von 3.201 Zeilen (92,5 %) und 2.039 von
+  2.584 Zweigen (78,9 %). Die Untergrenze von 90 % stimmt mit der Sperrklinke überein. `make spec-abdeckung` meldet
+  0 Formbefunde. Die neuen Fälle gehören laut Herkunft zu den Testeinheiten von `blf-engine` und `blf-testing`.
+- Gegenprobe am unveränderten Produktcode `3f3dfefb4`: Im isolierten Test `Volle letzte Claim Gruppe meldet keinen Rest`
+  steht die Claim-Größe auf 2. Zwei fällige Aufträge werden `COMPLETED`. `SPEC-486` Nr. 1 erwartet
+  `WorkResult(processed=2, more=false)`, der Aufruf liefert `WorkResult(processed=2, more=true)`. Die
+  Größengrenze bleibt im Testbestand belegt. Die Produktkorrektur erhält ihren Träger bei der Closure.
 
 ### Benannt statt gebaut
 
