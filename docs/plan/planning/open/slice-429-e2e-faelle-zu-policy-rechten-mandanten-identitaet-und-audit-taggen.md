@@ -36,16 +36,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die E2E-Fälle der Referenzanwendung zu Policy, Rechten, Mandanten, Betreiberbindung, Identität,
 Zugriffsquellen, Auditprüfung, Austritt, Neuberechnung, Regelaktivierung, Objektmutation und -löschung, Versionsherkunft
-und Registry tragen ihr Szenario und ihre Anforderung als `@spec`: 33 Dateien mit 128 Fällen in zwei Gruppen
-(Stand 2026-12-13).
+und Registry tragen ihr Szenario und ihre Anforderung als `@spec`, soweit eine Katalog-Zeile sie trägt. §3 misst
+33 Kotlin-Dateien mit 128 Fällen in zwei Gruppen.
 
 1. Policy, Rechte, Mandanten, Identität und Audit: 14 Dateien mit 61 Fällen (`TenantPolicyGraphDurchstichTest`,
    `TenantPolicyRuleDurchstichTest`, `TenantModelPostgresTest`, `TenantAllowlistPostgresTest`,
    `MutationRightsPostgresTest`, `MutationRightsBackgroundPostgresTest`, `ProzessRechtePostgresTest`,
    `AccessReadDurchstichTest`, `AccessSourcesContractDurchstichTest`, `OperatorBindingPostgresTest`,
    `AuditVerifierDurchstichTest`, `AustrittUeberAlleModuleTest`, `PrincipalIdentityDurchstichTest`,
-   `SourcePseudonymEqualityDurchstichTest`). Heute nennt eine Datei `POL-E2E-001`, `-004`, `-006` und `-011` in einem
-   Satz des KDoc, und kein Fall trägt ein `@spec`.
+   `SourcePseudonymEqualityDurchstichTest`). Ein KDoc nennt `POL-E2E-001`, `-004`, `-006` und `-011`. Die Gruppe hat
+   noch keinen Fall mit `@spec`.
 2. Neuberechnung, Regeln, Objekte und Registry: 19 Dateien mit 67 Fällen (`DurchstichTest`, `NeuberechnungTest`,
    `CalculationMessagingDurchstichTest`, `RecalculationCatchupDurchstichTest`, `RecalculationPriorityPostgresTest`,
    `RecalculationStandUpgradePostgresTest`, `ModelRecalculationPostgresTest`, `RuleActivationPostgresTest`,
@@ -53,17 +53,20 @@ und Registry tragen ihr Szenario und ihre Anforderung als `@spec`: 33 Dateien mi
    `ObjectDeletionCleanupDurchstichTest`, `ObjectDeletionCauseLockDurchstichTest`, `ObjectMutationLockDurchstichTest`,
    `ObjectVersionProvenancePostgresTest`, `ProvenanceUpgradeCatalogTest`, `RegistryObjectPortDurchstichTest`,
    `RegistryLegacyDurchstichTest`, `RegistryTextUpgradeDurchstichTest`, `PostgresSchemaDurchstichTest`). Heute nennt
-   eine Datei ihr Szenario (`REG-E2E-016`) im Tag.
+   einer der beiden Fälle von `MultiRelationPathDurchstichTest` sein Szenario (`REG-E2E-016`) im Tag.
 
-Der Slice trägt den Gegenstand von `slice-430`: Beide Gruppen laufen im selben Quellsatz mit denselben E2E-Targets, die
-Closure fährt sie nur einmal, und kein Start-Trigger einer Gruppe hängt an einem Slice der anderen.
+Beide Gruppen laufen im selben Quellsatz hinter `make e2e-embedded`. Die gemeinsame Closure fährt die bestehenden
+E2E-Targets einmal. Für beide Gruppen gilt derselbe Start-Trigger in §4.
 
-**Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
-Tabelle der Abgrenzung nennt) und `slice-430` (Gegenstand, §3 und DoD sind hier zusammengeführt).
+**Übernimmt:** [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md) (die Dateien aus §3)
+und [slice-430](../done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md) (Gruppe 2
+einschließlich Dateitabelle und DoD).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Tags in den 15 Dateien ohne Fall im Quellsatz `src/durchstich` (`AuditVerifierPostgresFixture.kt`,
+- Die übrigen E2E-Dateien des Quellsatzes `src/durchstich` und der Quellsatz `src/test` gehören zu
+  [slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
+- Keine Tags in den 15 Hilfsdateien der beiden Gruppen (`AuditVerifierPostgresFixture.kt`,
   `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `ProzessRechteFixture.kt`, `TenantPolicyGraphFixture.kt`,
   `TenantPolicyGraphModel.kt`, `ArchivePostgresFixture.kt`, `Mandanten.kt`, `CalculationGraphFixture.kt`,
   `RecalculationPriorityFixture.kt`, `RegistryTextEqualityProbe.kt`, `RegistryTextUpgradePlanProbe.kt`,
@@ -89,10 +92,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der Dateien aus §3, den ein Szenario des Katalogs trägt, trägt `@spec` mit Anforderung
-      (`LH-FA-<NN>` mit Kriterium) und der Katalog-Kennung seines Szenarios
-      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); jeder andere Fall bleibt ohne Katalog-Kennung
-      und steht mit Datei in §7.
+- [ ] Tags: Für alle 128 Fälle aus §3 ist die Zuordnung geprüft. Trägt ein Katalog-Szenario den Fall, nennt `@spec`
+      die Anforderung (`LH-FA-<NN>` mit Kriterium) und die Katalog-Kennung des Szenarios
+      ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Jeder Fall ohne Szenario steht mit Datei und
+      Fallname in §7.
 - [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
       `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
       keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
@@ -118,24 +121,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| 33 Dateien unter `referenzanwendung/src/durchstich/kotlin/…/referenzanwendung/` (14 der Gruppe 1, 19 der Gruppe 2; Liste in §1) | update | Tag-Form, Anforderung und Szenario nach Nr. 1 f) und Nr. 5 der ADR; nur KDoc und Kommentare |
+| Die 33 Testdateien aus der folgenden Tabelle unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | Tag-Form, Anforderung und Szenario nach Nr. 1 f) und Nr. 5 der ADR; nur KDoc und Kommentare |
 | `harness/sensors/e2e-report.md` | update | nur im Slice, der als letzter der Gruppe schließt: Satz über den Bestand ohne Tags auf den Ist-Stand bringen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`232675949`, 2026-12-13) mit `git ls-files` über die in §1
-genannten Dateien und die Hilfsdateien daneben in `referenzanwendung/src/durchstich` (`.kt` und `.java`); Fälle sind die
-Zeilen mit `@Test`, `@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang (Messbefehl je Datei:
-`grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'`), Kennungen die `LH-`, `SPEC-` und
-Katalog-Kennungen im Text der Datei. Summe: 33 Dateien mit Fall (128 Fälle), davon 1 mit `@spec` (2 Fälle), 10 mit
-Kennung im Kommentar (49) und 22 ohne Kennung (77); 15 Hilfsdateien ohne Fall. Je Gruppe: 14 Dateien mit 61 Fällen
-(0 mit `@spec`, 6 mit Kennung (22), 8 ohne (39)) und 19 mit 67 (1 mit `@spec` (2), 4 mit Kennung (27), 14 ohne (38)).
-Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD
-ziehen im selben Commit nach.
+**Dateien des Gegenstands.** Gemessen auf `main` (`33e02aa77`, 2026-12-14) mit
+`git ls-files -- 'referenzanwendung/src/durchstich/*.kt' 'referenzanwendung/src/durchstich/*.java'`.
+Fälle zählt je Datei `grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'`.
+Kennungen und Fundorte stammen aus Treffern für `LH-`, `SPEC-`, `-E2E-` und `-SC-` im Dateiinhalt.
+Der Quellsatz enthält 61 Kotlin-Dateien, davon 44 mit 184 Fällen. Die Tabelle erfasst 33 Testdateien mit 128 Fällen
+und 15 Hilfsdateien. Die übrigen 11 Testdateien mit 56 Fällen und zwei Hilfsdateien stehen in §3 von
+[slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
-| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
+| Gruppe | Testdateien (Fälle) | Dateien mit `@spec` (getaggte Fälle) | Dateien mit Kennung im Kommentar ohne `@spec` (Fälle) | Dateien mit Kennung im Code ohne `@spec` (Fälle) | Dateien ohne Kennung (Fälle) |
+|---|---|---|---|---|---|
+| 1 | 14 (61) | 0 (0) | 5 (19) | 1 (3) | 8 (39) |
+| 2 | 19 (67) | 1 (1) | 4 (27) | 0 (0) | 14 (38) |
+
+Der Lauf misst am Start neu (Schritt 12 von `implement-slice.md`). Bei Abweichung zieht er §1, die DoD und die
+Dateitabelle im selben Commit nach.
+
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Bestand | erwartete Festlegungen |
 |---|---|---|---|---|
-| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | POL-E2E-001 | Szenarien `POL-E2E-001`, `-004`, `-006`, `-011` (im KDoc genannt; taggbar); Zuordnung je Fall am Start |
+| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | Vier Katalog-Zeilen, Zuordnung je Fall am Start |
 | `TenantPolicyRuleDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `TenantModelPostgresTest.kt` | 10 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `TenantAllowlistPostgresTest.kt` | 6 | 0 | SPEC-336 | Szenario und Anforderung am Start zu messen |
@@ -145,7 +154,7 @@ ziehen im selben Commit nach.
 | `AccessReadDurchstichTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `AccessSourcesContractDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `OperatorBindingPostgresTest.kt` | 6 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `AuditVerifierDurchstichTest.kt` | 3 | 0 | AVR-SC-01 AVR-SC-02 AVR-SC-03 | `AVR-SC-01` bis `-03` stehen in `SPEC-482` Nr. 9 als Aufzählung, nicht in einer Tabelle: nicht taggbar; Szenario am Start zu messen |
+| `AuditVerifierDurchstichTest.kt` | 3 | 0 | `AVR-SC-01`, `AVR-SC-02`, `AVR-SC-03` (Literale im ersten Fall) | `SPEC-482` Nr. 9 führt sie als Prüffälle einer Aufzählung. Zuordnung zu einem Tabellen-Szenario je Fall prüfen |
 | `AustrittUeberAlleModuleTest.kt` | 1 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-301 SPEC-446 | Szenario und Anforderung am Start zu messen |
 | `PrincipalIdentityDurchstichTest.kt` | 13 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `SourcePseudonymEqualityDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
@@ -166,7 +175,7 @@ ziehen im selben Commit nach.
 | `ModelRecalculationPostgresTest.kt` | 8 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `RuleActivationPostgresTest.kt` | 7 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `RuleActivationProcessTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) REG-E2E-016 SPEC-460 | Tag mit `REG-E2E-016` und dem Tag der Kennung davor vorhanden; Rest am Start zu messen |
+| `MultiRelationPathDurchstichTest.kt` | 2 | 3 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) `REG-E2E-016` `SPEC-460` | Die drei Tags stehen am ersten Fall. Zuordnung je Fall am Start prüfen |
 | `ObjectDeletionCleanupDurchstichTest.kt` | 1 | 0 | SPEC-256 | Szenario und Anforderung am Start zu messen |
 | `ObjectDeletionCauseLockDurchstichTest.kt` | 1 | 0 | — | Szenario und Anforderung am Start zu messen |
 | `ObjectMutationLockDurchstichTest.kt` | 3 | 0 | SPEC-386 | Szenario und Anforderung am Start zu messen |
@@ -193,11 +202,9 @@ Zusammenlegung der Gruppen spart die zweite Closure mit beiden Läufen. Eine
 Kommentaränderung in `src/durchstich` ändert zudem den Hash der Test-Einheit `test-referenzanwendung-jdk<z>`
 (Verzeichnis des Projekts): `make test` fährt sie neu und `make gates` schreibt den Stempel. Nach den E2E-Läufen fährt
 der Lauf `make e2e-report` auf dem sauberen Stand: Für die Fälle dieses Slice meldet er den Befund `ohne-szenario`
-allein für die, die §7 als ohne Szenario nennt; der Gesamt-Exit 0 ist erst nach dem letzten Slice der Gruppe
-([slice-429](../open/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md),
-[slice-431](../open/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)) möglich, davor endet
-er mit Exit 1 wegen der Fälle der anderen Slices, danach wegen jedes Falls, den §7 als ohne Szenario nennt, bis ein
-Folge-Slice des Architects ihn löst.
+allein für die, die §7 als ohne Szenario nennt. Der Gesamt-Exit berücksichtigt auch den übrigen Bestand und
+fehlende Szenarien je Anforderung. Die Zuordnung der übrigen E2E-Fälle trägt
+[slice-431](slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md).
 
 - Vorgehen ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)): Ein Fall der
   E2E-Stufe trägt `@spec LH-FA-<NN>` mit Kriterium und die Katalog-Kennung seines Szenarios (`<PRÄFIX>-E2E-<NNN>`,
@@ -206,10 +213,9 @@ Folge-Slice des Architects ihn löst.
   Szenarien fast nie (nur zwei Dateien), also ist das Zuordnung, nicht Umformen: Szenario und Anforderung folgen dem
   Wortlaut der Szenario-Zeile, nicht dem Ist des Falls.
 - Katalog-Kennungen im Bestand: `POL-E2E-001`, `-004`, `-006` und `-011` im KDoc von `TenantPolicyGraphDurchstichTest`
-  stehen in der ersten Spalte einer nicht eingerückten Tabelle der Spezifikation und sind taggbar. `AVR-SC-01` bis `-03`
-  im Kommentar von `AuditVerifierDurchstichTest` stehen in `SPEC-482` Nr. 9 als Aufzählung, nicht in einer Tabelle: Sie
-  sind als Szenario nicht taggbar, und die drei Fälle bleiben ohne Katalog-Kennung, bis der Architect ein Szenario in
-  einer Tabelle für sie findet oder anlegt (Folge-Slice aus der Closure, §7 nennt sie).
+  und `REG-E2E-016` in `MultiRelationPathDurchstichTest` stehen in der ersten Spalte einer Szenarien-Tabelle der
+  Spezifikation. `AVR-SC-01` bis `-03` im ersten Fall von `AuditVerifierDurchstichTest` bezeichnen Prüffälle aus der
+  Aufzählung in `SPEC-482` Nr. 9. Der Lauf prüft für jeden der drei Audit-Fälle, ob ein Tabellen-Szenario ihn trägt.
 - Trägt kein Szenario den Fall, bleibt er ohne Katalog-Kennung und steht in §7 als Befund `ohne-szenario` mit Datei
   und Fall; der Architect entscheidet über ein neues Szenario oder einen anderen Ort des Falls (Folge-Slice aus der
   Closure). Die Zahl ist ein Ergebnis dieses Slice, keine Schätzung.
@@ -225,19 +231,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
-ist `Accepted`, `make spec-abdeckung` und `make e2e-report` liegen auf `main`; Test-Slices der Referenzanwendung
-([slice-351](../open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
-[slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md),
-[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)) ändern `src/test`,
-nicht `src/durchstich`; sie halten diesen Slice nicht auf. Kein Slice in `in-progress/` ändert Dateien unter
-`referenzanwendung/` in großem Umfang, und kein anderer Slice hält die E2E-Läufe seiner Closure zugleich.
+ist `Accepted`, `make spec-abdeckung` und `make e2e-report` stehen in `make help` auf `main`. Die WIP-Ausnahme der
+Nachtag-Slices gilt nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Maßstab sind die §3-Dateitabellen
+der Pläne in `in-progress/` auf `main`. Umfangreiche Änderungen an Testdateien der Referenzanwendung oder jede Änderung
+an einer der Testdateien aus diesem §3 blockieren den Start. Die §3-Dateitabellen von
+[slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
+[slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
+[slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) führen Unit-Quellen und
+Testnähte.
+
+**E2E-Closure:** Die Closure fährt jedes bestehende Target nach dem letzten Merge von `main` in den Zweig. Sie
+wartet mit dem Start, solange eine andere Closure E2E fährt. Die Targets laufen nacheinander. §7 hält je Target
+Exit und Commit fest ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Zuordnung zu Szenarien passt nicht in einen Lauf; dann
-  teilt der Planner nach den zwei Gruppen aus §1.
-- `in-progress` → `open` (blockiert): Ein Slice in `in-progress/` ändert dieselben E2E-Dateien (etwa einer der Slices
-  351 bis 353 oder aus wave-004-kern) oder hält die E2E-Läufe; dieser Slice wartet auf dessen Closure.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Startmessung in §3 liegt oberhalb der Richtgröße von
+  etwa 60 Testdateien oder der Review-Report hält fest, dass wegen des Fallumfangs eine zweite Review-Sitzung nötig
+  ist. Der Planner prüft den Schnitt entlang der Gruppen aus §1.
+- `in-progress` → `open` (blockiert): Die §3-Dateitabelle eines anderen laufenden Slice führt eine Änderung einer
+  Testdatei aus diesem §3 oder einen umfangreichen Eingriff in die Testdateien der Referenzanwendung.
 - Zurück an den Implementer (E2E-Lauf der Closure rot): Ist ein E2E-Target rot, geht der Slice nach
   [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) zurück, auch wenn der Diff nur Kommentare
   ändert.
