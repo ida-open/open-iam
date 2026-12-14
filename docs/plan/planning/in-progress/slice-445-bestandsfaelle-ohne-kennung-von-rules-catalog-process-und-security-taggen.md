@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-445`).
 
 **Autor:** Claude (Planner, Closure von
 [slice-418](../done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)).
