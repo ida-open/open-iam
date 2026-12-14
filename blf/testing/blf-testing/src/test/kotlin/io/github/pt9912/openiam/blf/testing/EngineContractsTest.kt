@@ -62,6 +62,9 @@ class EngineContractsTest {
     }
 
     /**
+     * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
+     * Testdoubles mehr gehalten wird, nennt kein Satz.
+     *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
      */
@@ -90,7 +93,12 @@ class EngineContractsTest {
         assertEquals(List(adapters.size) { 0 }, held, "gehaltene Aufrufer je Fall")
     }
 
-    /** @spec SPEC-429 Nr. 11 i) */
+    /**
+     * Der Tag trägt, dass `MSG-CT-15` nicht ausführbar ist und nicht als bestanden gilt (Nr. 11 i)); dass der Bericht
+     * gegen das Double keinen Teil-Vermerk trägt, nennt kein Satz.
+     *
+     * @spec SPEC-429 Nr. 11 i)
+     */
     @Test
     fun `der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double ohne Einschraenkung keinen Teil-Vermerk`() {
         assertTrue(report.cases.none { it.fixtureId == "MSG-CT-15" })

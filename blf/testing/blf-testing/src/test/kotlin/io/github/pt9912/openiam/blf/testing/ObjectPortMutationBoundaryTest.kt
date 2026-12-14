@@ -110,8 +110,11 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * @spec SPEC-240 Nr. 1
-     * @spec SPEC-236 Nr. 5
+     * Der Fall legt keinen Tresor an: Das Löschen eines Objekts, dessen frühere Version ein Token trägt, endet mit
+     * `PSEUDONYMIZATION_UNAVAILABLE`, und die Historie bleibt unverändert. Nr. 1 von SPEC-240 verlangt `release` je
+     * Token jeder Version, den Erfolgsweg prüft der Fall nicht; Nr. 5 von SPEC-236 nennt den fehlgeschlagenen Aufruf
+     * des Tresors, nicht den ungebundenen. Ob ein ungebundener Tresor als ausgefallen gilt, nennt kein Satz; der Fall
+     * hält diese Lesart fest, sie steht offen.
      */
     @Test
     fun `eine historische Tokenreferenz braucht beim Löschen einen gebundenen Tresor`() {
@@ -128,7 +131,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(2, state.history.size)
     }
 
-    /** @spec SPEC-440 Nr. 6 i) */
+    /**
+     * Der Tag trägt die fehlende Löschsicht (SPEC-440 Nr. 6 i)); den Objektbezug der Berechtigungsfrage, den der
+     * Fall ebenfalls prüft, trägt dieser Tag nicht.
+     *
+     * @spec SPEC-440 Nr. 6 i)
+     */
     @Test
     fun `fehlende Löschsicht erhält Objektbezug der Berechtigung und hindert den Commit`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
@@ -161,6 +169,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(listOf(id), state.deletions.map { it.objectId })
     }
 
+    /**
+     * Ein Typ mit der Markierung `participantRequired` lässt die Objektlöschung mit `POLICY_UNAVAILABLE` scheitern, bis
+     * die Markierung fehlt. Die Festlegung nennt `participantRequired` als Markierung des Zieltyps (SPEC-440 Nr. 6 i))
+     * und `@ParticipantRequired` für `identity` (SPEC-253 Nr. 12 d)); eine Folge der Markierung für die Löschung nennt
+     * kein Satz. Der Fall hält diese Folge fest, sie steht offen.
+     */
     @Test
     fun `pflichtiger Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen`() {
         val subject = component.create(admin, ObjectCreation("seed", "item", values))
@@ -171,7 +185,12 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(2L, component.delete(admin, deletion).version)
     }
 
-    /** @spec SPEC-125 d) */
+    /**
+     * Der Tag trägt den Satz zu den Attributwerten in wartenden Aufträgen (SPEC-125 d)); der Fall prüft, dass ein
+     * Auftrag ohne Wert nach der Löschung unverändert bleibt, und das nennt der Satz nicht.
+     *
+     * @spec SPEC-125 d)
+     */
     @Test
     fun `ein wertfreier ausstehender Auftrag bleibt nach Löschung seines Objekts erhalten`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
