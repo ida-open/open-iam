@@ -313,7 +313,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `POL-CT-17` | 0 | 1 | 0 | 0 |
 | `POL-CT-18` | 0 | 1 | 0 | 0 |
 | `POL-CT-19` | 0 | 1 | 0 | 0 |
-| `POL-CT-20` | 2 | 0 | 0 | 0 |
 | `POL-E2E-019` | 1 | 0 | 0 | 0 |
 | `POR-SC-01` | 0 | 1 | 0 | 0 |
 | `POR-SC-02` | 0 | 1 | 0 | 0 |
@@ -573,13 +572,14 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-365` | 28 | 0 | 0 | 0 |
 | `SPEC-366` | 16 | 0 | 0 | 0 |
 | `SPEC-368` | 1 | 0 | 0 | 0 |
-| `SPEC-382` | 21 | 0 | 0 | 0 |
+| `SPEC-382` | 22 | 0 | 0 | 0 |
 | `SPEC-383` | 4 | 0 | 0 | 0 |
 | `SPEC-384` | 20 | 0 | 0 | 0 |
 | `SPEC-385` | 2 | 0 | 0 | 0 |
 | `SPEC-386` | 41 | 0 | 0 | 0 |
 | `SPEC-387` | 46 | 0 | 0 | 0 |
 | `SPEC-388` | 34 | 0 | 0 | 0 |
+| `SPEC-393` | 1 | 0 | 0 | 0 |
 | `SPEC-401` | 9 | 0 | 0 | 0 |
 | `SPEC-402` | 14 | 0 | 0 | 0 |
 | `SPEC-403` | 2 | 0 | 0 | 0 |
@@ -1134,7 +1134,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-390` |
 | `SPEC-391` |
 | `SPEC-392` |
-| `SPEC-393` |
 | `SPEC-394` |
 | `SPEC-395` |
 | `SPEC-396` |
