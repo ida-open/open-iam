@@ -395,6 +395,14 @@ Die Generator-Einheit für Persistenz lief als Stichprobe. Das Target übernahm 
 für das Archiv. Die Laufbelege liegen unter
 `.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
+### Prüfpunkt aus Verifikation V-1
+
+Der Verbraucher-Fall setzt eine eigene UUID im zulässigen Payload-Feld `targetId` und liest sie aus der tatsächlich
+zugestellten Hülle. Jede WARN-Meldung des gescheiterten Zustellversuchs wird auf diesen Einzelwert geprüft. Der Prüfpunkt
+bindet den inhaltsfreien Freitext nach `SPEC-492` Nr. 8 e) und Nr. 3 e). Die Gegenprobe übernimmt ausschließlich
+`payload.targetId` aus der geprüften Nachricht in den Freitext. Stufe, Häufigkeit, strukturierte Felder und die beiden
+beobachteten Verbraucherfehler behalten ihre Werte.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
