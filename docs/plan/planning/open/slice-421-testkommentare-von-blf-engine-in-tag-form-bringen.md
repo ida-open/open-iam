@@ -120,8 +120,8 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
 | `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../open/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | jetzt für Dateien ohne offenen Test-Slice; zweckmäßig nach slice-337 |
-| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
-| `open-iam-access`, `-types` | [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
+| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
+| `open-iam-access`, `-types` | [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`232675949`, 2026-12-13) mit `git ls-files` über den
@@ -220,7 +220,7 @@ liegen in `open/` und halten diesen Slice nicht auf, solange keiner in `in-progr
 von ihnen in `in-progress/` ändert, wartet das Umformen auf dessen Closure (Rückführung unten), und zweckmäßig startet
 der Slice nach slice-337, damit er nur den Rest nimmt. Für Identität und Zugriff:
 [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) und
-[slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) ändern Testquellen
+[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) ändern Testquellen
 von `open-iam-identity` und `open-iam-access`; ihre neuen Fälle tragen Tags nach ihrem Plan, und dieser Slice startet
 nach ihrer Closure und nimmt den Rest. Kein Slice in `in-progress/` ändert Testdateien eines Moduls dieser Gruppe in
 großem Umfang.

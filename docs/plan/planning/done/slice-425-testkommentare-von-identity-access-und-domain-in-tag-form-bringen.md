@@ -104,8 +104,8 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
-| `open-iam-access`, `-types` | [slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
+| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
+| `open-iam-access`, `-types` | [slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über den
@@ -170,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
 [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) und
-[slice-416](../open/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) ändern Testquellen
+[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) ändern Testquellen
 von `open-iam-identity` und `open-iam-access`; ihre neuen Fälle tragen Tags nach ihrem Plan. Dieser Slice startet nach
 ihrer Closure und nimmt den Rest; `open-iam-domain` kann vorher allein starten (Teilung durch den Planner). Kein Slice
 in `in-progress/` ändert Testdateien eines Moduls dieser Gruppe in großem Umfang.
