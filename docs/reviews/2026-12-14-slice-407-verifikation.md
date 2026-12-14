@@ -58,7 +58,8 @@ von `SPEC-388`); die ausgelieferten Quellen in `src/main` von `open-iam-access` 
   schon) stimmt mit dem Fall in `AccessSourcesContractTest` überein.
 - Zählwörter und Nummernlage konsistent: Kopf („Nummer 9 aus slice-407“), Ziel (Nr. 9), DoD („Nummer 1 bis 9“),
   Closure-Trigger („neun Nummern“), Tabelle §3 (neue Zeile für `AccessSourcesContractTest` und `RecordPlannedAccess`),
-  Bezug ([LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)), Berührte Spec-Stellen. „Nummern 1 bis 8“ in der Zeile der Testdateien in §3 ist richtig (Nr. 9
+  Bezug ([LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)), Berührte Spec-Stellen.
+  „Nummern 1 bis 8“ in der Zeile der Testdateien in §3 ist richtig (Nr. 9
   hat eine eigene Zeile).
 - Nr. 1 bis 8 unverändert: `git diff main...slice-407 -- docs/plan/planning/open/slice-446-*` berührt allein Kopf,
   Ziel, DoD, Tabelle §3, Closure-Trigger und fügt Nr. 9 hinzu; der Satz zu den KDocs von Nr. 5 bis 8 ist um die
