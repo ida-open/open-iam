@@ -191,7 +191,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`open` → `next` → `in-progress`):
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
-Umfang; [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+Umfang;
+[slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 liegt nicht zugleich in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

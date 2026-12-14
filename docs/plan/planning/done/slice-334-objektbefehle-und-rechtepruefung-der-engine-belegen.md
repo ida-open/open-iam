@@ -854,7 +854,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Lifecycle-Übergang, sein Nachweis ist der Stempel `gates-passed`, nicht diese Notiz.
 - **Befunde der Verifikation und ihr Ausgang:** V-1 →
   [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md);
-  V-2 → [slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
+  V-2 →
+  [slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
   (Name und Schleife, Stellennummer der Tags); V-5 und V-6 →
   [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (DoD
   enger gefasst, N-4 an den Architect); V-7 behoben (slice-434 nennt Nr. 7 und Nr. 13 mit vollem Wortlaut); V-8 durch

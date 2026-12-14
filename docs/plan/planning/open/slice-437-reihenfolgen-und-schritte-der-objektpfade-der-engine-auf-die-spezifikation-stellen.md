@@ -65,7 +65,8 @@ Stelle in slice-434 ein; **die Wahl je Stelle trifft der Architect** vor dem ers
   Fälle der Klasse, er schreibt keine Festlegung.
 - Keine Änderung von `src/main` — ein Fall, der nur mit einer geänderten Reihenfolge im Code grün wird, ist ein Befund
   für slice-434, nicht ein Anlass, den Code zu ändern.
-- Keine Fälle der Mandantenkennung ([slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
+- Keine Fälle der Mandantenkennung
+  ([slice-438](../in-progress/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
   keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
   ([slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
   mit eigenem Zustandsraum.
