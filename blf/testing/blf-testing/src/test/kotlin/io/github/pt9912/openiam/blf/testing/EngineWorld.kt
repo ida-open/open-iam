@@ -96,11 +96,14 @@ internal class PermissionAuthorization(private val tenants: Set<TenantId>) : Aut
 }
 
 /** Katalog mit festen Snapshots; [activate] liest ein Regelpaket und macht es im Mandanten aktiv. */
-internal class PackageCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
+internal class PackageCatalog(
+    private val snapshots: List<SchemaSnapshot>,
+    private val declarations: ProcessDeclarations = ProcessDeclarations(emptyList()),
+) : CatalogView {
     val active = mutableMapOf<TenantId, MutableList<RuleStandContent>>()
 
     fun activate(tenantId: TenantId, packageFile: String): RuleStand {
-        val read = RulePackageReader.read(packageFile.toByteArray(), ProcessDeclarations(emptyList()))
+        val read = RulePackageReader.read(packageFile.toByteArray(), declarations)
         val stand = RuleStand(read.content.packageId, read.content.version, read.digest, (active[tenantId]?.size ?: 0) + 1L)
         active.getOrPut(tenantId) { mutableListOf() } += RuleStandContent(stand, read.canonical)
         return stand

@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash 3069fb019623896680d10b5eebce7efe4369a489a3706cd50bd9162ee704c4b7
+hash 01fc09b06ca99a0aa1aa40d71a83b50dd25dfbdca98042776ec233d3f1185f29
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010000000001
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -126,4 +126,4 @@ klasse 07c39c0935efb906 io/github/pt9912/openiam/blf/process/ProcessStepAudit$Ba
 klasse bb2603da7f9bc8a6 io/github/pt9912/openiam/blf/process/ProcessWaitingSteps 111001111111011111111111110111110001101111111011111111111111100001
 klasse 57825924f4a27521 io/github/pt9912/openiam/blf/process/ProcessWaitingStepsKt 11011000011111111
 klasse a7d1a23821b15780 io/github/pt9912/openiam/blf/process/StepOutcome 100011
-klasse be3d5c9edf8dc3d8 io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorker 1110010001000110010011111000111111111110110100010110101111111010111
+klasse be3d5c9edf8dc3d8 io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorker 1110010001000111110011111000111111111110110100010110101111111010111

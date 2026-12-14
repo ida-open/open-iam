@@ -17,6 +17,13 @@ der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
 Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
 erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
+## Testbindung der Prozessausführung
+
+`blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
+`blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
+mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
+bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
+
 ## Testbindung von Objektmutation und IAM-Zugriffssicht
 
 Der Objektport im Testquellsatz von `blf-testing` bindet die führende Wurzelanlage, die Relationsplanung und

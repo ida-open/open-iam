@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** [LH-FA-04.a](../../../../spec/specification.md#lh-fa-04a--prozessausführung) · `SPEC-454` ·
 `SPEC-457` Nr. 1 und 2 · `SPEC-491` · `SPEC-124` · `SPEC-288` (Seitengrenzen) ·
-`SPEC-486` (Hintergrundarbeit) · `SPEC-539` (Untergrenzen).
+`SPEC-486` (Hintergrundarbeit) · `SPEC-539` (Untergrenzen) · `SPEC-542` Anm. 10 (Stufen und Auslöser).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-337-umsetzung`).
 
@@ -149,8 +149,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` (`ProcessWorkTest.kt`, `ProcessInstanceQueriesTest.kt`, passende neue Klassen) | neu, update | Gebundene Unit-Fixtures zu Prozesskern, Abfrage und Schrittauswertung nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b) |
-| `blf/core/blf-process/src/test/` (`ProcessKernelTest.kt`, `ProcessWorkerTest.kt`) | nur bei begründetem Bedarf | Vorhandene modulinterne Fälle und Hilfen, siehe Klassengrenze in §6 |
+| `blf/testing/blf-testing/src/test/` (`ProcessWorkTest.kt`, `ProcessWorld.kt`, `ProcessDispatchTest.kt`, `ProcessInstanceQueriesTest.kt`, `ProcessStepEvaluationTest.kt`, `EngineWorld.kt`) | neu, update | Gebundene Unit-Fixtures zu Prozesskern, Abfrage und Schrittauswertung nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b) |
+| `blf/core/blf-process/src/test/` (`ProcessWorkerTest.kt`) | update | Worker ruft je Adapterbindung die zuständige Arbeit auf |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bei Änderung der Testbindung | Betroffene Sensorzeile und Beschreibung im Commit der neuen Bindung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebungshinweis | Die Untergrenze je Modul folgt dem Lauf auf dem Closure-Stand; beide Einträge bleiben gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -173,15 +173,17 @@ Der Pfadvergleich gegen `f4a6dcbb2` hält die Prozessklassen und ihre Fallträge
 - Die Kernfälle laufen über `BackgroundWorkPort.runDue` (`PROCESS_STEP`, `PROCESS_WAKE`) oder
   `ProcessStepPort.advance`. Sie unterscheiden Mandant und Instanzzustand, Fälligkeit und gültige Lease, erneute
   Übernahme sowie `wake` und `cancel` nach dem Commit mit Fehler und Wiederholung. Beim `ProcessWorker` beobachtet
-  ein Double von `BackgroundWorkPort` die gewählte Arbeit über ein begrenztes Beobachtungsfenster.
+  ein Double von `BackgroundWorkPort` alle regulären Aufrufe bis zum Fadenabschluss nach dem ersten Durchlauf.
 - Die Abfragefälle gehen über `ProcessInstanceQueryPort`. Sie beobachten Wirkungslosigkeit und Sicht, die
   Verknüpfung aller drei Filter und die Grenzen von `limit`. Auch ein Cursor aus einer anderen Abfrage darf keine
   Treffer außerhalb des Mandanten oder der verlangten Filter liefern. Form und Bindung des opaken Cursors bleiben
   Teil der Implementierung.
 - `StepEvaluation.evaluate` belegt im Testkit den gebundenen Stand und die Digest-Prüfung, das Objekt der
   Definition und das Ergebnis eines gebundenen `EVALUATE_RULE` oder `APPLY_COMMAND`. Die Probe hält beobachtbare
-  Schreibfreiheit und die fachlich definierten Fehlzustände. Befehl, Activity und externer Effekt laufen an
-  ihren eigenen Trägern aus §1. `make durchstich-abdeckung` zeigt bei Bedarf die zusätzlichen Zeilen als Diagnose.
+  Schreibfreiheit in der Transaktion des Aufrufers und die fachlich definierten Fehlzustände. Zwei Pakete derselben
+  Version liefern unterschiedliche Regelergebnisse. Befehl, Activity und externer Effekt laufen an ihren eigenen
+  Trägern aus §1. `make durchstich-abdeckung` zeigt bei Bedarf die
+  zusätzlichen Zeilen als Diagnose.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -199,6 +201,102 @@ Der Pfadvergleich gegen `f4a6dcbb2` hält die Prozessklassen und ihre Fallträge
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+
+### Zustände und Satztabelle am Startstand
+
+Die Kernel- und Leseklassen unter `blf/core/blf-process/` und `ProcessStepEvaluation` unter `blf-engine`
+entsprechen in `277d14df1` dem Bestandsanker. `ProcessKernelTest` reicht bis an die in §6 genannte
+Klassengrenze. Seine bestehenden Fälle zur abgelaufenen Übernahme, zur adressierten Instanz, zur Ereignisfrist
+und zur Befehlswiederholung bleiben an ihrem Ort. `ProcessWorkerTest` hat zwei Fälle mit Bereinigungsfehler.
+`ProcessWorkTest` und `ProcessInstanceQueriesTest` behalten die vorhandenen Zustandsproben.
+
+| Stelle | Eingaben und Sollausgang | Probe, Träger oder begründete Grenze |
+|---|---|---|
+| `SPEC-454` Nr. 3 a), b) und d), `SPEC-124` Status und zuletzt festgeschriebener Schritt | Laufende aktive Instanz mit Fälligkeit vor, auf und nach der Grenze. Mit gültiger Lease wartet der frühe Aufruf und der Satz bleibt gleich. Am Ablauf nimmt der Kern den gespeicherten Schritt erneut auf. Unbekannte oder beendete Instanz meldet `DONE`. | `ProcessWorkTest`: Uhr und gespeicherter Satz an der Lease-Grenze, frische Kernbindung auf demselben Speicher und wiederholter Aufruf nach dem Commit. Gelöschter oder ruhender Mandant verbleibt beim vorhandenen Test bzw. Mandantenvertrag. |
+| `SPEC-454` Nr. 3 c), e) und Nr. 7, `SPEC-124` Versuche und Timeout | Ein Aufruf führt höchstens einen Schritt. Er hält die Übernahme fest, nach einem erfolgreichen Schritt stehen der nächste Schritt und sein Ergebnis im Satz. Eine erschöpfte Policy endet mit `FAILED`. | `ProcessWorkTest`: gespeicherter Schritt vor Wiederanlauf, ein Handleraufruf nach erneuter Kernbindung, Übernahme einer abgelaufenen Lease und Versuchslimit. Die vorhandenen Replay-Fälle in `ProcessKernelTest` prüfen das Befehlsjournal. Branch-Kandidaten, Aktivierung und echter Prozessabbruch bleiben bei §1. |
+| `SPEC-454` Nr. 4 und `SPEC-486` Nr. 1 | Fälliger Wake oder Cancel erreicht den Adapter mit der bei Übernahme gespeicherten Referenz. Ein Fehler lässt die Vormerkung bis zur nächsten Fälligkeit bestehen; Erfolg räumt sie. Wechseln Vormerkung oder Aufrufversion, lässt eine alte Quittung den neuen Auftrag bestehen. | `ProcessDispatchTest`: zustandserhaltendes Adapter-Double des Vertragskits mit jeweils beobachteten Wake- und Cancel-Referenzen sowie Satzständen vor Adapteraufruf und nach Quittung. Generation und Versuch werden getrennt geprüft. Cancel folgt auf den im Test festgeschriebenen Abbruch; die Abbruchentscheidung führt Slice 289. |
+| `SPEC-486` Nr. 1 a), b), Nr. 2 und Nr. 3, `SPEC-454` Nr. 7 | Aktive Mandanten und lokale Fälligkeit. Leere Arbeit meldet 0 und `more = false`; eine noch fällige Einheit hinter der Gruppe hält `more = true`. Ein Worker wählt `PROCESS_STEP` bzw. `PROCESS_WAKE` mit `ALL_TENANTS`. Ein unzulässiger Geltungsraum meldet Validierungsfehler. | `ProcessWorkTest` prüft Gruppe und Geltungsraum, der bestehende Fall Mandantenschnitt. Der Nominalfall in `ProcessWorkerTest` prüft die exakte Aufrufliste am Ende des Fadens. Die vorhandenen Fälle mit Bereinigungsfehler prüfen die Fortsetzung. Reihenfolge bei Mandantenauswahl und Bereinigungsfehler führt Slice 444 Nr. 9 bis 11. |
+| `SPEC-491` Nr. 1 und 2 | Erlaubtes `process.read` im eigenen Mandanten, Objekt lesbar oder verweigert, fehlendes Objekt. Unbekannte und fremde Kennung ergeben `ACCESS_DENIED`. Die Ansicht enthält Zustandsfelder und keine internen Ergebnisse oder Urheber. | `ProcessInstanceQueriesTest`: erwartetes `ProcessInstanceView` mit typisierten Zeitfeldern, getrennte Objektentscheidung und unveränderte gespeicherte Sätze. Die vorhandene Probe hält die Ablehnung der Prozesslesesicht und die fremde/fehlende Kennung. |
+| `SPEC-491` Nr. 3 und `SPEC-288` | Fehlender Filteranteil, alle drei Angaben passen, je eine passt nicht. Leere Seite, volle Seite, nächster Cursor, letzte Seite, lückenlose Reihenfolge. `limit` fehlt, 0, 1, 1000 und 1001. | `ProcessInstanceQueriesTest`: eine Gegenzeile je Attribut, der Fehlzustand nach Ablauf des tatsächlichen Warteschritts, sortierte Seiten mit ausschließlich den erwarteten IDs. Unveränderte Prozesssätze, unveränderte Audit-Kette und derselbe gespeicherte Rechtezähler wie vor der Liste; opaker Cursor aus dem Port. |
+| `SPEC-491` Nr. 4 und `SPEC-300` Nr. 3 | Initialisierung fehlt, Mandant fehlt/ungültig, Prozessrecht fehlt, Limit ungültig, Datenhaltung nicht verfügbar. Ein Fehler der Objektleseentscheidung mit Ausnahme von `ACCESS_DENIED` ist ein Fehler der Anfrage. | `ProcessInstanceQueriesTest`: eigenständige Inputs je Fehler, technische Ablehnung bleibt Fehler. Der Katalog der übrigen Policy-Fehler liegt an der Policy-Bindung. E2E-040 und SEC-93 führt Slice 153 gemäß §1. |
+| `SPEC-457` Nr. 1, `SPEC-124` gebundener Stand, `SPEC-462` Nr. 2 c) und Nr. 4 | Gebundenes Paket, Version und Definition trotz einer anderen aktiven Version und eines weiteren Pakets derselben Version. Freigegebene und nicht erfüllte Regel, verschiedene typisierte Befehlsfeldwerte. Auslösendes Objekt wird in der Aufrufertransaktion gelesen, ohne Objektschreibzugriff. | `ProcessStepEvaluationTest`: zwei Paketkennungen derselben Version mit entgegengesetzten Regelergebnissen, eine weitere Version, zwei Definitionen mit unterschiedlichen Befehlswerten und beobachteter Objektleseaufruf. Die Änderung der Schreibmenge wird je Aufruf geprüft, auch auf Fehlerpfaden. Trace-Form und Activity-Parameter tragen die Anschlussbedingungen der Kernwelle und Slice 297. |
+| `SPEC-457` Nr. 2 | Fehlende Standversion, abweichender Digest, fehlendes Objekt oder fehlender Befehlswert. Offen bleibt die Produktbindung weiterer Auswertungsgrenzen. | `ProcessStepEvaluationTest`: Fehlercode vor Schreibwirkung für jede dieser Varianten. Der vorhandene `NumericRecalculationTest` belegt den numerischen `EVALUATION_ERROR`. Produktive Ausdrucks- und Activity-Wege führen Slice 312 und 297. |
+
+Der lokale Wiederanlauf in `ProcessWorkTest` belegt den gespeicherten Schritt, die einmalige Handlerwirkung und den
+festgeschriebenen Endzustand. `ProcessKernelTest` prüft in den Fällen „END_ASSIGNMENT wiederholt unter SHARED und
+entfernt die Aufzeichnung im Abschlusscommit“ und „ASSIGN_ROLE wiederholt ohne zweiten Handler und entfernt die
+Aufzeichnung im Abschlusscommit“ den Inhalt des Befehlsjournals vor der Wiederholung, nach Wiederholung und nach
+dem Abschluss. Ein realer Abbruch vor oder nach Commit,
+Wiederzustellung und die vollständige Wirkungskette führen die in §1 genannten Nachweise. Die Grenzen der
+Aktivierung, der Freigabe und ungültiger Definitionen liegen im Aktivierungs- und Katalogpfad; Aufbewahrung,
+Nachrichtenechtheit, Quittung und Broker-Replikation liegen in den Messaging-Nachweisen. Die Payload-Prüfung
+produktiver Prozessergebnisse folgt den Kompositionsfällen aus §1. Der Slice ändert keine dieser Bindungen.
+
+Gelesen wurden zusätzlich `SPEC-166` für die Wartezeit des Adapteraufrufs, `SPEC-300` Nr. 3 für den
+Mandantenkontext und `SPEC-462` Nr. 2 c), Nr. 4 und Nr. 7 für Objektlesung, Befehlsfelder und Frist.
+
+Der Satzspeicher der Prozesssicht übernimmt die deklarierte Tabelle mit eindeutigem Mandanten-, Definitions- und
+Trigger-Schlüssel. Die Folgeninstanz und ihr neukodierter Startschlüssel gehören zur Anlage von
+[slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md). Der erste Unit-Lauf wies das Feld
+`start_key` im bisherigen Schemaaufbau ab. Für die Schrittauswertung lädt `PackageCatalog` die deklarierten
+Befehlsfelder über seinen Aufrufer. Der erste Lauf wies das Testpaket ohne dessen Befehlsdeklaration ab.
+
+### Geplante Einzelproben
+
+- Fälligkeit an der Gleichheit ausschließen, Lease im frühen Aufruf übergehen, nächsten gespeicherten Schritt
+  wieder auf den ersten setzen, Versuchslimit um einen Versuch erhöhen und Gruppenrest verwerfen.
+- Erfolgreichen Adapteraufruf nicht räumen, den Backoff auf sofort setzen oder Generation und Versuch
+  einzeln aus dem erwarteten Quittungsstand streichen.
+- Worker-Bindung je Modus vertauschen, jeden der drei unabhängigen Listenfilter auslassen, die Seitengrenze
+  und den fehlenden Folgekursor an voller letzter Seite um eins verschieben. Sicht und Geltungsbereich
+  bleiben am öffentlichen Port in regulären Fällen beobachtbar.
+- Die gebundene Version durch die aktive ersetzen, die Digest-Prüfung übergehen, eine falsche Definition
+  wählen oder einen tatsächlich ausgewerteten Feldwert durch einen konstanten Wert ersetzen.
+
+### Beobachtete Gegenproben
+
+Jede Zeile steht für einen isolierten `make test`-Lauf mit genau einem Eingriff in die bezeichnete Hauptquelle.
+Die Prozesskern- und Adapteraufrufproben liefen auf `338387809`, die beiden genauen Fälligkeitsgrenzen und die
+Worker- und Auswertungsproben auf `176e77085`. Die Instanzsicht lief auf `eace2d723`. Die vier Gegenproben aus dem
+Review zu zusätzlichem `PROCESS_STEP`, übergangenem Cancel-Retry und beiden Schreibvarianten liefen auf `f14e9f5d`.
+Die beiden Gegenproben aus der Verifikation zu Paketkennung und Rechtezähler liefen auf `56ef5ced5`.
+Auf JDK 21 und JDK 25 meldete JUnit den jeweils genannten Fall als fehlgeschlagen. Jeder Make-Aufruf endete mit
+Exit 2. Die Patches, Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
+`.harness/state/runs/slice-337/mutationen/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
+| Stelle | Einzelner Eingriff | Roter Fall auf beiden JDKs |
+|---|---|---|
+| Prozesskern (`ProcessKernel`) | Indexgrenze `next_run_at <= now` exklusiv machen | `ProcessWorkTest` „Hintergrundlauf meldet fällige Instanzen hinter der Gruppe“ |
+| Prozesskern (`ProcessKernel`) | Vorfälligkeit in `advance` übergehen | `ProcessWorkTest` „gueltige Lease wartet und ihr Ablauf gibt den begonnenen Schritt frei“ |
+| Prozesskern (`ProcessKernel`) | An `next_run_at == now` in `advance` noch warten | `ProcessWorkTest` „gueltige Lease wartet und ihr Ablauf gibt den begonnenen Schritt frei“ |
+| Übernahme (`ProcessClaimPlanner`) | Erschöpfung nach einem weiteren Versuch melden | `ProcessWorkTest` „abgelaufener letzter Versuch scheitert am gespeicherten Schritt“ |
+| Prozesskern (`ProcessKernel`) | Nach der Festschreibung den bisherigen Schritt speichern | `ProcessWorkTest` „neuer Kern setzt gespeicherten Schritt fort und Wiederholung wirkt einmal“ |
+| Prozesskern (`ProcessKernel`) | `more` trotz Folgeseite auf `false` setzen | `ProcessWorkTest` „Hintergrundlauf meldet fällige Instanzen hinter der Gruppe“ |
+| Adapteraufruf (`ProcessDispatch`) | Wiederholung unmittelbar statt nach Backoff vormerken | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Fälligen Auftrag bei Zeitgleichheit noch zurückstellen | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Erfolgreiche Quittung lässt `execution_pending` stehen | `ProcessDispatchTest` „wake sieht die festgeschriebene Übernahme und wartet nach Fehler bis zum Backoff“ |
+| Adapteraufruf (`ProcessDispatch`) | Generation aus dem Quittungsvergleich entfernen | `ProcessDispatchTest` „alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen“ |
+| Adapteraufruf (`ProcessDispatch`) | Versuch aus dem Quittungsvergleich entfernen | `ProcessDispatchTest` „frühere Wake Quittung lässt erneuten Versuch derselben Vormerkung offen“ |
+| Hintergrundfaden (`ProcessWorker`) | `PROCESS_STEP` und `PROCESS_WAKE` vertauschen | `ProcessWorkerTest` „Worker waehlt Arbeit fuer beide Adapterbindungen“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Statusfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Definitionsfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Korrelationsfilter auslassen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Eine Zeile über die Seitengröße aufnehmen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Folgeabfrage an der letzten Zeile der Vorseite einschließen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Standard von 100 auf 101 erhöhen | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Mindestwert von 1 auf 0 senken | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Höchstwert von 1000 auf 1001 erhöhen | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Höchstwert von 1000 auf 999 senken | `ProcessInstanceQueriesTest` „Listenstandard schneidet bei hundert und die erlaubte Obergrenze ist tausend“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Aktive Version 2 statt der gebundenen Version lesen | `ProcessStepEvaluationTest` „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Nur auf leeren Digest prüfen | `ProcessStepEvaluationTest` „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Erste statt der benannten Definition auswählen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Die Identitätskennung aus den Befehlsfeldern entfernen | `ProcessStepEvaluationTest` „Befehlsfelder folgen der genannten Definition und dem tatsächlich gelesenen Objekt“ |
+| Hintergrundfaden (`ProcessWorker`) | Nach `PROCESS_WAKE` zusätzlich `PROCESS_STEP` anfordern | `ProcessWorkerTest` „Worker waehlt Arbeit fuer beide Adapterbindungen“ |
+| Adapteraufruf (`ProcessDispatch`) | Bei wiederholtem `CANCEL` ohne Adapteraufruf quittieren | `ProcessDispatchTest` „alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Objektwerte unter derselben Versionsnummer überschreiben | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Ein Objekt unter einer neuen Kennung anlegen | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Ein festes Paket bei unveränderter Version laden | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Bei der Liste den Rechtezähler statt der geteilten Lesesperre erhöhen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
 
 ## 4. Trigger
 
