@@ -232,12 +232,13 @@ eine Voreinstellung an den Ports ohne Satz grün. (2) „Vertrag“ in `SPEC-104
 Nr. 8) trägt der Tag die kleinere Zusage, den Parametertyp und `suspend`. (3) Benannt, nicht gewählt, mit Träger:
 `sourcePortBestehtAusDreiTeilenOhneEigeneOperation` (Tag auf `SPEC-441` Nr. 10 b), slice-440 Nr. 7; Hinweis für den
 Architect: `SPEC-366` Nr. 10 nennt den Port selbst als aus drei Teilen bestehend und verweist dabei auf `SPEC-441`
-Nr. 10 und `SPEC-181`, was für die Lesart B dort spricht; der Hinweis steht seit der Closure in Nr. 7); `readState` mit `Master` (slice-440 Nr. 4); Schreibweise von
-Rolle, Client und Gruppenpfad (slice-440 Nr. 5); den Code `MAPPING_VIOLATION` ohne Feld für das Kennzeichen
-(slice-440 Nr. 3). Träger seit der Closure slice-440 Nr. 9: `TGT-CT-12` zweiter Fall — der Connector führt kein freischaltbares Feld, das `SPEC-450`
-Nr. 10 für `keycloak` nennt, und `emailVerified` kommt im Hauptcode nicht vor; in der Roadmap trägt `wave-006-adapter` den Fall 2 nicht. (4) Die drei Rümpfe sind geändert, in
-dieser Reihenfolge: die Schleife von `keineOperationTraegtEineVoreinstellung` läuft über die vierzehn Ports mit Satz
-(vorher alle Typen von `PORTS`, jetzt `PORTS_MIT_VOREINSTELLUNGSSATZ`);
+Nr. 10 und `SPEC-181`, was für die Lesart B dort spricht; der Hinweis steht seit der Closure in Nr. 7);
+`readState` mit `Master` (slice-440 Nr. 4); Schreibweise von Rolle, Client und Gruppenpfad (slice-440 Nr. 5); den Code
+`MAPPING_VIOLATION` ohne Feld für das Kennzeichen (slice-440 Nr. 3). Träger seit der Closure slice-440 Nr. 9:
+`TGT-CT-12` zweiter Fall — der Connector führt kein freischaltbares Feld, das `SPEC-450` Nr. 10 für `keycloak` nennt,
+und `emailVerified` kommt im Hauptcode nicht vor; in der Roadmap trägt `wave-006-adapter` den Fall 2 nicht. (4) Die
+drei Rümpfe sind geändert, in dieser Reihenfolge: die Schleife von `keineOperationTraegtEineVoreinstellung` läuft über
+die vierzehn Ports mit Satz (vorher alle Typen von `PORTS`, jetzt `PORTS_MIT_VOREINSTELLUNGSSATZ`);
 `assertEquals(10, declared(AccessRequestPort.class).size())` ist
 `assertFalse(declared(AccessRequestPort.class).isEmpty())`;
 in `tenantIdIsAClassWithValueEquality` entfällt `assertNotEquals` der Hashwerte, es kommen `Modifier.isFinal`,
