@@ -178,10 +178,11 @@ Einträge, die kein Nachbar sind, mit dem Satz aus (4), der sie nennt):
 | C26, C27 | `kind`, `attributeId`, `relationTypeId` (`action` liest alle drei), `typeId` |
 | K01, K02 (neu) | `call.time` und `call.permissions` lesen allein ihr Feld: kein gelesenes Feld, jeder Nachbar des Prüffalls |
 
-**Satztabelle:** Jeder Satz von (4) behält seine Zelle aus slice-411; der fünfte Stand deckt die Sätze „jede andere läuft,
-auch an demselben Objekt und an jedem Eintrag derselben Liste“ und „jede andere liest allein das Feld, an dem sie steht,
-und die Felder darunter“ je Zelle der Matrix. Der Satz „was eine Prüfung über ihr Feld hinaus liest, nennen die folgenden
-Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar der Spalte ist kein Fall, sondern der Stand „ohne Wert, liest“.
+**Satztabelle:** Jeder Satz von (4) behält seine Zelle aus slice-411; der fünfte Stand deckt die Sätze „jede andere
+läuft, auch an demselben Objekt und an jedem Eintrag derselben Liste“ und „jede andere liest allein das Feld, an dem
+sie steht, und die Felder darunter“ je Zelle der Matrix. Der Satz „was eine Prüfung über ihr Feld hinaus liest, nennen
+die folgenden Punkte“ legt je Zelle die Spalte „liest“ fest; ein Nachbar der Spalte ist kein Fall, sondern der Stand
+„ohne Wert, liest“.
 
 **Ausnahmen, benannt statt gebaut** (kein Fall, weil (4) die Folge nicht trägt):
 
