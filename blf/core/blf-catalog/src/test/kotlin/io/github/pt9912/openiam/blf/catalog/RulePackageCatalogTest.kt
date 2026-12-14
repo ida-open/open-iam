@@ -174,8 +174,9 @@ class RulePackageCatalogTest {
     }
 
     /**
-     * Die Lesbarkeit des Graphen einer gespeicherten Definition ist der Ist-Zustand des Codes;
-     * die Spezifikation nennt die Abweisung bei der Paketübergabe.
+     * Dass `RuleChecker.check` eine gespeicherte Definition mit erreichbarer Anlage liest und allein
+     * `checkCreationPaths` sie abweist, gilt so im Code; die Spezifikation nennt die Zulassung bei der Paketübergabe
+     * und für bereits aktive Fassungen eine Nachfolgefassung, nicht das Lesen einer gespeicherten Definition.
      *
      * @spec SPEC-462 Nr. 1 a)
      */
@@ -221,8 +222,10 @@ class RulePackageCatalogTest {
     }
 
     /**
-     * Dass die Abweisung kein Ereignis erzeugt, gilt so im Code; die Stelle der Spezifikation
-     * nennt die Berechtigung, nicht das Ereignis der Abweisung.
+     * Der Fall prüft `ACCESS_DENIED` ohne Wirkung; im Audit steht allein das Ereignis der Übergabe. Der
+     * Autorisierungsschritt des Falls wirft eine einfache `BlfException` ohne Ereignis; das `REJECTED`-Ereignis einer
+     * Abweisung, das die Spezifikation nennt (SPEC-041 e) und h)), prüft der Fall nicht. Der Code erfasst es über
+     * `AuditedAuthorizationRejection`.
      *
      * @spec SPEC-041 g) (4)
      */

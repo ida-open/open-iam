@@ -461,6 +461,10 @@ class ProcessKernelTest {
     }
 
     /**
+     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
+     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
+     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     *
      * @spec SPEC-401 Nr. 3 c)
      * @spec SPEC-443 Nr. 6 a) und c)
      * @spec SPEC-386 Nr. 6
@@ -473,6 +477,10 @@ class ProcessKernelTest {
         )
 
     /**
+     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
+     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
+     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     *
      * @spec SPEC-401 Nr. 3 c)
      * @spec SPEC-443 Nr. 6 a) und c)
      * @spec SPEC-386 Nr. 6
@@ -535,6 +543,10 @@ class ProcessKernelTest {
     }
 
     /**
+     * Das Umschalten der Sperre des Rechtezählers von `ADVANCE` auf `SHARED` bei der Wiederholung gilt so im Code; die
+     * Spezifikation nennt die vorab bestimmte Sperre mit Neubeginn bei Abweichung, nicht das Umschalten zwischen den
+     * beiden Modi.
+     *
      * @spec SPEC-441 Nr. 2 e)
      * @spec SPEC-386 Nr. 6
      */

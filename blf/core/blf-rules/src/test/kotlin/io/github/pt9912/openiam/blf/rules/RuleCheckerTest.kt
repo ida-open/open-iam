@@ -271,8 +271,8 @@ class RuleCheckerTest {
     ).content
 
     /**
-     * Dass der Graph keinen Eintrag der DECIDE-Regel führt, gilt so im Code; die Spezifikation
-     * nennt für DECIDE, dass sie nichts schreibt.
+     * Dass der Graph keinen Eintrag der DECIDE-Regel führt, gilt so im Code; die Spezifikation führt den Graphen bei
+     * den berechneten Attributen (SPEC-461 Nr. 2 b)) und nennt für DECIDE, dass sie nichts schreibt.
      *
      * @spec SPEC-462 Nr. 3 und Nr. 4
      * @spec SPEC-461 Nr. 4
@@ -310,6 +310,11 @@ class RuleCheckerTest {
     )
 
     /**
+     * Unter der eigenen Deklaration des Falls gilt `identityId` als `TEXT`; die Spezifikation nennt `UUID`. Der Fall
+     * belegt, dass die Typen der Felder aus den `ProcessDeclarations` kommen, und prüft mit der Deklaration der
+     * Spezifikation, dass `identityId` als `UUID` gilt.
+     *
+     * @spec SPEC-457 Nr. 3
      * @spec SPEC-462 Nr. 4
      * @spec SPEC-401 Nr. 1 a)
      */

@@ -196,6 +196,9 @@ class SecurityTest {
     }
 
     /**
+     * Die Feldwerte `outcome` und `result` `ABORTED` und `code` ohne Wert gelten so im Code; die Spezifikation nennt
+     * für den Abbruch, dass das Log ihn mit `correlationId` nennt, und keine Werte dieser Felder.
+     *
      * @spec SPEC-382 Nr. 1 b)
      * @spec SPEC-128
      */
@@ -272,6 +275,10 @@ class SecurityTest {
     }
 
     /**
+     * Dass ein werfender Handler des Loggers die Abweisung nicht ändert, gilt so im Code; die Spezifikation nennt für
+     * den Empfänger des Observability-Ports „keine Ausnahme, keine Blockade“ (OBS-CT-03), nicht für den Handler des
+     * JDK-Loggers.
+     *
      * @spec SPEC-382 Nr. 2 c)
      * @spec SPEC-128
      */
@@ -382,8 +389,9 @@ class SecurityTest {
     }
 
     /**
-     * Dass ein Fehler des Log-Handlers die Abweisung nicht ändert, gilt so im Code; die Spezifikation
-     * nennt den Ausfall des Providers, nicht den des Logs.
+     * Dass ein werfender Handler des Loggers die Abweisung nicht ändert, gilt so im Code; die Spezifikation nennt für
+     * den Empfänger des Observability-Ports „keine Ausnahme, keine Blockade“ (OBS-CT-03), nicht für den Handler des
+     * JDK-Loggers.
      *
      * @spec SPEC-382 Nr. 3
      */

@@ -157,7 +157,7 @@ class ChainedAuditWriterTest {
 
     /**
      * @spec SPEC-123 a) und Manipulationserkennung a) (3)
-     * @spec SPEC-352 Nr. 1
+     * @spec SPEC-352 Nr. 1 installationId statt tenantId
      */
     @Test
     fun `Richtlinienänderung trägt je Kette ihren Geltungsraum und numerische Bitlängen`() {
