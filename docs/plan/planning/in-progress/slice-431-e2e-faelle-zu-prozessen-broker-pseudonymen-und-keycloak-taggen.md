@@ -125,8 +125,8 @@ von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD 
 | `ProzessLadeauditDurchstichTest.kt` | 4 | 0 | — | Ladeabweisung `SPEC-041`, gültige Lease und Ergebnis des Schritts `SPEC-454` |
 | `BrokerIntakePostgresTest.kt` | 6 | 0 | — | Rollen und Quittung `SPEC-429`, Erklärung `SPEC-492`, Spur `SPEC-402`, Transaktionsgrenzen `SPEC-026`/`SPEC-441` und `SPEC-428` |
 | `PseudonymKeyStoreDurchstichTest.kt` | 2 | 0 | — | Erstbindung und Sperre der Siegelzeile `SPEC-236`, Konflikt `SPEC-441` |
-| `PostgresPseudonymVaultDurchstichTest.kt` | 3 | 0 | — | Atomarität `SPEC-026`/`SPEC-236`, wertfreier Tresorfehler `SPEC-236` |
-| `KeycloakDurchstichTest.kt` | 12 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-166 | Zielbindung `SPEC-357`, Verifikation und Wiederaufnahme `SPEC-119`/`SPEC-450`, Abgleich `SPEC-220`/`SPEC-365` |
+| `PostgresPseudonymVaultDurchstichTest.kt` | 3 | 0 | — | Gemeinsame UnitOfWork `SPEC-441`, wertfreier Tresorfehler `SPEC-236` |
+| `KeycloakDurchstichTest.kt` | 12 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-166 | Mandantengrenze `SPEC-300`, Verifikation und Wiederaufnahme `SPEC-119`/`SPEC-450`, Abgleich `SPEC-220`/`SPEC-365` |
 | `GanzerWegTest.kt` | 1 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-187 SPEC-249 | Ablauf der Basiskomposition `SPEC-187`, Rollenbefehle `SPEC-401`, Zielverifikation `SPEC-119`, Auditkette `SPEC-222`/`SPEC-249` |
 | `BetreibergebundenesKeycloakZielTest.kt` | 2 | 0 | — | Wirksame Betreiberbindung `SPEC-357`, Geltungsbereich `SPEC-095`, Zielkonfiguration `SPEC-452` |
 | `BrokerIntakePostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
@@ -273,10 +273,12 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „bricht der letzte Versuch ab, endet die Instanz bei der naechsten Uebernahme in FAILED“ (`ohne-szenario`). Die
   Übernahme endet nach Ablauf der letzten Lease. E2E-059 prüft fachliche Abweisung und Audit nach einem anderen
   Befehlsablauf.
-- „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ (`ohne-szenario`). Die
-  Instanzen sind RUNNING. E2E-040 verlangt zusätzlich COMPLETED, FAILED und ABORTED mit get- und list-Orakeln.
-- „Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus“ (`ohne-szenario`). Der
-  Adapter ist ein Aufrufprotokoll für Wake. E2E-004 verlangt die externe Wirkung einer idempotenten Activity.
+- „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“
+  (`ohne-szenario`). E2E-040 verlangt zusätzlich COMPLETED, FAILED und ABORTED. Offen bleiben `get` ohne
+  `process.read` und `list` ohne Objektleserecht.
+- „Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus“
+  (`ohne-szenario`). Der Adapter zeichnet Wake auf. Die Statusmenge nach `advance` lässt offen, welche Instanz
+  abschließt. E2E-004 verlangt die externe Wirkung einer idempotenten Activity.
 - „wartende Prozessinstanz verbraucht eine fruehe Vormerkung und bereinigt abgelaufene Eintraege“ (`ohne-szenario`). Der
   Fall deckt die frühe doppelte Vormerkung und Bereinigung ab. REG-E2E-015 verlangt zusätzlich beide
   Entstehungsfolgen, Grenzzeiten, Gleichzeitigkeit und den gesperrten Mandanten.
@@ -331,17 +333,20 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 **`BrokerIntakePostgresTest.kt`**
 
 - „vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen“ (`ohne-szenario`). Für
-  `E2E-027` fehlen der verteilte Lauf, die Mandantensperre und die Varianten der Aufbewahrungskonfiguration.
+  `E2E-027` fehlen der verteilte Lauf, die Mandantensperre und Varianten der Aufbewahrungskonfiguration.
+  Ereigniszeit und Versandbestätigung teilen hier einen Zeitpunkt. Zugestellt werden intakte Bytes. Abweichender
+  oder fehlender Prüfwert und `EVENT_MESSAGE_MISMATCH` bleiben eigene Gegenfälle.
 - „erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen“
   (`ohne-szenario`). Für `E2E-049` fehlen parallele Instanzen, Broker-Ausfall, verfälschte Nachricht und gesperrter
-  Mandant.
-- „Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler“ (`ohne-szenario`). Für `E2E-049` ist der
-  Ausfall des Brokers mit Wiederaufnahme gefordert. Hier scheitert der einzelne Speicherzugriff auf die Urheberspur.
-- „Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen“ (`ohne-szenario`). Für `E2E-028`
-  fehlen die weiteren Lebenszyklusphasen und Driving Ports. Der Fall prüft den Annahmestopp am Intake.
-- „Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal“ (`ohne-szenario`). Für
-  `E2E-005` fehlen der Prozessabbruch und das Replay eines fachlichen Anwendungsfalls. Der Fall schließt die Annahme
-  kontrolliert.
+  Mandant. Die Verbraucher erhalten intakte Bytes.
+- „Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler“ (`ohne-szenario`). Der Aufruf `trace` wirft
+  `UNAVAILABLE` vor dem Prüfwertvergleich. `E2E-049` verlangt den Ausfall des Brokers und seine Wiederaufnahme.
+- „Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen“ (`ohne-szenario`). Der Fall setzt
+  `SHUTTING_DOWN` im Intake. Ablauf und Dauer des Abschalt-Timers sowie die weiteren Lebenszyklusphasen und Driving
+  Ports von `E2E-028` bleiben offen.
+- „Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal“ (`ohne-szenario`). Der Fall
+  setzt `CLOSED` während des offenen Commits und wiederholt die Zustellung direkt am neuen Intake. Für `E2E-028` fehlt
+  der Ablauf des Abschalt-Timers. Für `E2E-005` fehlen Prozessabbruch und Replay eines fachlichen Anwendungsfalls.
 - „Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar“ (`ohne-szenario`). Für `E2E-005` fehlen
   Prozessabbruch und einmalige Fachwirkung nach Replay. Nach dem unbestätigten Commit erhöht der wiederholte Handler
   den Testzähler erneut.
@@ -351,26 +356,28 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile“ (`ohne-szenario`). Für
   `PSEUDO-E2E-017` fehlen die konkurrierenden Objektmutationen und deren Ende-zu-Ende-Orakel. Der Fall prüft den
   Speicher der Siegelzeile.
-- „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ (`ohne-szenario`).
-  Für `PSEUDO-E2E-021` fehlen die später anfordernden und fortlaufend überlappenden Schreiber sowie die Orakel an den
-  parallel laufenden Objektmutationen.
+- „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“
+  (`ohne-szenario`). Der Fall prüft den direkten CAS der Siegelzeile. Produktiver Abgleich und Anlage von
+  `REKEY_VAULT`-Läufen bleiben offen. `PSEUDO-E2E-021` verlangt außerdem konkurrierende und fortlaufend überlappende
+  Objektmutationen.
 
 **`PostgresPseudonymVaultDurchstichTest.kt`**
 
-- „Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück“ (`ohne-szenario`). Für
-  `E2E-032` fehlen die Fehlerproben je Schreibstelle und die Konkurrenz fachlicher Objektmutationen. Der Fall fährt
-  beide Speicher in derselben UnitOfWork.
-- „Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation“ (`ohne-szenario`). Für `PSEUDO-E2E-011` fehlen
-  der fachliche Fehlercode am Objektport und die Varianten am Schlüsselprovider. Beobachtet wird der Fehler des
-  Persistenzadapters.
-- „Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei“ (`ohne-szenario`). Für `PSEUDO-E2E-011`
-  fehlen insbesondere der Ausfall des Schlüsselproviders, die Beobachtungen an weiteren Ausgaben und die
-  Wiederaufnahme.
+- „Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück“ (`ohne-szenario`). Der Fall
+  reicht dasselbe `tx` direkt an beide Speicher. Die Transaktionsbindung über `pseudonymize` und `release` bleibt
+  offen. Für `E2E-032` fehlen die Fehlerproben je Schreibstelle und konkurrierende fachliche Mutationen.
+- „Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation“ (`ohne-szenario`). Die unmittelbare Ursache ist
+  eine wertfreie `SQLException`. `PSEUDO-E2E-011` verlangt außerdem den fachlichen Fehlercode am Objektport und
+  Varianten am Schlüsselprovider.
+- „Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei“ (`ohne-szenario`). Der direkte Speicherfall
+  liest die fehlende Objektzeile und den Referenzzähler. `PSEUDO-E2E-011` verlangt auch Fehler am Objektport und am
+  Schlüsselprovider, die weiteren beobachteten Ausgaben und die Wiederaufnahme.
 
 **`KeycloakDurchstichTest.kt`**
 
-- „ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt“ (`ohne-szenario`). Für
-  `KC-E2E-006` fehlen die Prüfungen abweichender Zielbindungen und der Drift-Orakel. Hier fehlt das Ziel im Mandanten.
+- „ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt“
+  (`ohne-szenario`). Die Szene hat keine Zielkonfiguration ihres Mandanten. Der Fall mit einem vorhandenen Ziel vor
+  Freigabe seiner Abbildung bleibt offen. `KC-E2E-006` verlangt zusätzlich falsches Realm-Mapping und Drift.
 - „ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer“
   (`ohne-szenario`). Für `KC-E2E-012` fehlen unter anderem die Erkennungs-, Zuordnungs- und Abweisungsvarianten am
   vorhandenen Service-Account sowie der zweite Präfix-Gegenfall.

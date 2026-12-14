@@ -75,9 +75,9 @@ Befunde stehen auf stdout als `befund <grund>: <gegenstand>` und im Block *Befun
 | `ohne-klasse` | „—“ ohne eine der vier Klassen |
 | `ausnahme-unzulaessig` | „ausgenommen“ an einer anderen Kennung als [LH-FA-26](../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [LH-FA-27](../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) |
 
-Ein E2E-Fall mit technischen Festlegungen und ohne vollständiges Katalogszenario erscheint als
-`ohne-szenario`. Fehlt der geforderte Szenarionachweis einer Anforderung, meldet der Bericht `fehlend`. Offene
-Befunde aus der Zuordnung des Bestands können deshalb auch nach dem Nachtaggen zu Exit 1 führen. Die jeweilige
+Für `ohne-szenario` zählt die Zuordnung der JUnit-Zeile zur Fallliste. Findet die Zuordnung keine
+Szenario-Kennung, entsteht der Befund auch bei vorhandenen technischen Tags. Die fachliche Prüfung der
+Szenariozuordnung gehört zum Review. Offene Befunde können nach dem Nachtaggen zu Exit 1 führen. Die jeweilige
 Closure führt die Fallliste und den Träger für die offenen Nachweise.
 
 ## Aufruf an einer Closure

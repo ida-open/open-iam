@@ -304,7 +304,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-408 Nr. 1 Der Mandant ohne Ziel erhält keinen Auftrag und Keycloak bleibt unberührt.
+     * @spec SPEC-300 Nr. 9 b) Bei der Zuweisung im Mandanten ohne Zielkonfiguration entsteht kein Auftrag. Der Worker verarbeitet null Aufträge, im konfigurierten Realm fehlt der Testbenutzer.
      */
     @Test
     fun `ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt`() {

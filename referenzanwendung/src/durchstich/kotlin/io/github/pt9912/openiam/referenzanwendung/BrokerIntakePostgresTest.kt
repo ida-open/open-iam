@@ -71,7 +71,7 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-402 Nr. 3 c), e) und h) Rollen erhalten die Nachricht vor Versand und nach Nutzinhaltentfall bis zur exakt geprüften Frist.
+     * @spec SPEC-402 Nr. 3 b), c), e) und g) Der gespeicherte Prüfwert stimmt vor und nach Versandbestätigung mit der unabhängig berechneten Prüfsumme überein. Der Prozess quittiert vor Versand, die Neuberechnung eine Nanosekunde vor Fristende. Am Fristende folgt CAUSES_MISSING mit unveränderten Rollenzählern.
      */
     @Test
     fun `vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen`() {
@@ -109,7 +109,7 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die Erklärung bindet Nachrichtentypen. Beide Verbraucher erhalten eigene Hüllen. Der Fehler setzt RETRY, Zähler und Log-Korrelation.
+     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die Zustellrolle meldet die erklärten Nachrichtentypen. Der zweite Verbraucher erhält die ursprünglichen Bytes der Nachricht. Auf RETRY folgen Fehlerzähler und Log mit Korrelation, beim nächsten Aufruf ACKNOWLEDGE.
      */
     @Test
     fun `erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen`() {
@@ -158,7 +158,7 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-402 Nr. 3 h) Ein nicht lesbarer Outbox-Beleg führt zu RETRY vor dem Rollenhandler.
+     * @spec SPEC-402 Nr. 3 e) UNAVAILABLE beim Lesen der Outbox-Spur ergibt RETRY. Rollenzähler und Ablehnungszähler bleiben unverändert.
      */
     @Test
     fun `Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler`() {
@@ -176,8 +176,8 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-428 Nr. 7 Der Aufnahmestopp lässt die laufende Transaktion innerhalb der Frist enden.
-     * @spec SPEC-429 Nr. 6 Die Quittung folgt auf den Commit des Rollenhandlers.
+     * @spec SPEC-428 Nr. 7 Die Intake-Probe setzt SHUTTING_DOWN. Eine weitere Zustellung erhält RETRY, während der bereits laufende Commit nach Freigabe endet.
+     * @spec SPEC-429 Nr. 6 Bei blockiertem Commit bleibt die Antwort aus. Auf den bestätigten Commit folgt ACKNOWLEDGE.
      */
     @Test
     fun `Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen`() {
@@ -227,8 +227,8 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-428 Nr. 7 Die bei Fristablauf offene Zustellung bleibt unquittiert und die neue Annahme wiederholt sie.
-     * @spec SPEC-429 Nr. 6 Der verspätete Commit bleibt ohne Quittung, der Wiederholungsversuch quittiert die einmalige Wirkung des Handlers.
+     * @spec SPEC-428 Nr. 7 Die Intake-Probe setzt CLOSED bei offenem Commit. Nach Freigabe endet die Zustellung mit RETRY.
+     * @spec SPEC-429 Nr. 6 Auf RETRY nach CLOSED folgt bei manuell wiederholter Zustellung am neuen Intake ACKNOWLEDGE. Der Testzähler bleibt bei eins.
      */
     @Test
     fun `Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal`() {

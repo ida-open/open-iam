@@ -65,7 +65,7 @@ class PostgresPseudonymVaultDurchstichTest {
     }
 
     /**
-     * @spec SPEC-236 Nr. 1 Objekt und Tresoreintrag werden nach Commit gemeinsam sichtbar und bei Abbruch gemeinsam zurückgerollt.
+     * @spec SPEC-441 Nr. 2 a) bis c) Die direkten Objekt- und Tresor-Inserts mit demselben tx werden für den Beobachter gemeinsam erst nach Commit sichtbar. Beim Abbruch bleiben beide Zeilen aus.
      */
     @Test
     fun `Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück`() {
@@ -94,7 +94,7 @@ class PostgresPseudonymVaultDurchstichTest {
     }
 
     /**
-     * @spec SPEC-441 Nr. 2 c) und d) Eine nicht verfügbare Tresorfunktion liefert UNAVAILABLE ohne Ursache und rollt die Objektmutation zurück.
+     * @spec SPEC-441 Nr. 2 c) und d) UNAVAILABLE führt eine SQLException mit SQL-State 42501 und fester Meldung ohne weitere Ursache. Nach dem Rollback fehlen Objekt- und Tresorzeile.
      */
     @Test
     fun `Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation`() {
@@ -117,7 +117,7 @@ class PostgresPseudonymVaultDurchstichTest {
     }
 
     /**
-     * @spec SPEC-236 Nr. 5 c) Die nicht verfügbare Referenzerhöhung liefert PSEUDONYMIZATION_UNAVAILABLE ohne Ursache und lässt Objekt und Tresoreintrag unverändert.
+     * @spec SPEC-236 Nr. 5 und 8 Der direkte addRef-Aufruf ergibt PSEUDONYMIZATION_UNAVAILABLE ohne Ursache. Nach dem Rollback fehlt die neue Objektzeile und refCount bleibt bei eins.
      */
     @Test
     fun `Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei`() {

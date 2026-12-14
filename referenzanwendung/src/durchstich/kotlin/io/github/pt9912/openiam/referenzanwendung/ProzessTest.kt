@@ -585,7 +585,7 @@ class ProzessTest {
         assertEquals(7, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'", tenant))
     }
 
-    /** @spec SPEC-491 Nr. 1 bis 3 Leserechte sichern Instanz und Subjekt. Gefilterte Seiten sind geordnet und der Cursor bindet seine Filter. Lesezugriffe bleiben ohne Audit. */
+    /** @spec SPEC-491 Nr. 1 bis 3 list ohne process.read ergibt ACCESS_DENIED. get blendet ohne Objektleserecht das Subjekt aus und weist fremde sowie unbekannte Instanzen ab. Die Seiten folgen Sortierung und Filtern, der Cursor bindet den Filter, das Audit bleibt unverändert. */
     @Test
     fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
         val tenant = tenant()
@@ -628,7 +628,7 @@ class ProzessTest {
         }
     }
 
-    /** @spec SPEC-454 Nr. 3, 4 und 7 Wake liest den Commit, der lokale Worker bleibt mit Adapter wirkungslos und advance bearbeitet allein die benannte Instanz. */
+    /** @spec SPEC-454 Nr. 3, 4 und 7 Der Adapter liest die festgeschriebene WAKE-Vormerkung, PROCESS_STEP verarbeitet null Instanzen. Ein advance liefert DONE, danach sind RUNNING und COMPLETED gespeichert. */
     @Test
     fun `Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus`() {
         val tenant = tenant()

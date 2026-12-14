@@ -36,11 +36,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** E2E-046 am Objektport, im PostgreSQL-Altbestand, am Brokereingang und am Prozessport. */
+/** Korrelationsformen am Objektport und Verarbeitung unveränderter Kennungen nach dem Neustart. */
 class ProzessKorrelationDurchstichTest {
 
     /**
-     * @spec SPEC-042 h) Gültige UUID- und Tokenformen bleiben bytegleich, andere Werte werden vor dem Datenzugriff abgewiesen
+     * @spec SPEC-042 h) Die geprüften UUID- und Tokenwerte stehen unverändert in Ereignis, Audit und Instanz. Abgewiesene Werte ergeben SCHEMA_VALIDATION_FAILED ohne weitere Verbindungsausleihe.
      */
     @Test
     fun `neue Aufrufe halten die konfigurierte Form und bewahren die Schreibweise`(@TempDir work: Path) {
