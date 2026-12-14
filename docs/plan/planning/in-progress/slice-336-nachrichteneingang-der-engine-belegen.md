@@ -411,6 +411,16 @@ an der Zusicherung `targetId im WARN-Freitext` rot. Das JUnit-XML führt einen F
 Der fokussierte Make-Aufruf endete mit Exit 2. Die Berichte liegen unter
 `.harness/state/runs/slice-336/verifikation-v1-mutation/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
 
+Auf `2ba7db649` endeten `make coverage-check`, `make spec-abdeckung`, `make contract-test` und
+`make docs-check-host` mit Exit 0. Die Matrix führt 1.902 Fälle mit Kennung und meldet 0 Formbefunde.
+Der Vertragsbericht meldet 558 Fälle `PASS`. `blf-engine` erreicht 94,2 % Zeilen (3.016 von 3.201)
+und 81,3 % Zweige (2.103 von 2.584) bei 90 % Zeilenuntergrenze.
+
+Auf `dab56eb73` endete `make integration-test` mit Exit 0. Archiv-PostgreSQL, Persistenz-PostgreSQL und Keycloak
+liefen erneut mit `PASS`. Die Generator-Einheit für Persistenz lief als Stichprobe. Das Target übernahm den gültigen
+Generator-Stempel für das Archiv. Die Laufbelege liegen unter
+`.harness/state/runs/slice-336/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
