@@ -210,7 +210,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ist in `done/` und seine Entscheidung steht in dessen §7 — ohne sie wäre jede Lesart des Zustandsraums geraten; und kein
 Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das
 tun auch [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
-[slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) und
+[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) und
 [slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Geprüft
 wird am Start
 mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`; wer zuerst startet, schließt zuerst, der zweite

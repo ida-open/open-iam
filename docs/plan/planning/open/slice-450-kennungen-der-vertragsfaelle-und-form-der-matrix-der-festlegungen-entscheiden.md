@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne
 eigene Untergrenze wie
-[slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md);
+[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md);
 er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder `tools/repo/coverage/untergrenzen.txt` noch
 `SPEC-539` schreibt. Er steht nicht in `wave-004-kern`: Er ändert `SPEC-545` Anm. 12 und die Zeilen der Kataloge, kein
 Verhalten des Hauptcodes.
@@ -163,7 +163,7 @@ Matrix führt Kennungen, die kein Mensch und kein Werkzeug zur Spezifikation zur
   gilt
   für Senkungen, diese wäre eine Verschärfung), sie gehört in den Werkzeug-Slice, wenn der Architect sie wählt.
 - Keine Entscheidung über die Fragen von
-  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (eingerückte Tabelle, Herkunft des Verbraucher-Projekts) und
   [slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) (Stelle
   des
@@ -225,7 +225,7 @@ Aussagen-Berührung steht hier gar nicht.
   („welche Kennung aus §1 fiele durch“) und trägt die Antwort in §7.
 - **Nicht entschieden hier:** Welche Lesart gilt, entscheidet allein der Architect.
 - **Abgleich mit den Nachbarn:** Anm. 12 Nr. 1 a) berührt auch
-  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (eingerückte Tabelle gilt als Definition?), Nr. 1 c), Nr. 4 und Nr. 5
   [slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md). Der
   Architect liest deren Plan vor Frage 1 und 7 und nennt in §7, wo seine Fassung mit ihnen zusammenfällt.
@@ -237,7 +237,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `SPEC-545` Anm. 12. Geprüft wird am Start mit
 `git grep -l 'spec-abdeckung\|SPEC-545' -- docs/plan/planning/in-progress/`; trifft es
-[slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) oder
+[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) oder
 [slice-443](slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), wartet
 dieser
 Slice bis zu ihrer Closure oder die drei Architect-Läufe fallen in einen Lauf (Entscheidung des Planners am Start, §7
@@ -284,7 +284,7 @@ dasteht.
   Gegenmittel:
   §4 (Start-Bedingung) und der Abgleich in §3.
 - Die Messung zählt „Tabellenzeile“ an `^| KENNUNG |` am Zeilenanfang; eine eingerückte Tabelle
-  ([slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md))
+  ([slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md))
   zählt nicht mit und erhöht 34 und 94 zulasten von 137. Gegenmittel: Die Messung am Start benennt das Muster und zählt
   eingerückte Zeilen getrennt.
 

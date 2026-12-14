@@ -45,7 +45,7 @@ Start neu). Davon gehören nicht in diesen Slice: zwei Fälle, die zu Recht kein
 `EventTriggerTest` (Träger
 [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md))
 und die zwei Fälle „POL CT 20 …“ in `SecurityTest` (Träger
-[slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)); es
+[slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)); es
 bleiben 85. Der Hauptcode nennt die Stellen selbst (`RuleChecker.kt`: `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 a) und b) und
 Nr. 4, `SPEC-462` Nr. 2 bis 4, `SPEC-005` Nr. 2, `SPEC-027`); die Fälle sind darum die Lücke der Matrix, nicht die
 Festlegungen.
@@ -271,7 +271,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   „derive kopiert die enumValues“: kein Satz trägt sie, zu Recht ohne Tag (Plan §1); `EventTriggerTest` „ein Inhalt
   ohne payload“: Träger [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   Nr. 6; zwei Fälle „POL CT 20 …“ in `SecurityTest`: Träger
-  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  [slice-442](../in-progress/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (die Katalog-Kennung steht in einer eingerückten Tabelle; der Verweis steht in dessen §1 Nr. 1). Kennungen, die der
   Kommentar der Basis nannte und der Kopf nicht mehr nennt: keine (Review: kein zweiter Tag ersetzt den ersten).
 - **Abweichungen zwischen Fall und Festlegung** (die KDocs nennen das Ist, die Entscheidung setzt die Nummer des
