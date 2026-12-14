@@ -115,55 +115,55 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 Module (`.kt` und `.java`). Die Fallzahl zählt Fall-Annotationen. Die Kennungen erfassen KDoc, Block- und
 Zeilenkommentare.
 Am Start hat `ModelCaseReadingTest.kt` einen weiteren Fall und `ModelNeighbors.kt` ist Teil des Quellsatzes.
-Kennungen allein in Testnamen liegen außerhalb der Umformung. Die Fallzahl je Datei bezeichnet ihren ganzen Bestand,
-auch wenn bereits ein Teil der Fälle einen Tag trägt.
+Kennungen allein in Testnamen liegen außerhalb der Umformung. Die Fallzahl je Datei bezeichnet ihren ganzen Bestand.
+Die Spalte der Tag-Zeilen zählt die Basis vor dem Umformen. Die letzte Spalte hält den Abgleich der Nacharbeit.
 
 | Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|---|
-| blf-policy | `AssignmentEndComparisonTest.kt` | 6 | 0 | SPEC-386 | SPEC-386 Nr. 7 b) an der Klasse (Verlust eines Namens im Zeitverlauf) |
-| blf-policy | `ChangeEvaluationGuardTest.kt` | 12 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-186 SPEC-382 SPEC-385 SPEC-386 SPEC-388 SPEC-460 | SPEC-386 am jeweiligen Vergleich; SPEC-385 und SPEC-460 an Auswertung und Typen; SPEC-186 an der Arithmetik; SPEC-382 und SPEC-388 an Ausnahme- und Vertragsfällen; Lastenheft am passenden Fehler- und Mandantenfall |
-| blf-policy | `ChangeKindGuardTest.kt` | 20 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-385 SPEC-386 SPEC-388 SPEC-389 | SPEC-386 zu Änderungsart, verglichenen Sichten, Personen und Ergebnissen je Fall; SPEC-385 zur Prozessregel; SPEC-388 zum Ruhen; SPEC-389 an Fällen mit geprüftem Abweisungscode |
+| blf-policy | `AssignmentEndComparisonTest.kt` | 6 | 0 | SPEC-386 | SPEC-386 Nr. 7 b) an der Klasse. Jeder Fall prüft, wann ein Verbotsname ab dem Prüfzeitpunkt entfällt oder fortbesteht. |
+| blf-policy | `ChangeEvaluationGuardTest.kt` | 12 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-186 SPEC-382 SPEC-385 SPEC-386 SPEC-388 SPEC-460 | SPEC-386 am jeweiligen Vergleich; SPEC-385 und SPEC-460 an Auswertung und Typen; SPEC-186 an der Arithmetik. Die Guard-Ausgänge und die Übergabe der Kandidaten zählen nach SPEC-388; der Kandidatenfall bestimmt den Wert nicht. |
+| blf-policy | `ChangeKindGuardTest.kt` | 20 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-385 SPEC-386 SPEC-388 SPEC-389 | SPEC-386 für Aufwand, Vorrang, verglichene Sichten und Vorschläge; SPEC-384 Nr. 2 g) für die Prozessregel im Guard. Verglichen werden Aufwandgrenzen und beim frühen Abbruch nur Dokumente desselben Typs. |
 | blf-policy | `DecisionFixture.kt` | 0 | 0 | SPEC-382 SPEC-385 SPEC-388 SPEC-463 | Hilfsdatei ohne Fall |
 | blf-policy | `GrantPolicyTest.kt` | 4 | 0 | — | keine Kennung im Kommentar |
 | blf-policy | `GuardFixture.kt` | 0 | 0 | SPEC-388 | Hilfsdatei ohne Fall |
-| blf-policy | `GuardPreviewTest.kt` | 13 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-386 SPEC-388 | SPEC-386 zum Vorfilter, Vergleich und Vorschauaufwand, SPEC-388 zu Vorschauvertrag und geprüfter Position; Lastenheft am Grenz- bzw. Fehlerfall |
-| blf-policy | `ModelCaseReadTest.kt` | 27 | 14 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-253 SPEC-254 SPEC-308 SPEC-382 SPEC-383 SPEC-384 SPEC-385 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-388 zur Inhaltsprüfung, SPEC-384 und SPEC-387 zu Prüffallform, Ergebnis und Bericht; weitere Kennungen je Fall; bestehende Tags nutzen |
+| blf-policy | `GuardPreviewTest.kt` | 13 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-386 SPEC-388 | SPEC-386 zum Vorfilter, Vergleich und gemeinsamen Aufwand; SPEC-388 zu Auswertung der gelieferten Vorschauergebnisse und zu übergebenen Auswahlen. Die Vorschauwerte, Fehlerantworten und der Vorschauanteil stammen aus dem Double. |
+| blf-policy | `ModelCaseReadTest.kt` | 27 | 14 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-253 SPEC-254 SPEC-308 SPEC-382 SPEC-383 SPEC-384 SPEC-385 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-388 zur Ausgabe von checkCandidate; SPEC-384 und SPEC-387 zu Prüffallform, Ergebnis und Bericht. SPEC-463 Nr. 1 a) am Gegenfall mit Leerzeichen in der Prozess-Paketkennung. SPEC-382 Nr. 1 h) am geprüften Ressourcenformat der Prüffälle. |
 | blf-policy | `ModelCaseReadingTest.kt` | 11 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
-| blf-policy | `ModelCaseStateTest.kt` | 4 | 0 | SPEC-384 SPEC-388 | SPEC-388 zum Lesesichtvertrag; SPEC-384 zum gelesenen Ruhensmerkmal |
-| blf-policy | `ModelConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 zu Argumenten, SPEC-385 zur ausgewerteten Bedingung; SPEC-340 an Fällen mit geprüftem unbestimmtem Wert |
-| blf-policy | `ModelConditionNestingTest.kt` | 1 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 zur Schachtelung, SPEC-340 zum unbestimmten Wert, SPEC-385 zum ausgewerteten Ergebnis |
-| blf-policy | `ModelDecisionTest.kt` | 32 | 1 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-382 SPEC-384 SPEC-385 SPEC-460 | SPEC-385 je Entscheidungsregel, SPEC-382 zum beobachteten Portvertrag, SPEC-384 zur angewendeten Modellstruktur; SPEC-186 und SPEC-460 zur Ausdrucksauswertung; bestehenden Tag nutzen |
+| blf-policy | `ModelCaseStateTest.kt` | 4 | 0 | SPEC-384 SPEC-388 | SPEC-388 zu find, page, count und relations der bereits aufgebauten Sicht. Der relations-Fall beobachtet den ausgegebenen Ruhenswert der vorbereiteten CaseEdge; die Umwandlung der Datei in eine Ausgangslage prüft er nicht. |
+| blf-policy | `ModelConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 zu Argumenten, SPEC-385 zur ausgewerteten Bedingung, SPEC-340 zum unbestimmten Wert. Die Einzel- und Paarmatrizen vergleichen tatsächlichen und erwarteten Ausgang für die eingetragenen Stände. |
+| blf-policy | `ModelConditionNestingTest.kt` | 1 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 Nr. 10 a), b), c) und e) für das vorhandene Ergebnis, Fehler in Argumenten und den fehlenden Wert unter not; SPEC-340 für unbestimmte Werte, SPEC-385 für die Policy-Ausgänge. Der Stand FEHLT unter isNull und beiden coalesce-Positionen ist ausgeschlossen. |
+| blf-policy | `ModelDecisionTest.kt` | 32 | 1 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-382 SPEC-384 SPEC-385 SPEC-460 | SPEC-385 je beobachteter Entscheidungsregel, SPEC-384 zur angewendeten Modellstruktur; SPEC-186 und SPEC-460 zur Ausdrucksauswertung. identity.active und die Prozessfrage ohne Principal liefert das Fixture. Die fehlende und die unbekannte Zielreferenz führen im betreffenden Fall zu einem der zugelassenen Verweigerungsausgänge. |
 | blf-policy | `ModelDuplicateReadingTest.kt` | 4 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
 | blf-policy | `ModelFixture.kt` | 0 | 0 | SPEC-384 SPEC-387 SPEC-388 SPEC-463 | Hilfsdatei ohne Fall |
 | blf-policy | `ModelNeighbors.kt` | 0 | 0 | SPEC-387 | Hilfsdatei ohne Fall |
-| blf-policy | `ModelPackageReadTest.kt` | 34 | 8 | SPEC-006 SPEC-027 SPEC-186 SPEC-308 SPEC-383 SPEC-384 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-388 zur Inhaltsprüfung, SPEC-384, SPEC-387 und SPEC-463 zu Paketform, Modell und Bericht; SPEC-006, SPEC-027, SPEC-186, SPEC-308, SPEC-383 und SPEC-460 je Fall; bestehende Tags nutzen |
-| blf-policy | `ModelPathDecisionTest.kt` | 21 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-043 SPEC-172 SPEC-208 SPEC-382 SPEC-384 SPEC-385 SPEC-390 SPEC-391 SPEC-460 | SPEC-385 zur Wegauswertung und ihren Grenzen; SPEC-390, SPEC-391, SPEC-208, SPEC-043 an den jeweiligen Grenzen; SPEC-384 zum Wiederholungsmaß; SPEC-382 an Datenfehlern, SPEC-172 an der Knotenzählung; Lastenheft am passenden Grenz- oder Zyklusfall |
+| blf-policy | `ModelPackageReadTest.kt` | 34 | 8 | SPEC-006 SPEC-027 SPEC-186 SPEC-308 SPEC-383 SPEC-384 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-388 zur Inhaltsprüfung, SPEC-384, SPEC-387 und SPEC-463 zu Paketform, Modell und Bericht; übrige Kennungen je Fall. Das positive Quellenbeispiel belegt die Annahme der eingesetzten Quellen, die übrigen Principal-Quellen sind ausgeschlossen. |
+| blf-policy | `ModelPathDecisionTest.kt` | 21 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-043 SPEC-172 SPEC-208 SPEC-382 SPEC-384 SPEC-385 SPEC-390 SPEC-391 SPEC-460 | SPEC-385 zur Wegauswertung und ihren Grenzen; SPEC-390, SPEC-391, SPEC-208, SPEC-043 an den jeweiligen Grenzen; SPEC-384 zum Wiederholungsmaß; SPEC-382 an Datenfehlern, SPEC-172 an der Knotenzählung. Der NEW-Aufwand betrifft die geprüfte vorgeschlagene Beziehung. |
 | blf-policy | `ModelPathTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
 | blf-policy | `ModelReadings.kt` | 0 | 0 | SPEC-387 | Hilfsdatei ohne Fall |
 | blf-policy | `ModelRuleReadingTest.kt` | 17 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
-| blf-policy | `ModelViolationReportTest.kt` | 22 | 0 | SPEC-387 SPEC-463 | SPEC-387 zum Bericht und mehreren Verstößen an der Klasse; SPEC-463 zur Eingangsform am zugehörigen Fall |
-| blf-policy | `MutationConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-340 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Vergleich, SPEC-385 zur Auswertung und Aufwandzählung, SPEC-340 zum unbestimmten Wert, SPEC-460 und SPEC-186 zu Zahlen bzw. Arithmetik |
-| blf-policy | `MutationConditionReaderTest.kt` | 7 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-001 SPEC-172 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Restausdruck und Vergleich, SPEC-385 zu fehlenden Werten; SPEC-460 und SPEC-172 an den jeweiligen Auswertungs- und Aufwandfällen |
-| blf-policy | `MutationModelComparisonTest.kt` | 3 | 0 | SPEC-386 | SPEC-386 Nr. 4 e) an der Klasse |
-| blf-policy | `OwnAdvantageCommandTest.kt` | 9 | 0 | SPEC-386 | SPEC-386 Nr. 4 an der Klasse, Nr. 4 d) und e) am jeweiligen Weg oder Objekt; Nr. 5 an Abweisungen |
+| blf-policy | `ModelViolationReportTest.kt` | 22 | 0 | SPEC-387 SPEC-463 | SPEC-387 am Klassen-KDoc: Jeder Fall prüft die Liste der Verstöße mit Feldpfaden; die Formprobe aus SPEC-463 beobachtet unlesbares JSON und doppelte Schlüssel. |
+| blf-policy | `MutationConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-340 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Vergleich, SPEC-385 zur Auswertung und Aufwandzählung, SPEC-340 zum unbestimmten Wert, SPEC-460 und SPEC-186 zu Zahlen bzw. Arithmetik. Die 38-Stellen-Grenze aus SPEC-460 Nr. 7 a) zählt an Rechenergebnissen, nicht an gelesenen Werten. |
+| blf-policy | `MutationConditionReaderTest.kt` | 7 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-001 SPEC-172 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Restausdruck und Vergleich, SPEC-385 zu fehlenden Werten; SPEC-460 und SPEC-172 an Auswertungs- und Aufwandfällen. Direkte Fälle der Werteprüfung beobachten Werte und Schritte, keine veröffentlichte Guard-Grenze. |
+| blf-policy | `MutationModelComparisonTest.kt` | 3 | 0 | SPEC-386 | SPEC-386 Nr. 4 e) an der Klasse. Der erste Fall prüft die neu angelegte Identität als i, die beiden Gegenstände danach sind entfernte x. |
+| blf-policy | `OwnAdvantageCommandTest.kt` | 9 | 0 | SPEC-386 | SPEC-386 Nr. 4 an der Klasse. Jeder Fall vergleicht ein vorbereitetes Delta je Guard-Aufruf. Die Einzelfall-Tags nennen der Prüfung zugrundeliegende Wege, relevante Objekte oder Abweisung. |
 | blf-policy | `OwnAdvantageModel.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
-| blf-policy | `OwnAdvantageSourcesTest.kt` | 54 | 0 | SPEC-386 | SPEC-386 Nr. 3 bis 5 an der Klasse, ausgeführt je Fall über Rollen, Beziehungen und Attributwerte |
+| blf-policy | `OwnAdvantageSourcesTest.kt` | 54 | 0 | SPEC-386 | SPEC-386 Nr. 4 und 5 an der Klasse. Der Guard entscheidet über vorbereitete Änderungen für die vom Double gelieferten Identitäten. Die Fälle beobachten weder die Erzeugung des Deltas noch die Auflösung der Person durch das IAM-Modul. |
 | blf-policy | `PolicyGraphEdgeTest.kt` | 1 | 0 | POL-E2E-001 | kein Tag; der Unit-Fall prüft ruhende und fremde Kanten, die Katalogverweise beschreiben den verwendeten Modellaufbau |
 | blf-policy | `ProcessRuleDecisionTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
-| blf-policy | `RightsChangeGuardTest.kt` | 17 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-386 SPEC-388 SPEC-392 SPEC-441 | SPEC-386 und SPEC-388 je Guard-Zusage, SPEC-392 am Standardwert; Lastenheft an passenden Grenz-, Vorteils- und Mandantenfällen |
-| blf-policy | `RightsRelevanceTest.kt` | 2 | 0 | SPEC-386 | SPEC-386 Nr. 1 an der Klasse und am Fall für die Zusammenfassung zur Sperrwahl aus dem aktiven Modell |
-| blf-policy | `TenantModelPolicyTest.kt` | 15 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-041 SPEC-382 SPEC-384 SPEC-385 SPEC-388 SPEC-393 | SPEC-382, SPEC-384, SPEC-385, SPEC-388, SPEC-393 und SPEC-041 je geprüfter Zusage zu Stand, Mandant, Frist und Entscheidung; Lastenheft zu Mandantentrennung und Stapel |
+| blf-policy | `RightsChangeGuardTest.kt` | 17 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-386 SPEC-388 SPEC-392 SPEC-441 | SPEC-386 und SPEC-388 am beobachteten Guard-Ergebnis je Fall, SPEC-392 am Standardbudget. Das Double gibt die Zuordnung vor. Die Serie weiterer Delta-Bestandteile im Kontext PROCESSING erhält keinen Tag für das reine Beenden einer Zuweisung. |
+| blf-policy | `RightsRelevanceTest.kt` | 2 | 0 | SPEC-386 | SPEC-386 Nr. 1 für Attributquellen an der Klasse und am Fall für die Zusammenfassung der Sperrwahl. Beide Fälle beobachten Rückgabedaten aus dem aktiven Modell; die Sperrnahme nach Nr. 6 bleibt außerhalb der Resultate. |
+| blf-policy | `TenantModelPolicyTest.kt` | 15 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-041 SPEC-382 SPEC-384 SPEC-385 SPEC-388 SPEC-393 | SPEC-382, SPEC-384, SPEC-385, SPEC-388, SPEC-393 und SPEC-041 je geprüfter Zusage zu Stand, Mandant, Frist und Entscheidung. Ladefehler und Fristfehler liefern die Doubles. Der deleteTenant-Fall beobachtet nur den anderen Mandanten. |
 | blf-policy | `TypeQuestionPrecedenceTest.kt` | 2 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `ApprovalTupleTest.kt` | 2 | 0 | — | keine Kennung im Kommentar; SPEC-464 im Testnamen |
 | blf-model-tests | `AuditJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar; SPEC-268 im Testnamen |
-| blf-model-tests | `AuditStoredGroupsTest.kt` | 7 | 0 | SPEC-123 SPEC-268 SPEC-352 | SPEC-123 zur gespeicherten Form an der Klasse, SPEC-268 zum Zeitformat und SPEC-352 zum Installationsgeltungsraum am Fall |
+| blf-model-tests | `AuditStoredGroupsTest.kt` | 7 | 0 | SPEC-123 SPEC-268 SPEC-352 | SPEC-123 je Fall zur kanonischen Darstellung oder Rekonstruktion aus gespeicherten Gruppen, für den isolierten Codec zur Feldform unter Sicherheitsrichtlinie. SPEC-268 zur Zeitdarstellung, SPEC-352 zum Lesen mit installationId aus dem gespeicherten Kopf. |
 | blf-model-tests | `AuditSupplementTest.kt` | 3 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `CanonicalJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `CorrelationIdFormTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `JsonReaderTest.kt` | 6 | 0 | — | keine Kennung im Kommentar |
-| blf-model-tests | `NumericExpressionsTest.kt` | 16 | 0 | SPEC-460 | SPEC-460 je Fall zur geprüften Form, Signatur oder Auswertung |
+| blf-model-tests | `NumericExpressionsTest.kt` | 16 | 0 | SPEC-460 | SPEC-460 je Fall zur geprüften Form, Signatur oder Auswertung. Der Vergleichsfall prüft den Zahlenwert und die Textgleichheit, nicht die Signaturprüfung des Lesers. |
 | blf-model-tests | `PolicyExpressionPartsTest.kt` | 5 | 1 | SPEC-387 | vorhandenen Tag SPEC-387 nutzen |
-| blf-model-tests | `RulePackageReaderTest.kt` | 14 | 0 | SPEC-464 | SPEC-464 an Fällen, die den Beispielinhalt gegen die gelesene Form oder den Digest prüfen; SPEC-463 steht im Testnamen |
+| blf-model-tests | `RulePackageReaderTest.kt` | 14 | 0 | SPEC-464 | SPEC-464 an Fällen, die den Digest und die ausgewertete DECIDE-Regel mit Prozessschritten aus dem Beispiel prüfen. Die vorbereitete Datei liefert die Eingabe, der erwartete Digest und die gelesenen Teile sind Orakel. |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -185,6 +185,12 @@ integration-test` mit Docker. Jedes Bestandsmodul ohne Docker-Bedarf bleibt bei 
   Klasse ohne Fall als Hinweis und einen Tag vor keinem Ziel als Befund `ohne-ziel`.
 - Gelesen wurden die Festlegungen in der Dateitabelle gegen Aufbau und Zusage der Fälle. Katalogverweise des
   Graphmodells bleiben Kontext, soweit der Fall nur eine Graphkante prüft. Verweise in Testnamen bleiben im Namen.
+
+**Nacharbeit zur Finding-Klasse „Tag nennt mehr, als der Fall prüft“.** Die Tabelle hält für die geänderten
+Testdateien die Reichweite der Tags gegen die Rümpfe fest. Für Klassentags war jeder Empfänger Gegenstand des Abgleichs.
+Bei Tags mit mehreren Teilregeln waren die Teilregeln einzeln Gegenstand des Abgleichs. Betrachtet wurden auch
+nur im Fixture gesetzte Zustände, Ergebnisse eines Doubles und Verzweigungen, die einen Vergleich auslassen. §7
+nennt die Fälle ohne Tag sowie die Zuordnungen, die auf die tatsächlich beobachtete Zusage begrenzt sind.
 
 ## 4. Trigger
 
@@ -249,25 +255,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 |---|---|---|---|
 | blf-policy | `GrantPolicyTest.kt` | 4 | Kommentar ohne Kennung |
 | blf-policy | `ModelPathTest.kt` | 1 | Kommentar ohne Kennung |
+| blf-policy | `ModelDecisionTest.kt` | 1 | Die unvollständige Relationsfrage und die Frage mit unbekanntem Ziel werden verweigert. Der Fall beobachtet weder die Erzeugung einer vollständigen Frage noch vergleicht er das Ergebnis bei einem fremden Ziel. |
 | blf-policy | `PolicyGraphEdgeTest.kt` | 1 | Katalogverweise beschreiben den Modellkontext. Die Assertions prüfen die Wirkung ruhender und fehlender Kanten beim Lesen, weder Rolle und zeitabhängige Änderung im vollständigen POL-E2E-001 noch die übrigen referenzierten Katalogfälle. |
 | blf-policy | `ProcessRuleDecisionTest.kt` | 1 | Kommentar ohne Kennung |
 | blf-policy | `TypeQuestionPrecedenceTest.kt` | 2 | Kommentar ohne Kennung |
+| blf-policy | `RightsChangeGuardTest.kt` | 1 | Die Probe mit zusätzlichen Deltas im Kontext `PROCESSING` enthält keine Handelnden. Sie belegt keinen Vorteilsvergleich beim Entfallen eines Verbotsnamens nach SPEC-386 Nr. 7 b) und prüft keine der Aufrufphasen des Guards nach SPEC-388 Nr. 1 a). |
+| blf-policy | `TenantModelPolicyTest.kt` | 1 | `deleteTenant` wird zweimal aufgerufen, doch die einzige Entscheidung gilt dem anderen Mandanten. Die Assertions beobachten die Entfernung der Festlegungen nach SPEC-382 Nr. 1 g) und ihre idempotente Wiederholung am betroffenen Mandanten nicht. |
 | blf-model-tests | `ApprovalTupleTest.kt` | 2 | Kommentar ohne Kennung; SPEC-464 steht allein im Testnamen |
 | blf-model-tests | `AuditJsonTest.kt` | 4 | Kommentar ohne Kennung; SPEC-268 steht allein im Testnamen |
 | blf-model-tests | `AuditSupplementTest.kt` | 3 | Kommentar ohne Kennung |
 | blf-model-tests | `CanonicalJsonTest.kt` | 4 | Kommentar ohne Kennung |
 | blf-model-tests | `CorrelationIdFormTest.kt` | 1 | Kommentar ohne Kennung |
 | blf-model-tests | `JsonReaderTest.kt` | 6 | Kommentar ohne Kennung |
-| blf-model-tests | `RulePackageReaderTest.kt` | 12 | SPEC-464 im Kommentar der Beispieldatei trägt den Digest und die ausgewerteten Beispielteile; SPEC-463 steht allein im Testnamen. Die übrigen Fälle haben keinen Bezug zum kommentierten Beispiel. |
+| blf-model-tests | `RulePackageReaderTest.kt` | 12 | SPEC-464 an Fällen, die den Digest und die ausgewertete DECIDE-Regel mit Prozessschritten aus dem Beispiel prüfen. Die vorbereitete Datei liefert die Eingabe, der erwartete Digest und die gelesenen Teile sind Orakel. |
 
 **Kennungen im Kontext.** Die Hilfsdateien in §1 haben keinen Testfall. Die folgenden Verweise stehen für einen
 Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
 
 - `ChangeEvaluationGuardTest.kt`: SPEC-460 Nr. 3 b) erklärt beim Typfehler den Aufbau mit offenen Quellen;
   der Wächterfall erzeugt kein ungültiges Listenargument für `containsItem`.
-- `ModelCaseReadTest.kt`: SPEC-463 Nr. 1 a) beschreibt beim Lesen der Prozessfrage die gültig gewählte Paketkennung.
-  Der Fall prüft den Paketnamen als Teil der Prozessfrage, nicht dessen Syntax. Der Verweis auf SPEC-460 Nr. 3 b)
-  beim Principal ohne Eintrag beschreibt die Grenze für `principal.systemRoles`.
+- `ModelCaseReadTest.kt`: Die Prozessfrage mit `a b` wird am Feld `process.packageId` abgewiesen. Dieser Gegenfall
+  trägt SPEC-463 Nr. 1 a). Der Verweis auf SPEC-460 Nr. 3 b) beim Principal ohne Eintrag beschreibt die Grenze für
+  `principal.systemRoles`.
 - `ModelDecisionTest.kt`: Die Verweise im Klassen-KDoc auf Grenzen und ruhende Beziehungen benennen die Fälle in
   `ModelPathDecisionTest.kt`. Die Auswertung von `principal.issuer` belegt keine weiteren Principal-Attribute.
 - `ModelPackageReadTest.kt`: Zu SPEC-460 Nr. 3 b) benennt der Tag die im Test enthaltenen Quellen.
@@ -282,6 +291,20 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
   prüfen dessen Ergebnis für die Identitäten und Beziehungen, nicht die Erzeugung des Deltas in der Engine.
 - `RightsRelevanceTest.kt`: SPEC-386 Nr. 6 ist der Verbraucher der Zusammenfassung. Die Assertions prüfen
   `mutationModel` und `activeReadReferences`, keine Sperrnahme oder Sperrreihenfolge.
+
+**Grenzen der Zuordnung nach der Nacharbeit.**
+
+| Datei | Ausführung und Grenze der Tags |
+|---|---|
+| `ChangeEvaluationGuardTest.kt` | `Kandidaten der Vorschau nennen jedes gelesene x` prüft die übergebene Auswahl nach SPEC-388 Nr. 1 d). Das Double meldet keine Werte. Bestimmung aus gespeicherten Eingaben nach SPEC-386 Nr. 4 g) entfällt als Tag. Ausnahmen der Sicht und Vertrags-Doubles prüft der Fall am Guard nach SPEC-388 Nr. 1 a); die Fehlerabbildung von `decide` nach SPEC-382 Nr. 1 b) liegt außerhalb des Falls. |
+| `GuardPreviewTest.kt` | Bei `berechneter Wert subject bleibt in der Vorpruefung offen` liefert das Double die Werte mit `pending = false`. Getaggt bleibt der Vorfilter samt Verwendung der Vorschau nach SPEC-386 Nr. 4 f). Die zweite Kandidatenprobe prüft nur die Auswahl nach SPEC-388 Nr. 1 d). Fehlerantworten gibt das Double vor; der Guard liefert die zugehörigen Fehlercodes und bucht den gemeldeten Aufwand. |
+| `ModelConditionNestingTest.kt` | `if (expected != null)` lässt `FEHLT` für `isNull` und beide `coalesce`-Positionen aus. Getaggt sind die ausgeführten Stände. Das fehlende Ergebnis unter diesen Wrappern bleibt bei Abweichung A1 aus slice-330 und ihrem Träger [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md). |
+| `ModelDecisionTest.kt` | `DecisionFixture.process()` gibt die Prozessfrage ohne Principal vor. SPEC-385 Nr. 3 und SPEC-460 Nr. 3 b) belegen ihre Auswertung und das Lesen von `principal.issuer`; die Herstellung nach SPEC-382 Nr. 1 i) ist der Aufbau. `subject(active = false)` liefert das Kennzeichen bereits. Die Bestimmung von `active` nach SPEC-382 Nr. 1 c) liegt außerhalb des Falls. |
+| `ChangeKindGuardTest.kt` | Der Guard ignoriert Prozessregeln bei der Prüfung für Identitäten nach SPEC-384 Nr. 2 g). SPEC-385 Nr. 1 trägt die Entscheidung über eine Prozessfrage; eine solche Frage wird im Guard-Fall nicht ausgeführt. Beim gleichen Aufwand beobachtet der Fall Grenzwerte, keine Objektsuche des Vorfilters. |
+| `ModelCaseStateTest.kt` | Die Sicht erhält `CaseEdge.dormant` als vorbereitete Eingabe und gibt sie in `relations` aus. Die Eingabeform aus SPEC-384 Nr. 4 wird in dieser Klasse nicht gelesen und zählt hier nicht als Nachweis. |
+| `MutationConditionMatrixTest.kt` | Der Größenfall prüft einen gelesenen Text auf der Grenze und darüber. Die 39 Stellen eines gelesenen `DECIMAL` sind ein eigener Sachverhalt gegenüber Rechenergebnissen aus SPEC-460 Nr. 7 a). Den gelesenen Zahlenwert trägt [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md). |
+| `TenantModelPolicyTest.kt` | Der Ladefehler kommt aus dem Katalog-Double. Der Fall prüft `rejectedStand` nach SPEC-041 i) und das Weiterreichen, kein Audit-Ereignis. Der Fristen-Fall beobachtet den Aufruf mit 1000 ms, das Lesen des Katalogs im Aufruf und die Abbildung der vom Double gemeldeten Fristüberschreitung. Beim Mandanten-Löschen bleibt [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Kontext. |
+| `AuditStoredGroupsTest.kt` | Die sechs Ereignisfälle tragen die jeweils geprüfte Teilregel der Manipulationserkennung in SPEC-123 am Fall. Der separate `policyChange`-Codec prüft die Feldform nach SPEC-123 Sicherheitsrichtlinie. Ob `eventContent` diese Gruppe projektiert, bleibt außerhalb des Codec-Falls. |
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
