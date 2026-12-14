@@ -85,7 +85,7 @@ und danach bekommt der Punkt einen Fall.
   Lastenheft berührt, geht als Frage an den Operator.
 - Fälle zu den Zusagen, die slice-333 belegt — sie liegen dort.
 - Die Punkte E1 bis E8 der Identitätssicht — Träger ist
-  [slice-413](slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md).
+  [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md).
 
 ## 2. Definition of Done
 

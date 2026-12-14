@@ -12,6 +12,12 @@ import java.sql.SQLException
 import java.time.Duration
 
 class PostgresUnitOfWorkTest {
+    /**
+     * Die Zuordnung der Zustände `40001`, `40P01`, `55P03` und `23505` zu den Ursachen und jedes andere als
+     * `UNAVAILABLE` gilt so im Code; die Stelle nennt die Ursachen, nicht die Zustände.
+     *
+     * @spec SPEC-441 Nr. 2 d)
+     */
     @Test
     fun `Konflikte und gleichzeitiges Anlegen desselben Schluessels sind CONFLICT, anderes UNAVAILABLE`() {
         val kinds = listOf("40001", "40P01", "55P03", "23505", "08006", "23503", null).map { state ->
@@ -39,6 +45,7 @@ class PostgresUnitOfWorkTest {
         }
     } as Connection
 
+    /** @spec SPEC-441 Nr. 2 a) und h) (2) */
     @Test
     fun `der Vorrat bedient Transaktionen nacheinander, nach Commit wie nach Rollback`() {
         val events = mutableListOf<String>()
@@ -54,6 +61,7 @@ class PostgresUnitOfWorkTest {
         assertEquals(listOf("commit", "rollback", "commit"), events.filter { it == "commit" || it == "rollback" }.take(3))
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (3) */
     @Test
     fun `ohne freie Verbindung ist die Transaktion UNAVAILABLE und work laeuft nicht`() {
         val pool = PostgresConnectionPool({ connection(mutableListOf()) }, PersistenceSettings(1, Duration.ofMillis(50), Duration.ofMinutes(1)))
@@ -67,6 +75,7 @@ class PostgresUnitOfWorkTest {
         assertTrue(!ran)
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (1) */
     @Test
     fun `eine Quelle der Komposition liefert die Verbindung je Transaktion`() {
         val events = mutableListOf<String>()

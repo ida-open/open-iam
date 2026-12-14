@@ -121,17 +121,26 @@ class PolicyViolationTest {
         v("policy", PolicyDefect.VIEW_FIND_IGNORES_TENANT, "ISO-01"),
         m(
             "effective-role-source", PolicyDefect.EFFECTIVE_IGNORES_TENANT,
-            "assignmentId=contract-extra-assignment", "ISO-01",
+            "assignmentId=contract-extra-assignment", "ISO-01", "ERS-CT-01",
         ),
-        m("effective-role-source", PolicyDefect.EFFECTIVE_PERMISSIONS_FROM_OTHER_TENANT, "permissions=[p-b]", "ISO-01"),
+        m(
+            "effective-role-source", PolicyDefect.EFFECTIVE_PERMISSIONS_FROM_OTHER_TENANT,
+            "permissions=[p-b]", "ISO-01", "ERS-CT-01",
+        ),
         m(
             "effective-role-source", PolicyDefect.EFFECTIVE_FOREIGN_IDENTITY_REJECTED,
             "Identität gehört einem anderen Mandanten", "ISO-01",
         ),
-        m("effective-role-source", PolicyDefect.UNENDED_IGNORES_TENANT, "unended unter A liefert", "ISO-01"),
+        m(
+            "effective-role-source", PolicyDefect.UNENDED_IGNORES_TENANT,
+            "unended unter A liefert", "ISO-01", "ERS-CT-01",
+        ),
         m("effective-role-source", PolicyDefect.EFFECTIVE_END_INCLUSIVE, "effective unter A am Ende", "ISO-01"),
         m("effective-role-source", PolicyDefect.UNENDED_SKIPS_APPROVED, "unended unter B", "ISO-01"),
-        m("planned-relation-source", PolicyDefect.PLANNED_RESERVATIONS_IGNORE_TENANT, "00000000000c", "ISO-01"),
+        m(
+            "planned-relation-source", PolicyDefect.PLANNED_RESERVATIONS_IGNORE_TENANT,
+            "00000000000c", "ISO-01", "PRS-CT-01",
+        ),
         m("planned-relation-source", PolicyDefect.PLANNED_REQUESTS_IGNORE_TENANT, "contract-other-access", "ISO-01"),
         m(
             "planned-relation-source", PolicyDefect.PLANNED_FOREIGN_IDENTITY_REJECTED,
@@ -144,6 +153,24 @@ class PolicyViolationTest {
         m(
             "planned-relation-source", PolicyDefect.PLANNED_EXCLUDES_AFTER_UNION,
             "mit unabhängig vorgemerkt bleibendem Tripel", "ISO-01",
+        ),
+        m(
+            "effective-role-source", PolicyDefect.EFFECTIVE_INCLUDES_ENDED,
+            "effective unter A bei Beginn ohne beendete Zuweisungen", "ERS-CT-01",
+        ),
+        m(
+            "effective-role-source", PolicyDefect.UNENDED_INCLUDES_ENDED,
+            "unended unter A ohne beendete Zuweisungen", "ERS-CT-01",
+        ),
+        m(
+            "effective-role-source", PolicyDefect.ENDED_STATE_FROM_OTHER_TENANT,
+            "effective unter B mit der Kennung einer beendeten Zuweisung aus A", "ERS-CT-01",
+        ),
+        m("planned-relation-source", PolicyDefect.PLANNED_INCLUDES_EXISTING, "000000000016", "PRS-CT-01"),
+        m("planned-relation-source", PolicyDefect.PLANNED_INCLUDES_ENDED, "000000000017", "PRS-CT-01"),
+        m(
+            "planned-relation-source", PolicyDefect.PLANNED_STATE_FROM_OTHER_TENANT,
+            "planned unter A ohne bestehende und beendete Zugriffe", "PRS-CT-01",
         ),
         m("responsibility-source", PolicyDefect.OWNERS_IGNORE_TENANT, "ownersOf unter A liefert", "ISO-01"),
         m(

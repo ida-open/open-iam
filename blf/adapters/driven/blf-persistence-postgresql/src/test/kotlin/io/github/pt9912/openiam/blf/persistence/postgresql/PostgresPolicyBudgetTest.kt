@@ -16,6 +16,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class PostgresPolicyBudgetTest {
+    /**
+     * Der Fall prüft, dass `TransactionFailed` mit der Art `UNAVAILABLE` den Aufrufer erreicht. Die Ausnahme der
+     * Wiederherstellung als Ursache und die der Policy als unterdrückte Ausnahme gelten so im Code; die Stelle nennt
+     * allein, dass für `TransactionFailed` SPEC-441 Nr. 2 gilt.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     */
     @Test
     fun `fehlgeschlagene Wiederherstellung erreicht den Transaktionsträger trotz Policy-Fehler`() {
         val recovery = SQLException("Verbindung unterbrochen", "08006")
@@ -27,6 +34,12 @@ class PostgresPolicyBudgetTest {
         assertSame(original, recovery.suppressed.single())
     }
 
+    /**
+     * Der Fall prüft, dass der Verbindungsfehler als `SQLException` den Träger erreicht und nicht als Policy-Fehler
+     * endet; er prüft nicht, auf welche `TransactionFailed` der Träger ihn abbildet.
+     *
+     * @spec SPEC-382 Nr. 1 b)
+     */
     @Test
     fun `Verbindungsverlust behält die native SQL-Ausnahme auch bei zurückgesetztem Savepoint`() {
         val original = SQLException("Verbindung unterbrochen", "08006")

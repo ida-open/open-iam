@@ -314,6 +314,25 @@ enum class PolicyDefect {
     UNENDED_SKIPS_APPROVED,
     PLANNED_IGNORES_EXCLUSION,
     PLANNED_EXCLUDES_AFTER_UNION,
+
+    /** `effective` liefert auch beendete Zuweisungen. */
+    EFFECTIVE_INCLUDES_ENDED,
+
+    /** `unended` liefert auch beendete Zuweisungen. */
+    UNENDED_INCLUDES_ENDED,
+
+    /** Eine Zuweisung gilt als beendet, wenn eine mit ihrer Kennung in irgendeinem Mandanten beendet ist. */
+    ENDED_STATE_FROM_OTHER_TENANT,
+
+    /** `planned` liefert auch bestehende Zugriffe. */
+    PLANNED_INCLUDES_EXISTING,
+
+    /** `planned` liefert auch beendete Zugriffe. */
+    PLANNED_INCLUDES_ENDED,
+
+    /** Ein Zugriff gilt als vorgemerkt, wenn er in keinem Mandanten bestehend oder beendet ist. */
+    PLANNED_STATE_FROM_OTHER_TENANT,
+
     OWNERS_DORMANT_FROM_ANY_PRINCIPAL,
 
     GUARD_ACCEPTS_OTHER_INSTANCE,

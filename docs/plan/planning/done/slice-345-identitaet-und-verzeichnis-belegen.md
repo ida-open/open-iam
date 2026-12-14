@@ -117,7 +117,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
-| [`docs/plan/planning/open/slice-413-…`](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | neu | Träger der Abweichung E1, der Zellen ohne Festlegung (E2 bis E7) und der Zeile ohne Fall (E8, aus der Verifikation) |
+| [`docs/plan/planning/open/slice-413-…`](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | neu | Träger der Abweichung E1, der Zellen ohne Festlegung (E2 bis E7) und der Zeile ohne Fall (E8, aus der Verifikation) |
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `RecordPrincipalIdentity` (49), `RecordDormancy` (42), `PrincipalRecords` mit Hilfsfunktionen (35),
@@ -172,7 +172,8 @@ von Mandant, Identität, Zuordnung und Ruheeintrag über die Doubles), `Principa
 #### Matrix der Stände
 
 Erwartung je Zelle aus der genannten Stelle. **F** neuer Fall, **V** vorhandener Fall, **K** keine Festlegung, Träger
-[slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) (E-Nummer), **A** nach der
+[slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md)
+(E-Nummer), **A** nach der
 Spezifikation nicht erreichbarer Stand, mit Grund.
 
 Liefer-Punkt 1 — Auflösung und Bedingung (`resolve`, `requireDecisive`, `actorRecord`, `assignedIdentity`):
@@ -402,10 +403,10 @@ dasteht.
   tragen oder nur bei einem Fehler des Werkzeugs laufen. **Ausgang: eingetreten.** `open-iam-identity` steht bei
   68,7 %; die übrigen Zeilen gehören zu `IdentityMutationParticipant`, `IdentityMutationGuard` und `IdentityRevisions`
   (Träger [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md)) oder tragen keine Festlegung
-  (Träger [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) E2, E6, E8).
+  (Träger [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) E2, E6, E8).
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann. **Ausgang: eingetreten** mit E1 (`DELETED` gilt als nicht vorhanden); kein Fall hält das Ist fest,
-  Träger ist [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md).
+  Träger ist [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md).
 
 ## 7. Closure-Notiz
 
@@ -426,7 +427,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `PrincipalLookupTest`, `SamePersonTest`, `ModuleCreationTest`, `DormancyTest`, `RecordSourceAttributesTest`, Aufbau
   `IdentityWelt`) über die gebundenen Doubles, ohne Hauptcode und ohne Testnaht. Die Matrix der Stände stand vor dem
   ersten Fall; jede Zelle ohne Festlegung ging als **K** an
-  [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), die Abweichung bei
+  [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), die Abweichung bei
   `DELETED` als E1, ohne dass ein Fall das Ist festhält. `open-iam-identity` steigt von 9,7 % auf 68,7 % (268 von 390
   Zeilen, Zweige 188 von 386); die Untergrenze steigt nach
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 von 5 auf 65, in
@@ -445,7 +446,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Baustein-Fall · Fall schreibt Ist fest, wo die Spezifikation schweigt · Fallname sagt mehr als der Fall · Tragende
   Stelle ohne Fall.
 - **Benannte Spec-Lücken:** E1 bis E7 aus §3 und die Zeile ohne Fall E8 (`RecordPrincipalIdentity.lockAssignments`,
-  V-1), Träger [slice-413](../open/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) mit Ziel, DoD
+  V-1), Träger
+  [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md)
+  mit Ziel, DoD
   und §3; die geschützte Änderung und die Revisionen trägt
   [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - **Gate-Beleg:** `main` (`cf21f1931`) in `da5ab4dad` gemergt, Konflikt allein in der Historie von

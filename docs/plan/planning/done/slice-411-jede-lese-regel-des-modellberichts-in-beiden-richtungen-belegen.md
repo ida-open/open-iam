@@ -359,7 +359,7 @@ dasteht.
 - Der Fall „Gegenseite ohne die Eingabe, die sie freistellen soll“ am Prüffall (F-5, V-1): `identityId` ohne Wert von
   `issuer` (N4), `call` ohne Wert von `caseId` (N6), `assignedTo` nur mit Wert von `permissions` (M4) haben keinen
   Fall. Ausgang: **weiter offen**, Träger
-  [slice-433](../open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) (fünfter Stand
+  [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) (fünfter Stand
   „mit Wert, liest, und frei“ in `assertReadings`, vollständig für Regeln und Prüffall).
 - Nr. 10 c): `ModelContentError.fieldPath` bleibt nullbar (F-4). Ausgang: **akzeptiert** vom Architect (§3 „Feldpfad“):
   Die Zusage steht in der Spezifikation, der Typ ändert die Signatur des Ports und gewinnt nichts, das kein Fall hält.
@@ -402,7 +402,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     akzeptierter Rest (§6).
   - I-1 und I-2 (INFO): geschlossen; I-2, der Schlüssel `code`, ist Grenze in §3.
   - F-5 (MEDIUM, nicht blockierend nach der einen Nachschau): Träger
-    [slice-433](../open/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md).
+    [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md).
 - **Verifikation:** [Verifikation](../../../reviews/2026-12-13-slice-411-verifikation.md), die Liefer-Punkte der DoD
   erfüllt, nichts blockiert.
   - V-1 (MEDIUM, nicht blockierend): erweitert F-5 um M4; Träger slice-433 (fünfter Stand für Regeln und Prüffall).
