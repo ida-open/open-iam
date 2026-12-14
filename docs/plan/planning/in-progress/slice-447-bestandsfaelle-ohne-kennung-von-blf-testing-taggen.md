@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-447`).
 
 **Autor:** Claude (Planner, Closure von
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md)).
