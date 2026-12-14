@@ -9,7 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** keine; die Aufnahme entscheidet der Planner.
+**Welle:** ohne Welle. Vorgesehen für `wave-014-nachtraege-am-kern` (Zeile der
+[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet).
 
 **Bezug:** [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
 [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md) ·
