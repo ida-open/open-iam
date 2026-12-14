@@ -35,7 +35,7 @@ class TenantPolicyGraphDurchstichTest {
         url = installDerivedSchema("tenant_policy_graph", TenantPolicyGraphFixture.schema(), work)
     }
 
-    /** @spec SPEC-384 Nr. 2 a), b) und f) Rolle, Beziehungsweg und Zielbedingung */
+    /** @spec SPEC-384 Nr. 2 a) Wirkung der Rollenberechtigung beim Objektlesen */
     @Test
     fun `signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus`() {
         val app = prepare("graph")

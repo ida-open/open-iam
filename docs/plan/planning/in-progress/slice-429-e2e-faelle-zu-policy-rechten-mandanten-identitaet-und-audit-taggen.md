@@ -150,7 +150,7 @@ Die folgende Zuordnung nennt Fall-Tags und ihre Gegenstände auf dem Stand vor d
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Bestand | erwartete Festlegungen |
 |---|---|---|---|---|
-| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | `SPEC-384` · `SPEC-385` · `SPEC-441` |
+| `TenantPolicyGraphDurchstichTest.kt` | 5 | 0 | `POL-E2E-001`, `POL-E2E-004`, `POL-E2E-006`, `POL-E2E-011` (im KDoc mit Kurzformen) | `SPEC-384` Nr. 2 a) Rollenberechtigung · `SPEC-385` · `SPEC-441` |
 | `TenantPolicyRuleDurchstichTest.kt` | 2 | 0 | — | `SPEC-384` · `SPEC-460` |
 | `TenantModelPostgresTest.kt` | 10 | 0 | — | `SPEC-384` · `SPEC-386` · `SPEC-042` · `SPEC-041` · `SPEC-385` · `SPEC-441` |
 | `TenantAllowlistPostgresTest.kt` | 6 | 0 | SPEC-336 | `SPEC-336` · `SPEC-185` |
@@ -327,7 +327,10 @@ verknüpften Identität. Die übrigen Klausel-Tags folgen dem jeweils aufgerufen
 **`TenantPolicyGraphDurchstichTest.kt`**
 
 - „signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus“ (`ohne-szenario`). Der Graph
-  belegt Rollen- und Relationsregeln. Für POL-E2E-001 fehlen das Zeitfenster und die Mutation, für POL-E2E-004 die
+  belegt die Rollenberechtigung beim Objektlesen. Alle Relationsfragen verwenden das passende Ziel `PARENT` mit
+  `name = oben`. Der DENY-Prüffall greift über das unabhängige Verbot am Quellobjekt. Eine Relationsfrage mit
+  abweichendem Zielattribut und wirksamer Rollenberechtigung fehlt. Für POL-E2E-001 fehlen das Zeitfenster und die
+  Mutation, für POL-E2E-004 die
   Tiefen-, Aufwands- und Zyklusfälle, für POL-E2E-006 der Principal ohne Identität und für POL-E2E-011 der zweite
   Mandant.
 - „ein Fremdcommit nach Modelllesung wird erst in der nächsten Entscheidung sichtbar“ (`ohne-szenario`). Ein
