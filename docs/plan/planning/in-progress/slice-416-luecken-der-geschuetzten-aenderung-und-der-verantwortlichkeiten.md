@@ -294,6 +294,32 @@ oder ungültigen Integrations- oder Generator-Stempeln. Änderungen in den beide
 Spezifikation liegen außerhalb der E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Ändert ein Folgeschnitt die
 Referenzkomposition, deren Fixtures oder einen dort genannten Skripteingang, gelten die E2E-Läufe aus §2.
 
+### Beobachtete Implementer-Nachweise
+
+Die erste rote Serie lief je Variante mit `make test` im abgetrennten Arbeitsbaum von `2c0681963`.
+Die ergänzenden Proben verwenden `e22e03448`. Die produktiven Prüfstellen der Serien sind identisch.
+Der Merge `6c33c1d5a` übernimmt Testtags im Quellsatz des Referenzdurchstichs und die Planänderungen von
+`565421d11a`. Die von den Mutationen geprüften Produktions- und Unit-Testdateien sind durch den Merge unverändert.
+
+| Punkte | Rot beobachteter Eingriff und Fallgrenze |
+|---|---|
+| G1 | Bloß geteiltes Lesen lässt den Quellenzähler vor dem Fachlesen fehlen. Eine tatsächlich geschriebene Quellenzeile unter geteilter statt ausschließlicher Sperre bricht die Aufrufspur. Die nachgeschobene Erhöhung im Löschdelta ergibt `[2, 2, 1]` statt `[1, 1, 1]`. |
+| G2 und G9 | Entfernen der jeweiligen Scope-Kontrolle lässt den ersten verwalteten Aufruf im fremden Kontext ohne `ScopeViolation` zurückkehren. |
+| G3 | Die bloße Wurzelsperre schreibt keine Zählerzeile. Gemeinsame Objektkomponente mit Teilnehmer vor Ledger oder mit zusätzlichem Teilnehmer vor dem Rechtezähler bricht die Spur. Endpunktsperren bei reiner Attributänderung oder ein angekündigtes Delta für den vorhandenen Bezug bricht den Relationsfall. |
+| G4 und G7 | Auslassen der geteilten Quellsperre verändert die Spur vor der Quellenabfrage. Natürliche UUID-Ordnung schreibt `80…` vor `7f…` und bricht die `advance`-Probe. |
+| G5 und G6 | Eine erlaubte leere Owner-Liste liefert eine fachliche Antwort auf falschen Bestand. Der kanonische Lookup mit erlaubter Großschrift liefert das Paar auch für die ungültige Form. |
+| G8 und G10 | Ein Relationsfeld an einer Einheit bricht bereits die Audit-Feldprüfung. Die Behandlung der registrierten unverwalteten Relation als verwaltet lässt den erwarteten Ruheeintrag fehlen. |
+| G11 und G12 | Die leise ausgefilterte Rollenzuweisung löst den erwarteten Fachfehler nicht aus. Fällt ohne Governance der gespeicherte Vormerkungsbeitrag weg, geht das einzige erwartete Tripel verloren. |
+| G13 | Ein ignorierter Vergleichsmarker liefert bei nachgewiesener Ungleichheit den falschen Code. Der als fehlendes Ergebnis fortgeführte technische Vergleichsausfall erreicht den Wächter entgegen der gemessenen Abbruchgrenze. |
+
+`make integration-test` meldete auf `eed7a0cfb` Exit 0. Die drei Adapter-Einheiten Archiv, Persistenz und
+Keycloak liefen neu. Die beiden Generatorbelege waren gültig, davon einer als Stichprobe. `976cbe687`
+trägt die vom Lauf geschriebenen Integrationsstempel. Nach dem Merge meldeten `make contract-test`,
+`make spec-abdeckung`, `make docs-check-host` und `make stempel-check` Exit 0 auf `6c33c1d5a`.
+Die Matrix hatte keine Formbefunde, der Vertragsbericht 558 bestandene Fälle. `make stempel-check` meldete
+keine ungültige Integrations- oder Generator-Einheit. Der Diff gegen `565421d11a` enthält keinen
+E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) liegt
@@ -320,6 +346,7 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
 
 - G1/G3 berühren die Sperrfolge und den Zeitpunkt der Zählererhöhung. Die Transaktionsprobe aus §3 beobachtet
   beide Grenzen vor dem Lesen oder Prüfen und hält die folgenlose Wiederholung.
+  **Ausgang:** entfallen für den isolierten Teilnehmer- und den beobachteten Wurzelanlagepfad.
 - Für die wirksamen Produktdeltas fehlen Aufrufer. **Ausgang:** eingetreten. Die Produktabnahme liegt bei
   [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md),
   [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) und
