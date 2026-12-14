@@ -11,12 +11,19 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
-**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
-[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 und 6 ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Berührte Spec-Stellen:** `SPEC-411` (Ablage außerhalb der Datenhaltung) · `SPEC-222` · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-411` Nr. 1–10 · `SPEC-267` Nr. 1–8 und Nr. 11 c) ·
+`SPEC-416` und `SPEC-417` · `SPEC-537` und `SPEC-539` (Abdeckung und Untergrenzen) ·
+`SPEC-542` Anm. 10 (Prüfstufen) ·
+[ARC-102](../../../../spec/architecture.md#arc-102) (PostgreSQL-Adapter der Ablage).
 
 **Verantwortlich:** —
 
@@ -33,32 +40,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ablage außerhalb der Datenhaltung in `blf-archive-postgresql` mit Verbindung, TLS und Konfiguration ist
-mit Unit-Tests zu `SPEC-411` belegt; das Modul bekommt seinen ersten Testquellsatz.
+**Ziel:** Unit-Fälle belegen die Zusagen des PostgreSQL-Adapters zur mandantenbezogenen Ablage, zur Verbindung
+mit der jeweils gebundenen Rolle und zur Prüfung der Betriebskonfiguration. Die bestehende Integration belegt
+das Verhalten von PostgreSQL, Treiber und TLS-Gegenstelle.
 
-**Ist und Ziel:** `blf-archive-postgresql` 0,0 % (0 von 309 Zeilen, Untergrenze 0) im Bericht von `make coverage-check`
-auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 309 Zeilen. Ziel: `blf-archive-postgresql` erreicht mit diesem
-Slice mindestens 80 % der Zeilen aus `make test`. Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen
-nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel:** `ArchiveSchemaFixtureTest` liegt bereits in `src/test`. Die Unit-Einheiten
+`test-blf-archive-postgresql-jdk21` und `test-blf-archive-postgresql-jdk25` stehen in `stempel/`.
+Nach [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) misst der
+Implementer Modulabdeckung, Untergrenze und ungedeckte Zeilen der Klassen aus §3 neu. Gemessen wird allein
+`make test`. Das Ziel des Slice sind mindestens 80 % Modulzeilen. §3 hält den erreichbaren Anteil an Zeilen mit
+belegbarer Zusage fest. Fehlt für den verbleibenden Abstand eine Zusage, nennt §7 die Stelle und ihren Träger.
+Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind an §3 und §4 gebunden.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
-  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
-  Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer den Testnähten — Testnaht nach
-  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7: Die Logik von `PostgresArchive` und
-  `ArchiveConnection` greift selbst auf JDBC zu; der Slice legt diesen Zugriff hinter schmale Interfaces des Moduls, die
-  je eine Klasse ohne Verzweigung mit JDBC umsetzt. §3 nennt jede Naht mit Grund vor dem Code; eine Naht darüber hinaus
-  ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Nachweis gegen eine echte Datenbank — den führt die Integrationseinheit des Archivs; der Unit-Test belegt
-  Verbindung, TLS und Abbildung des Adapters.
-- Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
-  der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
-  nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
-  „Zeilenabdeckung misst Ausführung“).
-- Kein Fall, der ein Verhalten gegen die Spezifikation festschreibt — zeigt ein Fall eine Abweichung, bekommt sie einen
-  Träger mit Kennung (Folge-Slice in `open/`), und der Fall prüft die Zusage, nicht das Ist.
+- SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
+  realen Träger in §3. Die Unit-Fälle führen die Adapterentscheidung oberhalb dieser Grenzen aus.
+- `SPEC-411` Nr. 2, Nr. 6 b), Nr. 8 und Nr. 10 gehören zu Anlass, Löschlauf, Restore und Abschaltung oberhalb
+  der beiden Ports. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die vollständige
+  Wiederanwendung vor der Freigabe und [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) die
+  Abschaltung. §3 nennt die konkreten Schnittstellen zu ihnen.
+- Aufbewahrung, Signatur und Prüfung der Audit-Kette folgen `SPEC-222` und `SPEC-482`. Den Adapteranteil an Audit-
+  und Tresorpersistenz trägt [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
+- Die Änderungen am Hauptcode beschränken sich auf die Testnähte aus §3. Änderungen öffentlicher Verträge und
+  bestehende Abweichungen erhalten einen benannten Träger. Die Schemadatei und deren DDL hält der vorhandene
+  Fixture- und Generatornachweis. Ein ausführbarer Fall braucht eine Zusage mit beobachtbarem Orakel.
 
 ## 2. Definition of Done
 
@@ -67,36 +73,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ablage: `PostgresArchive` und `ArchiveCursors` haben Fälle zu `SPEC-411` gegen Fakes schmaler Interfaces.
-- [ ] Verbindung und TLS: `ArchiveConnection`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
-      `CertificateSignatures` haben Fälle zu `SPEC-411`, darunter eine abgewiesene TLS-Verbindung und ein fremdes
-      Zertifikat.
-- [ ] Konfiguration: `ArchiveDatabaseConfiguration` hat Fälle zu `SPEC-411`: gültige Angaben und jede Abweisung.
-- [ ] Untergrenze: Die Zeilen von `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind
-      nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
-      Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
-      Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
-      Untergrenze. `blf-archive-postgresql` liegt bei mindestens 80 % und Untergrenze 80, oder §7 nennt die Spec-Lücke
-      mit Träger, die es verhindert.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
-      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
-      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
-      `blf/adapters/driven/blf-archive-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
-      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
-      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
-      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
+### Liefer-Punkte
+
+- [ ] Ablage: Die Unit-Fälle zu `PostgresArchive` und `ArchiveCursors` belegen beide Ports mit getrennten
+      Mandanten, Cursor-Geltungsraum, Seitenende, Schlüsseln, Nutzlast-Digest und Löschgrenze gemäß §3.
+- [ ] Verbindung und TLS: Die Unit-Fälle belegen Rollenauflösung, Transaktionsausgänge und wertfreie
+      Fehlerabbildung an der Naht. Fälle zur Socket-Fabrik und zum Vertrauensprofil beweisen die Auswahl
+      zulässiger Parameter und die Ablehnung außerhalb der jeweiligen Prüfgrenze gemäß §3.
+- [ ] Konfiguration: Die Unit-Fälle belegen gültige und fehlende Eingänge, getrennte Rollenreferenzen und die
+      spezifizierten Timeout-Grenzen vor dem ersten Verbindungsversuch gemäß §3.
+
+### Abnahme und Closure
+
+- [ ] §3 hält Zustands- und Satztabelle mit Unit- oder Integrationsträger beziehungsweise begründeter Grenze.
+      §7 enthält die Start- und Closure-Messung, das Ziel von 80 % oder den konkret vermessenen Abstand mit Träger.
+- [ ] Untergrenze: Die Zeilen für `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
+      sind nach der Sperrklinke aus dem Closure-Lauf angehoben
+      ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
+      Beide Werte sind gleich. Die Historie der Spezifikation trägt die Änderung.
+- [ ] Eine geplante JDBC-Ausnahme erfüllt §3 und §4. Beim ersten Ausschluss liegen Gate-Bindung,
+      Festlegungsstellen und Gegenproben vor. §7 nennt den Integrationsträger der Klasse.
+- [ ] Erwartungen und Tags: Jeder neue oder geänderte Fall prüft die in seinem `@spec`-Tag genannte Zusage.
+      `make spec-abdeckung` meldet Exit 0 ohne Formbefund. Die Matrix liegt nach dem letzten Merge von `main`
+      committet vor ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5).
+      Den vorhandenen Bestand haben
+      [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und
+      [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) abgeglichen.
+- [ ] Mutationsproben: §3 enthält für jedes tragende Glied einzeln die Stelle, die Änderung und den roten Fall,
+      in einem getrennten Arbeitsbaum des committeten Stands beobachtet (`AGENTS.md` §6). Ein grünes
+      Ergebnis bekommt einen Fall oder, bei fehlender Zusage, einen benannten Träger in §7.
+- [ ] Reiner Test-Slice: §7 belegt den Diff vom Start- zum Closure-Commit. Neben Testquellen, Matrix, Untergrenze,
+      Stempeln und Plan- und Review-Dokumenten ändert der Slice nur die Testnähte, Sensorbindung und bedingten
+      Dateien in §3.
+- [ ] `make gates` und `make stempel-check` sind grün. Bei ungültiger Integrations- oder Generator-Einheit laufen
+      `make contract-test` und `make integration-test`; die dabei geschriebenen Stempel liegen committet vor
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Bei einem Auslöser nach `SPEC-542` Anm. 10 Nr. 7 fährt die Closure je bestehendes E2E-Target nacheinander
+      auf dem Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -114,61 +129,94 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `blf/adapters/driven/blf-archive-postgresql/src/main/` | update | Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 (§1): schmale Interfaces für `PostgresArchive` und `ArchiveConnection`, Klassen mit JDBC |
-| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
-| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu | Unit-Fälle zu Ports, Cursor, Verbindungsoptionen, Profil und Konfiguration. `ArchiveSchemaFixtureTest` belegt schon die Schemadatei. |
+| `PostgresArchive.kt`, `ArchiveConnection.kt` in `blf/adapters/driven/blf-archive-postgresql/src/main/` | update | Schmale interne Archivoperationen und Verbindung zum Treiber. Der öffentliche Konstruktor bindet die JDBC-Umsetzung. |
+| Interne JDBC-Umsetzung am selben Ort | neu | Rohwerte für Zeilen und Startproben, Ausführung parametrisierter SQL-Anweisungen und Verbindungsaufruf. |
+| `ArchiveCursors.kt`, `ArchiveDatabaseConfiguration.kt`, `ArchiveJdbcSocketFactory.kt`, `ArchiveTlsProfile.kt` | bei Bedarf | Bestehende reine Entscheidungen direkt prüfen. Für Socket-Parameter oder Zertifikatsprofil höchstens eine interne Testnaht zu Plattformwerten oder -delegaten. |
+| `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gemessene Untergrenze an gleicher Stelle in Gate und Spezifikation. |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Erzeugte Matrix und Laufbelege. |
+| `harness/README.md`, `harness/sensors/test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
+| `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `PostgresArchive` (82), `ArchiveConnection` (79), `ArchiveJdbcSocketFactory` (42), `CertificateSignatures`
-  (27), `ArchiveServerTrust` (25), `ArchiveDatabaseConfiguration` (25), `ArchiveTlsProfile` (23), `ArchiveCursors` (14).
-  Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
-  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). `PostgresArchive` und
-  `ArchiveConnection` greifen selbst auf JDBC zu; je eines bekommt ein schmales Interface, eine Klasse, die es ohne
-  Verzweigung mit JDBC umsetzt, und einen Fake im Testquellsatz (§1). Dazu der erste Testquellsatz des Moduls; die
-  Einheit `test-blf-archive-postgresql-jdk21` entsteht mit ihm, JUnit kommt aus `openiam.library`. Braucht ein Fall eine
-  weitere Testabhängigkeit, ist die Zeile in `blf/adapters/driven/blf-archive-postgresql/build.gradle.kts` die benannte
-  Naht, und `make architecture-check` prüft sie gegen die Allowlist. Testzertifikate entstehen im Testquellsatz, wie
-  `TestZertifikate` der Referenzanwendung.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): TLS-Profil erlaubt Klartext; Zertifikat ohne
-  Prüfung der Signatur angenommen; Cursor überspringt einen Eintrag; in jeder Bedingung der Vertrauensprüfung jedes
-  Glied einzeln.
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+**Startabgleich.** `make coverage-check` misst den Modulwert und den Abstand zum Ziel aus `make test` auf dem
+Startcommit. Die Auswertung nennt ungeprüfte Zeilen je `PostgresArchive`, `ArchiveCursors`, `ArchiveConnection`,
+`ArchiveDatabaseConfiguration`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
+`CertificateSignatures`. Sie hält diese Zeilen gegen die Tabelle, beziffert Zeilen mit belegbarer Zusage,
+isolierte JDBC-Zeilen und fehlende Festlegung. `make durchstich-abdeckung` ist dafür ein Diagnosebericht über
+mit Testumgebung erreichte Zeilen. Beide bereits vorhandenen Unit-Einheiten liegen über `openiam.library` vor.
+
+**Testnähte im Archivmodul.**
+
+- Der Speicher übergibt je Auftrag ein internes typisiertes Lese- oder Schreibkommando mit Mandant,
+  einschränkenden Eingängen und Seitenposition. Die zwei Listen liefern ihre Rohzeilen zurück. Die Tabellenwahl,
+  die fachlichen Schlüssel, Zeitrest, Digest und Seitenbildung bleiben über JDBC am prüfbaren Adapter.
+  Die JDBC-Implementierung übernimmt die Anweisung, Spaltenzugriffe und Ressourcen. Der Fake beobachtet
+  Eingänge und liefert bewusst gewählte Zeilen. Er baut weder Filter noch Reihenfolge von PostgreSQL nach.
+- Die Verbindungslogik oberhalb des Treibers erzeugt aus der Konfiguration und der Rolle je Aufruf die
+  Verbindungsparameter einschließlich TLS-Bindung und Zeitbudgets. Eine Modulschnittstelle liefert eine Session
+  mit den Startproben und Transaktionsoperationen. Erfolg, Fehlerklassifikation und Rollback-Pfad sind dort
+  beobachtbar. Der Fake hält die Operationen und ihre Argumente fest. Der Standardpfad führt weiterhin
+  `DriverManager` und `ArchiveJdbcSocketFactory` aus. Die Tests setzen keine JDBC-Proxys ein.
+- Cursor- und Konfigurationsfälle nutzen die vorhandenen internen Operationen. Für TLS kommen bei Bedarf ein
+  schmaler Eingang für unterstützte Socket-Parameter und Tests der internen Blatt- und Signaturprüfung hinzu.
+  Lokale Testwerte und die Plattform-Schnittstellen genügen für die Profilentscheidung. Die echte PKIX-Kette,
+  der Servername, die Rückrufprüfung und die pgJDBC-Bindung bleiben beobachtete Integrationswirkungen.
+
+### Zustands- und Satztabelle
+
+| Stelle und Eingangszustände | Unit-Orakel im Adapter | Integrationsträger oder Grenze |
+|---|---|---|
+| `SPEC-411` Nr. 1: Löschung mit/ohne Objekt, Vermerk mit/ohne Nutzlast, Erfolg oder Fehler vor bzw. beim Commit, Limit unter/auf 1 | Auftrag führt Portfelder und Mandant. Auf Erfolg folgt bestätigter Commit. Fehler führt zum vorgesehenen Fehler ohne Erfolg. Eine unzulässige Seitengröße erreicht die Naht nicht. | `ArchiveIntegrationTest` „verbindliche Ablagefälle …“ mit `DLA-CT-02` und `DMA-CT-03` hält echte Fehler und Datenbestand. Ein gezielt beobachteter Fehler genau beim Commit ist im Bestand nicht getrennt nachgewiesen. Portpflicht bei der Initialisierung liegt bei der Komposition. |
+| `SPEC-411` Nr. 2 und Nr. 6 b): Ablage erreichbar oder ausgefallen, ausstehender Eintrag, Fortsetzung oder Mandant gelöscht | Sichtbar sind der bestätigte oder abgewiesene Portaufruf und `purge` mit dem angegebenen Mandanten. Der Adapter entscheidet weder Wiederholung noch Mandantenstatus. | `E2E-026` benennt den Nachweis über den Lebenszyklus. Ausstehende Einträge, Backoff, Signale, Fortschritt des Löschlaufs und Verlustfenster liegen oberhalb der Portgrenze. |
+| `SPEC-411` Nr. 3 und Nr. 7: eigene lesbare Datenbank, Grundschema vorhanden, jede Tabelle fehlt oder ist unlesbar, Verbindung nicht erreichbar, TLS abgelehnt | Die Startprobe wird mit der Schreibrolle ausgeführt und prüft beide Tabellen. Die getrennten Ausgänge sind `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` und `TRANSPORT_NOT_SECURED`. Die Transportablehnung hat Vorrang vor allgemeinem Verbindungsfehler. | `ArchiveIntegrationTest` „Initialisierung verweigert Datenhaltung …“, „Mikrosekundenrest und UTF8 Ordnung …“ (Unterbrechung im Betrieb) und die beiden TLS-Fälle. Eine fehlende Erreichbarkeit genau beim Start ist dort nicht als eigener Fall getrennt. Standort, getrennte Sicherung und Wiederherstellung verantwortet der Betreiber. |
+| `SPEC-411` Nr. 4: Initialisierung und Ausgabe der Schemadatei | Öffentlich gelesene Ressource und Fixture sind bytegleich. Die Ausführung verwendet allein die vorgesehenen Daten- und Startoperationen. | `ArchiveSchemaFixtureTest` mit roter Gegenprobe einer abweichenden Kopie. Generator der Archiveinheit hält DDL zum neutralen Schema. `ArchiveIntegrationTest` hält Anwendbarkeit und Tabellenrechte. |
+| `SPEC-411` Nr. 5 und Nr. 9: gleiche und verschiedene Schlüssel, Objekt- oder Mandanteneintrag, vorhanden/fehlend beim zweiten Mandanten, `since` vor/auf/nach Zeitpunkt | Schreibauftrag enthält alle Schlüsselfelder und den richtigen Digest. Verschiedene zulässige Zeitwerte erhalten ihren Nanosekundenrest. Suchauftrag erhält Mandant und inklusive Zeitgrenze. | `DLA-CT-01`, `DMA-CT-01`, `ISO-01/04/06` der Archiveinheit und „Mikrosekundenrest und UTF8 Ordnung …“ belegen die tatsächliche Abfrage, Isolation und Konfliktwirkung. |
+| `SPEC-411` Nr. 5: erstes bzw. nachfolgendes Blatt, 0/1/Limit/Limit plus 1 Zeilen, gleiche Grenze oder geänderter Geltungsraum | Bei Überhang endet die Seite am letzten sichtbaren Eintrag. Der nächste Aufruf erhält diesen Anker exklusiv. Geltungsraum umfasst Port, Mandant und Zeitgrenze bzw. Kategorie. Ungültige Form oder Geltungsraum erreicht die Naht nicht. Die konkrete Codierung bleibt für Aufrufer undurchsichtig. | „Mikrosekundenrest und UTF8 Ordnung …“ hält Fortschritt, Neustart und UTF-8-Byteordnung. `DLA-CT-01` und `DMA-CT-01` halten lückenfreie Seiten und `CLEAR` vor `SET`. |
+| `SPEC-411` Nr. 6 und Nr. 9: Append/Lesen mit Schreibrolle, Purge mit Löschrolle, leerer oder gefüllter Zielmandant, anderer Mandant bleibt | Die Ausführung nutzt je Vorgang nur die zugehörige Rolle. Der Löschauftrag richtet sich allein an die Vermerke und bindet den Mandanten. | „nur die gebundene Rolle wird aufgelöst …“ hält tatsächliche Rechte und Rollenwechsel. `DMA-CT-02` und `ISO-03` halten idempotentes bzw. leeres Purge und unveränderte fremde Zeilen. |
+| `SPEC-411` Nr. 7, `SPEC-416`, `SPEC-417`: je Angabe gültig oder fehlend, Port gültig oder außerhalb des Bereichs, Rollen gleich/verschieden, Timeout bei Voreinstellung, knapp unter und auf der Untergrenze | Ungültige Konfiguration führt vor Auflösung und Verbindung zu `ARCHIVE_CONFIGURATION_INVALID`. Die Zeitbudgets werden separat gebunden. Die Tests halten zugesagte Bedeutung und Bereich, nicht undokumentierte interne Treiberumrechnungen oder eine exakte Fehlermeldung. | „nur die gebundene Rolle wird aufgelöst …“ hält Auflösung je Verbindung, Änderung der Zugangsdaten und wertfreien Fehler. Die Katalogprobe zeigt Abweisung fehlender und unlesbarer Tabellen. |
+| `SPEC-411` Nr. 7 und `SPEC-267` Nr. 1 a), Nr. 2–5 und Nr. 8: gebundene Verbindung `archive`, Profilwert von Plattform unterstützt oder nicht unterstützt | Der Auftrag verlangt Zertifikats- und Namensprüfung. Die Socket-Parameter führen den auf der Plattform verfügbaren Teil des vorgegebenen Profils. Die Unit-Fälle beobachten seine Auswahl. Verhalten der Aushandlung und von Protokollerweiterungen gehört zur TLS-Plattform. | Die vorhandenen TLS-Fälle belegen das beobachtete Fehlerbild bei echter Verbindung. Eine vollständige Messung der angebotenen Parameter oder Erweiterungen weisen sie nicht aus. Nr. 1 b) und andere Verbindungen aus Nr. 1 liegen außerhalb des Archivpfads. |
+| `SPEC-267` Nr. 6, Nr. 7 a)–d), Nr. 11 c): geeigneter/ungeeigneter Blattschlüssel, Signaturverfahren im/außer Profil, Nutzung und Gültigkeit passend oder unpassend | Das Blatt- und Signaturprofil lässt den erlaubten Wert bis zur Plattformprüfung gelangen. Unpassende Werte scheiden an ihrer Entscheidungsstelle aus. Fehler erreichen das öffentliche Portorakel ohne Zugangsdaten. Konfigurierbare Abweichung und Bericht liegen am Bindepunkt. | „direkt eingetragene Serverblätter unterliegen …“ und „TLS lehnt fremde Kette …“ halten die reale Prüfung der Kette, des Namens und des Rückrufstatus, inklusive unveränderter Ablagedaten. Die Fälle tragen das Standardprofil. |
+| `SPEC-411` Nr. 8 und Nr. 10 a)–f): leerer/fortgesetzter Restore, Ausfall beim Seitenlesen, gekoppelte oder ausdrücklich deaktivierte Ablage | Sichtbar sind die einzelnen Seitenaufrufe und ihr Fehlerbild. Phasen der Initialisierung, Wiederanwendung, Audit und Wiederanschalten liegen oberhalb des Adapters. | `PrincipalIdentityDurchstichTest` hält die Startgrenzen bei unverfügbarer Ablage und fehlender Wiederanwendungsbindung. `E2E-025` und `E2E-029` sind Kataloganker. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) tragen den noch offenen Kompositionsumfang. |
+
+**Einzelproben vor dem Review.** Auf dem committeten Stand wird je tragendem Glied eine Probe ausgeführt. Dazu
+gehören die Zuordnung eines getrennten Mandanten zum Schreib-, Such- bzw. Löschauftrag, fehlender Schlüsselteil
+oder falscher Digest, ein verschobener letzter sichtbarer Eintrag am Seitenanker und jede zugesagte Limitgrenze
+mit Nachbarwert. Weitere Proben betreffen vertauschte Rollen, Erfolg vor Commit, übergangene Startprobe je
+Tabelle, Verbindungs- und Anweisungsbudget am unteren Grenzwert, Vorrang des Transportfehlers, jede eigenständige
+Prüfung des Blattprofils und die Schnittmenge der zulässigen Socket-Parameter. Der Unit-Fall beobachtet den
+jeweiligen Auftrag oder die lokale Entscheidung. Die reale Isolation, Schlüsselwirkung, Seitenordnung und
+TLS-Bindung haben die in der Tabelle benannten Integrationsträger.
+
+**JDBC-Ausnahme.** Nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 und
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 ist allein eine konkret übersetzte
+JDBC-Klasse ohne JaCoCo-Zweig und mit vollständigem Träger in der Archiveinheit ausnehmbar. Die Startprobe,
+Fehlerabbildung, Seitenlogik und TLS-Auswahl bleiben im Nenner. Wo die Integration nur Teilwirkung zeigt,
+bleibt auch die ausgelagerte JDBC-Klasse im Nenner. Ist der erste Ausschluss der Welle noch offen, trägt seine
+tatsächliche Anwendung die Folgepflicht mit Klasseneintrag, Auswertung und Fällen in `make coverage-fixtures`,
+`SPEC-537` und `SPEC-539` sowie den berührten Sensorbeschreibungen. Defekte Einträge für eine verzweigte,
+nicht übersetzte oder nicht zugelassene Klasse enden mit Exit 2. §7 nennt Pfad und Integrationsträger oder
+den Ausgang ohne Ausschluss gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegt in `done/`; kein
-anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-315,
-slice-316), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+**Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+und [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegen in
+`done/`. [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) steht auf `Accepted`. Der
+Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Weder
+[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) noch
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) halten die betroffene Komposition `in-progress/`.
+§3 enthält die frische Startmessung und nennt die echten Integrationsträger einer geplanten JDBC-Ausnahme.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
-  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
-- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
-  `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
-  wechselt.
+- `in-progress` → `next`, wenn das vermessene Ziel eine neue Portbindung, Erweiterung eines echten
+  Integrationsträgers oder eine Aufteilung der Testnähte im Umfang eines eigenen Slice braucht. §7 nennt die
+  betroffenen Zeilen mit der Vertragsstelle und den Grund für den Neuschnitt.
+- `in-progress` → `open`, wenn einer der in der Startbedingung genannten Slices dieselbe Bindung ändert
+  oder eine für diesen Schnitt notwendige Entscheidung über eine beobachtete Abweichung aussteht.
 
 ## 5. Closure-Trigger
 
@@ -187,12 +235,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
-- Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
-- Der erste Testquellsatz ändert die Menge der Einheiten von `make test`; `make stempel-check` und `make coverage-check`
-  müssen die neue Einheit führen, sonst ist der Slice nicht rein.
+- Die Startmessung zeigt einen Abstand zum Ziel, dessen Zeilen nur technische Detailformen ohne Spezifikationssatz
+  oder ausgelagerten Zugriff betreffen. §7 nennt die gemessene Grenze und ihren Träger.
+- `ArchiveTlsProfile` bindet das Standardprofil. Für die Reichweite von Einstellungen des Geltungsbereichs
+  `archive` nach `SPEC-267` Nr. 11 c) prüft der Lauf die tatsächliche Kompositionsbindung. Eine Abweichung erhält
+  einen Träger. Die vorhandenen Standardprofil-Fälle zählen allein für ihre beobachteten Entscheidungen.
+- Eine geplante JDBC-Ausnahme braucht eine übersetzte Klasse mit vollständigem PostgreSQL-Beleg. §7 verankert
+  deren Nachweis oder den Ausgang ohne Klassenausnahme.
+- Der Testzuwachs ändert die Eingänge der vorhandenen Einheiten. Die Closure hält gültige Stempel und führt die
+  Sensor-Zeile sowie Beschreibung der geänderten Testbindung nach.
 
 ## 7. Closure-Notiz
 
