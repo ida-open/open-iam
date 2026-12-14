@@ -128,7 +128,7 @@ vergessen wird.
 | [slice-345](done/slice-345-identitaet-und-verzeichnis-belegen.md) | Identität und Verzeichnis belegen | `open-iam-identity` | [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-47](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
 | [slice-413](done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) | Gelöschte Identität und Lücken der Identitätssicht | Spezifikation, Testquellen von `open-iam-identity` | [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | [slice-333](done/slice-333-identitaeten-und-zugriffssicht-belegen.md) | Identitäten und Zugriffssicht belegen | `open-iam-identity`, `open-iam-access` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [ADR-0026](../adr/0026-lebenszyklus-der-identitaet.md) |
-| [slice-416](in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Lücken der geschützten Änderung und der Verantwortlichkeiten | Spezifikation, Testquellen von `open-iam-identity` und `open-iam-access` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-47](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) |
+| [slice-416](in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Lücken der geschützten Änderung und der Verantwortlichkeiten | Zähler, Teilnehmer-/Wächtergrenzen und Zugriffssicht in `open-iam-identity` und `open-iam-access` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-47](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) |
 | [slice-334](done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) | Objektbefehle und Rechteprüfung der Engine belegen | `blf-engine` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) |
 | [slice-437](open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md) | Reihenfolgen und Schritte der Objektpfade der Engine auf die Spezifikation stellen | Testquellen von `blf-engine` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-438](done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md) | Mandantenkennung der Aufrufe der Engine belegen | Testquellen von `blf-engine` | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
@@ -220,6 +220,16 @@ Er ordnet die fehlenden Orakel für Versionskonflikt, Löschumfang, Aktivierungs
 Katalogzeilen oder einer Klausel und einem auflösbaren Träger zu. Er schreibt keine Abdeckungsuntergrenzen und gehört
 zur Nachtag-Gruppe, weil deren Fallinventur die offenen Nachweise trägt.
 
+[slice-416](in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) belegt für G1/G3
+die echte Wurzelanlage, die Grenze der Endpunktsperren beim Relationsabgleich und die frühe Zählerfolge im
+isolierten Identitätslöschanlass. In der geplanten IAM-Welle trägt
+[slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) die produktive Identitätslöschung
+mit Quellenvermerken, früher Erhöhung der Identitätszähler, Ablage und Restore.
+[slice-461](open/slice-461-organisationsport-mit-zaehlern-anbinden.md) trägt die Organisationsbefehle und
+[slice-462](open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) die Identitätsanlage und die Benennung
+einer Verantwortlichen am jeweiligen Fachport. Die Closure der Testabdeckungswelle prüft die lokalen Fälle und
+die auflösbaren Träger.
+
 ## 5. Abhängigkeiten
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -281,7 +291,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 10 | slice-335 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 11 | slice-346 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 12 | slice-336 | `blf-engine` beim Start messen | `blf-engine` ≥ 80 % |
-| 13 | slice-337 | `blf-process` 67,6 %; `blf-engine` beim Start messen | `blf-process` ≥ 80 %; `blf-engine` hält 80 %, Untergrenze anheben |
+| 13 | slice-337 | Startmessung je Modul; Vorabmessung in [slice-337](open/slice-337-prozesskern-belegen.md#1-ziel-und-abgrenzung) | `blf-process` ≥ 80 %; `blf-engine` hält Untergrenze 90; Anhebung je Modul nach Sensorhinweis |
 | 14 | slice-347 | `blf-persistence-postgresql` 23,2 % | `blf-persistence-postgresql` Untergrenze anheben |
 | 15 | slice-348 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 16 | slice-338 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
