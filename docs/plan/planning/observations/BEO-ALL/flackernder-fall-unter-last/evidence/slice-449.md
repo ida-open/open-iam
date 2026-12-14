@@ -4,7 +4,7 @@ einem
   `make gates` des Implementers einmal rot (`EngineContractsTest.kt:93`, `:blf-testing:test`), der nächste Lauf auf
   demselben Stand grün. Der Diff des Slice berührt nur Kommentare von `blf-api` und `blf-persistence-postgresql`, weder
   `blf-testing` noch den Fall. Dritter Fund an diesem Fall nach slice-401 und slice-361; Träger bleibt
-  [slice-414](../../../../in-progress/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
+  [slice-414](../../../../done/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
   Folge des roten Laufs: Der
   Stempel von `test-blf-testing-jdk21` stand bis zum grünen Lauf im offenen Belegentzug.
 **Quelle:** Lauf des Implementers auf dem Zweig `slice-449`;

@@ -10,7 +10,9 @@ import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -63,7 +65,9 @@ class EngineContractsTest {
 
     /**
      * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
-     * Testdoubles mehr gehalten wird, nennt kein Satz.
+     * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf `blocked() == 0`; die Meldung der
+     * Freigabe an die Uhr trägt allein der Fall nach `close`. Die Uhr stellt [RELEASE] vor, sobald alle über sie
+     * gestarteten Fäden auf ihr warten oder fertig sind; ist die Bedingung dann falsch, endet das Warten mit `false`.
      *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
@@ -86,11 +90,60 @@ class EngineContractsTest {
             )
         }
         assertEquals(setOf("OBS-CT-03"), report.failures.map { it.fixtureId }.toSet())
-        val held = adapters.map { (adapter, clock) ->
-            clock.awaitUntil(RELEASE) { adapter.blocked() == 0 }
-            adapter.blocked()
-        }
+        val released = adapters.map { (adapter, clock) -> clock.awaitUntil(RELEASE) { adapter.blocked() == 0 } }
+        assertEquals(List(adapters.size) { true }, released, "Freigabe gemeldet je Fall")
+        val held = adapters.map { (adapter, _) -> adapter.blocked() }
         assertEquals(List(adapters.size) { 0 }, held, "gehaltene Aufrufer je Fall")
+    }
+
+    /**
+     * Ein voller Puffer hält vor `close` den Aufrufer, der ihn überläuft, und zählt ihn; danach zählt kein Durchlauf
+     * mehr, auch nicht für die Dauer des Durchlaufs. Das Testdouble trägt die Zählung, keine Festlegung der
+     * Spezifikation. `close` und der gehaltene Aufrufer melden je eine Änderung (`changed`) an die Uhr; der Fall zählt
+     * die Meldungen aus dem Faden des Falls und aus dem des Aufrufers.
+     */
+    @Test
+    fun `nach close zaehlt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
+        val wall = ContractClock.wall()
+        val seen = AtomicInteger()
+        val reportedByCaller = AtomicInteger()
+        val reportedByClose = AtomicInteger()
+        val testThread = Thread.currentThread()
+        lateinit var adapter: MemoryObservability
+        lateinit var caller: Thread
+        val clock = object : ContractClock by wall {
+            override fun awaitUntil(timeout: Duration, condition: () -> Boolean): Boolean {
+                seen.accumulateAndGet(adapter.blocked(), ::maxOf)
+                return wall.awaitUntil(timeout, condition)
+            }
+
+            override fun changed() {
+                if (Thread.currentThread() === caller) reportedByCaller.incrementAndGet()
+                if (Thread.currentThread() === testThread) reportedByClose.incrementAndGet()
+                wall.changed()
+            }
+        }
+        adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL, clock)
+        repeat(MemoryObservability.CAPACITY) { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        caller = Thread { adapter.count("blf.events.rejected", 1, emptyMap()) }.apply {
+            name = "memory-held-caller"
+            isDaemon = true
+        }
+        caller.start()
+        val holding = wall.awaitUntil(RELEASE) { adapter.blocked() == 1 }
+        assertTrue(holding, "der volle Puffer hält den Aufrufer vor close")
+
+        adapter.close()
+        caller.join(JOIN_LIMIT_MILLIS)
+        assertFalse(caller.isAlive, "der Aufrufer ist nach close frei")
+        assertEquals(1, reportedByCaller.get(), "Meldungen der Freigabe aus dem Faden des Aufrufers")
+        assertEquals(1, reportedByClose.get(), "Meldungen von close aus dem Faden des Falls")
+        assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach close")
+
+        seen.set(0)
+        repeat(OVERRUN) { adapter.count("blf.events.rejected", 1, emptyMap()) }
+        assertEquals(0, seen.get(), "gezählte Aufrufer während eines Durchlaufs nach close")
+        assertEquals(0, adapter.blocked(), "gehaltene Aufrufer nach den Durchläufen")
     }
 
     /**
@@ -140,5 +193,7 @@ class EngineContractsTest {
 
     private companion object {
         val RELEASE: Duration = Duration.ofSeconds(5)
+        const val JOIN_LIMIT_MILLIS = 20_000L
+        const val OVERRUN = 3
     }
 }
