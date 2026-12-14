@@ -37,12 +37,14 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jeder Bestandsfall von `blf-testing`, den ein Satz der Spezifikation trägt und der nach slice-420 keinen Tag
 trägt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, mit der Nummer, die der
-Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-420: 70 von
-261 Fällen ohne Tag (Messung aus `build/spec-abdeckung/faelle.tsv` nach `make spec-abdeckung`; der Lauf misst beim Start
-neu). Davon gehören nicht in diesen Slice: vier Fälle, die ein Ist ohne Festlegung festschreiben (Träger
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md): „ein Altbestand
-mit Objekt-Subject …“, „unbekannte Quellprofile …“ und die zwei Fälle der Zahl der Lesungen in
-`TenantAllowlistCatalogTest`); es bleiben 66: 47 in zwölf Dateien, deren Kommentar der Basis von slice-420 keine
+Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund in §7. Der Bestand nach slice-420: 71 von
+262 Fällen ohne Tag (Messung am Start gegen die Quellen: 262 Fälle nach dem Fallmuster von
+`tools/repo/umzugsbilanz.sh`, darunter ein Fall in `AuditDrivingViolationTest` mit voll qualifizierter Annotation, den
+die 261 des Vorgängers nicht zählten; der Lauf misst beim Start neu). Davon gehören nicht in diesen Slice: vier Fälle,
+die ein Ist ohne Festlegung festschreiben (Träger
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md):
+„ein Altbestand mit Objekt-Subject …“, „unbekannte Quellprofile …“ und die zwei Fälle der Zahl der Lesungen in
+`TenantAllowlistCatalogTest`); es bleiben 67: 48 in zwölf Dateien, deren Kommentar der Basis von slice-420 keine
 Kennung nannte, und 19 in Dateien mit Kennung. Das Verbraucher-Projekt unter `blf/testing/blf-testing/verbraucher`
 (1 Fall) bleibt außen: Die Herkunft der Verbraucher-Projekte entscheidet
 [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
@@ -57,7 +59,7 @@ Rumpf, bevor er den Tag setzt, und sucht die Stelle nach Stichwort, Fehlercode u
 - `ObjectPortMutationBoundaryTest` (16), `ObjectCommandBoundaryTest` (2), `LocalRelationSchedulingTest` (1),
   `RelationPathRecalculationTest` (2), `NumericRecalculationTest` (3): Objektpfade (`SPEC-440` Nr. 5, `SPEC-441` Nr. 4
   und Nr. 6, `SPEC-386`, `SPEC-388`).
-- `AuditDrivingViolationTest` (2), `ModuleScopeViolationTest` (1): Selbstprüfung der Verletzungstests (`SPEC-299`
+- `AuditDrivingViolationTest` (3), `ModuleScopeViolationTest` (1): Selbstprüfung der Verletzungstests (`SPEC-299`
   Nr. 2).
 - Die 19 Fälle in Dateien mit Kennung: 13 Selbstprüfungen der Verletzungstests („jede eingespielte Verletzung ist in
   einem Port verbaut“, „der Port einer Verletzung folgt dem Präfix“), drei in `ContractGateTest` (Portkataloge,
@@ -88,7 +90,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (66 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
+- [ ] Zuordnen: Jeder Fall der Gegenstandsliste in §3 (67 Fälle) trägt einen `@spec`-Tag mit der Nummer, die der
       Wortlaut der Festlegung trägt, oder steht in §7 mit Grund (kein Satz trägt ihn · der Rumpf prüft ihn nicht); die
       Liste der Kandidaten aus §1 ist abgearbeitet.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
@@ -117,13 +119,31 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` (die 12 Dateien ohne Kennung und die 19 Fälle in Dateien mit Kennung, siehe §1) | update | 66 Bestandsfälle: KDoc mit `@spec`, soweit ein Satz sie trägt |
+| `blf/testing/blf-testing/src/test/` (die 12 Dateien ohne Kennung und die 19 Fälle in Dateien mit Kennung, siehe §1) | update | 67 Bestandsfälle: KDoc mit `@spec`, soweit ein Satz sie trägt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
 - Vorgehen nach Nr. 5 der ADR, je Datei, ohne neue Fälle. Vor dem ersten Tag misst der Lauf Dateien, Fälle und Fälle
   ohne Tag aus `build/spec-abdeckung/faelle.tsv` gegen die Quellen und trägt je Datei die Zeile „Datei, Fälle ohne Tag,
   erwartete Festlegungen“ in diese Liste nach.
+- Messung am Start (Quellen, `@Test`/`@TestFactory`; Festlegungen = die Kennungen, die der Lauf setzt; in Klammern die
+  Fälle, die nach Lesen von Rumpf und Satz ohne Tag bleiben):
+  - `ManualContractClockTest` 5 Fälle ohne Tag: `SPEC-087`.
+  - `EngineContractsTest` 8: `SPEC-299`, `SPEC-454`, `SPEC-429`, `SPEC-455` (1: Fadenhygiene).
+  - `ObjectPortKernelContractTest` 1: `SPEC-299`. `TypedOnlyStoreContractTest` 1: `SPEC-441`.
+  - `MemoryDoublesTest` 5: `SPEC-441`, `SPEC-446`.
+  - `ObjectPortMutationBoundaryTest` 16: `SPEC-440`, `SPEC-441`, `SPEC-386`, `SPEC-388`, `SPEC-125`, `SPEC-443`,
+    `SPEC-240`, `SPEC-236` (1: Modulteilnehmer-Folge).
+  - `ObjectCommandBoundaryTest` 2: `SPEC-460`, `SPEC-254`, `SPEC-443`, `SPEC-440`.
+  - `LocalRelationSchedulingTest` 1: die Verfeinerung `.a` von
+    [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
+  - `NumericRecalculationTest` 3: `SPEC-460`, `SPEC-004`.
+  - `RelationPathRecalculationTest` 2: `SPEC-460` (1: Neulesen der Eingaben).
+  - `AuditDrivingViolationTest` 3: `SPEC-299` (1: Katalog-Selbstprüfung). `ModuleScopeViolationTest` 1: `SPEC-299`,
+    `SPEC-304`.
+  - In Dateien mit Kennung 19: `ObjectPortDeletionReplayTest` 1 (`SPEC-441`, `SPEC-443`), `ContractGateTest` 2 von 3
+    (`SPEC-299`); ohne Tag 16: 13 Selbstprüfungen der Verletzungstests, der Portkatalog-Fall in `ContractGateTest`,
+    `BrokerMessageIntakeTest` (gleichzeitige Prüfung) und `KennungOrderTest` (Kontrollfall).
 - Das Review liest jeden neuen Tag gegen den Wortlaut der Festlegung und den Rumpf (`AGENTS.md` §3.7, letzter Absatz).
 - Kosten der Läufe: Ein Kommentar in `src/test` ändert den Hash der Einheit des Moduls und jeder Einheit, die das
   Projekt im Klassenpfad nennt (`docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks); `make gates` schreibt
