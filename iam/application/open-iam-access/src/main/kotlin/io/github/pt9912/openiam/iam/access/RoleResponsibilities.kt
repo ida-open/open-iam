@@ -57,7 +57,7 @@ class RoleResponsibilities(
     }
 
     private fun owners(tx: Transaction, tenantId: TenantId, role: ObjectInstance): List<Responsible> {
-        val values = (role.properties["owners"] as? ObjectValue.TextList)?.values
+        val values = (role.properties["owners"] as? ObjectValue.TextList)?.values?.takeIf { it.isNotEmpty() }
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         return values.mapNotNull { value ->
             val owner = RoleOwnerPrincipal.read(value) ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

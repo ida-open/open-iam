@@ -17,6 +17,13 @@ der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
 Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
 erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
+## Testbindung von Objektmutation und IAM-Zugriffssicht
+
+Der Objektport im Testquellsatz von `blf-testing` bindet die führende Wurzelanlage, die Relationsplanung und
+den Pseudonymvergleich an die beobachteten Speicherports. Die IAM-Tests verwenden die gebundenen Doubles
+für Zählerschreibung, Teilnehmer und Quellschutz in `open-iam-identity` sowie für Rollendaten, Verantwortung
+und vorgemerkte Zugriffe in `open-iam-access`.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher im Prozess. Adapter gegen ihre Testumgebungen prüft

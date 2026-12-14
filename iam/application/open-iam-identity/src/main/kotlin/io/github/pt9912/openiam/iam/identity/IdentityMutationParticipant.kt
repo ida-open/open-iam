@@ -35,15 +35,18 @@ class IdentityMutationParticipant(
 
     override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
         requireIdentityScope(tx, tenantId)
-        val deletesIdentity = targets.deletesObject && targets.objectTypeId == IDENTITY
+        if (targets.objectTypeId == IDENTITY && targets.deletesObject) {
+            advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
+            advancePrincipalRevision(tx, tenantId)
+            advanceRevision(records, tx, tenantId, RecordSourceAttributes.REVISION_TABLE, emptyList())
+            return
+        }
         if (targets.objectTypeId == ORG_UNIT && targets.createsObject) {
             advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
-        } else if (targets.objectTypeId == ORG_UNIT || deletesIdentity ||
-            targets.relationTypeIds.any { it in ORGANISATION }
-        ) {
+        } else if (targets.objectTypeId == ORG_UNIT || targets.relationTypeIds.any { it in ORGANISATION }) {
             records.get(tx, tenantId, ORGANISATION_TABLE, emptyList(), LockMode.EXCLUSIVE)
         }
-        if (deletesIdentity || RESPONSIBLE in targets.relationTypeIds) {
+        if (RESPONSIBLE in targets.relationTypeIds) {
             records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.EXCLUSIVE)
         } else if (targets.objectTypeId == IDENTITY && !targets.createsObject) {
             records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.SHARED)
@@ -66,17 +69,25 @@ class IdentityMutationParticipant(
         val removedIdentities = change.objects.mapNotNull {
             it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id
         }
-        val organisationChanged = change.objects.any {
-            it.after == null && it.before?.typeId == ORG_UNIT
-        } || relations.any { it.relationTypeId in ORGANISATION } || removedIdentities.isNotEmpty()
-        if (organisationChanged) advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
-        if (removedIdentities.isNotEmpty() || relations.any { it.relationTypeId == RESPONSIBLE }) {
-            advanceRevision(records, tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(),
-                mapOf("had_person" to TypedValue.Bool(false)))
-        }
+        if (removedIdentities.isEmpty()) advanceRelationRevisions(tx, tenantId, change, relations)
         assignmentRevision.advance(tx, tenantId, relations.flatMap(::identities) + removedIdentities)
         change.addedRelations.forEach { recordDormancy(tx, tenantId, it) }
     }
+
+    /** Die drei Mandantenzähler einer Identitätslöschung sind bereits in `lock` erhöht. */
+    private fun advanceRelationRevisions(
+        tx: Transaction, tenantId: TenantId, change: MutationChange, relations: List<RelationRef>,
+    ) {
+        val unitDeleted = change.objects.any { it.after == null && it.before?.typeId == ORG_UNIT }
+        if (unitDeleted || relations.any { it.relationTypeId in ORGANISATION }) {
+            advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
+        }
+        if (relations.any { it.relationTypeId == RESPONSIBLE }) advancePrincipalRevision(tx, tenantId)
+    }
+
+    private fun advancePrincipalRevision(tx: Transaction, tenantId: TenantId) =
+        advanceRevision(records, tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(),
+            mapOf("had_person" to TypedValue.Bool(false)))
 
     override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft {
         requireIdentityScope(tx, tenantId)

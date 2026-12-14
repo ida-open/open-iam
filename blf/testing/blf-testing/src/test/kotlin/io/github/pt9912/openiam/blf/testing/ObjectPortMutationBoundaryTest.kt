@@ -2,6 +2,19 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.MutationVerdict
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -28,7 +41,11 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.memory.Key
+import io.github.pt9912.openiam.blf.testing.memory.memory
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -398,6 +415,178 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { work(reader) }.code)
         assertTrue(fixture.authorizationQuestions.isNotEmpty())
         rejected(ErrorCode.MANAGED_TYPE_WRITE_REJECTED) { work(admin) }
+    }
+
+    /**
+     * Die Objektkomponente führt den Teilnehmer der im Test gebundenen Anlage nach Rechtezähler und Ledger aus.
+     * Der Zeuge beobachtet das erste Einfügen, die Rücknahme bei Abweisung und Auditfehler sowie die Wiederholung.
+     *
+     * @spec SPEC-440 Nr. 5 a), c) und d), Teilabfolge sowie Rücknahme der Änderung
+     */
+    @Test
+    fun `gebundene Wurzelanlage führt Teilnehmer nach Rechtezähler und Ledger vor Fachzugriff aus`() {
+        val type = "org_unit"
+        fixture.declareType(type, setOf("name"))
+        fixture.managedTypes += type
+        lateinit var root: BoundObjectCreator
+        val witness = Key("root-participant", tenant.value, type)
+        val participant = object : MutationParticipant {
+            override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+                assertEquals(MutationTargets(type, createsObject = true), targets)
+                fixture.visits += tx to "participant"
+                val store = tx.memory()
+                store.lock(witness, LockMode.EXCLUSIVE)
+                store.put(witness, ((store.get(witness) as Long?) ?: 0L) + 1)
+            }
+
+            override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+        }
+        fixture.bindComponent(participants = listOf(participant), moduleCreations = listOf(
+            ModuleObjectCreation(type, "OrganisationPort.createUnit", "organisation.manage") { root = it },
+        ))
+        val manager = fixture.principal(tenant, "organisation-admin", ObjectRights(create = setOf(type)))
+        fun storedRevision() = fixture.inTenant(tenant) { it.memory().get(witness) as Long? }
+
+        rejected(ErrorCode.ACCESS_DENIED) { root.create(reader, "root", values) }
+        assertNull(storedRevision())
+        assertTrue(state.objects.isEmpty())
+        assertTrue(state.commands.isEmpty())
+        val afterRejection = state.snapshot()
+
+        fixture.visits.clear()
+        fixture.audit.failWith = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        val rollback = assertThrows<BlfException> { root.create(manager, "root", values) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, rollback.code)
+        assertTrue(fixture.visits.any { it.second == "object-insert" })
+        assertNull(storedRevision())
+        assertEquals(afterRejection, state.snapshot())
+        fixture.audit.failWith = null
+
+        fixture.visits.clear()
+        val created = root.create(manager, "root", values)
+        assertEquals(listOf("rights", "ledger", "participant", "object-insert"), fixture.visits.map { it.second })
+        assertEquals(1, fixture.visits.map { it.first }.distinct().size)
+        assertEquals(1L, storedRevision())
+        assertEquals(setOf(created.objectId), state.objects.values.map { it.id }.toSet())
+        fixture.visits.clear()
+        assertEquals(created, root.create(manager, "root", values))
+        assertEquals(listOf("rights", "ledger"), fixture.visits.map { it.second })
+        assertEquals(1L, storedRevision())
+    }
+
+    /**
+     * Der Objektport liefert die bestehende Relation ohne weitere Objektversion, Ereignis oder Audit.
+     * Der Fall beobachtet den Endpunkthook und das leere Relationsdelta.
+     *
+     * @spec SPEC-440 Nr. 2 d) und e)
+     */
+    @Test
+    fun `Attributupdate umgeht Endpunktsperren und bestehende Zielangabe ermittelt leeres Relationsdelta`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values))
+        val target = component.create(admin, ObjectCreation("target", "item", values))
+        val link = component.createRelation(admin, RelationCreation("seed-link", "link", source.objectId, target.objectId))
+        val endpoints = mutableListOf<List<MutationObjectReference>>()
+        val effects = mutableListOf<MutationChange>()
+        val planned = mutableListOf<MutationChange>()
+        val observed = fixture.bindComponent(participants = listOf(object : MutationParticipant {
+            override fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) {
+                fixture.visits += tx to "endpoints"
+                endpoints += objects
+            }
+
+            override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+
+            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+                effects += change
+            }
+        }), guards = listOf(MutationGuard { _, _, change ->
+            planned += change
+            MutationVerdict.Allow
+        }))
+        val update = ObjectUpdate("update", "item", source.objectId, source.version,
+            mapOf("note" to TypedValue.Text("changed")))
+        fixture.visits.clear()
+
+        val updated = observed.update(admin, update)
+        assertTrue(endpoints.isEmpty())
+        assertEquals(2L, updated.version)
+        assertTrue(effects.all { it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
+        assertFalse(fixture.visits.any { it.second == "relations" })
+        val before = state.snapshot()
+        fixture.visits.clear()
+        effects.clear()
+        planned.clear()
+
+        val repeated = observed.update(admin, update.copy(
+            commandId = "same-reference", expectedVersion = updated.version,
+            addRelations = listOf(RelationAddition("link", target.objectId)),
+        ))
+        val firstRelationRead = fixture.visits.indexOfFirst { it.second == "relations" }
+        assertTrue(firstRelationRead >= 0)
+        val hooksBeforeRead = fixture.visits.take(firstRelationRead).count { it.second == "endpoints" }
+        assertEquals(setOf(
+            MutationObjectReference("item", source.objectId), MutationObjectReference("item", target.objectId),
+        ), endpoints.take(hooksBeforeRead).flatten().toSet())
+        assertEquals(1, fixture.visits.map { it.first }.distinct().size)
+        assertTrue(planned.single().addedRelations.isEmpty())
+        assertTrue(planned.single().removedRelations.isEmpty())
+        assertTrue(effects.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
+        assertEquals(updated.version, repeated.version)
+        assertEquals(listOf(link.relationId), repeated.relations.map { it.relationId })
+        assertEquals(before.relations, state.relations)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.audit, state.audit)
+        assertEquals(before.outbox, state.outbox)
+    }
+
+    /**
+     * Ein technischer Fehler aus dem gebundenen Vergleichsport bricht den Objektbefehl vor dem Wächter ab.
+     *
+     * @spec SPEC-235 Nr. 4 und Nr. 5, Abbruch des Objektbefehls und wertfreie Fehlerantwort
+     */
+    @Test
+    fun `ausfallender Pseudonymvergleich bricht den Objektbefehl vollständig ab`() {
+        val type = "protected"
+        fixture.declareType(type, setOf("name", "note"), pseudonymized = mapOf("note" to PseudonymizationMode.DETERMINISTIC))
+        val writer = fixture.principal(tenant, "source-attribute", ObjectRights(update = setOf(type)))
+        val id = UUID.randomUUID()
+        val stored = PseudonymizedValue("D1.older.${"A".repeat(43)}")
+        fixture.inTenant(tenant) { tx ->
+            fixture.storage.insert(tx, tenant, ObjectInstance(tenant, id, type, fixture.schemaVersion, 1,
+                values + ("note" to stored)))
+        }
+        val proposed = TypedValue.Text("nie im Fehler")
+        var comparisons = 0
+        var checks = 0
+        val comparison = PseudonymValueEquality { tx, attribute, objectId, _, persisted, candidate ->
+            assertEquals(tenant, attribute.tenantId)
+            assertEquals(type, attribute.typeId)
+            assertEquals("note", attribute.attributeId)
+            assertEquals(id, objectId)
+            assertEquals(stored, persisted)
+            assertEquals(proposed, candidate)
+            assertEquals(tx, fixture.visits.last { it.second == "object-read" }.first)
+            comparisons++
+            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        }
+        val observed = fixture.bindComponent(guards = listOf(MutationGuard { _, _, _ ->
+            checks++
+            MutationVerdict.Allow
+        }), equality = comparison)
+        val before = state.snapshot()
+        val history = state.history
+
+        val failure = assertThrows<BlfException> {
+            observed.update(writer, ObjectUpdate("failed-comparison", type, id, 1, mapOf("note" to proposed)))
+        }
+
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, failure.code)
+        assertFalse(failure.toString().contains(proposed.value))
+        assertFalse(failure.toString().contains(stored.form))
+        assertEquals(1, comparisons)
+        assertEquals(0, checks)
+        assertEquals(before, state.snapshot())
+        assertEquals(history, state.history)
     }
 
     private fun rejected(code: ErrorCode, work: () -> Any) {

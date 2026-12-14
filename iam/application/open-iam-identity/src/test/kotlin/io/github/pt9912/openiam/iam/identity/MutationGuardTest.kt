@@ -14,6 +14,9 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WritePath
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * [IdentityMutationGuard] über die gebundenen Doubles ([IdentityWelt]). Eine verknüpfte Identität führt eine Quelle in
@@ -30,7 +34,8 @@ import org.junit.jupiter.api.Test
  */
 class MutationGuardTest {
     private val welt = IdentityWelt()
-    private val guard = IdentityMutationGuard(welt.records)
+    private val observed = RecordSicht(welt.records)
+    private val guard = IdentityMutationGuard(observed)
     private val linked = UUID.randomUUID()
     private val stored = mapOf<String, ObjectValue>(
         "displayName" to TypedValue.Text("Ada"), "mail" to TypedValue.Text("ada@example.org"),
@@ -77,6 +82,41 @@ class MutationGuardTest {
         MutationChange(
             objects = listOf(PlannedObjectChange(instance("identity", id, before), instance("identity", id, after))),
         )
+
+    /** @spec SPEC-366 Nr. 1 a), Geltungsraum des Wächteraufrufs */
+    @Test
+    fun `der Wächter prüft den Tenant vor verwalteter Abweisung oder Quellenabfrage`() {
+        val managed = MutationChange(objects = listOf(PlannedObjectChange(null, instance("org_unit"))))
+        val ordinary = update(linked, stored, stored + ("costCenter" to TypedValue.Text("1")))
+        for (scope in listOf(TransactionScope.Tenant(TenantId("foreign")), TransactionScope.Installation)) {
+            for (change in listOf(managed, ordinary)) {
+                assertThrows<ScopeViolation> {
+                    welt.unitOfWork.execute(scope) { guard.check(it, context(WritePath.OBJECT_COMMAND), change) }
+                }
+            }
+        }
+        assertTrue(observed.calls.isEmpty())
+        assertEquals(MutationVerdict.Reject(ErrorCode.MANAGED_TYPE_WRITE_REJECTED), check(managed))
+        assertTrue(observed.calls.isEmpty())
+        assertEquals(MutationVerdict.Allow, check(ordinary))
+        assertTrue(observed.calls.isNotEmpty())
+    }
+
+    /** @spec SPEC-356 Nr. 7, Wächterausgänge zu gespeichertem Pseudonym, Entfernung und neuem Text */
+    @Test
+    fun `geführtes Pseudonym trennt gespeicherte Gleichheit geprüfte Ungleichheit und ausstehenden Vergleich`() {
+        val previous = stored + ("mail" to PseudonymizedValue("D1.older.form"))
+        val marker = mapOf(MutationObjectReference("identity", linked) to setOf("mail"))
+        val changed = update(linked, previous, previous + ("mail" to TypedValue.Text("anderes@example.org")))
+        val removed = update(linked, previous, previous - "mail")
+
+        assertEquals(MutationVerdict.Allow,
+            check(update(linked, previous, previous).copy(comparedPseudonymAttributes = marker)))
+        assertEquals(MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED),
+            check(changed.copy(comparedPseudonymAttributes = marker)))
+        assertEquals(MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED), check(removed))
+        assertEquals(MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE), check(changed))
+    }
 
     private val rejected = MutationVerdict.Reject(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
 

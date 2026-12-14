@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
@@ -21,7 +25,9 @@ import io.github.pt9912.openiam.iam.access.AccessMemory.Companion.text
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Die Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
@@ -181,6 +187,148 @@ class AccessSourcesContractTest {
         assertEquals(MANY, planned.size)
     }
 
+    /** @spec SPEC-388 Nr. 1 e) (1) */
+    @Test
+    fun `fehlende oder fremde Rolle einer beizutragenden Zuweisung ergibt keine Teilantwort`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("rollenverweise")
+        val valid = UUID.randomUUID().toString()
+        val foreign = UUID.randomUUID().toString()
+        fixture.defineRole(tenant, valid, setOf("read"))
+        fixture.defineRole(TenantId("fremde-rolle"), foreign, setOf("foreign"))
+        val from = fixture.time.minusSeconds(1)
+        for ((missing, mixed) in listOf(UUID.randomUUID().toString() to false, foreign to true)) {
+            val identity = UUID.randomUUID()
+            fixture.addIdentity(tenant, identity)
+            if (mixed) fixture.assign(tenant, identity, valid, "first", from, null)
+            fixture.assign(tenant, identity, missing, "missing-$identity", from, null)
+
+            fixture.memory.write(tenant) { tx ->
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> {
+                    fixture.roles.effective(tx, tenant, identity, fixture.time)
+                }.code)
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> {
+                    fixture.roles.unended(tx, tenant, identity)
+                }.code)
+            }
+        }
+        val unknown = UUID.randomUUID()
+        fixture.memory.write(tenant) { tx ->
+            assertEquals(emptyList<RoleGrant>(), fixture.roles.effective(tx, tenant, unknown, fixture.time))
+            assertEquals(emptyList<RoleAssignmentCandidate>(), fixture.roles.unended(tx, tenant, unknown))
+        }
+    }
+
+    /** @spec SPEC-388 Nr. 1 e) (1) */
+    @Test
+    fun `offene Anfrage auf unbekannte Rolle verhindert die Teilantwort von unended`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("antragsverweis")
+        val identity = UUID.randomUUID()
+        val valid = UUID.randomUUID().toString()
+        fixture.addIdentity(tenant, identity)
+        fixture.defineRole(tenant, valid, setOf("read"))
+        fixture.assign(tenant, identity, valid, "stored", fixture.time, null)
+        fixture.requestAssign(tenant, identity, UUID.randomUUID().toString(), "missing", null, null, false)
+
+        fixture.memory.write(tenant) { tx ->
+            assertEquals(listOf(RoleGrant(valid, "stored", setOf("read"))),
+                fixture.roles.effective(tx, tenant, identity, fixture.time))
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> {
+                fixture.roles.unended(tx, tenant, identity)
+            }.code)
+        }
+    }
+
+    /** @spec SPEC-388 Nr. 1 e) (4) */
+    @Test
+    fun `ein Ausfall des Rollenspeichers tritt als Speicherfehler aus`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("rollenspeicher")
+        val identity = UUID.randomUUID()
+        fixture.addIdentity(tenant, identity)
+        fixture.assign(tenant, identity, UUID.randomUUID().toString(), "stored", fixture.time, null)
+        val failure = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        val storage = object : ObjectStoreReads by fixture.memory.objects {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ) = if (typeId == AssignmentGate.ROLE) throw failure
+                else fixture.memory.objects.find(tx, tenantId, typeId, objectId, forUpdate)
+        }
+        val roles = RecordEffectiveRoles(fixture.memory.records, storage)
+        fixture.memory.write(tenant) { tx ->
+            assertSame(failure, assertThrows<TransactionFailed> { roles.effective(tx, tenant, identity, fixture.time) })
+            assertSame(failure, assertThrows<TransactionFailed> { roles.unended(tx, tenant, identity) })
+        }
+    }
+
+    /**
+     * Die Zugriffssicht vereint die gespeicherte Zuweisung und die vom Anfrageport gelieferten offenen Beiträge.
+     *
+     * @spec SPEC-388 Nr. 1 e) (1), Beiträge im Lesestand
+     * @spec SPEC-314 Nr. 1, Zugriffssicht ohne gebundene Anfragequelle
+     */
+    @Test
+    fun `unended bewahrt gespeicherte Zuweisung und offene Anfragen derselben Rolle`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("rollen-mit-governance")
+        val identity = UUID.randomUUID()
+        val role = UUID.randomUUID().toString()
+        val permissions = setOf("read")
+        fixture.addIdentity(tenant, identity)
+        fixture.defineRole(tenant, role, permissions)
+        val from = fixture.time.plusSeconds(5)
+        fixture.assign(tenant, identity, role, "stored", from, null)
+        fixture.requestAssign(tenant, identity, role, "with-date", from, null, false)
+        fixture.requestAssign(tenant, identity, role, "without-date", null, null, false)
+        val stored = RoleAssignmentCandidate.Assignment("stored", role, permissions, from, null)
+        val requests = listOf(
+            RoleAssignmentCandidate.OpenAssignRequest("with-date", role, permissions, from, null),
+            RoleAssignmentCandidate.OpenAssignRequest("without-date", role, permissions, null, null),
+        )
+        val rolesWithoutGovernance = RecordEffectiveRoles(fixture.memory.records, fixture.memory.objects)
+
+        fixture.memory.write(tenant) { tx ->
+            assertEquals(listOf(stored), rolesWithoutGovernance.unended(tx, tenant, identity))
+            val candidates = fixture.roles.unended(tx, tenant, identity)
+            val expected = setOf(stored) + requests
+            assertEquals(expected, candidates.toSet())
+            assertEquals(expected.size, candidates.size)
+        }
+    }
+
+    /**
+     * @spec SPEC-388 Nr. 1 e) (2), Vereinigung nach Ausschluss einer Anfrage
+     * @spec SPEC-314 Nr. 1, Zugriffssicht ohne gebundene Anfragequelle
+     */
+    @Test
+    fun `planned vereinigt Vormerkungen und Anfragen nach dem Ausschluss einer Anfrage`() {
+        val fixture = AccessContractFixture()
+        val tenant = TenantId("vormerkungen-mit-governance")
+        val identity = UUID.randomUUID()
+        val stored = RelationRef("access", identity, UUID.randomUUID())
+        val requested = RelationRef("access", identity, UUID.randomUUID())
+        val another = RelationRef("access", identity, UUID.randomUUID())
+        fixture.reserve(tenant, identity, stored)
+        fixture.request(tenant, identity, "overlap", stored)
+        fixture.request(tenant, identity, "requested", requested)
+        fixture.request(tenant, identity, "another", another)
+        val plannedWithoutGovernance = RecordPlannedAccess(
+            fixture.memory.records, fixture.memory.objects, Clock { fixture.time },
+        )
+
+        fixture.memory.write(tenant) { tx ->
+            assertEquals(listOf(stored), plannedWithoutGovernance.planned(tx, tenant, identity, null))
+            val union = setOf(stored, requested, another)
+            val expected = mapOf(null to union, "overlap" to union, "requested" to setOf(stored, another))
+            for ((excludedRequest, relations) in expected) {
+                val actual = fixture.planned.planned(tx, tenant, identity, excludedRequest)
+                assertEquals(relations, actual.toSet())
+                assertEquals(relations.size, actual.size)
+            }
+        }
+    }
+
     private fun manyAssignments(): Triple<AccessContractFixture, TenantId, UUID> {
         val fixture = AccessContractFixture()
         val tenant = TenantId("seiten-rollen")
@@ -216,7 +364,8 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
     private fun defineRole(tx: Transaction, tenantId: TenantId, roleId: String, permissions: Set<String>) {
         memory.addObject(tx, tenantId, AssignmentGate.ROLE, UUID.fromString(roleId), mapOf(
             "name" to text(roleId), "description" to text("Vertragsrolle"),
-            "permissions" to ObjectValue.TextList(permissions.toList()), "owners" to ObjectValue.TextList(emptyList()),
+            "permissions" to ObjectValue.TextList(permissions.toList()),
+            "owners" to ObjectValue.TextList(listOf("""["https://idp.example","owner"]""")),
             "approvalRequired" to TypedValue.Bool(true),
             "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
             "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
