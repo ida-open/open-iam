@@ -131,9 +131,9 @@ Aussagen-Berührung steht hier gar nicht.
   ihren inneren Klassen 140 von 158, 65 von 77 beziehungsweise 41 von 43 Zeilen. Der einzelne Test-Task von
   `blf-engine` belegt im selben Stand 106 von 158 Zeilen des Schedulers. Die anderen beiden Klassen erreichen
   die Unit-Tests anderer Module.
-- Mit den neuen Fällen misst `make coverage-check` 87,5 % für `blf-engine` (2801 von 3201 Zeilen, 1902 von 2584
+- Mit den neuen Fällen misst `make coverage-check` 87,5 % für `blf-engine` (2801 von 3201 Zeilen, 1903 von 2584
   Zweigen). Die Sperrklinke bestätigt die Untergrenze von 85 %. Der Nachholworker gewinnt elf abgedeckte Zeilen.
-  Die drei Klassen gewinnen zusammen 32 abgedeckte Zweige.
+  Die drei Klassen gewinnen zusammen 33 abgedeckte Zweige.
 - `make durchstich-abdeckung` misst am Ausgangsstand für `blf-engine` 87,5 % mit Testumgebung und 94,5 % vereinigt.
   Als Untergrenze zählt die Messung der Unit-Tests.
 - Der Nachholworker wählt fällige Zeilen aus den Seiten von `unattachedCauses` (`SPEC-441` Nr. 6 e)). Fälligkeit
@@ -165,10 +165,11 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Prüfung der Erstversion ist unter dem Vertrag für offene Anlagezeilen redundant, wenn die übrigen
   Versionsvergleiche gelten. Die Anlage trägt Version 1 (`SPEC-440` Nr. 2 a)), `sameChange` bindet diese Version an
   den Auftrag und die Erstbestimmung vergleicht die Auftragsversion mit der geladenen Objektversion.
-- Die Nacharbeit ergänzt Fälle für den anderen Endtyp, die Anlage am Pfadende, unbestimmte oder fehlende
+- Die Nacharbeit ergänzt Fälle für den anderen Endtyp, das Nachholen der Anlage am Pfadende, unbestimmte oder fehlende
   Ergebnisse der Erstbestimmung und den fälligen Rest über mehrere Mandanten.
+  Eine literale Regel ohne Lesepfad belegt den Auftrag bei lokaler Anlage und den Anlagemarker im Brokerbetrieb.
 - Für jede Änderungskennung bestimmt `SPEC-386` Nr. 8 e) eine Ursache und höchstens eine Ereigniskennung.
-  Die Mutationsprobe der abweichenden offenen Eingabe verwendet eine zweite, in sich konsistente Änderung.
+  Die Gegenprobe ersetzt die Bindung an die konkrete Änderung durch den Vergleich der Urheber allein.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe

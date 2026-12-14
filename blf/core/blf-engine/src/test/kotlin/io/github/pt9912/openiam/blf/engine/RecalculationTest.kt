@@ -144,12 +144,12 @@ internal class RecalculationTest : RecalculationFixture() {
     }
 
     /**
-     * Eine Anlage am Pfadende erreicht ein anderes Anfangsobjekt rückwärts über die Relation.
+     * Beim Nachholen folgt die Anlage dem Relationspfad, der seit dem Festschreiben der Anlage hinzugekommen ist.
      *
-     * @spec LH-FA-03.a Nr. 2
+     * @spec LH-FA-03.a Nr. 2, Nr. 3 und Nr. 5 b)
      */
     @Test
-    fun `Anlage eines Pfadendes plant den Auftrag für die erreichte Wurzel`() {
+    fun `Nachgeholte Anlage plant den Auftrag für die erreichte Wurzel`() {
         val root = ObjectInstance(a, UUID(0, 60), "identity", "", 1, names("Grace", "Hopper"))
         val created = ObjectInstance(a, UUID(0, 61), "identity", "", 1, names("Ada", "Lovelace"))
         state.objects[Triple(a, root.typeId, root.id)] = root
@@ -165,15 +165,33 @@ internal class RecalculationTest : RecalculationFixture() {
                 }
             }
         }
-        val local = RecalculationScheduler(managerStand(), jobs, clock, relations = links)
         val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
-        val scheduled = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            local.schedule(tx, a, null, created, causes)
-        }
+        val event = UUID(0, 63)
+        val input = OpenInputCause(
+            a, event, created.id, null, null, null, created.id, created.version, event, causes, null,
+        )
+        val attached = mutableListOf<UUID>()
+        val inputs = object : RecalculationStore by jobs {
+            override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
+                requireOwnTenant(tx, tenantId)
+                return listOf(input).filter { it.tenantId == tenantId && it.objectId in objectIds }
+            }
 
-        val rootJob = scheduled.single { it.objectId == root.id }
+            override fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>) {
+                requireOwnTenant(tx, tenantId)
+                assertEquals(event, changeId)
+                attached += jobIds
+            }
+        }
+        val local = RecalculationScheduler(managerStand(), inputs, clock, relations = links, brokerScheduling = true)
+        assertTrue(unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            local.catchUp(tx, a, input, objects, created.typeId)
+        })
+
+        val rootJob = jobsOf(a).single { it.objectId == root.id }
         assertEquals(created.id, rootJob.causeId)
         assertEquals(created.version, rootJob.causeVersion)
+        assertTrue(rootJob.jobId in attached)
     }
 
     private fun managerStand(): RuleStands {

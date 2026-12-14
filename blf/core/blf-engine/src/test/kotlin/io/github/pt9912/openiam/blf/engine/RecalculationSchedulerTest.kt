@@ -146,6 +146,34 @@ internal class RecalculationSchedulerTest : RecalculationFixture() {
         assertEquals(emptyList<Any>(), jobsOf(a))
     }
 
+    /**
+     * Eine literale Regel benötigt bei der Anlage einen Auftrag oder im Brokerbetrieb den Eintrag der Anlage.
+     *
+     * @spec LH-FA-03.a Nr. 3
+     * @spec SPEC-386 Nr. 8 e)
+     */
+    @Test
+    fun `Berechnetes Attribut aus Literal wird bei der Anlage eingeplant`() {
+        catalog.activate(a, """
+            {"formatVersion":"1","packageId":"anzeige","version":"1.0.0","schemaRefs":["identity"],"rules":[{
+              "ruleId":"display_name","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"display_name","value":{"op":"literal","type":"TEXT","value":"Initialwert"}}}]}
+        """.trimIndent())
+        val broker = brokerScheduler()
+        val event = UUID(0, 6)
+
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertEquals(1, scheduler.schedule(tx, a, null, first, causes).size)
+            assertEquals(emptyList<Any>(), broker.schedule(tx, a, null, second, causes, event))
+        }
+
+        assertEquals(first.id, jobsOf(a).single().objectId)
+        assertEquals(
+            listOf(OpenInputCause(a, event, second.id, null, null, null, second.id, 1, event, causes, null)),
+            openInputs,
+        )
+    }
+
     private fun brokerScheduler(): RecalculationScheduler {
         val store = object : RecalculationStore by jobs {
             override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) {
