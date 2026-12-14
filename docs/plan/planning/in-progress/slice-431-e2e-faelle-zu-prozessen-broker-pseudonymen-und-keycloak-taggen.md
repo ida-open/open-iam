@@ -240,7 +240,7 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
   Zuweisung ist ein interner Prozessbefehl. E2E-004 verlangt eine idempotente Activity mit beobachtetem externem
   Effekt.
 - „ein scheiternder Teilnehmer hinterlaesst weder Zuweisung noch Relation, Audit, Outbox oder Auftrag“
-  `ohne-szenario`. Der Abbruch liegt vor einer erfolgreichen Wirkung des Rollenbefehls. E2E-005 verlangt den
+  (`ohne-szenario`). Der Abbruch liegt vor einer erfolgreichen Wirkung des Rollenbefehls. E2E-005 verlangt den
   Wiederanlauf nach einem Commit.
 - „trifft die Regel nach einer Aenderung nicht mehr zu, endet die Zuweisung mit REVOKED“ (`ohne-szenario`). Der Entzug
   betrifft die vom Prozess angelegte Zuweisung. REG-E2E-014 verlangt weitere Entzugswege unter drei aktiven
@@ -249,7 +249,7 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
   Fehlerinjektion verhindert den Abschluss-CAS beim Entzug. E2E-059 verlangt eine fachliche Befehlsabweisung mit den
   dort genannten Codes.
 - „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“
-  `ohne-szenario`. Der Bytevergleich gilt RoleAssignmentChanged.v1. REG-E2E-011 verlangt die Erzeugung und Prüfung
+  (`ohne-szenario`). Der Bytevergleich gilt RoleAssignmentChanged.v1. REG-E2E-011 verlangt die Erzeugung und Prüfung
   jedes dort aufgeführten Ereignistyps.
 - „eine Rollenzuweisung startet die wirksame Definition an der Identitaet“ (`ohne-szenario`). Der Fall schaltet die
   Definition ab und stellt dasselbe Ereignis erneut zu. E2E-023 verlangt zusätzlich die drei Freigabeabweisungen und
@@ -263,7 +263,7 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
   Schrittausführung und setzt danach am offenen Schritt fort. Es fehlt ein Crash nach Commit mit Replay im Sinn von
   E2E-005.
 - „eine Rolle mit Genehmigungskennzeichen weist die Schranke ab, die Instanz endet nach ihren Versuchen in FAILED“
-  `ohne-szenario`. Die Abweisung betrifft die Zuweisungsschranke. E2E-059 a) fordert eine endgültige Abweisung eigener
+  (`ohne-szenario`). Die Abweisung betrifft die Zuweisungsschranke. E2E-059 a) fordert eine endgültige Abweisung eigener
   Vorteile mit genau einem Versuch.
 - „ohne gesetztes Genehmigungskennzeichen weist die Schranke ab“ (`ohne-szenario`). Dieser Fall hält die konservative
   Behandlung des fehlenden Kennzeichens fest. Die fachlichen Abweisungen von E2E-055 nutzen andere Befehle und
@@ -333,7 +333,7 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen“ (`ohne-szenario`). Für
   `E2E-027` fehlen der verteilte Lauf, die Mandantensperre und die Varianten der Aufbewahrungskonfiguration.
 - „erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen“
-  `ohne-szenario`. Für `E2E-049` fehlen parallele Instanzen, Broker-Ausfall, verfälschte Nachricht und gesperrter
+  (`ohne-szenario`). Für `E2E-049` fehlen parallele Instanzen, Broker-Ausfall, verfälschte Nachricht und gesperrter
   Mandant.
 - „Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler“ (`ohne-szenario`). Für `E2E-049` ist der
   Ausfall des Brokers mit Wiederaufnahme gefordert. Hier scheitert der einzelne Speicherzugriff auf die Urheberspur.
@@ -351,8 +351,8 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile“ (`ohne-szenario`). Für
   `PSEUDO-E2E-017` fehlen die konkurrierenden Objektmutationen und deren Ende-zu-Ende-Orakel. Der Fall prüft den
   Speicher der Siegelzeile.
-- „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ (`ohne-szenario`). Für
-  `PSEUDO-E2E-021` fehlen die später anfordernden und fortlaufend überlappenden Schreiber sowie die Orakel an den
+- „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ (`ohne-szenario`).
+  Für `PSEUDO-E2E-021` fehlen die später anfordernden und fortlaufend überlappenden Schreiber sowie die Orakel an den
   parallel laufenden Objektmutationen.
 
 **`PostgresPseudonymVaultDurchstichTest.kt`**
@@ -372,10 +372,10 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt“ (`ohne-szenario`). Für
   `KC-E2E-006` fehlen die Prüfungen abweichender Zielbindungen und der Drift-Orakel. Hier fehlt das Ziel im Mandanten.
 - „ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer“
-  `ohne-szenario`. Für `KC-E2E-012` fehlen unter anderem die Erkennungs-, Zuordnungs- und Abweisungsvarianten am
+  (`ohne-szenario`). Für `KC-E2E-012` fehlen unter anderem die Erkennungs-, Zuordnungs- und Abweisungsvarianten am
   vorhandenen Service-Account sowie der zweite Präfix-Gegenfall.
-- „Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert“ (`ohne-szenario`). Für
-  `KC-E2E-003` fehlen in diesem Fall Gruppen, der Entzug und das Audit-Orakel. Die getrennten Zuordnungsfälle führen
+- „Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert“ (`ohne-szenario`).
+  Für `KC-E2E-003` fehlen in diesem Fall Gruppen, der Entzug und das Audit-Orakel. Die getrennten Zuordnungsfälle führen
   keinen gemeinsamen Nachweis mit Audit.
 - „Client-Rolle und Gruppe werden zugeordnet und entzogen, verifiziert erst nach dem Zurücklesen“ (`ohne-szenario`). Für
   `KC-E2E-003` fehlt das zugehörige Audit-Orakel. Der Audit-Fall `GanzerWegTest` betrifft eine Realm-Rolle ohne
@@ -385,16 +385,16 @@ gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise z
 - „das gemeldete Ende entfernt die Realm-Rolle, belegt durch Zurücklesen“ (`ohne-szenario`). Für `KC-E2E-003` fehlen
   Gruppen und Audit. `PROV-E2E-008` verlangt die weiteren Konten-Lebenszykluszustände.
 - „mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis“
-  `ohne-szenario`. Für `KC-E2E-008` fehlt das breitere Orakel zu abgeglichenen Benutzern und Attributen; der Fall
-  belegt die Kontenanlage mit Eigentumskennzeichen.
+  (`ohne-szenario`). Für `KC-E2E-008` fehlen zusätzlich Rollen, Gruppen, Stammdatenänderung und Paginierung. Der Fall belegt die Anlage mit Eigentumskennzeichen.
 - „eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene“ (`ohne-szenario`). Für `KC-E2E-004`
   beziehungsweise `PROV-E2E-014` fehlen der tatsächlich ausgelöste unbekannte Ausgang und das anschließende
   Replay-Orakel. Nachweis und Zielbenutzer sind vorab angelegt.
 - „ein Benutzer mit gleichem Abgleichsmerkmal ohne oder mit fremdem Kennzeichen wird nicht übernommen“
-  `ohne-szenario`. Für `KC-E2E-010` fehlen die übrigen Konten- und Abgleichläufe am fremden Benutzer. Geprüft ist die
+  (`ohne-szenario`). Für `KC-E2E-010` fehlen die übrigen Konten- und Abgleichläufe am fremden Benutzer. Geprüft ist die
   abgewiesene Übernahme.
-- „ein Realm ohne das Attribut openiam_owner zeigt das Kennzeichen nach der Anlage nicht, der Auftrag endet mit TARGET_DEFINITION_MISSING“
-  `ohne-szenario`. Für `KC-E2E-006` fehlen die Varianten der Zielbindung und Drift-Prüfung. Das User Profile des
+- „ein Realm ohne das Attribut openiam_owner zeigt das Kennzeichen nach der Anlage nicht,
+  der Auftrag endet mit TARGET_DEFINITION_MISSING“
+  (`ohne-szenario`). Für `KC-E2E-006` fehlen die Varianten der Zielbindung und Drift-Prüfung. Das User Profile des
   Test-Realms lässt das Kennzeichen nicht zu.
 - „Wiederholung ist wirkungsgleich“ (`ohne-szenario`). Für `KC-E2E-004` fehlt der unbekannte Ausgang eines
   schreibenden Aufrufs. Die Wiederholung folgt hier auf eine bestätigte Anlage.

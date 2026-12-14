@@ -304,7 +304,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-408 Nr. 1 Ohne Zielkonfiguration entsteht für den Mandanten kein Auftrag; Keycloak bleibt unberührt.
+     * @spec SPEC-408 Nr. 1 Der Mandant ohne Ziel erhält keinen Auftrag und Keycloak bleibt unberührt.
      */
     @Test
     fun `ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt`() {
@@ -318,7 +318,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-220 Nr. 8 c) Der Service-Account-Präfix wird ohne Beachtung der Großschreibung erkannt; der Auftrag endet mit MAPPING_VIOLATION.
+     * @spec SPEC-220 Nr. 8 c) Ein nicht vorhandener Benutzer mit gemischt geschriebenem Service-Account-Präfix führt zu MAPPING_VIOLATION ohne Kontoanlage.
      */
     @Test
     fun `ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer`() {
@@ -335,7 +335,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-119 Nr. 3 Der zunächst offene Auftrag endet VERIFIED; Lesung am Ziel und gespeicherter Stand zeigen dieselbe Realm-Rolle.
+     * @spec SPEC-119 Nr. 3 Der zunächst offene Auftrag endet VERIFIED. Lesung am Ziel und gespeicherter Stand zeigen dieselbe Realm-Rolle.
      */
     @Test
     fun `Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert`() {
@@ -427,8 +427,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-365 Nr. 3 c) Das neu angelegte Konto trägt das Kennzeichen des gespeicherten Eigentumsnachweises.
-     * @spec SPEC-450 Nr. 2 Die externe Kennung des angelegten Benutzers steht am aktiven Konto; `account_of` und das Paar belegen seine Zuordnung.
+     * @spec SPEC-365 Nr. 3 c) und d) Zielbenutzer und gespeicherter Nachweis tragen dasselbe Kennzeichen. Das lokale Konto verweist über account_of und externe Kennung auf Identität und Paar.
      */
     @Test
     fun `mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis`() {
@@ -487,7 +486,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-365 Nr. 2 e) und Nr. 3 Gleicher Abgleichswert ohne passenden Eigentumsnachweis führt zu SCOPE_VIOLATION; das Zielkonto bleibt ohne neue Rolle.
+     * @spec SPEC-365 Nr. 2 e) und Nr. 3 Gleicher Abgleichswert ohne passenden Eigentumsnachweis führt zu SCOPE_VIOLATION. Das Zielkonto bleibt ohne neue Rolle.
      */
     @Test
     fun `ein Benutzer mit gleichem Abgleichsmerkmal ohne oder mit fremdem Kennzeichen wird nicht übernommen`() {
@@ -563,7 +562,7 @@ class KeycloakDurchstichTest {
     }
 
     /**
-     * @spec SPEC-119 Nr. 3 und 4 b) Die zunächst unerreichbare Zielinstanz erhöht die Leseversuche, der Schreibversuchszähler bleibt bei null, danach gelingt die verifizierte Zielwirkung.
+     * @spec SPEC-119 Nr. 3 Der erste Lesefehler führt zu RETRYABLE und erhöht nur den Leseversuchszähler. Bei erreichbarem Ziel gelingt die verifizierte Zuordnung.
      */
     @Test
     fun `nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach`() {

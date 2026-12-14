@@ -66,7 +66,7 @@ class PseudonymKeyStoreDurchstichTest {
     }
 
     /**
-     * @spec SPEC-236 Nr. 7 d) Der Abgleich wartet auf die geteilte Sperre; eine spätere Sicht liest den fortgeschriebenen Siegelschlüssel.
+     * @spec SPEC-236 Nr. 7 d) Der Abgleich wartet auf die geteilte Sperre. Eine spätere Sicht liest den fortgeschriebenen Siegelschlüssel.
      */
     @Test
     fun `Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel`(@TempDir work: Path) {

@@ -109,7 +109,7 @@ class BrokerIntakePostgresTest {
     }
 
     /**
-     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die erklärten Verbraucher erhalten getrennte Hüllen, werden nach Typ gewählt und quittieren gemeinsam. Erklärung, Wiederholung, Fehlerzähler und Log-Korrelation sind geprüft.
+     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die Erklärung bindet Nachrichtentypen. Beide Verbraucher erhalten eigene Hüllen. Der Fehler setzt RETRY, Zähler und Log-Korrelation.
      */
     @Test
     fun `erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen`() {
@@ -281,7 +281,7 @@ class BrokerIntakePostgresTest {
 
     /**
      * @spec SPEC-441 Nr. 2 c) und d) Rollen-RETRY rollt den Zähler zurück. Bei verlorener Commit-Bestätigung kann die Änderung schon gespeichert sein.
-     * @spec SPEC-429 Nr. 6 Beide Versuche bleiben wiederholbar; der nachfolgende erfolgreiche Commit wird quittiert.
+     * @spec SPEC-429 Nr. 6 Rollen-RETRY und der Commit ohne Bestätigung bleiben wiederholbar. Der nachfolgende bestätigte Commit wird quittiert.
      */
     @Test
     fun `Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar`() {

@@ -612,7 +612,7 @@ class ProzessTest {
     }
 
     /**
-     * @spec SPEC-491 Nr. 1 bis 3 Leserechte sichern Instanz und Subjekt. Liste prüft Filter, Cursor und Ordnung; Lesezugriffe bleiben ohne Audit.
+     * @spec SPEC-491 Nr. 1 bis 3 Leserechte sichern Instanz und Subjekt. Gefilterte Seiten sind geordnet und der Cursor bindet seine Filter. Lesezugriffe bleiben ohne Audit.
      */
     @Test
     fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
