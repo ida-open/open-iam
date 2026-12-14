@@ -20,21 +20,32 @@ class EngineContractsTest {
         MemoryEngineContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `jeder Fall besteht gegen das vertragskonforme Testdouble`() = report.assertPassed()
 
+    /**
+     * @spec SPEC-454 Nr. 12
+     * @spec SPEC-429 Nr. 11 g)
+     * @spec SPEC-455 Nr. 7
+     */
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
         assertEquals(MemoryEngineContracts.expectedFixtures, byPort)
     }
 
+    /**
+     * @spec SPEC-454 Nr. 12 b)
+     * @spec SPEC-429 Nr. 11 h)
+     */
     @Test
     fun `jeder Fall besteht gegen einen vertragskonformen Adapter mit doppeltem Aufruf und doppelter Zustellung`() {
         MemoryEngineContracts.duplicatingPorts.values.map { it(null, MemoryEngineContracts.fastTiming) }
             .reduce(ContractReport::plus).assertPassed()
     }
 
+    /** @spec SPEC-429 Nr. 11 j) */
     @Test
     fun `jeder Fall besteht gegen einen vertragskonformen Adapter mit Abonnement je Ziel`() {
         val report = MessagingContract.run("memory-per-target") { intake ->
@@ -50,6 +61,10 @@ class EngineContractsTest {
         assertEquals(emptyList<String>(), leftover, "Fäden der Testdoubles nach dem Lauf")
     }
 
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-455 Nr. 7
+     */
     @Test
     fun `nach dem Fall haelt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
         val adapters = mutableListOf<Pair<MemoryObservability, ContractClock>>()
@@ -75,12 +90,17 @@ class EngineContractsTest {
         assertEquals(List(adapters.size) { 0 }, held, "gehaltene Aufrufer je Fall")
     }
 
+    /** @spec SPEC-429 Nr. 11 i) */
     @Test
     fun `der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double ohne Einschraenkung keinen Teil-Vermerk`() {
         assertTrue(report.cases.none { it.fixtureId == "MSG-CT-15" })
         assertTrue(report.cases.none { it.partial != null }, "${report.cases.filter { it.partial != null }}")
     }
 
+    /**
+     * @spec SPEC-429 Nr. 14 b)
+     * @spec SPEC-299 Nr. 2 c)
+     */
     @Test
     fun `ein Broker ohne Dauerhaftigkeit fuehrt MSG-CT-10 mit Vermerk im Bericht`() {
         val result = MessagingContract.run("memory-without-durability") { intake ->

@@ -21,6 +21,7 @@ import org.opentest4j.AssertionFailedError
  */
 @Timeout(value = ManualContractClockTest.CASE_LIMIT_SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
 class ManualContractClockTest {
+    /** @spec SPEC-087 */
     @Test
     fun `ein wartender Faden wacht an seiner Frist auf, ohne Wandzeit`() {
         val clock = ManualContractClock()
@@ -39,6 +40,7 @@ class ManualContractClockTest {
         assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(1)) { "Wandzeit" }
     }
 
+    /** @spec SPEC-087 */
     @Test
     fun `ein Faden, der ausserhalb der Uhr blockiert, endet als ContractError`() {
         val clock = ManualContractClock(LIMIT)
@@ -52,6 +54,7 @@ class ManualContractClockTest {
         }
     }
 
+    /** @spec SPEC-087 */
     @Test
     fun `ein Faden, der ohne Warten auf der Uhr kreist, endet als ContractError`() {
         val clock = ManualContractClock(LIMIT)
@@ -68,6 +71,8 @@ class ManualContractClockTest {
      * Das Warten eines über die Uhr gestarteten Fadens hat keine eigene Schranke: Ohne fremden Faden, der vorstellt,
      * endet es nicht, und der Fall endet an der Zeitvorgabe ([assertTimeoutPreemptively] steht für die des Testlaufs).
      * Ein fremder Faden, der danach vorstellt, beendet es.
+     *
+     * @spec SPEC-087
      */
     @Test
     @Timeout(value = STARTED_CASE_LIMIT_SECONDS, threadMode = ThreadMode.SEPARATE_THREAD)
@@ -86,6 +91,7 @@ class ManualContractClockTest {
         assertEquals(Duration.ofDays(1).toNanos(), clock.nanoTime())
     }
 
+    /** @spec SPEC-087 */
     @Test
     fun `ein Double, das nie liefert, endet nach wenigen Sekunden mit ERROR`() {
         val release = CountDownLatch(1)

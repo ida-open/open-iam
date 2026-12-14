@@ -49,6 +49,7 @@ class MemoryDoublesTest {
     private val counters = persistence.counterStore()
     private val commands = persistence.commandStore()
 
+    /** @spec SPEC-441 Nr. 2 g) */
     @Test
     fun `ein mandantengebundener Speicher weist im Geltungsraum des Mandanten einen anderen Mandanten ab`() {
         assertThrows<ScopeViolation> {
@@ -167,6 +168,10 @@ class MemoryDoublesTest {
         "CommandStore.eraseTenant" to { tx -> commands.store.eraseTenant(tx, B, 1) },
     )
 
+    /**
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-446 Nr. 3 a)
+     */
     @TestFactory
     fun `jede Operation eines mandantengebundenen Speichers weist im Geltungsraum von A den Mandanten B ab`() =
         foreignCalls.map { (name, call) ->
@@ -178,6 +183,7 @@ class MemoryDoublesTest {
             }
         }
 
+    /** @spec SPEC-441 Nr. 2 g) */
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
         objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
@@ -189,6 +195,7 @@ class MemoryDoublesTest {
         assertEquals(contractObject(contractId(1), 1, "x", B), found)
     }
 
+    /** @spec SPEC-441 Nr. 4 c) */
     @Test
     fun `ein belegter Schluessel des ObjectStore ist eine verletzte Eindeutigkeit und wird nicht ueberschrieben`() {
         objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
@@ -204,6 +211,7 @@ class MemoryDoublesTest {
         assertEquals(contractObject(contractId(1), 1, "eins"), kept)
     }
 
+    /** @spec SPEC-441 Nr. 2 g) */
     @Test
     fun `die Meldung eines Fehlers des Geltungsraums nennt keinen Mandanten`() {
         val failure = assertThrows<ScopeViolation> {

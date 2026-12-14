@@ -148,6 +148,7 @@ class ContractGateTest {
         assertTrue(report.cases.none { it.portId in moduleIds && it.partial != null })
     }
 
+    /** @spec SPEC-299 Nr. 2 */
     @Test
     fun `eine doppelte Modulvertragskennung scheitert beim Registrieren`() {
         val id = RightsChangeGuardContract.PORT_ID
@@ -235,6 +236,7 @@ class ContractGateTest {
         assertEquals(setOf("memory"), report.cases.map { it.adapterId }.toSet())
     }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `ein Adapter mit Pruefung des Geltungsraums und der Installationsform besteht die Faelle von AuditLog`() {
         val checked = AuditLogContract.run("memory-checking") {
