@@ -33,23 +33,19 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von
-`blf-engine`, `open-iam-identity`, `open-iam-access`, `open-iam-domain` und den `-types`-Projekten von Identität und
-Zugriff heute nennt, steht in der Tag-Form nach
-[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
-Bestand liegt bei 42 Testdateien mit 316 Fällen in zwei Gruppen (Stand 2026-12-13); zusammen tragen 20 Dateien mit 171
-Fällen schon `@spec`, 10 Dateien mit 52 Fällen nennen eine Kennung im Kommentar und 12 Dateien mit 93 Fällen keine;
-dazu sechs Hilfsdateien ohne Fall. Umzuformen sind 22 Dateien mit 145 Fällen.
+**Ziel:** Die bereits benannten Festlegungen in den Testkommentaren von `blf-engine`, `open-iam-identity`,
+`open-iam-access`, `open-iam-domain`, `open-iam-identity-types` und `open-iam-access-types` bekommen die Tag-Form nach
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 an den Fällen, deren Orakel
+sie beobachten. Die Vorabinventur in §3 misst `1cc204347` nach den Closures von Slice 335, 336, 346, 413, 416 und 438.
 
-1. `blf-engine`: 23 Testdateien mit 208 Fällen, davon neun Dateien mit 105 Fällen schon mit `@spec` (Fälle von
-   slice-334), vier Dateien mit 16 Fällen mit Kennung im Kommentar und zehn Dateien mit 87 Fällen ohne Kennung; dazu
-   drei Hilfsdateien ohne Fall. Die Test-Slices der Engine bringen ihre neuen Fälle mit Tag; dieser Slice nimmt, was
-   dann noch ohne Tag ist.
-2. `open-iam-identity`, `open-iam-access`, `open-iam-domain` und ihre `-types`-Projekte: 19 Testdateien mit 108 Fällen
-   (`open-iam-identity` 11 Dateien mit 69 Fällen, davon 9 Dateien mit 55 Fällen schon mit `@spec`; `open-iam-access` 4
-   mit 29, davon 2 mit 11 Fällen schon mit `@spec`; `open-iam-domain` 2 mit 8; die `-types`-Projekte 2 mit 2), dazu
-   drei Hilfsdateien ohne Fall. Ohne `@spec` sind acht Dateien mit 42 Fällen (sechs mit Kennung im Kommentar, 36 Fälle;
-   zwei ohne, 6 Fälle).
+1. `blf-engine`: 34 Testdateien mit 274 Fällen, 148 mit erkanntem Tag und 126 ohne. Sieben Dateien enthalten beide
+   Zustände. Drei weitere Dateien sind Helfer ohne erkannten Fall.
+2. Identität, Zugriff, Domain und ihre Typartefakte: 21 Testdateien mit 137 Fällen, 91 mit erkanntem Tag und 46 ohne.
+   Zwei Dateien enthalten beide Zustände. Drei weitere Dateien sind Helfer ohne erkannten Fall.
+
+Damit umfasst die Vorabinventur 55 Testdateien mit 411 Fällen und sechs Helfer. Dateien und Fälle ohne Tag zählen zum
+Inventar. Die tatsächlich umzuformenden Zuordnungen folgen aus den belegten Kommentarfunden in §3, auch in Dateien
+mit bestehenden Tags. Der endgültige Engine-Bestand wird nach der Closure von Slice 337 neu erhoben (§4).
 
 Der Slice trägt den Gegenstand von `slice-425`: Beide Gruppen formen allein Kommentare um, brauchen keine Testumgebung
 und laufen mit `make test`, und kein Start-Trigger einer Gruppe hängt an einem Slice der anderen.
@@ -84,9 +80,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Die Testquellen von `blf-engine`, `open-iam-identity`, `open-iam-access`, `open-iam-domain` und ihren
-      `-types`-Projekten nennen keine Kennung aus Lastenheft oder Spezifikation mehr allein im Kommentar, wo der Fall
-      sie prüft; jede Ausnahme (Kennung ohne Prüfung, Fall ohne Kennung) steht mit Datei in §7.
+- [ ] Umformen: Jeder Kommentar mit Kennung aus dem Startinventar §3 hat den Ausgang Tag am tragenden Fall,
+      bereits von einem gleichlautenden Tag abgedeckt, Kontext mit Grund oder benannter Träger. §7 belegt je Datei
+      die hinzugekommenen, entfallenen und verbleibenden Kennungen, einschließlich der Fälle ohne Tag. Ein bestehender
+      Tag gilt auch in einer teilgetaggten Datei allein für sein tatsächliches Fall- oder Klassenziel.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
@@ -119,72 +116,106 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../in-progress/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Fälle, die nach deren Closure noch keinen Tag tragen | jetzt für Dateien ohne offenen Test-Slice; zweckmäßig nach slice-337 |
-| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-413 und slice-416 |
-| `open-iam-access`, `-types` | [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Fälle, die nach deren Closure noch keinen Tag tragen | nach der Closure von slice-416 |
-| `open-iam-domain` | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
+| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../in-progress/slice-337-prozesskern-belegen.md), [slice-437](../open/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Offene Kommentarzuordnungen nach deren Closure | Vorzug nach Slice 337; Startinventur danach |
+| `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-413 und slice-416 |
+| `open-iam-access`, `-types` | [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-416 |
+| `open-iam-domain` | — (kein Test-Slice offen) | Offene Kommentarzuordnungen | jetzt |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`232675949`, 2026-12-13) mit `git ls-files` über den
-Verzeichnissen `src/test` von `blf-engine`, `open-iam-identity`, `open-iam-access`, `open-iam-domain` und den
-`-types`-Projekten von Identität und Zugriff (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`, `@TestFactory`,
-`@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang (Messbefehl je Datei:
-`grep -cE '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'`), Kennungen die `LH-`, `SPEC-` und
-Katalog-Kennungen im Text der Datei. Summe: 42 Dateien mit Fall (316 Fälle), davon 20 mit `@spec` (171 Fälle), 10 mit
-Kennung im Kommentar (52) und 12 ohne Kennung (93); 6 Hilfsdateien ohne Fall. Je Gruppe: `blf-engine` 23 Dateien mit 208
-Fällen (9 mit `@spec` (105), 4 mit Kennung (16), 10 ohne (87), 3 Hilfsdateien), Identität, Zugriff und Domain 19 mit 108
-(11 mit `@spec` (66), 6 mit Kennung (36), 2 ohne (6), 3 Hilfsdateien). Der Lauf misst am Start neu (Schritt 12 von
-`implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+### Vorabinventur
 
-| Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
-|---|---|---|---|---|---|
-| blf-engine | `DecimalListEvaluationTest.kt` | 4 | 0 | — | am Start zu messen |
-| blf-engine | `EngineObjectWriterTest.kt` | 13 | 22 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-235 SPEC-236 SPEC-356 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `EvaluatorTest.kt` | 14 | 20 | SPEC-340 SPEC-460 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
-| blf-engine | `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `NumericEvaluationTest.kt` | 3 | 0 | — | am Start zu messen |
-| blf-engine | `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `ObjectCommandContentTest.kt` | 4 | 0 | — | am Start zu messen |
-| blf-engine | `ObjectComponentSpecTest.kt` | 3 | 0 | SPEC-440 | wie Spalte davor; Stelle am Start zu messen |
-| blf-engine | `ObjectComponentTest.kt` | 33 | 0 | — | am Start zu messen |
-| blf-engine | `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `ObjectMutationHooksTest.kt` | 3 | 0 | — | am Start zu messen |
-| blf-engine | `ObjectMutationRightsOrderTest.kt` | 4 | 0 | SPEC-440 SPEC-442 | wie Spalte davor; Stelle am Start zu messen |
-| blf-engine | `ObjectMutationRightsTest.kt` | 3 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-engine | `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `OutboxEventWriterTest.kt` | 6 | 0 | SPEC-268 SPEC-440 SPEC-465 | wie Spalte davor; Stelle am Start zu messen |
-| blf-engine | `OutboxMessageDigestTest.kt` | 1 | 0 | — | am Start zu messen |
-| blf-engine | `RecalculationFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| blf-engine | `RecalculationLoadAuditTest.kt` | 5 | 0 | — | am Start zu messen |
-| blf-engine | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `RecalculationTest.kt` | 27 | 0 | — | am Start zu messen |
-| blf-engine | `RelationEvaluationBudgetTest.kt` | 5 | 0 | — | am Start zu messen |
-| blf-engine | `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
-| blf-engine | `TextListCommandTest.kt` | 2 | 0 | — | am Start zu messen |
-| blf-engine | `UnusedStores.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| open-iam-identity | `AssignmentRevisionTest.kt` | 4 | 5 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-341 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `DormancyTest.kt` | 6 | 10 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) SPEC-340 SPEC-341 SPEC-346 SPEC-441 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `IdentityWelt.kt` | 0 | — | SPEC-224 SPEC-340 SPEC-346 | kein Fall, kein Tag-Ziel |
-| open-iam-identity | `ModuleCreationTest.kt` | 3 | 5 | [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) SPEC-337 SPEC-338 SPEC-341 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `MutationGuardTest.kt` | 4 | 7 | [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) SPEC-253 SPEC-337 SPEC-356 SPEC-362 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `MutationParticipantTest.kt` | 10 | 27 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) SPEC-224 SPEC-253 SPEC-337 SPEC-340 SPEC-341 SPEC-346 SPEC-386 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `PrincipalLookupTest.kt` | 7 | 8 | SPEC-346 SPEC-348 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `PrincipalReadsTest.kt` | 3 | 0 | — | am Start zu messen |
-| open-iam-identity | `PrincipalResolutionTest.kt` | 11 | 25 | [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) SPEC-338 SPEC-339 SPEC-340 SPEC-346 SPEC-348 SPEC-382 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `RecordIdentityDirectoryTest.kt` | 11 | 0 | SPEC-224 SPEC-341 | wie Spalte davor; Stelle am Start zu messen |
-| open-iam-identity | `RecordSicht.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| open-iam-identity | `RecordSourceAttributesTest.kt` | 1 | 3 | [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) SPEC-356 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-identity | `SamePersonTest.kt` | 9 | 9 | [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) SPEC-338 SPEC-348 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-access | `AccessMemory.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| open-iam-access | `AccessSourcesContractTest.kt` | 7 | 6 | SPEC-304 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-access | `AssignmentGateTest.kt` | 17 | 0 | SPEC-268 SPEC-309 SPEC-314 SPEC-465 | wie Spalte davor; Stelle am Start zu messen |
-| open-iam-access | `RoleResponsibilitiesContractTest.kt` | 4 | 8 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-304 SPEC-388 | Tags vorhanden; Rest am Start zu messen |
-| open-iam-access | `RoleResponsibilitiesTest.kt` | 1 | 0 | SPEC-388 | wie Spalte davor; Stelle am Start zu messen |
-| open-iam-domain | `IdentityLifecycleTest.kt` | 3 | 0 | — | am Start zu messen |
-| open-iam-domain | `RoleOwnerPrincipalTest.kt` | 5 | 0 | [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) SPEC-308 SPEC-463 | wie Spalte davor; Stelle am Start zu messen |
-| open-iam-access-types | `AccessTypesTest.kt` | 1 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
-| open-iam-identity-types | `IdentityTypesTest.kt` | 1 | 0 | SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
+Gemessen auf `1cc204347` (2026-12-14). `git ls-files -- '*.kt' '*.java'` begrenzt auf `src/test` der sechs
+Projekte listet die Dateien. `git show 1cc204347:<Pfad>` liefert den Quelltext. Je Zeile bilden Pfad, Zeilennummer
+und Text mit `SOH` als Trennzeichen die Eingabe für `ERKENNUNG` aus `tools/repo/umzugsbilanz.sh` und `TAGS` aus
+`tools/repo/spec-abdeckung.sh`. Als Fälle zählen `F`-Zeilen, als Tag am Fall eine `T`-Zeile mit gleichem Dateipfad
+und gleicher Fallzeile (`C`) oder gleicher einfacher Klasse (`K`). Die Tag-Spalte zählt Fälle, nicht Tag-Zeilen.
+Die Vorabinventur bewertet weder die fachliche Zuordnung noch den Testausgang. Die sechs Helfer aus §1 haben null
+`F`-Zeilen. Dateiklassen, einzelne Fälle und Kommentare im Rumpf werden getrennt gelesen.
+
+| Modul | Testdatei | Fälle | Mit erkanntem Tag | Ohne Tag |
+|---|---|---:|---:|---:|
+| `blf-engine` | `CalculationEventTest.kt` | 4 | 4 | 0 |
+| `blf-engine` | `DecimalListEvaluationTest.kt` | 4 | 0 | 4 |
+| `blf-engine` | `EngineObjectWriterTest.kt` | 13 | 13 | 0 |
+| `blf-engine` | `EvaluatorTest.kt` | 14 | 14 | 0 |
+| `blf-engine` | `InitialCalculationProofTest.kt` | 7 | 7 | 0 |
+| `blf-engine` | `LifecycleWorkAdmissionTest.kt` | 2 | 2 | 0 |
+| `blf-engine` | `MutationReadViewTest.kt` | 10 | 10 | 0 |
+| `blf-engine` | `NumericEvaluationTest.kt` | 3 | 0 | 3 |
+| `blf-engine` | `ObjectAttributeChecksTest.kt` | 4 | 4 | 0 |
+| `blf-engine` | `ObjectCommandContentTest.kt` | 5 | 1 | 4 |
+| `blf-engine` | `ObjectComponentSpecTest.kt` | 3 | 0 | 3 |
+| `blf-engine` | `ObjectComponentTest.kt` | 33 | 0 | 33 |
+| `blf-engine` | `ObjectDeletionCleanupTest.kt` | 7 | 7 | 0 |
+| `blf-engine` | `ObjectListingsTenantTest.kt` | 4 | 4 | 0 |
+| `blf-engine` | `ObjectMutationCommandRightsTest.kt` | 30 | 12 | 18 |
+| `blf-engine` | `ObjectMutationHooksTest.kt` | 3 | 0 | 3 |
+| `blf-engine` | `ObjectMutationRightsOrderTest.kt` | 4 | 0 | 4 |
+| `blf-engine` | `ObjectMutationRightsTest.kt` | 4 | 1 | 3 |
+| `blf-engine` | `ObjectRemovalLocksTenantTest.kt` | 2 | 2 | 0 |
+| `blf-engine` | `ObjectWriteBackTest.kt` | 9 | 9 | 0 |
+| `blf-engine` | `OutboxEventWriterTest.kt` | 7 | 1 | 6 |
+| `blf-engine` | `OutboxMessageDigestTest.kt` | 1 | 0 | 1 |
+| `blf-engine` | `RecalculationCatchupTest.kt` | 8 | 8 | 0 |
+| `blf-engine` | `RecalculationLoadAuditTest.kt` | 5 | 0 | 5 |
+| `blf-engine` | `RecalculationRightCheckTenantTest.kt` | 7 | 7 | 0 |
+| `blf-engine` | `RecalculationRightCheckTest.kt` | 19 | 17 | 2 |
+| `blf-engine` | `RecalculationSchedulerTest.kt` | 6 | 6 | 0 |
+| `blf-engine` | `RecalculationTest.kt` | 28 | 1 | 27 |
+| `blf-engine` | `RecalculationWorkerTest.kt` | 4 | 4 | 0 |
+| `blf-engine` | `RelationEvaluationBudgetTest.kt` | 5 | 0 | 5 |
+| `blf-engine` | `RelationRowsOfForeignTenantTest.kt` | 3 | 3 | 0 |
+| `blf-engine` | `RuleGraphCalculationPreviewTest.kt` | 12 | 9 | 3 |
+| `blf-engine` | `RuleStandsTenantCacheTest.kt` | 2 | 2 | 0 |
+| `blf-engine` | `TextListCommandTest.kt` | 2 | 0 | 2 |
+| `open-iam-access` | `AccessSourcesContractTest.kt` | 14 | 10 | 4 |
+| `open-iam-access` | `AssignmentGateTest.kt` | 17 | 0 | 17 |
+| `open-iam-access` | `RoleResponsibilitiesContractTest.kt` | 4 | 4 | 0 |
+| `open-iam-access` | `RoleResponsibilitiesTest.kt` | 3 | 3 | 0 |
+| `open-iam-identity` | `AssignmentRevisionTest.kt` | 4 | 4 | 0 |
+| `open-iam-identity` | `DeletedIdentityTest.kt` | 4 | 4 | 0 |
+| `open-iam-identity` | `DormancyTest.kt` | 6 | 6 | 0 |
+| `open-iam-identity` | `IdentityViewGapsTest.kt` | 5 | 4 | 1 |
+| `open-iam-identity` | `ModuleCreationTest.kt` | 5 | 5 | 0 |
+| `open-iam-identity` | `MutationGuardTest.kt` | 6 | 6 | 0 |
+| `open-iam-identity` | `MutationParticipantTest.kt` | 16 | 16 | 0 |
+| `open-iam-identity` | `PrincipalLookupTest.kt` | 7 | 7 | 0 |
+| `open-iam-identity` | `PrincipalReadsTest.kt` | 3 | 0 | 3 |
+| `open-iam-identity` | `PrincipalResolutionTest.kt` | 11 | 11 | 0 |
+| `open-iam-identity` | `RecordIdentityDirectoryTest.kt` | 11 | 0 | 11 |
+| `open-iam-identity` | `RecordSourceAttributesTest.kt` | 2 | 2 | 0 |
+| `open-iam-identity` | `SamePersonTest.kt` | 9 | 9 | 0 |
+| `open-iam-domain` | `IdentityLifecycleTest.kt` | 3 | 0 | 3 |
+| `open-iam-domain` | `RoleOwnerPrincipalTest.kt` | 5 | 0 | 5 |
+| `open-iam-access-types` | `AccessTypesTest.kt` | 1 | 0 | 1 |
+| `open-iam-identity-types` | `IdentityTypesTest.kt` | 1 | 0 | 1 |
+
+### Zuordnung der Altkommentare
+
+Die folgenden Fundgruppen entstehen aus der Sichtung der Kommentare auf dem Inventurstand. Der Startabgleich
+liest die Quelle erneut und führt je Fund Datei, Fall, Kennung, Fundstelle und Ausgang. Klassen-KDoc wird pro Fall
+gegen den Rumpf gelesen, auch wenn dort schon ein Tag steht. Eine Wiederholung derselben Kennung im Kommentar ist
+nur dann erledigt, wenn der vorhandene Tag dieselbe geprüfte Teilzusage nennt.
+
+| Stelle | Prüfansatz und Grenze |
+|---|---|
+| `ObjectComponentSpecTest.kt` | `SPEC-440` Nr. 2 g) am Ergebnis und an der Abweisung einer fremden `schemaVersion` lesen. Der getrennte Writer-Fall prüft die Übergabe von Subjekt, Änderung und Auditentwurf vor dem Append nach Nr. 6; der Klassenkommentar nennt beide Teilzusagen. |
+| `ObjectMutationCommandRightsTest.kt`, `ObjectMutationRightsOrderTest.kt`, `ObjectMutationRightsTest.kt` | Klassenkommentare zu `SPEC-386` Nr. 5 und 6 bzw. `SPEC-440` Nr. 5 prüfen. KDoc zu veralteter Version, Abweisung durch `MutationGuard`, geprüftem Delta und Wiederholung gehört jeweils an sein Fallorakel. Die feste Phasenliste des bestehenden Relationsfalls trägt [slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md) §1 (d). Der Guard-Argumentfall N-4 folgt [slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) §1 Nr. 3. |
+| `OutboxEventWriterTest.kt` | Hüllform und angehängte Zeile aus `SPEC-465` Nr. 1 und 2, Reihenfolge und Bindung des `ProcessStarter` aus `SPEC-440` Nr. 6 h) je beobachtendem Fall zuordnen. Für den Millisekundenfall bindet `SPEC-465` Nr. 1 die beobachtete Form von `occurredAt` an `SPEC-268`. Die alte Namensstelle bleibt erhalten. |
+| `RecalculationRightCheckTest.kt`, `RuleGraphCalculationPreviewTest.kt` | `SPEC-386` Nr. 4 e) Satz 2 an den beiden Alt-Fällen zum Vorherbild lesen. Für die Vorschau `SPEC-388` Nr. 1 d) an Werten, `MissingInput` oder Aufwand prüfen; bereits getaggte Mandantenfälle haben eigene Zustände. Der Kommentar zur portablen Speichergrenze hat am Einzelwertfall bereits einen Tag zu `SPEC-441` Nr. 6 i). |
+| `RecordIdentityDirectoryTest.kt`, `RoleOwnerPrincipalTest.kt` | `SPEC-224` Nr. 1 und `SPEC-341` Nr. 1 a) am Lesen und Mitschreiben des Lebenszyklus prüfen; Zuordnung, Wirksamkeit und Austrittszeit brauchen eine tragende Teilzusage aus dem Kommentar. Bei Owner-Paaren trägt `SPEC-308` Nr. 1 b) die kanonische Arrayform. `SPEC-463` Nr. 3 wird auf die tatsächlich geprüfte Kanonizitätsgrenze gelesen. |
+| `AssignmentGateTest.kt`, `RoleResponsibilitiesTest.kt` | Die KDoc-Verweise auf `SPEC-309`, `SPEC-314` und `SPEC-465` an die beobachteten Grenzen der Zuweisungsschranke halten. Im bereits getaggten `RoleResponsibilitiesTest` stehen die Teilklauseln von `SPEC-388` Nr. 1 e) an den Fällen; der Klassenkommentar beschreibt den Aufbau. |
+| `AccessSourcesContractTest.kt`, `RoleResponsibilitiesContractTest.kt` | Im Körper ausgewählte Katalog-`fixtureId` und `Verdict.PASS` belegen die beiden Zustandsfälle. Deren `SPEC-304`- und `SPEC-388`-Tags bleiben am jeweiligen Fall. `ERS-CT-01` und `PRS-CT-01` stehen mit Port in der ersten Spalte, `ISO-01` hat mehrere Träger. Die Kennungsform und ihre Matrixbindung tragen [slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). |
+| `AccessTypesTest.kt`, `IdentityTypesTest.kt` | `SPEC-253` Nr. 7 am einzigen per `ServiceLoader` geladenen Provider und dessen Typenliste. Die Deklaration der Typen gegen die Typregistratur trägt der im KDoc genannte `TypartefakteTest` der Referenzanwendung. |
+| `MutationGuardTest.kt`, `MutationParticipantTest.kt`, `RecordSourceAttributesTest.kt` | Die konkrete Wächterentscheidung bleibt `SPEC-356` Nr. 7. Der Verweis auf `SPEC-362` Nr. 4 nennt den Produktvorgang der Identitätslöschung, dessen Abnahme [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt. `SPEC-253` Nr. 10 d) beschreibt den Katalogaufbau im Teilnehmertest. `SPEC-356` Nr. 1 steht am KDoc und als Klassen-Tag des Quellenfalls. |
+
+Kommentare zu Aufbau oder Doubles sind getrennte Fundstellen. Dazu gehören die Digestwerte in `CalculationEventTest`,
+`Vault` und der Speicherfehler in `EngineObjectWriterTest`, `Source` in `MutationReadViewTest`, das Tresor-Double in
+`ObjectDeletionCleanupTest` und die Rechenstands- und Guard-Doubles in `RecalculationRightCheckTest`. Gleiches gilt
+für die Audit-Fixtures in `ObjectMutationCommandRightsTest` und `ObjectMutationRightsOrderTest`, die Helfer
+`InMemory.kt` und `IdentityWelt.kt` sowie reine Kennungen in Fallnamen. Die Zahl der Fälle ohne Tag ist damit keine
+Zahl noch zu setzender Tags. Für die UTF-8-Grenze im Ist-Fall von `IdentityViewGapsTest.kt` trägt
+[slice-453](slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
+die Festlegung.
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -204,8 +235,10 @@ integration-test` mit Docker. Jedes Bestandsmodul ohne Docker-Bedarf bleibt bei 
   Zuordnung Tag → Festlegung gegen den Wortlaut.
 - Erkennung: Fall und Klasse liefert `tools/repo/umzugsbilanz.sh`; `make spec-abdeckung` nennt einen Tag an einer
   Klasse ohne Fall als Hinweis und einen Tag vor keinem Ziel als Befund `ohne-ziel`.
-- Messung am Start: Zahl der Dateien, Fälle und Kennungen je Modul, mit `grep` über die Quellen; trägt der Lauf sie
-  nicht, teilt der Planner nach Modulen (§4).
+- Messung am Start: §3 mit aktuellem `main` und der Zuordnung je Datei und Fall erneuern. Die Zahl der Fälle ohne
+  Tag entsteht je Datei aus der Quellerkennung abzüglich der eindeutigen Fälle in `build/spec-abdeckung/faelle.tsv`
+  nach `make spec-abdeckung` (Welle §5 Nr. 10). Die Liste entfallener Kennungen wird je Datei gegen die Basis gelesen.
+  Die Closure vergleicht dieselben Mengen am finalen Stand.
 
 ## 4. Trigger
 
@@ -215,16 +248,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `done/`.
-Für `blf-engine`: Die Test-Slices der Engine (slice-335, slice-336, slice-337, slice-346, slice-437 bis slice-439)
-liegen in `open/` und halten diesen Slice nicht auf, solange keiner in `in-progress/` liegt; für eine Datei, die einer
-von ihnen in `in-progress/` ändert, wartet das Umformen auf dessen Closure (Rückführung unten), und zweckmäßig startet
-der Slice nach slice-337, damit er nur den Rest nimmt. Für Identität und Zugriff:
+Die Closures von Slice 335, 336, 346 und 438 sind für den Engine-Bestand übernommen. Der laufende
+[slice-337](../in-progress/slice-337-prozesskern-belegen.md) geht der Engine-Startinventur voraus. Sie misst den Rest
+nach seiner Closure am dann geltenden `main`. Für die IAM-Gruppe sind
 [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) und
-[slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
-ändern Testquellen
-von `open-iam-identity` und `open-iam-access`; ihre neuen Fälle tragen Tags nach ihrem Plan, und dieser Slice startet
-nach ihrer Closure und nimmt den Rest. Kein Slice in `in-progress/` ändert Testdateien eines Moduls dieser Gruppe in
-großem Umfang.
+[slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) abgeschlossen.
+Das Umformen wartet auf die Closure jedes laufenden Slice mit umfangreichen Änderungen an denselben Testdateien.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -293,5 +322,7 @@ in Testquellen, Stempel und die Matrix dieser einen Sub-Area.
 `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das Review liest ihn
 gegen den Wortlaut; `BEO-ALL/zusage-ohne-prueffall` — die Matrix macht sie sichtbar;
 `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` — die Matrix wird nach dem letzten Merge von `main` neu erzeugt.
+Die Closure von Slice 416 führt außerdem `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`. §3 bindet deshalb auch alte
+Klassenkommentare in teilgetaggten Dateien an das jeweilige Fallorakel.
 
 Alle berührten Sub-Areas GF.
