@@ -31,7 +31,7 @@ class ProbeTypeModule : TypeModuleProvider {
     override val types: List<Class<*>> = listOf(ProbeType::class.java)
 }
 
-/** Die Annotationen und der Provider von SPEC-253 Nr. 2 bis Nr. 4 sind zur Laufzeit lesbar. */
+/** Die Annotationen und der Provider der Typdeklaration sind zur Laufzeit lesbar. */
 class TypeDeclarationTest {
     private val annotations = listOf(
         ObjectType::class.java, Attribute::class.java, Relation::class.java, Required::class.java,
@@ -41,6 +41,7 @@ class TypeDeclarationTest {
     )
     private val parameters = ProbeType::class.java.declaredConstructors.single().parameterAnnotations
 
+    /** @spec SPEC-253 Nr. 12 */
     @Test
     fun `jede Annotation hat die Laufzeit-Retention`() {
         for (type in annotations) {
@@ -48,6 +49,7 @@ class TypeDeclarationTest {
         }
     }
 
+    /** @spec SPEC-253 Nr. 12 */
     @Test
     fun `die Annotationen der Klasse sind lesbar, die Relation wiederholbar`() {
         val type = ProbeType::class.java
@@ -69,6 +71,7 @@ class TypeDeclarationTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 12 */
     @Test
     fun `die Annotationen der Konstruktorfelder tragen ihre Werte`() {
         assertEquals("renamed", parameters[0].filterIsInstance<Attribute>().single().id)
@@ -84,6 +87,7 @@ class TypeDeclarationTest {
         assertEquals(PseudonymizationMode.TOKENIZED, parameters[5].filterIsInstance<Pseudonymized>().single().value)
     }
 
+    /** @spec SPEC-253 Nr. 4 */
     @Test
     fun `der Provider wird über ServiceLoader gefunden und nennt die Typklassen`() {
         val providers = ServiceLoader.load(TypeModuleProvider::class.java).toList()

@@ -14,7 +14,7 @@ import java.sql.SQLException
 import java.sql.SQLTimeoutException
 import java.time.Duration
 
-/** Zusagen aus SPEC-441 Nr. 2 h) ohne Datenbank: Die Verbindungen sind Attrappen, die Uhr ist von Hand gestellt. */
+/** Zusagen des Verbindungsvorrats ohne Datenbank: Die Verbindungen sind Attrappen, die Uhr ist von Hand gestellt. */
 class PostgresConnectionPoolTest {
     private class Fake {
         var valid = true
@@ -75,6 +75,7 @@ class PostgresConnectionPoolTest {
         lifetime: Duration = Duration.ofMinutes(30),
     ) = PostgresConnectionPool(source.open, PersistenceSettings(size, wait, lifetime)) { now }
 
+    /** @spec SPEC-441 Nr. 2 h) (1) */
     @Test
     fun `der Vorrat oeffnet bei der Initialisierung genau die gewaehlte Zahl und keine weitere`() {
         pool(size = 3).use { pool ->
@@ -85,6 +86,12 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /**
+     * Die Untergrenze der Wartezeit und die `SQLTimeoutException` gelten so im Code; die Spezifikation nennt die
+     * Obergrenze und das Ergebnis `UNAVAILABLE` von `execute`.
+     *
+     * @spec SPEC-441 Nr. 2 h) (3)
+     */
     @Test
     fun `ohne freie Verbindung endet die Leihe nach der Wartegrenze, nicht frueher und nicht spaeter, mit einer SQLException`() {
         pool(size = 1, wait = Duration.ofMillis(200)).use { pool ->
@@ -96,6 +103,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `die Ersatzverbindung steht im Platz, die naechste Leihe oeffnet keine weitere und close schliesst sie`() {
         val pool = pool(size = 1)
@@ -124,6 +132,13 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /**
+     * Ein scheiterndes Rollback zählt hier als Fehler der Verbindung. SPEC-441 Nr. 2 h) (2) schließt eine Verbindung
+     * nach einem Fehler der Verbindung; ob das Rollback darunter fällt oder allein Fehler der Verwendung gemeint sind,
+     * steht offen.
+     *
+     * @spec SPEC-441 Nr. 2 h) (2)
+     */
     @Test
     fun `scheitert das Rollback bei der Rueckgabe, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
         pool(size = 1).use { pool ->
@@ -152,6 +167,12 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /**
+     * Eine Ausnahme der Prüfung zählt als nicht bestanden. SPEC-441 Nr. 2 h) (2) ersetzt eine Verbindung, die die
+     * Prüfung nicht besteht; ob eine Ausnahme darunter fällt oder allein das Ergebnis `false`, steht offen.
+     *
+     * @spec SPEC-441 Nr. 2 h) (2)
+     */
     @Test
     fun `wirft die Pruefung eine Ausnahme, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
         pool(size = 1).use { pool ->
@@ -165,6 +186,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `die Pruefung vor dem Verleihen hat fuenf Sekunden Frist`() {
         pool(size = 1).use { pool ->
@@ -199,6 +221,12 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /**
+     * Das Rollback einer offenen Transaktion bei der Rückgabe gilt so im Code; die Spezifikation nennt die Rückgabe
+     * nach Commit oder Rollback.
+     *
+     * @spec SPEC-441 Nr. 2 h) (2)
+     */
     @Test
     fun `eine zurueckgegebene Verbindung wird wieder verliehen, nach Rollback einer offenen Transaktion`() {
         pool(size = 1).use { pool ->
@@ -217,6 +245,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `eine Verbindung, deren Pruefung scheitert, wird geschlossen und durch eine neue ersetzt`() {
         pool(size = 1).use { pool ->
@@ -232,6 +261,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `eine Verbindung, deren letzte Verwendung mit einem Fehler der Verbindung endete, wird ersetzt`() {
         pool(size = 1).use { pool ->
@@ -248,6 +278,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `ein Fehler ohne Bezug zur Verbindung laesst sie im Vorrat`() {
         pool(size = 1).use { pool ->
@@ -263,6 +294,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (2) */
     @Test
     fun `eine Verbindung ueber dem Hoechstalter wird ersetzt, eine genau darauf nicht`() {
         pool(size = 1, lifetime = Duration.ofSeconds(10)).use { pool ->

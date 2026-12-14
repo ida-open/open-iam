@@ -9,7 +9,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Welche Werte die Spalten dieses Wegs binden (SPEC-001: `UndeterminedValue` und `PseudonymizedValue` nicht). */
+/**
+ * Welche Werte die Spalten dieses Wegs binden: `UndeterminedValue` und `PseudonymizedValue` nicht. Die Fälle halten
+ * das Ist fest. SPEC-446 Nr. 3 h) nennt einen Wert falschen Typs einen Programmfehler, SPEC-256 Nr. 2 bildet einen
+ * unbestimmten Wert auf `NULL` ab; ob die Abweisung in `bind` oder vor `bind` liegt, steht offen.
+ */
 class BindTest {
     private fun statement(calls: MutableList<String>) = Proxy.newProxyInstance(
         PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java),

@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Fehlercodes der Verweisfunktionen (SPEC-501), der führenden Quelle (SPEC-358 Nr. 1), des Mandantenkontexts
- * (SPEC-302), der Gleichheitsauswahl (SPEC-292, SPEC-238 Nr. 3) und der Zuordnung (SPEC-346 Nr. 3) stehen in der
+ * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl, der
+ * Zuordnung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus, Principals, Quellen) stehen in der
  * Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
@@ -44,26 +44,51 @@ class ErrorCodeTest {
 
     private val identityCodes = listOf("IDENTITY_CONTEXT_MISMATCH")
 
+    /**
+     * Die neun Codes stehen je in der Fehlercode-Tabelle ihrer Festlegung.
+     *
+     * @spec SPEC-302
+     * @spec SPEC-345
+     * @spec SPEC-120
+     * @spec SPEC-350
+     * @spec SPEC-368
+     */
     @Test
     fun `die Codes der IAM-Ports sind in der Menge und tragen ihren Namen`() {
         iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-358 Nr. 1 */
     @Test
     fun `die Codes von SPEC-358 sind in der Menge und tragen ihren Namen`() {
         sourceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /**
+     * @spec SPEC-302
+     * @spec SPEC-292
+     * @spec SPEC-238 Nr. 3
+     */
     @Test
     fun `die Codes von SPEC-302 SPEC-292 und SPEC-238 sind in der Menge und tragen ihren Namen`() {
         queryCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-346 Nr. 3 */
     @Test
     fun `die Codes von SPEC-346 sind in der Menge und tragen ihren Namen`() {
         identityCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /**
+     * Die vier Codes stehen in der Menge. `PRINCIPAL_KEY_UNAVAILABLE` nennt SPEC-350 auch für das Entfernen von
+     * Verweisen.
+     *
+     * @spec SPEC-501 Nr. 2
+     * @spec SPEC-501 Nr. 6
+     * @spec SPEC-501 Nr. 7 c)
+     * @spec SPEC-350
+     */
     @Test
     fun `die Codes von SPEC-501 sind in der Menge und tragen ihren Namen`() {
         referenceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }

@@ -6,10 +6,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Form von `ChainVerification` und `Finding` (SPEC-222 Nr. 4). */
+/** Form von `ChainVerification` und `Finding`. */
 class AuditVerificationTest {
     private val id = UUID(0, 1)
 
+    /** @spec SPEC-222 Nr. 4 g) */
     @Test
     fun `NOT_EXECUTED traegt allein tenantId`() {
         val notExecuted = ChainVerification(TenantId("a"), VerificationResult.NOT_EXECUTED)
@@ -18,6 +19,12 @@ class AuditVerificationTest {
         assertNull(ChainVerification(null, VerificationResult.NOT_EXECUTED).tenantId)
     }
 
+    /**
+     * Der Fall hält fest, dass `NOT_EXECUTED` keine weiteren Felder trägt; die Abweisung mit
+     * `IllegalArgumentException` gilt so im Code, die Spezifikation nennt sie nicht.
+     *
+     * @spec SPEC-222 Nr. 4 g)
+     */
     @Test
     fun `NOT_EXECUTED mit einem weiteren Feld oder einem Befund ist ungueltig`() {
         val tenant = TenantId("a")
@@ -30,6 +37,10 @@ class AuditVerificationTest {
         }
     }
 
+    /**
+     * @spec SPEC-222 Nr. 4
+     * @spec SPEC-222 Nr. 4 c)
+     */
     @Test
     fun `OK und FINDINGS tragen jedes Feld`() {
         val findings = listOf(Finding(FindingCode.HASH_MISMATCH, auditId = id))
@@ -42,6 +53,7 @@ class AuditVerificationTest {
         }
     }
 
+    /** @spec SPEC-222 Nr. 4 e) und f) */
     @Test
     fun `die Schwere eines Befunds folgt seinem Code nach SPEC-222 Nr 4 e und f`() {
         val manipulation = setOf(
@@ -57,6 +69,7 @@ class AuditVerificationTest {
         }
     }
 
+    /** @spec SPEC-482 Nr. 5 */
     @Test
     fun `der Bericht ohne Restore fuehrt keine Pruefung`() {
         val report = InitializationReport(ArchiveReport.Enabled(false), 0)

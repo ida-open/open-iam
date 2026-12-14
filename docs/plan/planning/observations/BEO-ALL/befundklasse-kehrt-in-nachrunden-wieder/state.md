@@ -14,3 +14,7 @@ stehen im Plan (`wave-011-testabdeckung` §5, Regeln 1 bis 4); Reste der Klasse 
 **Wirkung seit slice-420:** Eine Nacharbeit zu einem Tag-Befund schließt die Klasse über die Datei und ergänzt, statt zu
 ersetzen (`wave-011-testabdeckung` §5, Regel 11 des Eintrags „seit slice-420“); die Wellen-Closure liest den
 Eintrag.
+
+**Wirkung seit slice-419:** Der Satz, der die Spezifikation verneint, nennt seine Suchbegriffe im Bericht, und die
+Suche schließt Typ-, Feld- und Spaltennamen und die verneinte Wirkung ein (`wave-011-testabdeckung` §5, Regel 9 in der
+Fassung „seit slice-419“); die Wellen-Closure liest den Eintrag.

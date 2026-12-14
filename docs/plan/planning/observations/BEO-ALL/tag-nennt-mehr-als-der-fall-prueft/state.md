@@ -12,3 +12,6 @@ Wellen-Closure liest den Eintrag.
 **Wirkung seit slice-420:** Eine Nacharbeit zu einem Tag-Befund liest jeden Tag des Falls und jeden Klassen-Tag der
 Datei gegen den Rumpf (`wave-011-testabdeckung` §5, Regel 11 des Eintrags „seit slice-420“). Mit slice-420 fünf
 Evidence-Dateien; die Wellen-Closure liest den Eintrag. Träger des Ist-Falls unter `SPEC-087`: slice-446.
+
+**Wirkung seit slice-419:** Mit slice-419 sechs Evidence-Dateien; die Wellen-Closure liest den Eintrag. Träger des
+Falls unter `SPEC-383`: slice-448 (Nr. 2).

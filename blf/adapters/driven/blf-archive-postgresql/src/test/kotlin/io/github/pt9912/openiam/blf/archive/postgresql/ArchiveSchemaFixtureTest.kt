@@ -5,9 +5,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 /**
- * Ableitung des neutralen Schemas der Integrationseinheit (SPEC-542 Anm. 10 Nr. 8 a)): Das Archiv leitet sein Schema
- * nicht aus Typen ab, es liefert es als Ressource aus; das Fixture `ddl/schema.yaml` neben dem DDL gleicht ihr Byte für
- * Byte, und eine Kopie mit einem geänderten Byte gleicht ihr nicht.
+ * Ableitung des neutralen Schemas der Integrationseinheit: Das Archiv leitet sein Schema nicht aus Typen ab, es
+ * liefert es als Ressource aus; das Fixture `ddl/schema.yaml` neben dem DDL gleicht ihr Byte für Byte, und eine Kopie
+ * mit einem geänderten Byte gleicht ihr nicht.
+ *
+ * @spec SPEC-542 Anm. 10 Nr. 8 a)
  */
 class ArchiveSchemaFixtureTest {
     private val fixture = checkNotNull(javaClass.getResourceAsStream("/ddl/schema.yaml")) {

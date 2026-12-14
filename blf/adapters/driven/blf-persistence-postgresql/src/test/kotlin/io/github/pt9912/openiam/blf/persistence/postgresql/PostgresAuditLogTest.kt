@@ -27,7 +27,7 @@ import java.util.UUID
 /**
  * `PostgresAuditLog.append` gegen aufgezeichnete Statements, nicht gegen eine Datenbank (ein Lesen aus der Spalte liegt
  * in `KetteMitDriftIntegrationTest` unter `make integration-test`): die Spalten `governance` und `drift` von
- * `blf_audit` (SPEC-123 g), SPEC-441 Nr. 7), Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
+ * `blf_audit`, Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
  */
 class PostgresAuditLogTest {
     private class Statement(val sql: String) {
@@ -99,6 +99,12 @@ class PostgresAuditLogTest {
         governance = governance, drift = drift,
     )
 
+    /**
+     * Die Spalten und ihre JSON-Form wählt der Adapter; die Felder von `drift` und `governance` stehen darin.
+     *
+     * @spec SPEC-123 g)
+     * @spec SPEC-441 Nr. 7
+     */
     @Test
     fun `drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert`() {
         val with = append(draft(null, Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true)))
@@ -115,6 +121,7 @@ class PostgresAuditLogTest {
         assertEquals("""{"identityId":"i","transition":"CREATE"}""", without.parameters[20])
     }
 
+    /** @spec SPEC-441 Nr. 7 */
     @Test
     fun `der gebundene Wert fuer governance liest sich unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheit`() {
         val governance = Governance(
@@ -132,6 +139,7 @@ class PostgresAuditLogTest {
         assertEquals(false, stored.contains('\n'), "der Zeilenumbruch im Wert steht maskiert in der Spalte")
     }
 
+    /** @spec SPEC-123 Manipulationserkennung a) (3) */
     @Test
     fun `occurred_at traegt den Zeitpunkt in der Form des Hashes, auf Millisekunden abgeschnitten`() {
         val at = Instant.parse("2026-12-03T10:00:00.123456789Z")
@@ -140,6 +148,12 @@ class PostgresAuditLogTest {
         assertEquals("2026-12-03T10:00:00.123Z", stored)
     }
 
+    /**
+     * Dass der Kopf zuerst angelegt wird, gilt so im Code; die Spezifikation nennt das Sperren, das Übergeben an `seal`
+     * und das Speichern des neuen Kopfs.
+     *
+     * @spec SPEC-441 Nr. 7
+     */
     @Test
     fun `die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben`() {
         val statements = appendAll(draft())
@@ -152,6 +166,12 @@ class PostgresAuditLogTest {
         statements.forEach { assertEquals("a", it.parameters[if (it === statements[3]) 4 else 1]) }
     }
 
+    /**
+     * Die Folgenummer ist kein Feld des Ereignisses; ihre Zählung gilt so im Code. Die Spezifikation nennt, dass `seal`
+     * den Kopf erhält.
+     *
+     * @spec SPEC-441 Nr. 7
+     */
     @Test
     fun `die Folgenummer des Eintrags und des Kopfs ist die des Kopfs plus eins, seal sieht den Kopf`() {
         var sealed: AuditHead? = null
@@ -162,6 +182,7 @@ class PostgresAuditLogTest {
         assertEquals(AuditHead(headAuditId, "kopf-hash"), sealed)
     }
 
+    /** @spec SPEC-441 Nr. 7 */
     @Test
     fun `der Kopf nimmt Audit-Id und Hash des Eintrags auf`() {
         val update = appendAll(draft()).last()
@@ -170,6 +191,12 @@ class PostgresAuditLogTest {
         assertEquals("e", update.parameters[3])
     }
 
+    /**
+     * Der Entwurf kommt aus `seal`; stammt er von einem anderen Mandanten als die Kette, wirft `append` eine
+     * `IllegalStateException`, nachdem es den Kopf angelegt und gesperrt hat, und schreibt kein Ereignis. SPEC-441
+     * Nr. 2 g) nennt für einen Mandanten, der nicht zum `scope` passt, die `ScopeViolation` vor jedem Zugriff; ob das
+     * Ergebnis von `seal` darunter fällt, steht offen.
+     */
     @Test
     fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {
         val statements = mutableListOf<Statement>()
