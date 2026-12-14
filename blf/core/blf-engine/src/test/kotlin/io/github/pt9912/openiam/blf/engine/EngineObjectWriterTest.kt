@@ -114,6 +114,7 @@ class EngineObjectWriterTest {
 
         override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
             requireOwnTenant(tx, tenantId)
+            requireOwnTenant(tx, context.tenantId)
             failure?.let { throw it }
             added += context.attributeId to token
         }
@@ -328,7 +329,8 @@ class EngineObjectWriterTest {
         seed()
         val asked = mutableListOf<Triple<String, UUID, Pseudonymization>>()
         var verdict: Boolean? = true
-        equality = PseudonymValueEquality { _, attribute, objectId, mode, storedForm, proposed ->
+        equality = PseudonymValueEquality { tx, attribute, objectId, mode, storedForm, proposed ->
+            requireOwnTenant(tx, attribute.tenantId)
             asked += Triple(attribute.attributeId, objectId, mode)
             assertEquals(PseudonymizedValue("D1.k1.YWJj"), storedForm)
             assertEquals(TypedValue.Text("ada@example.org"), proposed)
@@ -370,7 +372,11 @@ class EngineObjectWriterTest {
     fun `der Quellschutz vergleicht nur genannte Attribute, die gespeichert pseudonymisiert sind`() {
         seed()
         val asked = mutableListOf<String>()
-        equality = PseudonymValueEquality { _, attribute, _, _, _, _ -> asked += attribute.attributeId; true }
+        equality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
+            requireOwnTenant(tx, attribute.tenantId)
+            asked += attribute.attributeId
+            true
+        }
         val w = writer()
         val handle = w.open(tx, write, listOf(update(mapOf(
             "name" to TypedValue.Text("Bo"), "phone" to TypedValue.Text("123"),

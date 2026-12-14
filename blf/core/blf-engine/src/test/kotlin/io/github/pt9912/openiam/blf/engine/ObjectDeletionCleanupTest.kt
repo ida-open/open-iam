@@ -50,6 +50,7 @@ class ObjectDeletionCleanupTest {
     private val vault = object : PseudonymVault by NoVault {
         override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
             requireOwnTenant(tx, tenantId)
+            requireOwnTenant(tx, context.tenantId)
             releaseFailure?.let { throw it }
             check(tenantId == context.tenantId)
             releaseTenants += tenantId to context.tenantId

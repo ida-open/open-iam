@@ -115,6 +115,8 @@ class ObjectWriteBackTest {
                 tx: Transaction, tenantId: TenantId, context: AttributeContext,
                 token: String,
             ) {
+                requireOwnTenant(tx, tenantId)
+                requireOwnTenant(tx, context.tenantId)
                 added += context.attributeId to token
             }
             override fun find(

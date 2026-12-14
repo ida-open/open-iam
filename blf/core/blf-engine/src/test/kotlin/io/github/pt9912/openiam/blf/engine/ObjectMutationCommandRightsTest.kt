@@ -313,7 +313,10 @@ internal class ObjectMutationCommandRightsTest {
         listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
         isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
-        rightsMutation = rights, pseudonymEquality = PseudonymValueEquality { _, _, _, _, _, _ -> true },
+        rightsMutation = rights, pseudonymEquality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
+            requireOwnTenant(tx, attribute.tenantId)
+            true
+        },
         pseudonymKeys = keys,
     )
     private val port = component()
