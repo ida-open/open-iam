@@ -160,10 +160,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
 | [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
-| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 16 | 0 | 0 | 0 |
+| [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 15 | 0 | 0 | 0 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | 1 | 0 | 0 | 0 |
-| [LH-FA-14.a](../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) | 1 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
@@ -486,10 +485,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
 | `SPEC-002` | 1 | 0 | 0 | 0 |
-| `SPEC-004` | 8 | 0 | 0 | 0 |
+| `SPEC-004` | 7 | 0 | 0 | 0 |
 | `SPEC-005` | 1 | 0 | 0 | 0 |
 | `SPEC-011` | 4 | 0 | 0 | 0 |
-| `SPEC-027` | 5 | 0 | 0 | 0 |
+| `SPEC-027` | 3 | 0 | 0 | 0 |
 | `SPEC-041` | 48 | 0 | 0 | 0 |
 | `SPEC-042` | 11 | 0 | 0 | 0 |
 | `SPEC-081` | 11 | 0 | 0 | 0 |

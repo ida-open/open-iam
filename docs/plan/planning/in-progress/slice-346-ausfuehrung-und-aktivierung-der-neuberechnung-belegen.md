@@ -229,7 +229,15 @@ stehen weiterhin unter „Beobachtete Läufe“.
   bei der Closure.
 - `make integration-test` meldete fünf Einheiten als PASS. Der Docker-Lauf erneuerte die drei Stempel
   für Archiv, PostgreSQL-Persistenz und Keycloak. Die beiden DDL-Einheiten konnten ihre Stempel übernehmen.
-  `make stempel-check` auf `3b07451ed` bestätigte alle Stempel. Alle 19 neuen Fälle sind auf JDK 21 und 25 grün.
+  `make stempel-check` auf `3b07451ed` bestätigte alle Stempel. Bis zum Review bestanden 19 neue Fälle auf JDK 21 und 25.
+
+- Nacharbeit auf `f3f801fc5`: Die 20 Fälle bestanden unter JDK 21 und 25. `make spec-abdeckung` meldete
+  0 Formbefunde. Das Abdeckungsgate meldete für `blf-engine` erneut 2.961 von 3.201 Zeilen (92,5 %) und
+  2.039 von 2.584 Zweigen (78,9 %). Die Untergrenze bleibt 90 %. Die gepinnten JDKs lieferten im Worker-Fall
+  die nominalen Schlafdauern für beide Eingabewerte.
+- Die Produktgegenproben liefen erneut im isolierten Arbeitsbaum von `f3f801fc5`. Der Runner meldete weiter
+  `WorkResult(processed=2, more=true)` nach zwei abgeschlossenen Aufträgen. Der Worker-Aufrufabstand sank
+  bei konfigurierten 999.999 ns auf 2.011 ns.
 
 ### Benannt statt gebaut
 
