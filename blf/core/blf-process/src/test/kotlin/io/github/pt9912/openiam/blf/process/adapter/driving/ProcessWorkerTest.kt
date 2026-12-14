@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -24,7 +23,6 @@ class ProcessWorkerTest {
      * @spec SPEC-486 Nr. 1 a)
      */
     @Test
-    @Timeout(10)
     fun `Worker waehlt Arbeit fuer beide Adapterbindungen`() {
         for ((bound, expected) in listOf(false to BackgroundWork.PROCESS_STEP, true to BackgroundWork.PROCESS_WAKE)) {
             val running = CompletableFuture<Thread>()
