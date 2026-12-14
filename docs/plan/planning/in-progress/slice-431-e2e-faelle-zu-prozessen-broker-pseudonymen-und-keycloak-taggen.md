@@ -118,19 +118,23 @@ von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD 
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
-| `ProzessTest.kt` | 17 | 0 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) SPEC-268 SPEC-401 SPEC-465 | Szenario und Anforderung am Start zu messen |
-| `ProzessArbeitsTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `ProzessBrokerDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `ProzessKorrelationDurchstichTest.kt` | 4 | 0 | SPEC-042 | Szenario und Anforderung am Start zu messen |
-| `ProzessLadeauditDurchstichTest.kt` | 4 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `BrokerIntakePostgresTest.kt` | 6 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `PseudonymKeyStoreDurchstichTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `PostgresPseudonymVaultDurchstichTest.kt` | 3 | 0 | — | Szenario und Anforderung am Start zu messen |
-| `KeycloakDurchstichTest.kt` | 12 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-166 | Szenario und Anforderung am Start zu messen |
-| `GanzerWegTest.kt` | 1 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-187 SPEC-249 | Szenario und Anforderung am Start zu messen |
-| `BetreibergebundenesKeycloakZielTest.kt` | 2 | 0 | — | Szenario und Anforderung am Start zu messen |
+| `ProzessTest.kt` | 17 | 0 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) SPEC-268 SPEC-401 SPEC-465 | Prozessanlage und Wiederholung `SPEC-124`, Rollenbefehle `SPEC-401`/`SPEC-309`, Hülle `SPEC-465`, Lese- und Ausführungsports `SPEC-491`/`SPEC-454`, Warteschritte `SPEC-462` |
+| `ProzessArbeitsTest.kt` | 3 | 0 | — | Wake und Wiederaufnahme `SPEC-454`, vorgemerkte Ereignisse und Frist `SPEC-462` |
+| `ProzessBrokerDurchstichTest.kt` | 2 | 0 | — | Rollen und Quittung `SPEC-429`, Aufbewahrungsfrist und Urheberspur `SPEC-402`, Prozessanlage `SPEC-124` |
+| `ProzessKorrelationDurchstichTest.kt` | 4 | 0 | SPEC-042 | Form, Bestand und Vergleich `SPEC-042` h), Vormerkung und Verbrauch `SPEC-462` |
+| `ProzessLadeauditDurchstichTest.kt` | 4 | 0 | — | Ladeabweisung `SPEC-041`, gültige Lease und Ergebnis des Schritts `SPEC-454` |
+| `BrokerIntakePostgresTest.kt` | 6 | 0 | — | Rollen und Quittung `SPEC-429`, Erklärung `SPEC-492`, Spur `SPEC-402`, Transaktionsgrenzen `SPEC-026`/`SPEC-441` und `SPEC-428` |
+| `PseudonymKeyStoreDurchstichTest.kt` | 2 | 0 | — | Erstbindung und Sperre der Siegelzeile `SPEC-236`, Konflikt `SPEC-441` |
+| `PostgresPseudonymVaultDurchstichTest.kt` | 3 | 0 | — | Atomarität `SPEC-026`/`SPEC-236`, wertfreier Tresorfehler `SPEC-236` |
+| `KeycloakDurchstichTest.kt` | 12 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-166 | Zielbindung `SPEC-357`, Verifikation und Wiederaufnahme `SPEC-119`/`SPEC-450`, Abgleich `SPEC-220`/`SPEC-365` |
+| `GanzerWegTest.kt` | 1 | 0 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) SPEC-187 SPEC-249 | Ablauf der Basiskomposition `SPEC-187`, Rollenbefehle `SPEC-401`, Zielverifikation `SPEC-119`, Auditkette `SPEC-222`/`SPEC-249` |
+| `BetreibergebundenesKeycloakZielTest.kt` | 2 | 0 | — | Wirksame Betreiberbindung `SPEC-357`, Geltungsbereich `SPEC-095`, Zielkonfiguration `SPEC-452` |
 | `BrokerIntakePostgresFixture.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `BrokerDigestProbe.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
+
+**Startabgleich:** `862e7e357` bestätigt 56 Fälle in 11 Testdateien ohne `@spec` sowie zwei Hilfsdateien.
+Die Fälle prüfen Zustandsübergänge und Pfadabschnitte. Der Abgleich je Fall prüft zusätzlich die vollständigen
+Orakel der Framework-, Regelpaket-, Keycloak-, Provisionierungs- und Pseudonymisierungs-Kataloge.
 
 Kosten der Läufe: Jede Datei unter `referenzanwendung/` ist ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7; die Closure
 fährt jedes bestehende E2E-Target nach Nr. 1 dort (`make help` nennt sie), nacheinander und nie zugleich mit einem
