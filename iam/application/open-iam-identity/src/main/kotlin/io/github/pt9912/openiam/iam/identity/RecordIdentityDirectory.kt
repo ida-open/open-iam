@@ -30,7 +30,8 @@ import java.util.UUID
  * Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität das Ziel von
  * `identity_responsible`, ohne diese Relation sie selbst (SPEC-348 Nr. 5); sie hängt nicht vom Prinzipal-Link ab.
  * Wirksam ist eine Verantwortliche, wenn die Zielidentität vorhanden, `ACTIVE` und ohne fälligen Austritt ist
- * (SPEC-338 Nr. 3). Grenze: Der Datensatz führt `responsibility.lost` nicht; [assignee] liest es nicht.
+ * (SPEC-338 Nr. 3). Eine Identität in `DELETED` ist vorhanden, nicht `ACTIVE`, und ihre Person zählt. Grenze: Der
+ * Datensatz führt `responsibility.lost` nicht; [assignee] liest es nicht.
  */
 class RecordIdentityDirectory(
     private val records: RecordStore,
@@ -67,14 +68,14 @@ class RecordIdentityDirectory(
     }
 
     internal fun callerIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): CallerIdentity? {
-        val record = present(tx, tenantId, identityId) ?: return null
+        val record = stored(tx, tenantId, identityId) ?: return null
         val active = record.text("state") == DirectoryState.ACTIVE.name &&
             activeAt(record, at, zone(tx, tenantId))
         return CallerIdentity(identityId.toString(), CallerKind.valueOf(record.text("kind")), active)
     }
 
     internal fun includes(tx: Transaction, tenantId: TenantId, identityId: UUID): Boolean =
-        present(tx, tenantId, identityId) != null
+        stored(tx, tenantId, identityId) != null
 
     internal fun presentPerson(tx: Transaction, tenantId: TenantId, identityId: UUID): UUID? {
         if (!includes(tx, tenantId, identityId)) return null
@@ -92,9 +93,6 @@ class RecordIdentityDirectory(
             after = page.lastOrNull()?.relationId
         } while (page.size == IDENTITY_PAGE_SIZE)
     }
-
-    private fun present(tx: Transaction, tenantId: TenantId, identityId: UUID): Record? =
-        stored(tx, tenantId, identityId)?.takeUnless { it.text("state") == DirectoryState.DELETED.name }
 
     private fun stored(tx: Transaction, tenantId: TenantId, identityId: UUID): Record? =
         records.get(
