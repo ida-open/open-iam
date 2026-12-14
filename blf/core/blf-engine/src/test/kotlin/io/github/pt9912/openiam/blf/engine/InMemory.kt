@@ -39,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -55,6 +56,15 @@ import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
+
+/**
+ * Ein Speicher nimmt allein den Mandanten seines Geltungsraums: `TENANT(t)` passt zu `t`, jeder andere Mandant ist
+ * `ScopeViolation`, im Geltungsraum `INSTALLATION` schränkt er den Mandanten nicht ein (SPEC-441 Nr. 2 g)).
+ */
+internal fun requireOwnTenant(tx: Transaction, tenantId: TenantId) {
+    val scope = tx.scope
+    if (scope is TransactionScope.Tenant && scope.tenantId != tenantId) throw ScopeViolation()
+}
 
 /** Datenhaltung im Speicher: Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht. */
 class InMemoryState {
@@ -135,8 +145,11 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
         throw UnsupportedOperationException()
 
-    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
-        state.objects[Triple(tenantId, typeId, objectId)]
+    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean):
+        ObjectInstance? {
+        requireOwnTenant(tx, tenantId)
+        return state.objects[Triple(tenantId, typeId, objectId)]
+    }
 
     override fun insert(
         tx: Transaction,
@@ -144,6 +157,8 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
+        requireOwnTenant(tx, tenantId)
+        check(instance.tenantId == tenantId)
         state.objects[Triple(tenantId, instance.typeId, instance.id)] = instance
         state.history += tenantId to instance
         state.writes += "object"
@@ -156,6 +171,8 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
+        requireOwnTenant(tx, tenantId)
+        check(instance.tenantId == tenantId)
         val key = Triple(tenantId, instance.typeId, instance.id)
         if (state.objects[key]?.version != expectedVersion) return false
         state.objects[key] = instance
@@ -209,6 +226,7 @@ class InMemoryOutbox(private val state: InMemoryState) : OutboxStore by UnusedOu
     var failWith: RuntimeException? = null
 
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
+        requireOwnTenant(tx, tenantId)
         failWith?.let { throw it }
         state.outbox += tenantId to entry
         state.writes += "outbox"
@@ -222,6 +240,7 @@ class InMemoryAudit(private val state: InMemoryState) : AuditWriter {
     val scopes = mutableListOf<TransactionScope>()
 
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+        if (scope != tx.scope) throw ScopeViolation()
         failWith?.let { throw it }
         scopes += scope
         state.audit += events
@@ -231,6 +250,7 @@ class InMemoryAudit(private val state: InMemoryState) : AuditWriter {
 
 class RecordingParticipant(private val state: InMemoryState) : MutationParticipant {
     override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+        requireOwnTenant(tx, tenantId)
         changes.forEach { state.participated += tenantId to it }
         state.writes += "participant"
     }
@@ -264,7 +284,10 @@ class InMemoryJobs(private val state: InMemoryState) :
     RecalculationStore,
     RecalculationStoreInputs by UnusedRecalculationInputs,
     RecalculationStoreBlocks by UnusedRecalculationBlocks {
-    override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean) = state.jobs[tenantId to jobId]
+    override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? {
+        requireOwnTenant(tx, tenantId)
+        return state.jobs[tenantId to jobId]
+    }
 
     override fun findByCause(
         tx: Transaction,
@@ -274,12 +297,16 @@ class InMemoryJobs(private val state: InMemoryState) :
         causeId: UUID,
         causeVersion: Long,
         forUpdate: Boolean,
-    ) = state.jobs.values.singleOrNull {
-        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion &&
-            it.cause == RecalculationCause.Change(causeId) && it.causeVersion == causeVersion
+    ): RecalculationJob? {
+        requireOwnTenant(tx, tenantId)
+        return state.jobs.values.singleOrNull {
+            it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion &&
+                it.cause == RecalculationCause.Change(causeId) && it.causeVersion == causeVersion
+        }
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
+        requireOwnTenant(tx, tenantId)
         check(job.tenantId == tenantId)
         val jobKey = tenantId to job.jobId
         val existing = state.jobs[jobKey]
@@ -294,20 +321,24 @@ class InMemoryJobs(private val state: InMemoryState) :
             existing.cause == job.cause && existing.causeVersion == job.causeVersion
 
     override fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean {
+        requireOwnTenant(tx, tenantId)
         val stored = state.jobs[tenantId to job.jobId] ?: return false
         if (stored.leaseVersion != expectedLeaseVersion) return false
         state.jobs[tenantId to job.jobId] = job
         return true
     }
 
-    override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int) = state.jobs.values
-        .filter { it.tenantId == tenantId }
-        .filter {
-            (it.status == RecalculationStatus.PENDING && !it.nextRunAt.isAfter(now)) ||
-                (it.status == RecalculationStatus.IN_PROGRESS && !it.leaseUntil!!.isAfter(now))
-        }
-        .sortedBy { it.nextRunAt }
-        .take(limit)
+    override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> {
+        requireOwnTenant(tx, tenantId)
+        return state.jobs.values
+            .filter { it.tenantId == tenantId }
+            .filter {
+                (it.status == RecalculationStatus.PENDING && !it.nextRunAt.isAfter(now)) ||
+                    (it.status == RecalculationStatus.IN_PROGRESS && !it.leaseUntil!!.isAfter(now))
+            }
+            .sortedBy { it.nextRunAt }
+            .take(limit)
+    }
 
     override fun countPending(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long> =
         throw UnsupportedOperationException()
@@ -327,10 +358,14 @@ class InMemoryJobs(private val state: InMemoryState) :
         limit: Int,
     ): List<RecalculationJob> = throw UnsupportedOperationException()
 
-    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) = Unit
+    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) = requireOwnTenant(tx, tenantId)
 
-    override fun completedSequences(tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String) =
-        state.sequences[Triple(tenantId, objectId, packageId)].orEmpty()
+    override fun completedSequences(
+        tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String,
+    ): Map<String, Long> {
+        requireOwnTenant(tx, tenantId)
+        return state.sequences[Triple(tenantId, objectId, packageId)].orEmpty()
+    }
 
     override fun recordCompletedSequence(
         tx: Transaction,
@@ -431,6 +466,7 @@ internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger 
 
 internal object SharedCounter : CounterStore {
     override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+        requireOwnTenant(tx, tenantId)
         check(counter == CounterKey.Rights && mode == CounterMode.SHARED)
         return 0
     }

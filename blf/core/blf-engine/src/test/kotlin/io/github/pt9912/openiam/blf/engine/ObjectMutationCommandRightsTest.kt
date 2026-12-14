@@ -123,6 +123,7 @@ internal class ObjectMutationCommandRightsTest {
     private var checkedChange: RightsChange? = null
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+            requireOwnTenant(tx, tenantId)
             phase("Rechte öffnen")
             return object : RightsChangeHandle {}
         }
@@ -148,15 +149,16 @@ internal class ObjectMutationCommandRightsTest {
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { phase("Lesen") }
+            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
 
         override fun between(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
         ) = relationRows.values.singleOrNull {
             it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
-        }.also { phase("Lesen") }
+        }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             relationRows[relation.relationId] = relation
         }
@@ -164,19 +166,23 @@ internal class ObjectMutationCommandRightsTest {
         override fun delete(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
         ): Boolean {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             return relationRows.remove(relationId) != null
         }
 
         override fun bySource(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
-        ) = page(relationTypeId, after) { it.sourceId == sourceId }
+        ) = page(tx, tenantId, relationTypeId, after) { it.sourceId == sourceId }
 
         override fun byTarget(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
-        ) = page(relationTypeId, after) { it.targetId == targetId }
+        ) = page(tx, tenantId, relationTypeId, after) { it.targetId == targetId }
 
-        private fun page(type: String, after: UUID?, end: (RelationInstance) -> Boolean): List<RelationInstance> {
+        private fun page(
+            tx: Transaction, tenantId: TenantId, type: String, after: UUID?, end: (RelationInstance) -> Boolean,
+        ): List<RelationInstance> {
+            requireOwnTenant(tx, tenantId)
             phase("Lesen")
             if (after != null) return emptyList()
             return relationRows.values.filter { it.relationTypeId == type && end(it) }.sortedBy { it.relationId }
@@ -194,6 +200,7 @@ internal class ObjectMutationCommandRightsTest {
     private val memory = InMemoryObjects(state)
     private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
+            requireOwnTenant(tx, tenantId)
             phase("Lesen")
             return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
         }
@@ -202,18 +209,20 @@ internal class ObjectMutationCommandRightsTest {
             memory.find(tx, tenantId, typeId, objectId, forUpdate).also { phase("Lesen") }
 
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
-            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)])
+            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)]).also { requireOwnTenant(tx, tenantId) }
 
         override fun delete(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
         ): Boolean {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             deleteFailure?.let { throw it }
             if (!deleteGranted) return false
             return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
         }
 
-        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) = Unit
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+            requireOwnTenant(tx, tenantId)
     }
 
     private val base = PermissionAuthorization(state)
@@ -231,6 +240,7 @@ internal class ObjectMutationCommandRightsTest {
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?):
             Long {
+            requireOwnTenant(tx, tenantId)
             assertEquals(CounterKey.Rights, counter)
             phase("Rechtezähler $mode")
             return 0
@@ -243,14 +253,19 @@ internal class ObjectMutationCommandRightsTest {
     /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
     private var objectCommands = false
     private val participant = object : MutationParticipant {
-        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = phase("Teilnehmersperre")
+        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+            requireOwnTenant(tx, tenantId)
+            phase("Teilnehmersperre")
+        }
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            requireOwnTenant(tx, tenantId)
             check(objectCommands) { "nicht erwartet" }
             phase("Mitschreiben")
         }
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+            requireOwnTenant(tx, tenantId)
             phase("Mitschreiben")
             participated += change
         }
@@ -265,7 +280,8 @@ internal class ObjectMutationCommandRightsTest {
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
-        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+            requireOwnTenant(tx, tenantId)
     }
     /** [SUMMARY_RULE] liest `name` über [OWNER]; ohne aktiven Regelstand plant der Scheduler keinen Auftrag. */
     private val scheduler = RecalculationScheduler(

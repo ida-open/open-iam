@@ -41,24 +41,34 @@ class ObjectDeletionCleanupTest {
     private val tokenC = "C".repeat(42) + "I"
 
     private val released = mutableListOf<Triple<String, String, String>>()
+    /** Mandant jedes Aufrufs von `versions` und der Mandant, den `release` als Argument und im Kontext trägt. */
+    private val readTenants = mutableListOf<TenantId>()
+    private val releaseTenants = mutableListOf<Pair<TenantId, TenantId>>()
     /** Tresor des Doubles: `release` hält Typ, Attribut und Token fest oder scheitert mit `releaseFailure` (`SPEC-240` Nr. 1). */
     private var releaseFailure: RuntimeException? = null
     private var versions = emptyList<ObjectInstance>()
     private val vault = object : PseudonymVault by NoVault {
         override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
+            requireOwnTenant(tx, tenantId)
             releaseFailure?.let { throw it }
             check(tenantId == context.tenantId)
+            releaseTenants += tenantId to context.tenantId
             released += Triple(context.typeId, context.attributeId, token)
         }
     }
     private val reads = object : ObjectStoreReads by InMemoryObjects(InMemoryState()) {
-        override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) = versions
+        override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
+            requireOwnTenant(tx, tenantId)
+            readTenants += tenantId
+            return versions
+        }
     }
     private var openCausesRemoved = 0
     private val jobs = object : RecalculationStore by InMemoryJobs(InMemoryState()) {
         override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = emptyList<Nothing>()
 
         override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {
+            requireOwnTenant(tx, tenantId)
             openCausesRemoved++
         }
     }
@@ -171,6 +181,23 @@ class ObjectDeletionCleanupTest {
         assertThrows<ScopeViolation> { remove() }
         assertEquals(emptyList<Any>(), released)
         assertEquals(0, openCausesRemoved)
+    }
+
+    /**
+     * Die Löschung eines Objekts des Mandanten `a` liest die Versionen im Mandanten `a` und gibt jedes Token mit dem
+     * Mandanten `a` als Argument und im Kontext des Attributs frei. Der Aufbau des Falls nimmt allein den Mandanten
+     * des Geltungsraums an (`ScopeViolation` sonst).
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     */
+    @Test
+    fun `die Loeschung nennt Speicher und Tresor den Mandanten des Objekts`() {
+        versions = listOf(version(1, "email" to "T1.$tokenA"), version(2, "email" to "T1.$tokenC"))
+        remove()
+        assertEquals(listOf(tenant), readTenants)
+        assertEquals(listOf("email" to tokenA, "email" to tokenC), released.map { it.second to it.third })
+        assertEquals(List(2) { tenant to tenant }, releaseTenants)
+        assertEquals(1, openCausesRemoved)
     }
 
     /**

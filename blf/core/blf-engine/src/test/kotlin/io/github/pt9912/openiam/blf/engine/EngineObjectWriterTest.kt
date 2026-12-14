@@ -113,6 +113,7 @@ class EngineObjectWriterTest {
         var failure: RuntimeException? = null
 
         override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
+            requireOwnTenant(tx, tenantId)
             failure?.let { throw it }
             added += context.attributeId to token
         }
@@ -425,6 +426,7 @@ class EngineObjectWriterTest {
                 tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
                 provenance: ObjectVersionProvenance,
             ) {
+                requireOwnTenant(tx, tenantId)
                 recorded += Triple(version, typeId, provenance)
             }
         }

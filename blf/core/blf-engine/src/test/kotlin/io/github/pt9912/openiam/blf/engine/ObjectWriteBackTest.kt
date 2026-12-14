@@ -246,6 +246,33 @@ class ObjectWriteBackTest {
     }
 
     /**
+     * Das Rückschreiben eines Auftrags des Mandanten `b` schreibt die Version unter dem Mandanten `b` und meldet die
+     * Änderung den Mitschreibenden dieses Mandanten; das Objekt gleicher Kennung des Mandanten `a` bleibt unberührt.
+     * Der Aufbau des Falls nimmt allein den Mandanten des Geltungsraums an (`ScopeViolation` sonst).
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 2 d)
+     */
+    @Test
+    fun `das Rueckschreiben nennt dem Speicher und den Mitschreibenden den Mandanten des Auftrags`() {
+        val own = TenantId("b")
+        state.tenants += own
+        val ownStored = stored.copy(tenantId = own)
+        val ownChanged = changed.copy(tenantId = own)
+        val ownJob = job.copy(tenantId = own)
+        seed()
+        state.objects[Triple(own, "note", objectId)] = ownStored
+        val inOwn = object : Transaction { override val scope: TransactionScope = TransactionScope.Tenant(own) }
+        writeBack.write(inOwn, ownJob, ownStored, ownChanged)
+        assertEquals(ownChanged, state.objects.getValue(Triple(own, "note", objectId)))
+        assertEquals(stored, state.objects.getValue(Triple(tenant, "note", objectId)))
+        assertEquals(listOf(own), state.participated.map { it.first })
+        assertEquals(listOf(own), state.history.map { it.first })
+        assertEquals(listOf(TransactionScope.Tenant(own)), audit.scopes)
+        assertEquals(listOf(own), state.audit.map { it.tenantId })
+    }
+
+    /**
      * Scheitert die Prüfung eines gespeicherten Stands beim Laden, steht `RULE_PACKAGE_CHANGE` mit `REJECTED`, dem
      * Code und der Kennung des Auftrags im Audit des Mandanten.
      *
