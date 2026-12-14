@@ -53,9 +53,9 @@ Die Eignung hängt von der konkreten übersetzten Klasse und einem Integrationst
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Abfragen, Mutationen, Sperren und Constraints auf realen Tabellen tragen die Integrationsträger in §3. Fälle für
-  die gemessene Adapterlogik laufen unter `make test` mit Fakes der schmalen Modulnähte. `make durchstich-abdeckung`
-  ist Diagnose.
+- Wirkung von Abfragen, Mutationen und Constraints auf realen Tabellen belegen die Adapterfälle in §3. Die physische
+  Objektzeilensperre trägt der dort genannte Referenzfall. Fälle für die gemessene Adapterlogik laufen unter
+  `make test` mit Fakes der schmalen Modulnähte. `make durchstich-abdeckung` ist Diagnose.
 - Der Hauptcode dieses Slice trägt die Testnähte gemäß §3 und
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Prüfung und Entscheidungslogik bleiben
   oberhalb von JDBC. Speicherport, Transaktionsklammer und Treiberbindung behalten ihren Vertrag.
@@ -151,8 +151,8 @@ Aussagen-Berührung steht hier gar nicht.
   `RegisteredObjectProperty` und die Datei `RegisteredObjectValues.kt` mit ihren Wertfunktionen. Der Start vergleicht
   gegen die Stände nach slice-347. `make durchstich-abdeckung` kann die zusätzlichen ausgeführten Zeilen je Modul
   zeigen. Seine Messung belegt weder einzelnes Verhalten noch das Abdeckungsziel.
-- Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Eine schmale Modulnaht führt
-  registrierte Abfragen und Mutationen mit der Verbindung der gegebenen Transaktion aus. Der Fake beobachtet
+- Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Schmale Modulnähte führen
+  vorbereitete Abfragen oder Mutationen mit der Verbindung der gegebenen Transaktion aus. Der Fake beobachtet
   Abfragemerkmale, Bindewerte, erforderliche Aufrufreihenfolge und Ergebnisse wie Zeilenzahl und Fehlermerkmale.
   Filter, Selektion, Sperrmodus, Fehlerabbildung und Formwechsel bleiben in der gemessenen Logik. Eine Spaltennaht
   liefert rohe Werte einschließlich SQL-NULL. Bei einem Serverfehler braucht die Logik SQLSTATE und Constraint-Name.
@@ -169,8 +169,10 @@ Aussagen-Berührung steht hier gar nicht.
   abgeleiteten Schema. Die Integrationsfälle der folgenden Tabelle liegen im Bestand aus
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Ausnahme nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8. Vor Code benennt §3 für
-  jede geplante Ausnahme die Quelldatei und den realen Integrationsträger. Die übersetzte Klasse führt Abfragen
-  und rohe Spaltenzuordnungen aus und hat laut JaCoCo keinen Verzweigungspunkt. Der erste tatsächliche Ausschluss
+  jede geplante Ausnahme die Quelldatei und die Fälle der Adapter-Integration, die jede Operation der Naht belegen
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6). Die übersetzte Klasse führt vorbereitete
+  Abfragen und rohe Spaltenzuordnungen aus und hat laut JaCoCo keinen Verzweigungspunkt. Für eine ausgegliederte
+  Operation mit Objektzeilensperre gehört die Sperrwirkung zum Adapterbeleg. Der erste tatsächliche Ausschluss
   braucht den Gate-Eintrag, Auswertung und Bericht sowie Fälle in `make coverage-fixtures` und Festlegungen in
   `SPEC-537` und `SPEC-539`. Das Gate meldet Exit 2 bei einem Zweig, einem Eintrag ohne übersetzte Klasse oder in
   einem unzulässigen Modul. Eine vorhandene Bindung aus slice-347 verwendet dieser Slice für einen zulässigen Eintrag.
@@ -181,13 +183,17 @@ Aussagen-Berührung steht hier gar nicht.
 | Festlegung | Zustände und Unit-Orakel | Integration oder Grenze |
 |---|---|---|
 | `SPEC-441` Nr. 2 g) (1) bis (3) | `ScopeViolation` ohne Kennung und ohne Anfrage für `TENANT(A)` mit Aufruf B und für Objektmandant B bei Aufruf A auch in `INSTALLATION`. Passender Mandant in beiden Geltungsräumen erreicht die Naht. | `PERS-CT-18`. |
-| `SPEC-300` Nr. 4 a), c), Nr. 5 und 6 | Eigener Treffer, keine Zeile und Kennung nur bei B. Je Zugriff wird der Mandant geprüft und mit der Objektkennung gebunden, auch für Historie und Formen. B bleibt unverändert. | `RegistryObjectPortIntegrationTest` und Isolationsfälle im Persistenzvertrag. |
-| `SPEC-441` Nr. 4 a) und b) | Anlage bzw. passende Version schreibt Objekt und Historie. Kein Treffer oder abweichende Version (kleiner bzw. größer) bei Update oder Delete ergibt `false` ohne Historien-, Form- oder Löschmutation. `find` fordert je Flag gesperrtes bzw. ungesperrtes Lesen an. | `PERS-CT-01`, `PERS-CT-04`. Der Vertrag prüft Rollback und Versionskonflikt. Die Naht reicht den Sperrmodus an PostgreSQL. |
+| `SPEC-300` Nr. 4 a), c), Nr. 5 und 6 | Eigener Treffer, keine Zeile und Kennung nur bei B. Je Zugriff wird der Mandant geprüft und mit der Objektkennung gebunden, auch für Historie und Formen. B bleibt unverändert. | `ISO-01` bis `ISO-04` des `ObjectStoreContract` und `typeOf` für einen fremden Objektbestand in `RegistryObjectPortIntegrationTest`. |
+| `SPEC-441` Nr. 4 a) und b) | Anlage bzw. passende Version schreibt Objekt und Historie. Kein Treffer oder abweichende Version (kleiner bzw. größer) bei Update oder Delete ergibt `false` ohne Historien-, Form- oder Löschmutation. `find` fordert je Flag gesperrtes bzw. ungesperrtes Lesen an. | `PERS-CT-01` trägt Rollback und `PERS-CT-04` den Versionskonflikt. `ISO-01` prüft Isolation auch mit `forUpdate`. Die physische Sperrwirkung hat einen Referenzfall. |
 | `SPEC-441` Nr. 4 a) (1), (3) · `SPEC-256` Nr. 4, Nr. 9 d) | Neue Formen je Attribut ersetzen den Stand. Leere Liste entfernt, fehlender Schlüssel der Map erhält. `COLUMN` prüft den vollständigen Wert vor `limit`, `FORM_TABLE` trifft nur über eine genannte Form am richtigen Objekt, Attribut und Mandanten. Mehrere Formen desselben Objekts ergeben eine Zeile. | `PERS-CT-20` prüft auch Auswahl über das eindeutige Textattribut. `PERS-CT-21` prüft Formen. |
 | `SPEC-441` Nr. 4 a) (2), e) (1) und (2) | Seite mit `id/version` und höchstens `limit`. Cursor fehlt, trifft die Grenze, liegt zwischen Treffern oder trägt eine gelöschte Kennung. Grenze ist strikt, Ordnung vorzeichenlos. Historie enthält aktuelle und frühere Versionen in Reihenfolge, leere Liste für gelöschtes Objekt oder anderen Typ. | `PERS-CT-20`. Der Kern erzeugt `nextCursor`. |
-| `SPEC-441` Nr. 4 c) · `SPEC-256` Nr. 3 und 4 | Eindeutigkeitsverletzung einer Objektspalte oder Form und referenziertes Objekt sind unterschiedliche Ergebnisse. Syntax- und Verbindungsfehler werden gemäß Vertrag weitergegeben. Meldungen nennen keine Werte oder fremde Kennungen. | `PERS-CT-04` (Fremdschlüssel mit und ohne `ON DELETE RESTRICT`) und `PostgresSchemaIntegrationTest` für den wirksamen Text-Constraint. |
-| `SPEC-441` Nr. 4 a), d), d) (1) | Löschen entfernt Historie und Formen zusammen mit dem Objekt. `eraseTenant` reicht das Restlimit über zwei Typen weiter, zählt Objekte und lässt Löschprotokoll und B unverändert. `removeForms` begrenzt und zählt Formen des ausgewählten Schlüssels. | `PERS-CT-21`, `PERS-CT-22`. Die dorthin delegierten Protokolloperationen trägt slice-338. |
+| `SPEC-441` Nr. 4 c) · `SPEC-256` Nr. 3 und 4 | Eindeutigkeitsverletzung einer Objektspalte oder Form und referenziertes Objekt sind unterschiedliche Ergebnisse. Syntax- und Verbindungsfehler werden gemäß Vertrag weitergegeben. Meldungen nennen keine Werte oder fremde Kennungen. | `PERS-CT-04` hält die Fehlerabbildung für Objektspalte, Form und referenziertes Objekt mit beiden Schemavarianten. `PostgresSchemaIntegrationTest` hält den Text-Constraint auf DDL-Ebene. |
+| `SPEC-441` Nr. 4 a), d), d) (1) | Löschen entfernt Historie und Formen zusammen mit dem Objekt. `eraseTenant` reicht das Restlimit über zwei Typen weiter, zählt Objekte und lässt Löschprotokoll und B unverändert. `removeForms` begrenzt und zählt Formen des ausgewählten Schlüssels. | `PERS-CT-21` hält die Formenentfernung. `PERS-CT-22` beobachtet Löschbudget und Zählung am selben Objekttyp sowie das verbleibende Löschprotokoll. Die Grenze über zwei Layouts bleibt ein Unit-Orakel. Die Protokolloperationen trägt slice-338. |
 | `SPEC-441` Nr. 4 f) (1) bis (5) | Erfolg der Objektmutation hält den Schlüssel der geschriebenen Version zur Herkunft fest. Versionsgrenzen und Fehlversuche des gemeinsamen Herkunftsspeichers bleiben bei dessen Integrationsträger. | `ObjectVersionProvenanceIntegrationTest` hält gleiche Transaktion, inklusiven Bereich, fehlenden Beleg, Rollback und Löschung. Die Prozess- und Outbox-Erzeugung liegt beim Kern. |
+
+`ObjectMutationLockDurchstichTest` beobachtet im registrierten Referenzaufbau die tatsächlichen Wartebeziehungen an
+der Objektzeilensperre. Die Fallzuordnung steht in
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) §7.
 
 Die Auswahl eines Typs über `typeOf` prüft den eindeutigen Treffer und die Kennung ohne Treffer.
 [Slice 426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) §7 führt

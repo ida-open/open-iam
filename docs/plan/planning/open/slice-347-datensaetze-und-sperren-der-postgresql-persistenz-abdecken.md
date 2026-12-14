@@ -47,7 +47,7 @@ Andernfalls geht die Folgepflicht an den nächsten Slice der Reihenfolge, der ei
 **Ist und Ziel:** Die Vorabmessung vom 2026-12-14 mit `make coverage-check` auf `f4a6dcbb2` meldet
 `blf-persistence-postgresql` mit 23,6 % (762 von 3217 Zeilen, Untergrenze 20). Bis `05c3deda6` änderten sich allein
 Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte Zeilen des Gegenstands neu.
-`blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
+`blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke. Das Ziel von 80 % trägt die Folge bis
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
 `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
@@ -145,7 +145,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `PostgresStores.kt` | update | Ausführung der Satzabfragen, Mutationen und Katalogzugriffe hinter der Modulnaht |
 | `PostgresRecordValues.kt` | update bei Bedarf | Rohe JDBC-Werte und Metadaten an der Naht, geprüfte Formen und Konvertierung darüber |
-| `PostgresRecordLocks.kt` | update | Advisory-Lock-Aufrufe und Savepoints an der Naht, Auswahl und Ablauf darüber |
+| `PostgresRecordLocks.kt` | update | Auswahl der Advisory-Abfrage, Schlüssel und Ablauf der Savepoints |
+| JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ausführung der vorbereiteten Abfragen auf der bestehenden Transaktionsverbindung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -154,9 +155,8 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste
   hält den Zuschnitt beim Neuschnitt fest. §1 grenzt den Gegenstand ab. Der Implementer trägt die Startmessung
   je Klasse und für das Modul vor dem ersten Fall hier ein.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
+- Bei Bedarf zeigt die Diagnose `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung
+  zusätzlich zu `make test` erreichen. Die Startmessung und die Untergrenze stammen aus `make coverage-check`.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
@@ -168,6 +168,21 @@ Aussagen-Berührung steht hier gar nicht.
   Fakes beobachten an der Modulnaht Eingaben, Reihenfolge, Ergebnisse und Fehler. Die Naht hält insbesondere
   Mandantenprädikate samt Bindungen, Sortierung und Cursorbedingungen, Abbildung der Serverfehler, Sperrmodus und
   Gleichheit des vollständigen Schlüssels in der gemessenen Logik. Reine Wertfunktionen werden direkt geprüft.
+- `SPEC-446` Nr. 3 e) bindet Schlüssel, Mandant und alle `expected`-Bedingungen in dieselbe Änderung oder Löschung.
+  Bei fehlender Zeile oder abweichendem Wert liefert der Port `false` ohne Wirkung. `RecordViolation` aus Nr. 3 g)
+  trägt Tabelle und Constraint der fehlgeschlagenen Schreiboperation. Die Entsprechung `null` zu SQL-`NULL` bleibt
+  eine eigene Zelle. `SPEC-441` Nr. 2 d) trägt Fehler der Transaktion, Nr. 4 b) die Versionsbedingung des
+  Objektports.
+- `SPEC-441` Nr. 2 g) und `SPEC-446` Nr. 3 a) binden die Tabellenart und den Aufruf an den Transaktionsgeltungsraum.
+  Unit-Proben halten `ScopeViolation` für einen fremden Mandanten vor Metadaten-, Sperr- und Satzabfragen. Ein
+  deklarierter Installationssatz ist in beiden Geltungsräumen erreichbar. Für mandantengebundene RecordStore-Zeilen
+  bindet der Speicher `tenant_id` in Prädikaten und Schreibwerten. Die Abfragen nutzen die vorhandene Verbindung der
+  Transaktion.
+- `SPEC-446` Nr. 3 d) verlangt auch für einen fehlenden Schlüssel eine Sperre. `RecordLocks` wählt Modus und
+  vollständigen Schlüssel oberhalb der Naht. Die Schlüssel enthalten Tabelle, Mandant oder Installation und die
+  fachlich verglichenen Schlüsselwerte. Bei `find` steuert die gemessene Logik das Sperren, erneute Lesen und den
+  Rücksprung zum Savepoint, wenn die Seite sich ändert. Die Advisory-Sperre greift unabhängig vom Zeilenbestand.
+  `FOR UPDATE` wirkt auf vorhandene Zeilen.
 - Bestand zur Fallmatrix aus §2:
   [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) hält im
   Unit-Quellsatz `RecordErasureTest` für Fremdschlüsselreihenfolge und Zyklus bei Bindung der Ressourcen,
@@ -189,8 +204,11 @@ Aussagen-Berührung steht hier gar nicht.
   verzweigungsfreie Umsetzung, die Abfragen ausführt und Spalten zuordnet. Die Folgepflicht umfasst den Gate-Eintrag
   mit Pfad und Integrationsgrund, Auswertung ohne die Klasse samt Bericht, Exit 2 bei einem Zweig, bei einem Eintrag
   ohne übersetzte Klasse sowie außerhalb der drei Module, Fälle in `make coverage-fixtures` und die Festlegung in
-  `SPEC-537` und `SPEC-539`. Aus dem Bestand folgt aktuell kein Ausschluss. Der Implementer prüft ihn am geplanten
-  und am übersetzten JDBC-Rand.
+  `SPEC-537` und `SPEC-539`. Ein möglicher erster Kandidat ist die JDBC-Operation für die bereits ausgewählte
+  Advisory-Abfrage mit ihrem Schlüssel. Die Integrationsfälle zu fehlenden Schlüsseln und zum Sperrvorrang in
+  `PostgresRecordValuesIntegrationTest` beobachten exklusive und geteilte Zugriffe über die gebundene Operation.
+  Umfasst die Naht weitere Operationen, braucht jede ihren Integrationsbeleg. Der Implementer prüft die tatsächliche
+  Bindung am übersetzten Stand und lässt Klassen ohne vollständigen Beleg oder mit JaCoCo-Zweig im Nenner.
 - Mutationsproben in §3, je tragender Bedingung jeder Teil. Kandidaten sind der Wegfall der Advisory-Key-Sperre,
   falscher Sperrmodus oder falscher Schlüssel, ein entfallenes Mandantenprädikat, eine ignorierte
   Compare-and-Set-Bedingung sowie ein falsch zugeordneter Constraint. Die tatsächliche Sperrwirkung, Bindung und
@@ -211,7 +229,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-337](../in-progress/slice-337-prozesskern-belegen.md) liegt in `done/`;
-kein anderer Slice dieser Welle hält `in-progress/`;
+der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei;
 keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-317), liegt in `in-progress/`. slice-342 ist keine
 Bedingung.
 
