@@ -21,6 +21,26 @@ internal class Neighbor(
         this(label, listOf(error), listOf(at to value))
 }
 
+/** Beide Nachbarn zugleich: ihre Verstöße und ihre Aufbauten. */
+internal operator fun Neighbor.plus(other: Neighbor) = Neighbor(
+    "$label + ${other.label}", errors + other.errors, sets + other.sets, (rules + other.rules).distinct(),
+    (cases + other.cases).distinct(),
+)
+
+/**
+ * Zwei Nachbarn gehören nicht zusammen, wenn der Pfad des einen mit dem des anderen beginnt oder die Prüfung des einen
+ * das andere liest: `typeId` einer Ressource lesen `proposed`, `proposedRelations` und `objectId` (SPEC-387 Nr. 9 b) (4)).
+ */
+internal fun Neighbor.overlaps(other: Neighbor) = sets.any { (a, _) ->
+    other.sets.any { (b, _) -> a.zip(b).all { (x, y) -> x == y } || read(a, b) || read(b, a) }
+}
+
+private val readByResource = setOf("proposed", "proposedRelations", "objectId")
+
+private fun read(read: List<Any>, reader: List<Any>) =
+    read.size == reader.size && read.dropLast(1) == reader.dropLast(1) && read.last() == "typeId" &&
+        reader.last() in readByResource
+
 /** Der Aufbau mit dem Nachbarn; ohne Nachbarn der Aufbau selbst. */
 internal fun Map<String, Any>.with(neighbor: Neighbor?): Map<String, Any> =
     neighbor?.sets.orEmpty().fold(this) { built, (at, value) -> asObject(set(built, at, value)) }

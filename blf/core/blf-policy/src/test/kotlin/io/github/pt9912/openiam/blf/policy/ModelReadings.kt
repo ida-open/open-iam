@@ -38,8 +38,8 @@ private fun ordered(errors: List<ModelContentError>) =
 /**
  * Jede Lese-Regel in fünf Ständen: Mit Wert meldet die lesende Prüfung ihren Verstoß, ohne Wert entfällt sie und der
  * Bericht nennt allein [Reading.cause]; die Prüfung, die das Feld nicht liest, meldet ihren Verstoß mit und ohne Wert,
- * ohne Wert neben [Reading.cause]; mit Wert und neben einem Verstoß an einem Nachbarfeld, das die Prüfung nicht liest,
- * nennt der Bericht beide (SPEC-387 Nr. 9 b) (4)). Der Bericht jedes Stands ist die ganze Liste in der Ordnung nach
+ * ohne Wert neben [Reading.cause]; mit Wert und neben einem Verstoß an einem oder an zwei Nachbarfeldern, die die Prüfung nicht
+ * liest, nennt der Bericht alle (SPEC-387 Nr. 9 b) (4)). Der Bericht jedes Stands ist die ganze Liste in der Ordnung nach
  * Nr. 10 c); der Lauf nennt jeden roten Stand.
  */
 internal fun assertReadings(readings: List<Reading>) {
@@ -65,6 +65,12 @@ internal fun assertReadings(readings: List<Reading>) {
                 reading, "mit Wert, liest, und frei: ${neighbor.label}", reads, neighbor,
                 ordered(reading.reads + neighbor.errors),
             )
+        }
+        for ((index, first) in reading.near.withIndex()) {
+            for (second in reading.near.drop(index + 1).filterNot { first.overlaps(it) }) {
+                val both = first + second
+                cell(reading, "mit Wert, liest, und frei: ${both.label}", reads, both, ordered(reading.reads + both.errors))
+            }
         }
     }
     org.junit.jupiter.api.Assertions.assertTrue(failed.isEmpty(), failed.joinToString("\n"))
