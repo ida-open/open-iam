@@ -316,7 +316,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     `NumericRecalculationTest` 3 von 3, `AuditDrivingViolationTest` 2 von 2, `ObjectCommandBoundaryTest` 2 von 2,
     `RelationPathRecalculationTest` 2 von 2, je 1 von 1 in `LocalRelationSchedulingTest`, `ModuleScopeViolationTest`,
     `ObjectPortKernelContractTest` und `TypedOnlyStoreContractTest`. Träger
-    [slice-447](../next/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
+    [slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
   - 23 Fälle in Dateien mit Kennung: 13 Selbstprüfungen der Verletzungstests („jede eingespielte Verletzung ist in
     einem Port verbaut“, „der Port einer Verletzung folgt dem Präfix ihres Namens“ in `AuditViolationTest`,
     `ContractViolationTest`, `DrivingViolationTest` 2, `EngineContractViolationTest`, `EntryViolationTest` 2,
@@ -408,7 +408,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
   (wave-004-kern, Architect: vier Stellen, `SPEC-443` Nr. 7, `SPEC-357` Nr. 2 zusammen mit slice-412, `SPEC-336` Nr. 4,
   `SPEC-087`; Abweichungen 1 bis 3, V-5) und
-  [slice-447](../next/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md) (wave-011-testabdeckung,
+  [slice-447](../in-progress/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md) (wave-011-testabdeckung,
   Test-Slice: 66 Bestandsfälle ohne Tag, 47 ohne Kennung und 19 in Dateien mit Kennung). Slice-445 nimmt `blf-testing`
   nicht auf: sein Plan, seine Dateitabelle und seine Kandidatenliste führen vier andere Module, und 85 plus 66 Fälle
   verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in diesem Fall die Teilung nach Modulen vor. Die Welle
