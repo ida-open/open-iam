@@ -97,8 +97,8 @@ offen, die Mutationen sind rot. Sie blockieren nicht.
 
 ## Beobachtungen (keine Befunde dieses Slice)
 
-- **`main` ist weitergezogen.** Auf `main` liegt inzwischen `3c6abe8a4` (slice-413: Testquellen der Identitätssicht und vier
-  Zeilen in `spec/specification.md`); der Zweig enthält ihn nicht. Die Matrix und die Stempel im Kopf sind gegen
+- **`main` ist weitergezogen.** Auf `main` liegt inzwischen `3c6abe8a4` (slice-413: Testquellen der Identitätssicht
+  und vier Zeilen in `spec/specification.md`); der Zweig enthält ihn nicht. Matrix und Stempel im Kopf sind gegen
   `6aab53bbe` richtig. Bei der Closure führt der Planner `main` neu ein und erzeugt Matrix und Stempel danach neu
   (`AGENTS.md` §6, Beleg mit Commit auf dem Hauptzweig). Die Matrix-Zeilen der Stellen dieses Slice ändert der
   Stand nicht (die neuen Spezifikationszeilen liegen vor `SPEC-441` Nr. 1 und in den Abschnitten der Identität).
