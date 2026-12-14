@@ -74,25 +74,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jeder Fall der elf Dateien unter `src/durchstich`, den ein Szenario des Katalogs trägt, trägt `@spec` mit
+- [x] Tags: Jeder Fall der elf Dateien unter `src/durchstich`, den ein Szenario des Katalogs trägt, trägt `@spec` mit
       Anforderung (`LH-FA-<NN>` mit Kriterium) und der Katalog-Kennung seines Szenarios
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); jeder andere Fall bleibt ohne Katalog-Kennung
       und steht mit Datei in §7.
-- [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
+- [x] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
       `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
       keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
-- [ ] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
+- [x] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
       `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. Bei einem Befund
       fährt die Closure `make integration-test` und committet die entstandenen Stempel.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Testzuordnung).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -204,14 +204,16 @@ dasteht.
 
 - Die Zuordnung zu Szenarien ist ein Urteil: Ein falsches Szenario lässt `make e2e-report` ein bestandenes Szenario
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
-  Katalog-Kennung gegen die Szenario-Zeile der Spezifikation.
+  Katalog-Kennung gegen die Szenario-Zeile der Spezifikation. **Ausgang: entfallen.** §7 und Bericht ordnen den
+  Teilbelegen technische Festlegungen und die offenen Szenarien ihren Trägern zu.
 - Die Durchstiche des Bestands prüfen Teilorakel, deren vollständiger Katalognachweis offen ist.
   **Ausgang:** eingetreten. Die [Trägerzuordnung in §7](#träger-der-offenen-nachweise) übernimmt die vorhandenen
   Produkt- und Portbelege. [Slice 463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
   trägt die noch offenen Entscheidungen zu den formalen Nachweisen.
-- Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
-  der teuerste Teil des Slice.
-- Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+- Die E2E-Läufe der Closure laufen sequenziell und mit gedeckeltem Speicher. **Ausgang: entfallen.**
+  Beide Targets liefen in zusammen 443 s grün.
+- Die Matrix des gemeinsamen Stands stammt aus dem Lauf in §7. **Ausgang: entfallen.** Die Neuerzeugung auf
+  `1c8e678cf` bestätigte Fallliste und Matrix.
 
 ## 7. Closure-Notiz
 
@@ -227,13 +229,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Belegstand für die Planung:** Der Implementer-Stand `18447f523` trägt die technische Fallliste aus §7.
-  Die Zuordnung zu den Folgeträgern ist vorbereitet.
-- **Review und Verifikation:** Die Berichtsverweise für die Closure sind einzutragen.
-- **Läufe auf dem Stand für `main`:** Exit, Commit und Beleg für beide seriellen E2E-Targets, `make e2e-report`,
-  Stempelprüfung und Gates sind in der Closure einzutragen. Der Bericht gleicht die 56 erwarteten Befunde
-  aus diesem Slice mit den ausgeführten Fällen ab.
-- **Steering-Loop und Beobachtungs-Register:** Der Closure-Eintrag folgt aus den Vorfällen und bestätigten Belegen.
+- **Fallliste:** Der Implementer-Stand `18447f523` trägt die 80 Tags an 56 Fällen aus elf Klassen. Die technische
+  Zuordnung betrifft 25 Festlegungen. Die Träger der offenen Katalognachweise stehen unter der Fallliste.
+- **Review und Verifikation:** [Review](../../../reviews/2026-12-14-slice-431-review.md),
+  [Nachschau](../../../reviews/2026-12-14-slice-431-review-r2.md) und
+  [Verifikation](../../../reviews/2026-12-14-slice-431-verifikation.md). Die Nachschau bestätigt F-1 bis F-10.
+  Die drei Berichte sind in `1c8e678cf` übernommen.
+
+| Lauf | Stand und Ergebnis |
+|---|---|
+| `make spec-abdeckung` und `make stempel-check` | `1c8e678cf`, Exit 0, Matrix ohne Formbefund und gültige Stempel. |
+| `make e2e-embedded` | `1c8e678cf`, Exit 0, 171 Fälle PASS, 278 s. |
+| `make keycloak-e2e-embedded` | `1c8e678cf`, Exit 0, 12 Keycloak-Fälle und der ganze Weg PASS, 165 s. |
+| `make e2e-report` | `1c8e678cf`, Bericht Exit 1 (`make` Exit 2), 22 s. |
+| `make -j2 gates` | `ae5e79053` auf `main`, Exit 0 nach 316 s einschließlich Stempelprüfung. |
+
+Der gemeinsame Diff löst die beiden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 7 aus. Der Bericht nennt
+182 Ergebnisse ohne Szenariozuordnung und 41 Anforderungen ohne bestandenes Szenario.
+Die 56 Befunde `ohne-szenario` dieses Slice entsprechen nach Klasse und Name exakt der Fallliste. Der Bericht
+nennt keinen Fall als `nicht-ausgefuehrt`, `nicht-bestanden` oder `fehler`.
+
+**Steering-Loop-Eintrag:** Der Festlegungstag folgt dem beobachteten Orakel. Der Broker-Lesefehler führt zu
+`RETRY` bei unveränderten Zählern. Der Tresorfall trägt den Siegelwechsel hinter der Lesesperre. Beim Mandanten
+ohne Ziel entstehen keine Aufträge und kein Testbenutzer im Realm. Die formalen Katalognachweise führt
+[Slice 463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+
+**Beobachtungs-Register:** Die Nacharbeit an den Festlegungstags ist im Register belegt.
+[Beleg](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-431.md)
 
 ### Fallzuordnung aus der Implementierung
 
