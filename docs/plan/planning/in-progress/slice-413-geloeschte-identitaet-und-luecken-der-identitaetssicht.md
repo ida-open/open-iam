@@ -178,8 +178,8 @@ ist eine Identität in `DELETED` Beteiligte von Beziehungen und Bestätigungen, 
 
 - E4: Ob und wie das Audit der Abweisung eines Principals ohne UTF-8-Form schreibbar ist (der Principal steht im
   Ereignis als Akteur), legt der Satz nicht fest; die Komposition erfasst jede `ACCESS_DENIED` der Auflösung als
-  `IDENTITY_CONTEXT_REJECTED`. Kein Fall prüft es, weil er die Datenhaltung braucht; ein solcher Principal kommt allein aus
-  einem Sicherheitskontext mit einem einzelnen Surrogat in Aussteller oder Kennung.
+  `IDENTITY_CONTEXT_REJECTED`. Kein Fall prüft es, weil er die Datenhaltung braucht; ein solcher Principal kommt
+  allein aus einem Sicherheitskontext mit einem einzelnen Surrogat in Aussteller oder Kennung.
 - E1: Die Wirkung auf die Erfassung der Abweisung (oben) ist Folge der Spezifikation und bekommt keinen eigenen Träger.
 
 ## 4. Trigger
