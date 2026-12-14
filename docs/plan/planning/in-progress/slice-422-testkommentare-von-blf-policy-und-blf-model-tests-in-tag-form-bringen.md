@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts.
 
-**Berührte Spec-Stellen:** —
+**Berührte Spec-Stellen:** [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12.
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-422`).
 
@@ -36,11 +36,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Kennung aus Lastenheft und Spezifikation, die ein Kommentar der Testquellen (`src/test`) von `blf-policy`
 und `blf-model-tests` heute nennt, steht in der Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, wo der Fall sie prüft. Der
-Bestand liegt bei 38 Testdateien mit 421 Fällen (`blf-policy` 28 Dateien mit 359 Fällen, `blf-model-tests` 10 mit 62),
-davon sieben Dateien mit 129 Fällen schon mit `@spec` (`blf-policy` sechs mit 124, `blf-model-tests` eine mit 5), 23
-Dateien mit 270 Fällen mit Kennung im Kommentar (`blf-policy` 18 mit 227, `blf-model-tests` 5 mit 43) und acht Dateien
-mit 22 Fällen ohne Kennung (`blf-policy` 4 mit 8, `blf-model-tests` 4 mit 14); dazu fünf Hilfsdateien ohne Fall in
-`blf-policy`. Ist ein Lauf zu klein für 421 Fälle, teilt der Planner nach Modul.
+Bestand liegt bei 38 Testdateien mit 422 Fällen (`blf-policy` 28 Dateien mit 360 Fällen, `blf-model-tests` 10 mit 62).
+Sieben Dateien mit 130 Fällen haben bereits mindestens einen Tag (`blf-policy` sechs mit 125, `blf-model-tests` eine mit 5).
+21 weitere Dateien mit 264 Fällen nennen eine Kennung im Kommentar (`blf-policy` 18 mit 227, `blf-model-tests` drei
+mit 37). Zehn Dateien mit 28 Fällen haben keine Kennung im Kommentar (`blf-policy` vier mit 8, `blf-model-tests` sechs
+mit 20). Dazu kommen sechs Hilfsdateien ohne Fall in `blf-policy`. Ist ein Lauf zu klein für 422 Fälle, teilt der Planner
+nach Modul.
 
 **Übernimmt:** `slice-410` (der Teil, den §3 nennt; die übrigen Teile tragen die Slices der Welle, die §3 in der
 Tabelle der Abgrenzung nennt).
@@ -52,8 +53,8 @@ Tabelle der Abgrenzung nennt).
   die Fälle tragen Fall-Slices des Planners.
 - Kein Tag für eine Kennung, die der Fall nicht prüft, und kein Tag für Lücken, die ein anderer Slice als Ist ohne
   Festlegung führt — ein Tag behauptete einen Nachweis, den es nicht gibt.
-- Keine Tags in den fünf Dateien ohne Fall (`DecisionFixture.kt`, `GuardFixture.kt`, `ModelFixture.kt`,
-  `ModelReadings.kt`, `OwnAdvantageModel.kt`) — sie sind Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für keinen
+- Keine Tags in den sechs Dateien ohne Fall (`DecisionFixture.kt`, `GuardFixture.kt`, `ModelFixture.kt`,
+  `ModelNeighbors.kt`, `ModelReadings.kt`, `OwnAdvantageModel.kt`) — sie sind Hilfsdateien; ein Tag an einer Klasse ohne Fall gilt für keinen
   Fall und das Werkzeug meldet ihn als Hinweis.
 - Keine Zuordnung für Fälle, deren Kommentar keine Kennung nennt — das ist kein Umformen, sondern ein neues Urteil
   gegen den Wortlaut der Spezifikation; die Fälle der Test-Slices tragen ihre Tags selbst, der Rest bleibt unter *Ohne
@@ -73,8 +74,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Umformen: Die Testquellen von `blf-policy` und `blf-model-tests` nennen keine Kennung aus Lastenheft oder
-      Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; jede Ausnahme (Kennung ohne Prüfung, Fall ohne
-      Kennung) steht mit Datei in §7.
+      Spezifikation mehr allein im Kommentar, wo der Fall sie prüft; §7 nennt je Datei die verbleibenden Fälle ohne Tag
+      und die Kennungen, die der vorhandene Fall nicht belegt.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
@@ -109,58 +110,58 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | `blf-policy` | [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (`done/`), Slices aus wave-004-kern zur Policy (slice-364, slice-365, slice-366, slice-375 bis slice-378, slice-415) | Fälle, die nach deren Closure noch keinen Tag tragen | jetzt für Dateien ohne offenen Test-Slice |
 | `blf-model-tests` | [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) (`done/`) | Fälle, die heute keinen Tag tragen | jetzt |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über den
-Verzeichnissen `src/test` von `blf-policy` und `blf-model-tests` (`.kt` und `.java`); Fälle sind die Zeilen mit `@Test`,
-`@TestFactory`, `@ParameterizedTest` oder `@RepeatedTest` am Zeilenanfang, Kennungen die `LH-`, `SPEC-` und
-Katalog-Kennungen im Text der Datei. Summe: 38 Dateien mit Fall (421 Fälle), davon 7 mit `@spec` (129 Fälle), 23 mit
-Kennung im Kommentar (270) und 8 ohne Kennung (22); 5 Hilfsdateien ohne Fall. Der Lauf misst am Start neu (Schritt 12
-von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben Commit nach.
+**Dateien des Gegenstands** — gemessen am Hauptzweigstand `1c42bd929` mit `git ls-files` über `src/test` beider
+Module (`.kt` und `.java`). Die Fallzahl zählt Fall-Annotationen; die Kennungen erfassen KDoc, Block- und Zeilenkommentare.
+Am Start hat `ModelCaseReadingTest.kt` einen weiteren Fall und `ModelNeighbors.kt` ist Teil des Quellsatzes.
+Kennungen allein in Testnamen liegen außerhalb der Umformung. Die Fallzahl je Datei bezeichnet ihren ganzen Bestand,
+auch wenn bereits ein Teil der Fälle einen Tag trägt.
 
 | Modul | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|---|
-| blf-policy | `AssignmentEndComparisonTest.kt` | 6 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ChangeEvaluationGuardTest.kt` | 12 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-186 SPEC-382 SPEC-385 SPEC-386 SPEC-388 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ChangeKindGuardTest.kt` | 20 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-385 SPEC-386 SPEC-388 SPEC-389 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `DecisionFixture.kt` | 0 | — | SPEC-382 SPEC-385 SPEC-388 SPEC-463 | kein Fall, kein Tag-Ziel |
-| blf-policy | `GrantPolicyTest.kt` | 4 | 0 | — | am Start zu messen |
-| blf-policy | `GuardFixture.kt` | 0 | — | SPEC-388 | kein Fall, kein Tag-Ziel |
-| blf-policy | `GuardPreviewTest.kt` | 13 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-386 SPEC-388 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ModelCaseReadTest.kt` | 27 | 14 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-253 SPEC-254 SPEC-308 SPEC-382 SPEC-383 SPEC-384 SPEC-385 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelCaseReadingTest.kt` | 10 | 1 | SPEC-387 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelCaseStateTest.kt` | 4 | 0 | SPEC-384 SPEC-388 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ModelConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ModelConditionNestingTest.kt` | 1 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ModelDecisionTest.kt` | 32 | 1 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-382 SPEC-384 SPEC-385 SPEC-460 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelDuplicateReadingTest.kt` | 4 | 1 | SPEC-387 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelFixture.kt` | 0 | — | SPEC-384 SPEC-387 SPEC-388 SPEC-463 | kein Fall, kein Tag-Ziel |
-| blf-policy | `ModelPackageReadTest.kt` | 34 | 8 | SPEC-006 SPEC-027 SPEC-186 SPEC-308 SPEC-383 SPEC-384 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelPathDecisionTest.kt` | 21 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-043 SPEC-172 SPEC-208 SPEC-382 SPEC-384 SPEC-385 SPEC-390 SPEC-391 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ModelPathTest.kt` | 1 | 0 | — | am Start zu messen |
-| blf-policy | `ModelReadings.kt` | 0 | — | SPEC-387 | kein Fall, kein Tag-Ziel |
-| blf-policy | `ModelRuleReadingTest.kt` | 17 | 1 | SPEC-387 | Tags vorhanden; Rest am Start zu messen |
-| blf-policy | `ModelViolationReportTest.kt` | 22 | 0 | SPEC-387 SPEC-463 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `MutationConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-340 SPEC-385 SPEC-386 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `MutationConditionReaderTest.kt` | 7 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-001 SPEC-172 SPEC-385 SPEC-386 SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `MutationModelComparisonTest.kt` | 3 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `OwnAdvantageCommandTest.kt` | 9 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `OwnAdvantageModel.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| blf-policy | `OwnAdvantageSourcesTest.kt` | 54 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `PolicyGraphEdgeTest.kt` | 1 | 0 | POL-E2E-001 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `ProcessRuleDecisionTest.kt` | 1 | 0 | — | am Start zu messen |
-| blf-policy | `RightsChangeGuardTest.kt` | 17 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-386 SPEC-388 SPEC-392 SPEC-441 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `RightsRelevanceTest.kt` | 2 | 0 | SPEC-386 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `TenantModelPolicyTest.kt` | 15 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-041 SPEC-382 SPEC-384 SPEC-385 SPEC-388 SPEC-393 | wie Spalte davor; Stelle am Start zu messen |
-| blf-policy | `TypeQuestionPrecedenceTest.kt` | 2 | 0 | — | am Start zu messen |
-| blf-model-tests | `ApprovalTupleTest.kt` | 2 | 0 | SPEC-464 | wie Spalte davor; Stelle am Start zu messen |
-| blf-model-tests | `AuditJsonTest.kt` | 4 | 0 | SPEC-268 | wie Spalte davor; Stelle am Start zu messen |
-| blf-model-tests | `AuditStoredGroupsTest.kt` | 7 | 0 | SPEC-123 SPEC-268 SPEC-352 | wie Spalte davor; Stelle am Start zu messen |
-| blf-model-tests | `AuditSupplementTest.kt` | 3 | 0 | — | am Start zu messen |
-| blf-model-tests | `CanonicalJsonTest.kt` | 4 | 0 | — | am Start zu messen |
-| blf-model-tests | `CorrelationIdFormTest.kt` | 1 | 0 | — | am Start zu messen |
-| blf-model-tests | `JsonReaderTest.kt` | 6 | 0 | — | am Start zu messen |
-| blf-model-tests | `NumericExpressionsTest.kt` | 16 | 0 | SPEC-460 | wie Spalte davor; Stelle am Start zu messen |
-| blf-model-tests | `PolicyExpressionPartsTest.kt` | 5 | 1 | SPEC-387 | Tags vorhanden; Rest am Start zu messen |
-| blf-model-tests | `RulePackageReaderTest.kt` | 14 | 0 | SPEC-463 SPEC-464 | wie Spalte davor; Stelle am Start zu messen |
+| blf-policy | `AssignmentEndComparisonTest.kt` | 6 | 0 | SPEC-386 | SPEC-386 Nr. 7 b) an der Klasse (Verlust eines Namens im Zeitverlauf) |
+| blf-policy | `ChangeEvaluationGuardTest.kt` | 12 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-186 SPEC-382 SPEC-385 SPEC-386 SPEC-388 SPEC-460 | SPEC-386 am jeweiligen Vergleich; SPEC-385 und SPEC-460 an Auswertung und Typen; SPEC-186 an der Arithmetik; SPEC-382 und SPEC-388 an Ausnahme- und Vertragsfällen; Lastenheft am passenden Fehler- und Mandantenfall |
+| blf-policy | `ChangeKindGuardTest.kt` | 20 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-385 SPEC-386 SPEC-388 SPEC-389 | SPEC-386 zu Änderungsart, verglichenen Sichten, Personen und Ergebnissen je Fall; SPEC-385 zur Prozessregel; SPEC-388 zum Ruhen; SPEC-389 an Fällen mit geprüftem Abweisungscode |
+| blf-policy | `DecisionFixture.kt` | 0 | 0 | SPEC-382 SPEC-385 SPEC-388 SPEC-463 | Hilfsdatei ohne Fall |
+| blf-policy | `GrantPolicyTest.kt` | 4 | 0 | — | keine Kennung im Kommentar |
+| blf-policy | `GuardFixture.kt` | 0 | 0 | SPEC-388 | Hilfsdatei ohne Fall |
+| blf-policy | `GuardPreviewTest.kt` | 13 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-386 SPEC-388 | SPEC-386 zum Vorfilter, Vergleich und Vorschauaufwand, SPEC-388 zu Vorschauvertrag und geprüfter Position; Lastenheft am Grenz- bzw. Fehlerfall |
+| blf-policy | `ModelCaseReadTest.kt` | 27 | 14 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-253 SPEC-254 SPEC-308 SPEC-382 SPEC-383 SPEC-384 SPEC-385 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-384 und SPEC-387 zu Prüffallform, Ergebnis und Bericht; übrige Kennungen je Fall, soweit der Aufbau die Zusage prüft; bestehende Tags am Fall nutzen |
+| blf-policy | `ModelCaseReadingTest.kt` | 11 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
+| blf-policy | `ModelCaseStateTest.kt` | 4 | 0 | SPEC-384 SPEC-388 | SPEC-388 zum Lesesichtvertrag; SPEC-384 zum gelesenen Ruhensmerkmal |
+| blf-policy | `ModelConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 zu Argumenten, SPEC-385 zur ausgewerteten Bedingung; SPEC-340 an Fällen mit geprüftem unbestimmtem Wert |
+| blf-policy | `ModelConditionNestingTest.kt` | 1 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-340 SPEC-385 SPEC-460 | SPEC-460 zur Schachtelung, SPEC-340 zum unbestimmten Wert, SPEC-385 zum ausgewerteten Ergebnis |
+| blf-policy | `ModelDecisionTest.kt` | 32 | 1 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-382 SPEC-384 SPEC-385 SPEC-460 | SPEC-385 je Entscheidungsregel, SPEC-382 zum beobachteten Portvertrag, SPEC-384 zur angewendeten Modellstruktur; SPEC-186 und SPEC-460 zur Ausdrucksauswertung; bestehenden Tag nutzen |
+| blf-policy | `ModelDuplicateReadingTest.kt` | 4 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
+| blf-policy | `ModelFixture.kt` | 0 | 0 | SPEC-384 SPEC-387 SPEC-388 SPEC-463 | Hilfsdatei ohne Fall |
+| blf-policy | `ModelNeighbors.kt` | 0 | 0 | SPEC-387 | Hilfsdatei ohne Fall |
+| blf-policy | `ModelPackageReadTest.kt` | 34 | 8 | SPEC-006 SPEC-027 SPEC-186 SPEC-308 SPEC-383 SPEC-384 SPEC-387 SPEC-388 SPEC-460 SPEC-463 | SPEC-384, SPEC-387 und SPEC-463 an Fällen zu Paketform, Modell und Bericht; SPEC-006, SPEC-027, SPEC-186, SPEC-308, SPEC-383 und SPEC-460 an Fällen zur jeweiligen Form; bestehende Tags nutzen |
+| blf-policy | `ModelPathDecisionTest.kt` | 21 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-043 SPEC-172 SPEC-208 SPEC-382 SPEC-384 SPEC-385 SPEC-390 SPEC-391 SPEC-460 | SPEC-385 zur Wegauswertung und ihren Grenzen; SPEC-390, SPEC-391, SPEC-208, SPEC-043 an den jeweiligen Grenzen; SPEC-384 zum Wiederholungsmaß; SPEC-382 an Datenfehlern; Lastenheft am passenden Grenz- oder Zyklusfall |
+| blf-policy | `ModelPathTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
+| blf-policy | `ModelReadings.kt` | 0 | 0 | SPEC-387 | Hilfsdatei ohne Fall |
+| blf-policy | `ModelRuleReadingTest.kt` | 17 | 1 | SPEC-387 | vorhandener Klassentag SPEC-387 Nr. 9 b) (4) |
+| blf-policy | `ModelViolationReportTest.kt` | 22 | 0 | SPEC-387 SPEC-463 | SPEC-387 zum Bericht und mehreren Verstößen an der Klasse; SPEC-463 zur Eingangsform am zugehörigen Fall |
+| blf-policy | `MutationConditionMatrixTest.kt` | 10 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-186 SPEC-340 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Vergleich, SPEC-385 zur Auswertung und Aufwandzählung, SPEC-340 zum unbestimmten Wert, SPEC-460 und SPEC-186 zu Zahlen bzw. Arithmetik |
+| blf-policy | `MutationConditionReaderTest.kt` | 7 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) SPEC-001 SPEC-172 SPEC-385 SPEC-386 SPEC-460 | SPEC-386 zum Restausdruck und Vergleich, SPEC-385 zu fehlenden Werten; SPEC-460 und SPEC-172 an den jeweiligen Auswertungs- und Aufwandfällen |
+| blf-policy | `MutationModelComparisonTest.kt` | 3 | 0 | SPEC-386 | SPEC-386 Nr. 4 e) an der Klasse |
+| blf-policy | `OwnAdvantageCommandTest.kt` | 9 | 0 | SPEC-386 | SPEC-386 Nr. 4 an der Klasse, Nr. 4 d) und e) am jeweiligen Weg oder Objekt; Nr. 5 an Abweisungen |
+| blf-policy | `OwnAdvantageModel.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| blf-policy | `OwnAdvantageSourcesTest.kt` | 54 | 0 | SPEC-386 | SPEC-386 Nr. 3 bis 5 an der Klasse, ausgeführt je Fall über Rollen, Beziehungen und Attributwerte |
+| blf-policy | `PolicyGraphEdgeTest.kt` | 1 | 0 | POL-E2E-001 | kein Tag; der Unit-Fall prüft ruhende und fremde Kanten, die Katalogverweise beschreiben den verwendeten Modellaufbau |
+| blf-policy | `ProcessRuleDecisionTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
+| blf-policy | `RightsChangeGuardTest.kt` | 17 | 0 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-386 SPEC-388 SPEC-392 SPEC-441 | SPEC-386 und SPEC-388 je Guard-Zusage, SPEC-392 am Standardwert; Lastenheft an passenden Grenz-, Vorteils- und Mandantenfällen |
+| blf-policy | `RightsRelevanceTest.kt` | 2 | 0 | SPEC-386 | SPEC-386 Nr. 1 an der Klasse; Nr. 6 an der Zusammenfassung zur Sperrwahl, soweit vom Fall geprüft |
+| blf-policy | `TenantModelPolicyTest.kt` | 15 | 0 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) SPEC-041 SPEC-382 SPEC-384 SPEC-385 SPEC-388 SPEC-393 | SPEC-382, SPEC-384, SPEC-385, SPEC-388, SPEC-393 und SPEC-041 je geprüfter Zusage zu Stand, Mandant, Frist und Entscheidung; Lastenheft zu Mandantentrennung und Stapel |
+| blf-policy | `TypeQuestionPrecedenceTest.kt` | 2 | 0 | — | keine Kennung im Kommentar |
+| blf-model-tests | `ApprovalTupleTest.kt` | 2 | 0 | — | keine Kennung im Kommentar; SPEC-464 im Testnamen |
+| blf-model-tests | `AuditJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar; SPEC-268 im Testnamen |
+| blf-model-tests | `AuditStoredGroupsTest.kt` | 7 | 0 | SPEC-123 SPEC-268 SPEC-352 | SPEC-123 zur gespeicherten Form an der Klasse, SPEC-268 zum Zeitformat und SPEC-352 zum Installationsgeltungsraum am Fall |
+| blf-model-tests | `AuditSupplementTest.kt` | 3 | 0 | — | keine Kennung im Kommentar |
+| blf-model-tests | `CanonicalJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar |
+| blf-model-tests | `CorrelationIdFormTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
+| blf-model-tests | `JsonReaderTest.kt` | 6 | 0 | — | keine Kennung im Kommentar |
+| blf-model-tests | `NumericExpressionsTest.kt` | 16 | 0 | SPEC-460 | SPEC-460 je Fall zur geprüften Form, Signatur oder Auswertung |
+| blf-model-tests | `PolicyExpressionPartsTest.kt` | 5 | 1 | SPEC-387 | vorhandenen Tag SPEC-387 nutzen |
+| blf-model-tests | `RulePackageReaderTest.kt` | 14 | 0 | SPEC-464 | SPEC-464 an Fällen, die den Beispielinhalt gegen die gelesene Form oder den Digest prüfen; SPEC-463 steht im Testnamen |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
@@ -180,8 +181,8 @@ integration-test` mit Docker. Jedes Bestandsmodul ohne Docker-Bedarf bleibt bei 
   Zuordnung Tag → Festlegung gegen den Wortlaut.
 - Erkennung: Fall und Klasse liefert `tools/repo/umzugsbilanz.sh`; `make spec-abdeckung` nennt einen Tag an einer
   Klasse ohne Fall als Hinweis und einen Tag vor keinem Ziel als Befund `ohne-ziel`.
-- Messung am Start: Zahl der Dateien, Fälle und Kennungen je Modul, mit `grep` über die Quellen; trägt der Lauf sie
-  nicht, teilt der Planner nach Modulen (§4).
+- Gelesen wurden die Festlegungen in der Dateitabelle gegen Aufbau und Zusage der Fälle. Katalogverweise des
+  Graphmodells bleiben Kontext, soweit der Fall nur eine Graphkante prüft. Verweise in Testnamen bleiben im Namen.
 
 ## 4. Trigger
 
