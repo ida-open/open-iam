@@ -41,7 +41,7 @@ nach Wiederanlauf ([LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverläs
 **Ist und Ziel:** `blf-engine` 64,2 % (2020 von 3146 Zeilen, Untergrenze 60) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 197 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
 derselben Module davor liegt. Ziel: `blf-engine` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-336](slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
+[slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
 Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -52,7 +52,7 @@ Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckun
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zu Ausführung und Aktivierungsarbeit — die trägt
-  [slice-346](slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
+  [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder

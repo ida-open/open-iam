@@ -205,10 +205,10 @@ Ausdrucks; die Doubles nehmen allein den Mandanten des Geltungsraums, `requireOw
 | `RelationExpressionReads`, `ReverseRelationReads` | 3 Bedingungen | Prüfung der Zeilen, die der Speicher liefert | `RelationRowsOfForeignTenantTest` |
 
 Nicht in der Liste, mit Träger: `RecalculationScheduler` (Fälle der Neuberechnung:
-[slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`, `RecalculationCatchup`,
+[slice-335](../next/slice-335-neuberechnung-der-engine-belegen.md)), `RecalculationRunner`, `RecalculationCatchup`,
 `RuleActivationWork` ([slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)),
 `ProcessStepEvaluation` ([slice-337](../open/slice-337-prozesskern-belegen.md)),
-`InitialCalculationProof` ([slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md)).
+`InitialCalculationProof` ([slice-335](../next/slice-335-neuberechnung-der-engine-belegen.md)).
 `RecalculationPreparation`, `RecalculationPriority` und `RuleStands` gehören zum Ausführungspfad der Neuberechnung und
 sind in keinem offenen Slice mit Namen geführt; ihre Mandanten-Argumente sind einzeln gemutet und stehen unten. Keine
 dieser Klassen ist Gegenstand von slice-334 mit Namen. Die Mutationen des `RecalculationScheduler` stehen unten mit
@@ -309,7 +309,7 @@ Closure übernommen (Spalte „Nummer im Träger“, Verifikation V-1).
 | `RecalculationPreparation` (10 Kandidaten), `RecalculationPriority` (2), `RuleStands` ohne 41/91 (5) | `job.tenantId` bzw. `tenantId` als Argument von Speicher, Regelständen und Rechten | alle rot, in `RecalculationTest` und `RecalculationLoadAuditTest`; kein Überlebender, nichts zu übernehmen | — | — |
 
 **`RecalculationScheduler`** (erster Lauf, nicht Gegenstand): 27 Kandidaten, davon 17 grün — Träger
-[slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), das den Scheduler mit Namen führt.
+[slice-335](../next/slice-335-neuberechnung-der-engine-belegen.md), das den Scheduler mit Namen führt.
 
 **Neue und geänderte Fälle** (Tag, Mutation, die ihn rot macht; alle Mutationen oben gesehen):
 
@@ -434,7 +434,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-346](../open/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 (Cache-Schlüssel von
   `RuleStands` 41 und 91; Fall „Stand des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“).
   Hinweis ohne neuen Slice: Die 17 grünen Mutationen im `RecalculationScheduler` (erster Lauf) trägt
-  [slice-335](../open/slice-335-neuberechnung-der-engine-belegen.md), das die Klasse mit Namen führt; die
+  [slice-335](../next/slice-335-neuberechnung-der-engine-belegen.md), das die Klasse mit Namen führt; die
   Mandanten-Argumente von `RecalculationPreparation` und `RecalculationPriority` sind rot und brauchen nichts.
 - **Beobachtung ohne Eintrag hier:** Ein `make test` dieses Laufs scheiterte einmal an `EngineContractsTest > nach dem
   Fall haelt ein voller Puffer …` (`blf-testing`), der Wiederholungslauf war grün. Das ist ein Auftreten von
