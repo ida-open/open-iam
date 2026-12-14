@@ -157,7 +157,6 @@ Die Spalte der Tag-Zeilen zählt die Basis vor dem Umformen. Die letzte Spalte h
 | blf-model-tests | `ApprovalTupleTest.kt` | 2 | 0 | — | keine Kennung im Kommentar; SPEC-464 im Testnamen |
 | blf-model-tests | `AuditJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar; SPEC-268 im Testnamen |
 | blf-model-tests | `AuditStoredGroupsTest.kt` | 7 | 0 | SPEC-123 SPEC-268 SPEC-352 | SPEC-123 zur Rekonstruktion aus gültiger Speicherung, zu den Zeitpunkten und der Anzahl in der Projektion sowie zum Weglassen der leeren Liste. SPEC-268 zur Zeitdarstellung, SPEC-352 zur Rekonstruktion mit `installationId` aus dem Kopf. Der separate `policyChange`-Codec trägt die Feldform nach SPEC-123 Sicherheitsrichtlinie. Die beiden negativen Mandanten-Codec-Fälle zählen nach §7 als Fälle ohne Tag. |
-| blf-model-tests | `AuditStoredGroupsTest.kt` | 2 | Der Lesecodec des Mandanten-Supplements wirft für unbekannte oder fehlende Felder, eine großgeschriebene UUID, explizites `null` und ungültige Gruppen- oder Listenformen `IllegalArgumentException`. Die Proben enden beim Codec. |
 | blf-model-tests | `AuditSupplementTest.kt` | 3 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `CanonicalJsonTest.kt` | 4 | 0 | — | keine Kennung im Kommentar |
 | blf-model-tests | `CorrelationIdFormTest.kt` | 1 | 0 | — | keine Kennung im Kommentar |
@@ -264,6 +263,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | blf-policy | `TenantModelPolicyTest.kt` | 1 | `deleteTenant` wird zweimal aufgerufen, doch die einzige Entscheidung gilt dem anderen Mandanten. Die Assertions beobachten die Entfernung der Festlegungen nach SPEC-382 Nr. 1 g) und ihre idempotente Wiederholung am betroffenen Mandanten nicht. |
 | blf-model-tests | `ApprovalTupleTest.kt` | 2 | Kommentar ohne Kennung; SPEC-464 steht allein im Testnamen |
 | blf-model-tests | `AuditJsonTest.kt` | 4 | Kommentar ohne Kennung; SPEC-268 steht allein im Testnamen |
+| blf-model-tests | `AuditStoredGroupsTest.kt` | 2 | Der Lesecodec des Mandanten-Supplements wirft für unbekannte oder fehlende Felder, eine großgeschriebene UUID, explizites `null` und ungültige Gruppen- oder Listenformen `IllegalArgumentException`. Die Proben enden beim Codec. |
 | blf-model-tests | `AuditSupplementTest.kt` | 3 | Kommentar ohne Kennung |
 | blf-model-tests | `CanonicalJsonTest.kt` | 4 | Kommentar ohne Kennung |
 | blf-model-tests | `CorrelationIdFormTest.kt` | 1 | Kommentar ohne Kennung |
