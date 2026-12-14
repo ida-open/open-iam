@@ -215,7 +215,7 @@ dasteht.
   oder Fälle ergänzt, misst den Spielraum vorher; reicht er nicht, ziehen Fälle mit Eintrag in `### Fall → Ziel` in eine
   Klasse desselben Pakets (Muster: `ChainedAuditWriterTest`), die Schwelle bleibt und eine Ausnahme entsteht nicht.
   Derselbe Hinweis steht bei
-  [slice-337](slice-337-prozesskern-belegen.md), dessen Fälle dieselbe Klasse erreichen können.
+  [slice-337](../next/slice-337-prozesskern-belegen.md), dessen Fälle dieselbe Klasse erreichen können.
 
 ## 7. Closure-Notiz
 

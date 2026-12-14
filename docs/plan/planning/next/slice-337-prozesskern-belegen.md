@@ -59,20 +59,20 @@ Gemessen wird allein `make test` nach
   [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) und die vollständige
   Wirkungskette nach [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)
   brauchen die Integrations- beziehungsweise E2E-Orakel. Die fehlenden Orakel zu `E2E-004` und `E2E-005` führt
-  [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Broker-Eingang, Hüllenprüfung und Quittung trägt
   [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md).
   Hier gehören Start, Lease, Weckauftrag und Wirkung des Prozesskerns zu den Orakeln. Die Kernport-Szenarien
   `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93` führt
-  [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
+  [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
 - Deklarierte Ereignisse, Activities und produktive Prozessausdrücke tragen
-  [slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md),
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-  [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Den Wirksamkeitsbeginn und Abbruch bei
-  Paketaktivierung belegt [slice-289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
-  Kandidatengrundlagen für Prozessbefehle führt [slice-057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md),
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und
+  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Den Wirksamkeitsbeginn und Abbruch bei
+  Paketaktivierung belegt [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  Kandidatengrundlagen für Prozessbefehle führt [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
   Die [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) führen die
   Angleichung von `StepInputs.trace` und `decisionId`. Die Fälle zur Auswertung prüfen bis dahin den gemeinsamen
   Vertrag aus `SPEC-457` Nr. 1 und 2: Standbindung, `matched`, benannte Befehlsfelder und Fehler am Auswertungsport.
@@ -160,7 +160,7 @@ Aussagen-Berührung steht hier gar nicht.
   Speicherfehler, Vorrang einer neuerlichen Weckfrist und den Mandantenschnitt des lokalen Laufs.
   `ProcessInstanceQueriesTest` prüft bereits Freigabe der Objektkennung, Fremd- und unbekannte Kennung, Sortierung,
   Filterbindung des Cursors und unveränderte Instanzen. `NumericRecalculationTest` hält den numerischen Fehler des
-  Schritts. [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
+  Schritts. [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   führt die offenen Vertragsentscheide zur Mandantenauswahl, zu Bereinigungsfehlern und zur Sperrfolge (Nr. 9 bis 11).
   Die neuen Fälle ergänzen die Zellen aus der Satztabelle. Der Startabgleich hält den Umfang je Klasse fest.
 - Die Kernfälle laufen über `BackgroundWorkPort.runDue` (`PROCESS_STEP`, `PROCESS_WAKE`) oder
@@ -238,7 +238,7 @@ dasteht.
 - Wand `ProcessKernelTest`: ab der Zeile `class` 567 Zeilen, 33 Zeilen Spielraum unter `MAX_LINES_PER_CLASS` (600,
   `SPEC-180`). Ein Fall oder KDoc dort misst den Spielraum vorher; reicht er nicht, ziehen Fälle mit Eintrag in
   `### Fall → Ziel` in eine Klasse desselben Pakets, die Schwelle bleibt. Derselbe Hinweis steht bei
-  [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
+  [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   (Nr. 9 und Nr. 11).
 
 ## 7. Closure-Notiz
