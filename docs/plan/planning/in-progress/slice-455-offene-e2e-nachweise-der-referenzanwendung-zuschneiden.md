@@ -60,20 +60,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Objektmutation und Löschung.** Die Satztabelle ordnet `E2E-007` den Konkurrenzfall aus `DurchstichTest.kt`
+- [x] **Objektmutation und Löschung.** Die Satztabelle ordnet `E2E-007` den Konkurrenzfall aus `DurchstichTest.kt`
       und das Rücklesen des Gewinnerwerts samt aktueller Objektversion nach Erfolg und Versionskonflikt zu. Für
       `E2E-011` vergleicht sie die Löschprobe mit der Nutzlast- und Auditvorgabe sowie der vollständigen Form des
       Löschprotokolls. Für `TEN-E2E-004` grenzt sie die geprüften direkten Modulaufrufe vom Nachweis über den
       Mandanten-Löschlauf ab, der alle betroffenen Modulbestände über Frist und Gruppen erreicht. Jede nach dem
       Abgleich fehlende Pflicht erhält einen Träger.
-- [ ] **Aktivierung und Neuberechnung.** Die Satztabelle für `E2E-053` ordnet den bestehenden Aktivierungs-,
+- [x] **Aktivierung und Neuberechnung.** Die Satztabelle für `E2E-053` ordnet den bestehenden Aktivierungs-,
       Prozessabbruch- und Prioritätsfällen ihre Schritte und Orakel je Komposition zu. Sie weist die fehlende Folge
       für den alleinigen Stand 1 nach Aktivierungsfehlern vor Commit und beim Audit, mit Prozessabbruch nach der
       ersten festgeschriebenen Gruppe und Wiederaufnahme, gesondert aus. Sie prüft auch die Gegenproben für
       Regelentfall, fehlenden gepinnten Stand und vollständig ausgelassene Ergebnisse ohne Objektmutation.
       Jede fehlende Pflicht erhält einen Träger. Der Zuschnitt hält die Auftrags- und Abschlussorakel für T1, T2
       und T3 einschließlich der offenen Einträge je Stand.
-- [ ] **Policy-Graph.** Die Satztabelle zu `SPEC-384` Nr. 2 f) trägt die Gegenprobe als Pflicht-Orakel. Dieselbe
+- [x] **Policy-Graph.** Die Satztabelle zu `SPEC-384` Nr. 2 f) trägt die Gegenprobe als Pflicht-Orakel. Dieselbe
       wirksame Rolle und ein erreichbares Ziel gleichen Typs bleiben erhalten. Nur das geprüfte Zielattribut
       wechselt zwischen Übereinstimmung und Abweichung. Erwartet sind `ALLOW` und `DENY` ohne wirksames
       Quellenverbot. Ort und Träger der Probe stehen fest.
@@ -99,17 +99,86 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Dieser Plan, §3 und §7 | update | Satztabelle der Pflicht-Orakel mit vorhandenem Beleg, Komposition, konkretem Rest und Träger. |
-| `spec/specification.md` (`SPEC-085`, `SPEC-304`) | update bei Bedarf | Präzisierung der betroffenen Katalogzeilen, wenn ihre vorhandenen Pflicht-Orakel mehrere Fälle tragen. |
-| Trägerpläne unter `docs/plan/planning/` | update oder neu | Konkrete Ziele und Abnahmekriterien für die noch fehlenden Pflicht-Orakel, mit bestehendem Träger, soweit passend. |
+| Dieser Plan, §3 und §7 | update | Satztabelle der Pflicht-Orakel mit Beleg, Komposition, konkretem Rest und Träger. |
+| [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done), [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done), [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) | neu | Gemeinsame E2E-Fixtures für die noch fehlenden Pflichtorakel der Katalogzeilen. |
+| [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md#2-definition-of-done), §1–3 | update | Gegenprobe zum Zielattribut am vorhandenen Nachweis der Policy-Bindung. |
+| [Roadmap §Nächste Wellen](../in-progress/roadmap.md#nächste-wellen) | update | Die geplante Welle 007 führt die drei E2E-Träger. |
 
-Quellen für die Satztabelle sind `DurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`,
-`AustrittUeberAlleModuleTest.kt`, `RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt`,
-`RecalculationPriorityPostgresTest.kt` und `TenantPolicyGraphDurchstichTest.kt` im Quellsatz `durchstich`.
-[slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
-trägt den Versionskonflikt am Speicher.
-[slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) trägt den
-Engine-Nachweis der Auftragsgruppen. Der Architect liest diese Belege gegen die Durchstich-Orakel.
+### Belegstand und Wahl der Teststufe
+
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung)
+hält den Beleg auf `f0b9bdb7b` fest. Die drei Berichte für `durchstichTest`,
+`keycloakTest` und `ganzerWegTest` unter `embedded` enthalten 171, 12 und einen bestandenen Fall. Die hier
+abgeglichenen JUnit-Fälle haben im Laufbericht `scenarioId: []`. `make e2e-report` meldete nach ihrem Abgleich die
+126 erwarteten Fälle ohne Szenario im Zuschnitt von Slice 429. Die Berichte und JUnit-Zeilen liegen im Laufarchiv
+dieser Closure. Ein Lauf für `distributed` steht in der heutigen Liste der Läufe noch aus.
+
+Die vier Katalogzeilen behalten ihre Katalogfassung. `SPEC-085` nennt für `E2E-007`, `E2E-011` und `E2E-053`
+„beide“. `SPEC-304` Nr. 3 bindet `TEN-E2E-004` mit demselben Fixture an beide Kompositionen. Der Bericht bildet
+`PASS` je vorhandener Komposition aus den mit der Kennung versehenen Fällen. Die fachliche Prüfung der Assertions
+trägt das Review. Nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f)
+trägt die Katalogkennung erst ein vollständiger, gemeinsam ausgewerteter Nachweis der Zeile. Bestehende
+Teilbelege tragen weiterhin ihre belegte Klausel. Das Zielattribut in `SPEC-384` Nr. 2 f) ist eine solche
+Klausel und bekommt eine Gegenprobe ohne eigene Katalogkennung.
+
+### Trägerabgleich
+
+- `E2E-007` und `E2E-011` teilen Objektport, Komposition und Zustandssichten. Slice 338 übt Objekt-, Befehls-
+  und Löschspeicher in `src/test`. Slice 351 und Slice 353 prüfen Teile der Basiskomposition in `src/test`.
+  Für den fachlichen Lauf beider Zeilen ist
+  [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done) zuständig.
+- Slice 346 belegt den Core der Aktivierung samt Auftragsgruppen. Slice 454 trägt Restarbeit und Leerlauf.
+  Ihr Gegenstand reicht bis zum Worker-Vertrag. Den kombinierten Aktivierungs-, Abbruch- und Vorrangablauf
+  der Katalogzeile trägt
+  [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done).
+- `AustrittUeberAlleModuleTest.kt` prüft Modul-Speicher direkt. In der Referenzanwendung fehlt die Bindung des
+  produktiven `TenantAdministrationPort` samt Worker nach `SPEC-301` Nr. 5. Die Roadmap trägt die
+  Mandantenverwaltung in Welle 005.
+  [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) trägt den E2E-Nachweis,
+  sobald diese Implementierung in beiden Kompositionen angebunden ist.
+- Slice 352 prüft Modellkomposition in `src/test`. Slice 377 schärft Wege und Aufwand der Relationsauswertung,
+  Slice 378 Antworten bei fehlendem oder unbekanntem Ziel. Die Gegenprobe bei einem **vorhandenen** erreichbaren
+  Ziel passt als Ergänzung zur vorhandenen DoD der produktiven Policy-Bindung in
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md#2-definition-of-done).
+- Slice 431 trägt weitere Tags für den Bestand. Die neuen Orakel bleiben eine Aufgabe der hier benannten
+  Träger. Die vier Katalogzeilen gehen in die geplante Welle 007 für E2E und Parität. Deren Roadmap-Trigger
+  sind Wellen 005, 006 und 012 in `done/` sowie die dort genannten Entscheidungen auf `Accepted`. Die
+  Folgepläne setzen zusätzlich den aufrufbaren Weg und gemeinsamen Runner voraus.
+
+### Satztabelle der Pflicht-Orakel
+
+Vorhandene Teilbelege in der Tabelle sind aus dem Lauf `embedded-durchstichTest`. Fallnamen und Befunde lassen
+sich über
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung)
+auflösen. Für `distributed` steht der Nachweis in allen vier Katalogzeilen aus.
+
+| Stelle und Pflicht | Vorhandener Beleg | Fehlendes Orakel und Träger |
+|---|---|---|
+| `E2E-007`: zwei Schreibversuche derselben Version, Konflikt statt Lost Update | `DurchstichTest.kt`: genau ein Erfolg über den Objektport, der andere `OBJECT_VERSION_CONFLICT`, je zwei Zeilen in Historie und Audit (Anlage und Änderung). | Das erfolgreiche Resultat seinem Eingabewert zuordnen und aktuellen Wert und Version über den Objektport und im persistierten Zustand rücklesen. Der Stand des Gewinners bleibt erhalten. [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-011`: O ohne eingehende Referenzen, Historie und wartendes Ereignis | `ObjectDeletionCleanupDurchstichTest.kt` vergleicht den gespeicherten Bestand. O und seine Historie sind entfernt. Der Outbox-Vergleich hält sämtliche alten Zeilen im Datenbankabbild. | Über den Objektport die Nichtlesbarkeit prüfen. Das konkret wartende Ereignis an O binden und seine unveränderte Struktur und Wertfreiheit prüfen. [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-011`: kein synthetischer Wert im Löschumfang | Derselbe Fall prüft synthetische Marker in Tabellenabbildern und das Entfernen der wartenden Werte. | Die im Fixture eingegebenen Werte an den Scopes Objekt, Historie, Outbox und Aufträge vollständig prüfen, die Wertfreiheit der Ereignisausgaben am strukturierten Inhalt. [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-011`: Audit mit Kennungen und vollständiges Löschprotokoll | Derselbe Fall prüft das Wachstum der Auditkette um eine Zeile und eine Löschprotokollzeile mit der Kennung von O. | Das konkrete `OBJECT_DELETE` und seine Ausgabe ohne Attributwerte prüfen. Für den mandantengebundenen Eintrag enthält die Fachsicht `{ objectId, deletedAt }`, der zugehörige Mandant folgt aus dem vollständigen Eintrag nach `SPEC-125` f). Kennung, Zeitpunkt und Form prüfen. [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-011`: Provisionierung und Restore | Die Katalogzeile weist auf eigene Abnahmefälle. | `PROV-E2E-011` und Restore-Test nach `SPEC-203` Nr. 4 (c) bleiben die benannten Träger. |
+| `TEN-E2E-004`: Frist, A und unverändertes B | `AustrittUeberAlleModuleTest.kt` bestückt Modultabellen für A und B, ruft `eraseTenant` direkt je Speicher auf und zählt danach keine Zeile für A und je eine für B. | Vormerkung über Verwaltungsport, wartendes Ereignis und mehr Objekte als die Gruppengröße. Eine Sekunde vor Fälligkeit keine Löschung, zum Termin Gruppenlauf. B bleibt auch bedienbar. [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) |
+| `TEN-E2E-004`: erster Commit, Abbruch, Fortsetzung, Scan, Protokoll | Derselbe Fall zählt die verbleibenden Modulzeilen nach dem direkten Aufruf. | Prozess nach erster festgeschriebener Gruppe abbrechen und neu starten. Fortsetzung ohne Doppelwirkung, Scanner in Objekt, Historie, Outbox, Aufträgen und Tresor, Protokoll genau mit `{ tenantId, deletedAt }`. [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) |
+| `TEN-E2E-004`: Provider antwortet `PENDING`, unvollständig `DESTROYED`, vollständig `DESTROYED` | Der Modul-Speicherfall ruft keinen Provider. | Vor Abschluss `DELETION_PENDING`, Metrik für A, `CANCEL_DELETION` und Anwendungsaufruf in A abgewiesen, B wirksam. Vollständige Pseudonymisierungsschlüsselvernichtung, genau ein Ereignis je Schlüssel einschließlich bereits zuvor vernichteter, seit Start kein neuer Bestandsdatensatz. [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) |
+| `TEN-E2E-004`: terminaler Zustand und Aufbewahrung | Der Modul-Speicherfall beobachtet keinen Zustandsübergang der Verwaltung. | `DELETED`, Wiederanlage mit A ausgeschlossen. Audit-Signatur- und Verifikationsschlüssel bleiben verfügbar. Kettenprüfung `OK` auch nach Löschung und `HASH_MISMATCH` für A nach Änderung eines aufbewahrten Ereignisses. [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`, Lauf 1: erster Commit und Pause | `RuleActivationPostgresTest.kt`, „abgeloester Stand und sein Nachfolger …“: T1/T2-Aufträge offen, Aufgabenliste leer, anschließend eine Gruppe T1 mit Cursor und richtiger Menge. | Aktivierung und Aufträge in derselben Transaktion als fachliches Ergebnis des öffentlichen Wegs halten. Je Auftrag `packageId`, `sequence`, `typeId` und `completed` lesen. T1 größer, T2 kleiner als die konfigurierte Gruppe. Haltepunkt nach dem ersten **festgeschriebenen** T1-Gruppencommit. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`, Lauf 1: Stand 2, T2 getrennt, zwei T1-Aufträge | Derselbe Fall liest zwei offene T1-Aufträge und einen T2-Auftrag. T2 schließt bei noch offenem T1-Auftrag aus Stand 1. Die Endliste prüft Objektmenge je Typ und Ursachenversion. | Offenheit und Abschluss je Typ **und** Stand über den ganzen Lauf beobachten. T1 aus Stand 1 setzt erst nach Lösen der Pause fort und schließt erst mit der letzten Aufgabe. T2 schließt unabhängig. Keine Aufgabe für T3. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`, Lauf 1: Stand 3 erst nach Abarbeitung | Derselbe Fall beobachtet den wirksamen Prozessstand ohne zusätzliche Aktivierungsaufträge. Die Aktivierung von Stand 3 liegt dort vor dem Leeren der Aufgabenanlage. | Stand 3 nach dem Leeren der fälligen Arbeit aktivieren und unmittelbar wirksamen Stand ohne Auftrag beobachten. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`, Lauf 2: Fehler vor Commit und beim Audit, dann Erfolg | `RuleActivationPostgresTest.kt`, „Audit und Abbruch vor dem Commit …“: unveränderter aktiver Stand, gleiche Zahl Auditzeilen und keine offenen Aufträge oder Aufgaben nach beiden Fehlern. Erfolgreicher Versuch erzeugt die erwartete Auftragsanlage. | Beide Fehler und der Erfolg laufen in **derselben** Folge für allein Stand 1 bis zum festgeschriebenen Gruppencursor. Korrelierte Aktivierungsevents und Auftragszustand nach jedem Versuch beobachten. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`, Lauf 2: echter Abbruch und Wiederanlauf | `RuleActivationProcessTest.kt` beendet eine Kind-JVM nach erster festgeschriebener T1-Gruppe. Eine zweite JVM setzt fort. Die Endmenge weist keine Aufgabe doppelt aus, umfasst dort aber zwei Stände. | Allein Stand 1 nach den zwei Aktivierungsfehlern. Erneut Prozessidentität, Fortschritt, offene T1/T2-Aufträge und Aufgabenmengen je Typ lesen. Genau eine Aufgabe je Objekt mit `causeId` gleich `packageId` und `causeVersion` gleich `sequence`. T2 schließt unabhängig, T3 bleibt ohne Aufgabe. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053` und `SPEC-004` j): älterer Auftrag schreibt bei ausstehendem neuerem | `RecalculationPriorityPostgresTest.kt`, „alter Auftrag schreibt weitergefuehrtes Attribut …“: alter Wert und Version festgeschrieben, während der neuere Auftrag offen ist. Danach schreibt der neuere den neuen Wert. | Das Orakel in das gemeinsame Fixture für beide Kompositionen übernehmen. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`: neuerer gewinnt, auch bei Gleichwert mit pausiertem altem Vergleich | `RecalculationPriorityPostgresTest.kt`, „neuer Gleichwert sperrt nur den betroffenen alten Schreibvorgang …“: älteres Ergebnis pausiert vor der atomaren Fortschreibung, neueres bestätigt den bisherigen Wert. Objekt, Version und Ereignisliste bleiben erhalten und der alte Auftrag verschwindet aus den offenen Einträgen. | Beide Fälle mit wechselndem und bestätigtem neuerem Ergebnis ausführen. Im Konkurrenzfall den alten Vergleich nach Abschluss des neueren Auftrags freigeben. Abschluss und Nutzlast-/Versionswirkung pro Auftrag lesen. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`: Regelentfall | Die obigen Prioritätsfälle rechnen eine im Nachfolger weitergeführte Regel. | Den Nachfolger ohne die betreffende Regel aktivieren und zeigen, dass der alte Auftrag das Attribut nicht verändert. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`: fehlender gepinnter Stand | Die vorhandene Probe zur veränderten historischen Quittung beobachtet den Auftragsaufbau. | Bei Rückschreiben fehlenden gepinnten Stand auslösen. `RULE_SNAPSHOT_UNAVAILABLE` und kein Rückschreiben am betroffenen Objekt beobachten. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `E2E-053`: vollständig ausgelassene Ergebnisse | Der Gleichwert-Konkurrenzfall zeigt bereits abgeschlossene Aufträge, unveränderte Objektdaten und leere offene Einträge im kontrollierten Aufbau. | Im gemeinsamen Fixture die vollständige Auslassung für einen Auftrag explizit halten. `COMPLETED`, kein Objektupdate einschließlich Version und Ereignis, der Auftrag fehlt in den offenen Einträgen. [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done) |
+| `SPEC-384` Nr. 2 f): Zieltyp, Pfad und `target.condition` treffen gemeinsam zu | `TenantPolicyGraphDurchstichTest.kt` verwendet den erreichbaren Zieltyp mit `name = oben` und wirksamer Rolle. Die Abweisungen greifen über entzogene Berechtigung oder das Verbot auf der Ressource. | Dieselbe Relationsanfrage, derselbe Mandant, dieselbe Rolle, derselbe erreichbare Zieltyp und Pfad. Bei neutraler Quellressource ausschließlich das Zielattribut auf einen abweichenden Wert setzen. `ALLOW` beim passenden, `DENY` beim abweichenden Wert. [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md#2-definition-of-done) |
+
+Der Haltepunkt unterscheidet die Läufe. In Lauf 1 wird der Prozess nach dem ersten Commit für T1 weiter
+verwendet und erst nach Wirksamwerden von Stand 2 freigegeben. In Lauf 2 wird der Prozess nach diesem
+Commit beendet und der offene Cursor nach dem Neustart gelesen. Der Prozessbeleg umfasst die gespeicherte
+Gruppe und die Identität der laufenden Testinstanz.
 
 ## 4. Trigger
 
@@ -143,9 +212,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Gleiche Kennungen an mehreren Teilbelegen können einen unvollständigen Szenarioablauf als grün ausweisen.
-  Die Satztabelle hält die Pflicht-Orakel und die Bestückung je Komposition fest.
+  Die Satztabelle hält die Pflicht-Orakel und die Bestückung je Komposition fest. **Ausgang: entfallen.** Die Träger
+  vergeben die Katalogkennung nach dem vollständigen Nachweis.
 - Eine plausible Alternative zum ausgeschriebenen Haltepunkt kann einen anderen Auftragsübergang beobachten.
   Die Entscheidung hält fest, nach welcher festgeschriebenen Gruppe gelesen, angehalten oder neu gestartet wird.
+  **Ausgang: entfallen.** Die Satztabelle nennt beide unterschiedlichen Laufpfade und deren gemeinsame Grenze.
 
 ## 7. Closure-Notiz
 
@@ -161,7 +232,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+**Architect-Entscheid:**
+[slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md#2-definition-of-done),
+[slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md#2-definition-of-done)
+und [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md#2-definition-of-done)
+tragen die offenen fachlichen E2E-Nachweise in der geplanten Welle 007.
+[slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md#2-definition-of-done)
+trägt die zusätzliche Zielattribut-Probe als Klauselnachweis der vorhandenen Policy-Bindung.
+Die Teilbelege in §3 halten den belegten Stand der Basiskomposition fest. Die Katalogzeilen und ihre Teststufen
+gelten fort.
+
+**Steering-Loop-Eintrag:** Die fachliche Zuordnung für ein Katalogszenario bleibt offen, bis der in der
+Satztabelle benannte Nachweis jedes seiner Pflichtorakel in jeder geforderten Komposition trägt.
+Die beobachtete Abweichung zwischen Testlauf und fachlichem Szenarionachweis ist im vorhandenen Eintrag
+`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` mit dem Beleg aus Slice 429 verankert.
+
+Review, Verifikation, Gate-Beleg und Abschluss-Häkchen ergänzt die Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
