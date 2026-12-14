@@ -37,10 +37,11 @@ import org.junit.jupiter.api.Test;
  * Operation zählt mit Name und Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die Verträge
  * {@code DormancyRecorder}, {@code AssignmentRevision}, {@code MatchAttributeDirectory},
  * {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}; sie belegt dort den Parametertyp und
- * {@code suspend}, nicht die Java-Nutzbarkeit, die SPEC-104 den Ports zusagt.
+ * {@code suspend}. Die Spezifikation sagt die Java-Nutzbarkeit den Ports zu (SPEC-104) und für einen Vertrag nur diese
+ * beiden Punkte.
  *
- * <p>Der Test hält außerdem: Keine Operation der unten gelisteten Ports und Verträge trägt eine Voreinstellung (die
- * Spezifikation nennt das für vierzehn der neunundzwanzig Typen, die Einzelheiten stehen am Fall), dreizehn Ports ohne
+ * <p>Der Test hält außerdem: Keine Operation der Ports trägt eine Voreinstellung, für die die Spezifikation es sagt (die
+ * Ports stehen am Fall; eine Voreinstellung an einem anderen Port oder Vertrag bleibt grün), dreizehn Ports ohne
  * Teil-Interface tragen höchstens elf Operationen, und {@code SourcePort} besteht allein aus drei Teilen. Nicht in der
  * Probe: {@code IdentitySource}, {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
  *
@@ -180,8 +181,8 @@ class JavaCallersTest {
      * Gleiche Werte sind gleich und haben gleiche Hashwerte, verschiedene Werte sind verschieden. Die Klasse ist final,
      * ein {@code null} aus Java endet mit einer Ausnahme, und {@code isValid} nimmt die Zeichen {@code [A-Za-z0-9_-]}
      * mit einer Länge von 1 bis 64 an und weist ein Leerzeichen, ein anderes Zeichen, die Länge 0 und die Länge 65 ab.
-     * Nicht geprüft: welche Ausnahme das {@code null} und eine ungültige Form im Konstruktor auslösen; die Spezifikation
-     * nennt dort keine Art.
+     * nennt dort keine Art, das Ist ist die Festlegung: eine Ausnahme genügt.
+     * nennt dort keine Art, das Ist ist die Festlegung: eine Ausnahme genügt.
      *
      * @spec SPEC-300 Nr. 2 b) TenantId als finale Klasse mit Wertgleichheit, ein null aus Java ist ein Programmfehler
      * @spec SPEC-301 Nr. 1 a) Bezeichner aus A-Za-z0-9_- mit 1 bis 64 Zeichen, ein Leerzeichen gehört nicht dazu
@@ -475,8 +476,9 @@ class JavaCallersTest {
 
     /**
      * Die dreizehn Ports der Liste sind die Auswahl des Falls; keiner trägt ein Teil-Interface, die Zählung ist die der
-     * Operationen, die das Interface selbst deklariert. Der Fall verlangt, dass die Liste Operationen zählt; eine Zahl
-     * für einen einzelnen Port legt SPEC-181 nicht fest und der Fall nicht.
+     * Operationen, die das Interface selbst deklariert. Der Fall verlangt nur, dass die Liste von
+     * {@code AccessRequestPort} nicht leer ist; für die übrigen Ports bleibt eine leere Liste grün. Eine Zahl für einen
+     * einzelnen Port legt SPEC-181 nicht fest und der Fall nicht.
      *
      * @spec SPEC-181 höchstens elf Operationen je Interface, gezählt an dreizehn Ports ohne Teil-Interface
      */
@@ -497,8 +499,9 @@ class JavaCallersTest {
     /**
      * Die Schleife läuft über die vierzehn Ports, für die die Spezifikation es sagt: {@code TenantAdministrationPort}
      * (SPEC-301 Nr. 8), die vier Driving Ports von Identität, Organisation, Ruhe und Lebenszyklus (SPEC-341 Nr. 10) und
-     * die neun Ports von Zugriff und Governance (SPEC-314 Nr. 8). Die übrigen fünfzehn Typen der API prüft der Fall
-     * nicht; eine Voreinstellung dort bleibt grün.
+     * die neun Ports von Zugriff und Governance (SPEC-314 Nr. 8). Für die übrigen Ports und die fünf Verträge dieser
+     * Datei liest der Fall die Verweise auf SPEC-341 Nr. 10 als Verweis auf Typen und Kennungen, nicht auf den Satz zur
+     * Voreinstellung; das ist eine Lesart, keine Festlegung, und eine Voreinstellung dort bleibt grün.
      *
      * @spec SPEC-301 Nr. 8 TenantAdministrationPort ohne Voreinstellung eines Parameters
      * @spec SPEC-301 Nr. 3 c) permitted von list ohne Voreinstellung

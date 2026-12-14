@@ -69,7 +69,7 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(listOf("gespeichert"), attributes(bodies.first())["openiam_owner"])
     }
 
-    /** @spec SPEC-365 Nr. 3 allein, dass der Connector nichts anlegt; den Code MAPPING_VIOLATION nennt die Festlegung nicht */
+    /** @spec SPEC-365 Nr. 3 allein, dass der Connector nichts anlegt; den Code MAPPING_VIOLATION nennt die Festlegung nicht, der Fall hält das Ist fest */
     @Test
     fun `ohne Feld für das Kennzeichen in der Abbildung legt der Connector nichts an`() {
         val unmarked = ref.copy(mapping = ref.mapping.copy(objects = ref.mapping.objects.map { it.copy(ownershipMarker = null) }))

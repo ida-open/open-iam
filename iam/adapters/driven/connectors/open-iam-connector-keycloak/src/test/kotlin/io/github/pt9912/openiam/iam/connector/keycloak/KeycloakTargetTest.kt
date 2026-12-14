@@ -174,7 +174,7 @@ class KeycloakTargetTest : TargetTestBase() {
     /**
      * `readState` mit dem Realm `Master` endet mit `MAPPING_VIOLATION` und ohne Token. Die Festlegung nennt für den
      * Realm `master` `checkMapping`, Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`; die Reaktion von
-     * `readState` und den Code `MAPPING_VIOLATION` nennt sie nicht.
+     * `readState` und den Code `MAPPING_VIOLATION` nennt sie nicht; der Fall hält das Ist fest.
      *
      * @spec SPEC-220 Nr. 1 a) der Realm master, auch als Master, ist kein Ziel, und es entsteht keine Verbindung
      */

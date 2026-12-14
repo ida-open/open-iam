@@ -707,9 +707,9 @@ class KeycloakTargetKindsTest : TargetTestBase() {
      * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
      * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
      * Abweisung. Die Vorgabe nennt kein freigeschaltetes Feld (`emailVerified` bleibt ungenannt); dessen Nichtschreiben
-     * prüft der Fall nicht.
+     * prüft der Fall nicht, weil der Connector kein freischaltbares Feld führt.
      *
-     * @spec TGT-CT-12 zweiter Fall, ohne den Teil „Feld ungeschrieben“, den der Fall nicht prüft
+     * @spec TGT-CT-12 zweiter Fall, ohne den Teil „Feld ungeschrieben“, weil der Connector kein freischaltbares Feld führt
      */
     @Test
     fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {
