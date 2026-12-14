@@ -259,6 +259,7 @@ Jede Zeile steht für einen isolierten `make test`-Lauf mit genau einem Eingriff
 Die Prozesskern- und Adapteraufrufproben liefen auf `338387809`, die beiden genauen Fälligkeitsgrenzen und die
 Worker- und Auswertungsproben auf `176e77085`. Die Instanzsicht lief auf `eace2d723`. Die vier Gegenproben aus dem
 Review zu zusätzlichem `PROCESS_STEP`, übergangenem Cancel-Retry und beiden Schreibvarianten liefen auf `f14e9f5d`.
+Die beiden Gegenproben aus der Verifikation zu Paketkennung und Rechtezähler liefen auf `56ef5ced5`.
 Auf JDK 21 und JDK 25 meldete JUnit den jeweils genannten Fall als fehlgeschlagen. Jeder Make-Aufruf endete mit
 Exit 2. Die Patches, Einzellaufprotokolle und geprüften JUnit-Berichte liegen im Arbeitsbaum unter
 `.harness/state/runs/slice-337/mutationen/` <!-- d-check:ignore (Laufbelege im Arbeitsbaum) -->.
@@ -294,6 +295,8 @@ Exit 2. Die Patches, Einzellaufprotokolle und geprüften JUnit-Berichte liegen i
 | Adapteraufruf (`ProcessDispatch`) | Bei wiederholtem `CANCEL` ohne Adapteraufruf quittieren | `ProcessDispatchTest` „alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen“ |
 | Schrittauswertung (`ProcessStepEvaluation`) | Objektwerte unter derselben Versionsnummer überschreiben | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
 | Schrittauswertung (`ProcessStepEvaluation`) | Ein Objekt unter einer neuen Kennung anlegen | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Schrittauswertung (`ProcessStepEvaluation`) | Ein festes Paket bei unveränderter Version laden | `ProcessStepEvaluationTest` „Regel verwendet den gebundenen Stand und den Objektzustand des Aufrufers“ |
+| Instanzsicht (`ProcessInstanceQueries`) | Bei der Liste den Rechtezähler statt der geteilten Lesesperre erhöhen | `ProcessInstanceQueriesTest` „jeder Filter schließt seine eigene Gegenzeile vor der Seitengrenze aus“ |
 
 ## 4. Trigger
 
