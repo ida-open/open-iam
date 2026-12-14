@@ -145,7 +145,8 @@ eigenen Fällen neben `CVP-CT-01`, eine Zeile Historie); die Fälle laufen und d
   einen Datensatz mit `validTo` ≤ `now` als beendet, ohne `planned` zu nennen. Die Operation `planned` hat kein `at`,
   der Katalog keine Uhr der Umsetzung; der Katalogfall `PRS-CT-01` prüft darum allein den Zustand (`SCHEDULED`,
   `ACTIVE`, `ENDED`). Der Fall bleibt in `AccessSourcesContractTest`, ohne Tag. Träger der Entscheidung (Spec
-  nennt es oder der Fall bleibt Ist): [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
+  nennt es oder der Fall bleibt Ist):
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - **Grenze `at` = `validTo` in `effective`:** hält `ISO-01` („effective unter A am Ende“) mit der Gegenprobe
   `EFFECTIVE_END_INCLUSIVE`; kein neuer Fall.
 - Der Fall „Rollenquelle übergeht beendete Zuweisungen“ bleibt neben `ERS-CT-01`: er liest die Antwort der Tabelle
