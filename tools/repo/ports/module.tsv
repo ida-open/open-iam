@@ -2,6 +2,6 @@
 blf-testing	rights-change-guard	RightsChangeGuard	ISO-01
 blf-testing	policy-model-compiler	PolicyModelCompiler	ISO-01
 blf-testing	calculated-value-preview	CalculatedValuePreview	ISO-01 CVP-CT-01
-blf-testing	effective-role-source	EffectiveRoleSource	ISO-01
-blf-testing	planned-relation-source	PlannedRelationSource	ISO-01
+blf-testing	effective-role-source	EffectiveRoleSource	ISO-01 ERS-CT-01
+blf-testing	planned-relation-source	PlannedRelationSource	ISO-01 PRS-CT-01
 blf-testing	responsibility-source	ResponsibilitySource	ISO-01

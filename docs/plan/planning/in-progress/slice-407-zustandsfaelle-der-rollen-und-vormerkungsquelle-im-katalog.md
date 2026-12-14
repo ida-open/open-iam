@@ -93,6 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `EffectiveRoleSourceContract.kt`, `PlannedRelationSourceContract.kt` (Hauptquellen von `blf-testing`) | update | Fixture-Schnittstellen `RoleAssignments` und `PlannedAccess` stellen beendete Zuweisungen und Vormerkungen mit Zustand und Ende her; je ein Fall neben `ISO-01` |
 | `MemoryAccessSources.kt`, `PolicyDefect` (Test-Fixtures), Verletzungsfälle | update | Das Double hält die Zustände; je Gegenprobe ein Defekt mit Sollmenge |
 | `AccessSourcesContractTest` in `open-iam-access` | update | Fixture hält die neuen Schnittstellen; die beiden Filterfälle gehen in den Katalog über oder bleiben mit Begründung |
+| `tools/repo/ports/module.tsv` | update | Pflichtfälle der Vertragsverzeichnisse: `ERS-CT-01` und `PRS-CT-01`; `make contract-test` weist sonst einen unbekannten Pflichtfall ab |
 | `PolicyViolationTest` (Test von `blf-testing`) | update | Zeilen der Sollmengen je eingespieltem Defekt; „jeder Fall ist durch eine Verletzung gedeckt“ verlangt sie |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Tabelle der Modulverträge nennt die neuen Fälle und die neuen Fixture-Funktionen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -133,9 +134,8 @@ Namen der Ausnahme, welche Funktion fehlt. Ohne Voreinstellung bräche jede eige
 
 ### Stand der Zeile `spec/specification.md`
 
-Nicht gebaut: Der Auftrag des Laufs schloss jede Änderung an `spec/` aus. Die Tabelle der Modulverträge in `SPEC-304`
-Nr. 1 führt `ERS-CT-01` und `PRS-CT-01` daher noch nicht (Zeilen mit Aufbau, Orakel und Gegenprobe, Satz zu den
-eigenen Fällen neben `CVP-CT-01`, eine Zeile Historie); die Fälle laufen und die DoD-Zeile 1 bleibt bis dahin offen.
+Gebaut: `SPEC-304` Nr. 1 führt `ERS-CT-01` und `PRS-CT-01` mit Aufbau, Orakel und Gegenprobe neben `CVP-CT-01`,
+den Satz zu den eigenen Fällen und eine Zeile Historie.
 
 ### Abweichungen (benannt, nicht entschieden)
 
