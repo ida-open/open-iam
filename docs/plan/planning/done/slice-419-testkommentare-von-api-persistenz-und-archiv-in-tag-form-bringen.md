@@ -293,7 +293,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
     `AuditSourceAndTargetChangesTest` 14 von 14, `RecalculationJobTest` 2 von 2 (zusammen 42 in `blf-api`);
     `CommandRecordJsonTest` 2 von 2, `PersistenceSettingsTest` 3 von 3, `PostgresPolicyBudgetTest` 2 von 2,
     `PostgresUnitOfWorkTest` 4 von 4, `PostgresVaultSetupTest` 3 von 3 (zusammen 14 in der Persistenz). Träger
-    [slice-449](../next/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
+    [slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
   - 18 Fälle in Dateien mit Tags: `PostgresConnectionPoolTest` 8 von 19 (zweites `close`, `abort`, nach `close`,
     Unterbrechung beim Warten, Öffnen scheitert zweimal, nach dem Schließen, Ausnahme unverpackt: `SPEC-441` Nr. 2 h)
     (1) bis (3) nennt keinen dieser Zweige), `ErrorCodeTest` 2 von 7 (Namensform und Meldung der Codes),
@@ -400,7 +400,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`; Abweichungen 1 bis 6, V-2, V-3, V-5, Bereichsregeln
   der Outbox)
   und
-  [slice-449](../next/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md)
+  [slice-449](../in-progress/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md)
   (wave-011-testabdeckung, Test-Slice: 68 Bestandsfälle ohne Tag, 56 ohne Kennung und 12 in Dateien mit Kennung).
   Kein offener Slice nimmt den Gegenstand auf: slice-440, slice-444 und slice-446 führen andere Module und andere
   Stellen der Spezifikation (keine der acht Stellen steht in ihren Plänen), slice-445 führt vier andere Module mit
