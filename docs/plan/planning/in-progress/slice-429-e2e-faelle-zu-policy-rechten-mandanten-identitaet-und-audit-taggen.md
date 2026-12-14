@@ -93,7 +93,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Für alle 128 Fälle aus §3 ist die Zuordnung geprüft. Trägt ein Katalog-Szenario den Fall, nennt `@spec`
+- [x] Tags: Für alle 128 Fälle aus §3 ist die Zuordnung geprüft. Trägt ein Katalog-Szenario den Fall, nennt `@spec`
       die Anforderung (`LH-FA-<NN>`) und seine Katalog-Kennung
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Ein Kriterium steht am Tag, wenn der Fall den
       zugehörigen Akzeptanzfall vollständig belegt. Jeder Fall ohne Szenario steht mit Datei und Fallname in §7.
@@ -104,13 +104,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
       `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Testzuordnung).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -279,15 +279,24 @@ dasteht.
 
 - Die Zuordnung zu Szenarien ist ein Urteil: Ein falsches Szenario lässt `make e2e-report` ein bestandenes Szenario
   melden, das der Fall nicht ausführt (`BEO-ALL/test-belegt-nicht-was-sein-name-sagt`). Das Review liest jede
-  Katalog-Kennung gegen die Szenario-Zeile der Spezifikation.
+  Katalog-Kennung gegen die Szenario-Zeile der Spezifikation. **Ausgang: eingetreten.** F-1 bis F-4 und N-1 sind in
+  der Zuordnung behoben. Den offenen fachlichen Nachweis aus F-2 und N-1 trägt
+  [slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
 - Viele Fälle des Bestands können ohne Szenario bleiben, weil der Durchstich Verhalten prüft, das der Katalog nicht
   als Szenario führt. Das ist kein Fehler des Slice, sondern eine benannte Spec-Lücke mit Träger (Architect); §7 zählt
-  sie je Datei.
+  sie je Datei. **Ausgang: eingetreten.** Die Fallliste in §7 unterscheidet Teilbelege und fehlende Orakel.
+  [slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2 trägt die konkreten
+  Architect-Entscheide.
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
-  der teuerste Teil des Slice.
+  der teuerste Teil des Slice. **Ausgang: entfallen.** Die beiden Gruppen brauchen gemeinsam einen sequentiellen
+  Closure-Lauf. Die Laufpflicht und der noch ausstehende Nachweis stehen in §7.
 - Der Slice bündelt zwei Gruppen mit 33 Dateien in einem Review; die Befundzahl wächst mit der Zahl der Fälle, nicht der
   Lieferpunkte. Das Review liest jede Gruppe einzeln. Reicht ein Lauf nicht, teilt der Planner nach Gruppen (§4).
+  **Ausgang: entfallen.** Erstprüfung und Nachschau umfassen beide Gruppen im selben Schnitt. Die Verifikation
+  gleicht die 128 Fälle mit §3 ab.
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet; sie wird neu erzeugt, nie von Hand gelöst.
+  **Ausgang: entfallen.** Der Matrixlauf auf dem kombinierten Stand `a26c30ac5` erzeugt die in `68554e20c`
+  übernommene Fassung.
 
 ## 7. Closure-Notiz
 
@@ -303,12 +312,66 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-### Fallzuordnung des Implementers
+### Ergebnis und Belege
 
-Die Zuordnung führt zwei Katalogszenarien. §7 nennt die Prüfgegenstände und Kataloglücken der übrigen 126 Fälle.
-Davon bleiben 18 ohne Tag.
-Soweit ein Fall eine einzelne Festlegung belegt, nennt sein KDoc die belegte Klausel. Das Urteil über neue
-oder enger geschnittene Szenarien trägt der Architect nach der Closure.
+**Fallmenge:** Die [Verifikation](../../../reviews/2026-12-14-slice-429-verifikation.md#dod-und-planabgleich) bestätigt
+128 Fälle in 33 Dateien. 110 Fälle tragen 126 Tags. Zwei Fälle belegen ein vollständiges Katalogszenario.
+Die Fallliste unten führt die übrigen 126 Fälle einschließlich der 18 Fälle ohne Tag.
+
+| Rolle | Verdikt und Beleg |
+|---|---|
+| Review | Nacharbeit zu F-1 bis F-4 auf `36d1c5556`; [Erstbericht](../../../reviews/2026-12-14-slice-429-review.md#verdikt), Erstcommit `c60cbd579`. |
+| Review-Nachschau | F-1 bis F-4 behoben, weitere Nacharbeit zu N-1 auf `ce6dbe53d`; [Nachschau](../../../reviews/2026-12-14-slice-429-review-nachschau.md#verdikt), Erstcommit `57e3baad1`. |
+| Verifier | Konform auf `469be16f6`. Der begrenzte Graph-Tag behebt N-1, die fachliche Gegenprobe bleibt offen; [Verifikationsbericht](../../../reviews/2026-12-14-slice-429-verifikation.md), Erstcommit `e81fdba0c`. |
+| Validator | Entfällt bei interner Testzuordnung. |
+
+Die drei Berichte sind in `d08da334d` übernommen. Der Implementer-Gate-Beleg auf `469be16f6` steht im
+[Verifikationsbericht](../../../reviews/2026-12-14-slice-429-verifikation.md#sensorbelege). Der gemeinsame
+Stand `a26c30ac5` enthält den Merge von `main` (`dc37976f9`); der Merge ändert keine Datei unter
+`referenzanwendung/` gegenüber dem geprüften Slice-Stand.
+
+| Lauf | Stand und Ergebnis |
+|---|---|
+| `make spec-abdeckung` | `a26c30ac5`, Exit 0, null Formbefunde. Die erzeugte [Matrix](../../../developer/spec-abdeckung.md) und die Unit-Stempel liegen in `68554e20c`. |
+| `make contract-test` | `a26c30ac5`, Exit 0, 558 Fälle PASS. |
+| `make stempel-check` | `a26c30ac5`, Exit 0, Selbstprobe und Stempel gültig. Alle Integrations- und Generator-Einheiten haben gültige Stempel. |
+| `make e2e-embedded` | Offen. |
+| `make keycloak-e2e-embedded` | Offen. |
+| `make e2e-report` | Offen. Sollabgleich mit der Fallliste unten. |
+| `make gates` auf dem gemeinsamen Stand | Offen. |
+
+Der Diff unter `referenzanwendung/` löst die beiden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 7 aus.
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) führen die Laufpflicht.
+
+### Fachliche Übergabe und Steering Loop
+
+**Steering-Loop-Eintrag — benannte Nachweislücke:** Ein Versionskonflikt mit passender History- und Audit-Zählung
+belegt für `E2E-007` erst mit dem Rücklesen des Gewinnerwerts, dass der festgeschriebene Wert erhalten bleibt.
+Im Policy-Graph
+braucht die Auswertung der Zielbedingung eine wirksame Rolle und einen erreichbaren, typgleichen Zielknoten mit
+abweichendem Attribut. So kann der Fall einen Bruch der Zielbedingung unabhängig vom Quellenverbot aufdecken.
+Die Aktivierungsfälle belegen Teilabläufe von `E2E-053`. Für den vollständigen Nachweis fehlen die durchgehende
+Ablauffolge und die in §2 des Folgeslice genannten Gegenproben. Den Abgleich der offenen Pflicht-Orakel mit der
+Katalogfassung und ihren Trägern übernimmt
+[slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2.
+
+**Fallliste und Katalog:** `ohne-szenario` bezeichnet hier den Fall ohne vollständige Katalogzuordnung. Die Liste
+enthält Teilbelege zu bestehenden Szenarien, eigenständige Vertragsproben wie `AVR-SC-01` bis `AVR-SC-03` und
+technische Varianten wie die Migration offener Neuberechnungsaufträge. Die Vertragsproben haben ihren Bezug in
+`SPEC-482` Nr. 9. Die Entscheidung über die Form von Vertragsfall-Kennungen führt
+[slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
+
+**Beobachtungs-Register:** Ein Beleg unter
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-429.md)
+hält die Reviewklasse fest. Ein Beleg unter
+[`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-429.md)
+hält die Neuerzeugung auf dem gemeinsamen Stand fest. Die Wellen-Closure liest beide Beobachtungen.
+
+### Fallzuordnung
+
+Soweit ein Fall eine einzelne Festlegung belegt, nennt sein KDoc die belegte Klausel. Die Tabelle führt die beiden
+vollständigen Szenarien.
 
 | Datei | Fall | vollständiges Szenario |
 |---|---|---|
@@ -756,8 +819,6 @@ verknüpften Identität. Die übrigen Klausel-Tags folgen dem jeweils aufgerufen
 
 - „Produktdatenbank enthält die IAM-Modultabellen und das Command-Schema“ (`ohne-szenario`). START-E2E-001 fordert
   einen Start mit mehreren Adaptern; dieser Fall prüft die Tabellen und eindeutigen Indizes des vorbereiteten Schemas.
-
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
