@@ -97,10 +97,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Anforderung (`LH-FA-<NN>`) und seine Katalog-Kennung
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Ein Kriterium steht am Tag, wenn der Fall den
       zugehörigen Akzeptanzfall vollständig belegt. Jeder Fall ohne Szenario steht mit Datei und Fallname in §7.
-- [ ] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
+- [x] Matrix und Bericht: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, die Matrix liegt mit Commit vor;
       `make e2e-report` meldet den Befund `ohne-szenario` allein für die Fälle, die §7 als ohne Szenario nennt, und
       keinen Befund `nicht-ausgefuehrt` für einen Fall dieses Slice.
-- [ ] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
+- [x] Läufe: `make gates` grün; die Stempel sind committet; jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1
       ist auf dem Stand grün, der nach `main` geht
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Exit und Commit in §7);
       `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
@@ -288,8 +288,8 @@ dasteht.
   [slice-455](../open/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) §2 trägt die konkreten
   Architect-Entscheide.
 - Die E2E-Läufe der Closure dauern zusammen rund neun Minuten und laufen allein, mit gedeckeltem Speicher; sie sind
-  der teuerste Teil des Slice. **Ausgang: entfallen.** Die beiden Gruppen brauchen gemeinsam einen sequentiellen
-  Closure-Lauf. Die Laufpflicht und der noch ausstehende Nachweis stehen in §7.
+  der teuerste Teil des Slice. **Ausgang: entfallen.** Die beiden Targets liefen sequenziell in zusammen 445 s.
+  Die Laufnachweise stehen in §7.
 - Der Slice bündelt zwei Gruppen mit 33 Dateien in einem Review; die Befundzahl wächst mit der Zahl der Fälle, nicht der
   Lieferpunkte. Das Review liest jede Gruppe einzeln. Reicht ein Lauf nicht, teilt der Planner nach Gruppen (§4).
   **Ausgang: entfallen.** Erstprüfung und Nachschau umfassen beide Gruppen im selben Schnitt. Die Verifikation
@@ -325,7 +325,7 @@ Die Fallliste unten führt die übrigen 126 Fälle einschließlich der 18 Fälle
 | Verifier | Konform auf `469be16f6`. Der begrenzte Graph-Tag behebt N-1, die fachliche Gegenprobe bleibt offen; [Verifikationsbericht](../../../reviews/2026-12-14-slice-429-verifikation.md), Erstcommit `e81fdba0c`. |
 | Validator | Entfällt bei interner Testzuordnung. |
 
-Die drei Berichte sind in `d08da334d` übernommen. Der Implementer-Gate-Beleg auf `469be16f6` steht im
+Die drei Berichte sind in `0e1f9f737` übernommen. Der Implementer-Gate-Beleg auf `469be16f6` steht im
 [Verifikationsbericht](../../../reviews/2026-12-14-slice-429-verifikation.md#sensorbelege). Der gemeinsame
 Stand `a26c30ac5` enthält den Merge von `main` (`dc37976f9`); der Merge ändert keine Datei unter
 `referenzanwendung/` gegenüber dem geprüften Slice-Stand.
@@ -335,10 +335,16 @@ Stand `a26c30ac5` enthält den Merge von `main` (`dc37976f9`); der Merge ändert
 | `make spec-abdeckung` | `a26c30ac5`, Exit 0, null Formbefunde. Die erzeugte [Matrix](../../../developer/spec-abdeckung.md) und die Unit-Stempel liegen in `68554e20c`. |
 | `make contract-test` | `a26c30ac5`, Exit 0, 558 Fälle PASS. |
 | `make stempel-check` | `a26c30ac5`, Exit 0, Selbstprobe und Stempel gültig. Alle Integrations- und Generator-Einheiten haben gültige Stempel. |
-| `make e2e-embedded` | Offen. |
-| `make keycloak-e2e-embedded` | Offen. |
-| `make e2e-report` | Offen. Sollabgleich mit der Fallliste unten. |
-| `make gates` auf dem gemeinsamen Stand | Offen. |
+| `make e2e-embedded` | `f0b9bdb7b`, Exit 0, 171 Fälle PASS, 279 s. |
+| `make keycloak-e2e-embedded` | `f0b9bdb7b`, Exit 0, 12 Keycloak-Fälle und der ganze Weg PASS, 166 s. |
+| `make e2e-report` | `f0b9bdb7b`, Bericht Exit 1 (`make` Exit 2), 29 s. Der Sollabgleich folgt unten. |
+| `make gates` auf dem gemeinsamen Stand | `f0b9bdb7b` auf `main`, Exit 0 einschließlich Stempelprüfung. |
+
+Die drei Laufnachweise nennen jeweils `f0b9bdb7b`, `sauber: ja` und Exit 0. Der Bericht enthält 182 Befunde
+`ohne-szenario` und 41 Befunde `fehlend` für Anforderungen ohne bestandenes Szenario. In den 33 Klassen
+dieses Slice entsprechen die 126 Befunde `ohne-szenario` nach Klasse und Fallname genau der Fallliste unten.
+Der Bericht meldet keinen Fall als `nicht-ausgefuehrt`, `nicht-bestanden` oder `fehler`. Die Closure und der
+Lifecycle-Übergang ändern gegenüber dem geprüften Stand allein die Planungsdokumentation.
 
 Der Diff unter `referenzanwendung/` löst die beiden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 7 aus.
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 und
