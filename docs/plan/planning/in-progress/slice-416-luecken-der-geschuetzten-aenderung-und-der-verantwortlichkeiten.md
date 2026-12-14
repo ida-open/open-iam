@@ -38,8 +38,8 @@ Festlegung trägt, die Spezifikation ergänzt wird oder der Code nachzieht. Dara
   den Quellenzähler heute geteilt. Die isolierte Probe belegt die Erhöhung und ihre Stellung in der Sperrfolge
   zusammen mit G3.
 - G2: `IdentityMutationParticipant.rejected` weist eine Transaktion eines anderen Mandanten mit `ScopeViolation` ab.
-  In diesem Fall ruft der Teilnehmer keinen Speicher. `SPEC-341` Nr. 1 c) und Nr. 3 b) nennen für `rejected` keine Prüfung des Mandanten; wegen der Mutation
-  „Prüfung entfernt“ bleibt der Ausgang ohne Fall.
+  `SPEC-341` Nr. 1 c) bindet diese Prüfung an die Audit-Umformung des Identitätsmoduls vor jedem Speicherzugriff
+  und vor der Rückgabe des Entwurfs. Fälle für verwaltete und gewöhnliche Typen prüfen diese Grenze.
 - G3: Der gebundene Wurzelanlagepfad erhöht den Organisationszähler nach Rechten und Ledger vor dem ersten
   fachlichen Lesen. Der eindeutige Löschanlass im IAM-Teilnehmer erhöht vor dem Lesen Organisations- und
   Zuordnungszähler sowie den Quellenzähler. Die vorhandene Relationsplanung unterscheidet reine Attributänderung
