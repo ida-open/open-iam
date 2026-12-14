@@ -68,7 +68,7 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    `MAPPING_VIOLATION`; `SPEC-220` Nr. 1 a) nennt den Verstoß am Feld `scope` bei `checkMapping`, Vorlegen und
    Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`, keine Verbindung. Der Fall prüft `readState` mit
    `MAPPING_VIOLATION` und keinem Token. Die Integration aus
-   [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
    beobachtet beim selben Connector für `readState` die Schreibweisen `master`, `Master` und `MASTER`, für
    `apply` den Realm `master`: beide Pfade ergeben `MAPPING_VIOLATION` und lassen den Anfragezähler unverändert.
    `SPEC-220` Nr. 9 c) belegt die Abweisung des Verwaltungs-Realms. Den Laufzeitcode von `readState` und `apply`
@@ -82,7 +82,7 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    „Fallkatalog je Port“ (`SPEC-299` Nr. 2) trägt den Ist-Stand des Doubles nicht ganz. Lesart A: Die fehlenden Fälle
    sind Pflichtfälle des Doubles, der Katalog wächst. Lesart B: Die Spezifikation nennt, welche Fälle ein Double
    führt. Der Vertragsbericht von `KeycloakIntegrationTest` aus
-   [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
    beobachtet auf dem realen Connector PASS für neun Kennungen: `TGT-CT-01` bis `TGT-CT-06` vollständig,
    `TGT-CT-11`, `TGT-CT-12` und `TGT-CT-14` teilweise. Für `TGT-CT-11` fehlen `STABLE_ID` und `PRESELECTED_ID`.
    `TGT-CT-12` enthält allein den ersten Fall mit drei Störungen am `ASSIGN`, `TGT-CT-14` den ersten und sechsten

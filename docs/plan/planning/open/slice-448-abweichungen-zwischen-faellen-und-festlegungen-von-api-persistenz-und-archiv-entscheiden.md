@@ -204,7 +204,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Lesart A: Der Portvertrag umfasst die Altform, dann muss auch dort der fachliche Fehler beobachtbar werden.
     Lesart B: Die Zusage gilt für den registrierten Pfad, dann bleibt das Orakel zur Altform als technischer
     Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
-    [slice-426](../in-progress/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+    [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
     §7 und Verifikation A-2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
