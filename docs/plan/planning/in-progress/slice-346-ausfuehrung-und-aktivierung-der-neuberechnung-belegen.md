@@ -192,6 +192,23 @@ vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die By
 | Der Stand muss zum Auftrag passen und bei Ladeabweisung bleibt der Auftrag offen. | RuleActivationWorkTest, fehlender Stand, je ein abweichendes Schlüsselfeld und Integritätsabweisung | Paket- und Sequenzvergleich je einzeln weglassen; Ladeaudit auslassen |
 | Uninitialisierte, ungebundene oder ruhende Aktivierungsarbeit hat keine Wirkung. | RuleActivationWorkTest, je Zustand aus der Matrix; für AllTenants unabhängiger Erfolg trotz Ausfall | Initialisierungsprüfung, Zustand, Scope oder Fehlerfortsetzung je einzeln umgehen |
 
+### Nacharbeit nach Review
+
+Der Bericht auf `d229e85cd` nennt die Befunde F-1 bis F-8. Die Nacharbeit hält die folgenden Fälle und Grenzen fest.
+
+| Datei oder Bindung | Überarbeiteter Zustand und Orakel | Gegenprobe |
+|---|---|---|
+| `RecalculationWorkFixture.kt`, `RecalculationRunnerClaimTest.kt`, `RuleActivationWorkTest.kt` (F-1, F-2, F-6) | Objekt- und Auftragskennungen sind je Installation eindeutig. Der Runner liest eine erreichbare Objektfolge nach `SPEC-440` Nr. 2 a), g): Anlage mit Name bei Version 1, Erstberechnung bei Version 2 und Änderung der gelesenen Eingabe bei Version 3. Der Auftrag für Version 3 berechnet denselben Zielwert. Das Orakel liest Objektversion und Versionshistorie zusätzlich zur Outbox nach `SPEC-004` j). Die Aktivierungsstände ändern die Regel tatsächlich und haben eigene Sequenzen. Fremder Typ und fremder Mandant tragen getrennte Kennungen. | Alle bisherigen Runner- und Aktivierungsmutationen auf den geänderten Zuständen, dazu ein direktes Objektschreiben ohne Outbox-Zeile. |
+| `CalculationEventTest.kt` (F-5, F-8) | Je Objektanlage, -änderung und -löschung eine eigene Ereigniskennung. Je Relationsanlage und -löschung eine eigene Kennung. Offene Eingaben führen die jeweilige Ereigniskennung als `changeId`. Der absichtlich abweichende Umschlag verändert jeweils ein Feld des ursprünglichen Ereignisses bei unveränderter äußerer Referenz. | Alle bisherigen Ereignismutationen auf den neuen Hüllen. |
+| `RecalculationWorkerTest.kt` (F-3, F-4, F-8) | Aktivierung, Nachholen und Neuberechnung protokollieren jeweils Portbindung, Arbeitskennung und `ALL_TENANTS`. Die Leerlaufmatrix prüft Rest je Bindung einzeln. Bei zwei konfigurierten Fäden bleiben alle gestarteten Fäden bis zur Zählung in einer eigenen Threadgruppe erreichbar. Der zusätzliche Wartezeitfall liest die angeforderte Dauer aus `jdk.ThreadSleep` des gepinnten JDK für die jeweiligen Worker-Fäden und zwei Werte. Der Abschluss jedes Fadens ist begrenzt und der Test nutzt den vorhandenen Close-Pfad. | Bisherige Workermutationen. Zusätzlich vertauschte Aktivierungs- und Nachholbindung, ein dritter Faden und eine fest verdrahtete Wartezeit. |
+| `LifecycleWorkAdmissionTest.kt`, `RuleStandsTenantCacheTest.kt` und die übrigen Testdateien (F-8) | Jeder Tag bezeichnet die beobachtete Teilzusage. Der koordinierte Leser trägt die gemeinsame Serialisierung aus `SPEC-428` Nr. 1. Ereignislesen trägt Ursache und Hüllenfelder. Der Worker-Aufruf trägt Arbeit und Geltungsraum, die Aktivierungsabweisung die Ladeauditfolge. Die Cachefälle tragen Digests und Mandantenbindung. | Betroffene Testklassen erneut gegen ihre bisherigen Mutationen. Bei wiederverwendetem Beleg nennt der Plan die unveränderte Klasse und den Diff. |
+| `harness/sensors/test.md` <!-- d-check:ignore (geplante Sensorbeschreibung) -->, `harness/README.md`, `docs/developer/bauen-und-testen.md` (F-7) | Die Sensorzeile verlinkt den Vertrag und die geänderte Fallbindung im Sensors-Verzeichnis. Die Bauanleitung zeigt auf diesen Sensor. | `make docs-check` prüft die Zeiger. |
+
+`make spec-abdeckung` erneuert die Matrix und die Herkunft nach der Nacharbeit. `make coverage-check` prüft den
+bestehenden Pin auf dem Endstand. `make gates` fährt die Unit-Matrix auf JDK 21 und 25. Meldet `make stempel-check`
+ungültige Integrationseinheiten, erneuert `make integration-test` deren Stempel. Die beiden Produktabweichungen
+stehen weiterhin unter „Beobachtete Läufe“.
+
 ### Beobachtete Läufe
 
 - Ausgang `2cecd5774`: `make docs-check` und `make coverage-check` waren grün.
