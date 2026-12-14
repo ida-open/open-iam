@@ -46,10 +46,16 @@ internal class PrincipalKeys(private val keys: LookupKeyProvider) {
 
 internal data class StoredPrincipal(val identityId: UUID, val formerPersonId: UUID?)
 
-/** Lesen der Principal-Zuordnung einschließlich abgelöster Altzeilen (SPEC-346 Nr. 3). */
+/**
+ * Lesen der Principal-Zuordnung einschließlich abgelöster Altzeilen (SPEC-346 Nr. 3). Ein Principal ohne UTF-8-Form
+ * hat nie eine Zeile: [find] weist ihn mit `ACCESS_DENIED` ab, bevor Speicher oder Port gefragt werden.
+ */
 internal class PrincipalRecords(private val records: RecordStore, private val keys: PrincipalKeys) {
     fun find(tx: Transaction, tenantId: TenantId, actor: Actor): StoredPrincipal? {
         requireIdentityScope(tx, tenantId)
+        if (!listOf(actor.issuer, actor.principalId).all { Charsets.UTF_8.newEncoder().canEncode(it) }) {
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
         val pairFields = PrincipalPair.records(actor)
         val pair = pairFields.fields.getValue("principal_pair")
         val key = pairFields.fields.getValue("principal_pair_lookup")

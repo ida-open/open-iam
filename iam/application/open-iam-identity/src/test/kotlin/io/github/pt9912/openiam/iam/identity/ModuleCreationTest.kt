@@ -15,6 +15,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -95,6 +96,44 @@ class ModuleCreationTest {
         assertEquals(executed.copy(
             action = "ORGANISATION_CHANGE", organisation = AuditOrganisationChange("CREATE_UNIT", unitId = unit),
         ), draft(executed))
+    }
+
+    /**
+     * Ausgeführt: `auditDraft` der Anlage einer Einheit mit einem Ereignis `REJECTED` samt Grund. Folge: Das
+     * Audit der Abweisung ist `ORGANISATION_CHANGE` mit `CREATE_UNIT` und trägt keine `unitId`, obwohl der Objektbezug
+     * des Ereignisses eine Kennung nennt; die übrigen Felder bleiben.
+     *
+     * @spec SPEC-341 Nr. 3 b)
+     */
+    @Test
+    fun `das Audit einer abgewiesenen Anlage ist CREATE_UNIT ohne unitId`() {
+        val draft = OrganisationRootCreation().binding().auditDraft!!
+        val rejected = event("REJECTED", UUID.randomUUID()).copy(reasonCode = "ACCESS_DENIED")
+
+        assertEquals(rejected.copy(
+            action = "ORGANISATION_CHANGE", organisation = AuditOrganisationChange("CREATE_UNIT", unitId = null),
+        ), draft(rejected))
+    }
+
+    /**
+     * Ausgeführt: `binding()` von Person und Wurzeleinheit, je ein erstes und ein zweites `bind`. Folge: Die Bindung
+     * nennt die Operation `IdentityPort.create` bzw. `OrganisationPort.createUnit`; das erste `bind` gelingt, das
+     * zweite derselben Bindung endet mit `IllegalStateException`.
+     *
+     * @spec SPEC-440 Nr. 6 j)
+     */
+    @Test
+    fun `die Bindung nennt die Operation, und die zweite Bindung derselben Anlage endet mit IllegalStateException`() {
+        val bindings = mapOf(
+            "IdentityPort.create" to PersonCreation().binding(),
+            "OrganisationPort.createUnit" to OrganisationRootCreation().binding(),
+        )
+
+        bindings.forEach { (operation, binding) ->
+            assertEquals(operation, binding.operation)
+            bound(1)(binding.bind)
+            assertThrows(IllegalStateException::class.java, { bound(1)(binding.bind) }, operation)
+        }
     }
 
     private fun event(outcome: String, unit: UUID) = AuditEventDraft(
