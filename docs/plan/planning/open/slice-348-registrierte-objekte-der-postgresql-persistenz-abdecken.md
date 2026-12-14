@@ -13,11 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-256` (Ableitung der Schemadatei) · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und Nr. 4 (Speicher) · `SPEC-300` Nr. 4 bis 6 (Mandant) ·
+`SPEC-001`, `SPEC-254` und `SPEC-256` (Werte und Layout) · `SPEC-539` (Untergrenze).
 
 **Verantwortlich:** —
 
@@ -34,32 +36,38 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Speicher registrierter Objekte mit Eigenschaften, Layout und Werten in `blf-persistence-postgresql` ist
-mit Unit-Tests gegen Fakes schmaler Interfaces zu `SPEC-440` und `SPEC-256` belegt.
+**Ziel:** Unit-Fälle belegen die Zusagen des `PostgresRegisteredObjectStore` zu Lesen, Schreiben, Historie und
+Gleichheitsformen (`SPEC-441` Nr. 4) sowie die Zuordnung der Spalten und Werte des registrierten Snapshots.
+Die PostgreSQL-Integration belegt die Wirkung der Abfragen und des abgeleiteten Schemas.
 
-**Ist und Ziel:** `blf-persistence-postgresql` 23,3 % (740 von 3179 Zeilen, Untergrenze 20) im Bericht von
-`make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 348 Zeilen. Das Ist beim Start misst der
-Lauf neu, weil ein Slice derselben Module davor liegt. Ziel: `blf-persistence-postgresql` hebt seine Untergrenze nach
-der Sperrklinke; 80 % erreicht es mit
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
-`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
-[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel:** Die Vorabmessung des Moduls liegt im
+[Plan von slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+Nach dessen Closure misst der Implementer mit `make coverage-check` den Modulwert neu und trägt ihn mit Commit,
+Untergrenze und ungedeckten Zeilen je Klasse in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
+Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+trägt das Ziel von 80 % aus `make test`.
+
+**JDBC-Ausnahme:** §4 prüft, ob die Folgepflicht nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 bei diesem Slice liegt.
+Die Eignung hängt von der konkreten übersetzten Klasse und einem Integrationsträger aus §3 ab.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
-  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
-  Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer den Testnähten — Testnaht nach
-  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7: Die Logik im Gegenstand (§3) greift selbst auf
-  JDBC zu; der Slice legt diesen Zugriff hinter schmale Interfaces des Moduls, die je eine Klasse ohne Verzweigung mit
-  JDBC umsetzt. §3 nennt jede Naht mit Grund vor dem Code; eine Naht darüber hinaus ist eine Plan-Änderung und geht
-  zurück zur Zerlegung.
-- Kein Fall zu Objekten, Relationen und Befehlen — die trägt
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
-- Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegt die
-  Integrationseinheit der Persistenz; der Unit-Test belegt, was die Logik über dem Interface anfragt und wie sie
-  Ergebnis und Fehler abbildet.
+- Abfragen, Mutationen, Sperren und Constraints auf realen Tabellen tragen die Integrationsträger in §3. Fälle für
+  die gemessene Adapterlogik laufen unter `make test` mit Fakes der schmalen Modulnähte. `make durchstich-abdeckung`
+  ist Diagnose.
+- Der Hauptcode dieses Slice trägt die Testnähte gemäß §3 und
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Prüfung und Entscheidungslogik bleiben
+  oberhalb von JDBC. Speicherport, Transaktionsklammer und Treiberbindung behalten ihren Vertrag.
+- [slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt `RecordStore` und seine
+  Schlüsselsperren. [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
+  `PostgresObjectStore`, `PostgresRelationStore`, `PostgresCommandStore` und `PostgresObjectDeletionLog`. Hier zählt
+  beim Löschprotokoll allein die sichtbare Grenze der registrierten Mandantenbereinigung nach `SPEC-441` Nr. 4 d).
+- `SPEC-440` Nr. 5 legt Berechtigung, Versionsermittlung, Schemaprüfung und Regeln beim Anwendungsfall fest.
+  Der Speicher prüft das ihm übergebene `expectedVersion` atomar gemäß `SPEC-441` Nr. 4 b). Änderungen an produktiven
+  Pseudonymisierungsabläufen trägt [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  Der SQL-Generator und Migrationen erhalten ihre vorhandenen Träger aus §3. Die Unit-Fälle prüfen die Zuordnung der
+  registrierten Objekt-, Historien- und Formdaten zum gelieferten Layout.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
@@ -74,11 +82,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Speicher: `PostgresRegisteredObjectStore` hat Fälle zu `SPEC-440`: Anlegen, Lesen, Ändern, Löschen, fremder
-      Mandant und Abbildung jedes Fehlers.
-- [ ] Layout und Werte: `RegisteredObjectLayout`, `RegisteredObjectProperty` und `RegisteredObjectValues` haben Fälle zu
-      `SPEC-256` und [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung): jede Art der
-      Eigenschaft, Rundweg des Werts, Abweisung einer unzulässigen Form (`AGENTS.md` §3.9).
+- [ ] Speicher: Unit-Fälle zu Lesen und Seitengrenze, Anlage und bedingter Mutation, Historie, Gleichheitsformen
+      und begrenzter Löschung im registrierten Speicher. Der Geltungsraum geht jedem Zugriff voraus
+      (`SPEC-441` Nr. 2 g)). Abfragen und Mutationen halten den Mandanten (`SPEC-300` Nr. 5).
+- [ ] Layout und Werte: `RegisteredObjectLayout` und die Wertabbildung in `RegisteredObjectValues.kt` halten
+      die Zuordnung der Spalten und Historie, jede zulässige Wertart und die Abweisung unzulässiger Speicherformen
+      aus `SPEC-001`, `SPEC-254` und `SPEC-256`. Fachliche Gleichheit und kanonische Eingabe sind getrennt belegt
+      (`AGENTS.md` §3.9).
+- [ ] Fallmatrix und Satztabelle in §3 ordnen jeder Zusage Eingangsstände, festgelegte Rangpaare und einen Unit-Fall,
+      einen vorhandenen Integrationsträger oder eine begründete Grenze zu.
+- [ ] Nimmt der Slice eine JDBC-Klasse aus, liegen Nachweis und Gate-Bindung gemäß §3 und §4 vor. Die Closure
+      nennt die Klasse und den Integrationsträger oder gibt die unerfüllte Folgepflicht gemäß Welle §5 weiter.
 - [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
@@ -94,15 +108,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
+      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
+      aus §3 und bei einer JDBC-Klassenausnahme die dort genannten Änderungen für die Ausnahme.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
+      Den Unit-Bestand hat
+      [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) abgeglichen.
+- [ ] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
+      Generator-Stempel. Gibt es eine ungültige Einheit, fährt der Implementer `make contract-test` und
+      `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand, der nach `main` geht. §7 verankert Exit und Commit je Target
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -121,35 +140,106 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update | Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 (§1): schmale Interfaces und die Klassen, die sie mit JDBC umsetzen |
+| `PostgresRegisteredObjectStore.kt` | update | Anfragen, Bindewerte und Schreibergebnisse an der JDBC-Naht |
+| `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt` | update bei Bedarf | Rohe Spalten und Metadaten von der Naht, Wertzuordnung aus dem Snapshot darüber |
+| JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ressourcen, Bindung und rohe Spalten der registrierten Tabellen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `PostgresRegisteredObjectStore` (193), `RegisteredObjectProperty` (72), `RegisteredObjectLayout` (58),
-  `RegisteredObjectValues` (25). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst
-  der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
-  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). Je Klasse des Gegenstands, deren
-  Logik selbst auf JDBC zugreift: ein schmales Interface des Moduls, eine Klasse, die es ohne Verzweigung mit JDBC
-  umsetzt, und ein Fake im Testquellsatz; die Fälle laufen gegen den Fake. Keine neue Abhängigkeit und keine
-  eingebettete Datenbank — beides bräuchte Pin und Herkunft nach `AGENTS.md` §3.1 und eine Entscheidung.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Eigenschaft einer falschen Spalte zugeordnet;
-  Wert ohne Prüfung der Art geschrieben; fremder Mandant gelesen; in jeder Bedingung der Abbildung jedes Glied einzeln.
+- Gegenstand der Startmessung in §1: `PostgresRegisteredObjectStore`, `RegisteredObjectLayout`,
+  `RegisteredObjectProperty` und die Datei `RegisteredObjectValues.kt` mit ihren Wertfunktionen. Der Start vergleicht
+  gegen die Stände nach slice-347. `make durchstich-abdeckung` kann die zusätzlichen ausgeführten Zeilen je Modul
+  zeigen. Seine Messung belegt weder einzelnes Verhalten noch das Abdeckungsziel.
+- Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Eine schmale Modulnaht führt
+  registrierte Abfragen und Mutationen mit der Verbindung der gegebenen Transaktion aus. Der Fake beobachtet
+  Abfragemerkmale, Bindewerte, erforderliche Aufrufreihenfolge und Ergebnisse wie Zeilenzahl und Fehlermerkmale.
+  Filter, Selektion, Sperrmodus, Fehlerabbildung und Formwechsel bleiben in der gemessenen Logik. Eine Spaltennaht
+  liefert rohe Werte einschließlich SQL-NULL. Bei einem Serverfehler braucht die Logik SQLSTATE und Constraint-Name.
+  Typprüfung, JSON-Dekodierung und Zuordnung der Spalten zu Eigenschaften zählen zur gemessenen Logik.
+  Reine Wertfunktionen werden direkt geprüft. Allgemeine Treiber- und Transaktionsmechanismen behalten ihre Träger.
+  Die Tests verwenden Fakes der Modulnähte. JDBC-Schnittstellen gehören an die Integrationsseite der Naht.
+- Integration nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6. Die Unit-Fälle prüfen
+  Anfragen und deren Auswertung. Der vorhandene `ObjectStoreContract` in `PersistenzVertragsfaelleTest` führt
+  seine Prüfungen mit `PostgresRegisteredObjectStore` auf dem Referenzschema mit und ohne
+  `ON DELETE RESTRICT` aus. `PostgresSchemaTest`
+  und `DdlFixtureTest` aus
+  [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) tragen
+  Schemaableitung und Fixture-Bindung. `PostgresSchemaIntegrationTest` belegt wirksame Schlüssel und Indexe im
+  abgeleiteten Schema. Die Integrationsfälle der folgenden Tabelle liegen im Bestand aus
+  [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
+- Ausnahme nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8. Vor Code benennt §3 für
+  jede geplante Ausnahme die Quelldatei und den realen Integrationsträger. Die übersetzte Klasse führt Abfragen
+  und rohe Spaltenzuordnungen aus und hat laut JaCoCo keinen Verzweigungspunkt. Der erste tatsächliche Ausschluss
+  braucht den Gate-Eintrag, Auswertung und Bericht sowie Fälle in `make coverage-fixtures` und Festlegungen in
+  `SPEC-537` und `SPEC-539`. Das Gate meldet Exit 2 bei einem Zweig, einem Eintrag ohne übersetzte Klasse oder in
+  einem unzulässigen Modul. Eine vorhandene Bindung aus slice-347 verwendet dieser Slice für einen zulässigen Eintrag.
+  Für den heutigen Bestand ist keine Klassenausnahme nachgewiesen.
+
+### Speicher · Zustands- und Satztabelle
+
+| Festlegung | Zustände und Unit-Orakel | Integration oder Grenze |
+|---|---|---|
+| `SPEC-441` Nr. 2 g) (1) bis (3) | `ScopeViolation` ohne Kennung und ohne Anfrage für `TENANT(A)` mit Aufruf B und für Objektmandant B bei Aufruf A auch in `INSTALLATION`. Passender Mandant in beiden Geltungsräumen erreicht die Naht. | `PERS-CT-18`. |
+| `SPEC-300` Nr. 4 a), c), Nr. 5 und 6 | Eigener Treffer, keine Zeile und Kennung nur bei B. Je Zugriff wird der Mandant geprüft und mit der Objektkennung gebunden, auch für Historie und Formen. B bleibt unverändert. | `RegistryObjectPortIntegrationTest` und Isolationsfälle im Persistenzvertrag. |
+| `SPEC-441` Nr. 4 a) und b) | Anlage bzw. passende Version schreibt Objekt und Historie. Kein Treffer oder abweichende Version (kleiner bzw. größer) bei Update oder Delete ergibt `false` ohne Historien-, Form- oder Löschmutation. `find` fordert je Flag gesperrtes bzw. ungesperrtes Lesen an. | `PERS-CT-01`, `PERS-CT-04`. Der Vertrag prüft Rollback und Versionskonflikt. Die Naht reicht den Sperrmodus an PostgreSQL. |
+| `SPEC-441` Nr. 4 a) (1), (3) · `SPEC-256` Nr. 4, Nr. 9 d) | Neue Formen je Attribut ersetzen den Stand. Leere Liste entfernt, fehlender Schlüssel der Map erhält. `COLUMN` prüft den vollständigen Wert vor `limit`, `FORM_TABLE` trifft nur über eine genannte Form am richtigen Objekt, Attribut und Mandanten. Mehrere Formen desselben Objekts ergeben eine Zeile. | `PERS-CT-20` prüft auch Auswahl über das eindeutige Textattribut. `PERS-CT-21` prüft Formen. |
+| `SPEC-441` Nr. 4 a) (2), e) (1) und (2) | Seite mit `id/version` und höchstens `limit`. Cursor fehlt, trifft die Grenze, liegt zwischen Treffern oder trägt eine gelöschte Kennung. Grenze ist strikt, Ordnung vorzeichenlos. Historie enthält aktuelle und frühere Versionen in Reihenfolge, leere Liste für gelöschtes Objekt oder anderen Typ. | `PERS-CT-20`. Der Kern erzeugt `nextCursor`. |
+| `SPEC-441` Nr. 4 c) · `SPEC-256` Nr. 3 und 4 | Eindeutigkeitsverletzung einer Objektspalte oder Form und referenziertes Objekt sind unterschiedliche Ergebnisse. Syntax- und Verbindungsfehler werden gemäß Vertrag weitergegeben. Meldungen nennen keine Werte oder fremde Kennungen. | `PERS-CT-04` (Fremdschlüssel mit und ohne `ON DELETE RESTRICT`) und `PostgresSchemaIntegrationTest` für den wirksamen Text-Constraint. |
+| `SPEC-441` Nr. 4 a), d), d) (1) | Löschen entfernt Historie und Formen zusammen mit dem Objekt. `eraseTenant` reicht das Restlimit über zwei Typen weiter, zählt Objekte und lässt Löschprotokoll und B unverändert. `removeForms` begrenzt und zählt Formen des ausgewählten Schlüssels. | `PERS-CT-21`, `PERS-CT-22`. Die dorthin delegierten Protokolloperationen trägt slice-338. |
+| `SPEC-441` Nr. 4 f) (1) bis (5) | Erfolg der Objektmutation hält den Schlüssel der geschriebenen Version zur Herkunft fest. Versionsgrenzen und Fehlversuche des gemeinsamen Herkunftsspeichers bleiben bei dessen Integrationsträger. | `ObjectVersionProvenanceIntegrationTest` hält gleiche Transaktion, inklusiven Bereich, fehlenden Beleg, Rollback und Löschung. Die Prozess- und Outbox-Erzeugung liegt beim Kern. |
+
+Die Auswahl eines Typs über `typeOf` prüft den eindeutigen Treffer und die Kennung ohne Treffer.
+[Slice 426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) §7 führt
+den künstlich mehrdeutigen Stand ohne zugesagte Fehlerform. `SPEC-300` Nr. 4 c) setzt installationsweit eindeutige
+Objektkennungen voraus. Eine Fehlerklasse für diese Mehrdeutigkeit gehört daher in keinen neuen Fall.
+
+### Layout und Werte · Zustands- und Satztabelle
+
+| Festlegung | Zustände und Unit-Orakel | Integration oder Grenze |
+|---|---|---|
+| `SPEC-256` Nr. 2, 5 und 11 · `SPEC-254` Nr. 4 | Ein Snapshot mit Stamm- und Erweiterungsattribut bindet Namen einschließlich `a_<attributeId>` in Kleinschreibung. Objekt und Historie tragen Mandant, UUID, Schema- und Objektversion. Zwei ungleiche Eigenschaften prüfen Zuordnung und Reihenfolge der Bindungen. | `PostgresSchemaTest`, `PostgresSchemaIntegrationTest`. |
+| `SPEC-256` Nr. 2 · `SPEC-001` | Berechnetes Attribut bestimmt, unbestimmt oder fehlt. Der Marker steht allein für den unbestimmten Wert, dessen Wertspalte SQL-NULL ist. Ohne berechnetes Attribut braucht das Layout die Markerspalte nicht. | Historien- und Live-Fall in `RegistryObjectPortIntegrationTest`. |
+| `SPEC-001` · `SPEC-254` Typentabelle, Nr. 5 und 6 | Je Wertform aus der Typentabelle stimmen Bindewert und wieder gelesener Wert aus Live-Spalte und Historie. `DATETIME` kürzt auf Mikrosekunden. Kanonische UUID-Textform, Enum-Name und Pseudonymform werden erhalten. | Physische Spaltentypen: `PostgresSchemaTest`. Typdeklaration und Enum-Werteliste prüft der Kern, zusätzlich wirkt der DB-CHECK. |
+| `SPEC-254` Nr. 5 · `SPEC-256` Nr. 2 | Text ohne und mit U+0000, leere Stücke innen und außen, Zeichen außerhalb der BMP, markerähnlicher Klartext. Einzelne Surrogate sind ungültig. Live und Historie geben den ursprünglichen fachlichen Text zurück. | `RegistryObjectPortIntegrationTest` hält die PostgreSQL-Abbildung. |
+| `SPEC-254` Nr. 6 · `SPEC-001` | Leere Liste, gleiche Liste mit anders skalierten Dezimalwerten und Reihenfolgewechsel. Je unzulässiger gelesener Form gesamte Liste abweisen: JSON-Zahl, `null`, `"-2.50"`, `"-0"` und `"1000"`. | `DezimallistenIntegrationTest` hält die Live-Spalte und Historie auf der DB. |
+| `SPEC-256` Nr. 2, 4 und 9 a) bis d) | Normales, tokenisiertes und deterministisches Attribut in Objekt- und Historienwerten. Nur die Form eines Pseudonyms wird gespeichert. Für `DETERMINISTIC` bindet das Layout die Attribut-Formtabelle, mit Eindeutigkeitszuordnung je Deklaration. | `RegistryObjectPortIntegrationTest` und Formenfälle im Persistenzvertrag. Tresor und Bildung der Formen liegen außerhalb dieses Speichers. |
+
+Das Modul leitet die Datei und ihren Digest nach `SPEC-256` Nr. 1 bis 6 und 9 bis 11 ab. Die bestehende
+Schema- und Generator-Prüfung trägt die übrigen Sätze über Artefakt, Grundschema, Relationstabellen, CHECK und Digest.
+Der Versionsherkunftsträger der Speicher-Tabelle prüft Nr. 2 c).
+Nr. 2 a) und b) behandeln den Wechsel des Schemas. Nr. 7 und 8 betreffen Tresor und eigene Adapter.
+Der kompositionsübergreifende Release-Nachweis aus
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) folgt seinem bestehenden
+Träger und ist keine Unit-Anforderung an den Speicher.
+
+### Mutationsproben
+
+- Je Operation Mandantenprädikat und Mandantenbindung separat entfernen bzw. festsetzen. Bei `FORM_TABLE` das
+  Zurückbinden von Objektkennung und Mandant je einzeln kappen. Der Gegenfall verwendet A und B und zwei Objekte,
+  deren Formen oder Werte sich überschneiden. Der Prüfpunkt liegt vor der Naht, wenn der Scope falsch ist.
+- Bei `update` und `delete` Prädikate für ID und erwartete Version einzeln entfallen lassen, bei `find` den
+  Sperrmodus umkehren. Bei abgewiesenem Update die Historie oder Formen dennoch schreiben. Vom Erfolg je einmal
+  Historie, Entfernen alter Formen, Setzen neuer Formen und den Eintrag der geschriebenen Version weglassen.
+- Beim Lesen und Löschen eine falsche Tabelle oder Spalte wählen. Seitenoperator `>` einzeln durch `>=` ersetzen,
+  Reihenfolge und Grenze einzeln ändern, Eignung eines Treffers erst hinter der Seitengrenze prüfen.
+  Bei `eraseTenant` Restlimit und Zähleinheit einzeln ändern. Bei `removeForms` Schlüsselbindung und Grenze
+  einzeln ändern. Zuordnungen zu Constraint und zu jedem der Codes `23001` und `23503` einzeln prüfen.
+- An Spalten- und Historienwerten je Typwache einen Fehler einspielen. Bei Listen die Datentyp- und Elementtypwache
+  einzeln entfallen lassen. Bei berechneten Werten den Marker für fehlenden/bestimmten Wert setzen oder die
+  Markerprüfung je Teil ändern. Bei Text und Dezimalliste die Formwache, bei Zeitwerten die Genauigkeit ändern.
+  Die Falltabellen nennen die Gegenwerte. §3 erhält pro tatsächlicher Probe Stelle, Variante, Fall und beobachtetes
+  Rot. Der Verifier prüft unabhängig aus einem committeten Stand.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-14** (Planner): Der Stand `565421d11` bindet die Falltabellen an den Driven-Port-Vertrag
+  und führt die bestehenden Unit- und Integrationsbelege je Zusage. Der offene Slice übernimmt die E2E-Pflicht
+  aus dem geltenden Auslöser und die bedingte JDBC-Folgepflicht. Die Startmessung bleibt bei §4.
 
 ## 4. Trigger
 
@@ -157,17 +247,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/`; kein anderer
-Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-317), liegt in
-`in-progress/`. slice-342 ist keine Bedingung.
+liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
+[slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der
+Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
+[slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
+ersten Fall entsteht die Startmessung in §3. Hat slice-347 noch keine JDBC-Klasse ausgenommen und plant slice-348
+einen Ausschluss, nimmt §3 vor Code den Gate-Schnitt nach Nr. 8 auf. Fehlt für eine geplante Ausnahme ein realer
+Integrationsträger, bleibt die Klasse in der Messung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
-  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
+- `in-progress` → `next` (Zerlegung): Die Tests einer Zusage erfordern eine Änderung an der öffentlichen API, am
+  gemeinsamen Transaktionsrahmen oder am Verhalten des Adapters. Der Planner gibt die Änderung einem eigenen
+  Träger. Das gilt auch, wenn der dafür nötige Umbau über die registrierten Abfragen und die Wertabbildung in
+  §3 hinausgeht.
 - `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
   `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
   wechselt.
@@ -193,8 +286,8 @@ dasteht.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
 - Ein Fall gegen den Fake prüft die Form der Anfrage statt einer Zusage; dann hält er das Ist fest. Erwartet
-  wird, was `SPEC-441` und die genannten Stellen zusagen (Mandant je Verbindung, Sperre, Abbildung der Fehler), nicht
-  der Wortlaut der Anweisung.
+  wird, was `SPEC-441` und die genannten Stellen zusagen: Mandant je Anfrage, Auswahl, Sperre und Fehlerabbildung.
+  Das beobachtbare Ergebnis und seine Wirkung bei PostgreSQL haben die jeweiligen Träger in §3.
 
 ## 7. Closure-Notiz
 
@@ -227,9 +320,9 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Testquellen und die
-Untergrenzen in Spezifikation und Gate-Konfiguration.
+registrierten Testnähte, die Untergrenzen in Spezifikation und Gate-Konfiguration.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-14 durchgesehen. Treffer:
 `BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
 rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
 Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
