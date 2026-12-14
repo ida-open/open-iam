@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
 **Berührte Spec-Stellen:** [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) ·
-[LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) · `SPEC-428` · `SPEC-539`
-(Untergrenzen).
+[LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) ·
+`SPEC-004` · `SPEC-428` · `SPEC-486` · `SPEC-510` · `SPEC-511` · `SPEC-512` · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** Codex (Zweig `slice-346`).
 
@@ -40,21 +40,24 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation), `SPEC-428` und
 [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) belegt.
 
-**Ist und Ziel:** `blf-engine` 64,2 % (2020 von 3146 Zeilen, Untergrenze 60) im Bericht von `make coverage-check` auf
-`main` am 2026-12-10; ungedeckt im Gegenstand rund 217 Zeilen. Das Ist beim Start misst der Lauf neu, weil ein Slice
-derselben Module davor liegt. Ziel: `blf-engine` hebt seine Untergrenze nach der Sperrklinke; 80 % erreicht es mit
-[slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md). Gemessen wird allein `make test`; die Läufe mit
-Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel.** Am Start hält `blf-engine` bei 87,5 % (2.801 von 3.201 Zeilen) die Untergrenze von 85 %. Der
+Closure-Stand entscheidet nach der Sperrklinke über eine höhere Untergrenze. Gemessen wird mit `make test` nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
   allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
-  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Planung, Nachholen und Erstberechnung — die trägt
-  [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md).
+- Die Änderungen liegen in den Unit-Tests, der Dokumentation und den Abdeckungsbelegen. Die Engine bindet die
+  vorhandenen Test-Fixtures des BLF-Testkits im Testklassenpfad nach
+  [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
+  Eine Änderung des Produktionspfads geht an einen eigenen Slice.
+- Planung, Nachholen und Erstberechnung trägt
+  [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md). Den Broker-Eingang trägt
+  [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md).
+- Die Annahme eines Regelpakets und die atomare Anlage von Aktivierungsaufträgen liegen am Katalog und im
+  Durchstich `E2E-053`. Die Unit-Fälle setzen bei festgeschriebenen Aktivierungsaufträgen an.
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -73,16 +76,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
       Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`. Dazu gehören
-      Gruppengröße der Übernahme und Leerlaufwartezeit (`SPEC-004` j), `SPEC-510` und `SPEC-512`, aus
+      Gruppengröße der Übernahme, Zahl der Fäden und Leerlaufwartezeit (`SPEC-004` j), `SPEC-510`,
+      `SPEC-511` und `SPEC-512`, aus
       [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md)) und der Cache-Schlüssel von
       `RuleStands` (§3, aus slice-438).
 - [ ] Aktivierung: `RuleActivationWork` hat Fälle zu
-      [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle): die Aktivierung eines
-      Regelpakets stößt die Neuberechnung an, eine abgewiesene nicht.
+      [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) und
+      [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4.
+      Festgeschriebene Aktivierungsaufträge erzeugen Objektaufträge ihres gepinnten Stands in Gruppen. Weist das
+      Laden den Stand ab, entstehen keine Objektaufträge und der Aktivierungsauftrag bleibt offen.
 - [ ] Untergrenze: Die Zeilen von `blf-engine` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der
       Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes
-      Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der
-      Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
+      Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand gleich. Eine höhere Untergrenze steht in der
+      Historie der Spezifikation. `make coverage-check` meldet für `blf-engine`
+      keinen Hinweis auf eine höhere Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
 - [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
@@ -92,8 +99,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       slice-300).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/`,
-      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
-      die Testnähte aus §3.
+      die Testbindung in `blf/core/blf-engine/build.gradle.kts`, der Gate-Index und die Sensorbeschreibung aus §3,
+      die erzeugte Abdeckungsmatrix, `stempel/` und bei höherer Sperrklinke `spec/specification.md`
+      (`SPEC-539`, Historie)
+      sowie `tools/repo/coverage/untergrenzen.txt`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -119,42 +128,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
-| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `blf/core/blf-engine/build.gradle.kts` | update | Testbindung der vorhandenen gebundenen Doubles, [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) |
+| `RecalculationWorkFixture.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Gebundene Speicher und nach Mandant getrennte Ausgangsbestände für Ausführung und Aktivierung |
+| `RecalculationRunnerClaimTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Fälligkeit, Übernahmegrenze und Lease nach `SPEC-004`, `SPEC-486`, `SPEC-510` |
+| `RecalculationWorkerTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Aufruf und Wartebedingungen der Fäden nach `SPEC-004`, `SPEC-486`, `SPEC-511`, `SPEC-512` |
+| `LifecycleWorkAdmissionTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Gemeinsamer Zustand und Serialisierung nach `SPEC-428` Nr. 1 und 7 |
+| `CalculationEventTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Fachliche Ursache und Hüllenformat nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3 und `SPEC-465` |
+| `RuleStandsTenantCacheTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Ladeprüfung je Mandant nach `SPEC-027`, `SPEC-041`, `SPEC-300` Nr. 7 |
+| `RuleActivationWorkTest.kt` <!-- d-check:ignore (geplante Testdatei) --> | neu in `blf-engine` | Aktivierungsaufträge materialisieren, fortsetzen und bei Ladefehler erhalten, nach [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Bindung der Engine-Testeinheit an die Test-Fixtures des BLF-Testkits |
+| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update bei höherer Sperrklinke | Gemessene Untergrenze nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7; Pin in `make docs-check` |
+| `docs/developer/spec-abdeckung.md` | update | Matrix aus `make spec-abdeckung` mit Tags der neuen Fälle |
+| `stempel/` | update | Stempel und Messdateien aus den nachgewiesenen Läufen |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `RuleActivationWork` (105), `CalculationEvent` (37), `RecalculationWorker` (35), `RecalculationRunner` (30),
-  `LifecycleWorkAdmission` (10). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst
-  der Lauf beim Start neu.
-- **Dazu, aus slice-438 (Planänderung 2026-12-14, Planner): `RuleStands`, Cache-Schlüssel `key(tenantId, stand)`**
-  (Zeilen 41, Nachschlagen in `active`, und 91, Ablegen in `load`). `CalculationEvent.read` und die Ausführung rufen
-  `RuleStands`; keine andere offene Slice-Datei führt die Klasse mit Namen. Das KDoc der Klasse sagt „ein geprüfter
-  Stand bleibt je Mandant und Stand im Speicher“. Beide Zeilen einzeln mutiert (fremder Mandant im Schlüssel) bleiben in
-  `:blf-engine:test` grün, weil ein falscher Schlüssel allein ein erneutes Laden kostet; die gemeinsame Mutation
-  (Schlüssel ohne Mandant, ein Stand eines Mandanten für einen anderen) ist nicht gefahren. Der Fall dazu: „der Stand
-  des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“, rot unter der gemeinsamen Mutation. Trägt die
-  Spezifikation die Zusage nicht, steht §7 sie als Spec-Lücke mit Träger (kein Fall, der das Ist festschreibt). Die
-  Mandanten-Argumente der Nachbarn `RecalculationPreparation` und `RecalculationPriority` sind rot gesehen und brauchen
-  nichts.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Keine erwartet; der Worker unter `adapter/driving` ist Teil der Ausführung.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Aktivierung stößt keine Neuberechnung an; Worker
-  meldet Erfolg nach Fehler; Zulassung ohne Prüfung des Lebenszyklus; in jeder Bedingung der Zulassung jedes Glied
-  einzeln.
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+**Ausgangsmessung.** Auf `2cecd5774` meldete `make coverage-check` für `blf-engine` 2.801 von 3.201 Zeilen (87,5 %)
+und 1.903 von 2.584 Zweigen (73,6 %), Untergrenze 85 %, ohne Hinweis auf eine höhere Untergrenze.
+Für die betroffenen Klassen samt
+inneren Klassen meldet die vereinigte JaCoCo-Messung offene Zeilen für RuleActivationWork (105 von 110),
+CalculationEvent (37 von 37), RecalculationWorker (34 von 57), RecalculationRunner (11 von 234), RuleStands (5 von 32)
+und LifecycleWorkAdmission (1 von 10). `make durchstich-abdeckung` misst den Zusatz aus den Tests mit Testumgebung.
+
+**Gelesen wurden** die Kriterien der Anforderungen im Bezug, `SPEC-026`, `SPEC-125`, `SPEC-185`, `SPEC-301`,
+`SPEC-386` Nr. 6 und 8 e), `SPEC-402` Nr. 3, `SPEC-420`, `SPEC-441` Nr. 2, 3 und 6, `SPEC-442` Nr. 3,
+`SPEC-461`, `SPEC-463` Nr. 1 bis 6, `SPEC-465` und `SPEC-486`; die Architektur-Sicht `ARC-003`, `ARC-008`,
+`ARC-025`. Die Tests binden vorhandene Speicher aus `MemoryPersistence`; eine fachliche Testnaht im Hauptquellsatz
+ist nicht vorgesehen.
+
+### Zustandsmatrix
+
+| Pfad | Erreichbarer Zustand oder Eingabe | Beobachtete Folge | Stelle |
+|---|---|---|---|
+| Runner | Je 0, 1, 2 und 3 fällige Aufträge mit Übernahmelimit 2, daneben ein bei `now + 1` fälliger Auftrag | `claim` liefert je 0, 1, 2 und 2 festgeschriebene Leases. Jeder übernommene Auftrag zählt einen Versuch, behält seine Fälligkeit und hat erhöhte Lease-Version; alle anderen bleiben `PENDING`. `runDue` mit drei Fälligen liefert zuerst zwei Abschlüsse mit Rest und danach einen Abschluss ohne Rest. | `SPEC-004` b), c), j), `SPEC-486` Nr. 1, `SPEC-510` |
+| Runner | Fälliger Auftrag in zwei aktiven Mandanten; Arbeit in `SUSPENDED` und `DELETION_PENDING`; unbekannter oder gelöschter Mandant; fremde Arbeit bzw. `INSTALLATION` | Je eigener aktiver Mandant verarbeitet eine Gruppe, ruhende bleiben unverändert, direkter unbekannter/gelöschter Mandant ergibt `TENANT_UNKNOWN`, ungebundene Arbeit und Geltungsraum ergeben `SCHEMA_VALIDATION_FAILED`. | `SPEC-004`, `SPEC-301` Nr. 6 a), `SPEC-486` Nr. 1 und 3 |
+| Worker | Regulärer Durchlauf, jeweils Aktivierung, Nachholen und Neuberechnung liefern „keine weitere Arbeit“ oder genau einer meldet Rest | Aufrufe verwenden jeweils `ALL_TENANTS`. Jeder bearbeitbare Rest führt zum nächsten Durchlauf; ohne Rest ist der Faden im konfigurierten Leerlauf. | `SPEC-004` j), `SPEC-486` Nr. 1 a), `SPEC-512`, [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und 5 |
+| Worker | Konfiguration mit 0 bzw. 1 Faden und Wartezeit 0, negativ bzw. positiv; Neuberechnung wirft einmal einen Ausfall | Die Grenze akzeptiert einen Faden und positive Wartezeit. Der nächste Aufruf ist nach dem Ausfall erreichbar. Die Tests beenden alle gestarteten Fäden. | `SPEC-511`, `SPEC-512`, `SPEC-486` Nr. 3, [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
+| Koordination | `CREATED → INITIALIZING → READY → SHUTTING_DOWN → CLOSED` und Rückkehr nach fehlgeschlagener Initialisierung | Zustandsleser und koordinierter Aufruf sehen denselben gesetzten Zustand. Zwei koordinierte Aufrufe und der Zustandswechsel nutzen dieselbe Serialisierung. | `SPEC-428` Nr. 1, 3 h), 4 und 7 |
+| Ereignis | Gültige Hülle für Objektanlage, -änderung und -löschung; betroffene bzw. andere Objekte, Ursachen und Versionen | Anlagen passen zu offenen Eingaben ohne Attribut, Änderungen zu offenen Attribut-Eingaben. Das Löschen selbst liefert keine Berechnungsursache; seine Effekte folgen den entfernten Relationen. | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3, `SPEC-465` Nr. 4 |
+| Ereignis | Gültige Anlage und Entfernung einer Relation; je einzelne Abweichung von Quellobjekt, Ursachenkennung, Version, Relationstyp oder Ziel im offenen Eintrag | Die Ursache führt Relation und Version sowie Quelltyp, Quell- und Zielobjekt. Der offene Eintrag passt nur bei Übereinstimmung der fachlichen Schlüssel. | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis 3, `SPEC-386` Nr. 8 e), `SPEC-291`, `SPEC-465` Nr. 4 |
+| Ereignis | Je ein abweichender Umschlagwert von Typ, Mandant und Ereigniskennung, Relationkennung oder -version widerspricht dem Umschlag; ungültige Typen der Hülle, Version 0 und gültige Version 1 | Eine ungültige Hülle wird abgewiesen, die kleinste gültige Version liefert die Ursache. Die Tests an diesem Übergang prüfen keine Quittungsfolge. | `SPEC-465` Nr. 1, 2 und 4 |
+| Regelstand | A und B haben getrennt entgegengenommene Stände mit übereinstimmenden deklarierten Metadaten; A lädt gültige Bytes, B hat nachträglich veränderte gespeicherte Bytes | Der warme Cache von A umgeht beim aktiven sowie beim referenzierten Lesen weder die Mandantenauswahl noch die Digestprüfung von B. Der Fehler nennt den abgewiesenen Stand. | `SPEC-027`, `SPEC-041` d), e), i), `SPEC-300` Nr. 7, `SPEC-463` Nr. 4 und 6 e) |
+| Aktivierung | Vor Initialisierung; aktiver, gesperrter/vorgemerkter, gelöschter oder unbekannter Mandant; fremdes `work` oder `scope`; kein Auftrag | Erste Prüfung ist `NOT_INITIALIZED`, ruhende Arbeit bleibt stehen. Der aktive Mandant ohne Auftrag liefert `WorkResult(0, false)`. Direkter unbekannter/gelöschter Mandant und ungebundene Arbeit liefern die Fehler nach `SPEC-486`. | `SPEC-428` Nr. 2, `SPEC-486` Nr. 1 und 3 |
+| Aktivierung | Aufträge mit 0, 1, 2 und 3 betroffenen Objekten, Gruppengröße 2; ein anderer Typ und ein fremder Mandant | Nur die betroffene Gruppe bekommt Aufgaben. Bei drei Objekten endet die erste Gruppe am zweiten Objekt; ein frischer Worker fährt mit dem gespeicherten Cursor fort. Bei genau zwei endet der Auftrag mit der ersten Gruppe. Die Aufträge sind initial `PENDING`, enthalten gepinnten Paketstand, Typ, Mandant, `ACTIVATION` und `sequence`. | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4, `SPEC-004` i), k), `SPEC-402` Nr. 1, `SPEC-486` Nr. 1 |
+| Aktivierung | Zwei freigegebene Stände desselben Pakets haben Aufträge gleichzeitig offen. Stand des älteren Auftrags im Katalog vorhanden, abwesend, falsche Kennung/Sequenz bzw. Ergebnis der Integritätsprüfung ist Abweisung. | Gültige Aufträge bleiben je Stand getrennt und benutzen ihren gepinnten Stand. Bei Fehler bleibt der Auftrag unverändert und erzeugt keine Objektaufträge. Die Integritätsabweisung hat einen Ladeauditnachweis. | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4, [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle), `SPEC-041` i), `SPEC-442` Nr. 3 |
+| Aktivierung | Zwei aktive Mandanten, der erste mit abgewiesener Datenhaltung; zweiter gültig | Der zweite wird verarbeitet, danach antwortet der Aufruf insgesamt mit `PERSISTENCE_UNAVAILABLE`. | `SPEC-486` Nr. 1 a), b) |
+
+Für den Cache sind `packageId`, Version, Digest und Sequenz zwischen Mandanten identisch zulässig, weil der Katalog
+die Sequenz je Mandant vergibt und der Mandant in den signierten Metadaten steht. Die Unterschrift je Mandant liegt
+vor dem getesteten Lesepfad. Das Testdouble verfälscht anschließend nur die Bytes des in B gespeicherten Stands.
+
+### Satztabelle
+
+| Zusage am beobachteten Übergang | Testdatei / Orakel | Tragende Gegenprobe |
+|---|---|---|
+| Übernahme schneidet fällige Arbeit an der Gruppengröße ab und zählt Versuch sowie Lease vor Ausführung. | RecalculationRunnerClaimTest, 0/1/2/3 fällige Aufträge und ein künftiger Auftrag, getrennte Abfrage des gespeicherten Zustands | Limit +1 und −1, Versuch/Lease +1 entfallen jeweils, Fälligkeit um eins beginnen |
+| Eine Gruppe mit Rest meldet bearbeitbaren Rest, eine Teilgruppe am Ende meldet keinen. | RecalculationRunnerClaimTest, 3→2→1→0 und der Startzustand jeder Lease | `more = false` bzw. `more = true` |
+| Verarbeitung arbeitet je aktivem Mandanten im eigenen Scope und hält ruhende Arbeit auf. | RecalculationRunnerClaimTest, direkte Scope-Gegenfälle, `ALL_TENANTS` über getrennte Mandanten | Zustandsvergleich entfällt, Scope/Arbeit-Arm wird durchgereicht |
+| Die Worker rufen je Arbeit ohne Mandantenkennung auf, nach einem Ausfall folgt weitere Arbeit. | RecalculationWorkerTest, aufgezeichnete Arbeit und Scope sowie synchronisierter zweiter Aufruf | Scope als Einzelmandant, Fehler entweicht aus Faden |
+| Faden wartet genau wenn kein gebundener Arbeitspfad weiteren Bedarf meldet. | RecalculationWorkerTest, Leerlaufthread in `TIMED_WAITING`, je eine aktive Restmeldung bei anderen ohne Rest | Je Glied der Leerlaufbedingung neutralisieren; Vergleich der Konfigurationsgrenzen um eins |
+| Arbeitsaufnahme und Zustandswechsel sehen denselben serialisierten Lebenszyklus. | LifecycleWorkAdmissionTest, Zustandsfolge und blockierender koordinierter Aufruf | Zustand nicht fortschreiben, Monitor umgehen |
+| Urheber beziehen sich auf dieselbe Änderung und die von ihr betroffene Eingabe. | CalculationEventTest, Objekt- und Relationsfälle mit je einzelner Schlüsseleingabe | Je Vergleich von Objekt, Ursachenkennung, Version, Relation und Ziel entfallen; je Alternative für Attribut, Anlage und Relation entfallen |
+| Objektlöschung wirkt über entfernte Relationen. | CalculationEventTest, `DELETED` liefert für Objekt keine eigene Ursache und für Relation eine Ursache | Löschzweig entfernt oder auf Relationen ausgedehnt |
+| Geprüfte Nachricht hat konsistenten Umschlag und zum Typ passenden Inhalt. | CalculationEventTest, Abweichungen einzeln bei ansonsten gültiger Nachrichtenform | Je Abgleich von Ereigniskennung, Mandant, Typ, Änderung, Relationskennung und -version entfällt; Version ab 0 bzw. ab 2 |
+| Laden eines Stands prüft seine Integrität im jeweiligen Mandanten. | RuleStandsTenantCacheTest, A warm, B manipuliert, je aktives und referenziertes Laden | Mandant gemeinsam von Cache-Nachschlagen und -Ablegen weglassen |
+| Der Aktivierungsworker materialisiert genau die fällige Gruppe und setzt an ihrem Cursor fort. | RuleActivationWorkTest, 0/1/2/3, ausgegrenzter Typ und Mandant | Gruppengröße ±1, Cursor nicht übernehmen, Abschlussgrenze wechseln, Restprobe entfernen |
+| Die Aufgaben tragen die Ursache des gepinnten Stands. | RuleActivationWorkTest, zwei nacheinander berechtigt aktivierte Stände mit offenen Aufträgen | Paket, Version, Typ, Mandant, Sequenz und Urheber je einzeln aus anderer Quelle |
+| Der Stand muss zum Auftrag passen und bei Ladeabweisung bleibt der Auftrag offen. | RuleActivationWorkTest, fehlender Stand, je ein abweichendes Schlüsselfeld und Integritätsabweisung | Paket- und Sequenzvergleich je einzeln weglassen; Ladeaudit auslassen |
+| Uninitialisierte, ungebundene oder ruhende Aktivierungsarbeit hat keine Wirkung. | RuleActivationWorkTest, je Zustand aus der Matrix; für AllTenants unabhängiger Erfolg trotz Ausfall | Initialisierungsprüfung, Zustand, Scope oder Fehlerfortsetzung je einzeln umgehen |
+
+### Benannt statt gebaut
+
+| Grenze | Beleg / Träger |
+|---|---|
+| Doppelte Zustellung und Broker-Prüfwert aus [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary, Broker-Admission und Quittung | [slice-336](../open/slice-336-nachrichteneingang-der-engine-belegen.md); der lokale Zustandsmonitor gehört hier zur Koordinationsprüfung. |
+| Zyklusabweisung sowie Freigabe, Schlüsselwechsel und Autorisierung des Katalogports | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative und [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary/Negative liegen am Katalog und der Lifecycle-Aktivierung. `RuleActivationWork` wird erst mit festgeschriebenem Auftrag aufgerufen. Beleg des Bestands etwa `RuleActivationRejectionTest.kt`; dieser Slice hält die Abweisung beim Laden eines Aktivierungsstands. |
+| Snapshot-Bindung einer laufenden Auswertung und Audit der Freigabe bei gleichzeitigem Wechsel | [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary; hier gepinnter Stand der offenen Aktivierungsarbeit, Auswertung und Freigabeaudit am Katalogweg. |
+| Planung, Nachholen und Erstberechnung | [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md); dieser Slice beobachtet den planmäßigen Aufruf des Nachholens am Worker. |
+| Prozessabbruch vor/nach Commit und Wiederzustellung | Messmethode [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) mit echter Persistenz; hier Fortsetzung aus demselben gespeicherten Cursor mit neuem Worker. |
+| `more` bei voller letzter Claim-Gruppe und nach übersprungenen Kandidaten | `SPEC-486` Nr. 1 verlangt weitere fällige und bearbeitbare Einheiten. `RecalculationRunner` verwendet die Zahl übernommener Einheiten als Stellvertreter. §7 hält den Produktbefund für die Closure fest. |
+| Positive Leerlaufintervalle unter einer Millisekunde | `SPEC-512` verlangt mehr als null. `RecalculationWorker` rundet beim Warten auf ganze Millisekunden ab; §7 hält den Produktbefund für die Closure fest. |
+
+Die Mutationstabelle erhält je tragender Bedingung im Gegenstand den auf dem committeten Wegwerfstand beobachteten
+roten Fall. Der Ausgang einer Lücke wird von der Closure der betroffenen Planung zugeordnet.
 
 ## 4. Trigger
 
@@ -183,8 +237,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Untergrenze ist nach der Sperrklinke angehoben, und die
-Closure-Notiz verankert Review und Verifikation.
+Die DoD ist erfüllt, `make gates` ist auf `main` grün und die Untergrenze entspricht der Sperrklinke.
+Die Closure-Notiz verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -193,8 +247,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
+- Die Messung liegt über dem Wellenziel. Ob sie eine höhere Untergrenze trägt, entscheidet der Closure-Lauf.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
   erreichen kann.
 
