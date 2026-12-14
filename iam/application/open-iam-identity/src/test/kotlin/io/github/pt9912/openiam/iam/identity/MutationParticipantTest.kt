@@ -357,13 +357,15 @@ class MutationParticipantTest {
             assertEquals(action, result.action, type)
             assertEquals("MANAGED_WRITE", result.organisation?.transition, type)
             val relationType = result.organisation?.relationTypeId
+            val unitId = result.organisation?.unitId
             if (type == ORG_UNIT) {
                 assertNull(relationType, type)
+                unitId?.let { assertEquals(event.objectRef.id, it.toString(), type) }
             } else {
                 relationType?.let { assertEquals(type, it, type) }
+                assertNull(unitId, type)
             }
             assertNull(result.organisation?.identityId, type)
-            assertNull(result.organisation?.unitId, type)
             assertNull(result.organisation?.linkSourceId, type)
             assertNull(result.organisation?.linkTargetId, type)
             assertNull(result.organisation?.parentUnitId, type)
