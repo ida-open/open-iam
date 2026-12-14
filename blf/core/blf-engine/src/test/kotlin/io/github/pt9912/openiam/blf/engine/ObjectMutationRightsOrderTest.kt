@@ -71,6 +71,7 @@ class ObjectMutationRightsOrderTest {
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?):
             Long {
+            requireOwnTenant(tx, tenantId)
             assertEquals(CounterKey.Rights, counter)
             phases += "Rechtezähler $mode"
             return 0
@@ -80,10 +81,12 @@ class ObjectMutationRightsOrderTest {
     }
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+            requireOwnTenant(tx, tenantId)
             phases += "Teilnehmersperre"
         }
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            requireOwnTenant(tx, tenantId)
             phases += "Mitschreiben"
             state.participated += changes.map { tenantId to it }
         }
@@ -96,6 +99,7 @@ class ObjectMutationRightsOrderTest {
     private var advantage = false
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+            requireOwnTenant(tx, tenantId)
             phases += "Rechte öffnen"
             return object : RightsChangeHandle {}
         }
@@ -114,8 +118,8 @@ class ObjectMutationRightsOrderTest {
     )
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { _, _ -> model },
-        { _, _ -> RecalculationRights(null, emptyMap()) },
+        { tx, tenant -> requireOwnTenant(tx, tenant); model },
+        { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
         rightsGuard,
     )
     private val port = ObjectComponent(

@@ -115,6 +115,8 @@ class ObjectWriteBackTest {
                 tx: Transaction, tenantId: TenantId, context: AttributeContext,
                 token: String,
             ) {
+                requireOwnTenant(tx, tenantId)
+                requireOwnTenant(tx, context.tenantId)
                 added += context.attributeId to token
             }
             override fun find(
@@ -243,6 +245,33 @@ class ObjectWriteBackTest {
         val stand = RejectedStand("calc", "1.0.0", "sha256:x")
         writeBack.auditRejectedStand(tx, job, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         assertEquals(List(4) { TransactionScope.Tenant(tenant) }, audit.scopes)
+    }
+
+    /**
+     * Das Rückschreiben eines Auftrags des Mandanten `b` schreibt die Version unter dem Mandanten `b` und meldet die
+     * Änderung den Mitschreibenden dieses Mandanten; das Objekt gleicher Kennung des Mandanten `a` bleibt unberührt.
+     * Der Aufbau des Falls nimmt allein den Mandanten des Geltungsraums an (`ScopeViolation` sonst).
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 2 d)
+     */
+    @Test
+    fun `das Rueckschreiben nennt dem Speicher und den Mitschreibenden den Mandanten des Auftrags`() {
+        val own = TenantId("b")
+        state.tenants += own
+        val ownStored = stored.copy(tenantId = own)
+        val ownChanged = changed.copy(tenantId = own)
+        val ownJob = job.copy(tenantId = own)
+        seed()
+        state.objects[Triple(own, "note", objectId)] = ownStored
+        val inOwn = object : Transaction { override val scope: TransactionScope = TransactionScope.Tenant(own) }
+        writeBack.write(inOwn, ownJob, ownStored, ownChanged)
+        assertEquals(ownChanged, state.objects.getValue(Triple(own, "note", objectId)))
+        assertEquals(stored, state.objects.getValue(Triple(tenant, "note", objectId)))
+        assertEquals(listOf(own), state.participated.map { it.first })
+        assertEquals(listOf(own), state.history.map { it.first })
+        assertEquals(listOf(TransactionScope.Tenant(own)), audit.scopes)
+        assertEquals(listOf(own), state.audit.map { it.tenantId })
     }
 
     /**

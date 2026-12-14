@@ -67,11 +67,13 @@ class ObjectMutationHooksTest {
     }
     private val recorder = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+            requireOwnTenant(tx, tenantId)
             assertEquals("note", targets.objectTypeId)
             phases += "Teilnehmersperre"
         }
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            requireOwnTenant(tx, tenantId)
             phases += "Mitschreiben"
             state.participated += changes.map { tenantId to it }
         }

@@ -22,13 +22,22 @@ import org.junit.jupiter.api.assertThrows
 class ObjectCommandContentTest {
     private val tenant = TenantId("t1")
     private val macCalls = mutableListOf<Pair<String, List<String>>>()
+    /** Mandant jedes Aufrufs der Schlüsselverwahrung, in der Reihenfolge der Aufrufe. */
+    private val keyTenants = mutableListOf<TenantId>()
     private var active = "key-1"
     private val keys = object : PseudonymKeyProvider {
-        override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose) = active
-        override fun keyState(tenantId: TenantId, keyId: String) = PseudonymKeyState(keyId, KeyPurpose.MAC, 256,
-            Instant.EPOCH, retiredAt = Instant.EPOCH.takeIf { keyId != active })
+        override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
+            keyTenants += tenantId
+            return active
+        }
+        override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState {
+            keyTenants += tenantId
+            return PseudonymKeyState(keyId, KeyPurpose.MAC, 256, Instant.EPOCH,
+                retiredAt = Instant.EPOCH.takeIf { keyId != active })
+        }
 
         override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+            keyTenants += tenantId
             val fields = DataInputStream(ByteArrayInputStream(input)).use { data ->
                 buildList { while (data.available() > 0) add(data.readNBytes(data.readInt()).decodeToString()) }
             }
@@ -58,6 +67,24 @@ class ObjectCommandContentTest {
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
             request.replay(protected, null, first.macKeyId)
         }.code)
+    }
+
+    /**
+     * Neuer Aufruf und Wiederholung nennen der Schlüsselverwahrung bei jedem Aufruf (aktiver Schlüssel, Zustand,
+     * `mac`) den Mandanten des Befehls und bilden den MAC über denselben Mandanten. Die Zahl der Aufrufe (sechs) ist
+     * der Ist-Stand beider Wege; kein Satz nennt sie, sie stellt sicher, dass jede Stelle des Codes gesehen wird.
+     *
+     * @spec SPEC-443 Nr. 3
+     * @spec SPEC-236 Nr. 1
+     */
+    @Test
+    fun `jeder Aufruf der Schluesselverwahrung nennt den Mandanten des Befehls`() {
+        val request = ObjectCommandContent(tenant, "identity", mapOf("typeId" to "identity"),
+            mapOf("protected" to TypedValue.Text("x")))
+        val first = request.fresh(setOf("protected"), keys)
+        request.replay(setOf("protected"), keys, first.macKeyId)
+        assertEquals(List(6) { tenant }, keyTenants)
+        assertEquals(listOf("t1", "t1"), macCalls.map { it.second[1] })
     }
 
     @Test

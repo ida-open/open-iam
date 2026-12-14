@@ -72,7 +72,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
-      Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`.
+      Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`; dazu der
+      Cache-Schlüssel von `RuleStands` (§3, aus slice-438).
 - [ ] Aktivierung: `RuleActivationWork` hat Fälle zu
       [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle): die Aktivierung eines
       Regelpakets stößt die Neuberechnung an, eine abgewiesene nicht.
@@ -125,6 +126,16 @@ Aussagen-Berührung steht hier gar nicht.
   Klasse): `RuleActivationWork` (105), `CalculationEvent` (37), `RecalculationWorker` (35), `RecalculationRunner` (30),
   `LifecycleWorkAdmission` (10). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst
   der Lauf beim Start neu.
+- **Dazu, aus slice-438 (Planänderung 2026-12-14, Planner): `RuleStands`, Cache-Schlüssel `key(tenantId, stand)`**
+  (Zeilen 41, Nachschlagen in `active`, und 91, Ablegen in `load`). `CalculationEvent.read` und die Ausführung rufen
+  `RuleStands`; keine andere offene Slice-Datei führt die Klasse mit Namen. Das KDoc der Klasse sagt „ein geprüfter
+  Stand bleibt je Mandant und Stand im Speicher“. Beide Zeilen einzeln mutiert (fremder Mandant im Schlüssel) bleiben in
+  `:blf-engine:test` grün, weil ein falscher Schlüssel allein ein erneutes Laden kostet; die gemeinsame Mutation
+  (Schlüssel ohne Mandant, ein Stand eines Mandanten für einen anderen) ist nicht gefahren. Der Fall dazu: „der Stand
+  des Mandanten `b` wird nicht aus dem Cache von `a` geliefert“, rot unter der gemeinsamen Mutation. Trägt die
+  Spezifikation die Zusage nicht, steht §7 sie als Spec-Lücke mit Träger (kein Fall, der das Ist festschreibt). Die
+  Mandanten-Argumente der Nachbarn `RecalculationPreparation` und `RecalculationPriority` sind rot gesehen und brauchen
+  nichts.
 - Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
   `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
   der Closure.

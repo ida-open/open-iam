@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -50,6 +51,7 @@ import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -123,6 +125,7 @@ internal class ObjectMutationCommandRightsTest {
     private var checkedChange: RightsChange? = null
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+            requireOwnTenant(tx, tenantId)
             phase("Rechte öffnen")
             return object : RightsChangeHandle {}
         }
@@ -137,10 +140,13 @@ internal class ObjectMutationCommandRightsTest {
     }
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { _, _ -> model },
-        { _, _ -> RecalculationRights(null, emptyMap()) },
+        { tx, tenant -> requireOwnTenant(tx, tenant); model },
+        { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
         rightsGuard,
-    ) { _, _, relations -> relations.map { it.relationTypeId in dormant } }
+    ) { tx, tenant, relations ->
+        requireOwnTenant(tx, tenant)
+        relations.map { it.relationTypeId in dormant }
+    }
 
     private fun modelOf(attributes: Set<CalculatedAttributeRef> = emptySet(), relations: Set<String> = emptySet()) =
         ObjectMutationModel(ModelStand("policy", "1", 1), attributes, relations)
@@ -148,15 +154,16 @@ internal class ObjectMutationCommandRightsTest {
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { phase("Lesen") }
+            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
 
         override fun between(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
         ) = relationRows.values.singleOrNull {
             it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
-        }.also { phase("Lesen") }
+        }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             relationRows[relation.relationId] = relation
         }
@@ -164,19 +171,23 @@ internal class ObjectMutationCommandRightsTest {
         override fun delete(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
         ): Boolean {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             return relationRows.remove(relationId) != null
         }
 
         override fun bySource(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
-        ) = page(relationTypeId, after) { it.sourceId == sourceId }
+        ) = page(tx, tenantId, relationTypeId, after) { it.sourceId == sourceId }
 
         override fun byTarget(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
-        ) = page(relationTypeId, after) { it.targetId == targetId }
+        ) = page(tx, tenantId, relationTypeId, after) { it.targetId == targetId }
 
-        private fun page(type: String, after: UUID?, end: (RelationInstance) -> Boolean): List<RelationInstance> {
+        private fun page(
+            tx: Transaction, tenantId: TenantId, type: String, after: UUID?, end: (RelationInstance) -> Boolean,
+        ): List<RelationInstance> {
+            requireOwnTenant(tx, tenantId)
             phase("Lesen")
             if (after != null) return emptyList()
             return relationRows.values.filter { it.relationTypeId == type && end(it) }.sortedBy { it.relationId }
@@ -194,6 +205,7 @@ internal class ObjectMutationCommandRightsTest {
     private val memory = InMemoryObjects(state)
     private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
+            requireOwnTenant(tx, tenantId)
             phase("Lesen")
             return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
         }
@@ -202,18 +214,23 @@ internal class ObjectMutationCommandRightsTest {
             memory.find(tx, tenantId, typeId, objectId, forUpdate).also { phase("Lesen") }
 
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
-            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)])
+            listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)]).also { requireOwnTenant(tx, tenantId) }
 
         override fun delete(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
         ): Boolean {
+            requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             deleteFailure?.let { throw it }
             if (!deleteGranted) return false
             return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
         }
 
-        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) = Unit
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
+            requireOwnTenant(tx, tenantId)
+            requireOwnTenant(tx, entry.tenantId)
+            deletions += entry
+        }
     }
 
     private val base = PermissionAuthorization(state)
@@ -231,6 +248,7 @@ internal class ObjectMutationCommandRightsTest {
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?):
             Long {
+            requireOwnTenant(tx, tenantId)
             assertEquals(CounterKey.Rights, counter)
             phase("Rechtezähler $mode")
             return 0
@@ -240,17 +258,41 @@ internal class ObjectMutationCommandRightsTest {
     }
     private val participated = mutableListOf<MutationChange>()
 
+    /** Operation und genannter Mandant jedes Aufrufs eines Teilnehmers, in der Reihenfolge der Aufrufe. */
+    private val participantTenants = mutableListOf<Pair<String, TenantId>>()
+
+    /** Die Einträge des Löschprotokolls, die der Speicher bekam. */
+    private val deletions = mutableListOf<DeletionEntry>()
+
     /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
     private var objectCommands = false
     private val participant = object : MutationParticipant {
-        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = phase("Teilnehmersperre")
+        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "lock" to tenantId
+            phase("Teilnehmersperre")
+        }
+
+        override fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "lockBeforeObjects" to tenantId
+        }
+
+        override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "rejected" to tenantId
+            return event
+        }
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            requireOwnTenant(tx, tenantId)
             check(objectCommands) { "nicht erwartet" }
             phase("Mitschreiben")
         }
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "applied" to tenantId
             phase("Mitschreiben")
             participated += change
         }
@@ -265,7 +307,8 @@ internal class ObjectMutationCommandRightsTest {
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
     private val ledger = object : CommandLedger by InMemoryLedger(state) {
-        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+            requireOwnTenant(tx, tenantId)
     }
     /** [SUMMARY_RULE] liest `name` über [OWNER]; ohne aktiven Regelstand plant der Scheduler keinen Auftrag. */
     private val scheduler = RecalculationScheduler(
@@ -286,11 +329,18 @@ internal class ObjectMutationCommandRightsTest {
         override fun destroyKeys(tenantId: TenantId): KeyDestruction = error("nicht gebraucht")
     }
 
-    private fun component(recalculation: RecalculationScheduler? = null) = ObjectComponent(
+    private fun component(
+        recalculation: RecalculationScheduler? = null, managedType: String? = null, managedRelation: String? = null,
+    ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
         listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
-        guards = listOf(guard), relations = relationStore, rightsMutation = rights,
-        pseudonymEquality = PseudonymValueEquality { _, _, _, _, _, _ -> true }, pseudonymKeys = keys,
+        isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
+        relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
+        rightsMutation = rights, pseudonymEquality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
+            requireOwnTenant(tx, attribute.tenantId)
+            true
+        },
+        pseudonymKeys = keys,
     )
     private val port = component()
 
@@ -541,8 +591,10 @@ internal class ObjectMutationCommandRightsTest {
     @Test
     fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
         val withModel = object : CatalogView by catalog {
-            override fun activeModel(tx: Transaction, scope: TransactionScope) =
-                RuleStandContent(RuleStand("policy", "1", "sha256:0", 1), "{}")
+            override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent {
+                if (scope != tx.scope) throw ScopeViolation()
+                return RuleStandContent(RuleStand("policy", "1", "sha256:0", 1), "{}")
+            }
         }
         val neutral = ObjectComponent(
             unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
@@ -574,8 +626,10 @@ internal class ObjectMutationCommandRightsTest {
     @Test
     fun `ein abgewiesenes Laden des Modells weist die Operation ab und steht im Audit`() {
         val failing = object : CatalogView by catalog {
-            override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent =
+            override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent {
+                if (scope != tx.scope) throw ScopeViolation()
                 throw RejectedModelLoad(RejectedStand("policy", "1", "sha256:0"), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            }
         }
         val neutral = ObjectComponent(
             unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
@@ -617,6 +671,45 @@ internal class ObjectMutationCommandRightsTest {
         assertNull(state.objects[Triple(tenant, "note", n.id)])
         assertTrue(relationRows.isEmpty())
         assertWrittenChecked(3)
+    }
+
+    /**
+     * Die Löschung nennt jedem Teilnehmer bei der Sperre, der Sperre vor den Objekten und dem Mitschreiben den
+     * Mandanten des Aufrufs.
+     *
+     * @spec SPEC-300 Nr. 2 b)
+     */
+    @Test
+    fun `die Löschung nennt den Teilnehmern den Mandanten des Aufrufs`() {
+        prepared()
+        deleteNote()
+        assertEquals(setOf("lock", "lockBeforeObjects", "applied"), participantTenants.map { it.first }.toSet())
+        assertEquals(setOf(tenant), participantTenants.map { it.second }.toSet())
+    }
+
+    /**
+     * Die Löschung trägt den Mandanten des Aufrufs in den Eintrag des Löschprotokolls, den sie dem Speicher gibt.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     */
+    @Test
+    fun `die Löschung trägt den Mandanten des Aufrufs in das Löschprotokoll`() {
+        prepared()
+        deleteNote()
+        assertEquals(listOf(tenant), deletions.map { it.tenantId })
+    }
+
+    /**
+     * Die Abweisung eines verwalteten Typs nennt dem Teilnehmer der Abweisung den Mandanten des Aufrufs.
+     *
+     * @spec SPEC-300 Nr. 2 b)
+     */
+    @Test
+    fun `die Abweisung eines verwalteten Typs nennt dem Teilnehmer den Mandanten des Aufrufs`() {
+        assertManagedRejected("Typ") {
+            component(managedType = "note").delete(caller, ObjectDeletion("delete-managed", "note", n.id, 1))
+        }
+        assertEquals(listOf("rejected" to tenant), participantTenants.filter { it.first == "rejected" })
     }
 
     /** Rot, wenn `createRelation` die neue Relation nicht an den Guard gibt oder ungeprüft schreibt. */
@@ -798,6 +891,98 @@ internal class ObjectMutationCommandRightsTest {
         state.jobs.clear()
         scheduling.deleteRelation(caller, RelationDeletion("remove-owner", OWNER, created.relationId, created.version))
         assertEquals(setOf(n.id), jobObjects())
+    }
+
+    /**
+     * Ein Schreibbefehl auf einen verwalteten Typ oder eine verwaltete Relation endet mit
+     * `MANAGED_TYPE_WRITE_REJECTED`; Objekte, Relationen, Ereignisse und Aufzeichnungen bleiben unverändert, das Audit
+     * der Abweisung trägt den Code (SPEC-440 Nr. 5 f), SPEC-442).
+     */
+    private fun assertManagedRejected(name: String, operation: () -> Any) {
+        prepared()
+        objectCommands = true
+        val objectsBefore = state.objects.toMap()
+        val relationsBefore = relationRows.toMap()
+        val outboxBefore = state.outbox.toList()
+        val commandsBefore = state.commands.toMap()
+        val failure = assertThrows<BlfException>(name) { operation() }
+        assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED, failure.code, name)
+        assertEquals(objectsBefore, state.objects, name)
+        assertEquals(relationsBefore, relationRows, name)
+        assertEquals(outboxBefore, state.outbox, name)
+        assertEquals(commandsBefore, state.commands, name)
+        assertEquals(listOf("REJECTED", "MANAGED_TYPE_WRITE_REJECTED"),
+            state.audit.last().let { listOf(it.outcome, it.reasonCode) }, name)
+    }
+
+    private val managedWriter = caller.copy(permissions = caller.permissions + setOf("object.create", "object.update"))
+
+    /**
+     * `create` weist einen verwalteten Typ und eine verwaltete eingebettete Relation ab. Der Aufbau des Falls
+     * kennzeichnet den Typ `note` bzw. die Relation `link` als verwaltet.
+     *
+     * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
+     */
+    @Test
+    fun `create weist einen verwalteten Typ und eine verwaltete Relation ab`() {
+        val creation = ObjectCreation("create-managed", "note", mapOf("title" to TypedValue.Text("C")),
+            relations = listOf(RelationAddition(LINK, p.id)))
+        assertManagedRejected("Typ") { component(managedType = "note").create(managedWriter, creation) }
+        assertManagedRejected("Relation") { component(managedRelation = LINK).create(managedWriter, creation) }
+    }
+
+    /**
+     * `update` weist einen verwalteten Typ und eine verwaltete eingebettete Relation ab.
+     *
+     * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
+     */
+    @Test
+    fun `update weist einen verwalteten Typ und eine verwaltete Relation ab`() {
+        val update = ObjectUpdate("update-managed", "note", n.id, 1, mapOf("title" to TypedValue.Text("N2")),
+            addRelations = listOf(RelationAddition(LINK, q.id)))
+        assertManagedRejected("Typ") { component(managedType = "note").update(managedWriter, update) }
+        assertManagedRejected("Relation") { component(managedRelation = LINK).update(managedWriter, update) }
+    }
+
+    /**
+     * `delete` weist einen verwalteten Typ ab.
+     *
+     * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
+     */
+    @Test
+    fun `delete weist einen verwalteten Typ ab`() {
+        assertManagedRejected("Typ") {
+            component(managedType = "note").delete(caller, ObjectDeletion("delete-managed", "note", n.id, 1))
+        }
+    }
+
+    /**
+     * `createRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
+     *
+     * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
+     */
+    @Test
+    fun `createRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
+        val creation = RelationCreation("create-managed", LINK, n.id, q.id)
+        assertManagedRejected("Typ") { component(managedType = "note").createRelation(caller, creation) }
+        assertManagedRejected("Relation") { component(managedRelation = LINK).createRelation(caller, creation) }
+    }
+
+    /**
+     * `deleteRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
+     *
+     * @spec SPEC-440 Nr. 5 f)
+     * @spec SPEC-442 Nr. 1
+     */
+    @Test
+    fun `deleteRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
+        val deletion = RelationDeletion("remove-managed", LINK, linked.relationId, 1)
+        assertManagedRejected("Typ") { component(managedType = "note").deleteRelation(caller, deletion) }
+        assertManagedRejected("Relation") { component(managedRelation = LINK).deleteRelation(caller, deletion) }
     }
 
     private companion object {

@@ -19,7 +19,7 @@ den Hauptcode wie die übrigen Träger der Welle; die Fälle zu den Stellen blei
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
 **Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 · `SPEC-386` Nr. 6 und Nr. 9 a) ·
-`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d).
+`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d) · `SPEC-300` Nr. 5 und Nr. 6.
 
 **Verantwortlich:** —
 
@@ -36,9 +36,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Engine an sechzehn Stellen ihrer Objektpfade tut, an denen sie heute
-schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen sind beim
-Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe:
+**Ziel:** Die Spezifikation legt fest, was die Engine an siebzehn Stellen ihrer Objektpfade tut, an denen sie heute
+schweigt; je Stelle steht danach eine Reaktion in der Spezifikation, und ein Fall belegt sie. Die Stellen 1 bis 16 sind
+beim Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall das Ist festschriebe. Nr. 17 kam beim
+Belegen von slice-438 hinzu:
 
 1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
    ausgewerteten Ausdrucksknoten; die Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`,
@@ -88,6 +89,18 @@ Belegen von slice-334 aufgefallen; dort bekam keine einen Fall, weil ein Fall da
 16. **Sammlung mit anderem Elementtyp als `TEXT`, `INTEGER`, `DECIMAL`** und unbekanntes Attribut des Zieltyps im
     `Evaluator`: `SPEC-460` Nr. 3 c) ordnet „jeden anderen Typ nach der Bytefolge der kanonischen Textform“, die
     Engine endet mit `EVALUATION_ERROR`; zum unbekannten Attribut nennt die Spezifikation die Reaktion nicht.
+17. **Zeile oder Objekt eines anderen Mandanten aus dem Speicher:** `SPEC-300` Nr. 5 verbietet dem Speicher, eine
+    Zeile eines anderen Mandanten zu liefern, und Nr. 6 lässt einen solchen Datensatz sich wie nicht vorhanden
+    verhalten; welche Antwort die Engine gibt, wenn ein Speicher es dennoch tut, steht nirgends. Betroffen sind
+    `ObjectMutationRights` Zeile 148 (Objekt eines anderen Mandanten im Delta: im Ist `IllegalStateException` vor dem
+    Guard; Zeile 135 ist nicht tragend, weil die Überladung für ein Objekt die Liste danach prüft),
+    `RelationExpressionReads` Zeilen 119 (Kante) und 124 (Zielobjekt) und `ReverseRelationReads` Zeile 41 (im Ist
+    `EVALUATION_ERROR` „Ungültiger Relationspfad“). Offen ist die Form der Reaktion (ablehnen mit `ScopeViolation`,
+    `RELATION_INVALID` oder dem Fehler der Auswertung, oder übergehen); `SPEC-388` Nr. 1 nennt `ScopeViolation` für eine
+    übergebene Instanz an einen Vertrag, nicht für die Engine vor dem Guard. Die Wirkung (die fremde Zeile wird weder
+    gefolgt noch gelesen, kein Guard-Aufruf) belegen schon `RelationRowsOfForeignTenantTest` und der Fall zum Delta in
+    `ObjectMutationRightsTest` (slice-438); beide lassen die Form offen und legen sich nach der Festlegung auf sie fest.
+    Aufgenommen mit der Closure von slice-438 (Planänderung 2026-12-14, Planner).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
