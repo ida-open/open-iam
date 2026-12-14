@@ -44,8 +44,9 @@ internal class BrokerIntakeBindingTest {
     }
 
     /**
-     * @spec SPEC-429 Nr. 5 e)
-     * @spec SPEC-429 Nr. 5 f)
+     * @spec SPEC-354 Form der Installationskennung beim Broker
+     * @spec SPEC-429 Nr. 5 e) Schreibweise der Installation im Namen
+     * @spec SPEC-429 Nr. 5 f) ungültige Installationskennung
      */
     @Test
     fun `Installationskennung reicht von einem bis zu 64 zulässigen Zeichen`() {
@@ -60,7 +61,7 @@ internal class BrokerIntakeBindingTest {
         }
     }
 
-    /** @spec SPEC-418 */
+    /** @spec SPEC-418 Mindestwert für EVENT_CAUSES_RETENTION */
     @Test
     fun `Aufbewahrungsfrist muss mindestens einen ganzen Tag betragen`() {
         binding(retentionDays = 1)

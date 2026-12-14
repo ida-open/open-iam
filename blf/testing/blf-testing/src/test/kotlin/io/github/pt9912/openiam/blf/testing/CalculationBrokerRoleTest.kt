@@ -90,7 +90,7 @@ internal class CalculationBrokerRoleTest {
     fun close() = observability.close()
 
     /**
-     * @spec SPEC-026
+     * @spec SPEC-026 Auftragsanlage aus Objekt- und Relationsereignissen
      * @spec SPEC-300 Nr. 8
      * @spec SPEC-402 Nr. 3 a)
      * @spec SPEC-429 Nr. 3
@@ -105,13 +105,7 @@ internal class CalculationBrokerRoleTest {
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(first))
         assertEquals(IntakeResult.ACKNOWLEDGE, receive(other))
 
-        val priorEvents = events(TENANT).map { it.headers.getValue("messageId") }.toSet()
-        val deleted = objects.deleteRelation(caller(TENANT, "unlink"), RelationDeletion("unlink", LINK, EDGE, 1))
-        assertEquals(2L, deleted.version)
-        assertNull(world.state.relations[TENANT to EDGE])
-        val deletion = events(TENANT).single { it.headers.getValue("messageId") !in priorEvents }
-        assertEquals("RelationChanged.v2", deletion.type)
-        assertEquals(IntakeResult.ACKNOWLEDGE, receive(deletion))
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive(unlink()))
 
         val committed = world.state.jobs.values.toList()
         assertEquals(4, committed.size)
@@ -123,8 +117,8 @@ internal class CalculationBrokerRoleTest {
     }
 
     /**
-     * @spec SPEC-026
-     * @spec SPEC-094
+     * @spec SPEC-026 Deduplikation bei wiederholter Zustellung
+     * @spec SPEC-094 Idempotenz am Broker-Eingang
      * @spec SPEC-429 Nr. 3
      */
     @Test
@@ -141,8 +135,28 @@ internal class CalculationBrokerRoleTest {
     }
 
     /**
-     * @spec SPEC-026
-     * @spec SPEC-094
+     * @spec SPEC-026 Deduplikation bei wiederholter Zustellung
+     * @spec SPEC-094 Idempotenz am Broker-Eingang
+     * @spec SPEC-429 Nr. 3
+     */
+    @Test
+    fun `wiederholte Relationslöschung erzeugt keinen Auftrag über einen neuen Pfad`() {
+        val deletion = unlink()
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive(deletion))
+        val committed = world.state.jobs
+        assertEquals(ROOT, committed.values.single().objectId)
+        val relation = objects.createRelation(caller(TENANT, "prefix"),
+            RelationCreation("prefix", PREFIX, OTHER_ROOT, ROOT))
+        assertEquals(RelationInstance(TENANT, relation.relationId, PREFIX, OTHER_ROOT, ROOT, 1),
+            world.state.relations[TENANT to relation.relationId])
+
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive(deletion))
+        assertEquals(committed, world.state.jobs)
+    }
+
+    /**
+     * @spec SPEC-026 Atomare Auftragsanlage und Bindung an die Ursache
+     * @spec SPEC-094 Erneute Zustellung nach Rollback
      * @spec SPEC-429 Nr. 6
      */
     @Test
@@ -200,6 +214,15 @@ internal class CalculationBrokerRoleTest {
         return events(tenant).single { it.headers.getValue("messageId") !in known }
     }
 
+    private fun unlink(): InboundMessage {
+        val priorEvents = events(TENANT).map { it.headers.getValue("messageId") }.toSet()
+        val deleted = objects.deleteRelation(caller(TENANT, "unlink"), RelationDeletion("unlink", LINK, EDGE, 1))
+        assertEquals(2L, deleted.version)
+        assertNull(world.state.relations[TENANT to EDGE])
+        return events(TENANT).single { it.headers.getValue("messageId") !in priorEvents }
+            .also { assertEquals("RelationChanged.v2", it.type) }
+    }
+
     private fun events(tenant: TenantId) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
         world.outbox.unsent(tx, tenant, null, 100).map { InboundMessage(it.type, it.headers, it.body) }
     }
@@ -216,6 +239,7 @@ internal class CalculationBrokerRoleTest {
         const val ROOT_TYPE = "broker_calc_root"
         const val SOURCE_TYPE = "broker_calc_source"
         const val LINK = "broker_calc_link"
+        const val PREFIX = "broker_calc_prefix"
         const val INSTALLATION = "Calculation_Probe"
         const val SUBSCRIPTION = "blf_Calculation_Probe_recalculation"
         const val ISSUER = "https://idp.example"
@@ -234,7 +258,10 @@ internal class CalculationBrokerRoleTest {
         fun rules() = """{"formatVersion":"1","packageId":"${RULE.packageId}","version":"${RULE.version}",
             "schemaRefs":["$ROOT_TYPE","$SOURCE_TYPE"],"rules":[{"ruleId":"display","typeId":"$ROOT_TYPE",
             "effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"display",
-            "value":{"op":"attr","source":"resource","name":"name","path":["$LINK"]}}}]}"""
+            "value":{"op":"attr","source":"resource","name":"name","path":["$LINK"]}}},
+            {"ruleId":"summary","typeId":"$ROOT_TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name",
+            "path":["$PREFIX","$LINK"]}}}]}"""
 
         fun caller(tenant: TenantId, actor: String) = SecurityContext(
             principalId = actor, principalType = "USER", issuer = ISSUER, tenantId = tenant.value, identityId = null,
@@ -245,7 +272,8 @@ internal class CalculationBrokerRoleTest {
 
     @ObjectType(ROOT_TYPE)
     @Relation(id = LINK, target = SOURCE_TYPE, max = 1)
-    private data class Root(@Calculated val display: String?)
+    @Relation(id = PREFIX, target = ROOT_TYPE, max = 1)
+    private data class Root(@Calculated val display: String?, @Calculated val summary: String?)
 
     @ObjectType(SOURCE_TYPE)
     private data class Source(val name: String)
