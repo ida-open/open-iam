@@ -40,7 +40,7 @@ internal class CalculationEventTest {
         val fields = mapOf(
             "eventId" to eventId.toString(), "tenantId" to tenant.value, "type" to type,
             "aggregateId" to aggregate.toString(), "aggregateVersion" to version,
-            "occurredAt" to "2026-12-01T10:00:00.000000Z", "correlationId" to UUID(1, 22).toString(),
+            "occurredAt" to "2026-12-01T10:00:00.000Z", "correlationId" to UUID(1, 22).toString(),
             "payload" to payload,
         )
         return when (type) {

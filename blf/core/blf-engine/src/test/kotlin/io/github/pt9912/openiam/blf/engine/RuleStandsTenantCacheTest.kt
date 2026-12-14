@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.assertThrows
 internal class RuleStandsTenantCacheTest {
     private val a = TenantId("a")
     private val b = TenantId("b")
-    private val transactions = InMemoryUnitOfWork(InMemoryState().apply { tenants += setOf(a, b) })
     private val catalog = StubCatalog(emptyList())
     private val loader = RuleStands(catalog, ProcessDeclarations(emptyList()))
 
@@ -31,15 +31,15 @@ internal class RuleStandsTenantCacheTest {
     fun `Aktives Laden prueft die gespeicherten Bytes jedes Mandanten`() {
         val stand = catalog.activate(a, PACKAGE)
         assertEquals(stand, catalog.activate(b, PACKAGE))
-        assertEquals(stand, transactions.execute(TransactionScope.Tenant(a)) { loader.active(it, a).single().stand })
+        assertEquals(stand, loader.active(transaction(a), a).single().stand)
         corruptB()
 
         val rejected = assertThrows<RejectedRulePackageLoad> {
-            transactions.execute(TransactionScope.Tenant(b)) { loader.active(it, b) }
+            loader.active(transaction(b), b)
         }
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, rejected.code)
         assertEquals(RejectedStand(stand.packageId, stand.version, stand.digest), rejected.rejectedStand)
-        assertEquals(stand, transactions.execute(TransactionScope.Tenant(a)) { loader.active(it, a).single().stand })
+        assertEquals(stand, loader.active(transaction(a), a).single().stand)
     }
 
     /**
@@ -56,14 +56,18 @@ internal class RuleStandsTenantCacheTest {
         val stand = catalog.activate(a, PACKAGE)
         assertEquals(stand, catalog.activate(b, PACKAGE))
         val version = RuleVersion(stand.packageId, stand.version)
-        assertEquals(stand, transactions.execute(TransactionScope.Tenant(a)) { loader.of(it, a, version)?.stand })
+        assertEquals(stand, loader.of(transaction(a), a, version)?.stand)
         corruptB()
 
         val rejected = assertThrows<RejectedRulePackageLoad> {
-            transactions.execute(TransactionScope.Tenant(b)) { loader.of(it, b, version) }
+            loader.of(transaction(b), b, version)
         }
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, rejected.code)
         assertEquals(RejectedStand(stand.packageId, stand.version, stand.digest), rejected.rejectedStand)
+    }
+
+    private fun transaction(tenant: TenantId): Transaction = object : Transaction {
+        override val scope = TransactionScope.Tenant(tenant)
     }
 
     private fun corruptB() {

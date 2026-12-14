@@ -31,7 +31,7 @@ internal class RecalculationRunnerClaimTest {
             val fixture = RecalculationWorkFixture(tenant)
             val stand = fixture.publish(tenant)
             val due = (1L..numberDue.toLong()).map { fixture.enqueue(tenant, it, stand) }
-            val future = fixture.enqueue(tenant, 4L, stand, fixture.now.plusNanos(1))
+            val future = fixture.enqueue(tenant, 4L, stand, fixture.now.plusNanos(1_000))
             val claimed = checkNotNull(fixture.runner(2).claim(tenant))
 
             val expected = due.take(2).map { job ->
