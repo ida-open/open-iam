@@ -287,7 +287,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 10 | slice-335 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 11 | slice-346 | `blf-engine` beim Start messen | `blf-engine` Untergrenze anheben |
 | 12 | slice-336 | `blf-engine` beim Start messen | `blf-engine` ≥ 80 % |
-| 13 | slice-337 | `blf-process` 67,6 %; `blf-engine` beim Start messen | `blf-process` ≥ 80 %; `blf-engine` hält 80 %, Untergrenze anheben |
+| 13 | slice-337 | Startmessung je Modul; Vorabmessung in [slice-337](open/slice-337-prozesskern-belegen.md#1-ziel-und-abgrenzung) | `blf-process` ≥ 80 %; `blf-engine` hält Untergrenze 90; Anhebung je Modul nach Sensorhinweis |
 | 14 | slice-347 | `blf-persistence-postgresql` 23,2 % | `blf-persistence-postgresql` Untergrenze anheben |
 | 15 | slice-348 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 16 | slice-338 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
