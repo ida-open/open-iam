@@ -145,12 +145,31 @@ den Satz zu den eigenen Fällen und eine Zeile Historie.
   einen Datensatz mit `validTo` ≤ `now` als beendet, ohne `planned` zu nennen. Die Operation `planned` hat kein `at`,
   der Katalog keine Uhr der Umsetzung; der Katalogfall `PRS-CT-01` prüft darum allein den Zustand (`SCHEDULED`,
   `ACTIVE`, `ENDED`). Der Fall bleibt in `AccessSourcesContractTest`, ohne Tag. Träger der Entscheidung (Spec
-  nennt es oder der Fall bleibt Ist):
+  nennt es oder der Fall bleibt Ist): Nr. 9 in
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - **Grenze `at` = `validTo` in `effective`:** hält `ISO-01` („effective unter A am Ende“) mit der Gegenprobe
   `EFFECTIVE_END_INCLUSIVE`; kein neuer Fall.
 - Der Fall „Rollenquelle übergeht beendete Zuweisungen“ bleibt neben `ERS-CT-01`: er liest die Antwort der Tabelle
   `iam_role_assignment` mit `ENDED` direkt; `make umzugsbilanz` verlangt, dass kein Fall wegfällt.
+
+### Mutationen (elf Proben, alle rot)
+
+Proben im Wegwerf-Arbeitsbaum des committeten Stands; die Doppel-Defekte laufen über `PolicyViolationTest` mit der
+exakten Menge fehlschlagender Fälle, die Mutationen der Quellen über `:open-iam-access:test`.
+
+| Nr. | Änderung | Rot |
+|---|---|---|
+| 1 | Defekt `EFFECTIVE_INCLUDES_ENDED` im Double | allein `ERS-CT-01` |
+| 2 | Defekt `UNENDED_INCLUDES_ENDED` im Double | allein `ERS-CT-01` |
+| 3 | Defekt `ENDED_STATE_FROM_OTHER_TENANT` im Double | allein `ERS-CT-01` |
+| 4 | Defekt `PLANNED_INCLUDES_EXISTING` im Double | allein `PRS-CT-01` |
+| 5 | Defekt `PLANNED_INCLUDES_ENDED` im Double | allein `PRS-CT-01` |
+| 6 | Defekt `PLANNED_STATE_FROM_OTHER_TENANT` im Double | allein `PRS-CT-01` |
+| 7 | `RecordEffectiveRoles.effective` ohne Filter auf `ENDED` | drei Tests, darunter der Zustandsfall |
+| 8 | `RecordEffectiveRoles.unended` ohne Filter auf `ENDED` | dieselben drei Tests |
+| 9 | `RecordPlannedAccess`: `== SCHEDULED` zu `!= ENDED` | drei Tests, darunter der Zustandsfall |
+| 10 | `RecordPlannedAccess`: `== SCHEDULED` zu `!= ACTIVE` | dieselben drei Tests |
+| 11 | `RecordPlannedAccess` mit festem Mandanten `contract-b` | vier Tests, darunter der Zustandsfall |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix

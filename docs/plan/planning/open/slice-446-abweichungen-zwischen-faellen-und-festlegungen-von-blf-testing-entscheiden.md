@@ -19,18 +19,21 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5
 mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) ·
-`SPEC-455` Nr. 7 · `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c).
+`SPEC-455` Nr. 7 · `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) ·
+`SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6.
 
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
 [slice-420](../done/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern 5 bis 8 aus der
 Closure von
-[slice-447](../done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md)).
+[slice-447](../done/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md); die Nummer 9 aus
+[slice-407](../in-progress/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md)).
 **Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
 
 ---
@@ -47,8 +50,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
 Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
 Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3,
-V-5) und von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3) aufgefallen; dort bekam keine eine
-Entscheidung, weil beide Slices nur Kommentare ändern. Die KDocs der Fälle nennen die Festlegung und das Ist
+V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3) und von slice-407 (Nr. 9) aufgefallen;
+dort bekam keine eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet. Die KDocs der
+Fälle nennen die Festlegung und das Ist
 („die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
 auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
 
@@ -109,9 +113,21 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
    wann ein `teil` steht. Lesart A: `SPEC-299` Nr. 2 c) nennt den Bericht des Doubles ohne `teil`. Lesart B: Der zweite
    Teil ist Ist; der Tag trägt allein den ersten.
+9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) „Vormerkungsquelle
+   liefert allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass `planned` eine `SCHEDULED`-Vormerkung
+   mit `validTo` ≤ `now` nicht liefert, eine mit `validTo` > `now` und eine ohne Ende schon. `SPEC-388` Nr. 1 e) (2)
+   nennt kein Ende der Vormerkung und keinen Zeitpunkt (`planned` hat kein `at`). `SPEC-424` Nr. 4 sagt, Berichte,
+   Katalog und Prüfungen behandelten einen Datensatz mit `validTo` ≤ `now` als beendet; `SPEC-315` Nr. 6 nennt
+   Berichte, Prüfungen der Schranke und die Sollzustandsberechnung. `planned` nennt keine der Stellen (Suche in
+   `spec/specification.md` nach `planned`, `PlannedRelationSource`, `vorgemerkt`, `validTo`, `beendet`, `Vormerk`).
+   Lesart A: `SPEC-388` Nr. 1 e) (2) nennt das Ende: Eine Vormerkung mit `validTo` ≤ `now` liefert `planned` nicht; der
+   Katalog braucht dafür eine Uhr der Umsetzung oder einen Zeitpunkt. Lesart B: Der Fall ist Ist der ausgelieferten
+   Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
+   prüft allein den Zustand und entscheidet das nicht.
 
-Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice; die Entscheidung löst sie auf oder ergänzt die
-Nummer (Regel 7 des Eintrags „seit slice-424“ in `wave-011-testabdeckung` §5).
+Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
+die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags „seit slice-424“ in
+`wave-011-testabdeckung` §5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -131,9 +147,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 8 eine der Lesarten fest; wo die Spezifikation die Reaktion
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 9 eine der Lesarten fest; wo die Spezifikation die Reaktion
       nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
-      `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`), ohne ADR und Slice im Text.
+      `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
       den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
       aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
@@ -159,6 +175,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4, `SPEC-440` Nr. 6 i), `SPEC-455` Nr. 7, `SPEC-429` Nr. 11 i), `SPEC-299` Nr. 2 c), Historie) | update | je Lesart: Reaktion genannt |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
+| `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update (bedingt) | Nr. 9: Tag oder Anpassung je Lesart; bei Lesart A mit Uhr oder Zeitpunkt im Katalog |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -189,7 +206,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der acht Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
+Jede der neun Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
