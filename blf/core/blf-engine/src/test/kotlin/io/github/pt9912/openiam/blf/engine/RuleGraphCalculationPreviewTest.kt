@@ -211,31 +211,31 @@ class RuleGraphCalculationPreviewTest {
         override val scope = TransactionScope.Tenant(stranger)
     }
 
-    /** Anzahl der Lesezugriffe auf die aktiven Regelstände über den Katalog dieses Falls. */
-    private var standReads = 0
+    /** Anzahl der Zugriffe auf Lesesicht und aktive Regelstände über die Doubles dieser Fälle. */
+    private var dataReads = 0
     private val countingCatalog = object : CatalogView by catalog {
         override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> {
-            standReads++
+            dataReads++
             return catalog.activeStands(tx, tenantId)
         }
     }
     private val countingPreview = RuleGraphCalculationPreview(
         RuleStands(countingCatalog, ProcessDeclarations(emptyList())), countingCatalog, InMemoryObjects(InMemoryState()),
         UnusedRelations, NoOpenJobs,
-        { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
+        { tx, scope, _ -> dataReads++; if (scope != tx.scope) throw ScopeViolation() else View() },
         { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
     )
 
     /**
      * Eine Vorschau für den Mandanten der Vorschau in der Transaktion eines anderen Mandanten ist `ScopeViolation`
-     * vor jedem Zugriff auf die Regelstände.
+     * vor jedem Zugriff auf die Lesesicht und die Regelstände.
      *
      * @spec SPEC-388 Nr. 1
      */
     @Test
     fun `eine Transaktion eines anderen Mandanten ist ScopeViolation vor dem Datenzugriff`() {
         assertThrows<ScopeViolation> { countingPreview.preview(strangerTx, tenant, raised, selection) }
-        assertEquals(0, standReads)
+        assertEquals(0, dataReads)
     }
 
     /**
@@ -251,7 +251,7 @@ class RuleGraphCalculationPreviewTest {
         val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject)), emptyList())
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, before, selection) }
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, after, selection) }
-        assertEquals(0, standReads)
+        assertEquals(0, dataReads)
     }
 
     /** Mandant jedes Aufrufs von `findPortableBlock`, in der Reihenfolge der Aufrufe. */
