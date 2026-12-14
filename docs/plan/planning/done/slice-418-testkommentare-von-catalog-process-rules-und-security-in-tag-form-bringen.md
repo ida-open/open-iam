@@ -170,7 +170,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-catalog` | [slice-407](../next/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) (Katalog der Rollen- und Vormerkungsquelle, Testkit), Slices aus wave-004-kern, die den Katalog ändern | Fälle, die heute keinen Tag tragen | jetzt |
+| `blf-catalog` | [slice-407](../in-progress/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) (Katalog der Rollen- und Vormerkungsquelle, Testkit), Slices aus wave-004-kern, die den Katalog ändern | Fälle, die heute keinen Tag tragen | jetzt |
 | `blf-process` | [slice-337](../open/slice-337-prozesskern-belegen.md) | Fälle, die heute keinen Tag tragen | jetzt; Konflikt nur, wenn slice-337 vorher in `in-progress/` geht |
 | `blf-rules` | Slices aus wave-004-kern zur Regelsprache (slice-307, slice-308, slice-309) | Fälle, die heute keinen Tag tragen | jetzt |
 | `blf-security` | — (Test-Slices geschlossen) | Fälle, die heute keinen Tag tragen | jetzt |

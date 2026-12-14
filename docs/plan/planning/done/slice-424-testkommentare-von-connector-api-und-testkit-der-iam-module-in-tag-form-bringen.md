@@ -105,7 +105,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 |---|---|---|---|
 | `open-iam-connector-keycloak` (Unit) | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
 | `open-iam-api` | — (kein Test-Slice offen) | Fälle, die heute keinen Tag tragen | jetzt |
-| `open-iam-testing` | [slice-407](../next/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) (Katalog, Testkit) | Fälle der Dateien, die slice-407 nicht anfasst | jetzt für Dateien ohne offenen Test-Slice |
+| `open-iam-testing` | [slice-407](../in-progress/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) (Katalog, Testkit) | Fälle der Dateien, die slice-407 nicht anfasst | jetzt für Dateien ohne offenen Test-Slice |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
