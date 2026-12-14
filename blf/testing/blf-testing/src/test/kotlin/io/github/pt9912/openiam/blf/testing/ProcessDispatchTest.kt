@@ -68,6 +68,7 @@ internal class ProcessDispatchTest {
             assertNull(row().fields["execution_pending"])
             assertEquals(TypedValue.Integer(0), row().fields["step_attempts"])
             assertEquals(WorkResult(0, false), dispatch(kernel))
+            assertEquals(listOf(ref, ref), calls)
         }
     }
 
@@ -76,29 +77,50 @@ internal class ProcessDispatchTest {
     fun `alte Wake Quittung lässt einen späteren Cancel mit gleicher Versuchszahl offen`() {
         MemoryProcessEngine({ ProcessAdvance(ProcessNext.DONE) }, null).use { engine ->
             lateinit var kernel: ProcessKernel
+            val wakeCalls = mutableListOf<ProcessExecutionRef>()
+            val cancelCalls = mutableListOf<Pair<ProcessExecutionRef, Record>>()
             var firstWake: Record? = null
             val adapter = object : ProcessExecution by engine {
                 override fun wake(execution: ProcessExecutionRef) {
-                    firstWake = row()
-                    abort(kernel, execution)
-                    engine.setReachable(false)
-                    assertEquals(WorkResult(1, false), dispatch(kernel))
-                    engine.setReachable(true)
+                    wakeCalls += execution
+                    if (firstWake == null) {
+                        firstWake = row()
+                        abort(kernel, execution)
+                        engine.setReachable(false)
+                        assertEquals(WorkResult(1, false), dispatch(kernel))
+                        engine.setReachable(true)
+                    }
                     engine.wake(execution)
+                }
+
+                override fun cancel(execution: ProcessExecutionRef) {
+                    cancelCalls += execution to row()
+                    engine.cancel(execution)
                 }
             }
             kernel = test.kernel(execution = adapter)
-            test.startWaiting(kernel, tenant)
+            val ref = test.startWaiting(kernel, tenant)
 
             assertEquals(WorkResult(1, false), dispatch(kernel))
+            assertEquals(listOf(ref), wakeCalls)
+            assertEquals(listOf(ref), cancelCalls.map { it.first })
+            val failedClaim = cancelCalls.single().second
             val old = requireNotNull(firstWake)
             val pending = row()
             assertEquals("ABORTED", test.field(pending, "status"))
+            assertEquals(TypedValue.Text("CANCEL"), failedClaim.fields["execution_pending"])
             assertEquals(TypedValue.Text("CANCEL"), pending.fields["execution_pending"])
             assertEquals(old.fields["execution_attempts"], pending.fields["execution_attempts"])
             assertNotEquals(old.fields["execution_generation"], pending.fields["execution_generation"])
+            assertEquals(pending.fields["execution_generation"], failedClaim.fields["execution_generation"])
             test.offset = Duration.between(ProcessWorld.START, due(pending))
             assertEquals(WorkResult(1, false), dispatch(kernel))
+            assertEquals(listOf(ref, ref), cancelCalls.map { it.first })
+            val retryClaim = cancelCalls.last().second
+            assertEquals(TypedValue.Text("CANCEL"), retryClaim.fields["execution_pending"])
+            assertEquals(pending.fields["execution_generation"], retryClaim.fields["execution_generation"])
+            assertEquals(TypedValue.Integer(2), retryClaim.fields["execution_attempts"])
+            assertEquals(listOf(ref), wakeCalls)
             assertNull(row().fields["execution_pending"])
             assertEquals("ABORTED", test.field(row(), "status"))
         }
@@ -109,9 +131,11 @@ internal class ProcessDispatchTest {
     fun `frühere Wake Quittung lässt erneuten Versuch derselben Vormerkung offen`() {
         MemoryProcessEngine({ ProcessAdvance(ProcessNext.DONE) }, null).use { engine ->
             lateinit var kernel: ProcessKernel
+            val wakeCalls = mutableListOf<ProcessExecutionRef>()
             var firstWake: Record? = null
             val adapter = object : ProcessExecution by engine {
                 override fun wake(execution: ProcessExecutionRef) {
+                    wakeCalls += execution
                     if (firstWake == null) {
                         val first = row()
                         firstWake = first
@@ -124,15 +148,17 @@ internal class ProcessDispatchTest {
                 }
             }
             kernel = test.kernel(execution = adapter)
-            test.startWaiting(kernel, tenant)
+            val ref = test.startWaiting(kernel, tenant)
 
             assertEquals(WorkResult(1, false), dispatch(kernel))
+            assertEquals(listOf(ref, ref), wakeCalls)
             val pending = row()
             assertEquals(TypedValue.Text("WAKE"), pending.fields["execution_pending"])
             assertEquals(requireNotNull(firstWake).fields["execution_generation"], pending.fields["execution_generation"])
             assertEquals(TypedValue.Integer(2), pending.fields["execution_attempts"])
             test.offset = Duration.between(ProcessWorld.START, due(pending))
             assertEquals(WorkResult(1, false), dispatch(kernel))
+            assertEquals(listOf(ref, ref, ref), wakeCalls)
             assertNull(row().fields["execution_pending"])
         }
     }

@@ -24,9 +24,9 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.testing.memory.memory
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -64,7 +64,6 @@ internal class ProcessStepEvaluationTest {
                 reads,
             )
         }
-        noWrites(first, second)
     }
 
     /** @spec SPEC-457 Nr. 1 */
@@ -78,7 +77,6 @@ internal class ProcessStepEvaluationTest {
             assertEquals(fields(second, EXPECTED_ROLE), run(tx, step, second).values)
             assertEquals(fields(first, OTHER_ROLE), run(tx, step.copy(definitionId = "andere_auswahl"), first).values)
         }
-        noWrites(first, second)
     }
 
     /** @spec SPEC-457 Nr. 2 */
@@ -88,7 +86,6 @@ internal class ProcessStepEvaluationTest {
         val step = ref(bound, "auswahl", "check")
         assertFailure(step.copy(version = "archiviert"), selected, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         assertFailure(step.copy(digest = active.digest), selected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        noWrites(selected)
     }
 
     /** @spec SPEC-457 Nr. 2 */
@@ -102,7 +99,6 @@ internal class ProcessStepEvaluationTest {
 
         val missingRole = ref(bound, "ohne_eingabe", "assign")
         assertFailure(missingRole, selected, ErrorCode.EVALUATION_ERROR)
-        noWrites(selected)
     }
 
     /** @spec SPEC-457 Nr. 2 */
@@ -110,7 +106,6 @@ internal class ProcessStepEvaluationTest {
     fun `ruhender Objektwert ist ein unbestimmtes Regelergebnis`() {
         val selected = subject(UndeterminedValue)
         assertFailure(ref(bound, "auswahl", "check"), selected, ErrorCode.EVALUATION_BASIS_DORMANT)
-        noWrites(selected)
     }
 
     private fun subject(eligible: ObjectValue): UUID = UUID.randomUUID().also { id ->
@@ -125,13 +120,14 @@ internal class ProcessStepEvaluationTest {
         }.code)
     }
 
-    private fun run(tx: Transaction, ref: StepRef, id: UUID?): StepInputs =
-        evaluate.evaluate(tx, TENANT, ref, id, emptyMap(), UUID(0, 8).toString())
-
-    private fun noWrites(vararg ids: UUID) {
-        for (id in ids) assertEquals(listOf(1L), world.versions(TENANT, id).map { it.version })
-        assertTrue(world.events().isEmpty())
-        assertTrue(world.state.audit.isEmpty())
+    private fun run(tx: Transaction, ref: StepRef, id: UUID?): StepInputs {
+        val pendingWrites = tx.memory().writes
+        val before = pendingWrites.toMap()
+        return try {
+            evaluate.evaluate(tx, TENANT, ref, id, emptyMap(), UUID(0, 8).toString())
+        } finally {
+            assertEquals(before, pendingWrites, "Schreibmenge der Aufrufertransaktion nach der Auswertung")
+        }
     }
 
     private data class Read(

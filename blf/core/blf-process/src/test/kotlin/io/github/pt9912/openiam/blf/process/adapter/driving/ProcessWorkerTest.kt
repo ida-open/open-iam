@@ -9,27 +9,39 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 
 class ProcessWorkerTest {
     /**
+     * Der Faden endet durch seine Unterbrechung an der Leerlaufkante. Die Liste enthält alle regulären Aufrufe
+     * des Durchlaufs bis zum Fadenende.
+     *
      * @spec SPEC-454 Nr. 4
      * @spec SPEC-454 Nr. 7
      * @spec SPEC-486 Nr. 1 a)
      */
     @Test
+    @Timeout(10)
     fun `Worker waehlt Arbeit fuer beide Adapterbindungen`() {
         for ((bound, expected) in listOf(false to BackgroundWork.PROCESS_STEP, true to BackgroundWork.PROCESS_WAKE)) {
-            val observed = CompletableFuture<Pair<BackgroundWork, WorkScope>>()
+            val running = CompletableFuture<Thread>()
+            val calls = mutableListOf<Pair<BackgroundWork, WorkScope>>()
             val port = BackgroundWorkPort { work, scope ->
                 if (work != BackgroundWork.PROCESS_CLEANUP) {
-                    observed.complete(work to scope)
+                    calls += work to scope
+                    val workerThread = Thread.currentThread()
+                    if (running.complete(workerThread)) workerThread.interrupt()
                 }
                 WorkResult(0, false)
             }
             ProcessWorker(port, withAdapter = bound).start().use {
-                assertEquals(expected to WorkScope.AllTenants, observed.get())
+                val workerThread = running.get()
+                workerThread.join()
+                assertFalse(workerThread.isAlive)
+                assertEquals(listOf(expected to WorkScope.AllTenants), calls)
             }
         }
     }
