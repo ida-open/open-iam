@@ -43,9 +43,9 @@ Wortlaut der Festlegung trägt; ein Fall, den kein Satz trägt, steht mit Grund 
 Start neu). Davon gehören nicht in diesen Slice: zwei Fälle, die zu Recht keinen Tag tragen (`SchemaQueryTest`
 „maxAttempts unter 1“, `SnapshotFormTest` „derive kopiert die enumValues“), der Fall „ein Inhalt ohne payload“ in
 `EventTriggerTest` (Träger
-[slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md))
+[slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md))
 und die zwei Fälle „POL CT 20 …“ in `SecurityTest` (Träger
-[slice-442](slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)); es
+[slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)); es
 bleiben 85. Der Hauptcode nennt die Stellen selbst (`RuleChecker.kt`: `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 a) und b) und
 Nr. 4, `SPEC-462` Nr. 2 bis 4, `SPEC-005` Nr. 2, `SPEC-027`); die Fälle sind darum die Lücke der Matrix, nicht die
 Festlegungen.
@@ -72,7 +72,7 @@ Rümpfe; der Lauf liest jeden gegen den Rumpf, bevor er den Tag setzt:
 - Kein Tag für einen Fall, dessen Rumpf eine Festlegung nicht prüft, und keiner für einen Fall, der das Ist
   festschreibt, wo die Spezifikation schweigt — der Fall bleibt ohne Tag und steht mit Grund in §7; die Entscheidung
   darüber trägt der Architect
-  ([slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
+  ([slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   für Katalog und Prozess).
 - Keine neuen Sätze in der Spezifikation — eine Lücke der Spezifikation ist Sache des Architects; der Slice nennt sie
   in §7 mit Träger.
@@ -143,9 +143,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und ist auf `main` gemergt (Tags und KDocs der Dateien aus §3 stehen dort), und kein Slice in
 `in-progress/` ändert Testdateien eines dieser vier Module in großem Umfang (Ort: die Pläne in `in-progress/`,
 insbesondere
-[slice-307](slice-307-text-regelausdruecke-anbinden.md),
-[slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md) und
-[slice-309](slice-309-datums-regelausdruecke-anbinden.md) für `RuleCheckerTest`).
+[slice-307](../open/slice-307-text-regelausdruecke-anbinden.md),
+[slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+[slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md) für `RuleCheckerTest`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
