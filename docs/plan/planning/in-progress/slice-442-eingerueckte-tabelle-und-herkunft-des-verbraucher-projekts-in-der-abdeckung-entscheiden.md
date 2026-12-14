@@ -17,8 +17,8 @@ Untergrenze wie [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität). Keine neue Anforderung des
 Lastenhefts.
 
-**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) und die Festlegung zur Herkunft · `SPEC-299` Nr. 5 ·
-`SPEC-513` · die Tabelle mit `POL-CT-20`.
+**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 a) und Nr. 6 · `SPEC-299` Nr. 5 und `SPEC-382`
+Nr. 8 als Kataloge · `SPEC-513` Anm. 6 und `SPEC-537` Anm. 8 Nr. 3 als Grundlage der Herkunft.
 
 **Verantwortlich:** Codex (Architect, Zweig `slice-442`).
 
@@ -85,15 +85,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung und Spezifikation: Je Nummer 1 und 2 steht die Wahl des Architects in §3 vor dem ersten Eingriff;
-      wo sie das Verhalten des Werkzeugs ändert, steht die Festlegung in `spec/specification.md` (`SPEC-545` Anm. 12),
-      ohne ADR und Slice im Text. Zustandsraum aus dem Wortlaut: Tabelle (am Zeilenanfang · eingerückt mit Leerzeichen ·
-      eingerückt mit Tabulator · in einem Zitat) gegen Kennung (definiert · nicht definiert) und Tag (nennt die
-      Kennung · nennt `SPEC-299`); Projekt (Zeile in der Herkunft · keine) gegen Tag (zählt · Hinweis).
-- [ ] Werkzeug und Beispiele (nur bei Lesart A oder einer Herkunftszeile): `tools/repo/spec-abdeckung.sh` und
-      `make spec-abdeckung-selbsttest` tragen je Stand des Zustandsraums ein Beispiel, jede Mutation der Liste färbt
-      eines rot; `make spec-abdeckung` endet mit Exit 0, die Matrix führt `OWN-ADAPTER-06` mit seinen Fällen oder der
-      Hinweis zum Verbraucher-Projekt ist weg (nach Entscheidung).
+- [ ] Entscheidung und Spezifikation: Die Wahl des Architects steht für beide Fragen vor der Umsetzung in §3.
+      `SPEC-545` Anm. 12 nennt die Tabellenformen und die Herkunftsgrenze ohne ADR- und Slice-Verweise.
+- [ ] Werkzeug und Beispiele: `make spec-abdeckung-selbsttest` deckt die Fälle der Satztabelle in §3 ab. Jede
+      Mutation der Liste färbt ein Beispiel rot. `make spec-abdeckung` endet mit Exit 0 und weist die Unit-Fälle
+      für `OWN-ADAPTER-06` und `POL-CT-20` aus. Die Verbraucher-Probe bleibt im Testaufbau und ihr Herkunftshinweis
+      entfällt mit ihrem Tag.
 - [ ] Sensor-Beschreibung und Index: `harness/sensors/spec-abdeckung.md` und die Zeile in `harness/README.md`
       §Sensors folgen dem gebauten Stand im selben Commit (`AGENTS.md` §4); jede Zahl der Zeile hält ein Lauf.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
@@ -115,24 +112,58 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-545` Anm. 12, `SPEC-299` Nr. 5, Historie) | update | Festlegung zur eingerückten Tabelle und zur Herkunft, soweit der Architect sie wählt |
-| `tools/repo/spec-abdeckung.sh` | update (bedingt) | Erkennung der Tabellenzeile (Lesart A) |
-| `tools/repo/spec-abdeckung-selbsttest.sh` | update (bedingt) | Beispiel je Stand des Zustandsraums |
-| `harness/sensors/spec-abdeckung.md`, `harness/README.md` | update (bedingt) | Beschreibung und Zeile folgen dem gebauten Stand |
-| `iam/testing/open-iam-testing/src/test/kotlin/` (`ContractGateTest`) und `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | update (bedingt) | Tag `OWN-ADAPTER-06` statt der Umlenkung; Tag des Verbraucher-Falls nach der Wahl |
-| `blf/core/blf-security/src/test/` (`SecurityTest`, die zwei Fälle „POL CT 20 …“) | update (bedingt) | Tag `POL-CT-20` nach der Wahl zu Nr. 1 |
-| `docs/developer/spec-abdeckung.md`, `docs/developer/` (Anleitung zur Matrix) | update | Matrix nach `make spec-abdeckung`; Anleitung, wo sie die Form nennt |
-| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `spec/specification.md` (`SPEC-545` Anm. 12, Historie) | update | Tabellenform und Herkunftsgrenze |
+| `tools/repo/spec-abdeckung.sh` | update | Kennungen aus eingerückten Tabellen |
+| `tools/repo/spec-abdeckung-selbsttest.sh` und `tools/repo/spec-abdeckung/` | update | Sollbeispiele und Mutationen |
+| `harness/sensors/spec-abdeckung.md`, `harness/README.md` | update | Beschreibung und Zeile folgen dem gebauten Stand |
+| `iam/testing/open-iam-testing/src/test/kotlin/` (`ContractGateTest`) | update | Tag `OWN-ADAPTER-06` an der Prüfung der Ergebnisdatei |
+| `iam/testing/open-iam-testing/verbraucher/src/test/kotlin/beispiel/Vertragsprobe.kt` | update | KDoc nennt den Vertragsfall im Fließtext |
+| `blf/core/blf-security/src/test/` (`SecurityTest`, die zwei Fälle „POL CT 20 …“) | update | Tag `POL-CT-20` an beiden Fällen |
+| `docs/developer/spec-abdeckung.md`, `docs/developer/` (Anleitung zur Matrix) | update | Matrix nach `make spec-abdeckung` und Anleitung, soweit sie die Regeln beschreibt |
+| `stempel/` | update | Vom Testlauf beobachtete Stempel der betroffenen Einheiten (`AGENTS.md` §3.8) |
 
-**Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest `SPEC-545` Anm. 12, `SPEC-299` Nr. 5,
-`tools/repo/spec-abdeckung.sh` (Erkennung der Tabellenzeile) und den Abschnitt „Art und Ergebnis“ der Sensor-Datei und
-schreibt Zustandsraum und Satztabelle der zitierten Sätze. (2) Der Architect wählt je Nummer die Lesart. (3) Erst dann
-entstehen Änderungen. Die Gate-Kosten: Eine Änderung unter `tools/repo/` ändert die Stempel der Fixture-Einheit des
-Werkzeugs, nicht die der Test-Einheiten.
+### Entscheidung des Architects vor der Umsetzung
 
-**Mutationsläufe (geplant, vor dem Review nach dem letzten Beispiel):** Je Stand des Zustandsraums eine Mutation der
-Erkennung (nur Zeilenanfang · jedes Leerzeichen · nur Leerzeichen, kein Tabulator) mit dem Beispiel, das rot wird;
-Wegwerfbaum (`AGENTS.md` §6), jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit `timeout`.
+1. **Lesart A, führende horizontale Einrückung zulassen.** Die Matrix-Entscheidung (Nr. 1 b)) und `SPEC-545`
+   Anm. 12 Nr. 1 a) bestimmen die Kennung anhand der ersten Spalte einer Tabelle. `OWN-ADAPTER-06` in `SPEC-299`
+   Nr. 5 und `POL-CT-20` in `SPEC-382` Nr. 8 stehen in regulären Tabellen innerhalb von Listenpunkten. Beide
+   verwenden drei führende Leerzeichen. Derselbe Tabellenaufbau trägt die übrigen `OWN-ADAPTER`- und `POL-CT`-Kennungen
+   sowie weitere Kataloge. Das Werkzeug erkennt die erste Spalte am Zeilenanfang und nach führenden Leerzeichen
+   oder Tabulatoren. Die Kennung kann in einem Code-Span stehen. Tabellenzeilen in Zitaten und umzäunten Codeblöcken
+   definieren keine Kennung. `SPEC-545` Anm. 12 Nr. 6 nennt die zeilenweise Textform als Grenze der Erkennung. Die
+   Kataloge behalten ihre Zuordnung zu den Listenpunkten.
+   [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+2. **Lesart B, KDoc des Verbraucher-Beispiels als Fließtext.** Das Beispiel unter `verbraucher/src/test` wird in den
+   separaten Gradle-Build `eigener-adapter` kopiert. Dessen Testlauf ist Voraussetzung für den Test-Task des jeweiligen
+   Testkits. Der Test-Task von `open-iam-testing` prüft in `ContractGateTest` den Eintrag `OWN-ADAPTER-06 SRC-CT-03`
+   der vom Verbraucher geschriebenen Ergebnisdatei. Dieser Fall trägt den Tag `@spec OWN-ADAPTER-06`. Die Herkunft
+   nennt die gemessene Einheit des Testkits. Die Matrix-Entscheidung führt die Verbraucher-Beispiele als Ausnahme bei
+   der Herkunft und bindet die Matrix an die vorhandenen Ergebnisse (Nr. 3 a) und e)). `SPEC-545` Anm. 12 Nr. 2 a)
+   benennt diese Grenze für die beiden externen Verbraucher-Beispiele. Der Hinweis bleibt für einen getaggten
+   Unit-Fall wirksam, dessen Projekt in der Herkunft fehlt. Der Nachweis des eigenen Adapters nach `SPEC-299` Nr. 5
+   wird durch den Verbraucher-Lauf und seine Ergebnisdatei erbracht.
+   [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
+   [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+
+Die Auslegung folgt den bestehenden Entscheidungen über Kennungen, Testkit-Einheiten und die Herkunft ihrer
+Messungen. Eine Folge-ADR ist entbehrlich. Der Selbsttest der Matrix ist nach `SPEC-545` Anm. 12 Nr. 5 stempelfrei.
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+
+| Stelle und Eingabe | Beobachtbares Ergebnis |
+|---|---|
+| Tabellenzeile am Zeilenanfang oder eingerückt mit Leerzeichen, Tabulatoren oder beiden; gültige erste Spalte, Tag nennt sie | Kennung definiert, Fall und Matrixzeile für diese Kennung |
+| Gültige erste Spalte; Tag nennt `SPEC-299` und führt die Katalog-Kennung im Freitext | Fall und Matrixzeile für `SPEC-299`; Freitext in der Fallliste |
+| Kennung steht ausschließlich in einem Zitat oder umzäunten Codeblock oder kommt in keiner Tabelle vor; Tag nennt sie | Befund `nicht-definiert`, Exit 1 |
+| Unit-Projekt hat eine Herkunftszeile mit `PASS`; Fall hat einen gültigen Tag | Fall zählt für die getaggte Kennung |
+| Unit-Projekt hat keine Herkunftszeile; Fall hat einen gültigen Tag | Hinweis; Fall fehlt in Fallliste und Matrix |
+| Unit-Projekt hat keine Herkunftszeile; Fall führt die Kennung im Fließtext ohne Tag | Fall fehlt in Fallliste und Matrix; kein Herkunftshinweis für diesen Fall |
+
+**Mutationsläufe (geplant, vor dem Review nach dem letzten Beispiel):** Erkennung nur am Zeilenanfang, Erkennung
+mit Leerzeichen ohne Tabulator, Zulassen eines Zitats und Übergehen des Codezauns färben je ein Beispiel rot. Der
+Selbsttest prüft weiter den Hinweis für einen getaggten Fall ohne Herkunft. Der Lauf findet im Wegwerfbaum statt
+(`AGENTS.md` §6), mit `timeout` und Speicherdeckel (`systemd-run --user --scope -q -p MemoryMax=8G`).
 
 ## 4. Trigger
 
@@ -169,7 +200,8 @@ dasteht.
 
 - Eine Erkennung eingerückter Tabellen liest Zeilen, die keine Tabelle der Spezifikation sind (Beispiele in Codeblöcken
   und Zitaten); der Selbsttest bekommt dafür ein Gegenbeispiel, sonst zählt die Matrix Kennungen aus einem Beispiel.
-- Der Eingang der Fixture-Einheit des Werkzeugs ändert sich; `make gates` fährt sie und schreibt ihren Stempel.
+- Geänderte Kommentare sind Eingänge der betroffenen Test-Einheiten. Der Testlauf schreibt ihre Stempel nach einem
+  beobachteten `PASS`.
 
 ## 7. Closure-Notiz
 
