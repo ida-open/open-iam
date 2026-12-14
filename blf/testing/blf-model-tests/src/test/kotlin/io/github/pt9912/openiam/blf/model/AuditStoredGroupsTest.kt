@@ -128,10 +128,8 @@ class AuditStoredGroupsTest {
     }
 
     /**
-     * SPEC-123 a) (2) bis (4): Ein Schlüssel, den keine Gruppe führt, ein fehlendes Pflichtfeld und eine UUID außerhalb der
-     * Form 8-4-4-4-12 in Kleinbuchstaben gehen in keinen neu gebildeten Inhalt ein; das Lesen weist sie ab.
-     *
-     * @spec SPEC-123 Manipulationserkennung a) (3) und (4) UUID-Form und lesbare gespeicherte Gruppenfelder
+     * Der Codec weist beim Lesen des Mandanten-Supplements unbekannte Felder, ein fehlendes Pflichtfeld und eine
+     * UUID in Großbuchstaben jeweils mit `IllegalArgumentException` ab.
      */
     @Test
     fun `ein fremder Schluessel, ein fehlendes Pflichtfeld und eine nicht kanonische UUID sind unlesbar`() {
@@ -150,10 +148,8 @@ class AuditStoredGroupsTest {
     }
 
     /**
-     * SPEC-123 a) (2) bis (4): `null` kommt im Inhalt nicht vor, auch nicht verschachtelt oder als Element; eine Gruppe ist
-     * ein Objekt und eine Liste eine Liste. Ein gespeichertes Ereignis in anderer Form ist unlesbar.
-     *
-     * @spec SPEC-123 Manipulationserkennung a) (2) und (4) null und unlesbare Gruppenform
+     * Der Codec weist explizites `null` in einem Gruppenfeld oder Listenelement sowie falsche Objekt- oder
+     * Listenformen und eine unvollständige Bestätigungsgruppe mit `IllegalArgumentException` ab.
      */
     @Test
     fun `ein verschachteltes null und eine falsche Wertform sind unlesbar`() {
@@ -227,7 +223,8 @@ class AuditStoredGroupsTest {
 
     /**
      * SPEC-123 a), SPEC-352: Ein Ereignis der Installation trägt `installationId` statt `tenantId`; seine gespeicherte
-     * Payload trägt die Stammfelder und Gruppen und ergibt beim Lesen dasselbe Ereignis; `null` kommt nicht vor.
+     * Payload ergibt zusammen mit dem Kopf beim Lesen dasselbe Ereignis. Der Codec weist explizites `null` im
+     * gespeicherten `reasonCode` ab.
      *
      * @spec SPEC-352 Nr. 1 Rekonstruktion mit installationId aus dem gespeicherten Kopf
      * @spec SPEC-123 Manipulationserkennung a) (4) Rekonstruktion der gespeicherten Installationspayload

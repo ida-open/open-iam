@@ -501,7 +501,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-104` | 5 | 0 | 0 | 0 |
 | `SPEC-119` | 11 | 0 | 0 | 0 |
 | `SPEC-120` | 2 | 0 | 0 | 0 |
-| `SPEC-123` | 28 | 0 | 0 | 0 |
+| `SPEC-123` | 26 | 0 | 0 | 0 |
 | `SPEC-124` | 4 | 0 | 0 | 0 |
 | `SPEC-125` | 10 | 0 | 0 | 0 |
 | `SPEC-126` | 1 | 0 | 0 | 0 |
