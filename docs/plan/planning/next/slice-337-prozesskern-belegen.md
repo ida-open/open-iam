@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-457` Nr. 1 und 2 · `SPEC-491` · `SPEC-124` · `SPEC-288` (Seitengrenzen) ·
 `SPEC-486` (Hintergrundarbeit) · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-337-umsetzung`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -43,7 +43,7 @@ schreibfreie Schrittauswertung am gebundenen Stand in `blf-engine`. Sie ergänze
 
 **Ist und Ziel:** Die Vorabmessung `make coverage-check` auf `f4a6dcbb2` endete mit Exit 0. `blf-process` erreicht
 85,7 % (794 von 926 Zeilen, Untergrenze 65, Hinweis auf 85), `blf-engine` erreicht 94,2 % (3016 von 3201 Zeilen,
-Untergrenze 90, kein Anhebungshinweis). Der Lauf misst beim Start neu. `blf-process` hält das Zeilenziel von 80 %,
+Untergrenze 90, kein Anhebungshinweis). Die Startmessung steht in §3. `blf-process` hält das Zeilenziel von 80 %,
 `blf-engine` die nach [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md) geltende Untergrenze 90.
 Die Untergrenzen folgen je Modul der Sperrklinke des Closure-Laufs. Die Fälle tragen die fachlichen Orakel, die
 auch bei bereits erreichter Zeilenabdeckung ausstehen.
@@ -153,6 +153,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebungshinweis | Die Untergrenze je Modul folgt dem Lauf auf dem Closure-Stand; beide Einträge bleiben gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Startmessung.** `make coverage-check` endete auf `1cc204347` mit Exit 0. `blf-process` erreicht 85,7 % der Zeilen
+(794/926) und 57,5 % der Zweige (390/678), bei Untergrenze 65 und Hinweis auf 85. `blf-engine` erreicht
+94,2 % der Zeilen (3016/3201) und 81,6 % der Zweige (2109/2584), bei Untergrenze 90 ohne Anhebungshinweis.
+Der Pfadvergleich gegen `f4a6dcbb2` hält die Prozessklassen und ihre Fallträger im Schnitt der Tabelle.
 
 - Bestandsanker auf `f4a6dcbb2`: `ProcessDispatch`, `ProcessKernel`, `ProcessClaimPlanner`, `ProcessInstanceQueries`
   samt internem `ProcessPageCursor` und `adapter/driving/ProcessWorker` liegen in `blf/core/blf-process/src/main/`,
