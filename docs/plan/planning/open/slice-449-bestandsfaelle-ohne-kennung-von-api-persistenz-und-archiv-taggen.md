@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-419](../in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
+[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -162,7 +162,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-419](../in-progress/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
+[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
 `done/` und ist auf `main` gemergt (Tags und KDocs der Dateien aus §3 stehen dort), und kein Slice in `in-progress/`
 ändert Testdateien dieser Module in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
 [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) bis
