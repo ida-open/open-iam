@@ -256,6 +256,12 @@ geprüften Snapshot-Versionen. Die Nacharbeit erneuert Matrix, Abdeckung und Ste
   0 Formbefunde. `make coverage-check` bestätigte alle 22 Module, darunter für `blf-engine` erneut 92,5 %
   Zeilen und 78,9 % Zweige. Die Prüfeingänge aller fünf Integrationsstempel entsprechen denen ihres PASS-Laufs.
 
+- Auf `f38766be2` bestanden alle acht Testkit-Fälle auf JDK 21 und 25. `make spec-abdeckung` bestätigte
+  1.331 Fälle mit Kennung und 0 Formbefunde. Die Fallliste führt die Urheberweitergabe mit `SPEC-402` Nr. 3.
+  `make coverage-check` bestätigte 22 Module, für `blf-engine` 92,5 % Zeilen und 78,9 % Zweige.
+  `make integration-test` meldete fünf PASS und erneuerte die drei Stempel für Archiv, PostgreSQL-Persistenz
+  und Keycloak. `make contract-test` meldete 558 PASS.
+
 ### Benannt statt gebaut
 
 | Grenze | Beleg / Träger |
