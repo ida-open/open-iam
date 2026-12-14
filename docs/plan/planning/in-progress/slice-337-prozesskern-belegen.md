@@ -149,8 +149,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/` (`ProcessWorkTest.kt`, `ProcessInstanceQueriesTest.kt`, passende neue Klassen) | neu, update | Gebundene Unit-Fixtures zu Prozesskern, Abfrage und Schrittauswertung nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b) |
-| `blf/core/blf-process/src/test/` (`ProcessKernelTest.kt`, `ProcessWorkerTest.kt`) | nur bei begründetem Bedarf | Vorhandene modulinterne Fälle und Hilfen, siehe Klassengrenze in §6 |
+| `blf/testing/blf-testing/src/test/` (`ProcessWorkTest.kt`, `ProcessWorld.kt`, `ProcessDispatchTest.kt`, `ProcessInstanceQueriesTest.kt`, `ProcessStepEvaluationTest.kt`) | neu, update | Gebundene Unit-Fixtures zu Prozesskern, Abfrage und Schrittauswertung nach [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 2 b) |
+| `blf/core/blf-process/src/test/` (`ProcessWorkerTest.kt`) | update | Worker ruft je Adapterbindung die zuständige Arbeit auf |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bei Änderung der Testbindung | Betroffene Sensorzeile und Beschreibung im Commit der neuen Bindung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebungshinweis | Die Untergrenze je Modul folgt dem Lauf auf dem Closure-Stand; beide Einträge bleiben gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -199,6 +199,48 @@ Der Pfadvergleich gegen `f4a6dcbb2` hält die Prozessklassen und ihre Fallträge
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+
+### Zustände und Satztabelle am Startstand
+
+Die Kernel- und Leseklassen unter `blf/core/blf-process/` und `ProcessStepEvaluation` unter `blf-engine`
+entsprechen in `277d14df1` dem Bestandsanker. `ProcessKernelTest` reicht bis an die in §6 genannte
+Klassengrenze. Seine bestehenden Fälle zur abgelaufenen Übernahme, zur adressierten Instanz, zur Ereignisfrist
+und zur Befehlswiederholung bleiben an ihrem Ort. `ProcessWorkerTest` hat zwei Fälle mit Bereinigungsfehler.
+`ProcessWorkTest` und `ProcessInstanceQueriesTest` behalten die vorhandenen Zustandsproben.
+
+| Stelle | Eingaben und Sollausgang | Probe, Träger oder begründete Grenze |
+|---|---|---|
+| `SPEC-454` Nr. 3 a), b) und d), `SPEC-124` Status und zuletzt festgeschriebener Schritt | Laufende aktive Instanz mit Fälligkeit vor, auf und nach der Grenze. Mit gültiger Lease wartet der frühe Aufruf und der Satz bleibt gleich. Am Ablauf nimmt der Kern den gespeicherten Schritt erneut auf. Unbekannte oder beendete Instanz meldet `DONE`. | `ProcessWorkTest`: Uhr und gespeicherter Satz an der Lease-Grenze, frische Kernbindung auf demselben Speicher und wiederholter Aufruf nach dem Commit. Gelöschter oder ruhender Mandant verbleibt beim vorhandenen Test bzw. Mandantenvertrag. |
+| `SPEC-454` Nr. 3 c), e) und Nr. 7, `SPEC-124` Versuche und Timeout | Ein Aufruf führt höchstens einen Schritt. Er hält die Übernahme fest, nach einem erfolgreichen Schritt stehen der nächste Schritt und sein Ergebnis im Satz. Eine erschöpfte Policy endet mit `FAILED`. | `ProcessWorkTest`: gespeicherte Prüfung vor Wiederanlauf, Befehlsjournal, wiederholte Übernahme einer abgelaufenen Lease und Versuchslimit am Rand. Die bestehenden `ProcessKernelTest`-Fälle prüfen alte Lease und Befehls-Replay. Branch-Kandidaten, Aktivierung und echter Prozessabbruch bleiben bei §1. |
+| `SPEC-454` Nr. 4 und `SPEC-486` Nr. 1 | Fälliger Wake oder Cancel erreicht den Adapter mit der bei Übernahme gespeicherten Referenz. Ein Fehler lässt die Vormerkung bis zur nächsten Fälligkeit bestehen; Erfolg räumt sie. Wechseln Vormerkung oder Aufrufversion, lässt eine alte Quittung den neuen Auftrag bestehen. | `ProcessDispatchTest`: zustandserhaltendes Adapter-Double des Vertragskits mit Beobachtung im unabhängigen Satz-Zugriff, failure/retry/success, getrennte Vergleichsproben für Generation und Versuch. Cancel folgt auf den im Test festgeschriebenen Abbruch; die Abbruchentscheidung führt Slice 289. |
+| `SPEC-486` Nr. 1 a), b), Nr. 2 und Nr. 3, `SPEC-454` Nr. 7 | Aktive Mandanten und lokale Fälligkeit. Leere Arbeit meldet 0 und `more = false`; eine noch fällige Einheit hinter der Gruppe hält `more = true`. Ein Worker wählt `PROCESS_STEP` bzw. `PROCESS_WAKE` mit `ALL_TENANTS`. Ein unzulässiger Geltungsraum meldet Validierungsfehler. | `ProcessWorkTest` prüft Gruppe und Geltungsraum, der bestehende Fall Mandantenschnitt. Nominalfall in `ProcessWorkerTest` schließt den Faden nach begrenztem Warten. Reihenfolge bei Mandantenauswahl und Bereinigungsfehler führt Slice 444 Nr. 9 bis 11. |
+| `SPEC-491` Nr. 1 und 2 | Erlaubtes `process.read` im eigenen Mandanten, Objekt lesbar oder verweigert, fehlendes Objekt. Unbekannte und fremde Kennung ergeben `ACCESS_DENIED`. Die Ansicht enthält Zustandsfelder und keine internen Ergebnisse oder Urheber. | `ProcessInstanceQueriesTest`: erwartetes `ProcessInstanceView` mit typisierten Zeitfeldern, getrennte Objektentscheidung und unveränderte gespeicherte Sätze. Die vorhandene Probe hält die Ablehnung der Prozesslesesicht und die fremde/fehlende Kennung. |
+| `SPEC-491` Nr. 3 und `SPEC-288` | Fehlender Filteranteil, alle drei Angaben passen, je eine passt nicht. Leere Seite, volle Seite, nächster Cursor, letzte Seite, lückenlose Reihenfolge. `limit` fehlt, 0, 1, 1000 und 1001. | `ProcessInstanceQueriesTest`: eine Gegenzeile je Attribut, sortierte Seiten mit ausschließlich den erwarteten IDs. Unveränderte Prozesssätze, Objekt-Audit-Kette und Zähler; opaker Cursor aus dem Port. |
+| `SPEC-491` Nr. 4 und `SPEC-300` Nr. 3 | Initialisierung fehlt, Mandant fehlt/ungültig, Prozessrecht fehlt, Limit ungültig, Datenhaltung nicht verfügbar. Ein Fehler der Objektleseentscheidung mit Ausnahme von `ACCESS_DENIED` ist ein Fehler der Anfrage. | `ProcessInstanceQueriesTest`: eigenständige Inputs je Fehler, technische Ablehnung bleibt Fehler. Der Katalog der übrigen Policy-Fehler liegt an der Policy-Bindung. E2E-040 und SEC-93 führt Slice 153 gemäß §1. |
+| `SPEC-457` Nr. 1, `SPEC-124` gebundener Stand, `SPEC-462` Nr. 2 c) und Nr. 4 | Gebundene Version und Definition trotz anderer aktiver Version, freigegebene und nicht erfüllte Regel, verschiedene typisierte Befehlsfeldwerte. Auslösendes Objekt wird in der Aufrufertransaktion gelesen, ohne Objektschreibzugriff. | `ProcessStepEvaluationTest`: zwei gültige Versionen und Definitionen mit abweichenden Ausgängen, zwei Objektstände und beobachteter lesender Portaufruf. Trace-Form und Activity-Parameter tragen die Anschlussbedingungen der Kernwelle und Slice 297. |
+| `SPEC-457` Nr. 2 | Fehlende Standversion, abweichender Digest, fehlendes Objekt oder fehlender Befehlswert. Offen bleibt die Produktbindung weiterer Auswertungsgrenzen. | `ProcessStepEvaluationTest`: Fehlercode vor Schreibwirkung für jede dieser Varianten. Der vorhandene `NumericRecalculationTest` belegt den numerischen `EVALUATION_ERROR`. Produktive Ausdrucks- und Activity-Wege führen Slice 312 und 297. |
+
+Boundary und Negative aus dem Lastenheft: Der lokale Ersatz eines erneut zugestellten Schritts belegt die
+Fortsetzung und das unveränderte Befehlsjournal nach dem Commit. Ein realer Abbruch vor oder nach Commit,
+Wiederzustellung und die vollständige Wirkungskette führen die in §1 genannten Nachweise. Die Grenzen der
+Aktivierung, der Freigabe und ungültiger Definitionen liegen im Aktivierungs- und Katalogpfad; Aufbewahrung,
+Nachrichtenechtheit, Quittung und Broker-Replikation liegen in den Messaging-Nachweisen. Die Payload-Prüfung
+produktiver Prozessergebnisse folgt den Kompositionsfällen aus §1. Der Slice ändert keine dieser Bindungen.
+
+Gelesen wurden zusätzlich `SPEC-166` für die Wartezeit des Adapteraufrufs, `SPEC-300` Nr. 3 für den
+Mandantenkontext und `SPEC-462` Nr. 2 c), Nr. 4 und Nr. 7 für Objektlesung, Befehlsfelder und Frist.
+
+### Geplante Einzelproben
+
+- Fälligkeit an der Gleichheit ausschließen, Lease im frühen Aufruf übergehen, nächsten gespeicherten Schritt
+  wieder auf den ersten setzen, Versuchslimit um einen Versuch erhöhen und Gruppenrest verwerfen.
+- Erfolgreichen Adapteraufruf nicht räumen, den Backoff auf sofort setzen oder Generation und Versuch
+  einzeln aus dem erwarteten Quittungsstand streichen.
+- Worker-Bindung je Modus vertauschen, jeden der drei unabhängigen Listenfilter auslassen, die Seitengrenze
+  und den fehlenden Folgekursor an voller letzter Seite um eins verschieben. Sicht und Geltungsbereich
+  bleiben am öffentlichen Port in regulären Fällen beobachtbar.
+- Die gebundene Version durch die aktive ersetzen, die Digest-Prüfung übergehen, eine falsche Definition
+  wählen oder einen tatsächlich ausgewerteten Feldwert durch einen konstanten Wert ersetzen.
 
 ## 4. Trigger
 
