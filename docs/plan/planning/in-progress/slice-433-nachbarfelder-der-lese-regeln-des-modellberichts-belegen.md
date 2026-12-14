@@ -18,7 +18,7 @@ des Modellberichts nach `SPEC-387` hinterlässt; die Welle trägt diesen Bericht
 
 **Berührte Spec-Stellen:** `SPEC-387` Nr. 9 b) (4), der Satz „jede andere liest allein das Feld, an dem sie steht“.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-433`).
 
 **Autor:** Claude (Planner, Closure von slice-411). **Datum:** 2026-12-13.
 
