@@ -174,6 +174,39 @@ ist eine Identität in `DELETED` Beteiligte von Beziehungen und Bestätigungen, 
   `ACTIVE` (`REMOVED`), keine wirksame Version, Konfiguration der Version fehlt, Abbildung nicht lesbar; die beiden
   letzten zählt der Satz unter „Abbildung lässt sich nicht lesen“.
 
+### Messung am Start und Fälle des Laufs
+
+Gemessen am 2026-12-14 auf `3de76460f` mit `main` bei `251bb2ebd` (`git ls-files` über `src/main` und `src/test` von
+`open-iam-identity`, `@Test` je Datei): `AssignmentRevisionTest` 4, `DormancyTest` 6, `ModuleCreationTest` 3,
+`MutationGuardTest` 4, `MutationParticipantTest` 10, `PrincipalLookupTest` 7, `PrincipalReadsTest` 3,
+`PrincipalResolutionTest` 11, `RecordIdentityDirectoryTest` 11, `RecordSourceAttributesTest` 1, `SamePersonTest` 9;
+`IdentityWelt` und `RecordSicht` tragen keinen Fall. Die größte Datei hat 363 Zeilen, keine Klasse liegt nahe an der
+Wand `MAX_LINES_PER_CLASS` von 600.
+
+**Bestandsfälle, die E1 und E4 rot färben:** keine. Mit den Änderungen an `RecordIdentityDirectory` und
+`PrincipalRecords.find` laufen `:open-iam-identity:test`, `:open-iam-access:test` und `:referenzanwendung:test` grün; der
+Fall „eine Person in DELETED erfüllt die Bedingung nicht“ (`ACCESS_DENIED` aus `requireDecisive`, nach der Änderung
+über `active = false`) und `RoleResponsibilitiesTest` halten das alte Verhalten nicht fest. Kein Fall entfällt oder
+zieht um; die Tabelle `Fall → Ziel` entfällt.
+
+**Fälle des Laufs** (Tag je Fall nach dem Wortlaut der Stelle; die Plan-Angabe „`SPEC-386` Nr. 1“ bei E8 trägt die
+Sperre nicht, sie steht in `SPEC-386` Nr. 6 und gilt der Prüfung, die der Fall nicht fährt, deshalb trägt E8 allein
+`SPEC-348` Nr. 7):
+
+| Punkt | Datei | Fall | Tag | Mutation |
+|---|---|---|---|---|
+| E1 | `DeletedIdentityTest` (neu) | `resolve` einer Person und einer Dienstidentität in `DELETED` | `SPEC-346` Nr. 3 d), `SPEC-382` Nr. 1 c) | `callerIdentity` über `present` |
+| E1 | dieselbe | `assignedIdentity` liefert die Identität in `DELETED` | `SPEC-340` Nr. 5 a) | `includes` über `present` |
+| E1 | dieselbe | `samePerson`, `belongsTo`, `identitiesOfActors` mit Person und Dienstidentität in `DELETED` | `SPEC-348` Nr. 5, Nr. 6, Nr. 7 a) | `presentPerson` über `present` |
+| E1 | dieselbe | Verantwortliche in `DELETED` ist nicht wirksam | `SPEC-338` Nr. 3 | `state`-Vergleich in `callerIdentity` entfällt |
+| E2 | `IdentityViewGapsTest` (neu) | Zeile fehlt, Zone `Nirgendwo/Stadt`: `resolve` und `assignee` enden mit `PERSISTENCE_UNAVAILABLE` | `SPEC-339` Nr. 2 | `zone` fällt auf `UTC` zurück |
+| E3 | dieselbe | `mac` mit 31 und 33 Bytes: `PRINCIPAL_KEY_UNAVAILABLE`, mit 32 keine Abweisung | `SPEC-346` Nr. 2 b) | `check(mac.size == 32)` entfällt |
+| E4 | dieselbe | Principal mit Surrogat in `issuer` bzw. `principalId`: `ACCESS_DENIED` ohne `mac`, `readableKeyIds`, Zeilenzugriff | `SPEC-346` Nr. 3 g) | Prüfung in `find` entfällt; Prüfung in `key` entfällt |
+| E8 | dieselbe | `lockAssignments` sperrt `iam_principal_state` geteilt; Transaktion eines anderen Mandanten: `ScopeViolation` vor jedem Zugriff | `SPEC-348` Nr. 7 | Sperre entfernt; Prüfung des Mandanten entfernt |
+| E5 | `ModuleCreationTest` | `binding()` nennt Typ und Operation, die zweite `bind` je Bindung: `IllegalStateException` | `SPEC-440` Nr. 6 j) | Name der Operation geändert; `check(!::creator.isInitialized)` entfällt |
+| E6 | `RecordSourceAttributesTest` | je Zweig nach der Verknüpfung `PERSISTENCE_UNAVAILABLE` | `SPEC-356` Nr. 7 | je Zweig `?: return emptySet()` statt `?: unavailable()` |
+| E7 | `ModuleCreationTest` | `auditDraft` bei `REJECTED`: `CREATE_UNIT` ohne `unitId` | `SPEC-341` Nr. 3 b) | `takeIf { outcome == "EXECUTED" }` entfällt |
+
 **Akzeptierte Negative (einmalig und harmlos, hier entschieden):**
 
 - E4: Ob und wie das Audit der Abweisung eines Principals ohne UTF-8-Form schreibbar ist (der Principal steht im
