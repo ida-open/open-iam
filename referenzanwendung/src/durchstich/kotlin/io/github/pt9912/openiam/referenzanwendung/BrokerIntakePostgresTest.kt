@@ -70,6 +70,9 @@ class BrokerIntakePostgresTest {
         }
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 c), e) und h) Rollen erhalten die Nachricht vor Versand und nach Nutzinhaltentfall bis zur exakt geprüften Frist.
+     */
     @Test
     fun `vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-priority")
@@ -105,6 +108,9 @@ class BrokerIntakePostgresTest {
         assertEquals(OCCURRED, fixture.trace(message)?.sentAt)
     }
 
+    /**
+     * @spec SPEC-492 Nr. 2 und Nr. 8 a) bis c) und e) Die erklärten Verbraucher erhalten getrennte Hüllen, werden nach Typ gewählt und quittieren gemeinsam. Erklärung, Wiederholung, Fehlerzähler und Log-Korrelation sind geprüft.
+     */
     @Test
     fun `erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-consumers")
@@ -151,6 +157,9 @@ class BrokerIntakePostgresTest {
         assertNull(fixture.trace(message)?.sentAt)
     }
 
+    /**
+     * @spec SPEC-402 Nr. 3 h) Ein nicht lesbarer Outbox-Beleg führt zu RETRY vor dem Rollenhandler.
+     */
     @Test
     fun `Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-read-failure")
@@ -166,6 +175,10 @@ class BrokerIntakePostgresTest {
         assertEquals(0L, fixture.committed("process"))
     }
 
+    /**
+     * @spec SPEC-428 Nr. 7 Der Aufnahmestopp lässt die laufende Transaktion innerhalb der Frist enden.
+     * @spec SPEC-429 Nr. 6 Die Quittung folgt auf den Commit des Rollenhandlers.
+     */
     @Test
     fun `Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-commit")
@@ -213,6 +226,10 @@ class BrokerIntakePostgresTest {
         assertTrue(fixture.observed.counts.isEmpty())
     }
 
+    /**
+     * @spec SPEC-428 Nr. 7 Die bei Fristablauf offene Zustellung bleibt unquittiert und die neue Annahme wiederholt sie.
+     * @spec SPEC-429 Nr. 6 Der verspätete Commit bleibt ohne Quittung, der Wiederholungsversuch quittiert die einmalige Wirkung des Handlers.
+     */
     @Test
     fun `Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-closed")
@@ -262,6 +279,10 @@ class BrokerIntakePostgresTest {
         assertEquals(1L, committed())
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 c) und d) Rollen-RETRY rollt den Zähler zurück. Bei verlorener Commit-Bestätigung kann die Änderung schon gespeichert sein.
+     * @spec SPEC-429 Nr. 6 Beide Versuche bleiben wiederholbar; der nachfolgende erfolgreiche Commit wird quittiert.
+     */
     @Test
     fun `Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar`() {
         val fixture = BrokerIntakePostgresFixture(url, "intake-rollback")

@@ -228,6 +228,192 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+### Fallzuordnung aus der Implementierung
+
+Die 56 Fälle der elf Testdateien tragen technische Festlegungen mit ihrem beobachteten Teilorakel. Für die
+folgenden Fälle fehlt ein vollständig belegtes Katalogszenario, auch bei gemeinsam gelesenen Fällen. Die Closure
+gleicht diese Liste mit den JUnit-Befunden ab und führt die offenen Nachweise zur Entscheidung über den Träger.
+
+**`ProzessTest.kt`**
+
+- „Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu“ (`ohne-szenario`). Die
+  Zuweisung ist ein interner Prozessbefehl. E2E-004 verlangt eine idempotente Activity mit beobachtetem externem
+  Effekt.
+- „ein scheiternder Teilnehmer hinterlaesst weder Zuweisung noch Relation, Audit, Outbox oder Auftrag“
+  `ohne-szenario`. Der Abbruch liegt vor einer erfolgreichen Wirkung des Rollenbefehls. E2E-005 verlangt den
+  Wiederanlauf nach einem Commit.
+- „trifft die Regel nach einer Aenderung nicht mehr zu, endet die Zuweisung mit REVOKED“ (`ohne-szenario`). Der Entzug
+  betrifft die vom Prozess angelegte Zuweisung. REG-E2E-014 verlangt weitere Entzugswege unter drei aktiven
+  Validierungen.
+- „gescheiterter Prozess-CAS rollt Entzug und überholten Auftrag vor dem Audit zurück“ (`ohne-szenario`). Die
+  Fehlerinjektion verhindert den Abschluss-CAS beim Entzug. E2E-059 verlangt eine fachliche Befehlsabweisung mit den
+  dort genannten Codes.
+- „die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug“
+  `ohne-szenario`. Der Bytevergleich gilt RoleAssignmentChanged.v1. REG-E2E-011 verlangt die Erzeugung und Prüfung
+  jedes dort aufgeführten Ereignistyps.
+- „eine Rollenzuweisung startet die wirksame Definition an der Identitaet“ (`ohne-szenario`). Der Fall schaltet die
+  Definition ab und stellt dasselbe Ereignis erneut zu. E2E-023 verlangt zusätzlich die drei Freigabeabweisungen und
+  eine wartende Instanz beim Standwechsel.
+- „ein doppelt zugestelltes Ereignis legt keine zweite Instanz an“ (`ohne-szenario`). Die erneute Zustellung prüft
+  allein die Eindeutigkeit der Instanz. E2E-013 verlangt zudem Ablehnungen ungültiger Schritt-, Activity- und
+  Ereignistypen.
+- „ein wiederholter Schritt wirkt nicht erneut“ (`ohne-szenario`). Der wiederholte Befehl erzeugt keine weitere
+  Zuweisung. Für E2E-005 fehlt ein Abbruch nach Commit mit anschließendem Wiederanlauf.
+- „nach einem Abbruch setzt die Instanz am offenen Schritt fort“ (`ohne-szenario`). Der Worker übernimmt ohne
+  Schrittausführung und setzt danach am offenen Schritt fort. Es fehlt ein Crash nach Commit mit Replay im Sinn von
+  E2E-005.
+- „eine Rolle mit Genehmigungskennzeichen weist die Schranke ab, die Instanz endet nach ihren Versuchen in FAILED“
+  `ohne-szenario`. Die Abweisung betrifft die Zuweisungsschranke. E2E-059 a) fordert eine endgültige Abweisung eigener
+  Vorteile mit genau einem Versuch.
+- „ohne gesetztes Genehmigungskennzeichen weist die Schranke ab“ (`ohne-szenario`). Dieser Fall hält die konservative
+  Behandlung des fehlenden Kennzeichens fest. Die fachlichen Abweisungen von E2E-055 nutzen andere Befehle und
+  Objektzustände.
+- „END_ASSIGNMENT beendet allein eine Zuweisung RULE desselben Pakets“ (`ohne-szenario`). Die Gegenfälle prüfen die
+  Herkunft der Zuweisung. REG-E2E-014 verlangt weitere Entzugswege und aktive Validierungen.
+- „bricht der letzte Versuch ab, endet die Instanz bei der naechsten Uebernahme in FAILED“ (`ohne-szenario`). Die
+  Übernahme endet nach Ablauf der letzten Lease. E2E-059 prüft fachliche Abweisung und Audit nach einem anderen
+  Befehlsablauf.
+- „der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter“ (`ohne-szenario`). Die
+  Instanzen sind RUNNING. E2E-040 verlangt zusätzlich COMPLETED, FAILED und ABORTED mit get- und list-Orakeln.
+- „Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus“ (`ohne-szenario`). Der
+  Adapter ist ein Aufrufprotokoll für Wake. E2E-004 verlangt die externe Wirkung einer idempotenten Activity.
+- „wartende Prozessinstanz verbraucht eine fruehe Vormerkung und bereinigt abgelaufene Eintraege“ (`ohne-szenario`). Der
+  Fall deckt die frühe doppelte Vormerkung und Bereinigung ab. REG-E2E-015 verlangt zusätzlich beide
+  Entstehungsfolgen, Grenzzeiten, Gleichzeitigkeit und den gesperrten Mandanten.
+- „spaete Wake-Quittung waescht die juengere Cancel-Vormerkung nicht aus“ (`ohne-szenario`). Der Test setzt ABORTED
+  über den Speicher und prüft das Folgezeichen. E2E-024 verlangt die Abbruchentscheidungen mehrerer veröffentlichter
+  Stände.
+
+**`ProzessArbeitsTest.kt`**
+
+- „zwei Worker rufen dieselbe Wake-Generation einmal auf“ (`ohne-szenario`). Der Fall beobachtet die Konkurrenz am
+  Wake-Dispatch. REG-E2E-018 verlangt vier konkrete advance-Wartezustände mit Zustandsorakeln.
+- „Wake bleibt nach Verlust des Workers bis zur Wiederaufnahme vorgemerkt“ (`ohne-szenario`). Der Wiederanlauf ruft
+  Wake erneut auf. E2E-005 verlangt außerdem das Orakel zur einmaligen fachlichen Wirkung eines abgeschlossenen
+  Schritts.
+- „nur vor Frist vorgemerkte Ereignisse koennen einen Warteschritt nach Restart fortsetzen“ (`ohne-szenario`). Der
+  Neustart prüft die Fristgrenze. REG-E2E-009 verlangt zusätzlich fremde Kennung, Doppel und WAIT_FOR_TIMER.
+
+**`ProzessBrokerDurchstichTest.kt`**
+
+- „derselbe Brokereingang bindet Prozess und Calculation je Rolle“ (`ohne-szenario`). Der Empfang erzeugt Instanz und
+  Auftrag getrennt. E2E-002 verlangt die Wirkung auf berechnete Werte über einen geänderten Relationspfad.
+- „Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist“ (`ohne-szenario`). Der Fall prüft die gemeinsame
+  Frist. E2E-027 verlangt zusätzlich zwei Ereignisse, Neustart bei gesperrtem Mandanten und ungültige sowie
+  voreingestellte Frist.
+
+**`ProzessKorrelationDurchstichTest.kt`**
+
+- „neue Aufrufe halten die konfigurierte Form und bewahren die Schreibweise“ (`ohne-szenario`). Der Formtest deckt
+  Aufrufe ab. E2E-046 verlangt auch die drei ungültigen Initialisierungen und die Folgeläufe wartender Instanzen.
+- „abgeschaltete Tokenform laesst gespeicherte Instanz und Nachrichtenkennung weiterlaufen“ (`ohne-szenario`). Der
+  Fall belegt die Broker-Variante des Wechsels. E2E-046 verlangt zusätzlich ungültige Initialisierung und die
+  vollständige Eingabe- und Vergleichsmatrix.
+- „lokaler Wiederanlauf verbraucht einen gespeicherten Treffer mit alter Tokenform“ (`ohne-szenario`). Der Fall belegt
+  die lokale Wiederaufnahme nach Konfigurationswechsel. E2E-046 verlangt zusätzlich die Initialisierungsfehler und die
+  vollständige Eingabematrix.
+- „wartende Instanz nimmt die UUID erst in derselben Schreibung an“ (`ohne-szenario`). Die abweichende Schreibweise
+  lässt den Schritt warten. E2E-046 verlangt zusätzlich die ungültigen Initialisierungen und den Wechsel der
+  Tokenform.
+
+**`ProzessLadeauditDurchstichTest.kt`**
+
+- „Ladeabweisung im Prozessschritt uebersteht Rollback und wiederholten Auditversuch“ (`ohne-szenario`). Der
+  gespeicherte Paketstand wird beim Laden über ein Double abgewiesen. E2E-022 verlangt die authentischen Übergabe- und
+  Signaturvarianten.
+- „Ladeabweisung vor Prozessuebernahme schreibt Audit und behaelt die offene Instanz“ (`ohne-szenario`). Die Probe
+  liegt vor der Übernahme. E2E-059 prüft die Folgen abgewiesener Prozessbefehle mit konkreter Objektwirkung.
+- „nach letztem Versuch folgt FAILED erst mit dauerhafter Ladeabweisung im Audit“ (`ohne-szenario`). Der Fall betrifft
+  den letzten Ladeversuch, keine abgewiesene Objektänderung nach E2E-059.
+- „Auswertungszeitgrenze nach abgelaufener letzter Lease beendet den Prozess“ (`ohne-szenario`). Eine Zeitgrenze beim
+  Laden endet ohne Ladeaudit. REG-E2E-018 prüft dagegen vier Fälle, die mit WAIT offen bleiben.
+
+**`BrokerIntakePostgresTest.kt`**
+
+- „vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen“ (`ohne-szenario`). Für
+  `E2E-027` fehlen der verteilte Lauf, die Mandantensperre und die Varianten der Aufbewahrungskonfiguration.
+- „erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen“
+  `ohne-szenario`. Für `E2E-049` fehlen parallele Instanzen, Broker-Ausfall, verfälschte Nachricht und gesperrter
+  Mandant.
+- „Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler“ (`ohne-szenario`). Für `E2E-049` ist der
+  Ausfall des Brokers mit Wiederaufnahme gefordert. Hier scheitert der einzelne Speicherzugriff auf die Urheberspur.
+- „Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen“ (`ohne-szenario`). Für `E2E-028`
+  fehlen die weiteren Lebenszyklusphasen und Driving Ports. Der Fall prüft den Annahmestopp am Intake.
+- „Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal“ (`ohne-szenario`). Für
+  `E2E-005` fehlen der Prozessabbruch und das Replay eines fachlichen Anwendungsfalls. Der Fall schließt die Annahme
+  kontrolliert.
+- „Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar“ (`ohne-szenario`). Für `E2E-005` fehlen
+  Prozessabbruch und einmalige Fachwirkung nach Replay. Nach dem unbestätigten Commit erhöht der wiederholte Handler
+  den Testzähler erneut.
+
+**`PseudonymKeyStoreDurchstichTest.kt`**
+
+- „wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile“ (`ohne-szenario`). Für
+  `PSEUDO-E2E-017` fehlen die konkurrierenden Objektmutationen und deren Ende-zu-Ende-Orakel. Der Fall prüft den
+  Speicher der Siegelzeile.
+- „Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel“ (`ohne-szenario`). Für
+  `PSEUDO-E2E-021` fehlen die später anfordernden und fortlaufend überlappenden Schreiber sowie die Orakel an den
+  parallel laufenden Objektmutationen.
+
+**`PostgresPseudonymVaultDurchstichTest.kt`**
+
+- „Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück“ (`ohne-szenario`). Für
+  `E2E-032` fehlen die Fehlerproben je Schreibstelle und die Konkurrenz fachlicher Objektmutationen. Der Fall fährt
+  beide Speicher in derselben UnitOfWork.
+- „Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation“ (`ohne-szenario`). Für `PSEUDO-E2E-011` fehlen
+  der fachliche Fehlercode am Objektport und die Varianten am Schlüsselprovider. Beobachtet wird der Fehler des
+  Persistenzadapters.
+- „Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei“ (`ohne-szenario`). Für `PSEUDO-E2E-011`
+  fehlen insbesondere der Ausfall des Schlüsselproviders, die Beobachtungen an weiteren Ausgaben und die
+  Wiederaufnahme.
+
+**`KeycloakDurchstichTest.kt`**
+
+- „ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt“ (`ohne-szenario`). Für
+  `KC-E2E-006` fehlen die Prüfungen abweichender Zielbindungen und der Drift-Orakel. Hier fehlt das Ziel im Mandanten.
+- „ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer“
+  `ohne-szenario`. Für `KC-E2E-012` fehlen unter anderem die Erkennungs-, Zuordnungs- und Abweisungsvarianten am
+  vorhandenen Service-Account sowie der zweite Präfix-Gegenfall.
+- „Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert“ (`ohne-szenario`). Für
+  `KC-E2E-003` fehlen in diesem Fall Gruppen, der Entzug und das Audit-Orakel. Die getrennten Zuordnungsfälle führen
+  keinen gemeinsamen Nachweis mit Audit.
+- „Client-Rolle und Gruppe werden zugeordnet und entzogen, verifiziert erst nach dem Zurücklesen“ (`ohne-szenario`). Für
+  `KC-E2E-003` fehlt das zugehörige Audit-Orakel. Der Audit-Fall `GanzerWegTest` betrifft eine Realm-Rolle ohne
+  Gruppenzuordnung.
+- „scheitert die Transaktion der Meldung, entsteht kein Auftrag“ (`ohne-szenario`). Für `PROV-E2E-004` fehlt der zuvor
+  ausgeführte Zielaufruf. Hier scheitert bereits die Transaktion, die den Auftrag anlegt.
+- „das gemeldete Ende entfernt die Realm-Rolle, belegt durch Zurücklesen“ (`ohne-szenario`). Für `KC-E2E-003` fehlen
+  Gruppen und Audit. `PROV-E2E-008` verlangt die weiteren Konten-Lebenszykluszustände.
+- „mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis“
+  `ohne-szenario`. Für `KC-E2E-008` fehlt das breitere Orakel zu abgeglichenen Benutzern und Attributen; der Fall
+  belegt die Kontenanlage mit Eigentumskennzeichen.
+- „eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene“ (`ohne-szenario`). Für `KC-E2E-004`
+  beziehungsweise `PROV-E2E-014` fehlen der tatsächlich ausgelöste unbekannte Ausgang und das anschließende
+  Replay-Orakel. Nachweis und Zielbenutzer sind vorab angelegt.
+- „ein Benutzer mit gleichem Abgleichsmerkmal ohne oder mit fremdem Kennzeichen wird nicht übernommen“
+  `ohne-szenario`. Für `KC-E2E-010` fehlen die übrigen Konten- und Abgleichläufe am fremden Benutzer. Geprüft ist die
+  abgewiesene Übernahme.
+- „ein Realm ohne das Attribut openiam_owner zeigt das Kennzeichen nach der Anlage nicht, der Auftrag endet mit TARGET_DEFINITION_MISSING“
+  `ohne-szenario`. Für `KC-E2E-006` fehlen die Varianten der Zielbindung und Drift-Prüfung. Das User Profile des
+  Test-Realms lässt das Kennzeichen nicht zu.
+- „Wiederholung ist wirkungsgleich“ (`ohne-szenario`). Für `KC-E2E-004` fehlt der unbekannte Ausgang eines
+  schreibenden Aufrufs. Die Wiederholung folgt hier auf eine bestätigte Anlage.
+- „nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach“ (`ohne-szenario`). Für `KC-E2E-005` fehlen die
+  HTTP-Fehlerklassen und Quarantäne. Für `PROV-E2E-005` fehlt die Erschöpfung der Wiederholungen.
+
+**`GanzerWegTest.kt`**
+
+- „anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg“ (`ohne-szenario`). Für `E2E-004` fehlt die
+  externe Prozess-Activity. Für `KC-E2E-003` fehlt die Gruppenzuordnung trotz geprüftem Audit des Realm-Rollenwegs.
+
+**`BetreibergebundenesKeycloakZielTest.kt`**
+
+- „Voreinstellung und explizite Referenzen gehen durch den installationsweiten Claim“ (`ohne-szenario`). Für
+  `KC-E2E-006` fehlen ein echtes Ziel und das Drift-Orakel. Der Fall prüft die Betreiberbindung und den
+  mandantenübergreifenden Claim.
+- „der Dateiprovider benötigt nur die tatsächlich übernommene Referenz“ (`ohne-szenario`). Für `KC-E2E-006` fehlen die
+  Ausführung und der Drift-Abgleich am echten Keycloak-Server. Beobachtet werden Auswahl und Prüfung der Zugangsdaten.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

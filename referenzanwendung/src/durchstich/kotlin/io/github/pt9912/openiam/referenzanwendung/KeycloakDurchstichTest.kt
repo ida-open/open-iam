@@ -303,6 +303,9 @@ class KeycloakDurchstichTest {
         check(process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0) { "docker compose $action keycloak" }
     }
 
+    /**
+     * @spec SPEC-408 Nr. 1 Ohne Zielkonfiguration entsteht für den Mandanten kein Auftrag; Keycloak bleibt unberührt.
+     */
     @Test
     fun `ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt`() {
         val scene = scene(bound = false)
@@ -314,6 +317,9 @@ class KeycloakDurchstichTest {
         assertEquals(emptyList<Any>(), users(scene.username), "die Referenz der Zugangsdaten gilt nur in den Mandanten der Bindungen")
     }
 
+    /**
+     * @spec SPEC-220 Nr. 8 c) Der Service-Account-Präfix wird ohne Beachtung der Großschreibung erkannt; der Auftrag endet mit MAPPING_VIOLATION.
+     */
     @Test
     fun `ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer`() {
         val scene = scene(username = "Service-Account-" + UUID.randomUUID().toString().take(8))
@@ -328,6 +334,9 @@ class KeycloakDurchstichTest {
         assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) })
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3 Der zunächst offene Auftrag endet VERIFIED; Lesung am Ziel und gespeicherter Stand zeigen dieselbe Realm-Rolle.
+     */
     @Test
     fun `Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert`() {
         val scene = scene()
@@ -347,6 +356,10 @@ class KeycloakDurchstichTest {
         assertEquals(listOf("viewer"), done.verification!!.assignments.map { it.name })
     }
 
+    /**
+     * @spec SPEC-220 Nr. 2 Client-Rolle und Gruppe werden in Keycloak zugeordnet und wieder entzogen.
+     * @spec SPEC-119 Nr. 3 Die beiden verifizierten Sollstände stimmen mit den am Ziel gelesenen Zuordnungen überein.
+     */
     @Test
     fun `Client-Rolle und Gruppe werden zugeordnet und entzogen, verifiziert erst nach dem Zurücklesen`() {
         val scene = scene()
@@ -373,6 +386,9 @@ class KeycloakDurchstichTest {
         assertEquals(emptySet<String>(), groupPaths(scene.username))
     }
 
+    /**
+     * @spec SPEC-094 Die verworfene Transaktion der Sollmeldung hinterlässt weder einen Auftrag noch eine Zielwirkung.
+     */
     @Test
     fun `scheitert die Transaktion der Meldung, entsteht kein Auftrag`() {
         val scene = scene()
@@ -388,6 +404,10 @@ class KeycloakDurchstichTest {
         assertTrue(users(scene.username).isEmpty())
     }
 
+    /**
+     * @spec SPEC-220 Nr. 2 Beim Ende der Zuweisung ist die Realm-Rolle im Ziel entzogen, das Konto bleibt bestehen.
+     * @spec SPEC-119 Nr. 3 Der Entzugsauftrag ist verifiziert und die Zuordnung am Ziel fehlt.
+     */
     @Test
     fun `das gemeldete Ende entfernt die Realm-Rolle, belegt durch Zurücklesen`() {
         val scene = scene()
@@ -406,6 +426,10 @@ class KeycloakDurchstichTest {
         assertEquals(1, users(scene.username).size, "das verwaltete Konto bleibt")
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 c) Das neu angelegte Konto trägt das Kennzeichen des gespeicherten Eigentumsnachweises.
+     * @spec SPEC-450 Nr. 2 Die externe Kennung des angelegten Benutzers steht am aktiven Konto; `account_of` und das Paar belegen seine Zuordnung.
+     */
     @Test
     fun `mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis`() {
         val scene = scene()
@@ -430,6 +454,9 @@ class KeycloakDurchstichTest {
         assertEquals(stored, marker(scene.username), "das Kennzeichen steht als Benutzerattribut im Ziel")
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 c) Der gespeicherte Kennzeichenwert identifiziert das im Test vorangelegte Konto, das der Auftrag ohne zweite Anlage übernimmt.
+     */
     @Test
     fun `eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene`() {
         val scene = scene()
@@ -459,6 +486,9 @@ class KeycloakDurchstichTest {
         assertEquals(listOf(id), query("SELECT external_id FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) })
     }
 
+    /**
+     * @spec SPEC-365 Nr. 2 e) und Nr. 3 Gleicher Abgleichswert ohne passenden Eigentumsnachweis führt zu SCOPE_VIOLATION; das Zielkonto bleibt ohne neue Rolle.
+     */
     @Test
     fun `ein Benutzer mit gleichem Abgleichsmerkmal ohne oder mit fremdem Kennzeichen wird nicht übernommen`() {
         listOf(null, "fremd" + UUID.randomUUID().toString().replace("-", "")).forEach { foreign ->
@@ -476,6 +506,9 @@ class KeycloakDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-365 Nr. 3 c) Fehlt das Eigentumskennzeichen nach der Anlage im Ziel, endet der Auftrag QUARANTINED mit TARGET_DEFINITION_MISSING, ohne verwaltetes Konto.
+     */
     @Test
     fun `ein Realm ohne das Attribut openiam_owner zeigt das Kennzeichen nach der Anlage nicht, der Auftrag endet mit TARGET_DEFINITION_MISSING`() {
         val scene = scene(tenants = ohneKennzeichen)
@@ -493,6 +526,9 @@ class KeycloakDurchstichTest {
         assertEquals(emptyList<Any>(), users(scene.username), "der erste Realm bleibt unberührt")
     }
 
+    /**
+     * @spec SPEC-094 Die wiederholte Sollmeldung legt keinen weiteren Auftrag an, der erneute Connector-Aufruf erzeugt kein zweites Konto und behält die Zuordnungen bei.
+     */
     @Test
     fun `Wiederholung ist wirkungsgleich`() {
         val scene = scene()
@@ -526,6 +562,9 @@ class KeycloakDurchstichTest {
         assertTrue(connector.readState(target, again.obj).matches.single().differences.isEmpty())
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3 und 4 b) Die zunächst unerreichbare Zielinstanz erhöht die Leseversuche, der Schreibversuchszähler bleibt bei null, danach gelingt die verifizierte Zielwirkung.
+     */
     @Test
     fun `nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach`() {
         val scene = scene()

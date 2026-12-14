@@ -35,6 +35,9 @@ class PseudonymKeyStoreDurchstichTest {
     private val firstSeal = PseudonymSealState("vault-first", firstAt)
     private val nextSeal = PseudonymSealState("vault-next", laterAt)
 
+    /**
+     * @spec SPEC-236 Nr. 7 b) Der zweite Erstanleger erhält CONFLICT und liest bei der im Test wiederholten Transaktion die bestätigte Zeile.
+     */
     @Test
     fun `wartende Erstbindung wiederholt einmal und sieht die zuvor bestätigte Siegelzeile`(@TempDir work: Path) {
         val url = database("pseudonym_seal_first", work)
@@ -62,6 +65,9 @@ class PseudonymKeyStoreDurchstichTest {
         }
     }
 
+    /**
+     * @spec SPEC-236 Nr. 7 d) Der Abgleich wartet auf die geteilte Sperre; eine spätere Sicht liest den fortgeschriebenen Siegelschlüssel.
+     */
     @Test
     fun `Abgleich wartet auf einen Schreiber und spätere Sicht verwendet den fortgeschriebenen Schlüssel`(@TempDir work: Path) {
         val url = database("pseudonym_seal_rotation", work)

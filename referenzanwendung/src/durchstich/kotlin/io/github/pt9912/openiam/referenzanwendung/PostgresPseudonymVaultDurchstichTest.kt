@@ -64,6 +64,9 @@ class PostgresPseudonymVaultDurchstichTest {
         if (::app.isInitialized) app.close()
     }
 
+    /**
+     * @spec SPEC-236 Nr. 1 Objekt und Tresoreintrag werden nach Commit gemeinsam sichtbar und bei Abbruch gemeinsam zurückgerollt.
+     */
     @Test
     fun `Objekt und Tresor sind vor Commit unsichtbar und rollen bei Abbruch gemeinsam zurück`() {
         val context = AttributeContext(TenantId("vault-joint"), "identity", "email")
@@ -90,6 +93,9 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, true)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 2 c) und d) Eine nicht verfügbare Tresorfunktion liefert UNAVAILABLE ohne Ursache und rollt die Objektmutation zurück.
+     */
     @Test
     fun `Nicht verfügbare Tresorfunktion verwirft auch die Objektmutation`() {
         val context = AttributeContext(TenantId("vault-ausfall"), "identity", "email")
@@ -110,6 +116,9 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, false)
     }
 
+    /**
+     * @spec SPEC-236 Nr. 5 c) Die nicht verfügbare Referenzerhöhung liefert PSEUDONYMIZATION_UNAVAILABLE ohne Ursache und lässt Objekt und Tresoreintrag unverändert.
+     */
     @Test
     fun `Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei`() {
         val context = AttributeContext(TenantId("vault-ref-ausfall"), "identity", "email")
