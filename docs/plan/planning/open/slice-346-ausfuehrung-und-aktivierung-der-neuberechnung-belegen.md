@@ -54,7 +54,7 @@ Testumgebung zählen nicht (Folge-ADR aus [slice-328](../done/slice-328-abdeckun
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall zu Planung, Nachholen und Erstberechnung — die trägt
-  [slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md).
+  [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md).
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -74,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ausführung: `RecalculationRunner`, `RecalculationWorker`, `CalculationEvent` und `LifecycleWorkAdmission` haben
       Fälle zu [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) und `SPEC-428`. Dazu gehören
       Gruppengröße der Übernahme und Leerlaufwartezeit (`SPEC-004` j), `SPEC-510` und `SPEC-512`, aus
-      [slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md)) und der Cache-Schlüssel von
+      [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md)) und der Cache-Schlüssel von
       `RuleStands` (§3, aus slice-438).
 - [ ] Aktivierung: `RuleActivationWork` hat Fälle zu
       [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle): die Aktivierung eines
@@ -164,7 +164,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-335](../in-progress/slice-335-neuberechnung-der-engine-belegen.md) liegt in `done/`.
+[slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md) liegt in `done/`.
 Kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert
 (slice-289, slice-290, slice-304), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
