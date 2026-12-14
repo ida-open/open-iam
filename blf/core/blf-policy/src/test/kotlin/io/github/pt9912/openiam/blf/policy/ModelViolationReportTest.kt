@@ -123,7 +123,7 @@ class ModelViolationReportTest {
      * Form der Datei: Ohne lesbares JSON und bei einem doppelten Schlüssel ist der Verstoß der Form der einzige, auch
      * wenn eine Regel verletzt ist (SPEC-387 Nr. 9 b) (4), SPEC-463 Nr. 1 und Nr. 2).
      *
-     * @spec SPEC-463 Nr. 1 und 2
+     * @spec SPEC-463 Nr. 1 und 2 unlesbares JSON und doppelte Schlüssel
      */
     @Test
     fun `ein Verstoss der Form ist der einzige im Bericht`() {

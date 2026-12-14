@@ -152,11 +152,12 @@ class ModelCaseReadTest {
     /**
      * Die Frage eines Prozesses trägt `process` und keinen Principal; eine Erlaubnis mit `process` gilt allein für
      * die Frage desselben Prozesses (SPEC-384 Nr. 2 g), Nr. 4 c), SPEC-385 Nr. 1 und Nr. 2). `process.packageId` ist
-     * eine Paketkennung nach SPEC-463 Nr. 1 a).
+     * eine Paketkennung nach SPEC-463 Nr. 1 a); Leerzeichen werden abgewiesen.
      *
-     * @spec SPEC-384 Nr. 2 g) und Nr. 4 c)
-     * @spec SPEC-385 Nr. 1 und 2
+     * @spec SPEC-384 Nr. 2 g) und Nr. 4 c) Prozesskennung der Anfrage und Bindung an die Regel
+     * @spec SPEC-385 Nr. 1 und 2 Erlaubnis bei passender Paket- und Prozesskennung
      * @spec LH-FA-50 e) erwartete Prozessentscheidung aus der Ausgangslage
+     * @spec SPEC-463 Nr. 1 a) Leerzeichen in einer Paketkennung der Prozessfrage
      */
     @Test
     fun `Prozessfrage wird mit ihrem Prozess gelesen`() {
@@ -205,7 +206,7 @@ class ModelCaseReadTest {
      * Nr. 4, Nr. 4 a) und d)). Eine nicht aktive Identität ergibt `DENY` (SPEC-385 Nr. 2), ihr Attribut ist lesbar.
      *
      * @spec SPEC-384 Nr. 4 a) und d)
-     * @spec SPEC-385 Nr. 2
+     * @spec SPEC-385 Nr. 2 Verweigerung bei active = false aus der Ausgangslage
      */
     @Test
     fun `Identitaet wird mit Art Aktivitaet und Attributen gelesen`() {
@@ -341,7 +342,7 @@ class ModelCaseReadTest {
     /**
      * `call` trägt Zeitpunkt und Berechtigungen; ohne `call` ist eine Bedingung über `call.*` unbekannt (SPEC-385 Nr. 3).
      *
-     * @spec SPEC-384 Nr. 4 c) call
+     * @spec SPEC-384 Nr. 4 Zeitpunkt und Berechtigungen im call des Prüffalls
      * @spec SPEC-385 Nr. 3
      */
     @Test
@@ -508,7 +509,7 @@ class ModelCaseReadTest {
      * Nr. 4 c) und d)). Der Feldpfad nennt das Feld mit der Kennung, ein fehlendes `objectId` dieses Feld, Relation
      * ohne Ziel und Ziel ohne Relation `request` (SPEC-387 Nr. 9 b) (1)).
      *
-     * @spec SPEC-382 Nr. 1 h)
+     * @spec SPEC-382 Nr. 1 h) Art der Prüffallressource und Felder der Relationsfrage
      * @spec SPEC-384 Nr. 4 c) und d)
      * @spec SPEC-387 Nr. 9 b) (1)
      */
@@ -540,7 +541,7 @@ class ModelCaseReadTest {
      * bekannter Relation und geführtem Ziel (SPEC-382 Nr. 1 h), SPEC-384 Nr. 4 a) und d)). Ein nicht geführtes Ziel
      * nennt `targetId` der vorgeschlagenen Beziehung (SPEC-387 Nr. 9 b) (1)).
      *
-     * @spec SPEC-382 Nr. 1 h)
+     * @spec SPEC-382 Nr. 1 h) vorgeschlagene Werte und Beziehungen im NEW-Prüffall
      * @spec SPEC-384 Nr. 4 a) und d)
      * @spec SPEC-387 Nr. 9 b) (1)
      */

@@ -111,7 +111,7 @@ class ModelDecisionTest {
      * das Verbot eines nicht geschützten Attributs ergibt beim Lesen `HIDE` (SPEC-385 Nr. 7 b)).
      *
      * @spec SPEC-385 Nr. 1 und 7 b)
-     * @spec SPEC-384 Nr. 2 e) Fragenbegrenzung durch attributes und relationTypes
+     * @spec SPEC-384 Nr. 2 e) Wirkung der angegebenen Attribut- und Relationsarten
      */
     @Test
     fun `attributes und relationTypes begrenzen die Regel`() {
@@ -168,11 +168,11 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 2, SPEC-382 Nr. 1 c): Bei `identity.active` falsch ist das Ergebnis `DENY`.
+     * Das Fixture übergibt `identity.active` in beiden Ständen. Die Policy entscheidet bei `false` mit `DENY`
+     * (SPEC-385 Nr. 2).
      *
      * @spec SPEC-385 Nr. 2
-     * @spec SPEC-382 Nr. 1 c)
-     * @spec LH-FA-50 d) inaktive Identität
+     * @spec LH-FA-50 d) Verweigerung bei als inaktiv übergebener Identität
      */
     @Test
     fun `inaktive Identitaet ergibt DENY`() {
@@ -241,12 +241,11 @@ class ModelDecisionTest {
 
     /**
      * SPEC-385 Nr. 3: Ohne `principal` ist jede Bedingung mit `principal.*` unbekannt, auch unter `exists`; die Frage
-     * eines Prozesses führt keinen `principal` (SPEC-382 Nr. 1 i)), ein Verbot ohne `process` mit
+     * eines Prozesses kommt aus dem Fixture ohne `principal` (SPEC-382 Nr. 1 i)), ein Verbot ohne `process` mit
      * `exists(principal.issuer)` trifft dort zu. Mit `principal` liest `principal.issuer` den Aussteller
      * (SPEC-460 Nr. 3 b)).
      *
      * @spec SPEC-385 Nr. 3
-     * @spec SPEC-382 Nr. 1 i)
      * @spec SPEC-460 Nr. 3 b) principal.issuer
      */
     @Test
@@ -403,7 +402,7 @@ class ModelDecisionTest {
      * Wahrheitswert.
      *
      * @spec SPEC-460 Nr. 6
-     * @spec SPEC-186 Nr. 2 und 3
+     * @spec SPEC-186 Nr. 2 und 3 benutzte Operatoren und containsItem
      */
     @Test
     fun `Vergleich und Verknuepfung liefern ihren Wahrheitswert`() {
@@ -552,12 +551,8 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 h) (`relation.*` nennt Art und Ziel), SPEC-385 Nr. 11 (eine fremde Kennung verhält sich wie
-     * nicht vorhanden): Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt, ist nicht
-     * `ALLOW`. Ob das Ergebnis `DENY` oder `FAILED` ist, legt die Spezifikation nicht fest (slice-330 §6).
-     *
-     * @spec SPEC-382 Nr. 1 h)
-     * @spec SPEC-385 Nr. 11
+     * Die Policy verweigert eine Relationsfrage mit abwesendem oder in der Sicht unbekanntem Ziel. Die Assertion
+     * akzeptiert `DENY` und `FAILED`. Die Lesart der Fehlerkennung trägt slice-378 (slice-330 §6).
      */
     @Test
     fun `Relationsfrage ohne bekanntes Ziel wird nicht erlaubt`() {
@@ -697,8 +692,8 @@ class ModelDecisionTest {
      * vorgeschlagenen Beziehung, deren Quelle das neue Objekt ist (`FORWARD` führt von der Quelle zum Ziel, SPEC-384
      * Nr. 2 c)); `ONCE` und `ONE_OR_MORE` folgen ihrem `repeat` (SPEC-384 Nr. 1).
      *
-     * @spec SPEC-385 Nr. 8 c)
-     * @spec SPEC-384 Nr. 1 und Nr. 2 c)
+     * @spec SPEC-385 Nr. 8 c) vorgeschlagene Beziehung der Art des ersten Schritts
+     * @spec SPEC-384 Nr. 1 und Nr. 2 c) Richtung und Wiederholungsmaß des ersten Schritts
      */
     @Test
     fun `Verbot mit Weg beginnt bei NEW mit den vorgeschlagenen Beziehungen`() {

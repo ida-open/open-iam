@@ -22,7 +22,7 @@ import org.junit.jupiter.api.assertThrows
  * [TenantModelPolicy]: `mutationModel` für die Sperrwahl vor der Sperre (SPEC-386 Nr. 6) und `activeReadReferences`
  * für die Neuberechnung. Das Modell kommt aus dem Katalog der [GuardWorld].
  *
- * @spec SPEC-386 Nr. 1
+ * @spec SPEC-386 Nr. 1 Attributquellen aus dem aktiven Modell
  */
 class RightsRelevanceTest {
     private val ownerPath = listOf(step("document_owner"))

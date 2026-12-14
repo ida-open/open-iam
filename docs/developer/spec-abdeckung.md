@@ -166,7 +166,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
-| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 18 | 0 | 0 | 0 |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 17 | 0 | 0 | 0 |
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 3 | 0 | 0 | 0 |
 | [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 2 | 0 | 0 | 0 |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
@@ -576,13 +576,13 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-365` | 28 | 0 | 0 | 0 |
 | `SPEC-366` | 16 | 0 | 0 | 0 |
 | `SPEC-368` | 1 | 0 | 0 | 0 |
-| `SPEC-382` | 37 | 0 | 0 | 0 |
+| `SPEC-382` | 31 | 0 | 0 | 0 |
 | `SPEC-383` | 6 | 0 | 0 | 0 |
 | `SPEC-384` | 68 | 0 | 0 | 0 |
-| `SPEC-385` | 79 | 0 | 0 | 0 |
-| `SPEC-386` | 171 | 0 | 0 | 0 |
+| `SPEC-385` | 77 | 0 | 0 | 0 |
+| `SPEC-386` | 168 | 0 | 0 | 0 |
 | `SPEC-387` | 101 | 0 | 0 | 0 |
-| `SPEC-388` | 127 | 0 | 0 | 0 |
+| `SPEC-388` | 125 | 0 | 0 | 0 |
 | `SPEC-389` | 4 | 0 | 0 | 0 |
 | `SPEC-390` | 3 | 0 | 0 | 0 |
 | `SPEC-391` | 1 | 0 | 0 | 0 |
@@ -608,10 +608,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-454` | 13 | 0 | 0 | 0 |
 | `SPEC-455` | 2 | 0 | 0 | 0 |
 | `SPEC-457` | 6 | 0 | 0 | 0 |
-| `SPEC-460` | 91 | 0 | 0 | 1 |
+| `SPEC-460` | 90 | 0 | 0 | 1 |
 | `SPEC-461` | 14 | 0 | 0 | 0 |
 | `SPEC-462` | 13 | 0 | 0 | 0 |
-| `SPEC-463` | 21 | 0 | 0 | 0 |
+| `SPEC-463` | 22 | 0 | 0 | 0 |
 | `SPEC-464` | 2 | 0 | 0 | 0 |
 | `SPEC-465` | 8 | 0 | 0 | 0 |
 | `SPEC-470` | 2 | 0 | 0 | 0 |

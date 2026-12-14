@@ -11,7 +11,7 @@ import java.util.UUID
 /**
  * Wegfall eines Namens, den ein Verbot nennt, beim Beenden einer Zuweisung (SPEC-386 Nr. 7 b)).
  *
- * @spec SPEC-386 Nr. 7 b)
+ * @spec SPEC-386 Nr. 7 b) Wegfall eines Verbotsnamens im Zeitraum ab dem Prüfzeitpunkt
  */
 class AssignmentEndComparisonTest {
     private val identity = UUID.fromString("00000000-0000-0000-0000-0000000000a1")

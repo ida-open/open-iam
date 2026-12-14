@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test
  * Nachherbild und jeder seiner Relationen. Die Person des Handelnden trägt seine Identität und die von ihm
  * verantwortete Dienstidentität; `operator`, der zweite Principal und der Dienstprincipal gehören ihr.
  *
- * @spec SPEC-386 Nr. 3 bis 5
+ * @spec SPEC-386 Nr. 4 und 5 Vorteilsvergleich für die vom Double gelieferten Identitäten
  */
 class OwnAdvantageSourcesTest {
     @Test

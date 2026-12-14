@@ -36,8 +36,6 @@ import java.util.UUID
  * Gespeicherte Feldgruppen eines Audit-Ereignisses nach SPEC-123 Manipulationserkennung a) (2) bis (4): Die Kette
  * speichert jedes Feld, das in den kanonischen Inhalt eingeht, und die Prüfoperation bildet diesen Inhalt aus dem
  * gespeicherten Ereignis neu.
- *
- * @spec SPEC-123 a) kanonischer Inhalt und gespeicherte Feldgruppen
  */
 class AuditStoredGroupsTest {
     private val at = Instant.parse("2026-07-08T09:10:11.123456789Z")
@@ -97,6 +95,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a) (4): Das gespeicherte Ereignis trägt jedes Feld seiner Gruppe, Zeitpunkte exakt; das gelesene Ereignis
      * gleicht dem geschriebenen und ergibt denselben kanonischen Inhalt.
+     *
+     * @spec SPEC-123 Manipulationserkennung a) (4) Rekonstruktion aus gespeicherten Mandantengruppen
      */
     @Test
     fun `jede Kerngruppe liest zurueck, was die Spalte schrieb`() {
@@ -112,6 +112,7 @@ class AuditStoredGroupsTest {
      * Anzahlen als Zahl; gespeichert wird der Zeitpunkt exakt.
      *
      * @spec SPEC-268 Millisekunden im kanonischen Inhalt
+     * @spec SPEC-123 Manipulationserkennung a) (3) Millisekunden und Anzahl in rejectionSummary
      */
     @Test
     fun `Zeitpunkte einer Gruppe stehen im Inhalt abgeschnitten und im Speicher exakt`() {
@@ -129,6 +130,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a) (2) bis (4): Ein Schlüssel, den keine Gruppe führt, ein fehlendes Pflichtfeld und eine UUID außerhalb der
      * Form 8-4-4-4-12 in Kleinbuchstaben gehen in keinen neu gebildeten Inhalt ein; das Lesen weist sie ab.
+     *
+     * @spec SPEC-123 Manipulationserkennung a) (3) und (4) UUID-Form und lesbare gespeicherte Gruppenfelder
      */
     @Test
     fun `ein fremder Schluessel, ein fehlendes Pflichtfeld und eine nicht kanonische UUID sind unlesbar`() {
@@ -149,6 +152,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a) (2) bis (4): `null` kommt im Inhalt nicht vor, auch nicht verschachtelt oder als Element; eine Gruppe ist
      * ein Objekt und eine Liste eine Liste. Ein gespeichertes Ereignis in anderer Form ist unlesbar.
+     *
+     * @spec SPEC-123 Manipulationserkennung a) (2) und (4) null und unlesbare Gruppenform
      */
     @Test
     fun `ein verschachteltes null und eine falsche Wertform sind unlesbar`() {
@@ -172,6 +177,8 @@ class AuditStoredGroupsTest {
     /**
      * SPEC-123 a) (2) und (4): Eine leere optionale Liste fehlt im Inhalt samt Schlüssel, auch verschachtelt; der aus dem
      * gespeicherten Ereignis neu gebildete Inhalt gleicht dem des geschriebenen.
+     *
+     * @spec SPEC-123 Manipulationserkennung a) (2) und (4) leere optionale Liste im Vergleich nach dem Lesen
      */
     @Test
     fun `eine leere optionale Liste fehlt im Inhalt, auch nach dem Ruecklesen`() {
@@ -189,7 +196,12 @@ class AuditStoredGroupsTest {
         assertEquals(content, AuditJson.eventContent(read, "p"))
     }
 
-    /** SPEC-123 a), `policyChange { parameter, scope, previousValue, newValue, justification }`: je Werteform zurück. */
+    /**
+     * Der Codec liest die Werteformen von `policyChange` je Parameter zurück. Die Token-Einstellung hält der Fall
+     * zusätzlich als JSON fest. Der Aufruf bildet kein Audit-Ereignis.
+     *
+     * @spec SPEC-123 Sicherheitsrichtlinie Feldform von policyChange
+     */
     @Test
     fun `policyChange liest je Parameter die Werteform zurueck`() {
         listOf(
@@ -217,7 +229,8 @@ class AuditStoredGroupsTest {
      * SPEC-123 a), SPEC-352: Ein Ereignis der Installation trägt `installationId` statt `tenantId`; seine gespeicherte
      * Payload trägt die Stammfelder und Gruppen und ergibt beim Lesen dasselbe Ereignis; `null` kommt nicht vor.
      *
-     * @spec SPEC-352 Geltungsraum der Installation
+     * @spec SPEC-352 Nr. 1 Rekonstruktion mit installationId aus dem gespeicherten Kopf
+     * @spec SPEC-123 Manipulationserkennung a) (4) Rekonstruktion der gespeicherten Installationspayload
      */
     @Test
     fun `ein Ereignis der Installation liest aus seiner Payload zurueck`() {

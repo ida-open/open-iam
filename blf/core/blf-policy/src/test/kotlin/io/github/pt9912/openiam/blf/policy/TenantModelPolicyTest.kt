@@ -85,7 +85,7 @@ class TenantModelPolicyTest {
      * `DENY` zur vollständigen Entscheidung): Die Entscheidung trägt den Stand, den der Katalog als aktiv liefert
      * (SPEC-388 Nr. 7 e)), bei `ALLOW` wie bei `DENY`.
      *
-     * @spec SPEC-382 Nr. 1 und 1 k)
+     * @spec SPEC-382 Nr. 1 und Nr. 1 k) Modellreferenz des ausgewerteten Stands
      * @spec SPEC-388 Nr. 7 e)
      */
     @Test
@@ -150,11 +150,10 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 und Nr. 7 a), SPEC-382 Nr. 1 b): Passen Sicht oder ihre Transaktion nicht zum Mandanten der
-     * Anfrage, ist das `ScopeViolation`, vor jedem Lesen des Katalogs und der Sicht.
+     * Passen Sicht oder ihre Transaktion in den geprüften Ständen nicht zum Mandanten der Anfrage, folgt
+     * `ScopeViolation` vor dem Lesen des Katalogs und der Sicht.
      *
      * @spec SPEC-388 Nr. 1 und Nr. 7 a)
-     * @spec SPEC-382 Nr. 1 b)
      * @spec LH-QA-07 Geltungsraum vor Datenzugriff
      */
     @Test
@@ -203,12 +202,11 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 b), SPEC-041 i): Scheitert die Prüfung des gespeicherten Stands beim Laden, ist `decide` `FAILED`
-     * mit `POLICY_UNAVAILABLE` und dem abgewiesenen Stand; der Autorisierungsschritt erhält den Ladegrund, den das
-     * Ereignis nach SPEC-041 i) als `reasonCode` trägt.
+     * Das Katalog-Double liefert die Ladeabweisung. `decide` gibt `FAILED` mit `POLICY_UNAVAILABLE` und
+     * `rejectedStand` zurück. Der Autorisierungsschritt erhält dieselbe Ausnahme samt Ladegrund.
      *
      * @spec SPEC-382 Nr. 1 b)
-     * @spec SPEC-041 i) abgewiesener Stand und Ladegrund
+     * @spec SPEC-041 i) rejectedStand in der Entscheidung nach vom Katalog gemeldeter Ladeabweisung
      */
     @Test
     fun `abgewiesener Stand ergibt FAILED mit rejectedStand`() {
@@ -231,7 +229,7 @@ class TenantModelPolicyTest {
      * kanonischer Form vorliegt, wird nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`.
      * Grenze: `rejectedStand` ist hier nicht geprüft (slice-330 §6).
      *
-     * @spec SPEC-041 d) Inhalts-Digest
+     * @spec SPEC-041 d) Abweisung bei abweichendem Inhalts-Digest
      * @spec SPEC-382 Nr. 1 b)
      */
     @Test
@@ -331,11 +329,11 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-388 Nr. 7 e), SPEC-393: Eine Sicht mit Frist führt die Entscheidung mit 1000 ms aus, das Lesen des
-     * Katalogs eingeschlossen; ihr `POLICY_UNAVAILABLE` ist `FAILED`.
+     * Die Policy ruft die Lesesicht mit einem Budget von 1000 ms auf und liest den Katalog innerhalb des
+     * Aufrufs. Meldet die Lesesicht `POLICY_UNAVAILABLE`, entscheidet sie mit `FAILED`.
      *
-     * @spec SPEC-388 Nr. 7 e)
-     * @spec SPEC-393 POLICY_MAX_DURATION
+     * @spec SPEC-388 Nr. 7 e) Budget-Aufruf mit Kataloglesen und Auswertung des gemeldeten Fehlers
+     * @spec SPEC-393 Übergabe des Zeitlimits von 1000 ms an die Lesesicht
      */
     @Test
     fun `Sicht mit Frist fuehrt die Entscheidung samt Katalog in der Frist aus`() {
@@ -382,7 +380,7 @@ class TenantModelPolicyTest {
      * Ergebnis ist `DENY`.
      *
      * @spec SPEC-384 Nr. 8
-     * @spec SPEC-385 Nr. 11
+     * @spec SPEC-385 Nr. 11 Mandantenmodell bleibt bei einer Installationsfrage außer Betracht
      */
     @Test
     fun `decideInstallation verweigert ohne Modell der Installation`() {
@@ -393,10 +391,8 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 g): `deleteTenant` ist idempotent und lässt andere Mandanten unberührt.
-     *
-     * @spec SPEC-382 Nr. 1 g)
-     * @spec LH-FA-36 andere Mandanten beim Löschen
+     * Zweimaliger Aufruf von `deleteTenant` für den anderen Mandanten. Die Entscheidung für den anfragenden
+     * Mandanten bleibt `ALLOW`. Der Fall beobachtet den Modellstand des zu löschenden Mandanten nicht.
      */
     @Test
     fun `deleteTenant ist idempotent`() {

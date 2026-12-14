@@ -186,7 +186,7 @@ class MutationConditionMatrixTest {
      * ausgewertet und jeder seiner Knoten gezählt: bei einem Knoten drei, bei drei Knoten fünf Schritte.
      *
      * @spec SPEC-460 Nr. 10 b)
-     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-385 Nr. 6 Zählung ausgewerteter Knoten im Vergleich
      */
     @Test
     fun `absorbierendes Glied zaehlt jeden Knoten des anderen`() {
@@ -239,7 +239,7 @@ class MutationConditionMatrixTest {
      * Wahrheitswert ist, ist ein Typfehler (SPEC-385 Nr. 6).
      *
      * @spec SPEC-386 Nr. 4 a)
-     * @spec SPEC-385 Nr. 4 und 6
+     * @spec SPEC-385 Nr. 4 übernommene Behandlung fehlender und unbestimmter Werte
      * @spec SPEC-460 Nr. 10 a)
      */
     @Test
@@ -260,12 +260,11 @@ class MutationConditionMatrixTest {
     }
 
     /**
-     * Frage 1 mit SPEC-385 Nr. 6 und SPEC-460 Nr. 7 a) — die Grenzen je Knoten gelten auch für einen gelesenen Wert im
-     * Vergleich: ein `DECIMAL` mit 39 Stellen ist `EVALUATION_ERROR`, ein Text über `ENGINE_MAX_VALUE_BYTES`
-     * `POLICY_LIMIT_EXCEEDED`; mit 38 Stellen und genau der Grenze ist er ein Wert.
+     * Die Probe liest direkt einen Wert. Text auf der Grenze bleibt ein Wert, darüber folgt `POLICY_LIMIT_EXCEEDED`
+     * (SPEC-385 Nr. 6). Bei 39 Stellen folgt für den gelesenen `DECIMAL` `EVALUATION_ERROR`. Die Festlegung für
+     * gelesene Zahlen gegenüber Rechenergebnissen in SPEC-460 Nr. 7 a) trägt slice-375.
      *
-     * @spec SPEC-385 Nr. 6
-     * @spec SPEC-460 Nr. 7 a)
+     * @spec SPEC-385 Nr. 6 Grenze der Textgröße beim Lesen eines Knotens
      */
     @Test
     fun `Grenzen je Knoten gelten fuer gelesene Werte`() {

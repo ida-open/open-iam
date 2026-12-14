@@ -75,7 +75,7 @@ class MutationConditionReaderTest {
      * (SPEC-460 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
      *
      * @spec SPEC-386 Nr. 4 a)
-     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-385 Nr. 4 Behandlung fehlender und unbestimmter Werte im Vergleich
      * @spec SPEC-460 Nr. 10 c)
      */
     @Test

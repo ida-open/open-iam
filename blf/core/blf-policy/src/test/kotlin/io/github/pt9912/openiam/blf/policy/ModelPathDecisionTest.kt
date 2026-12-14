@@ -117,7 +117,7 @@ class ModelPathDecisionTest {
      *
      * @spec SPEC-385 Nr. 5
      * @spec SPEC-390 POLICY_MAX_DEPTH
-     * @spec LH-FA-50 g) gemeinsame Tiefengrenze
+     * @spec LH-FA-50 g) Tiefengrenze im Wegvergleich
      */
     @Test
     fun `Tiefe zaehlt beide Seiten wenn die Seite der Identitaet zuletzt waechst`() {
@@ -308,7 +308,7 @@ class ModelPathDecisionTest {
     /**
      * SPEC-385 Nr. 6 und Nr. 8 c): Jede geprüfte vorgeschlagene Beziehung zählt zum Aufwand.
      *
-     * @spec SPEC-385 Nr. 6 und 8 c)
+     * @spec SPEC-385 Nr. 6 und 8 c) Aufwand der geprüften vorgeschlagenen Beziehung
      */
     @Test
     fun `vorgeschlagene Beziehungen zaehlen zum Aufwand`() {
@@ -416,7 +416,7 @@ class ModelPathDecisionTest {
      * SPEC-385 Nr. 9 und Nr. 6: Eine erreichte ruhende Beziehung, die kein Ergebnis ändert, lässt `ALLOW` stehen; die
      * Grenze des Aufwands gilt je Durchlauf.
      *
-     * @spec SPEC-385 Nr. 6 und 9
+     * @spec SPEC-385 Nr. 6 und 9 Ergebnis und Aufwandgrenze je Durchlauf
      */
     @Test
     fun `ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je Durchlauf`() {

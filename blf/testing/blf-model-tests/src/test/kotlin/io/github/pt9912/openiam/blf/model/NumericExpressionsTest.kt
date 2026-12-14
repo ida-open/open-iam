@@ -173,7 +173,7 @@ class NumericExpressionsTest {
      * `equal` ist `eq` für jeden Typ: Nach Nr. 6 und Nr. 8 vergleicht `eq` zwei `TEXT` nach Codepunkten, ohne
      * Normalisierung, sodass `é` als ein Codepunkt nicht `e` mit Akzentzeichen gleicht.
      *
-     * @spec SPEC-460 Nr. 6, 7 und 8
+     * @spec SPEC-460 Nr. 7 und 8 Zahlenvergleich und Textgleichheit ohne Normalisierung
      */
     @Test
     fun `Vergleich nach dem Zahlenwert ueber INTEGER und DECIMAL`() {
@@ -275,7 +275,7 @@ class NumericExpressionsTest {
      * SPEC-460 Nr. 6 und 10: `min` und `max` über Zahlen (`INTEGER`, wenn alle `INTEGER`) oder über eine Sammlung; einer
      * leeren Sammlung fehlt das Ergebnis.
      *
-     * @spec SPEC-460 Nr. 6 und 10
+     * @spec SPEC-460 Nr. 6 und 10 Ergebnis von min und max, auch bei leerer Sammlung
      */
     @Test
     fun `min und max ueber Zahlen und Sammlungen, eine leere Sammlung ergibt keinen Wert`() {

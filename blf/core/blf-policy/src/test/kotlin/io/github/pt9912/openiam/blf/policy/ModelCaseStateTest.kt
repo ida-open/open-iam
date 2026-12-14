@@ -41,7 +41,7 @@ class ModelCaseStateTest {
     /**
      * SPEC-388 Nr. 7 a) und b): `find` liefert das Objekt mit dem Mandanten der Sicht, eine fremde Kennung nicht.
      *
-     * @spec SPEC-388 Nr. 7 a) und b)
+     * @spec SPEC-388 Nr. 7 a) und b) Mandant der Lesesicht, Objektsuche und unbekannte Kennung
      */
     @Test
     fun `find liefert das Objekt im Mandanten der Sicht`() {
@@ -81,12 +81,10 @@ class ModelCaseStateTest {
     }
 
     /**
-     * SPEC-388 Nr. 7 a) und Nr. 7 (`relations` aufsteigend nach `relationId`), SPEC-384 Nr. 4 (`dormant` einer
-     * Beziehung der Ausgangslage): `relations` liefert die Beziehungen der Art am genannten Ende im Mandanten der
-     * Sicht mit dem Kennzeichen ruhend, nach `relationId` hinter `after`, höchstens `limit`.
+     * Die Lesesicht übernimmt das Ruhensmerkmal der bereits aufgebauten Beziehung. Sie liefert die Beziehungen
+     * der Art am genannten Ende nach `relationId`, hinter `after` und höchstens `limit` (SPEC-388 Nr. 7).
      *
-     * @spec SPEC-388 Nr. 7 a)
-     * @spec SPEC-384 Nr. 4 Ruhensmerkmal der Ausgangslage
+     * @spec SPEC-388 Nr. 7 und Nr. 7 a) Auswahl nach Ende, Paginierung und gelieferter dormant-Wert
      */
     @Test
     fun `relations liefert je Art und Ende nach relationId hinter after`() {

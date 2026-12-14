@@ -63,7 +63,7 @@ class GuardPreviewTest {
      * Die Auswahl nennt die gelesene Definition.
      *
      * @spec SPEC-386 Nr. 4 f)
-     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-388 Nr. 1 d) Auswahl der gelesenen Attributdefinition
      */
     @Test
     fun `der Wert der Vorschau entscheidet ueber den Vorteil`() {
@@ -78,7 +78,7 @@ class GuardPreviewTest {
     /**
      * V2: SPEC-388 Nr. 1 d) — bei `MissingInput` endet die Prüfung mit `POLICY_UNAVAILABLE`.
      *
-     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-388 Nr. 1 d) Guard-Ergebnis nach Rückgabe von MissingInput
      * @spec LH-FA-50 g) nicht auswertbare Vorschau
      */
     @Test
@@ -91,8 +91,8 @@ class GuardPreviewTest {
     /**
      * V3: SPEC-388 Nr. 1 d) — bei `LimitExceeded` meldet der Aufrufer `POLICY_LIMIT_EXCEEDED`.
      *
-     * @spec SPEC-388 Nr. 1 d)
-     * @spec LH-FA-50 g) Aufwandgrenze der Vorschau
+     * @spec SPEC-388 Nr. 1 d) Guard-Ergebnis nach Rückgabe von LimitExceeded
+     * @spec LH-FA-50 g) Verweigerung nach gemeldetem Überschreiten der Aufwandgrenze
      */
     @Test
     fun `LimitExceeded der Vorschau ist POLICY_LIMIT_EXCEEDED`() {
@@ -128,7 +128,7 @@ class GuardPreviewTest {
      * `POLICY_LIMIT_EXCEEDED`.
      *
      * @spec SPEC-386 Nr. 4 f) und Nr. 5
-     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-388 Nr. 1 d) der Guard addiert den gemeldeten Aufwand
      * @spec LH-FA-50 g) Aufwandgrenze beim Vergleich
      */
     @Test
@@ -160,10 +160,10 @@ class GuardPreviewTest {
     }
 
     /**
-     * V8: SPEC-386 Nr. 4 f) und g) — die Vorprüfung schließt eine Regel nicht über einen gespeicherten berechneten Wert
-     * `subject.*` aus; die Prüfung nimmt den Wert der Vorschau. Gespeichert ist `clearance` `tief`, nachher `hoch`.
+     * V8: Der berechnete Wert `clearance` an `subject.*` ist gespeichert `tief`. Die Vorprüfung lässt die Regel weiter
+     * zu. Das Double meldet vorher `tief`, nachher `hoch` und `pending = false` (SPEC-386 Nr. 4 f)).
      *
-     * @spec SPEC-386 Nr. 4 f) und g)
+     * @spec SPEC-386 Nr. 4 f) Vorfilter und Vergleich mit vorhergesagtem subject-Wert
      */
     @Test
     fun `berechneter Wert subject bleibt in der Vorpruefung offen`() {
@@ -277,11 +277,10 @@ class GuardPreviewTest {
     }
 
     /**
-     * V14: SPEC-388 Nr. 1 d) und SPEC-386 Nr. 4 g) — die Auswahl nennt als Kandidaten für ausstehende Neuberechnung
-     * den gelesenen berechneten Wert des geänderten Objekts.
+     * V14: Die an das Vorschau-Double übergebene Auswahl nennt den gelesenen Wert des geänderten Objekts als
+     * Kandidaten für ausstehende Neuberechnung.
      *
-     * @spec SPEC-388 Nr. 1 d)
-     * @spec SPEC-386 Nr. 4 g)
+     * @spec SPEC-388 Nr. 1 d) übergebener pendingCandidates-Eintrag für das geänderte Objekt
      */
     @Test
     fun `die Auswahl nennt den gelesenen Wert des geaenderten Objekts als Kandidaten`() {

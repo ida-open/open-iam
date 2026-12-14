@@ -52,8 +52,8 @@ class ModelPackageReadTest {
      * und `DENY`, `metadata` aus Zeichenketten (SPEC-463 Nr. 1 d)) und bekannten `schemaRefs` hat keinen Verstoß, und
      * sein Fall besteht.
      *
-     * @spec SPEC-384 Nr. 1 und 2
-     * @spec SPEC-463 Nr. 1 d) gültige metadata
+     * @spec SPEC-384 Nr. 1 und 2 Annahme der im gültigen Paket ausgefüllten Regelteile
+     * @spec SPEC-463 Nr. 1 d) Annahme von metadata als Objekt aus Zeichenketten
      */
     @Test
     fun `gueltiges Modell mit jedem Regelteil hat keinen Verstoss`() {
@@ -113,8 +113,8 @@ class ModelPackageReadTest {
      * Grenze: `principal.principalId`, `principal.principalType` und `principal.systemRoles` fehlen, weil der
      * Ausdruck sie gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
      *
-     * @spec SPEC-384 Nr. 2 d)
-     * @spec SPEC-460 Nr. 3 b) und Nr. 6 unterstützte Quellen und Signaturen
+     * @spec SPEC-384 Nr. 2 d) Annahme der im Aufbau vertretenen Quellen
+     * @spec SPEC-460 Nr. 3 b) und Nr. 6 Annahme der im Aufbau vertretenen Quellen und Signaturen
      */
     @Test
     fun `Bedingungen mit jeder Quelle und zulaessiger Signatur werden angenommen`() {

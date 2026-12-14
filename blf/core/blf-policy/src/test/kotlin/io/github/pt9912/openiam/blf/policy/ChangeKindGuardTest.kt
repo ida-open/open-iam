@@ -202,10 +202,9 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A9: SPEC-385 Nr. 1 — eine Regel mit `process` passt allein auf die Frage dieses Prozesses, nicht auf die einer
-     * Identität; ihr Wegfall oder Gewinn ist für die eigene Person kein Vorteil.
+     * A9: Im Vorteilsvergleich für die eigene Identität lässt der Guard die Regel mit `process` außer Betracht.
      *
-     * @spec SPEC-385 Nr. 1
+     * @spec SPEC-384 Nr. 2 g) Prozessregel zählt im Vorteilsvergleich für Identitäten nicht
      */
     @Test
     fun `Regel eines Prozesses zaehlt fuer die eigene Identitaet nicht`() {
@@ -220,7 +219,7 @@ class ChangeKindGuardTest {
      * A10: SPEC-386 Nr. 3, 4 b) und e) — eine in dieser Änderung angelegte Identität der eigenen Person zählt als `i`;
      * vorher war für sie nichts möglich. Gewinnt sie mit ihren Werten eine Erlaubnis, ist es ein Vorteil.
      *
-     * @spec SPEC-386 Nr. 3 und Nr. 4 b) und e)
+     * @spec SPEC-386 Nr. 4 b) und e) vom Double gelieferte neu angelegte Identität zählt als i
      */
     @Test
     fun `angelegte Identitaet der eigenen Person zaehlt als i`() {
@@ -235,11 +234,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A12: SPEC-386 Nr. 4 d) — ist die Menge der objektseitigen Enden vorher und nachher gleich, wird kein Objekt
-     * gesucht: Eine hinzukommende Zugehörigkeit einer fremden Identität an einer Einheit, an der die eigene schon
-     * hängt, braucht bei 1 und bei 20 Dokumenten unter der Einheit dieselbe kleinste Grenze.
+     * A12: Die eigene Identität erreicht die Einheit schon. Der Guard braucht dieselbe kleinste Aufwandgrenze,
+     * wenn eine fremde Identität hinzukommt und an der Einheit ein oder zwanzig Dokumente hängen.
      *
-     * @spec SPEC-386 Nr. 4 d)
+     * @spec SPEC-386 Nr. 4 d) gleicher Aufwand bei unveränderten objektseitigen Enden
      */
     @Test
     fun `gleiche Menge der Enden kostet unabhaengig von der Zahl der Dokumente gleich viel`() {
@@ -254,11 +252,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A13: SPEC-386 Nr. 4 d) und f) — bei geändertem Wert eines Objekts zählt allein dieses, und die Vorprüfung sucht
-     * kein Objekt: Hängen an der eigenen Identität 1 oder 20 Dokumente, braucht die Änderung eines davon dieselbe
-     * kleinste Grenze.
+     * A13: Der Guard braucht beim geänderten Wert eines Dokuments dieselbe kleinste Aufwandgrenze, wenn an der
+     * eigenen Identität ein oder zwanzig Dokumente hängen.
      *
-     * @spec SPEC-386 Nr. 4 d) und f)
+     * @spec SPEC-386 Nr. 4 d) gleicher Aufwand bei einem geänderten Objektwert
      */
     @Test
     fun `geaenderter Wert eines Objekts kostet unabhaengig von weiteren Objekten gleich viel`() {
@@ -272,11 +269,10 @@ class ChangeKindGuardTest {
     }
 
     /**
-     * A14: SPEC-386 Nr. 4 d) — über die hinzugekommenen Enden vergleicht die Prüfung je erreichtem `x` in aufsteigender
-     * Reihenfolge von Typ und Kennung und bricht beim ersten Vorteil ab: Unter 20 Dokumenten an der Einheit braucht der
-     * Vorteil am Dokument mit der kleinsten Kennung eine kleinere Grenze als der Vorteil allein an einem späteren.
+     * A14: Die kleinste Aufwandgrenze ist niedriger, wenn der Vorteil am Dokument mit der kleinsten Kennung
+     * entsteht. Alle Dokumente haben denselben Typ.
      *
-     * @spec SPEC-386 Nr. 4 d)
+     * @spec SPEC-386 Nr. 4 d) früherer Abbruch beim Dokument mit der kleinsten Kennung
      */
     @Test
     fun `der Vergleich laeuft aufsteigend und endet beim ersten Vorteil`() {
@@ -374,7 +370,7 @@ class ChangeKindGuardTest {
      * verglichen: Wacht die Beziehung zur eigenen Identität auf, entsteht in der Sicht ohne ruhende Beziehungen der Weg
      * einer Erlaubnis, und das ist ein Vorteil.
      *
-     * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-388 Nr. 1 b) Delta für eine Änderung allein des Ruhens
      * @spec SPEC-386 Nr. 4 a)
      */
     @Test

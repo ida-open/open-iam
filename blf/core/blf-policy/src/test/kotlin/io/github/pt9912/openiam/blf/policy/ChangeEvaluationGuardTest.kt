@@ -122,7 +122,7 @@ class ChangeEvaluationGuardTest {
      * `rank` 2 wahr: Die Arithmetik wird ausgewertet, und die Änderung ist ein Vorteil.
      *
      * @spec SPEC-386 Nr. 4 a)
-     * @spec SPEC-186 Nr. 3 und 7
+     * @spec SPEC-186 Nr. 3 und 7 add in einer Modellbedingung
      * @spec SPEC-460 Nr. 7
      */
     @Test
@@ -189,7 +189,7 @@ class ChangeEvaluationGuardTest {
      * Stellen sind Werte und die Prüfung besteht; eins darüber, 39 Stellen und Division durch null sind
      * `Reject(POLICY_UNAVAILABLE)`.
      *
-     * @spec SPEC-460 Nr. 7 a)
+     * @spec SPEC-460 Nr. 7 a) Rechenergebnisse an der Grenze und Division durch null
      * @spec SPEC-385 Nr. 6
      * @spec SPEC-386 Nr. 5
      * @spec LH-FA-50 g) Zahlengrenzen
@@ -221,8 +221,7 @@ class ChangeEvaluationGuardTest {
      * durch `EffectiveRoleSource` ergibt `Reject(POLICY_UNAVAILABLE)`; `ScopeViolation` und ein `Error` erreichen den
      * Aufrufer (`TransactionFailed` prüft W12 in [RightsChangeGuardTest]).
      *
-     * @spec SPEC-388 Nr. 1 a)
-     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-388 Nr. 1 a) Fehlerausgänge des Guards beim Lesen
      * @spec LH-FA-50 g) nicht auswertbare Policy
      */
     @Test
@@ -245,7 +244,7 @@ class ChangeEvaluationGuardTest {
      * Identität; die Prüfung besteht, und allein die Position mit Identität steht in `evaluatedActorIndexes`.
      *
      * @spec SPEC-388 Nr. 1 a)
-     * @spec SPEC-386 Nr. 3
+     * @spec SPEC-386 Nr. 3 keine berücksichtigte Identität bei leerer Zuordnung
      */
     @Test
     fun `Position ohne Identitaet fehlt in Allow`() {
@@ -282,12 +281,11 @@ class ChangeEvaluationGuardTest {
     }
 
     /**
-     * E8: SPEC-386 Nr. 4 g), SPEC-388 Nr. 1 d) — `pendingCandidates` nennt den berechneten Wert, den der Vergleich
-     * liest: am Dokument [REACHED], das er über die neue Beziehung `document_owner` erreicht, am Dokument mit Vorherbild
-     * im Delta und an der Identität aus `P`.
+     * E8: Das Vorschau-Double erfasst `pendingCandidates` und liefert eine leere Werteliste. Die Auswahl nennt
+     * den gelesenen berechneten Wert am erreichten Dokument, im Vorherbild des geänderten Dokuments und an der
+     * Identität aus `P`.
      *
-     * @spec SPEC-386 Nr. 4 g)
-     * @spec SPEC-388 Nr. 1 d)
+     * @spec SPEC-388 Nr. 1 d) übergebene pendingCandidates je Herkunft des Werts
      */
     @Test
     fun `Kandidaten der Vorschau nennen jedes gelesene x`() {

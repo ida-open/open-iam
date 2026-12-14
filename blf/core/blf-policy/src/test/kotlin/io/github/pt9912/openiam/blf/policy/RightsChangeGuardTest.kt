@@ -85,7 +85,7 @@ class RightsChangeGuardTest {
     /**
      * W1: SPEC-386 Nr. 3 bis 5 — die eigene Person gewinnt eine Erlaubnis, die Änderung ist abgewiesen.
      *
-     * @spec SPEC-386 Nr. 3 bis 5
+     * @spec SPEC-386 Nr. 4 und 5 Abweisung beim Gewinn einer Erlaubnis für die zugeordnete Identität
      * @spec LH-FA-50 h) Abweisung eines Vorteils
      */
     @Test
@@ -97,7 +97,7 @@ class RightsChangeGuardTest {
      * W2: SPEC-386 Nr. 3 und SPEC-388 Nr. 1 a) — dieselbe Änderung durch einen Dritten besteht, und seine Position ist
      * geprüft.
      *
-     * @spec SPEC-386 Nr. 3
+     * @spec SPEC-386 Nr. 3 Vergleich für die dem Dritten zugeordnete Identität
      * @spec SPEC-388 Nr. 1 a)
      */
     @Test
@@ -279,7 +279,7 @@ class RightsChangeGuardTest {
      * Identität ein Vorteil ist, weist der Guard für einen Eintrag ohne Identität vorher und nachher nicht ab. Welche
      * Positionen `Allow` dabei nennt, prüft der Fall nicht.
      *
-     * @spec SPEC-386 Nr. 3
+     * @spec SPEC-386 Nr. 3 ausbleibender Vorteil bei vom Double leer gelieferter Zuordnung
      */
     @Test
     fun `ein Principal ohne Identitaet hat keinen Vorteil`() {
@@ -292,7 +292,7 @@ class RightsChangeGuardTest {
      * W16: SPEC-388 Nr. 1 b) und SPEC-386 Nr. 4 — das Zurückschreiben berechneter Werte wird wie ein Befehl
      * verglichen: Steigt `score` am Dokument der eigenen Identität über 3, ist es ein Vorteil; sinkt er, keiner.
      *
-     * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-388 Nr. 1 b) Auswertung eines geplanten Deltas mit RECALCULATION_WRITE
      * @spec SPEC-386 Nr. 4
      */
     @Test
@@ -354,8 +354,7 @@ class RightsChangeGuardTest {
      * Beenden und damit `POLICY_UNAVAILABLE`; das Beenden derselben Zuweisung an der eigenen Identität, deren Rolle
      * allein einen Namen ohne Verbot trägt, besteht mit der Position des Handelnden.
      *
-     * @spec SPEC-386 Nr. 7 b)
-     * @spec SPEC-388 Nr. 1 a)
+     * @spec SPEC-386 Nr. 7 b) Abgrenzung einer Verlängerung gegenüber dem Beenden
      */
     @Test
     fun `im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden`() {
@@ -373,13 +372,8 @@ class RightsChangeGuardTest {
     }
 
     /**
-     * SPEC-386 Nr. 7 b) und SPEC-388 Nr. 1 a): Im Kontext `PROCESSING` besteht allein das Beenden von Zuweisungen, hier
-     * ohne Handelnde mit leerer Menge. Jedes weitere Delta neben dem Beenden — Relation, Objekt, Rolle, Vermerk, neue
-     * Zuweisung, Zuordnung einer Identität oder eines Principals, Anfrage, Ausnahme — und eine schon beendete Zuweisung
-     * sind `POLICY_UNAVAILABLE`.
-     *
-     * @spec SPEC-386 Nr. 7 b)
-     * @spec SPEC-388 Nr. 1 a)
+     * Die Probe mit `PROCESSING` besteht beim reinen Beenden mit leerer Menge geprüfter Handelnder. Mit weiteren
+     * Delta-Bestandteilen oder einer schon beendeten Zuweisung gibt der Guard `POLICY_UNAVAILABLE` zurück.
      */
     @Test
     fun `im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu`() {
