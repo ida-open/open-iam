@@ -282,6 +282,15 @@ bestätigten Ergebnisse blieben protokolliert. Alle 20 Ereignisproben liefen auf
 von `6934dc65c` erneut. `git diff --name-only f3f801fc5 6934dc65c -- blf` nennt allein
 `CalculationEventTest.kt`. Die übrigen Einträge belegen die quellgleichen Fälle auf dem ersten Teststand.
 
+Auf `f38766be2` prüfte eine isolierte Persistenzprobe beide kanonischen Typversionen in den regulären Objektzeilen
+und in allen drei Versionen der Person-Objektfolge. Neun Gegenproben färbten die zugehörigen Fälle erneut rot:
+stummes Objektschreiben, Gruppengröße, Rest und ruhender Mandant beim Runner sowie Gruppengröße, Cursor,
+gepinnte Version, Urheberweitergabe und die Weiterarbeit im anderen Mandanten bei Aktivierung.
+Der Quelldiff `3b42b6425..f38766be2` enthält unter `blf/` die Snapshot-Ableitung in der Testkit-Fixture und den
+Urheber-Tag. Die übrigen Engine-Belege betreffen quellgleiche Fälle. Die weiteren Testkit-Belege dokumentieren
+ihren jeweiligen früheren Teststand. Die Version der Typdeklaration lässt Fälligkeit, Lease, Scope, Auswahl
+nach Typ und Kennung sowie die Regeln der Aktivierungsstände im Aufbau gleich.
+
 | Stelle | Einzeln geänderte Bedingung | Roter Fall |
 |---|---|---|
 | `RecalculationWorker` | `val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false` → `val moreActivations = catchup?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false` | `RecalculationWorkerTest`: Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort · Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf |
