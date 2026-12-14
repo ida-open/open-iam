@@ -590,7 +590,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-428` | 6 | 0 | 0 | 0 |
 | `SPEC-429` | 8 | 0 | 0 | 0 |
 | `SPEC-440` | 49 | 0 | 0 | 0 |
-| `SPEC-441` | 101 | 0 | 79 | 0 |
+| `SPEC-441` | 101 | 0 | 80 | 0 |
 | `SPEC-442` | 5 | 0 | 0 | 0 |
 | `SPEC-443` | 12 | 0 | 1 | 0 |
 | `SPEC-444` | 1 | 0 | 0 | 0 |
