@@ -446,7 +446,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Baustein-Fall · Fall schreibt Ist fest, wo die Spezifikation schweigt · Fallname sagt mehr als der Fall · Tragende
   Stelle ohne Fall.
 - **Benannte Spec-Lücken:** E1 bis E7 aus §3 und die Zeile ohne Fall E8 (`RecordPrincipalIdentity.lockAssignments`,
-  V-1), Träger [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) mit Ziel, DoD
+  V-1), Träger
+  [slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md)
+  mit Ziel, DoD
   und §3; die geschützte Änderung und die Revisionen trägt
   [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md).
 - **Gate-Beleg:** `main` (`cf21f1931`) in `da5ab4dad` gemergt, Konflikt allein in der Historie von
