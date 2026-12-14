@@ -44,7 +44,7 @@ zum verbleibenden Sperrvermerk passende Datensätze auch nach der Wiederanwendun
 Vermerkarchiv als gesperrt ab.
 
 **Übernimmt:** Aus
-[slice-416](../in-progress/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+[slice-416](../next/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 G1 den produktiven Verknüpfungs- und Vermerkschreiber sowie die Bindung der vollständigen IAM-Identitätslöschung
 mit Ablage, Restore und anschließendem Quellenlauf.
 
