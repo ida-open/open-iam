@@ -84,12 +84,12 @@ Die Träger führen den übernommenen Satz oder Pflichtfall mit Ort und erwartet
 Der Architect hält je Katalogzeile fest, welche Teilbelege zusammen das geltende Orakel tragen und ob dafür eine
 Präzisierung der Zeile nötig ist.
 
-- [ ] `make gates` grün. Die Closure hält die Stempelpflicht für Integrations- und Generator-Einheiten ein.
-- [ ] Review und Verifikation durch getrennte Kontexte. Die Reports liegen unter `docs/reviews/`.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün. Die Closure hält die Stempelpflicht für Integrations- und Generator-Einheiten ein.
+- [x] Review und Verifikation durch getrennte Kontexte. Die Reports liegen unter `docs/reviews/`.
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags entfällt (interne Nachweisplanung).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
@@ -249,7 +249,19 @@ Satztabelle benannte Nachweis jedes seiner Pflichtorakel in jeder geforderten Ko
 Die beobachtete Abweichung zwischen Testlauf und fachlichem Szenarionachweis ist im vorhandenen Eintrag
 `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` mit dem Beleg aus Slice 429 verankert.
 
-Review, Verifikation, Gate-Beleg und Abschluss-Häkchen ergänzt die Closure.
+Die vier unabhängigen Berichte sind in `aa2b93e42` übernommen.
+
+| Rolle | Verdikt und Beleg |
+|---|---|
+| Review | F-1 bis F-4 an den Trägerplänen, [Erstbericht](../../../reviews/2026-12-14-slice-455-review.md). |
+| Nachschau | F-1 bis F-4 behoben auf `2c18f101a`, [Bericht](../../../reviews/2026-12-14-slice-455-review-nachschau.md). |
+| Verifier | V-1/V-2 zum Aktivierungs- und Rückschreiborakel, [Bericht](../../../reviews/2026-12-14-slice-455-verifikation.md). |
+| Nachverifikation | V-1 und V-2 geschlossen auf `6675fb93c`, [Bericht](../../../reviews/2026-12-14-slice-455-nachverifikation.md). |
+
+**Läufe:** `make -j2 gates` auf `main` bei `491f0612c` Exit 0 nach 322 s einschließlich Stempelprüfung. Der gemeinsame Diff zur Ausgangsbasis umfasst ausschließlich Planungs- und Review-Dokumente.
+Ein E2E-Closure-Auslöser nach `SPEC-542` Anm. 10 Nr. 7 entfällt.
+
+**Beobachtungs-Register:** Der [Beleg zur Übergabe der Pflichtorakel](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-455.md) hält die Nacharbeit an den E2E-Trägern fest.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
