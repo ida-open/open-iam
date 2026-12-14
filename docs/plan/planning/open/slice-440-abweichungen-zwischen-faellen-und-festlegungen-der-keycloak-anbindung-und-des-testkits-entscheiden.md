@@ -80,10 +80,17 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    Ports in `blf-api`, `SourcePort` liegt in `open-iam-api`, sein Block mit den drei Teilen steht in `SPEC-366`
    Nr. 10. Lesart A: Der Tag zeigt auf `SPEC-366` Nr. 10, `SPEC-441` Nr. 10 b) bleibt als Rangzeiger der Regel.
    Lesart B: `SPEC-441` Nr. 10 gilt für jeden Port, den die Spezifikation in Teile schneidet; dann sagt sie es.
+   `SPEC-366` Nr. 10 verweist selbst auf `SPEC-441` Nr. 10 und `SPEC-181`, spricht für Lesart B.
 8. **Frage an den Architect — „Vertrag“ in `SPEC-104`:** Meint „Vertrag“ in `SPEC-104` jeden Vertrag in
    `open-iam-api`? Die Antwort entscheidet, ob ein Satz in `SPEC-104` die Java-Nutzbarkeit der fünf Verträge
    (`JavaCallersTest`, Tag `SPEC-104`, Review F-15) festlegt oder ob ein Pflichtfall sie trägt; bis dahin zählt der
    Tag der fünf Verträge die größere Zusage.
+9. **`TGT-CT-12` zweiter Fall, Feld „ungeschrieben“:** `KeycloakTargetKindsTest` „TGT-CT-12 weist das Ziel den ersten
+   Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren“ (Tag `TGT-CT-12 zweiter Fall`).
+   `SPEC-450` Nr. 10 nennt für `keycloak` ein freischaltbares Feld; der Connector führt keines, `emailVerified` kommt
+   im Hauptcode nicht vor, der Fall prüft den Teil „Feld ungeschrieben“ nicht. Lesart A: Der Connector führt das Feld,
+   der Code ändert sich und der Fall prüft es. Lesart B: Die Spezifikation nennt das Feld nur für ein Ziel, das es
+   führt; dann trägt der Tag nur den Teil, den der Fall prüft. `wave-006-adapter` trägt den Fall 2 nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -101,7 +108,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Je Nummer 1 bis 8 steht die Wahl des Architects in §3 vor dem ersten Eingriff (Lesart und
+- [ ] Entscheidung: Je Nummer 1 bis 9 steht die Wahl des Architects in §3 vor dem ersten Eingriff (Lesart und
       Wortlaut der Stelle); wo die Spezifikation die Reaktion festlegt, steht sie in `spec/specification.md`, ohne ADR
       und Slice im Text; wo sie schweigen bleibt, steht die Stelle in §7 als benannte Grenze mit Träger.
 - [ ] Fälle und Code: Zustandsraum und Satztabelle in §3 vor dem ersten Fall. Zustandsraum je Nummer aus dem Wortlaut:
@@ -133,7 +140,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-450`, `SPEC-220`, `SPEC-365`, `SPEC-138`, `SPEC-452`, `SPEC-299`, `SPEC-366`, `SPEC-104`, Historie) | update | Reaktionen und Lesarten der Nummern 1 bis 8, soweit der Architect sie festlegt |
+| `spec/specification.md` (`SPEC-450`, `SPEC-220`, `SPEC-365`, `SPEC-138`, `SPEC-452`, `SPEC-299`, `SPEC-366`, `SPEC-104`, Historie) | update | Reaktionen und Lesarten der Nummern 1 bis 9, soweit der Architect sie festlegt |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetTest`, `KeycloakTargetVerbotTest`, `KeycloakTargetOwnershipTest`, `KeycloakTargetVergleichTest`, `KeycloakTargetKindsTest`) | update | Fälle und Tags nach der Entscheidung |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` | update (bedingt) | wo die Entscheidung das Ist des Connectors ändert (Nr. 1 bis 4) |
 | `iam/testing/open-iam-testing/src/test/` (`ContractGateTest`, Katalog des Doubles) | update (bedingt) | Nr. 6, wenn der Katalog wächst |
