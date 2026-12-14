@@ -330,7 +330,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `ProcessWorkerTest` 2 von 2, `AuditCheckpointSignaturesTest` 2 von 2, `CommandLedgerTest` 2 von 2, `SecurityTest`
     25 von 28, `PseudonymEqualityFormsTest` 7 von 7, `FreigabenachweisTest` 1 von 31 („eine INSTALLATION_ID
     ausserhalb der Form …“): zusammen 85, Träger
-    [slice-445](../next/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) (die
+    [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) (die
     Kandidaten nennen dort §1; `RuleChecker.kt` nennt `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 und Nr. 4, `SPEC-462` Nr. 2 bis
     4, `SPEC-005` Nr. 2 und `SPEC-027` selbst, F-7, V-6).
   - `SecurityTest` 2 von 28 („POL CT 20 …“): Träger slice-442 (siehe oben).
@@ -397,7 +397,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices dieser Closure** (alle in `open/`, in den Wellen geführt; wenige Träger, keiner je Befund):
   [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   (wave-004-kern, Architect: sechs Fälle, die das Ist festschreiben, F-2, V-2, V-3, Abweichung 1),
-  [slice-445](../next/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
+  [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
   (wave-011-testabdeckung, Test-Slice: 85 Bestandsfälle ohne Kennung, F-7, V-6) und die Erweiterung von
   [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: `POL-CT-20` als zweiter Fall des Rands, F-8, V-5).
