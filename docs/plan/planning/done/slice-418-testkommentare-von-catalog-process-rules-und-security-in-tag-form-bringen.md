@@ -330,7 +330,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `ProcessWorkerTest` 2 von 2, `AuditCheckpointSignaturesTest` 2 von 2, `CommandLedgerTest` 2 von 2, `SecurityTest`
     25 von 28, `PseudonymEqualityFormsTest` 7 von 7, `FreigabenachweisTest` 1 von 31 („eine INSTALLATION_ID
     ausserhalb der Form …“): zusammen 85, Träger
-    [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md) (die
+    [slice-445](../in-progress/slice-445-bestandsfaelle-ohne-kennung-von-rules-catalog-process-und-security-taggen.md)
+    (die
     Kandidaten nennen dort §1; `RuleChecker.kt` nennt `SPEC-460` Nr. 5, `SPEC-461` Nr. 2 und Nr. 4, `SPEC-462` Nr. 2 bis
     4, `SPEC-005` Nr. 2 und `SPEC-027` selbst, F-7, V-6).
   - `SecurityTest` 2 von 28 („POL CT 20 …“): Träger slice-442 (siehe oben).
