@@ -25,3 +25,6 @@ slice-419“ (Suchbegriffe je Satz im Bericht).
 **Wirkung seit slice-445:** Träger der Abweichungen aus slice-445: slice-444 (Nr. 7 bis 13: `REJECTED`-Ereignis,
 `INSTALLATION_ID`, aktive Mandanten, Bereinigung im Worker, Sperren je Versuch, `identityId`, gespeicherte Definition)
 und slice-448 (Nr. 9 bis 12: Long-Darstellung, I-JSON und Geltungsraum, Feldwerte des Abbruchs, werfender Log-Handler).
+
+**Wirkung seit slice-441:** Träger der Abweichungen aus slice-441: slice-440 (Nr. 7 Hinweis zu `SPEC-366` Nr. 10,
+Nr. 9 `TGT-CT-12` zweiter Fall) und slice-448 (Nr. 18: Lesart von „nach `SPEC-341` Nr. 10“).

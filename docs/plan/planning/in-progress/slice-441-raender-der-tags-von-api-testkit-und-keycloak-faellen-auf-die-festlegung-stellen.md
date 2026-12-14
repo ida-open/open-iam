@@ -96,27 +96,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Klasse gelesen: §3 trägt vor dem ersten Eingriff den Zustandsraum und die Satztabelle. Zustandsraum je Stelle
+- [x] Klasse gelesen: §3 trägt vor dem ersten Eingriff den Zustandsraum und die Satztabelle. Zustandsraum je Stelle
       aus §1 (Wortlaut der Spezifikation): Typ des Ports (Driving Port mit Stelle · Driving Port ohne Stelle · Vertrag
       · Port mit Teilen) gegen die Aussage des Falls (Voreinstellung · Anzahl · Übersetzung); Tag (nennt Zusage der
       Stelle · nennt mehr) gegen Rumpf (prüft · prüft nicht). Satztabelle: jeder Satz von `SPEC-301` Nr. 1 a) und
       Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10, `SPEC-181`, `SPEC-104` und `SPEC-300` Nr. 2 b) mit Zelle und Fall,
       Probe mit Träger oder Ausnahme mit Grund.
-- [ ] Fälle und Tags: Jede Stelle aus §1 ist umgestellt (der Fall prüft die Stelle, die ihn trägt, der Tag nennt sie,
+- [x] Fälle und Tags: Jede Stelle aus §1 ist umgestellt (der Fall prüft die Stelle, die ihn trägt, der Tag nennt sie,
       der Freitext nennt die Grenze) oder steht mit Grund in §7; der Fall mit `isValid("a b")` trägt seinen Tag, der
       Hash-Vergleich ist auf Wertgleichheit gestellt oder entfällt in der Umzugsbilanz mit Entscheidung; jede
       Stellennummer ist gegen den Wortlaut gelesen. Die Fälle werden unter der Mutation „Wert der Zahl, Menge oder
       Voreinstellung im Hauptcode geändert, der Wortlaut hält“ nicht rot und unter „Verletzung der Stelle“ rot.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form; die Matrix liegt mit Commit vor, erzeugt
       nach dem letzten Merge von `main` in den Zweig; `make umzugsbilanz` meldet keinen Wegfall ohne Eintrag.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -342,7 +342,79 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+- **Stand der Closure:** Kopf des Implementers und der Nacharbeit `54ffec3c3`; `main` (mit slice-445 und der Regel
+  „Läufe und Speicher“) liegt im Zweig. Review F-1 bis F-7 und Verifikation (erfüllt mit zwei Text-Auflagen A-1, A-2,
+  beide in `54ffec3c3` geschlossen) sind unten mit Ausgang geführt; die Closure ändert keine Testquelle.
+- **Gegenstand und Ergebnis:** 98 Fälle stehen auf der Festlegung: `JavaCallersTest` 31, `KeycloakTargetVergleichTest`
+3,
+  `KeycloakTargetKindsTest` 33, `KeycloakTargetOwnershipTest` 7, `KeycloakTargetTest` 24. **Kein Nachtag:** Alle 98
+  trugen am Start ein `@spec` (Mehrfach-Tags). Der Slice stellt die Ränder der Tags und drei Rümpfe in
+  `JavaCallersTest.java` auf die Festlegung: `keineOperationTraegtEineVoreinstellung` (vierzehn Ports mit Satz),
+  `keinPortTraegtMehrAlsElfOperationen` (Nicht-leer-Prüfung statt der Zahl zehn), `tenantIdIsAClassWithValueEquality`
+  (Finalität, `null`, `isValid`-Grenzen, kein Hash-Vergleich). Die Keycloak-Dateien änderten allein Kommentare und Tags
+  (Nur-Kommentare-Vergleich der Verifikation: 0 Zeilen, Gegenprobe mit geändertem Literal: 2). Kein `src/main`, keine
+  Spezifikation, kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, also kein E2E.
+- **Mutationsproben** (Wegwerfkopie, Verifikation, `:open-iam-api:test --tests '*JavaCallersTest'`): zwölfte Operation
+an
+  `AccessRequestPort` rot (`keinPortTraegtMehrAlsElfOperationen`); Voreinstellung an `TenantAdministrationPort` rot
+  (`keineOperationTraegtEineVoreinstellung`); `TenantId` als `open class` rot; Voreinstellung an `PrincipalLinkPort`
+  (Port ohne Satz) grün, elfte Operation an `AccessRequestPort` grün — wie der Plan vorsieht.
+- **Zahlen:** Fälle 31 / 3 / 33 / 7 / 24 = 98 am Start und am Kopf gleich; `@spec`-Zeilen 32→35, 4→4, 45→47, 7→7,
+  43→43. `make umzugsbilanz`: Fälle 2309 gegen 2309, keine Befunde. `make spec-abdeckung`: 1196 Fälle mit Kennung,
+  0 Befunde, Matrix nach dem letzten Merge von `main` neu erzeugt.
+- **Review:** [Review](../../../reviews/2026-12-14-slice-441-review.md), merge-blockierend schmal (F-1 und F-2),
+Nacharbeit
+  in einer Runde. F-1 (MEDIUM, Klassen-KDoc nennt Voreinstellung an allen Ports), F-3 (LOW, KDoc zu den Verträgen),
+  F-4 (LOW, KDoc zur Nicht-leer-Prüfung) und F-5 (INFO, Stempel der Integrationseinheit) im Slice geschlossen. F-2
+  (MEDIUM, zwei Ist-Stellen ohne Träger): Träger vergeben (unten). F-6 (INFO, `SourcePort`): slice-440 Nr. 7 mit dem
+  Zusatz zu `SPEC-366` Nr. 10. F-7 (INFO, Pfad-Fälle rot unter der Schreibweise): slice-440 Nr. 5.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-441-verifikation.md), Verdikt erfüllt mit zwei
+  Text-Auflagen. A-1 (zwei Trümmerzeilen im KDoc von `tenantIdIsAClassWithValueEquality`) und A-2 (Plan §3 „fünf“
+  statt „drei“ Rümpfe) geschlossen in `54ffec3c3`. Offen blieb der Gate-Nachweis am Kopf: Die Closure liefert ihn
+  (`make gates` Exit 0, unten).
+- **Abweichungen zwischen Fall und Festlegung** (gebündelt an die Träger, kein neuer Slice):
+  - [slice-440](../open/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)
+    Nr. 9: `TGT-CT-12` zweiter Fall, Feld „ungeschrieben“ (`KeycloakTargetKindsTest`; der Connector führt kein
+    freischaltbares Feld, `SPEC-450` Nr. 10). Nr. 7 trägt den Zusatz: `SPEC-366` Nr. 10 verweist selbst auf `SPEC-441`
+    Nr. 10 und `SPEC-181`, spricht für Lesart B.
+  - [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+    Nr. 18 (Nr. 13 bis 17 sind dort für slice-449 vorgesehen): Lesart von „Typen und Kennungen nach `SPEC-341` Nr. 10“
+    in
+    `SPEC-349` Nr. 7 und `SPEC-366` Nr. 10 (Frage an den Architect; Träger von Lesart (1)).
+  - Aus der Träger-Tabelle in §3 unverändert: slice-440 Nr. 3, 4, 5 und 8.
+- **Risiken aus §6, Ausgang:** (1) Ein Fall, der das Ist festschrieb, wechselt die Menge: eingetreten (drei Rümpfe),
+  der Eingang von `open-iam-api` und `open-iam-connector-keycloak` änderte sich, `make gates` fuhr die Einheiten, die
+  Stempel liegen im Zweig; der Stempel der Integrationseinheit des Keycloak-Connectors gilt für den Stand nach dem
+  Merge von `main` (`make integration-test`, Exit 0). (2) Eine Stelle braucht die Entscheidung aus slice-440:
+  eingetreten
+  für `TGT-CT-12` zweiter Fall und `SourcePort`, sie stehen als Nr. 9 und Nr. 7 dort, nicht als Ausnahme hier.
+- **Was hat funktioniert:** Der Nur-Kommentare-Vergleich mit Gegenprobe trennte „nur Kommentare“ von den drei Rümpfen
+  belegbar; die Mutationstabelle in §3 vor dem Lauf nannte die Farben, die Verifikation fuhr sie unabhängig und fand
+  dieselben.
+- **Was ging anders als geplant:** (a) Der Auftrag sagte „nur Kommentare und Tags“, der Plan sah drei Rumpfänderungen
+  vor; der Nutzer gab sie ausdrücklich frei. (b) Der Auftrag nannte einen „Nachtag“ (1+1+12+0+19); das war ein
+  Messfehler: `@spec`-Zeilen minus Fälle je Datei, also Mehrfach-Tags, alle 98 Fälle trugen ein `@spec`. (c) Dritter
+  Lauf der Klasse „Ist-Hinweis ohne Träger“ nach slice-420 F-3 und slice-447 F-3 (F-2): zwei Ist-Stellen standen im
+  Plan ohne Nummer eines Trägers.
+- **Doku-Update:** keiner. Der Diff ändert Testquellen, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
+  Validator: n/a (interne Wartung der Testkommentare und -rümpfe).
+- **Folge-Slices dieser Closure:** keiner. Die Abweichungen gehen als Nr. 9 und Nr. 7 an slice-440 und als Nr. 18 an
+  slice-448.
+- **Steering-Loop-Eintrag (Lerneintrag):** Keine neue Regel. Beobachtung: Ein Ist-Hinweis ohne Träger steht zum dritten
+  Mal im Review (slice-420, slice-447, slice-441); jedes Mal trug der Plan den Hinweis, aber die Nummer des Trägers
+  fehlte. Träger der Beobachtung: `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (Evidence `slice-441.md`); die
+  Regeln
+  7 und 11 des Eintrags „seit slice-424“ und „seit slice-447“ in `docs/plan/planning/wave-011-testabdeckung.md` §5
+  tragen die Klasse, ein weiterer Satz wäre dieselbe Forderung ein viertes Mal. Die Wellen-Closure liest den Eintrag.
+  Benannt, ohne Träger außer dem Plan: Eine Zahl „Fälle ohne Kennung“ aus `@spec`-Zeilen minus Fällen zählt
+  Mehrfach-Tags, nicht Nachtags; Plan §3 trägt die Messung je Datei.
+- **Beobachtungs-Register:** Evidence `slice-441.md` in `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`,
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` und `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
+  (jetzt 9 Dateien). Keine neue Beobachtung.
+- **Belege:** `make gates` Exit 0 auf dem Stand nach dem Merge von `main` und der Träger-Nachträge (Closure); danach
+  `make integration-test` Exit 0 (fünf Einheiten PASS, Stempel der Keycloak-Einheit neu), `make spec-abdeckung` Exit 0
+  (0 Befunde), `make umzugsbilanz` Exit 0 (2309 gegen 2309), `make docs-check-host` Exit 0. Läufe der Verifikation:
+  `make stempel-check`, `make solid-check`, `make spec-abdeckung-selbsttest`, Mutationsproben (oben).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

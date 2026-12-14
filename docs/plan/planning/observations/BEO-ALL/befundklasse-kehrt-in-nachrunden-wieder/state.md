@@ -25,3 +25,8 @@ Fassung „seit slice-419“); die Wellen-Closure liest den Eintrag.
 **Wirkung seit slice-445:** Ein Satz „gilt so im Code“ liest den Hauptcode der Stelle, nicht den Stand-In oder das
 Double des Falls (`wave-011-testabdeckung` §5, Regel 9 in der Fassung „seit slice-445“); die Wellen-Closure liest den
 Eintrag.
+
+**Wirkung seit slice-441:** Kein neuer Träger: Die Regeln 7, 9 und 11 der Welle (`wave-011-testabdeckung` §5) tragen die
+Klasse; mit slice-441 stand sie zum dritten Mal als „Ist-Hinweis ohne Träger“ im Review und schloss an der
+Träger-Tabelle
+über alle KDoc-Stellen. Die Wellen-Closure liest den Eintrag.
