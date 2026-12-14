@@ -9,7 +9,10 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** keine; die Aufnahme entscheidet der Planner.
+**Welle:** keine. Geprüft bei der Closure am 2026-12-14: [wave-011-testabdeckung](../wave-011-testabdeckung.md)
+misst die Abdeckung der Festlegungen und die Zeilenabdeckung, [wave-004-kern](../wave-004-kern.md) führt Kern und
+Spezifikationsentscheidungen, die Closure von [wave-012-teststufen](../done/wave-012-teststufen-results.md) führte
+diesen Slice wellenlos; die Stabilisierung eines Falls dient keiner von ihnen, und es entsteht keine Welle dafür.
 
 **Bezug:** [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
@@ -61,17 +64,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ursache des Funds `[0, 0, 1, 0]` ist in §3 benannt und mit einem Lauf unter künstlicher Last belegt.
-- [ ] Der Fall wartet auf ein Ereignis statt auf eine Wandzeit; eine Mutation, die `close` einen Aufrufer weiter halten
+- [x] Die Ursache des Funds `[0, 0, 1, 0]` ist in §3 benannt und mit einem Lauf unter künstlicher Last belegt.
+- [x] Der Fall wartet auf ein Ereignis statt auf eine Wandzeit; eine Mutation, die `close` einen Aufrufer weiter halten
       lässt, macht ihn rot; zehn Läufe des Test-Tasks unter Last sind grün.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b);
       `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -185,8 +188,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Fall verliert beim Umbau seine Aussage (Freigabe nur behauptet); die Mutation in der DoD hält dagegen.
+  **Ausgang: entfallen.** M1 bis M4 sind am Hauptfall oder am neuen Fall rot, M5 und M6 allein am neuen Fall (§3).
 - Die Ursache liegt im Double, nicht im Fall; dann ändert sich `MemoryObservability`, und
-  `EngineContractViolationTest` muss vorher und nachher dieselbe Sollmenge treffen.
+  `EngineContractViolationTest` muss vorher und nachher dieselbe Sollmenge treffen. **Ausgang: eingetreten,
+  behandelt.** Die Ursache lag in der Zählung des Doubles; `EngineContractsTest` und `EngineContractViolationTest`
+  (113 Fälle) liefen vorher und nachher ohne Fehler (§3), und der Diff berührt `EngineContractViolationTest` nicht
+  (Verifikation).
+- Ein Deadlock durch `clock.changed()` unter dem Monitor `buffer` in `release` (aus der Nacharbeit zu F-1).
+  **Ausgang: weiter offen.** Grund: kein Lauf und kein Fall, allein der Quelltext schließt ihn aus (Sperrenfolge
+  `buffer` → `gate`; die Uhren werten Bedingungen außerhalb ihrer Sperre aus und nehmen weder `buffer` noch `gate`;
+  Review und §3). Wer die Sperrenfolge in `MemoryObservability` oder die Auswertung in `ContractClock.kt` ändert,
+  prüft ihn neu.
+- Der Fund `[0, 0, 1, 0]` ist nicht reproduziert; belegt ist der Mechanismus, nicht der Fund selbst (§3, 1600 Aufbauten
+  ohne falsche Bedingung). **Ausgang: weiter offen.** Träger: `BEO-ALL/flackernder-fall-unter-last`; kommt nach dem
+  Merge ein weiterer Fund an diesem Fall, trägt die Ursache nicht, und der Beleg dort sagt es.
 
 ## 7. Closure-Notiz
 
@@ -202,7 +217,71 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+- **Stand der Closure:** Kopf des Implementers `0f26c584c` (zuletzt Stempel nach der Nacharbeit zu B-1 und B-2),
+  Review `10ce57240`, Verifikation `7e17593c9` (geprüft am Kopf `22b492bc5`). Der Zweig liegt hinter `main`
+  (Basis `4e89a068e`); die Closure ändert weder Quelltext noch Spezifikation noch Stempel.
+- **Gegenstand und Ergebnis:** Die Ursache lag in der Zählung des Doubles, nicht in der Freigabe: `MemoryObservability`
+  zählte jeden Durchlauf von `offer` für die Dauer seines Durchlaufs, auch die des Fadens von `OBS-CT-03` nach `close`,
+  und das zweite Lesen von `blocked()` im Fall traf einen solchen Durchlauf. Jetzt zählt das Double einen Aufrufer erst,
+  wenn er hält, und nach `close` keinen mehr (Anmeldung und `close` unter derselben Sperre); der Hauptfall wartet über
+  `awaitUntil(RELEASE)` auf `blocked() == 0`; ein neuer Fall belegt, dass nach `close` kein Aufrufer zählt und dass
+  die Meldungen `changed` aus dem Faden des Aufrufers genau einmal kommen. Der Diff liegt in `EngineContractsTest.kt`
+  und `MemoryObservability.kt` (testFixtures); `spec/` und `ManualContractClock` sind unberührt.
+- **Aussagegrenze der Läufe (A-2):** Zehn Läufe von `:blf-testing:cleanTest :blf-testing:test` unter acht
+  Busy-Schleifen waren grün (je 9 Fälle von `EngineContractsTest`). Sie belegen die Stabilität nicht: Bei 2 und 4
+  Treffern in je 800 Aufbauten der Sonde zeigen zehn grüne Läufe nichts. Die Stabilität tragen der belegte Mechanismus
+  und die Mutationen M1 bis M6. Der Fund `[0, 0, 1, 0]` selbst ist nicht reproduziert: In 1600 Aufbauten kam keine
+  falsche Bedingung vor; belegt ist der Mechanismus, der ein Lesen ungleich 0 nach der Freigabe erzeugt, nicht der
+  Lauf, der den Fund erzeugte. Die Verifikation wiederholte die zehn Läufe nicht.
+- **Mutationsproben** (Wegwerfkopie): M1 bis M6 aus §3. Der Review fuhr vier (R1 bis R4), die Verifikation M5, M3′ und
+  M6 nach; M6 (`close` meldet nicht an die Uhr) blieb in der Fassung der Verifikation grün und ist mit der Nacharbeit
+  zu B-1 allein am neuen Fall rot gesehen. M3′ (Zählen nach `close` ohne Warten) ist rot an Hauptfall und neuem Fall.
+- **Review:** [Review](../../../reviews/2026-12-14-slice-414-review.md): 0 HIGH, 1 MEDIUM, 1 LOW, 2 INFO. F-1 (MEDIUM,
+  Meldung von `release()` ohne Fall) und F-2 (LOW, KDoc des Hauptfalls): in der Nacharbeit geschlossen (neuer Fall zählt
+  die Meldungen, R3 danach rot). F-3 (INFO, DoD-Beleg): §3 trägt Mutationen, Läufe und Einordnung. F-4 (INFO, Stempel):
+  bestätigt.
+- **Verifikation:** [Verifikation](../../../reviews/2026-12-14-slice-414-verifikation.md), Verdikt erfüllt mit Auflagen.
+  B-1 (LOW, `changed()` in `close` ohne Fall) und B-2 (LOW, KDoc sagt mehr als der Hauptfall): vom Implementer im selben
+  Slice geschlossen (Fall beobachtet die Meldung von `close`, KDoc gefasst, M6 rot gesehen).
+  A-1 bis A-4: A-1 (Gate-Beleg am Zweig-Kopf) steht unter *Belege*, A-2 oben, A-3 mit dieser Notiz und dem
+  Register, A-4 im Kopf (`Welle: keine`).
+- **Folge-Slices dieser Closure:** keine. Der Hinweis zur Sperrenfolge unter `buffer` und die Aussagegrenze stehen als
+  Risiken mit Ausgang „weiter offen“ in §6; die Beobachtung `BEO-ALL/flackernder-fall-unter-last` trägt den Fall weiter.
+- **Risiken aus §6, Ausgang:** (1) Fall verliert seine Aussage: entfallen. (2) Ursache im Double: eingetreten, behandelt
+  (Sollmenge von `EngineContractViolationTest` vorher und nachher gleich). (3) Deadlock durch `clock.changed()` unter
+  `buffer`: weiter offen, aus dem Quelltext ausgeschlossen, nicht durch einen Fall geprüft. (4) Fund
+  `[0, 0, 1, 0]` nicht reproduziert: weiter offen.
+- **Was hat funktioniert:** Die Sonde, die den Aufbau des Falls hundertfach unter künstlicher Last fährt und jedes Lesen
+  einzeln festhält; sie trennte „Bedingung falsch“ von „Zähler trifft einen Durchlauf“, und R4 bestätigte die Ursache
+  am Kopf (Zählung der Basis: allein der neue Fall rot).
+- **Was ging anders als geplant:** (a) Der Plan vermutete eine verzögerte Freigabe oder einen Faden, der nicht
+  rechtzeitig zum Zug kommt; die Ursache war die Zählung (§3). (b) Zwei Zeilen, die das Double an die Uhr meldet
+  (`release`, `close`), trugen keinen Fall: Review F-1 und Verifikation B-1, beide in der Nacharbeit mit je einer
+  Mutation geschlossen, bevor die Closure sie sah.
+- **Neuer Beleg zum Fall:** Im Lauf von slice-438 scheiterte einmal `make test` an
+  `EngineContractsTest > nach dem Fall haelt ein voller Puffer …` (`blf-testing`, vor dem Merge dieses Slice); die
+  Wiederholung war grün (Verifikation von slice-438, Abschnitt „Gemeldeter Einmalausfall“). Das ist ein weiteres
+  Auftreten der Beobachtung, kein Befund gegen diese Fassung: Der Lauf fuhr den Fall in der Fassung ohne diesen Slice.
+- **Doku-Update:** keines (kein öffentlicher Vertrag, keine Spezifikation); Validator: n/a (Testdouble, kein
+  Nutzerverhalten).
+- **Steering-Loop-Eintrag (Lerneintrag):** Keine neue Regel. Benannte Lücke und geschärfte Lesart der vorhandenen
+  Beobachtung: Ein flackernder Fall ist erst erklärt, wenn eine Sonde den Aufbau unter Last vielfach fährt und jedes
+  Lesen des Falls einzeln festhält; die Vermutung „die Wandzeit“ aus dem Review von slice-401 (F-4) trug nicht, die
+  Ursache lag im Zähler des Doubles. Und: Zehn grüne Läufe belegen die Stabilität eines Falls nicht, dessen Fund bei
+  einem von vierhundert Aufbauten auftritt; der Beleg ist der Mechanismus mit einer Mutation je tragender Zeile.
+  Träger: `BEO-ALL/flackernder-fall-unter-last` (verkörpert in `.harness/skills/reviewer.md`
+  §Prüfungen im Plan- und Code-Review, „seit wave-002-ports“; ein weiterer Satz wäre dieselbe Forderung erneut) und
+  `BEO-ALL/testdouble-beendet-seine-faeden-nicht`.
+- **Beobachtungs-Register:** Evidence `slice-414.md` in `BEO-ALL/flackernder-fall-unter-last` (Ursache und Stand nach
+  dem Fix) und `slice-438.md` dort (erneutes Auftreten, vor dem Merge dieses Slice); Evidence `slice-414.md` in
+  `BEO-ALL/testdouble-beendet-seine-faeden-nicht` (der Faden von `OBS-CT-03` läuft nach `close` weiter; zwei Belege,
+  Stand bleibt offen). Keine neue Beobachtung; die Wellen-Closure liest die Einträge.
+- **Belege:** `make gates` Exit 0 am Kopf des Implementers (Nachweis des Laufs, `gates-passed.head`, Verifikation);
+  `make gates` Exit 0 im Zweig am Stand der Closure-Notiz (kein Stempel geändert), `make docs-check-host` 0 Befunde,
+  `make stempel-check` Exit 0. Der Diff berührt weder `referenzanwendung/` noch Rahmen oder Skripte der E2E-Targets,
+  also kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 und kein E2E. Der belegte Stand liegt nicht auf `main`
+  (`AGENTS.md` §6): „`make gates` auf `main`“ (§5) belegt der Koordinator nach dem Merge am Stand auf `main`; bis dahin
+  ist dieser Haken nicht gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
