@@ -172,7 +172,8 @@ von Mandant, Identität, Zuordnung und Ruheeintrag über die Doubles), `Principa
 #### Matrix der Stände
 
 Erwartung je Zelle aus der genannten Stelle. **F** neuer Fall, **V** vorhandener Fall, **K** keine Festlegung, Träger
-[slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) (E-Nummer), **A** nach der
+[slice-413](../in-progress/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md)
+(E-Nummer), **A** nach der
 Spezifikation nicht erreichbarer Stand, mit Grund.
 
 Liefer-Punkt 1 — Auflösung und Bedingung (`resolve`, `requireDecisive`, `actorRecord`, `assignedIdentity`):
