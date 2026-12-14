@@ -200,7 +200,6 @@ internal class ObjectMutationCommandRightsTest {
      * Steuert `ObjectStore.delete` des Doubles: `deleteGranted` falsch ist ein Löschen gegen eine andere Version
      * (`false`, `SPEC-441` Nr. 4 b)), `deleteFailure` ist die Verletzung des Speichers (`SPEC-441` Nr. 4 c)).
      */
-    private var strangerRow: UUID? = null
     private var deleteGranted = true
     private var deleteFailure: RuntimeException? = null
     private val memory = InMemoryObjects(state)
@@ -213,7 +212,6 @@ internal class ObjectMutationCommandRightsTest {
 
         override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
             memory.find(tx, tenantId, typeId, objectId, forUpdate).also { phase("Lesen") }
-                ?.let { if (objectId == strangerRow) it.copy(tenantId = TenantId("fremd")) else it }
 
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
             listOfNotNull(state.objects[Triple(tenantId, typeId, objectId)]).also { requireOwnTenant(tx, tenantId) }
@@ -699,46 +697,6 @@ internal class ObjectMutationCommandRightsTest {
         prepared()
         deleteNote()
         assertEquals(listOf(tenant), deletions.map { it.tenantId })
-    }
-
-    /**
-     * Liefert der Speicher für `strangerRow` entgegen seinem Vertrag das Objekt eines anderen Mandanten, erreicht es
-     * weder den Guard noch den Speicher: Der Fall lässt die Form der Antwort offen (`ScopeViolation` nach der
-     * Festlegung der Verträge oder `IllegalStateException` der Engine, im Ist die zweite) und prüft die Wirkung.
-     */
-    private fun assertStrangerRowStopsBeforeGuard(name: String, operation: () -> Any) {
-        prepared()
-        objectCommands = true
-        strangerRow = n.id
-        val objectsBefore = state.objects.toMap()
-        val failure = assertThrows<RuntimeException>(name) { operation() }
-        assertTrue(failure is ScopeViolation || failure is IllegalStateException, "$name: $failure")
-        assertNull(checkedChange, name)
-        assertEquals(objectsBefore, state.objects, name)
-        assertTrue(deletions.isEmpty(), name)
-    }
-
-    /**
-     * Rot, wenn das Löschen das Objekt eines anderen Mandanten aus dem Speicher an den Guard gibt oder schreibt.
-     *
-     * @spec SPEC-388 Nr. 1
-     */
-    @Test
-    fun `das Löschen eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht`() {
-        assertStrangerRowStopsBeforeGuard("delete") { deleteNote() }
-    }
-
-    /**
-     * Rot, wenn `update` das Objekt eines anderen Mandanten aus dem Speicher an den Guard gibt oder schreibt.
-     *
-     * @spec SPEC-388 Nr. 1
-     */
-    @Test
-    fun `das Ändern eines vom Speicher gelieferten Objekts eines anderen Mandanten erreicht den Guard nicht`() {
-        assertStrangerRowStopsBeforeGuard("update") {
-            port.update(caller.copy(permissions = caller.permissions + "object.update"),
-                ObjectUpdate("update", "note", n.id, 1, mapOf("title" to TypedValue.Text("N2"))))
-        }
     }
 
     /**

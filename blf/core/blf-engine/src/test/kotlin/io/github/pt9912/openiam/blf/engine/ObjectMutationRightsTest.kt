@@ -1,23 +1,36 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
@@ -117,6 +130,72 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         }
         val unchanged = prepare(update("email"))
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx -> assertDoesNotThrow { rights.verify(tx, a, unchanged) } }
+    }
+
+    private val identity = ObjectInstance(a, UUID(0, 1), "identity", "", 1, emptyMap())
+    private val foreignIdentity = identity.copy(tenantId = TenantId("b"))
+    private var guardChecks = 0
+    private val countingGuard = object : RightsChangeGuard {
+        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle = object : RightsChangeHandle {}
+
+        override fun check(
+            tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
+        ): RightsCheck {
+            guardChecks++
+            return RightsCheck.Allow(emptySet())
+        }
+    }
+    private val checking = ObjectMutationRights(
+        stands, { tx, tenant -> requireOwnTenant(tx, tenant); activeModel },
+        { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) }, countingGuard,
+    )
+    private val write = WriteContext(
+        a, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), listOf(ActorRecord("https://idp", "p")), "c",
+        WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
+    )
+    private val rejection = ObjectRejectionTarget(
+        Caller(a, Principal("https://idp", "p", null), Call(Instant.EPOCH, emptySet(), "c")),
+        clock, { UUID(0, 9) }, "OBJECT_UPDATE", "identity", identity.id,
+    )
+
+    /**
+     * Gibt ein Speicher entgegen seinem Vertrag ein Objekt eines anderen Mandanten, erreicht das Delta den
+     * `RightsChangeGuard` nicht. Der Fall lässt die Form der Antwort offen (`ScopeViolation` nach der Festlegung der
+     * Verträge, `IllegalStateException` der Engine im Ist) und prüft die Wirkung.
+     *
+     * @spec SPEC-388 Nr. 1
+     */
+    @Test
+    fun `ein Objekt eines anderen Mandanten im Delta erreicht den Guard nicht`() {
+        val prepared = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            checking.prepare(tx, a, update("email"), emptySet())
+        }
+        val noRelations = RelationPlan(emptyList(), emptyList())
+        val deltas = listOf(
+            "Löschen" to PlannedObjectChange(foreignIdentity, null),
+            "Ändern" to PlannedObjectChange(identity, foreignIdentity),
+            "Anlegen" to PlannedObjectChange(null, foreignIdentity),
+        )
+        for ((name, change) in deltas) {
+            for (single in listOf(false, true)) {
+                if (single && change.after == null) continue
+                val failure = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+                    assertThrows<RuntimeException>("$name $single") {
+                        val handle = countingGuard.open(tx, a)
+                        if (single) {
+                            checking.check(tx, prepared, handle, Instant.EPOCH, write, change, noRelations, rejection)
+                        } else {
+                            checking.check(
+                                tx, prepared, handle, Instant.EPOCH, write, listOf(change), noRelations, identity.id,
+                                rejection,
+                            )
+                        }
+                    }
+                }
+                assertTrue(failure is ScopeViolation || failure is IllegalStateException, "$name $single: $failure")
+                assertEquals(0, guardChecks, "$name $single")
+            }
+        }
     }
 
     private fun assertConflict(prepared: ObjectMutationRights.Prepared, change: () -> Unit) {
