@@ -35,8 +35,10 @@ class OutboxEventWriterTest {
             appended += entry
         }
     }
-    private val starter = ProcessStarter { tx, _, entry ->
+    private val startedTenants = mutableListOf<TenantId>()
+    private val starter = ProcessStarter { tx, tenantId, entry ->
         calls += "start"
+        startedTenants += tenantId
         started += tx to entry
     }
 
@@ -84,6 +86,18 @@ class OutboxEventWriterTest {
         assertEquals(listOf("append", "start"), calls)
         assertSame(tx, started.single().first)
         assertSame(appended.single(), started.single().second)
+    }
+
+    /**
+     * Der Schreiber nennt dem `ProcessStarter` den Mandanten, den der Aufrufer dem Schreiber nennt.
+     *
+     * @spec SPEC-300 Nr. 2 b)
+     */
+    @Test
+    fun `der Schreiber nennt dem ProcessStarter den Mandanten des Aufrufs`() {
+        OutboxEventWriter(outbox, starter).append(tx, tenant, draft())
+
+        assertEquals(listOf(tenant), startedTenants)
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -225,8 +226,11 @@ internal class ObjectMutationCommandRightsTest {
             return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
         }
 
-        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
             requireOwnTenant(tx, tenantId)
+            requireOwnTenant(tx, entry.tenantId)
+            deletions += entry
+        }
     }
 
     private val base = PermissionAuthorization(state)
@@ -254,12 +258,30 @@ internal class ObjectMutationCommandRightsTest {
     }
     private val participated = mutableListOf<MutationChange>()
 
+    /** Operation und genannter Mandant jedes Aufrufs eines Teilnehmers, in der Reihenfolge der Aufrufe. */
+    private val participantTenants = mutableListOf<Pair<String, TenantId>>()
+
+    /** Die Einträge des Löschprotokolls, die der Speicher bekam. */
+    private val deletions = mutableListOf<DeletionEntry>()
+
     /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
     private var objectCommands = false
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
             requireOwnTenant(tx, tenantId)
+            participantTenants += "lock" to tenantId
             phase("Teilnehmersperre")
+        }
+
+        override fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "lockBeforeObjects" to tenantId
+        }
+
+        override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft {
+            requireOwnTenant(tx, tenantId)
+            participantTenants += "rejected" to tenantId
+            return event
         }
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
@@ -270,6 +292,7 @@ internal class ObjectMutationCommandRightsTest {
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
             requireOwnTenant(tx, tenantId)
+            participantTenants += "applied" to tenantId
             phase("Mitschreiben")
             participated += change
         }
@@ -648,6 +671,45 @@ internal class ObjectMutationCommandRightsTest {
         assertNull(state.objects[Triple(tenant, "note", n.id)])
         assertTrue(relationRows.isEmpty())
         assertWrittenChecked(3)
+    }
+
+    /**
+     * Die Löschung nennt jedem Teilnehmer bei der Sperre, der Sperre vor den Objekten und dem Mitschreiben den
+     * Mandanten des Aufrufs.
+     *
+     * @spec SPEC-300 Nr. 2 b)
+     */
+    @Test
+    fun `die Löschung nennt den Teilnehmern den Mandanten des Aufrufs`() {
+        prepared()
+        deleteNote()
+        assertEquals(setOf("lock", "lockBeforeObjects", "applied"), participantTenants.map { it.first }.toSet())
+        assertEquals(setOf(tenant), participantTenants.map { it.second }.toSet())
+    }
+
+    /**
+     * Die Löschung trägt den Mandanten des Aufrufs in den Eintrag des Löschprotokolls, den sie dem Speicher gibt.
+     *
+     * @spec SPEC-441 Nr. 2 g)
+     */
+    @Test
+    fun `die Löschung trägt den Mandanten des Aufrufs in das Löschprotokoll`() {
+        prepared()
+        deleteNote()
+        assertEquals(listOf(tenant), deletions.map { it.tenantId })
+    }
+
+    /**
+     * Die Abweisung eines verwalteten Typs nennt dem Teilnehmer der Abweisung den Mandanten des Aufrufs.
+     *
+     * @spec SPEC-300 Nr. 2 b)
+     */
+    @Test
+    fun `die Abweisung eines verwalteten Typs nennt dem Teilnehmer den Mandanten des Aufrufs`() {
+        assertManagedRejected("Typ") {
+            component(managedType = "note").delete(caller, ObjectDeletion("delete-managed", "note", n.id, 1))
+        }
+        assertEquals(listOf("rejected" to tenant), participantTenants.filter { it.first == "rejected" })
     }
 
     /** Rot, wenn `createRelation` die neue Relation nicht an den Guard gibt oder ungeprüft schreibt. */
