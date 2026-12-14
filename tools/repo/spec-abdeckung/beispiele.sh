@@ -456,6 +456,105 @@ b_katalog_im_beispiel() {
 	befund "$A1:7: nicht-definiert: DEMO-CT-05"
 }
 
+# Die Oeffnung kann Teil des Listenpunkts sein. Der Zaun endet an einer eigenen passenden Marke.
+b_codezaun_am_listenmarker() {
+	cat >>spec/specification.md <<-'MD'
+
+		1. ```text
+		   | FENCE-DEMO-01 | Zaun am nummerierten Punkt |
+		   - ```
+		   | FENCE-DEMO-02 | Hinter einem Listenmarker im Zaun |
+		   ``` fortsetzung
+		   | FENCE-DEMO-03 | Hinter einer Marke mit Textrest |
+		   ```
+
+		123456789) ~~~text
+		           | FENCE-DEMO-04 | Zaun am Punkt mit Klammer |
+		           ~~~
+
+		+	~~~text
+		  | FENCE-DEMO-05 | Zaun nach Plus |
+		  ~~~
+
+		* ```text
+		  | FENCE-DEMO-06 | Zaun nach Stern |
+		  ```
+
+		- ```text
+		  | FENCE-DEMO-07 | Zaun nach Bindestrich |
+		  ```
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-01 | Tabelle nach den Zaeunen |
+	MD
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec FENCE-DEMO-01
+		     * @spec FENCE-DEMO-02
+		     * @spec FENCE-DEMO-03
+		     * @spec FENCE-DEMO-04
+		     * @spec FENCE-DEMO-05
+		     * @spec FENCE-DEMO-06
+		     * @spec FENCE-DEMO-07
+		     * @spec LIST-CAT-01
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 1
+	befund "$A1:3: nicht-definiert: FENCE-DEMO-01"
+	befund "$A1:4: nicht-definiert: FENCE-DEMO-02"
+	befund "$A1:5: nicht-definiert: FENCE-DEMO-03"
+	befund "$A1:6: nicht-definiert: FENCE-DEMO-04"
+	befund "$A1:7: nicht-definiert: FENCE-DEMO-05"
+	befund "$A1:8: nicht-definiert: FENCE-DEMO-06"
+	befund "$A1:9: nicht-definiert: FENCE-DEMO-07"
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-01;-;-;PASS
+	TSV
+	matrix '| `LIST-CAT-01` | 1 | 0 | 0 | 0 |'
+}
+
+# Mehr als neun Ziffern oder fehlender Abstand lassen die Marke im Text stehen.
+b_zaunmarke_nach_text() {
+	cat >>spec/specification.md <<-'MD'
+
+		1.```text
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-02 | Tabelle hinter Text ohne Abstand |
+
+		1234567890. ~~~text
+
+		| ID | Fall |
+		|---|---|
+		| LIST-CAT-03 | Tabelle hinter Text mit zehn Ziffern |
+	MD
+	datei "$A1" <<-'KT'
+		class AlphaTest {
+		    /**
+		     * @spec LIST-CAT-02
+		     * @spec LIST-CAT-03
+		     */
+		    @Test
+		    fun eins() {
+		    }
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-02;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-03;-;-;PASS
+	TSV
+	matrix '| `LIST-CAT-02` | 1 | 0 | 0 | 0 |'
+	matrix '| `LIST-CAT-03` | 1 | 0 | 0 | 0 |'
+}
+
 # Art: Ergebnis der Einheit gleich mit welcher Entscheidung und welchem JDK.
 b_herkunft() {
 	datei g/src/test/kotlin/p/GammaTest.kt <<-'KT'

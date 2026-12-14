@@ -47,6 +47,12 @@ tabelle-nur-am-zeilenanfang|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = matc
 tabelle-ohne-tabulator|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^ */
 zitat-als-tabelle|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^[ \\t>]*/
 zaun-uebersehen|/^zaun != "" { next }$/d
+nummerierter-listenmarker-uebersehen|s/|\[0-9\]{1,9}\[.)\]//
+aufzaehlungsmarker-uebersehen|s/\[-+\*\]|//
+listenmarker-ohne-abstand|s/\[.)\])\[ \\t\]+/[.)])[ \\t]*/
+listenmarker-ohne-zifferngrenze|s/\[0-9\]{1,9}/[0-9]+/
+listenmarker-am-zaunende|s/if (zaun == "") sub(/sub(/
+zaunende-mit-text|s/ \&\& rest ~ \/\^\[ \\t\]\*\$\///
 fremder-zaun-schliesst|s/index(marke, zaun) == 1/length(marke) >= length(zaun)/
 kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/substr(marke, 1, 1) == substr(zaun, 1, 1)/
 werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/s/if (werkzeug == 2) printf "W\\t%s\\n", id//

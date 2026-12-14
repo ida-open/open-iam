@@ -104,8 +104,13 @@ function zelle(s) {
 	return s
 }
 FNR == 1 { zaun = ""; werkzeug = 0 }
-match($0, /^[ \t]*(```+|~~~+)/) {
-	marke = substr($0, 1, RLENGTH); rest = substr($0, RLENGTH + 1)
+# Nur die Oeffnung liest einen Listenmarker. Die Schliessmarke steht auf ihrer eingerueckten Zeile.
+{
+	zaunzeile = $0
+	if (zaun == "") sub(/^[ \t]*([-+*]|[0-9]{1,9}[.)])[ \t]+/, "", zaunzeile)
+}
+match(zaunzeile, /^[ \t]*(```+|~~~+)/) {
+	marke = substr(zaunzeile, 1, RLENGTH); rest = substr(zaunzeile, RLENGTH + 1)
 	sub(/^[ \t]*/, "", marke)
 	if (zaun == "") zaun = marke
 	else if (index(marke, zaun) == 1 && rest ~ /^[ \t]*$/) zaun = ""

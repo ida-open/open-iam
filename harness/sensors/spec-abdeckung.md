@@ -95,7 +95,9 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    Ebenso eine Matrix, deren Block *Befunde* eine Kennung des Lastenhefts nennt, die dort nicht definiert ist: Sie steht
    ohne Verweis und ist für `make docs-check` eine Kennung ohne Link; eine Matrix mit Befund wird nicht committet.
 5. **Spezifikation** — Das Werkzeug liest Überschriften und Tabellenzeilen zeilenweise. Tabellenzeilen in Zitaten
-   und umzäunten Codeblöcken definieren keine Kennung. Die Festlegungen eines Werkzeugs sind die der ersten Tabelle
+   und umzäunten Codeblöcken definieren keine Kennung. Ein Codezaun kann am Beginn einer eingerückten Zeile oder
+   direkt am Listenmarker öffnen. Die passende Schließmarke steht nach einer möglichen Einrückung für sich.
+   Die Festlegungen eines Werkzeugs sind die der ersten Tabelle
    nach der Überschrift `## 7. Festlegungen der Harness-Werkzeuge`. Ändert sich die Überschrift, stehen die
    Festlegungen unter *Ohne Nachweis*.
 
@@ -121,9 +123,11 @@ Wegwerfverzeichnis, mit Lastenheft, Spezifikation, Herkunft und Bericht der Vert
 darin. Verglichen werden Exit, die Fallliste, die genaue Menge der Befundzeilen, genannte Zeilen von Ausgabe und Matrix
 und in einem Beispiel die ganze Matrix samt zweitem, byte-gleichem Lauf. Die Soll-Ausgabe kann auch vorgeben, dass
 eine Zeile fehlt. Bei Exit 2 darf weder Fallliste noch Matrix entstehen. Beispiele halten nackte und eingerückte
-Tabellenzeilen, Gegenproben in Zitaten und Codeblöcken mit kürzeren oder andersartigen Zaunmarken und getaggte und
-ungetaggte Fälle ohne Herkunft. Je Form des Tags, je Art, je Befund und je Grund für Exit 2 gibt es ein Beispiel,
-für den Befund `nicht-definiert` je Form der Kennung und der Definition, für einen unlesbaren Bericht je Form.
+Tabellenzeilen, Gegenproben in Zitaten und Codeblöcken sowie getaggte und ungetaggte Fälle ohne Herkunft. Die
+Codeproben halten Zaunöffnungen an Listenmarkern und echte Tabellen nach dem Zaun. Sie halten kürzere oder
+andersartige Marken und Marken mit Listenmarker oder Textrest als Code im aktiven Zaun. Je Form des Tags, je Art,
+je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund `nicht-definiert` je Form der Kennung und
+der Definition, für einen unlesbaren Bericht je Form.
 Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Beispiel hält die
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und

@@ -481,8 +481,9 @@ Fall nicht prüft, bekommt keinen Tag; das hält das Review, nicht das Werkzeug.
 class PostgresCounterStoreIntegrationTest {
 ```
 
-Unit-Fälle zählen mit der Herkunft ihrer Test-Einheit. Bei den externen Verbraucher-Beispielen steht die Kennung
-im Fließtext des KDoc. Der Tag gehört an den Fall des Testkits, der das Ergebnis des Verbraucher-Laufs prüft.
+Unit-Fälle zählen mit der Herkunft ihrer Test-Einheit. Die externe Verbraucher-Probe von `open-iam-testing` nennt
+`OWN-ADAPTER-06` im KDoc-Fließtext. Der Tag steht am Fall des IAM-Testkits, der die Ergebnisdatei des
+Verbraucher-Laufs prüft.
 
 `make spec-abdeckung` schreibt danach die [Matrix](spec-abdeckung.md); der Slice, der Tags setzt, committet sie mit.
 Form, Art, Ergebnis und Grenze stehen im [Sensor](../../harness/sensors/spec-abdeckung.md).
