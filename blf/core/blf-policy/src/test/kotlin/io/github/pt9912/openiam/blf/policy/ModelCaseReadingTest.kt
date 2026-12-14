@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ModelContentError
+import io.github.pt9912.openiam.blf.policy.ModelFixture.CASE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.OTHER_IDENTITY
@@ -29,7 +30,8 @@ import org.junit.jupiter.api.Test
 /**
  * Lese-Regeln eines Prüffalls aus SPEC-387 Nr. 9 b) (4) in beiden Richtungen (Doppel, Verweise, Werte eines Objekts,
  * Felder der Ressource und Aktion der Anfrage): Ohne Wert des gelesenen Felds entfällt die Prüfung, die es liest, und
- * jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die vier Stände aus [assertReadings].
+ * jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die fünf Stände aus [assertReadings],
+ * der fünfte mit einem Verstoß an jedem Nachbarfeld des Eintrags.
  *
  * @spec SPEC-387 Nr. 9 b) (4)
  */
@@ -41,20 +43,42 @@ class ModelCaseReadingTest {
 
     private fun reading(
         name: String, cause: List<ModelContentError>, reads: List<ModelContentError>, free: List<ModelContentError>,
-        make: (Cell) -> Map<String, Any>,
-    ) = Reading(name, cause, reads, free) {
-        check(model(rules = listOf(readRule(), rule("create", "object.create")), cases = listOf(make(it))))
+        near: List<Neighbor>, make: (Cell) -> Map<String, Any>,
+    ) = Reading(name, cause, reads, free, near + Near.otherCase) { cell, neighbor ->
+        check(
+            model(
+                rules = listOf(readRule(), rule("create", "object.create")),
+                cases = listOf(make(cell).with(neighbor)) + neighbor?.cases.orEmpty(),
+            ),
+        )
     }
+
+    /** Ein Eintrag von [list] der Ausgangslage hinter den geführten, dem ein Verstoß den Wert nimmt. */
+    private fun inState(list: String, index: Int) = Near.listed("$STATE.$list", listOf("state", list), index, "x")
+
+    /** Ein zweiter Eintrag in `proposedRelations`, der kein Objekt ist. */
+    private fun inProposed() = Near.listed(
+        "$REQUEST.resource.proposedRelations", listOf("request", "resource", "proposedRelations"), 1, "x",
+    )
+
+    /** Ein zweiter Eintrag in `undetermined` des ersten Objekts, der keine Zeichenkette ist. */
+    private val undetermined = Near.listed(
+        "$STATE.objects[0].undetermined", listOf("state", "objects", 0, "undetermined"), 1,
+    )
 
     private fun withState(
         name: String, cause: List<ModelContentError>, reads: List<ModelContentError>, free: List<ModelContentError>,
-        make: (Cell) -> Map<String, Any>,
-    ) = reading(name, cause, reads, free) { case(state = make(it)) }
+        near: List<Neighbor>, make: (Cell) -> Map<String, Any>,
+    ) = reading(name, cause, reads, free, near) { case(state = make(it)) }
 
     private fun asking(
         name: String, cause: List<ModelContentError>, reads: List<ModelContentError>, free: List<ModelContentError>,
-        make: (Cell) -> Map<String, Any>,
-    ) = reading(name, cause, reads, free) { case(request = make(it)) }
+        near: List<Neighbor>, make: (Cell) -> Map<String, Any>,
+    ) = reading(name, cause, reads, free, near) { case(request = make(it)) }
+
+    /** Die Nachbarfelder der Einträge, die ein Verweis auf ein geführtes Objekt liest: `objects` und `identities`. */
+    private val refs = Near.obj(0, "typeId", "objectId") + Near.obj(1, "typeId", "objectId") +
+        Near.identity(0, "identityId")
 
     private fun type(cell: Cell, known: String = "document") = if (cell.cause) "nope" else known
 
@@ -67,21 +91,25 @@ class ModelCaseReadingTest {
     @Test
     fun `Verweise auf Objekte lesen die Objekte der Ausgangslage`() = assertReadings(listOf(
         withState("Ende einer Beziehung liest objects", listOf(v("$STATE.objects[0].typeId")),
-            listOf(v("$STATE.relations[0].sourceId")), listOf(v("$STATE.relations[0].dormant"))) { c ->
+            listOf(v("$STATE.relations[0].sourceId")), listOf(v("$STATE.relations[0].dormant")),
+            Near.relation(0, "sourceId", "relationTypeId") + refs +
+            inState("relations", 1)) { c ->
             state(objects = documents(c), relations = listOf(
                 edge("document_unit", if (c.reads) PARENT else DOCUMENT, UNIT) +
                     if (c.free) mapOf("dormant" to "x") else emptyMap(),
             ))
         },
         reading("objectId der Ressource liest objects", listOf(v("$STATE.objects[0].typeId")),
-            listOf(v("$resource.objectId")), listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.objectId")), listOf(v("$resource.x")),
+            Near.resource("objectId", "kind", "typeId") + refs) { c ->
             case(
                 state = state(objects = documents(c)),
                 request = request(resource = objectResource("document", if (c.reads) other else DOCUMENT) + extra(c)),
             )
         },
         reading("targetRef liest objects", listOf(v("$STATE.objects[0].typeId")), listOf(v("$REQUEST.targetRef")),
-            listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.x")),
+            Near.request("targetRef", "relationTypeId", "resource") + refs) { c ->
             case(
                 state = state(objects = documents(c)),
                 request = request("relation.create") + mapOf(
@@ -90,7 +118,9 @@ class ModelCaseReadingTest {
             )
         },
         reading("Ziel einer vorgeschlagenen Beziehung liest objects", listOf(v("$STATE.objects[0].typeId")),
-            listOf(v("$resource.proposedRelations[0].targetId")), listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.proposedRelations[0].targetId")), listOf(v("$resource.x")),
+            Near.proposed(0, "targetId", "relationTypeId") + refs +
+            inProposed()) { c ->
             case(
                 state = state(objects = documents(c)),
                 request = request("object.create", mapOf(
@@ -107,7 +137,9 @@ class ModelCaseReadingTest {
     @Test
     fun `Verweise auf Identitaeten lesen die Identitaeten der Ausgangslage`() = assertReadings(listOf(
         withState("identityId eines Principals liest identities", listOf(v("$STATE.identities[0].identityId")),
-            listOf(v("$STATE.principals[0].identityId")), listOf(v("$STATE.principals[0].systemRoles[0]"))) { c ->
+            listOf(v("$STATE.principals[0].identityId")), listOf(v("$STATE.principals[0].systemRoles[0]")),
+            Near.principal(0, "identityId") + Near.identity(0, "identityId") +
+            inState("principals", 1)) { c ->
             state(
                 identities = listOf(identity() + if (c.cause) mapOf("identityId" to "x") else emptyMap()),
                 principals = listOf(principal(
@@ -116,7 +148,10 @@ class ModelCaseReadingTest {
             )
         },
         withState("assignedTo einer Rolle liest identities", listOf(v("$STATE.identities[0].identityId")),
-            listOf(v("$STATE.roles[0].assignedTo[0]")), listOf(v("$STATE.roles[0].permissions[0]"))) { c ->
+            listOf(v("$STATE.roles[0].assignedTo[0]")), listOf(v("$STATE.roles[0].permissions[0]")),
+            Near.role(0, "assignedTo") + Near.identity(0, "identityId") +
+            inState("roles", 1) +
+            Near.listed("$STATE.roles[0].assignedTo", listOf("state", "roles", 0, "assignedTo"), 1)) { c ->
             state(
                 identities = listOf(identity() + if (c.cause) mapOf("identityId" to "x") else emptyMap()),
                 roles = listOf(role(
@@ -132,14 +167,19 @@ class ModelCaseReadingTest {
     fun `Doppel und Enden lesen ihre Werte`() = assertReadings(listOf(
         withState("Doppel von Objekten liest typeId und objectId",
             listOf(v("$STATE.objects[0].typeId")), listOf(v("$STATE.objects[1]")),
-            listOf(v("$STATE.objects[0].objectId"))) { c ->
+            listOf(v("$STATE.objects[0].objectId")),
+            Near.obj(0, "typeId", "objectId") + Near.obj(1, "typeId", "objectId") +
+            inState("objects", 3)) { c ->
             val first = obj(type(c), DOCUMENT) + if (c.free) mapOf("objectId" to "x") else emptyMap()
             val second = obj("document", if (c.cause || c.reads) DOCUMENT else PARENT)
             state(objects = listOf(first, second, obj("org_unit", UNIT)))
         },
         withState("Doppel von Beziehungen liest die Enden",
             listOf(v("$STATE.relations[0].sourceId"), v("$STATE.relations[1].sourceId")),
-            listOf(v("$STATE.relations[1]")), listOf(v("$STATE.relations[1].dormant"))) { c ->
+            listOf(v("$STATE.relations[1]")), listOf(v("$STATE.relations[1].dormant")),
+            Near.relation(0, "relationTypeId", "sourceId", "targetId") +
+            Near.relation(1, "relationTypeId", "sourceId", "targetId") +
+            inState("relations", 2)) { c ->
             val source = if (c.cause) PARENT else DOCUMENT
             val second = if (c.cause || c.reads) edge("document_unit", source, UNIT)
                 else edge("org_unit_parent", UNIT, UNIT)
@@ -149,7 +189,9 @@ class ModelCaseReadingTest {
         },
         withState("Ende einer Beziehung auf eine Identitaet liest identities",
             listOf(v("$STATE.identities[0].identityId")), listOf(v("$STATE.relations[0].targetId")),
-            listOf(v("$STATE.relations[0].dormant"))) { c ->
+            listOf(v("$STATE.relations[0].dormant")),
+            Near.relation(0, "relationTypeId", "targetId") + refs +
+            inState("relations", 1)) { c ->
             state(
                 identities = listOf(identity() + if (c.cause) mapOf("identityId" to "x") else emptyMap()),
                 relations = listOf(
@@ -159,7 +201,9 @@ class ModelCaseReadingTest {
             )
         },
         withState("Ende einer Beziehung liest relationTypeId", listOf(v("$STATE.relations[0].relationTypeId")),
-            listOf(v("$STATE.relations[0].sourceId")), listOf(v("$STATE.relations[0].dormant"))) { c ->
+            listOf(v("$STATE.relations[0].sourceId")), listOf(v("$STATE.relations[0].dormant")),
+            Near.relation(0, "relationTypeId", "sourceId") + refs +
+            inState("relations", 1)) { c ->
             state(relations = listOf(
                 edge(if (c.cause) "nope" else "document_unit", if (c.reads) PARENT else DOCUMENT, UNIT) +
                     if (c.free) mapOf("dormant" to "x") else emptyMap(),
@@ -187,21 +231,27 @@ class ModelCaseReadingTest {
     @Test
     fun `Werte eines Objekts lesen typeId und attributes`() = assertReadings(listOf(
         withState("attributes liest typeId", listOf(v("$STATE.objects[0].typeId")),
-            listOf(v("$STATE.objects[0].attributes.rank")), listOf(v("$STATE.objects[0].objectId"))) { c ->
+            listOf(v("$STATE.objects[0].attributes.rank")), listOf(v("$STATE.objects[0].objectId")),
+            Near.obj(0, "typeId", "attributes") +
+            inState("objects", 1)) { c ->
             state(objects = listOf(
                 obj(type(c), DOCUMENT, mapOf("rank" to if (c.reads) "x" else "1")) +
                     if (c.free) mapOf("objectId" to "x") else emptyMap(),
             ))
         },
         withState("undetermined liest typeId", listOf(v("$STATE.objects[0].typeId")),
-            listOf(v("$STATE.objects[0].undetermined[0]")), listOf(v("$STATE.objects[0].objectId"))) { c ->
+            listOf(v("$STATE.objects[0].undetermined[0]")), listOf(v("$STATE.objects[0].objectId")),
+            Near.obj(0, "typeId", "undetermined", "attributes") +
+            inState("objects", 1) + undetermined) { c ->
             state(objects = listOf(
                 obj(type(c), DOCUMENT, emptyMap(), listOf(if (c.reads) "nope" else "rank")) +
                     if (c.free) mapOf("objectId" to "x") else emptyMap(),
             ))
         },
         withState("undetermined liest attributes", listOf(v("$STATE.objects[0].attributes.rank")),
-            listOf(v("$STATE.objects[0].undetermined[0]")), listOf(v("$STATE.objects[0].undetermined[1]"))) { c ->
+            listOf(v("$STATE.objects[0].undetermined[0]")), listOf(v("$STATE.objects[0].undetermined[1]")),
+            Near.obj(0, "typeId", "undetermined", "attributes") +
+            inState("objects", 1) + undetermined) { c ->
             val values = if (c.cause) mapOf("rank" to "x") else if (c.reads) mapOf("rank" to "1") else emptyMap()
             val names = listOf<Any>("rank") + if (c.free) listOf(emptyMap<String, Any>()) else emptyList<Any>()
             state(objects = listOf(obj("document", DOCUMENT, values) + ("undetermined" to names)))
@@ -212,7 +262,8 @@ class ModelCaseReadingTest {
     @Test
     fun `Felder der Ressource und Aktion lesen kind`() = assertReadings(listOf(
         asking("typeId der Ressource liest kind", listOf(v("$resource.kind")), listOf(v("$resource.typeId")),
-            listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.x")),
+            Near.resource("typeId", "kind")) { c ->
             val tenant = c.reads && !c.cause
             val kind = if (c.cause) "THING" else if (tenant) "TENANT" else "OBJECT"
             val typeId = if (c.cause) emptyMap() else mapOf("typeId" to "document")
@@ -220,7 +271,8 @@ class ModelCaseReadingTest {
                 (if (kind == "OBJECT") mapOf("objectId" to DOCUMENT.toString()) else emptyMap()) + extra(c))
         },
         asking("objectId der Ressource liest kind", listOf(v("$resource.kind")), listOf(v("$resource.objectId")),
-            listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.x")),
+            Near.resource("objectId", "kind")) { c ->
             val kind = if (c.cause) "THING" else if (c.reads) "NEW" else "OBJECT"
             request(resource = mapOf("kind" to kind, "typeId" to "document", "objectId" to DOCUMENT.toString()) +
                 extra(c))
@@ -231,19 +283,22 @@ class ModelCaseReadingTest {
     @Test
     fun `proposed und action lesen kind`() = assertReadings(listOf(
         asking("proposed der Ressource liest kind", listOf(v("$resource.kind")), listOf(v("$resource.proposed")),
-            listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.x")),
+            Near.resource("proposed", "kind")) { c ->
             val kind = if (c.cause) "THING" else if (c.reads) "OBJECT" else "NEW"
             request(resource = mapOf("kind" to kind, "typeId" to "document", "proposed" to mapOf("rank" to "1")) +
                 (if (kind == "OBJECT") mapOf("objectId" to DOCUMENT.toString()) else emptyMap()) + extra(c))
         },
         asking("proposedRelations der Ressource liest kind", listOf(v("$resource.kind")),
-            listOf(v("$resource.proposedRelations")), listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.proposedRelations")), listOf(v("$resource.x")),
+            Near.resource("proposedRelations", "kind")) { c ->
             val kind = if (c.cause) "THING" else if (c.reads) "OBJECT" else "NEW"
             request(resource = mapOf("kind" to kind, "typeId" to "document", "proposedRelations" to emptyList<Any>()) +
                 (if (kind == "OBJECT") mapOf("objectId" to DOCUMENT.toString()) else emptyMap()) + extra(c))
         },
         asking("action liest kind", listOf(v("$resource.kind")), listOf(v("$REQUEST.action")),
-            listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.x")),
+            Near.request("action", "resource", "attributeId", "relationTypeId") + Near.resource("kind")) { c ->
             request(if (c.reads) "schema.read" else "object.read",
                 objectResource() + ("kind" to if (c.cause) "THING" else "OBJECT")) + extra(c)
         },
@@ -253,13 +308,15 @@ class ModelCaseReadingTest {
     @Test
     fun `Felder der Anfrage lesen den Typ der Ressource`() = assertReadings(listOf(
         asking("proposed liest typeId der Ressource", listOf(v("$resource.typeId")),
-            listOf(v("$resource.proposed.rank")), listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.proposed.rank")), listOf(v("$resource.x")),
+            Near.resource("proposed", "typeId", "kind")) { c ->
             request("object.create", mapOf(
                 "kind" to "NEW", "typeId" to type(c), "proposed" to mapOf("rank" to if (c.reads) "x" else "1"),
             ) + extra(c))
         },
         asking("attributeId liest typeId der Ressource", listOf(v("$resource.typeId")),
-            listOf(v("$REQUEST.attributeId")), listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.attributeId")), listOf(v("$REQUEST.x")),
+            Near.request("attributeId", "resource") + Near.resource("typeId")) { c ->
             request("attribute.read", objectResource(type(c))) +
                 ("attributeId" to if (c.reads) "nope" else "rank") + extra(c)
         },
@@ -269,14 +326,17 @@ class ModelCaseReadingTest {
     @Test
     fun `relationTypeId liest typeId der Ressource`() = assertReadings(listOf(
         asking("relationTypeId der Anfrage liest typeId der Ressource", listOf(v("$resource.typeId")),
-            listOf(v("$REQUEST.relationTypeId")), listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.relationTypeId")), listOf(v("$REQUEST.x")),
+            Near.request("relationTypeId", "resource") + Near.resource("typeId")) { c ->
             request("relation.create", objectResource(type(c))) + mapOf(
                 "relationTypeId" to if (c.reads) "nope" else "document_unit", "targetRef" to UNIT.toString(),
             ) + extra(c)
         },
         asking("relationTypeId einer vorgeschlagenen Beziehung liest typeId der Ressource",
             listOf(v("$resource.typeId")), listOf(v("$resource.proposedRelations[0].relationTypeId")),
-            listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.x")),
+            Near.proposed(0, "relationTypeId") + Near.resource("typeId", "proposedRelations", "kind") +
+            inProposed()) { c ->
             request("object.create", mapOf(
                 "kind" to "NEW", "typeId" to type(c), "proposedRelations" to listOf(mapOf(
                     "relationTypeId" to if (c.reads) "nope" else "document_unit", "targetId" to UNIT.toString(),
@@ -284,7 +344,8 @@ class ModelCaseReadingTest {
             ) + extra(c))
         },
         asking("targetRef liest relationTypeId", listOf(v("$REQUEST.relationTypeId")),
-            listOf(v("$REQUEST.targetRef")), listOf(v("$REQUEST.targetRef"))) { c ->
+            listOf(v("$REQUEST.targetRef")), listOf(v("$REQUEST.targetRef")),
+            Near.request("targetRef", "relationTypeId", "resource") + refs) { c ->
             request("relation.create") + mapOf(
                 "relationTypeId" to if (c.cause) "nope" else "document_unit",
                 "targetRef" to if (c.free) "x" else (if (c.reads) PARENT else UNIT).toString(),
@@ -293,7 +354,9 @@ class ModelCaseReadingTest {
         asking("Ziel einer vorgeschlagenen Beziehung liest relationTypeId",
             listOf(v("$resource.proposedRelations[0].relationTypeId")),
             listOf(v("$resource.proposedRelations[0].targetId")),
-            listOf(v("$resource.proposedRelations[0].x"))) { c ->
+            listOf(v("$resource.proposedRelations[0].x")),
+            Near.proposed(0, "targetId", "relationTypeId") + refs +
+            inProposed()) { c ->
             request("object.create", mapOf(
                 "kind" to "NEW", "typeId" to "document", "proposedRelations" to listOf(mapOf(
                     "relationTypeId" to if (c.cause) "nope" else "document_unit",
@@ -307,19 +370,50 @@ class ModelCaseReadingTest {
     @Test
     fun `objectId und action lesen Typ und Fragen`() = assertReadings(listOf(
         asking("objectId der Ressource liest typeId", listOf(v("$resource.typeId")), listOf(v("$resource.objectId")),
-            listOf(v("$resource.x"))) { c ->
+            listOf(v("$resource.x")),
+            Near.resource("objectId", "typeId", "kind") + refs) { c ->
             request(resource = objectResource(type(c), if (c.reads) other else DOCUMENT) + extra(c))
         },
         asking("action liest attributeId", listOf(v("$REQUEST.attributeId")), listOf(v("$REQUEST.action")),
-            listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.x")),
+            Near.request("action", "attributeId", "relationTypeId", "resource") +
+            Near.resource("kind", "typeId")) { c ->
             request(if (c.reads) "object.read" else "attribute.read") +
                 ("attributeId" to if (c.cause) "nope" else "rank") + extra(c)
         },
         asking("action liest relationTypeId", listOf(v("$REQUEST.relationTypeId")), listOf(v("$REQUEST.action")),
-            listOf(v("$REQUEST.x"))) { c ->
+            listOf(v("$REQUEST.x")),
+            Near.request("action", "attributeId", "relationTypeId", "resource") +
+            Near.resource("kind", "typeId")) { c ->
             request(if (c.reads) "object.read" else "relation.create") + mapOf(
                 "relationTypeId" to if (c.cause) "nope" else "document_unit", "targetRef" to UNIT.toString(),
             ) + extra(c)
         },
     ))
+
+    /**
+     * `time` und `permissions` von `call` lesen allein ihr Feld: Neben einem Verstoß an `caseId`, `state`, `request`,
+     * `expected` oder einem unbekannten Feld nennt der Bericht beide, und der Verstoß von `call` steht für sich allein
+     * im Bericht, wenn kein Nachbar ihn begleitet.
+     */
+    @Test
+    fun `call liest kein anderes Feld des Pruefalls`() {
+        val call = mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to emptyList<Any>())
+        val failed = mutableListOf<String>()
+        for ((field, bad) in listOf("time" to "gestern", "permissions" to "x")) {
+            val own = v("$CASE.call.$field")
+            val broken = case() + ("call" to (call + (field to bad)))
+            fun report(case: Map<String, Any>) = check(
+                model(rules = listOf(readRule(), rule("create", "object.create")), cases = listOf(case)),
+            ).contentErrors
+            if (report(broken) != listOf(own)) failed += "$field allein: ${report(broken)}"
+            for (neighbor in Near.case("call")) {
+                val expected = (listOf(own) + neighbor.errors).sortedBy { it.fieldPath }
+                if (report(broken.with(neighbor)) != expected) {
+                    failed += "$field neben ${neighbor.label}: erwartet $expected, war ${report(broken.with(neighbor))}"
+                }
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(failed.isEmpty(), failed.joinToString("\n"))
+    }
 }

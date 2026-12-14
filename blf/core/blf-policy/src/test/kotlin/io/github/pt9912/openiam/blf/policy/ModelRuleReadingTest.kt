@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Lese-Regeln einer Regel aus SPEC-387 Nr. 9 b) (4) in beiden Richtungen: Ohne Wert des gelesenen Felds entfällt die
- * Prüfung, die es liest, und jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die vier
- * Stände aus [assertReadings].
+ * Prüfung, die es liest, und jede Prüfung am selben Ort, die es nicht liest, läuft weiter. Jede Regel hat die fünf
+ * Stände aus [assertReadings], der fünfte mit einem Verstoß an jedem Nachbarfeld des Eintrags.
  *
  * @spec SPEC-387 Nr. 9 b) (4)
  */
@@ -32,8 +32,20 @@ class ModelRuleReadingTest {
 
     private fun reading(
         name: String, cause: List<ModelContentError>, reads: List<ModelContentError>, free: List<ModelContentError>,
-        make: (Cell) -> Map<String, Any>,
-    ) = Reading(name, cause, reads, free) { check(model(rules = listOf(readRule(), make(it)))) }
+        near: List<Neighbor>, make: (Cell) -> Map<String, Any>,
+    ) = Reading(name, cause, reads, free, near + Near.otherRule) { cell, neighbor ->
+        check(model(rules = listOf(readRule(), make(cell).with(neighbor)) + neighbor?.rules.orEmpty()))
+    }
+
+    /** Der Teil `args[1]` der Bedingung als Nachbar: eine unzulässige Funktion unter dem Knoten daneben. */
+    private val sibling = Neighbor(
+        "$RULE.condition.args[1]", r("condition.args[1].op"), listOf("condition", "args", 1), matches(),
+    )
+
+    /** Felder einer Regel, die `process` liest: seine sechs und `effect` und `relationTypes` über `target`. */
+    private val processReads = arrayOf(
+        "process", "resource", "actions", "permission", "path", "condition", "target", "effect", "relationTypes",
+    )
 
     private fun resource(cell: Cell, known: String = "document") = typed(if (cell.cause) "nope" else known)
 
@@ -147,39 +159,49 @@ class ModelRuleReadingTest {
     @Test
     fun `Aktionen und Fragen der Regel lesen resource und actions`() = assertReadings(listOf(
         reading("Aktion liest resource", listOf(r("resource.typeId")), listOf(r("actions[1]")),
-            listOf(r("actions[1]"))) { c ->
+            listOf(r("actions[1]")),
+            Near.rule("actions", "resource") +
+            Near.listed("$RULE.actions", listOf("actions"), 2, "nope", "bad")) { c ->
             rule("bad", *acts("object.read", c.pick("schema.read", "nope", null)), resource = resource(c))
         },
         reading("attributes liest resource", listOf(r("resource.typeId")), listOf(r("attributes")),
-            listOf(r("attributes[1]"))) { c ->
+            listOf(r("attributes[1]")),
+            Near.rule("attributes", "resource", "actions")) { c ->
             rule("bad", if (c.reads) "object.read" else "attribute.read", resource = resource(c)) +
                 ("attributes" to entries(c, "name"))
         },
         reading("Eintrag von attributes liest resource", listOf(r("resource.typeId")), listOf(r("attributes[0]")),
-            listOf(r("attributes[1]"))) { c ->
+            listOf(r("attributes[1]")),
+            Near.rule("attributes", "resource") +
+            Near.listed("$RULE.attributes", listOf("attributes"), 1, ruleId = "bad")) { c ->
             val entries: List<Any> = listOf(if (c.reads) "nope" else "name") +
                 if (c.free) listOf(emptyMap<String, Any>()) else emptyList<Any>()
             rule("bad", "attribute.read", resource = resource(c)) + ("attributes" to entries)
         },
         reading("attributes liest actions", listOf(r("actions[0]")), listOf(r("attributes")),
-            listOf(r("attributes[1]"))) { c ->
+            listOf(r("attributes[1]")),
+            Near.rule("attributes", "resource", "actions")) { c ->
             rule("bad", if (c.cause) "nope" else if (c.reads) "object.read" else "attribute.read") +
                 ("attributes" to entries(c, "name"))
         },
         reading("relationTypes liest resource", listOf(r("resource.typeId")), listOf(r("relationTypes")),
-            listOf(r("relationTypes[1]"))) { c ->
+            listOf(r("relationTypes[1]")),
+            Near.rule("relationTypes", "resource", "actions")) { c ->
             val base = rule("bad", if (c.reads) "object.read" else "relation.create", resource = resource(c)) +
                 ("relationTypes" to entries(c, "document_unit"))
             if (c.reads) base else base + ("target" to "ANY")
         },
         reading("relationTypes liest actions", listOf(r("actions[0]")), listOf(r("relationTypes")),
-            listOf(r("relationTypes[1]"))) { c ->
+            listOf(r("relationTypes[1]")),
+            Near.rule("relationTypes", "resource", "actions")) { c ->
             val base = rule("bad", if (c.cause) "nope" else if (c.reads) "object.read" else "relation.create") +
                 ("relationTypes" to entries(c, "document_unit"))
             if (c.reads && !c.cause) base else base + ("target" to "ANY")
         },
         reading("Eintrag von relationTypes liest resource", listOf(r("resource.typeId")),
-            listOf(r("relationTypes[1]")), listOf(r("relationTypes[1]"))) { c ->
+            listOf(r("relationTypes[1]")), listOf(r("relationTypes[1]")),
+            Near.rule("relationTypes", "resource") +
+            Near.listed("$RULE.relationTypes", listOf("relationTypes"), 2, ruleId = "bad")) { c ->
             val second: List<Any> = c.pick(listOf("nope"), listOf(emptyMap<String, Any>()), emptyList())
             relationRule(c.copy(free = false)) +
                 mapOf("target" to "ANY", "relationTypes" to listOf<Any>("document_unit") + second)
@@ -190,31 +212,38 @@ class ModelRuleReadingTest {
     @Test
     fun `target liest resource actions und effect`() = assertReadings(listOf(
         reading("target liest resource", listOf(r("resource.typeId")), listOf(r("target")),
-            listOf(r("target.typeId"))) { c ->
+            listOf(r("target.typeId")),
+            Near.rule("target", "resource", "actions")) { c ->
             rule("bad", if (c.reads) "object.read" else "relation.create", resource = resource(c)) +
                 ("target" to mapOf("typeId" to if (c.free) "nope2" else "org_unit"))
         },
         reading("target liest actions", listOf(r("actions[0]")), listOf(r("target")),
-            listOf(r("target.typeId"))) { c ->
+            listOf(r("target.typeId")),
+            Near.rule("target", "resource", "actions")) { c ->
             rule("bad", if (c.cause) "nope" else if (c.reads) "object.read" else "relation.create") +
                 ("target" to mapOf("typeId" to if (c.free) "nope2" else "org_unit"))
         },
         reading("fehlendes target liest resource", listOf(r("resource.typeId")), listOf(missing),
-            listOf(r("x"))) { c ->
+            listOf(r("x")),
+            Near.rule("target", "resource", "actions", "effect")) { c ->
             relationRule(c) + if (c.reads) emptyMap() else mapOf("target" to "ANY")
         },
-        reading("fehlendes target liest actions", listOf(r("actions[1]")), listOf(missing), listOf(r("x"))) { c ->
+        reading("fehlendes target liest actions", listOf(r("actions[1]")), listOf(missing), listOf(r("x")),
+            Near.rule("target", "resource", "actions", "effect")) { c ->
             rule("bad", *acts("relation.create", if (c.cause) "nope" else null)) + extra(c) +
                 if (c.reads) emptyMap() else mapOf("target" to "ANY")
         },
-        reading("fehlendes target liest effect", listOf(r("effect")), listOf(missing), listOf(r("x"))) { c ->
+        reading("fehlendes target liest effect", listOf(r("effect")), listOf(missing), listOf(r("x")),
+            Near.rule("target", "resource", "actions", "effect")) { c ->
             relationRule(c, typed("document"), if (c.cause) "MAYBE" else "ALLOWANCE") +
                 if (c.reads) emptyMap() else mapOf("target" to "ANY")
         },
-        reading("leeres target liest resource", listOf(r("resource.typeId")), listOf(missing), listOf(r("x"))) { c ->
+        reading("leeres target liest resource", listOf(r("resource.typeId")), listOf(missing), listOf(r("x")),
+            Near.rule("target", "resource", "effect") + Near.target("typeId", "path", "condition")) { c ->
             relationRule(c) + ("target" to if (c.reads) emptyMap() else mapOf("typeId" to "org_unit"))
         },
-        reading("leeres target liest effect", listOf(r("effect")), listOf(missing), listOf(r("x"))) { c ->
+        reading("leeres target liest effect", listOf(r("effect")), listOf(missing), listOf(r("x")),
+            Near.rule("target", "resource", "effect") + Near.target("typeId", "path", "condition")) { c ->
             relationRule(c, typed("document"), if (c.cause) "MAYBE" else "ALLOWANCE") +
                 ("target" to if (c.reads) emptyMap() else mapOf("typeId" to "org_unit"))
         },
@@ -224,7 +253,8 @@ class ModelRuleReadingTest {
     @Test
     fun `der Typ des Ziels liest relationTypes und resource`() = assertReadings(listOf(
         reading("typeId von target passt liest relationTypes", listOf(r("relationTypes[0]")),
-            listOf(r("target.typeId")), listOf(r("target.path[0].relation"))) { c ->
+            listOf(r("target.typeId")), listOf(r("target.path[0].relation")),
+            Near.rule("target", "relationTypes", "resource", "actions") + Near.target("typeId")) { c ->
             rule("bad", "relation.create") + mapOf(
                 "relationTypes" to listOf(if (c.cause) "nope" else if (c.reads) "document_owner" else "document_unit"),
                 "target" to mapOf("typeId" to if (c.cause) "role" else "org_unit") +
@@ -232,7 +262,8 @@ class ModelRuleReadingTest {
             )
         },
         reading("typeId von target passt liest resource", listOf(r("resource.typeId")),
-            listOf(r("target.typeId")), listOf(r("target.path[0].relation"))) { c ->
+            listOf(r("target.typeId")), listOf(r("target.path[0].relation")),
+            Near.rule("target", "relationTypes", "resource", "actions") + Near.target("typeId")) { c ->
             val type = if (c.cause) "nope" else if (c.reads) "org_unit" else "document"
             rule("bad", "relation.create", resource = typed(type)) + ("target" to mapOf(
                 "typeId" to if (c.reads) "role" else "org_unit",
@@ -244,7 +275,9 @@ class ModelRuleReadingTest {
     @Test
     fun `path und condition von target lesen den Typ`() = assertReadings(listOf(
         reading("path von target ohne typeId liest relationTypes", listOf(r("relationTypes[0]")),
-            listOf(r("target.path[0].relation")), listOf(r("target.path[0].direction"))) { c ->
+            listOf(r("target.path[0].relation")), listOf(r("target.path[0].direction")),
+            Near.rule("target", "relationTypes", "resource", "actions") + Near.target("typeId", "path") +
+            Near.later(1, "target")) { c ->
             val path = if (c.free) step("identity_unit", "SIDEWAYS")
                 else if (c.reads) step("document_owner") else step("identity_unit", "REVERSE")
             rule("bad", "relation.create") + mapOf(
@@ -253,14 +286,16 @@ class ModelRuleReadingTest {
             )
         },
         reading("target.* liest den Typ aus typeId", listOf(r("target.typeId")),
-            listOf(r("target.condition.args[0]")), listOf(r("target.condition.op"))) { c ->
+            listOf(r("target.condition.args[0]")), listOf(r("target.condition.op")),
+            Near.rule("target") + Near.target("typeId", "condition")) { c ->
             rule("bad", "relation.create") + ("target" to mapOf(
                 "typeId" to if (c.cause) "nope2" else "org_unit",
                 "condition" to if (c.free) matches("target") else equal("target", if (c.reads) "nope" else "name"),
             ))
         },
         reading("target.* ohne typeId liest relationTypes", listOf(r("relationTypes[0]")),
-            listOf(r("target.condition.args[0]")), listOf(r("target.condition.op"))) { c ->
+            listOf(r("target.condition.args[0]")), listOf(r("target.condition.op")),
+            Near.rule("target", "relationTypes", "resource", "actions") + Near.target("typeId", "condition")) { c ->
             val types = if (c.cause) listOf("nope") else if (c.reads) listOf("document_unit", "document_owner")
                 else listOf("document_unit")
             rule("bad", "relation.create") + mapOf(
@@ -274,25 +309,29 @@ class ModelRuleReadingTest {
     @Test
     fun `Weg und Quelle der Regel lesen resource`() = assertReadings(listOf(
         reading("path liest resource", listOf(r("resource.typeId")), listOf(r("path[0].relation")),
-            listOf(r("path[0].relation"))) { c ->
+            listOf(r("path[0].relation")),
+            Near.rule("path", "resource") + Near.later(1)) { c ->
             rule("bad", "object.read", resource = resource(c)) + ("path" to listOf(
                 if (c.free) step("nope") else if (c.reads) step("org_unit_parent") else step("document_owner"),
             ))
         },
         reading("attr mit Quelle resource liest resource", listOf(r("resource.typeId")),
-            listOf(r("condition.args[0].args[0]")), listOf(r("condition.args[1].op"))) { c ->
+            listOf(r("condition.args[0].args[0]")), listOf(r("condition.args[1].op")),
+            Near.rule("condition", "resource") + sibling) { c ->
             rule("bad", "object.read", resource = resource(c)) + ("condition" to op(
                 "and", equal("resource", if (c.reads) "nope" else "name"), if (c.free) matches() else bool(true),
             ))
         },
         reading("Schritt liest die Schritte davor", listOf(r("path[0].relation")), listOf(r("path[1].relation")),
-            listOf(r("path[0].repeat"))) { c ->
+            listOf(r("path[0].repeat")),
+            Near.rule("path", "resource") + Near.later(2)) { c ->
             val first = step(if (c.cause) "nope" else "document_owner", repeat = if (c.free) "BAD" else "ONCE")
             rule("bad", "object.read") +
                 ("path" to listOf(first) + if (c.reads) listOf(step("org_unit_parent")) else emptyList())
         },
         reading("Ende bei identity liest alle Schritte", listOf(r("path[1].relation")), listOf(r("path")),
-            listOf(r("path[0].repeat"))) { c ->
+            listOf(r("path[0].repeat")),
+            Near.rule("path", "resource")) { c ->
             val first = step(if (c.reads) "document_unit" else "document_owner", repeat = if (c.free) "BAD" else "ONCE")
             rule("bad", "object.read") +
                 ("path" to listOf(first) + if (c.cause) listOf(step("nope")) else emptyList())
@@ -303,18 +342,21 @@ class ModelRuleReadingTest {
     @Test
     fun `process liest jedes seiner sechs Felder`() = assertReadings(listOf(
         reading("process liest resource", listOf(r("resource.typeId")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             val tenant = c.reads && !c.cause
             rule("bad", if (tenant) "schema.read" else "attribute.write",
                 resource = if (tenant) "TENANT" else resource(c)) + ("process" to flow(c)) + rival(c)
         },
         reading("process liest actions", listOf(r("actions[0]")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             rule("bad", if (c.cause) "nope" else if (c.reads) "object.read" else "attribute.write") +
                 ("process" to flow(c)) + rival(c)
         },
         reading("process liest permission", listOf(r("permission")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             val permission = if (c.cause) "a b" else "doc.read"
             rule("bad", "attribute.write") + ("process" to flow(c)) +
                 (if (c.cause) mapOf("path" to listOf(step("document_owner"))) else emptyMap()) +
@@ -326,13 +368,15 @@ class ModelRuleReadingTest {
     @Test
     fun `process liest path und condition`() = assertReadings(listOf(
         reading("process liest path", listOf(r("path[0].relation")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             rule("bad", "attribute.write") + ("process" to flow(c)) + rival(c) + if (c.cause) {
                 mapOf("path" to listOf(step("nope")))
             } else if (c.reads) mapOf("path" to listOf(step("document_owner"))) else emptyMap()
         },
         reading("process liest condition", listOf(r("condition.args[0]")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             rule("bad", "attribute.write") + ("process" to flow(c)) + rival(c) + if (c.cause) {
                 mapOf("condition" to equal("subject", "nope"))
             } else if (c.reads) mapOf("condition" to equal("subject", "department")) else emptyMap()
@@ -343,14 +387,16 @@ class ModelRuleReadingTest {
     @Test
     fun `process liest den Weg und die Bedingung des Ziels`() = assertReadings(listOf(
         reading("process liest target.path", listOf(r("target.path[0].relation")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             val target: Any = if (c.cause) mapOf("path" to listOf(step("nope")))
                 else if (c.reads) mapOf("typeId" to "org_unit", "path" to listOf(step("identity_unit", "REVERSE")))
                 else "ANY"
             rule("bad", "relation.create") + ("process" to flow(c)) + ("target" to target) + rival(c)
         },
         reading("process liest target.condition", listOf(r("target.condition.args[0]")), listOf(r("process")),
-            listOf(r("process.definitionId"))) { c ->
+            listOf(r("process.definitionId")),
+            Near.rule(*processReads)) { c ->
             val target: Any = if (c.cause) mapOf("typeId" to "org_unit", "condition" to equal("target", "nope"))
                 else if (c.reads) mapOf("typeId" to "org_unit", "condition" to equal("resource", "name"))
                 else "ANY"
@@ -374,12 +420,13 @@ class ModelRuleReadingTest {
     fun `attributeId eines geschuetzten Attributs liest typeId`() = assertReadings(listOf(
         Reading(
             "attributeId eines geschuetzten Attributs liest typeId", listOf(entry("typeId")),
-            listOf(entry("attributeId")), listOf(entry("onDenied")),
-        ) { c ->
-            check(model(protected = listOf(mapOf(
+            listOf(entry("attributeId")), listOf(entry("onDenied")), Near.protectedEntry("typeId", "attributeId"),
+        ) { c, neighbor ->
+            val protected = mapOf(
                 "typeId" to if (c.cause) "nope" else "document", "attributeId" to if (c.reads) "nope" else "name",
                 "onDenied" to if (c.free) "MAYBE" else "HIDE",
-            ))))
+            )
+            check(model(protected = listOf(protected.with(neighbor))))
         },
     ))
 
@@ -389,13 +436,15 @@ class ModelRuleReadingTest {
     @Test
     fun `Ausdruck liest die Typen der Argumente und des obersten Knotens`() = assertReadings(listOf(
         reading("Typprüfung eines Knotens liest die Argumente", listOf(r("condition.args[0].args[0]")),
-            listOf(r("condition.args[0]")), listOf(r("condition.args[1].op"))) { c ->
+            listOf(r("condition.args[0]")), listOf(r("condition.args[1].op")),
+            Near.rule("condition", "resource") + sibling) { c ->
             val first = op("eq", attr("resource", if (c.cause) "nope" else "name"),
                 if (c.reads) integer("1") else text("x"))
             rule("bad", "object.read") + ("condition" to op("and", first, if (c.free) matches() else bool(true)))
         },
         reading("boolesches Ergebnis liest den obersten Knoten", listOf(r("condition.args[0]")),
-            listOf(r("condition")), listOf(r("x"))) { c ->
+            listOf(r("condition")), listOf(r("x")),
+            Near.rule("condition", "resource")) { c ->
             val name = if (c.cause) "nope" else "name"
             rule("bad", "object.read") + extra(c) + ("condition" to if (c.reads) {
                 op("coalesce", attr("resource", name), text("x"))
