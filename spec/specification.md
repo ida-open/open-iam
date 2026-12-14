@@ -5481,7 +5481,10 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Zuweisung ohne obere Grenze (SPEC-315 Nr. 1). Der Bearbeitungszeitpunkt des Workers ändert die Antwort nicht.
      `unended` liefert jede nicht beendete Zuweisung einschließlich der künftigen und jede offene Anfrage
      `ASSIGN` auf eine Rolle in `REQUESTED` oder `APPROVED` (SPEC-310 Nr. 2). Die Quelle liefert
-     Rollenberechtigungen des Lesestands. Fehlt bei der Anfrage ein beantragter Zeitpunkt, bleibt das Feld
+     Rollenberechtigungen des Lesestands. Lässt sich die Rollenkennung einer beizutragenden Zuweisung oder
+     offenen Anfrage im Mandanten nicht auflösen, endet die Operation mit `POLICY_UNAVAILABLE` ohne Teilantwort.
+     Eine unbekannte und eine allein in einem anderen Mandanten vorhandene Rollenkennung ergeben denselben Fehler.
+     Fehlt bei der Anfrage ein beantragter Zeitpunkt, bleibt das Feld
      null. Der Prüfer bestimmt das Intervall für die offene Anfrage am Prüfzeitpunkt und hält die gesonderten
      Regeln für Verlängerung und für Hinzukommen bzw. Entfallen nach SPEC-315 Nr. 3 und SPEC-386 Nr. 7.
 
@@ -5496,10 +5499,15 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Antwort einmal. Die Stellung eines Principals ruht nach SPEC-340 Nr. 3 c), auch nach Zuordnungswechsel.
      Tragen mehrere Owner-Principals ein Paar, ist dessen Kennzeichen `dormant` genau dann wahr, wenn alle
      beitragenden Stellungen ruhen. `count` ist die Gesamtzahl der Paare der Antwort, einschließlich der ruhenden.
+     Ein kanonisch eingetragener Owner ohne zugeordnete Identität trägt kein Paar bei. Fehlt `owners`, ist die
+     Liste leer oder enthält sie einen Eintrag außerhalb der Form nach SPEC-308 Nr. 1 b), endet der Zugriff auf
+     die Rolle mit `POLICY_UNAVAILABLE`.
 
      (4) Die drei Quellen liefern für eine im eigenen Mandanten unbekannte Identität bzw. Rolle leere Einträge,
      bei `ResponsibilitySource` mit `count = 0`. Dasselbe gilt, wenn die Kennung allein in einem anderen
-     Mandanten vorkommt. Die Antwort legt keine Reihenfolge und keine Seitenbildung fest. Ein Ausfall der
+     Mandanten vorkommt. `ownersOf` verlangt kanonischen UUID-Text in Kleinbuchstaben für `roleId`. Eine
+     abweichende Eingabe ergibt `count = 0` und leere `owners`, bevor die Quelle auf den Rollenspeicher zugreift.
+     Die Antwort legt keine Reihenfolge und keine Seitenbildung fest. Ein Ausfall der
      Datenhaltung bleibt ein Fehler (SPEC-441) und darf keine leere Fachdatenantwort ergeben.
    - f) **Vertragsverzeichnis für die Isolationsfälle** (SPEC-299 Nr. 2, SPEC-304 Nr. 1). Die Kennungen lauten
      `rights-change-guard`, `policy-model-compiler`, `calculated-value-preview`, `effective-role-source`,
@@ -18803,10 +18811,17 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      allein `IdentityRemovalParticipant` (SPEC-314 Nr. 1);
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor dem ersten Lesen von Objekten und Relationen (SPEC-440 Nr. 5
-     d); hier nimmt `open-iam-identity` den Organisationszähler, beim Löschen einer Identität den Zähler der
-     Zuordnungen, und erhöht `assignmentRevision`), `apply` vor dem Commit (Mitschreiben) und `rejected` nach einer
-     Abweisung mit `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442). Er weist keine Änderung ab;
-     mehrere Implementierungen werden alle gerufen, darunter `open-iam-access` für Zugriffe (SPEC-424) und
+     d)), `apply` vor dem Commit (Mitschreiben) und `rejected` nach einer Abweisung mit
+     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442). `rejected` verlangt die
+     Tenant-Transaktion des Aufrufs. Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g)) vor
+     einem Speicherzugriff oder der Rückgabe des Entwurfs.
+     `open-iam-identity` nimmt je Anlass den Organisationszähler, den Zähler der Zuordnungen, den Quellenzähler
+     und die `assignmentRevision` in der Reihenfolge nach SPEC-386 Nr. 6. Für den feststehenden Löschanlass einer
+     Identität erhöht der Teilnehmer die ersten drei Zähler vor dem Lesen exklusiv je einmal, auch wenn eine
+     Zeile neu anzulegen ist. Bei einer gewöhnlichen Änderung einer bestehenden Identität hält der Teilnehmer
+     den Zuordnungs- und den Quellenzähler geteilt, bevor er die Schutzvorgaben der Quelle liest. Eine Anlage
+     ohne beteiligte Zuordnung liest keine bestehende Quellenbindung und braucht diese Sperren nicht.
+     Der Teilnehmer weist keine Änderung ab. Mehrere Implementierungen werden alle gerufen, darunter `open-iam-access` für Zugriffe (SPEC-424) und
      `open-iam-governance` für Anfragen zu gelöschten Zielobjekten (SPEC-425), und `open-iam-provisioning` für die
      Aufträge (SPEC-451 Nr. 6). Der generische Kern kennt die IAM-Module nicht (SPEC-061);
    - d) `DormancyRecorder`, implementiert von `open-iam-identity`: schreibt in der Transaktion des Aufrufers den
@@ -18942,8 +18957,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
    Benennen und die Anlage mit Verantwortlicher (Dienstidentität und Verantwortliche), `APPROVE` und `REJECT` einer
    Anfrage (Begünstigte, bei einer Dienstidentität auch ihre Verantwortliche, und die Identität des Entscheidenden), die
    Zuweisungen und Ausnahmen (die Identität und die Identität ihrer Person, SPEC-309 Nr. 3 a)) und die Freigabe nach
-   SPEC-348 Nr. 12 (die Identitäten der vorlegenden Person). Mehrere Zähler werden aufsteigend nach `identityId` erhöht;
-   wer unterliegt, liest neu und wiederholt alle Prüfungen. Den Zähler der Zuordnungen (SPEC-346 Nr. 10) nimmt eine
+   SPEC-348 Nr. 12 (die Identitäten der vorlegenden Person). Mehrere Zähler werden einmal je `identityId` in
+   aufsteigender, vorzeichenloser UUID-Bytefolge erhöht. Wer unterliegt, liest neu und wiederholt alle Prüfungen.
+   Den Zähler der Zuordnungen (SPEC-346 Nr. 10) nimmt eine
    Transaktion vorher, nach dem Organisationszähler (SPEC-337 Nr. 4), danach den Quellenzähler (SPEC-362 Nr. 4).
 10. **Signaturen** (`open-iam-api`; Kotlin und Java, SPEC-104): Jede Operation der Driving Ports nimmt den
     Sicherheitskontext als ersten Parameter, ohne Voreinstellung eines Parameters; `IamPage<T>` steht in SPEC-301
@@ -19040,8 +19056,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
       `principal` der Principal der Stellung (`issuer`, `principalId`). Je `ref` und Principal besteht höchstens ein
       Eintrag; ein bestehender erhält eine höhere `version`. `remove` entfernt jeden Eintrag zu `kind` und `ref`
       (SPEC-340 Nr. 6); ohne Eintrag geschieht nichts.
-    - b) `advance` erhöht je genannter Identität `assignmentRevision` um 1, aufsteigend nach `identityId`, unter einer
-      ausschließlichen Sperre bis zum Ende der Transaktion; ein noch nie erhöhter Zähler steht auf 0. Der Aufrufer
+    - b) `advance` erhöht `assignmentRevision` einmal je genannter Identität um 1, in aufsteigender
+      vorzeichenloser UUID-Bytefolge der `identityId`, unter ausschließlicher Sperre bis zum Ende der Transaktion.
+      Ein noch nie erhöhter Zähler steht auf 0. Der Aufrufer
       ruft es vor seinen Prüfungen (SPEC-309 Nr. 3 a)) und liest danach, sodass ein unterlegener Schreiber den Stand
       nach dem Commit des vorigen liest (SPEC-441 Nr. 2 c)). Kann die Datenhaltung das nicht gewähren, ist das
       `TransactionFailed` mit `CONFLICT`, und der Anwendungsfall führt `work` neu aus (SPEC-441 Nr. 2 e)); der Vertrag
@@ -19699,7 +19716,11 @@ Ports, Berechtigungen, Audit und Datensätze in SPEC-366, die Fehlercodes in SPE
    geführtes Attribut entfernt oder auf einen anderen Wert setzt (`ATTRIBUTE_SOURCE_MANAGED`, auditiert), über Objekt-
    und Relationsports, `APPLY_COMMAND` und Regelpaket gleich (`MutationGuard`, SPEC-366 Nr. 1). Ein Wert ist
    unverändert, wenn er dem gespeicherten gleicht, bei einem pseudonymisierten Attribut, wenn eine seiner
-   Gleichheitsformen (`equalityForms`, SPEC-236) die gespeicherte Form ist. Ausgenommen sind allein der Lauf selbst, die
+   Gleichheitsformen (`equalityForms`, SPEC-236) die gespeicherte Form ist. Für einen neuen Text zu einem
+   gespeicherten Pseudonym ergibt nachgewiesene Ungleichheit `ATTRIBUTE_SOURCE_MANAGED`. Fehlt ein nutzbares
+   Vergleichsergebnis, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Derselbe Fehler tritt im
+   Mutationspfad ein, wenn der Vergleichsaufruf technisch scheitert (SPEC-236 Nr. 5), ohne Wirkung der Mutation
+   und ohne Attributwerte in der Fehlerantwort. Ausgenommen sind allein der Lauf selbst, die
    Läufe der Pseudonymisierung, die keinen Wert ändern, und ein zurückgehaltener Wert nach SPEC-361 Nr. 3. Eine
    Identität ist mit höchstens einer Quelle verknüpft. Zeigt der Bestand dennoch eine Verknüpfung, deren Quelle
    fehlt oder `REMOVED` ist oder keine wirksame Version hat (Nr. 5, Nr. 6, SPEC-362 Nr. 4 c)), oder deren Abbildung
@@ -20409,7 +20430,8 @@ Vermerke.
 
    Entknüpfen, Aufheben, Entfernen, das Löschen einer Identität, die Anlage und Verknüpfung durch einen Lauf und der
    Übergang eines Laufs nach `HELD` erhöhen zuerst den Zähler `iam_source_revision` des Mandanten, nach dem Zähler der
-   Zuordnungen (SPEC-346 Nr. 10) und vor `assignmentRevision`.
+   Zuordnungen (SPEC-346 Nr. 10) und vor `assignmentRevision`. Für das Löschen gilt der exklusive Erwerb und die
+   einmalige Erhöhung der drei Zähler nach SPEC-341 Nr. 1 c).
 5. **Außerhalb der Datenhaltung:** Jedes Entstehen (`SET`) und Ende (`CLEAR`) eines Sperrvermerks, einer Sperre, eines
    Vermerks der Zurückhaltung (SPEC-361 Nr. 3) und einer Ausnehmung (SPEC-364) schreibt das Framework nach dem Commit
    (bei abgeschalteter Ablage nach dem Wiedereinschalten, SPEC-411 Nr. 10) über den Driven Port `DurableMarkArchive` in
@@ -20785,7 +20807,9 @@ Technische Ausführung der gemeinsamen Regeln von
    - a) `MutationGuard` in `blf-api`: `check(tenantId, context, actors[], change): ALLOW | REJECT(code)` mit den
      `ActorRecord` der Handelnden, bei Verarbeitung samt `causes` (SPEC-348 Nr. 11); die Objektkomponente ruft ihn bei
      jeder Anlage, Änderung und Löschung eines Objekts oder einer Relation nach Berechtigung und Versionsprüfung in der
-     Transaktion auf; eine Abweisung bricht ab und ist erfasst (SPEC-123 e)). Ihn implementieren `open-iam-identity`
+     Tenant-Transaktion des Aufrufs auf. Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g))
+     vor fachlicher Prüfung und Speicherzugriff. Eine Abweisung bricht ab und ist erfasst (SPEC-123 e)). Ihn
+     implementieren `open-iam-identity`
      (geführte Attribute, SPEC-356 Nr. 7), `open-iam-provisioning` (SPEC-365 Nr. 4) und `open-iam-access`
      (Zugriffsschranke und Verantwortliche eines Zielobjekts, SPEC-424).
    - b) `MatchAttributeDirectory` in `open-iam-api`, implementiert von `open-iam-provisioning`; er liefert die
@@ -23777,3 +23801,11 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-14 | Festlegungen zur Identitätssicht: Zeitzone des Mandanten fehlt oder ist unbekannt (SPEC-339 Nr. 2); `mac` ohne 32 Bytes (SPEC-346 Nr. 2 b)); Principal ohne UTF-8-Form (SPEC-346 Nr. 3 g)); Name der Operation und zweite Bindung der Anlage (SPEC-440 Nr. 6 j)); Quelle einer Verknüpfung nicht lesbar (SPEC-356 Nr. 7); Audit der abgewiesenen Anlage einer Einheit (SPEC-341 Nr. 3 b)) |
 | 2026-12-14 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-engine` 90 (SPEC-539) |
 | 2026-12-14 | Kennungen der Abdeckungsmatrix auch aus eingerückten Tabellen; Textform, Zitate und Codezäune auch an Listenmarkern; Verbraucher-Beispiele der Testkits ohne eigene Herkunft (SPEC-545 Anm. 12 Nr. 1 a), Nr. 2 a), Nr. 6) |
+| 2026-12-14 | Tenant-Grenze der Audit-Umformung und des Mutationswächters (SPEC-341 Nr. 1 c), SPEC-366 Nr. 1 a)) |
+| 2026-12-14 | Exklusive Reihenfolge und einmalige Erhöhung der Zähler beim Identitätslöschanlass (SPEC-341 Nr. 1 c), SPEC-362 Nr. 4) |
+| 2026-12-14 | Geteilte Zuordnungs- und Quellzählersperren vor dem Lesen der Schutzvorgaben bei gewöhnlicher Identitätsänderung (SPEC-341 Nr. 1 c)) |
+| 2026-12-14 | Reihenfolge und Eindeutigkeit der Zähler `assignmentRevision` nach vorzeichenloser UUID-Bytefolge (SPEC-341 Nr. 9 und Nr. 11 b)) |
+| 2026-12-14 | Leere, fehlende oder ungültige Owner-Definition im Lesestand; gültiger Owner ohne Identität (SPEC-388 Nr. 1 e) (3)) |
+| 2026-12-14 | Kanonische UUID-Textform in `ownersOf` vor Zugriff auf den Rollenspeicher (SPEC-388 Nr. 1 e) (4)) |
+| 2026-12-14 | Unauflösbarer Rollenverweis eines beizutragenden Eintrags als Fehler ohne Teilantwort (SPEC-388 Nr. 1 e) (1)) |
+| 2026-12-14 | Geführte pseudonymisierte Attribute bei Ungleichheit, fehlendem Vergleich und technischem Ausfall (SPEC-356 Nr. 7) |
