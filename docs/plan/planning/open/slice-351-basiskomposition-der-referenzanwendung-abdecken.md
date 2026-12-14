@@ -12,11 +12,20 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-QA-09](../../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Berührte Spec-Stellen:** `SPEC-187` (Referenzbestückung) · `SPEC-298` · `SPEC-335` · `SPEC-539` (Untergrenzen).
+**Berührte Spec-Stellen:** `SPEC-101` · `SPEC-187` Nr. 2, 8, 9, 11 und 12 · `SPEC-298` Nr. 2 bis 5 ·
+`SPEC-428` Nr. 2 und Nr. 3 a), c) und f) · `SPEC-341` Nr. 1 · `SPEC-346` Nr. 2 b) und Nr. 3 ·
+`SPEC-348` Nr. 4 · `SPEC-349` Nr. 3 c) · `SPEC-388` Nr. 1 · `SPEC-404` Nr. 7 · `SPEC-411` Nr. 1, 7 und 8 ·
+`SPEC-418` bis `SPEC-420` · `SPEC-441` Nr. 7 · `SPEC-482` Nr. 1 und 2 · `SPEC-538` bis `SPEC-539` ·
+`SPEC-542` Anm. 10 Nr. 6 und 7.
 
 **Verantwortlich:** —
 
@@ -33,34 +42,42 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Basiskomposition der Referenzanwendung und ihre Teile unter `komposition` sind mit Unit-Tests zu
-`SPEC-187`, `SPEC-298` und `SPEC-335` belegt.
+**Ziel.** Unit-Fälle belegen in der Basiskomposition die Vorprüfung der gebundenen Ports, die Übergabe des
+Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprüfung und der Audit-Lesekomposition.
 
-**Ist und Ziel:** `referenzanwendung` 19,1 % (218 von 1144 Zeilen, Untergrenze 15) im Bericht von `make coverage-check`
-auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 321 Zeilen. Ziel: `referenzanwendung` hebt seine Untergrenze nach
-der Sperrklinke; 80 % erreicht es mit
-[slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md). Gemessen wird allein
-`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
-[slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+**Ist und Ziel.** Nach der Closure von [slice-341](slice-341-postgresql-archiv-abdecken.md) misst der Lauf mit
+`make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
+Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
+Diese Etappe, [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+und [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) tragen den Weg zum
+80-%-Ziel aus `SPEC-538`. Die Startmessung zeigt den noch erreichbaren Anteil im Schnitt. Messläufe mit Testumgebung
+dienen der Diagnose.
 
-**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+**Abgrenzung**
 
-- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
-  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
-  Zeilen als Diagnose, sein Ergebnis zählt nicht.
-- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
-  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Zielen, Freigabe und Modellkomposition und keiner zu Versionswechsel und Auditprüfung — die tragen
-  [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
-  [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
-- Keine Fälle zu `BlfModelMeasurement` — es trägt die Messung von `make skalierungsmessung` (Welle §6).
-- Kein Fall im Quellsatz `durchstich` oder `messung` — sie zählen nicht zum Ziel.
-- Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
-  der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
-  nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
-  „Zeilenabdeckung misst Ausführung“).
-- Kein Fall, der ein Verhalten gegen die Spezifikation festschreibt — zeigt ein Fall eine Abweichung, bekommt sie einen
-  Träger mit Kennung (Folge-Slice in `open/`), und der Fall prüft die Zusage, nicht das Ist.
+- [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt Zielkonfiguration,
+  Betreiberbindung, Secret-Dateiformat, Freigabe und Modellkomposition einschließlich Policy-Fachdaten. Hier zählt
+  die Vorprüfung der Basiswurzel, etwa ob ihre Identity-, Access- und Guard-Verträge gebunden sind.
+- [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt Versionswechsel,
+  Schema, den Audit-Betreiberaufruf in `AuditChainVerification` und die Ausgabe. Hier zählt die Übergabe von
+  schreibfreiem Lesestand, Mandantenregister, Kettenleser und Schlüsseln in `AuditVerificationComposition`.
+- Die Archivvorprüfung beobachtet Erreichbarkeit und Startfreigabe. Die Wiederanwendung von Löschungen und Vermerken
+  trägt [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), die Abschaltung
+  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und die IAM-Quellenvermerke beim Restore
+  [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Die PostgreSQL-Rollen, Tabellen und
+  die Datenbankwirkung trägt [slice-341](slice-341-postgresql-archiv-abdecken.md).
+- `SPEC-335` bindet den Keycloak-Anmelde-Realm über OIDC. Der hier gelesene E2E-Bestand belegt die
+  Provisionierung in einen Ziel-Realm. Die produktneutralen Principal-Entscheidungen folgen `SPEC-346` und
+  `SPEC-349`. Anmeldekomposition und die Einbindung ihres Issuers gehören zu den Aufbauten nach `SPEC-335`.
+- Die E2E-Orakel zu Versionskonflikt und Objektlöschung, Aktivierungsfolge und Rückschreibvorrang, Mandantenlöschlauf
+  sowie weiteren Prozess-, Broker-, Tresor- und Keycloak-Fällen tragen
+  [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
+  [slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
+  [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
+  [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+- Unit-Fälle prüfen Zusagen der Komposition an ihren vorhandenen Grenzen. `BlfModelMeasurement` und der
+  Quellsatz `messung` tragen die Leistungsdiagnose. `durchstich` trägt die realen Produktläufe in §3.
+  Ein gegenüber der Spezifikation abweichender Bestand bekommt für die Closure seinen Träger in §7.
 
 ## 2. Definition of Done
 
@@ -69,11 +86,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Bestückung: `Basiskomposition` hat Fälle zu `SPEC-187` und `SPEC-298`: jede gebundene Rolle, eine fehlende Angabe
-      und ihre Abweisung vor dem Start.
-- [ ] Teile der Komposition: `IdentityReadAuthorization`, `IdentityArchiveStartup` und `AuditVerificationComposition`
-      haben Fälle zu `SPEC-335` und
-      [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung).
+### Liefer-Punkte
+
+- [ ] Basiswurzel: Die Unit-Fälle beobachten Code und betroffenen Vertrag der Konfigurationsfehler vor Zugriff auf die
+      Hauptdatenhaltung. Sie trennen das Profil ohne Identity-Ports, die nach Typen erforderlichen Bindungen und den
+      bedingten Brokeranschluss. Die echte erfolgreiche Bindung der Produkte haben die Träger in §3.
+- [ ] Identitätssicht: Die Unit-Fälle beobachten die Zuordnung vor der Policy, mit Geltungsraum, Principal und
+      Aufrufzeit. Abweichung und fehlende Identität liefern den jeweiligen Ausgang samt Audit-Entwurf.
+      Zugriffe auf Daten, Ergebnis der Policy und Audit-Persistenz tragen die gebundenen Fälle in §3.
+- [ ] Archiv- und Audit-Verdrahtung: Die Unit-Fälle beobachten die Freigabegrenze der Archivvorprüfung, einen
+      gelesenen oder abgewiesenen Archivstand je Mandant und die gemeinsame schreibfreie Sicht der Audit-Prüfung.
+      §3 nennt die Produktbelege und den Träger der vollständigen Wiederanwendung.
+
+### Abnahme und Closure
+
+- [ ] Satz- und Zustandsmatrix: §3 enthält je Satz im Gegenstand den ausführbaren Fall, den Träger der
+      Produktprobe oder die begründete Grenze. Die Namen der Fälle entsprechen den unmittelbar beobachteten Zusagen.
 - [ ] Untergrenze: Die Zeilen von `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach
       der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7:
       größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in
@@ -87,16 +115,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       slice-300).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
-      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein
-      die Testnähte aus §3.
+      `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
+      `docs/developer/spec-abdeckung.md` und `stempel/`, dazu bei Bedarf die internen Nähte aus §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün. Die Closure fährt die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), parallel zum Review.
+      Den Bestand der Unit-Dateien trägt
+      [slice-459](slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) nach den drei Modul-Slices.
+- [ ] `make gates` und `make stempel-check` sind grün. Falls ein Integrations- oder Generator-Stempel ungültig ist,
+      fährt der Implementer `make contract-test` und `make integration-test` und committet die erzeugten Stempel
+      (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Jede Datei unter `referenzanwendung/` löst die Closure-E2E aus (`SPEC-542` Anm. 10 Nr. 7). Nach dem letzten
+      Merge von `main` in den Zweig fährt die Closure alle bestehenden Targets aus `make help`, derzeit
+      `make e2e-embedded` und `make keycloak-e2e-embedded`, einmal nacheinander auf dem Stand für `main`.
+      §7 nennt je Target Exit 0 und Commit. Eine spätere Änderung außerhalb der Ausnahme nach `SPEC-054`
+      löst den Lauf erneut aus ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -114,57 +148,98 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
-| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
-| `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | ergänzen | Vorprüfung anhand fehlender Bindungen, vorhandene Konfigurationsfälle als Ausgang |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Unit-Fälle zu Principal-Auflösung, Archivvorprüfung und Audit-Lesekomposition |
+| `Basiskomposition.kt`, `ReferenceIdentityReads.kt`, `IdentityArchiveStartup.kt`, `AuditVerificationComposition.kt` unter `referenzanwendung/src/main/` | interne Naht bei Bedarf | dieselbe geprüfte Vorprüfung und dieselben gebundenen Verträge am Produktpfad |
+| `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | beide Untergrenzen aus der Messung am Closure-Stand gleich fortschreiben |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge aus `make spec-abdeckung`, ausschließlich aus Läufen geschriebene Stempel |
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `Basiskomposition` (263), `IdentityReadAuthorization` (30), `IdentityArchiveStartup` (20),
-  `AuditVerificationComposition` (8). Die Liste ist der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen
-  misst der Lauf beim Start neu.
-- Vor dem ersten Fall zeigt `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung über
-  `make test` hinaus erreichen; welche es sind, zeigt er nicht. Der Lauf ist Diagnose, kein Beleg und keine Bedingung
-  der Closure.
-- Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
-  Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
-- Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
-  Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte: Nähte hinter schmalen Interfaces und Fakes, JDBC-Klassen ohne Verzweigung zählen nicht mit
-  ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und Nr. 8). Die Klassen im Gegenstand greifen
-  nicht selbst auf JDBC zu; die Kompositionen reichen `() -> Connection` an die Adapter der Persistenz durch. Eine Naht
-  im Produktionscode ist nicht erwartet. Die Fälle laufen gegen die Doubles aus `blf-testing` und `open-iam-testing` und
-  rufen keine Verbindung ab; was über einen Adapter auf JDBC geht, belegen die Slices der Persistenz und die
-  E2E-Targets.
-- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Eine Rolle ungebunden gestartet; Lesen der
-  Identität ohne Prüfung des Mandanten; Start trotz fehlender Angabe; in jeder Startbedingung jedes Glied einzeln.
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+**Startabgleich.** `make coverage-check` misst den Modulwert, die Untergrenze und den Abstand zum Ziel aus
+`make test`. §3 hält ungedeckte Zeilen für `Basiskomposition`, `IdentityReadAuthorization`,
+`IdentityArchiveStartup` und `AuditVerificationComposition` am gemessenen Start-Commit fest. Der Lauf vergleicht
+den Rest bis zum Ziel mit dem vertraglich prüfbaren, disjunkten Umfang in 351, 352 und 353. Lässt sich eine
+Restmenge wegen eines fehlenden Vertrags oder eines größeren Umbaus nicht belegen, benennt §6 den Träger oder die
+Rückführung. Die Zahl der ausgeführten Zeilen bleibt eine Messgröße.
+
+Der Start gleicht auch die vorhandenen Fälle mit `git ls-files referenzanwendung/src/test` und
+`rg -c '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b' referenzanwendung/src/test` ab.
+`BasiskompositionTest` führt bereits Konto ohne gebundenen Guard, Broker-Prozessbetrieb ohne Intake,
+Konfigurationsgrenzen und fehlenden Secret-Provider vor. Neue Fälle ergänzen die fehlenden Zellen. Die
+vorhandenen Fälle unter `durchstich` bleiben Träger der in der Tabelle konkret beschriebenen Aussagen.
+
+### Testnähte
+
+- Die Vorprüfung der Basiswurzel nutzt den vorhandenen Verbindungs-Supplier als aufzeichnende Grenze. Weil
+  `PostgresConnectionPool` den Vorrat beim Bau öffnet, belegt ein am ersten Supplier-Aufruf abgebrochener
+  positiver Kontrollfall allein, dass die Vorprüfung durchlaufen ist. `PostgresArchive` prüft seine Verbindung
+  ebenfalls beim Bau. Für Kombinationen mit bereits gebundener Ablage darf die bestehende Vorprüfung an einer
+  kleinen internen Funktion über Profil, Bindungspräsenz und Konfiguration liegen. Der reale Konstruktor nutzt
+  dieselbe Funktion vor Hauptdatenhaltung und Zielbindung.
+- Die Identitätssicht verwendet `AuthorizationStep` und die vorhandene lokale Auflösung. Falls ein Test die
+  Auflösung nicht mit schmalen vorhandenen Ports ausdrücken kann, bildet eine interne Funktionsnaht den Aufruf
+  `RecordPrincipalIdentity.resolveActor` ab. Der Produktionspfad bindet diese Methode unverändert.
+  Die Testwerte liefern Zuordnung und Urheber für dieselbe Transaktion und den jeweiligen Mandanten.
+- Die Archivvorprüfung verwendet die bestehende `UnitOfWork` und `TenantRegistry`. Eine kleine interne
+  Lesenaht über Verbindungsprüfung, vorhandene Löschungen und vorhandene Vermerke trägt die fachliche
+  Startgrenze. Der Produktpfad delegiert dafür an die beiden vorhandenen `PostgresArchive`-Rollen.
+  Tests lesen über diese Naht und simulieren einen typisierten Ausfall an genau einer Grenze.
+- Für die Audit-Komposition genügt bei Bedarf ein interner Konstruktor über `UnitOfWork`, `TenantRegistry` und
+  `AuditChainStore`. Der bestehende öffentliche Konstruktor bindet weiter `PostgresUnitOfWork.readOnlySnapshot`
+  und die vorhandenen PostgreSQL-Leser. Das Unit-Orakel beobachtet den benutzten Lesestand, der Produktfall
+  seine schreibfreie Bindung. Testnähte verwenden nach
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 Fakes der schmalen Verträge.
+  Der Schnitt benötigt weder zusätzliche Gradle-Kanten und JDBC-Doubles noch eine JDBC-Ausnahme.
+
+### Zustands- und Satztabelle
+
+| Stelle und Eingangsstände | Unit-Orakel | Produktprobe oder Grenze |
+|---|---|---|
+| `SPEC-101`, `SPEC-187` Nr. 2, 8, 11 und 12, `SPEC-298` Nr. 2 bis 5: lokale Basis, weitere Komposition, PostgreSQL, Policy, Broker und Prozess-Adapter | Die Basiskonfiguration benötigt keine externe Prozessrolle. Verlangt der Aufrufer Broker-Prozessbetrieb, verhindert ein fehlender Intake den Start als `PORT_NOT_CONFIGURED` mit `MessageIntakePort`. Bei vorhandenem Intake zählt die nach außen beobachtete Übergabe. | `GanzerWegTest` belegt PostgreSQL und die Provisionierungsstrecke der Basis, `ProzessTest` den lokalen Prozessweg. Die konkrete Kafka- und Temporal-Bestückung gehört der weiteren Komposition. |
+| `SPEC-428` Nr. 3 a), `SPEC-346` Nr. 2 b), `SPEC-411` Nr. 1, `SPEC-341` Nr. 1: Registry ohne und mit `identity`; Lookup-Key, Löschprotokoll und Vermerkarchiv je einzeln fehlend oder vollständig | Der fehlende erforderliche Port steht in `InitializationFailed.port`. Der Verbindungs-Supplier der Hauptdatenhaltung bleibt unberührt. Vollständige Konfiguration erreicht die nächste Grenze. Die Fälle isolieren jeden fehlenden Port. | `PrincipalIdentityDurchstichTest`, „registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage“. Der Fall belegt diese Vorprüfung und keine erfolgreiche Wiederanwendung. |
+| `SPEC-388` Nr. 1 und `SPEC-404` Nr. 7: Modellpolicy ohne Identity- oder ohne Rollenbestand, beide vorhanden; `account` ohne Guard | Fehlende Pflichtbindung meldet `EffectiveRoleSource` bzw. `DerivedEffectGuard` vor der Datenhaltung. Die positive Kontrolle beobachtet die akzeptierte Kombination der Bindungen. | `BasiskompositionTest`, „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“. `AccessReadDurchstichTest` liest reale Zuweisungen und Owner der gebundenen Mandanten. Der vollständige `account`-Fachpfad gehört dem Guard und der Provisionierung. |
+| `SPEC-428` Nr. 3 a), `SPEC-418` bis `SPEC-420`: Aufbewahrung, Gruppengröße und Intervall an den angegebenen Grenzen | In separat gültigem Kontext endet jede Verletzung vor Zugriff auf die Hauptdatenhaltung, mit dem vorgegebenen Code und, sofern der Vertrag ihn nennt, Port oder Parameter. Beidseits der Grenze beobachten. | Bestehende Unit-Fälle in `BasiskompositionTest` halten Command-Aufbewahrung, leere Aktivierungsgruppe und Korrelationslänge. Die registrierte Pseudonym-Variante ist separat gegen `SPEC-236` und die bestehende Konfiguration zu lesen. Aus dem vorhandenen Startcheck allein folgt keine Zusage für alle registrierten Typen. |
+| `SPEC-346` Nr. 3 a) bis d), `SPEC-348` Nr. 4: gleicher Principal in zwei Mandanten, zugeordnet oder unzugeordnet, passende oder abweichende Angabe, gelöschte Zuordnung plus abweichende Angabe | Die Auflösung bekommt dieselbe Transaktion, den aus dem Caller gebundenen Mandanten, Principal und Aufrufzeit; der Caller übernimmt ihre Identität und der Mutationsaufruf ihren Urheber. Solange die Auflösung fehlschlägt, kommt die Fach-Policy nicht zur Entscheidung. | `PrincipalIdentityDurchstichTest`, „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“. Schlüssel- und Datensatzprioritäten tragen die Unit-Fälle der Identity-Implementierung. |
+| `SPEC-346` Nr. 3 e), `SPEC-349` Nr. 3 c): abweichender Kontext, fehlendes Ziel der Zuordnung, andere technische Fehler; kanonische oder ungültige angegebene Identität | Für die fachliche Abweisung: Fehlercode, `IDENTITY_CONTEXT_REJECTED`, Mandant, Principal, Korrelationskennung und gegebenenfalls kanonische Identitätskennung im Audit-Entwurf. Technische Fehler bleiben am Aufrufer erkennbar. | Der PostgreSQL-Fall zur Objektlesesicht prüft den tatsächlich gespeicherten Abweisungsbeleg. Login und Ziel-Connector haben getrennte Produktpfade (§1). |
+| `SPEC-428` Nr. 3 c) und f), `SPEC-411` Nr. 7 und 8: gebundene Ablage erreichbar oder ausgefallen; kein Eintrag, Löschung oder jeweils eine einschlägige Vermerkkategorie | Erreichbarkeitsfehler stoppt die Vorprüfung. Die Suche liest den gebundenen Mandanten und lässt Freigabe bei unbehandeltem Archivinhalt geschlossen; ein Bestand ohne Treffer passiert die Vorprüfung. Die Reihenfolge unabhängiger Checks folgt allein dem Vertrag. | `PrincipalIdentityDurchstichTest` hält die reale Ausfallgrenze und je einen vorhandenen Vermerk bzw. eine archivierte Löschung. Der Bestandsfehler `ArchiveRestore` belegt das Geschlossenbleiben. Die Wiederanwendung nach `SPEC-411` Nr. 8 trägt Slice 315. |
+| `SPEC-441` Nr. 7, `SPEC-482` Nr. 1, 2 und 7: Installation oder benannter Mandant; aktiv, gesperrt, gelöscht, unbekannt; gültiger Lesestand oder Fehler | Das Register wird für die Betreiberliste im Installations-Scope gelesen. Die Prüfung erhält den jeweiligen Geltungsraum und treibt Kopf, Prüfpunkte und Ereignisse aus demselben schreibfreien Lesestand. Ein nie angelegter Mandant ergibt `TENANT_UNKNOWN`. | `AuditVerifierDurchstichTest` fährt die produktive Operator-JVM gegen PostgreSQL und ihre Prüfschlüssel. `AuditPruefLesebildIntegrationTest` prüft die tatsächliche Konsistenz des Adapter-Lesebilds. Ausgabe und Exit-Codes trägt Slice 353. |
+
+Die §3-Tabelle wird vor dem ersten Fall am Startwortlaut abgeglichen. Der Scope der eingebundenen Ports,
+ihre fachliche Reihenfolge und der konkrete Audit-Entwurf sind eigenständige Aussagen.
+Die Auswertung von Rollen und die Verdrahtung eines realen OIDC-Issuers belegen ihre jeweiligen Träger.
+`KeycloakDurchstichTest` und `GanzerWegTest` halten das Zielsystem und die konfigurierte
+Provisionierungsstrecke. Die Zuordnungen aus
+[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) und
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) gelten bis zum
+jeweils beobachteten Teil. Die aus
+[slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) abgeleiteten vier
+offenen Träger stehen in §1. Jeder Tag bleibt am beobachteten Unit- oder Produkt-Orakel.
+
+**Einzelproben vor dem Review.** Für jede tragende Bedingung hält die Tabelle Stelle, einzelne Änderung und
+beobachteten roten Fall aus einem isolierten Stand. Proben umfassen das Weglassen jeweils einer Pflichtbindung,
+die Vertragsgrenze um eins, Weitergabe des falschen Transaktions- oder Mandantenkontexts und das Weglassen
+einer Archiveingangsart oder einer betroffenen Vermerkkategorie. Am Audit entscheidet die Probe für einen abweichenden
+Lesestand, ob die Assertions die gemeinsame Sicht tatsächlich halten. Für nicht festgelegte Reihenfolgen sind
+beide zulässigen Abfolgen am beobachteten Ergebnis gleichwertig.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-341](slice-341-postgresql-archiv-abdecken.md) liegt in `done/`; kein anderer Slice dieser Welle hält
-`in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-315, slice-316 und jeder Slice, dessen
-§3 `referenzanwendung/src/main` ändert), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+**Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+liegt in `done/`; seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
+[slice-341](slice-341-postgresql-archiv-abdecken.md) liegt in `done/`; der Platz für einen Modul-Slice nach
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Kein Slice der Kernwelle, insbesondere
+315 und 316, ändert gleichzeitig diese Kompositionsdateien. §3 enthält die Messung am geltenden Startstand
+und den Abgleich der vorhandenen Fälle und Nähte.
 
-**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+**Rückführungen**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
-  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
-- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
-  `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
-  wechselt.
+- `in-progress` → `next`, wenn der gemessene notwendige Umbau über die interne Naht aus §3 hinausgeht oder der
+  Zuschnitt der belegbaren Gegenstände über den in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)
+  begrenzten Umfang wächst. §3 benennt betroffene Dateien und begründet den kleineren Schnitt.
+- `in-progress` → `open`, wenn ein laufender Slice der Kernwelle dieselben Kompositionsdateien ändert und damit
+  der Prüfstand wechselt. Wiederaufnahme nach dessen Merge mit neuer Startmessung.
 
 ## 5. Closure-Trigger
 
@@ -172,8 +247,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Untergrenze ist nach der Sperrklinke angehoben, und die
-Closure-Notiz verankert Review und Verifikation.
+Die DoD ist erfüllt und die Untergrenze am Closure-Stand dokumentiert. §7 verankert den grünen
+Gate-Lauf, die gültigen Integrationsstempel, die seriellen E2E-Läufe je mit Exit und Commit sowie die Berichte
+von Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -182,12 +258,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
-- Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
-- Die Komposition bindet Adapter mit Testumgebung; ist eine Bindung ohne Naht im Hauptcode nicht herstellbar, geht der
-  Slice zurück zur Zerlegung, statt einen Durchstich als Ersatz zu bekommen.
+- Die Startmessung zeigt mehr ungedeckte Zeilen als die drei Modul-Slices mit den belegbaren Verträgen erreichen
+  können. §7 benennt die verbleibenden Klassen und deren offenen Träger.
+- Der positive Kompositionsbau öffnet reale Verbindungen zu Hauptdatenhaltung und Ablage. Wird für eine im
+  Schnitt enthaltene fachliche Entscheidung ein größerer Umbau nötig, greift die Rückführung in §4.
+- Das Archiv enthält Löschungen oder Vermerke, die im Bestand nur die Freigabe verhindern. §7 unterscheidet dieses
+  Orakel von deren vollständiger Wiederanwendung bei
+  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+- Die gefundenen E2E- und Restore-Teilbelege bleiben in der Satztabelle am tatsächlichen Orakel. Liegt eine
+  Festlegung zwischen Testfixture und produktiver Wurzel, benennt §7 den zuständigen Träger aus §1.
 
 ## 7. Closure-Notiz
 
@@ -222,11 +301,10 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Testquellen und die
 Untergrenzen in Spezifikation und Gate-Konfiguration.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
-`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
-rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
-Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
-Folge-ADR aus slice-328 vor den Fällen; verkörpert und weiter zu beachten: `BEO-ALL/tragende-stelle-ohne-fall`,
-`BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`, `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-14 geprüft. Für
+`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` ordnet §3 jeder Typ- oder Archivprobe den tatsächlich
+beobachteten Teil zu. Die verkörperte Regel aus `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`
+hält die Reihenfolge unabhängiger Checks aus den Erwartungen heraus. Gegen
+`BEO-ALL/tragende-stelle-ohne-fall` hält §3 die einzelnen Ausfälle an der jeweils benutzten Grenze.
 
 Alle berührten Sub-Areas GF.
