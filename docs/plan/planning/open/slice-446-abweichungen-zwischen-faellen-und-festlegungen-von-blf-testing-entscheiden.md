@@ -106,7 +106,7 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
    (`held == 0`), nennt kein Satz. Lesart A: `SPEC-455` Nr. 7 nennt die Folge nach dem Fall. Lesart B: Die Zusicherung
    ist Ist des Doubles, der Tag trägt allein die erste. Denselben Fall macht
-   [slice-414](../next/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) unter Last stabil, ohne die Zusicherung zu
+   [slice-414](../in-progress/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) unter Last stabil, ohne die Zusicherung zu
    ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
 8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double
    ohne Einschraenkung keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
@@ -191,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
 liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in
 `in-progress/` ändert die sechs Testdateien aus §3, insbesondere
-[slice-414](../next/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) `EngineContractsTest` (Ort: die Pläne in
+[slice-414](../in-progress/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md) `EngineContractsTest` (Ort: die Pläne in
 `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
