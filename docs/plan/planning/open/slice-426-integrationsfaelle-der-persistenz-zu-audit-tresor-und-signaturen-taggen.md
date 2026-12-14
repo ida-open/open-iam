@@ -213,11 +213,11 @@ sich nicht, solange kein neutrales Schema und kein DDL berührt wird. Kein E2E-L
   der Vertragsfälle in `SPEC-441` ist eingerückt, das Werkzeug liest allein die erste Spalte einer nicht eingerückten
   Tabelle und meldet einen Tag mit ihr als `nicht-definiert`. Der Fall trägt die `SPEC-`-Stelle, die er prüft; die
   Entscheidung über die eingerückte Tabelle trägt
-  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
 - Der Fall `AuditChainStore erfüllt die Kettenverträge einschließlich PERS-CT-16` in `PersistenzVertragsfaelleTest`
   prüft, dass der Bericht den Vertragsfall `PERS-CT-16` enthält; die Kennung ist als Katalog-Kennung nicht taggbar, weil
   die Tabelle in `SPEC-441` eingerückt ist (Träger der Entscheidung:
-  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)).
+  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)).
   Der Fall braucht den Tag nicht; ein Tag mit `SPEC-`-Kennung nennt nur, was er über die `ruleId` hinaus prüft.
 - Messung am Start: Zahl der Fälle und Kennungen je Datei mit `grep`; Stand der Messung 2026-12-13: siehe §1.
 

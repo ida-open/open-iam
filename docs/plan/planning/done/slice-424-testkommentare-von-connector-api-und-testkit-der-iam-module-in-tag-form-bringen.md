@@ -258,7 +258,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - `ViolationTests.kt`: 45 Fälle, Datei unverändert; kein Kommentar nennt eine Kennung einer Festlegung (die Namen
     nennen Ports und Verletzungen, im Rumpf stehen Fixture-Kennungen als Literale); derselbe Grund.
   - `Vertragsprobe.kt` (Verbraucher-Projekt): 1 Fall, der Tag steht, zählt aber nicht, weil das Projekt `verbraucher`
-    keine Zeile in der Herkunft hat; Träger [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+    keine Zeile in der Herkunft hat; Träger [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
   - Hilfs-, Katalog- und Double-Dateien ohne Fälle (`AccessCatalog`, `ApprovalCatalog`, `GateCatalog`,
     `MemoryContracts`, `ViolationSupport`, `memory/*`): keine Fälle, kein Tag.
 - **Review:** [Review](../../../reviews/2026-12-13-slice-424-review.md) mit zwei Runden; Hauptreview F-1 bis F-11
@@ -271,7 +271,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-12, F-13, F-15, F-16 (Ränder von `JavaCallersTest`): Träger
     [slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
   - F-6 (`OWN-ADAPTER-06` in eingerückter Tabelle) und F-7 (Verbraucher-Projekt ohne Herkunftszeile): Träger
-    [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
+    [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md).
   - F-4 (entfallene Kennungen): hier erfüllt, Liste oben. F-5: hier erfüllt, `JavaCallersTest.java` ist in Tag-Form
     (Commit `1200c0285`). F-11 (Kosten): hier erfüllt. F-17 (die Matrix zählt Tag-Zeilen, nicht Festlegungen): ohne
     Träger, Grenze des Werkzeugs nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
@@ -304,7 +304,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (wave-004-kern, Architect: sieben Abweichungen und die Frage zu „Vertrag“),
   [slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md)
   (wave-011-testabdeckung, Test-Slice: Ränder der Tags),
-  [slice-442](../open/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
+  [slice-442](../next/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: Werkzeugrand und Herkunft).
 - **Steering-Loop-Eintrag (Lerneintrag):** Fünfte, sechste und siebte Regel für einen Test-Slice, der Kommentare in
   Tag-Form bringt, `liegt in` `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regeln 5 bis 7 des Eintrags „seit
