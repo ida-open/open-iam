@@ -403,6 +403,8 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `ArchiveDatabaseConfiguration.check` | Zeitbudget von genau einer Sekunde abgewiesen | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
 | `ArchiveLogin.jdbcProperties` | Anweisungsbudget als Startbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
 | `ArchiveLogin.jdbcProperties` | Startbudget als Anweisungsbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
+| `ArchiveDatabaseConfiguration` | Voreinstellung des Verbindungsbudgets von 5 auf zulässige 4 s verkürzt | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
+| `ArchiveDatabaseConfiguration` | Voreinstellung des Anweisungsbudgets von 30 auf zulässige 29 s verkürzt | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
 | `ArchiveJdbcSocketFactory.secured` | Nur `secp256r1` als benannte Gruppe gebunden | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` |
 | `ArchiveJdbcSocketFactory.secured` | Signaturverfahren auf `rsa_pss_rsae_sha256` verengt | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` |
 | `ArchiveServerTrust.checkLeaf` | RSA-Schlüssel genau an der Mindestlänge abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
