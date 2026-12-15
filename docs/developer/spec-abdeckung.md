@@ -158,7 +158,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | `JAV-01` | 22 | 0 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 4 | 0 | 0 | 0 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 3 | 0 | 0 | 0 |
 | [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 0 | 0 | 1 |
@@ -595,7 +595,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-385` | 77 | 0 | 0 | 5 |
 | `SPEC-386` | 169 | 0 | 0 | 17 |
 | `SPEC-387` | 101 | 0 | 0 | 0 |
-| `SPEC-388` | 135 | 0 | 0 | 0 |
+| `SPEC-388` | 136 | 0 | 0 | 0 |
 | `SPEC-389` | 4 | 0 | 0 | 0 |
 | `SPEC-390` | 3 | 0 | 0 | 0 |
 | `SPEC-391` | 1 | 0 | 0 | 0 |

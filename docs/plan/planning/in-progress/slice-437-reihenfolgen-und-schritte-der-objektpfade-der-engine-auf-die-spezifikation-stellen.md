@@ -364,6 +364,12 @@ Klauseln im Freitext. In beiden Läufen meldete der Sensor für die zugehörigen
 | `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang schreibt allein … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
 | `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang führt einen … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
 
+Die Fallliste der Nacharbeit führt für den Freigabeaufruf `SPEC-240` Nr. 1 und für den Aufruf
+mit bestehender Relation `SPEC-388` Nr. 1 a) und `SPEC-440` Nr. 2 e) sowie Nr. 5 d), e), i) und k).
+Das Versionskonflikt-Kriterium von
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ist in der
+emittierten Fallliste den Fällen zum Versionskonflikt zugeordnet.
+
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
 null Treffer im Slice-Diff.
