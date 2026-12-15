@@ -302,7 +302,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Befund) und braucht keinen Träger.
 - **Wand `ProcessKernelTest`** (V-1): ab der Zeile `class` 567 Zeilen, 33 unter `MAX_LINES_PER_CLASS` (600,
   `SPEC-180`). Kein neuer Slice dafür: Der Hinweis steht in §6 von slice-444 (Nr. 9 und Nr. 11 ändern KDoc dieser
-  Klasse) und in §6 von [slice-337](../in-progress/slice-337-prozesskern-belegen.md) (Fälle zum Prozesskern), mit dem
+  Klasse) und in §6 von [slice-337](../done/slice-337-prozesskern-belegen.md) (Fälle zum Prozesskern), mit dem
   Weg: Spielraum vorher messen, sonst Fälle mit Eintrag in `### Fall → Ziel` in eine Klasse desselben Pakets ziehen, die
   Schwelle bleibt. Spielraum der übrigen Klassen (Review): `SecurityTest` 157, `ChainedAuditWriterTest` 259,
   `RuleCheckerTest` 177, `RulePackageCatalogTest` 325, `PseudonymEqualityFormsTest` 385.
