@@ -392,8 +392,12 @@ haben dieselben Zähler wie am Startstand.
 `25a17444204af04eb6bf41b566bf0697fb6b8abcb13f50f3d48668b5addfe6ef`.
 Der neu ermittelte Eingang hat den Hash
 `f49d81e10c36dfe8dc50a0ec1c310d4df79433279fd4805eff237ee4ccc5e776`.
-Der Eingangsvergleich ist ein Hinweis des Werkzeugs. Für die DoD muss die Einheit vor der Closure mit
-`make integration-test` erfolgreich laufen und ihr Stempel gültig sein.
+Der Eingangsvergleich ist ein Hinweis des Werkzeugs. `make contract-test` erneuerte den Vertragsbericht mit
+558 bestandenen Fällen. Danach meldete `make integration-test` fünf gültige Einheiten. Keycloak lief mit `PASS`
+und schrieb den Stempel zum erwarteten Eingang. `ddl-blf-persistence-postgresql` lief als Stichprobe. Drei
+Einheiten wurden übernommen. Der anschließende Lauf von `make stempel-check`, `make spec-abdeckung` und
+`make coverage-check` endete ohne Stempelhinweis oder Formbefund. Die Fallliste stimmt byteweise mit dem ersten
+Lauf nach dem Umformen überein. Alle 22 Modulwerte für Zeilen und Zweige stimmen mit dem Startlauf überein.
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
