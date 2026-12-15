@@ -92,52 +92,52 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zuteilung und Kern. `ProcessKernel` und `ProcessWorker` haben Fälle zur fälligen Übernahme, Fortsetzung aus
+- [x] Zuteilung und Kern. `ProcessKernel` und `ProcessWorker` haben Fälle zur fälligen Übernahme, Fortsetzung aus
       dem gespeicherten Stand und Wiederholung offener Adapteraufrufe (`SPEC-124`, `SPEC-454`, `SPEC-486`).
       Die Werte und Portaufrufe in den Fällen beobachten die Entscheidungen von `ProcessDispatch` und
       `ProcessClaimPlanner` über den öffentlich gebundenen Kern.
-- [ ] Abfragen. Fälle durch `ProcessInstanceQueryPort` prüfen Mandanten- und Objektlesegrenzen, Ergebnisform,
+- [x] Abfragen. Fälle durch `ProcessInstanceQueryPort` prüfen Mandanten- und Objektlesegrenzen, Ergebnisform,
       Filter und Seiten mit Cursor (`SPEC-491`, `SPEC-124`, `SPEC-288`).
-- [ ] Schrittauswertung. Fälle zu `ProcessStepEvaluation` in `blf-engine` beobachten die schreibfreie Bindung an
+- [x] Schrittauswertung. Fälle zu `ProcessStepEvaluation` in `blf-engine` beobachten die schreibfreie Bindung an
       Paket, Version, Digest, Definition und auslösendes Objekt sowie die Rückgabewerte und Fehler der im
       Gegenstand gebundenen Schritte (`SPEC-457` Nr. 1 und 2).
-- [ ] Untergrenze: `blf-process` hält mindestens 80 % Zeilen, `blf-engine` mindestens seine geltenden 90 %.
+- [x] Untergrenze: `blf-process` hält mindestens 80 % Zeilen, `blf-engine` mindestens seine geltenden 90 %.
       Meldet `make coverage-check` auf dem Closure-Stand für eines der beiden Module eine höhere Untergrenze nach
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7, zieht der Lauf
       `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` gleich nach und ergänzt die Spec-Historie. Der letzte
       Lauf meldet für beide Module keinen Anhebungshinweis. Bei einer Spec-Lücke nennt §7 Satz und Träger.
-- [ ] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
+- [x] Vor neuen Fällen liegen in §3 Zustandsmatrix und Satztabelle vor. Die Matrix nennt die zulässigen und
       unzulässigen Eingabestände sowie die Paare an festgelegten Rangfolgen. Die Satztabelle ordnet jedem Satz
       im Gegenstand einen Fall, eine Probe mit Träger oder eine begründete Ausnahme zu. Die Sollausgänge folgen
       aus Spezifikation und Lastenheft.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+- [x] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
       oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
       eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
       in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
       slice-300).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Der Diff zeigt
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Der Diff zeigt
       Testpfade und Testbindung aus §3, Matrix, Untergrenzen, Laufstempel sowie Plan- und Review-Dokumente.
       Ein Diff an Hauptquellen ist auf begründete Testnähte aus §3 beschränkt.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` ist grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
+- [x] `make gates` ist grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, fährt der Implementer `make contract-test` und `make integration-test` und committet die entstandenen
       Stempel. Die Verifikation prüft die Stempel auf ihrem Stand
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a), `SPEC-542` Anm. 10 Nr. 4 und 6 a)).
-- [ ] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
+- [x] Die Closure hält in §7 fest, ob der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 berührt. Trifft
       das zu, fährt sie nach dem letzten Hauptzweig-Merge die bestehenden E2E-Targets nacheinander und
       hält je Target Exit und Commit fest
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -336,15 +336,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Ziel von 80 % ist mit Fällen zu Zusagen der Spezifikation nicht erreichbar, weil ungedeckte Zeilen keine Zusage
-  tragen oder nur bei einem Fehler des Werkzeugs laufen.
-- Ein Fall zeigt ein Verhalten gegen die Spezifikation; der Befund braucht einen Träger, bevor das Modul das Ziel
-  erreichen kann.
+- **Abdeckungsziel:** Die am Prozessport belegbaren Zusagen reichen für das Zeilenziel.
+  **Ausgang: entfallen.** Die Messung auf dem gemeinsamen Stand ergibt 87,7 %.
+- **Abweichung an der Schema-Bindung:** Der erste Aufbau wies `start_key` am bestehenden Instanzschema ab.
+  **Ausgang: eingetreten.** Die Unit-Fälle zur Lesesicht nutzen den vorhandenen Mandanten-, Definitions- und
+  Trigger-Schlüssel. Die Folgeninstanz mit neuem Startschlüssel trägt
+  [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md). Die Angleichung von
+  `StepInputs.trace` und `decisionId` trägt die
+  [Anschlussbedingung der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap).
 - Wand `ProcessKernelTest`: ab der Zeile `class` 567 Zeilen, 33 Zeilen Spielraum unter `MAX_LINES_PER_CLASS` (600,
   `SPEC-180`). Ein Fall oder KDoc dort misst den Spielraum vorher; reicht er nicht, ziehen Fälle mit Eintrag in
   `### Fall → Ziel` in eine Klasse desselben Pakets, die Schwelle bleibt. Derselbe Hinweis steht bei
   [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
   (Nr. 9 und Nr. 11).
+  **Ausgang: entfallen.** `ProcessKernelTest` ist zwischen Start und integriertem Stand bytegleich. Die
+  ergänzten Fälle stehen in den in §3 benannten Testklassen. Der Spielraum für Folgearbeiten ist in Slice 444
+  verankert.
 
 ## 7. Closure-Notiz
 
@@ -360,7 +367,84 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und unabhängige Prüfung
+
+- **Zuteilung und Kern:** `ProcessWorkTest` prüft die Lease-Grenze, die Fortsetzung ab gespeichertem Schritt,
+  Versuchslimit, einmalige Handlerwirkung und fällige Restarbeit. `ProcessDispatchTest` prüft gespeicherte
+  Vormerkung, Adapterreferenz bei Wake und Cancel, Generation, Versuch und Quittung. `ProcessWorkerTest`
+  vergleicht die vollständige Aufrufliste am beobachteten Fadenende. Die vorhandenen Befehls-Replay-Fälle in
+  `ProcessKernelTest` tragen den Nachweis zum Journal.
+- **Abfragen:** Die typisierte Prozesssicht belegt Mandantengrenze, gesonderten Objektzugriff, getrennte Filter,
+  Cursor und Seitengrenzen. Die Listenprobe vergleicht Prozesssätze, Audit-Kette und Rechtezähler vor und nach
+  der Abfrage.
+- **Schrittauswertung:** Zwei Pakete gleicher Version liefern am gleichen Objekt unterschiedliche Regelergebnisse.
+  Die weiteren Orakel halten Version, Digest, Definition, Objektlesung in der Aufrufertransaktion, typisierte
+  Befehlsfelder und Fehlerausgänge. Die Schreibmenge der Aufrufertransaktion wird bei jedem Ausgang verglichen.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-15-slice-337-review.md) in `87d4903dd`,
+  [Nachschau](../../../reviews/2026-12-15-slice-337-nachreview.md) in `aeb1ad83b` und
+  [Verifikation](../../../reviews/2026-12-15-slice-337-verifikation.md) in `34e48920e` sind auf `main`
+  eingebunden. F-1 bis F-4, der lokale Zeitrahmen N-1 sowie V-1 und V-2 sind geschlossen. Für F-5 hält die
+  Nachschau zwei lokale Python-Textbearbeitungen ohne vorgeschriebenen Scope fest. Eine reine Markdown-
+  Bearbeitung der Closure wiederholte den Ablaufbefund. Die fachlichen Sensor- und Stempelbelege stammen
+  aus den gekapselten Make-Läufen.
+- **Validator:** Für den internen Test-Slice entfällt die Validierung auf End-Nutzer-Wert. Die Doku zur
+  geänderten Testbindung steht im Sensor-Index und in der Sensorbeschreibung.
+
+### Schnitt und Laufbelege
+
+- **Schnitt:** `1cc204347` ist der gemessene Startstand und `277d14df1` der Anspruchsstand.
+  `git diff --stat 277d14df1 dc242dc37` umfasst den Weg bis zum integrierten Stand und die begleitenden
+  Planungsänderungen auf `main`. `git diff --stat 87f4ab5ff dc242dc37` zeigt den Lieferdiff in 40 Dateien.
+  Die Quelländerungen liegen in den Unit-Quellsätzen von `blf-process` und `blf-testing`. Dazu gehören Test-Sensor,
+  Spec-Matrix, Abdeckungsuntergrenze samt Spec-Historie, Laufstempel sowie Plan und drei Berichte. Hauptquellen
+  und Testnähte bleiben unverändert. Die Satztabelle lag in `b54284999` vor den Fällen in `29facdd39`.
+- **Fälle und Gegenproben:** Die Umzugsbilanz auf `cd4181895` steigt von 2.434 auf 2.453 Fälle und meldet weder
+  eine bilanzpflichtige Änderung noch einen Befund. §3 belegt 31 getrennte rote Gegenproben in den jeweiligen
+  Zieltests auf JDK 21 und 25. Die Verifikation ordnet sie ihren committeten Probenständen zu.
+- **Vertrag und Matrix:** `make contract-test` ergab 558 bestandene Fälle. Der Verifier erzeugte die Matrix auf
+  `cd4181895` bytegleich und beobachtete 1.996 Fälle mit Kennung, 512 Festlegungen ohne Nachweis im Gesamtbestand
+  und 0 Formbefunde. Der Stand enthält den letzten Hauptzweig-Merge des Implementers.
+- **Integration:** `make integration-test` auf `be5651873` ergab Exit 0 nach 228 s und fünf gültige Einheiten.
+  Archiv, Persistenz und Keycloak liefen neu, eine Generator-Einheit als Stichprobe. `5fd5b8884` trägt die drei
+  erneuerten Adapterstempel. Der Verifier bestätigte auf `cd4181895` die Integrations- und Generator-Stempel.
+- **Abdeckung:** Gegenüber `1cc204347` steigt `blf-process` von 85,7 % (794/926) auf 87,7 % (813/926)
+  der Zeilen bei 63,2 % der Zweige. Die Untergrenze steigt von 65 auf 85. `blf-engine` steigt von 94,2 %
+  (3016/3201) auf 94,8 % (3037/3201) der Zeilen bei 82,1 % der Zweige. Die Untergrenze liegt bei 90.
+  Der Verifier hält beide Messungen auf `cd4181895` ohne Anhebungshinweis fest.
+- **Hauptzweig-Gates:** `make gates` auf `dc242dc37` ergab Exit 0 nach 318 s. Der Gate-Inhaltshash
+  entspricht dem sauberen Arbeitsbaum. `test-blf-engine-jdk21` und `test-referenzanwendung-jdk21` liefen
+  mit `STICHPROBE` als zwei explizite Stichproben gemäß `SPEC-024` Nr. 6 und meldeten PASS.
+  Der erste Hauptzweiglauf auf `dc242dc37` ergab Exit 0 nach 322 s. Bei unverändertem Laufstempel streute
+  allein die JaCoCo-Messdatei `stempel/test-blf-testing-jdk21.abdeckung`. Der Lauf und die Messabweichung
+  sind archiviert. Vor dem Wiederholungslauf wurde die gemessene Datei auf den committeten Stand zurückgesetzt.
+  Der Implementer-Lauf auf `cd4181895` ergab Exit 0 nach 316 s bei sauberem Arbeitsbaum und passendem
+  Gate-Inhaltshash. Die Streuung der JaCoCo-Stichprobe auf `72ac81768` ist im Nachbericht als Zwischenlauf
+  festgehalten.
+- **E2E-Kriterium:** Der Pfad- und Inhaltsabgleich zum Lieferdiff ergibt nach `SPEC-542` Anm. 10 Nr. 7 keinen
+  Auslöser. Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
+
+### Steering Loop und offene Produktbelege
+
+- **Steering-Loop-Eintrag:** Je zugesagtem Satz verbindet die Testmatrix einen unterscheidbaren Eingang oder
+  eine Gegenprobe mit einem eigenen beobachteten Ergebnis. Abwesenheit und Vollständigkeit brauchen die
+  gesamte relevante Wirkungsmenge. Der Worker-Fall vergleicht die Aufrufliste bis zum Fadenende, der
+  Auswertungsfall die Schreibmenge je Ausgang. Die eigene Paketwahl und der gespeicherte Rechtezähler haben
+  getrennte Gegenproben. Bei einem Befund gleicht die Nachrunde auch die übrigen Sätze und Assertions ab.
+- **Beobachtungs-Register:**
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-337.md)
+  und
+  [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-337.md).
+- **Produktbelege:** [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) trägt die
+  Kandidatenauswertung und Folgeninstanz.
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  trägt Aktivierung, Wirkbeginn und tatsächlichen Abbruch.
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
+  §3 trägt externe Wirkung, Crash und Wiederzustellung für `E2E-004` und `E2E-005`. Die Mandantenauswahl,
+  Bereinigungsfehler und Sperrfolge stehen in
+  [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)
+  Nr. 9 bis 11. Die Trace-Form und die API-Angleichung stehen in den
+  [Anschlussbedingungen der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) §4.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
