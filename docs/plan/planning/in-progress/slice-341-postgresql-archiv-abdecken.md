@@ -341,8 +341,8 @@ zum sauberen Probe-Stand ergibt wieder den unveränderten positiven Hash `739ac7
 
 ### Beobachtete Unit-Gegenproben
 
-Die Positivkontrolle auf dem getrennten, sauberen Archivstand `8170668f5` enthält beide JVM-Läufe aus dem grünen
-Vertragslauf. Die folgenden Einzelproben endeten jeweils mit Make-Exit 2. Die genannte Methode ist auf JDK 21
+Die Positivkontrollen auf dem getrennten, sauberen Archivstand `8170668f5` enthalten beide JDK-Läufe aus dem
+jeweils grünen Vertrags- beziehungsweise Unit-Lauf. Die folgenden Einzelproben endeten jeweils mit Make-Exit 2. Die genannte Methode ist auf JDK 21
 und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränderte Probe-Basis wiederhergestellt.
 
 | Stelle | Einzeländerung | Rot beobachteter Fall |
@@ -396,6 +396,13 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `ArchiveConnection.checkDatabase` | Startprüfung der Löschprotokolltabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
 | `ArchiveConnection.checkDatabase` | Startprüfung der Vermerktabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
 | `ArchiveConnection.resolve` | Clientkennung aus Leerraum bei nichtleerem Secret zugelassen | `ArchiveConnectionTest.weistFehlendeUnpassendeUndLeereZugangsdatenAb` |
+| `ArchiveConnection.login` | Anweisungsbudget für den Verbindungsaufbau verwendet | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
+| `ArchiveConnection.login` | Verbindungsbudget für Anweisungen verwendet | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
+| `ArchiveDatabaseConfiguration` | Port null zugelassen | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` |
+| `ArchiveDatabaseConfiguration` | Port 65536 zugelassen | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` |
+| `ArchiveDatabaseConfiguration.check` | Zeitbudget von genau einer Sekunde abgewiesen | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
+| `ArchiveLogin.jdbcProperties` | Anweisungsbudget als Startbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
+| `ArchiveLogin.jdbcProperties` | Startbudget als Anweisungsbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
 
 ### Einzelproben an inklusiven Untergrenzen
 
