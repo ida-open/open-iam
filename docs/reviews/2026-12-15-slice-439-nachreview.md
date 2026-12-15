@@ -73,8 +73,9 @@ die Laufbelege. Beide JDK-Tests sind über frische XML-Zeitstempel dem jeweilige
 Die Nachschau hat die drei Patch-Prüfsummen nachgerechnet. Beide roten XMLs je JDK nennen den Negative-Fall
 und `assertRejected` als Ort der fehlgeschlagenen Audit-Assertion. Der Erfolgsfall bleibt in diesen Läufen grün.
 Die archivierte Stempel- und Spec-Matrix-Prüfung auf dem geprüften Kopf endete mit Exit 0. Die Matrix meldet
-1.999 Fälle mit Kennung und 0 Formbefunde. Das Implementer-Vollgate zum Erstprüfstand endete mit Exit 0;
-das Vollgate auf dem Korrekturstand läuft zum Zeitpunkt der Nachschau.
+1.999 Fälle mit Kennung und 0 Formbefunde. Das Implementer-Vollgate zum Erstprüfstand endete mit Exit 0.
+Auf dem Korrekturstand endete `make -j2 gates` nach 319 s mit Exit 0. Der Gate-Inhaltshash lautet
+`2ad695f0f843435ec9a7a3fc55cb1d76cb165b8199f3d51d781dded5f65f637b`.
 
 ## Negativbefunde
 
