@@ -158,8 +158,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `ISO-09` | 0 | 1 | 0 | 0 |
 | `ISO-10` | 0 | 1 | 0 | 0 |
 | `JAV-01` | 22 | 0 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 3 | 0 | 0 | 0 |
-| [LH-FA-02.a](../../spec/specification.md#lh-fa-02a--objektänderung) | 1 | 0 | 0 | 0 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 0 | 0 | 1 |
 | [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 15 | 0 | 0 | 7 |
@@ -168,7 +167,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
-| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 17 | 0 | 0 | 0 |
+| [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 15 | 0 | 0 | 0 |
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 3 | 0 | 0 | 0 |
 | [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 2 | 0 | 0 | 0 |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
@@ -539,7 +538,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-225` | 13 | 0 | 0 | 0 |
 | `SPEC-227` | 2 | 0 | 0 | 0 |
 | `SPEC-235` | 7 | 0 | 0 | 0 |
-| `SPEC-236` | 36 | 0 | 3 | 3 |
+| `SPEC-236` | 35 | 0 | 3 | 3 |
 | `SPEC-237` | 3 | 0 | 0 | 0 |
 | `SPEC-238` | 1 | 0 | 0 | 0 |
 | `SPEC-239` | 1 | 0 | 0 | 0 |
@@ -593,7 +592,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-383` | 6 | 0 | 0 | 0 |
 | `SPEC-384` | 68 | 0 | 0 | 4 |
 | `SPEC-385` | 77 | 0 | 0 | 5 |
-| `SPEC-386` | 170 | 0 | 0 | 17 |
+| `SPEC-386` | 169 | 0 | 0 | 17 |
 | `SPEC-387` | 101 | 0 | 0 | 0 |
 | `SPEC-388` | 139 | 0 | 0 | 0 |
 | `SPEC-389` | 4 | 0 | 0 | 0 |
@@ -611,8 +610,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-421` | 1 | 0 | 0 | 0 |
 | `SPEC-428` | 11 | 0 | 0 | 7 |
 | `SPEC-429` | 18 | 0 | 0 | 4 |
-| `SPEC-440` | 40 | 0 | 0 | 3 |
-| `SPEC-441` | 107 | 0 | 80 | 15 |
+| `SPEC-440` | 39 | 0 | 0 | 3 |
+| `SPEC-441` | 104 | 0 | 80 | 15 |
 | `SPEC-442` | 5 | 0 | 0 | 3 |
 | `SPEC-443` | 12 | 0 | 1 | 8 |
 | `SPEC-444` | 1 | 0 | 0 | 0 |

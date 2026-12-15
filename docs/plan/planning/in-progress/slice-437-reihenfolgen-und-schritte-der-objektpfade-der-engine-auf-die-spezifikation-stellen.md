@@ -449,8 +449,14 @@ der drei Klassen. Die Nacharbeit präzisiert die folgende Zuordnung im KDoc.
 | WriteBack · vorbereitete Version bei eigenem Vorteil | `SPEC-386` Nr. 9 a) (3) trägt den Auditausgang `REJECTED` mit `OWN_ADVANTAGE_REJECTED`. |
 | WriteBack · Audit bei überschrittener Policy-Grenze | `SPEC-388` Nr. 3 trägt den Auditausgang `REJECTED` mit `POLICY_LIMIT_EXCEEDED`. |
 
-Der Fallvergleich prüft die geänderten und die erhaltenen Zuordnungen für alle 29 Fälle dieser drei
-Klassen. Ein Vergleich mit `95dc77e44` prüft die ausführbaren Inhalte der sieben Testdateien.
+Die Falllisten auf `84927aa21` und `65e97c43a` enthalten dieselben 29 Fälle der drei Klassen. Elf
+Zuordnungen entfallen, sechs Stellenangaben ändern sich und 42 Zuordnungen bleiben bytegleich. Die
+Laufablage `tagkorrektur/direkte-tags` enthält beide Falllisten und die Auswertung je Fall und Kennung.
+Der Vergleich von `95dc77e44` mit `65e97c43a` belegt für alle sieben Testdateien identische ausführbare
+Inhalte nach Entfernen der KDoc-Blöcke. Die Unterschiede liegen in drei Dateien.
+
+`make -j2 stempel-check spec-abdeckung` bestätigt beide Engine-Unitläufe und alle Integrations- und
+Generatorstempel. Die neu erzeugte Matrix enthält 1997 Fälle mit Kennung und meldet null Befunde.
 
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
