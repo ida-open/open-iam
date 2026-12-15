@@ -417,9 +417,23 @@ beobachteten Vorher- und Nachherständen. Die Scope-Methoden tragen ihren präzi
 | `ObjectWriteBackTest` · Audit-Kennungen und verlorenes Compare-and-Set | Die Fallliste nennt die Audit-Kennungen bzw. Rücknahme und bedingtes Schreiben. |
 | `ObjectWriteBackTest` · tatsächlich beobachteter Systemhandelnder oder Auftragsmandant | `SPEC-042` e) ist dem jeweiligen beobachteten Audit- oder Mandantenmerkmal zugeordnet. |
 
-Die Korrektur berührt die KDoc-Tags und die Beschreibung ihrer Beobachtungen. Ein Quelldiff zum
-zuletzt vollständig geprüften Stand vergleicht die Testkörper und Assertions. Die früheren Einzelproben
-tragen deren Ergebnisse. Matrix, Stempel und Vollgate belegen den abschließenden Stand.
+Die beiden emittierten Falllisten stimmen in den 29 Fallnamen dieser Klassen überein. Die Zuordnungen
+verschwinden bei unbeobachteten Stellen. Aufruf je Token und Version, Rücknahme, Systemhandelnder und die
+fachlichen Schritte vor dem Audit bleiben mit ihrem jeweiligen Stellenwortlaut in der Fallliste belegt.
+
+| Fallbestand | Kennung | Vorher | Nachher |
+|---|---|---:|---:|
+| `ObjectDeletionCleanupTest` | `SPEC-125` | 7 | 0 |
+| `ObjectDeletionCleanupTest` | `SPEC-240` | 7 | 4 |
+| `ObjectDeletionCleanupTest` | `SPEC-388` | 0 | 3 |
+| `EngineObjectWriterTest` | `SPEC-440` | 13 | 8 |
+| `ObjectWriteBackTest` | `SPEC-042` | 9 | 5 |
+| `ObjectWriteBackTest` | `SPEC-440` | 9 | 2 |
+
+Der archivierte Quelldiff von der Gegenprobenbasis `95dc77e44` bis `fb98753c0` zeigt ausschließlich KDoc
+in den drei bearbeiteten Testdateien. Der Bytevergleich nach Entfernen der KDoc-Blöcke bestätigt für alle
+sieben Dateien des Testdiffs dieselben Testkörper und Assertions. Die früheren Einzelproben tragen diese
+Orakel. Beide Falllisten, ihr Fall-für-Fall-Vergleich und der Quelldiff liegen in der Tagkorrektur-Laufablage.
 
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
