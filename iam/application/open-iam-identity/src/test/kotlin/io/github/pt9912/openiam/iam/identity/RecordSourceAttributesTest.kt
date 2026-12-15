@@ -12,11 +12,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Geführte Attribute einer verknüpften Identität über [RecordSourceAttributes] mit den gebundenen Doubles
- * ([IdentityWelt]): Quelle, Konfiguration je Version und Verknüpfung als Datensätze nach SPEC-356 Nr. 1.
- *
- * @spec SPEC-356 Nr. 1
- * @spec SPEC-356 Nr. 7
- * @spec LH-FA-45
+ * von [IdentityWelt]. Quelle, Konfiguration je Version und Verknüpfung sind Datensätze nach SPEC-356 Nr. 1.
  */
 class RecordSourceAttributesTest {
     private val welt = IdentityWelt()
@@ -63,9 +59,10 @@ class RecordSourceAttributesTest {
     }
 
     /**
-     * Ohne Verknüpfung führt keine Quelle ein Attribut der Identität. Ist sie mit einer Quelle in `ACTIVE`
-     * verknüpft, sind die geführten Attribute genau die mit `led` der wirksamen Version der Konfiguration; eine andere
-     * Version und die Verknüpfung einer anderen Identität zählen nicht.
+     * Ohne Verknüpfung führt keine Quelle ein Attribut der Identität. Bei der verknüpften Quelle in `ACTIVE`
+     * bestimmt `led` der wirksamen Konfiguration die geführten Attribute.
+     *
+     * @spec SPEC-356 Nr. 7 Menge der geführten Attribute bei wirksamer verknüpfter Quelle
      */
     @Test
     fun `geführt sind genau die Spalten mit led der wirksamen Version der verknüpften Quelle`() {
@@ -87,13 +84,10 @@ class RecordSourceAttributesTest {
     }
 
     /**
-     * Vorbedingung: je eine verknüpfte Identität, deren Quelle fehlt, `REMOVED` ist, keine wirksame Version oder keine
-     * Konfiguration dieser Version hat, und je eine, deren Abbildung kein Array ist, einen Eintrag ohne Objekt, ohne
-     * Text als `attributeId` oder ohne Wahrheitswert als `led` trägt; dazu eine lesbare. Ausgeführt: `led` je
-     * Identität. Folge: Die lesbare liefert ihre geführten Attribute, jede andere endet mit
-     * `PERSISTENCE_UNAVAILABLE`, nie mit einer leeren Menge.
+     * Die lesbare Verknüpfung liefert ihr geführtes Attribut. Bei fehlender oder entfernter Quelle, fehlender
+     * wirksamer Konfigurationsversion oder unlesbarer Abbildung endet die Abfrage mit `PERSISTENCE_UNAVAILABLE`.
      *
-     * @spec SPEC-356 Nr. 7
+     * @spec SPEC-356 Nr. 7 Lesefehler einer Verknüpfung oder Abbildung
      */
     @Test
     fun `eine Verknüpfung mit nicht lesbarer Quelle oder Abbildung ergibt PERSISTENCE_UNAVAILABLE`() {

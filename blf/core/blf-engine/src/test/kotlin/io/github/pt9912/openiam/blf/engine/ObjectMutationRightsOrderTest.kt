@@ -42,11 +42,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/**
- * Phasen eines rechtewirksamen Objektbefehls nach SPEC-440 Nr. 5: Rechtezähler im vorbereiteten Modus a),
- * `RightsChangeGuard.open` vor dem ersten Lesen eines Objekts d), Version g) und `MutationGuard` i) vor
- * `RightsChangeGuard.check` k), Schreiben und Mitschreiben l) danach.
- */
+/** Protokollierte Phasen und Fachstand einer Änderung über den Objektport mit erzwungener Vorteileprüfung. */
 class ObjectMutationRightsOrderTest {
     private val tenant = TenantId("t")
     private val state = InMemoryState().apply { tenants += tenant }
@@ -143,10 +139,15 @@ class ObjectMutationRightsOrderTest {
 
     private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal")
 
-    /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
+    /** Erwarteter geteilter Rechtezähler nach der fachlichen Abweisung (SPEC-442 Nr. 1 c)). */
     private val auditTransaction = listOf("Rechtezähler SHARED")
 
-    /** Rot, wenn der Guard nach dem ersten Lesen öffnet oder vor `MutationGuard` prüft. */
+    /**
+     * Der vorbereitete Rechtezähler geht dem Öffnen voraus. Das Objekt wird danach gelesen, der `MutationGuard`
+     * läuft, die Vorteileprüfung folgt und der Teilnehmer schreibt mit.
+     *
+     * @spec SPEC-440 Nr. 5 a), d), i), k) und l) Aufrufreihenfolge bei der erfolgreichen Änderung
+     */
     @Test
     fun `zulässige Änderung öffnet vor dem Objekt und prüft nach Version und MutationGuard`() {
         val created = created()
@@ -157,7 +158,11 @@ class ObjectMutationRightsOrderTest {
         )
     }
 
-    /** Rot, wenn die Rechteprüfung der Versionsprüfung vorausgeht. */
+    /**
+     * Der Aufruf endet bei der veralteten Version. Das Phasenprotokoll endet am Lesen des Objekts.
+     *
+     * @spec SPEC-440 Nr. 5 d), g) und k) Versionsabweisung vor der Rechteprüfung
+     */
     @Test
     fun `veraltete Version endet vor der Rechteprüfung`() {
         val created = created()
@@ -167,7 +172,12 @@ class ObjectMutationRightsOrderTest {
         assertEquals(opening + listOf("Rechte öffnen", "Objekt"), phases)
     }
 
-    /** Rot, wenn die Rechteprüfung dem `MutationGuard` vorausgeht. */
+    /**
+     * Nach der Abweisung des `MutationGuard` folgt im Protokoll die geteilte Rechtezählersperre.
+     *
+     * @spec SPEC-440 Nr. 5 d), i) und k) Abweisung des MutationGuard vor der Rechteprüfung
+     * @spec SPEC-442 Nr. 1 c) Geteilter Rechtezähler nach Abweisung
+     */
     @Test
     fun `Abweisung des MutationGuard endet vor der Rechteprüfung`() {
         val created = created()
@@ -178,7 +188,13 @@ class ObjectMutationRightsOrderTest {
         assertEquals(opening + listOf("Rechte öffnen", "Objekt", "MutationGuard") + auditTransaction, phases)
     }
 
-    /** Rot, wenn eine Wirkung vor der Rechteprüfung geschrieben wird oder die Abweisung ohne Audit bleibt. */
+    /**
+     * Die Vorteileprüfung weist die Objektänderung ab. Objekte, Historie, Outbox, Mitschreiben und Aufzeichnung
+     * bleiben unverändert. Das Audit hält Abweisungsgrund und Kennung des rechtewirksamen Attributs.
+     *
+     * @spec SPEC-440 Nr. 5 i), k) und l) Abweisung nach MutationGuard, ausbleibendes Mitschreiben
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Vergleichsbestände, geteilte Sperre und Auditgrund
+     */
     @Test
     fun `Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit`() {
         val created = created()

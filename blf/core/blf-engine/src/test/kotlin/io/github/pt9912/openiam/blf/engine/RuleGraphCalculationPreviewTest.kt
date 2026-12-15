@@ -45,9 +45,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * `RuleGraphCalculationPreview.preview` nach SPEC-388 Nr. 1 d) über Fakes der Lesesicht, der Aufträge und des Katalogs:
- * Typ `team` mit dem berechneten Attribut `points` (`LIST` von `INTEGER`), gleich `score` der über `member` erreichten
- * Personen. Die Personen tragen `score` 3 und 5; die Änderung setzt die erste auf 7.
+ * Vorschau über Doubles der Lesesicht, der Aufträge und des Katalogs. `team.points` ist die Liste der
+ * `score`-Werte der über `member` erreichbaren Personen. Die Eingabeänderung setzt den ersten Wert von 3 auf 7.
  */
 class RuleGraphCalculationPreviewTest {
     private val tenant = TenantId("vorschau")
@@ -92,6 +91,11 @@ class RuleGraphCalculationPreviewTest {
         { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
     )
 
+    /**
+     * Beide Vorschaupaare bewahren die Form der berechneten Liste und nennen den jeweiligen Wert.
+     *
+     * @spec SPEC-388 Nr. 1 d) Listenform der Vorher- und Nachherwerte
+     */
     @Test
     fun `ein berechneter Listenwert kommt vorher und nachher in seiner Form`() {
         val result = preview.preview(tx, tenant, raised, selection)
@@ -101,6 +105,11 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(listOf(PreviewedValue(points, expected, expected, false)), values.entries)
     }
 
+    /**
+     * Fehlt das Ziel einer geplanten Relation oder der ausgewählte Kandidat, lautet die Vorschau `MissingInput`.
+     *
+     * @spec SPEC-388 Nr. 1 d) MissingInput bei fehlender Referenz
+     */
     @Test
     fun `eine fehlende Referenz ergibt MissingInput`() {
         val toUnknown = PlannedRelationChange(RelationRef("member", teamId, unknownId), null, RelationState(false))
@@ -111,6 +120,11 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, raised, unknownCandidate))
     }
 
+    /**
+     * Mit dem gemeldeten Aufwand bleibt die Vorschau ausführbar. Ein Schritt weniger ergibt `LimitExceeded`.
+     *
+     * @spec SPEC-388 Nr. 1 d) Aufwandsgrenze der Vorschau
+     */
     @Test
     fun `der gemeldete Aufwand reicht genau, ein Schritt weniger ergibt LimitExceeded`() {
         val effort = values(preview.preview(tx, tenant, raised, selection)).effort

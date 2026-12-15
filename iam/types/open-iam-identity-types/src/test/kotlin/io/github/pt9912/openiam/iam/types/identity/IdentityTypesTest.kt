@@ -6,10 +6,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Typen `identity` und `org_unit` des Typartefakts (SPEC-253 Nr. 7). Die Deklaration der Typen hält `TypartefakteTest` der Referenzanwendung gegen die
- * Typregistratur: Die Build-Datei eines Typartefakts kennt allein `blf-api`.
+ * Der Provider des Identitätstypartefakts. Die Referenzanwendung hält in `TypartefakteTest` die
+ * Deklaration der Typen gegen die Typregistratur.
  */
 class IdentityTypesTest {
+    /** @spec SPEC-253 Nr. 7 ServiceLoader-Registrierung mit identity und org_unit */
     @Test
     fun `der Provider ist über ServiceLoader der einzige und nennt identity und org_unit`() {
         assertEquals(

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
 
-/** Hüllform, Zeile und Aufruf des `ProcessStarter` des `EventWriter` (SPEC-440 Nr. 6 h), SPEC-465 Nr. 1 und 2). */
+/** Serialisierung der Ereignisse in der Outbox und Aufruf des gebundenen `ProcessStarter`. */
 class OutboxEventWriterTest {
     private val tenant = TenantId("a")
     private val tx = object : Transaction {
@@ -59,6 +59,12 @@ class OutboxEventWriterTest {
         causes = causes,
     )
 
+    /**
+     * Der Ereignisrumpf enthält den Zeitstempel mit Millisekunden. Die Outbox-Zeile behält den ungekürzten Zeitpunkt.
+     *
+     * @spec SPEC-465 Nr. 1 und 2 JSON-Hülle und Nachrichtenfelder der Zeile
+     * @spec SPEC-268 Millisekundenform von occurredAt im Ereignisrumpf
+     */
     @Test
     fun `die Zeile traegt den DomainEvent in Huellform, occurredAt auf Millisekunden nach SPEC-268`() {
         OutboxEventWriter(outbox).append(tx, tenant, draft())
@@ -79,6 +85,12 @@ class OutboxEventWriterTest {
         assertEquals(Instant.parse("2026-12-03T10:00:00.123456Z"), entry.occurredAt, "die Zeile führt den Zeitpunkt unverkürzt")
     }
 
+    /**
+     * Der Schreiber hängt die Zeile an und reicht sie danach an `ProcessStarter`. Der Starter erhält die
+     * Transaktion des Aufrufers und dieselbe Zeileninstanz.
+     *
+     * @spec SPEC-440 Nr. 6 h) Append vor Start, Zeilenidentität und Aufrufertransaktion am Starter
+     */
     @Test
     fun `mit Prozesskern ruft der Schreiber nach dem Anhaengen in derselben Transaktion ProcessStarter mit derselben Zeile`() {
         OutboxEventWriter(outbox, starter).append(tx, tenant, draft())
@@ -100,6 +112,11 @@ class OutboxEventWriterTest {
         assertEquals(listOf(tenant), startedTenants)
     }
 
+    /**
+     * Bei ungebundenem Prozesskern bleibt es beim Anhängen.
+     *
+     * @spec SPEC-440 Nr. 6 h) Append ohne gebundenen Prozesskern
+     */
     @Test
     fun `ohne Prozesskern haengt der Schreiber allein an`() {
         OutboxEventWriter(outbox).append(tx, tenant, draft())
@@ -108,6 +125,12 @@ class OutboxEventWriterTest {
         assertTrue(started.isEmpty())
     }
 
+    /**
+     * Der Aufruf mit Version 1 gelingt. Version 0 ergibt `IllegalArgumentException`. Die Aufrufserie hinterlässt
+     * eine angehängte Zeile.
+     *
+     * @spec SPEC-465 Nr. 1 Zulässige aggregateVersion 1 und zurückgewiesene Version 0
+     */
     @Test
     fun `aggregateVersion ist eine Ganzzahl ab 1, die Null weist der Schreiber ab`() {
         OutboxEventWriter(outbox).append(tx, tenant, draft(version = 1))
@@ -116,6 +139,10 @@ class OutboxEventWriterTest {
         assertEquals(1, appended.size, "die Null hinterlässt keine Zeile")
     }
 
+    /**
+     * Im Aufbau mit werfendem Starter endet der Aufruf mit `IllegalStateException` und einer leeren Outbox.
+     * Das Orakel liest die Ausnahmeart und den Outbox-Endbestand.
+     */
     @Test
     fun `ein Fehler von ProcessStarter verlaesst den Schreiber, die Zeile geht mit der Transaktion zurueck`() {
         val state = InMemoryState()
@@ -128,6 +155,12 @@ class OutboxEventWriterTest {
         assertTrue(state.outbox.isEmpty(), "die angehängte Zeile steht nicht ohne Instanz in der Outbox")
     }
 
+    /**
+     * Im Aufbau mit werfendem Append endet der Aufruf mit `IllegalStateException`. Der Starter-Aufrufbestand
+     * bleibt leer.
+     *
+     * @spec SPEC-440 Nr. 6 h) Leerer Starter-Aufrufbestand beim Append-Fehler
+     */
     @Test
     fun `scheitert das Anhaengen, laeuft ProcessStarter nicht`() {
         val failing = object : OutboxStore by UnusedOutbox {

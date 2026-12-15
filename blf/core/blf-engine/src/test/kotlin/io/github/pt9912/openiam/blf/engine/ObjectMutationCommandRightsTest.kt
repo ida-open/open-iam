@@ -86,9 +86,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung: Sperrwahl aus Modell, Regelständen und
- * Lesewegen (SPEC-386 Nr. 6) und Phasen nach SPEC-440 Nr. 5 mit `RightsChangeGuard` (SPEC-386 Nr. 5). Dazu `create`
- * und `update` mit eingebetteten Relationen und die Aufträge, die `create` und die Relationsbefehle anlegen.
+ * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung. Die Doubles protokollieren
+ * die Aufrufe von Sperren, Wächtern und Speicher. Weitere Fälle lesen das Delta und die Aufträge
+ * bei `create` und `update` mit eingebetteten Relationen.
  */
 internal class ObjectMutationCommandRightsTest {
     private val tenant = TenantId("t")
@@ -382,7 +382,11 @@ internal class ObjectMutationCommandRightsTest {
 
     private fun relationChange(relationTypeId: String) = mode { writer.prepareRelation(it, tenant, relationTypeId) }
 
-    /** Rot unter konstantem Modus und ohne die Relationsarten der Wege oder der Lesewege eines Regelstands. */
+    /**
+     * Eine Relation aus einem Modellweg oder aktiven Regelleseweg wählt den erhöhenden Modus.
+     *
+     * @spec SPEC-386 Nr. 6 Sperrwahl des Relationsbefehls aus Modell und aktivem Regelstand
+     */
     @Test
     fun `eine Relation eines Wegs oder Lesewegs macht den Relationsbefehl zum erhöhenden`() {
         assertEquals(CounterMode.SHARED, relationChange(LINK))
@@ -398,8 +402,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot ohne die rechterelevanten Attribute des Typs, ohne seine ausgehenden oder ohne seine eingehenden
-     * Relationsdeklarationen: `link` geht von `note` aus und endet an `person`; eingehend an `note` ist allein `peer`.
+     * Die Sperrwahl beim Löschen liest relevante Attribute und beide Richtungen der Relationsdeklarationen.
+     * `link` geht von `note` aus und endet an `person`. Eingehend an `note` ist `peer`.
+     *
+     * @spec SPEC-386 Nr. 6 Sperrwahl beim Löschen aus relevanten Attributen und Relationsdeklarationen
      */
     @Test
     fun `Löschen ist erhöhend mit rechterelevantem Attribut oder deklarierter rechterelevanter Relationsart`() {
@@ -428,7 +434,7 @@ internal class ObjectMutationCommandRightsTest {
 
     private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal", "Rechte öffnen")
 
-    /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
+    /** Erwarteter geteilter Rechtezähler nach der fachlichen Abweisung (SPEC-442 Nr. 1 c)). */
     private val auditTransaction = listOf("Rechtezähler SHARED")
 
     private val writing = listOf("Lesen", "MutationGuard", "Rechte prüfen", "Schreiben", "Mitschreiben")
@@ -452,8 +458,11 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot, wenn eine Operation den Zähler nicht im vorbereiteten Modus sperrt, den Guard nach dem ersten Lesen öffnet,
-     * vor `MutationGuard` prüft oder vor der Prüfung schreibt.
+     * Die protokollierten Phasen zeigen die Rechteöffnung vor dem ersten Lesen und die Prüfung nach `MutationGuard`.
+     * Schreiben und Mitschreiben folgen auf die Prüfung.
+     *
+     * @spec SPEC-386 Nr. 6 Vorbereiteter erhöhender Rechtezähler vor Mandant und Teilnehmer
+     * @spec SPEC-440 Nr. 5 a), d), i), k) und l) Phasenfolge bei delete, createRelation und deleteRelation
      */
     @Test
     fun `zulässige Operationen öffnen vor dem Lesen und prüfen nach MutationGuard und vor dem Schreiben`() {
@@ -469,7 +478,11 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
-    /** Rot, wenn die Rechteprüfung der Versionsprüfung vorausgeht (SPEC-440 Nr. 5 g) vor k)). */
+    /**
+     * Die veraltete Version beendet den Aufruf nach dem Lesen. Die Rechteprüfung unterbleibt.
+     *
+     * @spec SPEC-440 Nr. 5 d), g) und k) Versionsabweisung vor der Rechteprüfung
+     */
     @Test
     fun `veraltete Version endet vor der Rechteprüfung`() {
         advantage = true
@@ -481,7 +494,12 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
-    /** Rot, wenn die Rechteprüfung dem `MutationGuard` vorausgeht (SPEC-440 Nr. 5 i) vor k)). */
+    /**
+     * Nach der Abweisung des `MutationGuard` folgt im Protokoll die geteilte Rechtezählersperre.
+     *
+     * @spec SPEC-440 Nr. 5 d), i) und k) Abweisung des MutationGuard vor der Rechteprüfung
+     * @spec SPEC-442 Nr. 1 c) Geteilter Rechtezähler nach Abweisung
+     */
     @Test
     fun `Abweisung des MutationGuard endet vor der Rechteprüfung`() {
         advantage = true
@@ -495,8 +513,12 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot, wenn eine Operation ohne Rechteprüfung schreibt, vor ihr schreibt oder die Abweisung ohne Audit bzw. ohne
-     * `rightsChange` lässt (SPEC-386 Nr. 2 und Nr. 5).
+     * Bei der Abweisung bleiben Objekte, Relationen, Outbox und Befehlsaufzeichnung unverändert.
+     * Das letzte Audit-Ereignis trägt den Abweisungsgrund und `rightsChange`.
+     *
+     * @spec SPEC-386 Nr. 2 und Nr. 5 Vorteileabweisung mit rightsChange
+     * @spec SPEC-440 Nr. 5 i), k) und l) Abweisung nach MutationGuard vor Schreiben
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Vergleichsbestände, geteilte Sperre und Auditgrund
      */
     @Test
     fun `Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit`() {
@@ -522,8 +544,9 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Gleiche `commandId` liefert das aufgezeichnete Ergebnis, ohne erneute Prüfung und ohne zweite Wirkung
-     * (SPEC-440 Nr. 5 c)). Rot, wenn die Wiederholung nicht über das Ergebnis der Operation gelesen wird.
+     * Dieselbe `commandId` liefert das erste Ergebnis. Rechteprüfung, Schreiben und Mitschreiben laufen einmal.
+     *
+     * @spec SPEC-440 Nr. 5 c) Wiederholung liefert Aufzeichnung ohne erneute Wirkung
      */
     @Test
     fun `Wiederholung liefert das aufgezeichnete Ergebnis ohne erneute Prüfung und Wirkung`() {
@@ -550,7 +573,11 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
-    /** Rot, wenn die Abweisung des Löschens die rechterelevanten Attribute des gelöschten Objekts nicht nennt. */
+    /**
+     * Das Audit des abgewiesenen Löschens nennt das rechtewirksame Attribut im Feld `rightsChange`.
+     *
+     * @spec SPEC-386 Nr. 2 Kennung des relevanten Attributs im Audit
+     */
     @Test
     fun `Abweisung des Löschens nennt die rechterelevanten Attribute des Objekts`() {
         prepared()
@@ -592,7 +619,6 @@ internal class ObjectMutationCommandRightsTest {
         assertTrue(Triple(tenant, "note", n.id) in state.objects)
     }
 
-    /** Rot, wenn ohne gebundene Prüfung ein aktives Modell eine der drei Operationen nicht abweist. */
     @Test
     fun `ohne gebundene Prüfung weist ein aktives Modell die drei Operationen ab`() {
         val withModel = object : CatalogView by catalog {
@@ -657,8 +683,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot, wenn das Löschen nicht das Objekt ohne Nachherbild und jede entfernte Relation samt Ruhenszustand an den
-     * Guard gibt, oder wenn die Wirkung mit dem ungeprüften Schreibkontext oder ohne `rightsChange` geschrieben wird.
+     * Der Guard erhält das Objekt und beide entfernten Relationen mit Vorherbild. Die Löschung entfernt sie.
+     * `checked` ist für jeden vorhandenen Urheber der geschriebenen Outbox-Zeilen gesetzt.
+     *
+     * @spec SPEC-440 Nr. 5 k) und l) Geprüftes Löschdelta und geschriebene Wirkung
      */
     @Test
     fun `Löschen prüft das Objekt und alle entfernten Relationen und schreibt mit geprüftem Kontext`() {
@@ -717,7 +745,12 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(listOf("rejected" to tenant), participantTenants.filter { it.first == "rejected" })
     }
 
-    /** Rot, wenn `createRelation` die neue Relation nicht an den Guard gibt oder ungeprüft schreibt. */
+    /**
+     * Die Vorteileprüfung erhält die neue Relation mit abwesendem Vorherbild. Die Relation wird gespeichert.
+     * `checked` ist für jeden vorhandenen Urheber der Outbox-Zeile gesetzt.
+     *
+     * @spec SPEC-440 Nr. 5 k) und l) Neue Relation im Prüfdelta und im Speicher
+     */
     @Test
     fun `Anlegen einer Relation prüft die neue Relation und schreibt mit geprüftem Kontext`() {
         prepared()
@@ -732,7 +765,12 @@ internal class ObjectMutationCommandRightsTest {
         assertWrittenChecked(1)
     }
 
-    /** Rot, wenn `deleteRelation` die Relation ohne Ruhenszustand an den Guard gibt oder ungeprüft schreibt. */
+    /**
+     * Das Delta enthält die Relation mit ihrem bisherigen Ruhenszustand und abwesendem Nachherbild.
+     * Die gespeicherte Relation entfällt. `checked` ist für jeden vorhandenen Urheber der Outbox-Zeile gesetzt.
+     *
+     * @spec SPEC-440 Nr. 5 k) und l) Entfernte Relation mit Vorherbild im Prüfdelta
+     */
     @Test
     fun `Entfernen einer Relation prüft die entfernte Relation mit Ruhenszustand`() {
         prepared()
@@ -749,8 +787,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot, wenn `update` oder `create` eine eingebettete Relation nicht an den Guard gibt: `update` gibt die entfernte
-     * Relation mit Ruhenszustand und die neue ohne Vorherbild, `create` die neue Relation des angelegten Objekts.
+     * `update` gibt der Vorteileprüfung die bisherige und die neue Relation, einschließlich Ruhenszustand.
+     * `create` gibt ihr die Relation des neu angelegten Objekts.
+     *
+     * @spec SPEC-440 Nr. 5 k) Eingebettete Relationsänderungen im Delta der Vorteileprüfung
      */
     @Test
     fun `Objektbefehl gibt eingebettete Relationen an den Guard`() {
@@ -848,8 +888,10 @@ internal class ObjectMutationCommandRightsTest {
     private fun jobObjects() = state.jobs.values.map { it.objectId }.toSet()
 
     /**
-     * Rot, wenn `create` bei Abweisung zu eigenen Gunsten Objekt, Relation, Auftrag, Outbox oder Aufzeichnung
-     * hinterlässt, ein Teilnehmer mitschreibt, oder das Audit `REJECTED` ohne Grund oder ohne `rightsChange` bleibt.
+     * Bei der Abweisung der Anlage bleiben fachliche Daten, Aufträge, Outbox und Befehlsaufzeichnung unverändert.
+     * Das Audit der Abweisung nennt die Aktion der Anlage, den Grund und die rechtewirksame Relation.
+     *
+     * @spec SPEC-386 Nr. 2 und Nr. 5 Abgewiesene Anlage ohne Fachwirkung mit rightsChange
      */
     @Test
     fun `Abweisung des Anlegens zu eigenen Gunsten hinterlässt allein ihr Audit`() {
@@ -875,8 +917,11 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Rot, wenn zulässiges `create` ohne Objekt, Relation oder Auftrag am neuen Objekt bleibt, Outbox-Einträge mit
-     * ungeprüftem Urheber schreibt, oder Audit `EXECUTED` ohne `rightsChange` lässt.
+     * Die erfolgreiche Anlage schreibt Objekt, Relation, Auftrag und Outbox. Die Outbox führt geprüfte Urheber.
+     * Das Audit trägt `EXECUTED` und die rechtewirksame Relation.
+     *
+     * @spec SPEC-386 Nr. 2 rightsChange im Audit
+     * @spec SPEC-440 Nr. 5 l) Objekt, Relation, Auftrag und Ereignisse der Anlage
      */
     @Test
     fun `zulässiges Anlegen schreibt Objekt, Relation, Auftrag, Outbox und Audit mit geprüftem Urheber`() {
@@ -899,7 +944,11 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(AuditRightsChange(emptyList(), listOf(OWNER)), audit.first().rightsChange)
     }
 
-    /** Rot, wenn `createRelation` oder `deleteRelation` über eine gelesene Relationsart keinen Auftrag anlegt. */
+    /**
+     * Das Anlegen und das Entfernen der Relation erzeugen je einen Auftrag für deren Quellobjekt.
+     *
+     * @spec SPEC-440 Nr. 5 l) Auftrag bei Änderung einer benutzten Relation
+     */
     @Test
     fun `Anlegen und Entfernen einer Relation legen je einen Auftrag am Quellobjekt an`() {
         ownerPrepared()
@@ -939,7 +988,7 @@ internal class ObjectMutationCommandRightsTest {
      * kennzeichnet den Typ `note` bzw. die Relation `link` als verwaltet.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `create weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -953,7 +1002,7 @@ internal class ObjectMutationCommandRightsTest {
      * `update` weist einen verwalteten Typ und eine verwaltete eingebettete Relation ab.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `update weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -967,7 +1016,7 @@ internal class ObjectMutationCommandRightsTest {
      * `delete` weist einen verwalteten Typ ab.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `delete weist einen verwalteten Typ ab`() {
@@ -980,7 +1029,7 @@ internal class ObjectMutationCommandRightsTest {
      * `createRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `createRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -993,7 +1042,7 @@ internal class ObjectMutationCommandRightsTest {
      * `deleteRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `deleteRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
