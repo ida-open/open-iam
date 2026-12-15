@@ -323,7 +323,8 @@ Rücknehmen der Speicher-Fixture an.
 
 ### Korrektur aus der Erstprüfung
 
-Der Erstbericht auf `1b5675c1` benennt für den Freigabefall F-1 und für die bestehende Relation F-2. Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
+Der Erstbericht auf `d1902f1f4` benennt für den Freigabefall F-1 und für die bestehende Relation F-2.
+Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
 nach `SPEC-240` Nr. 1. Das unqualifizierte Boundary-Kriterium von
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) beschreibt den
 Versionskonflikt zweier Clients. Die Zuordnung des Freigabefalls folgt der beobachteten Spec-Stelle.
@@ -334,13 +335,18 @@ Der bereits bestehende Relationspfad trägt die Teilfolge nach `SPEC-440` Nr. 5 
 der Relation. Kennung, Version, Fachstand und ausbleibende Vorteilsprüfung tragen weiter das Ergebnis
 nach `SPEC-440` Nr. 2 e).
 
-| Einzelprobe am korrigierten Stand | Erwartete Beobachtung |
+| Einzelprobe am korrigierten Stand | Ergebnis auf beiden JDKs |
 |---|---|
 | Rechteöffnung vor dem Rechtezähler oder erst nach dem ersten Lesen, je eine Variante | Rot an der zugesagten Teilfolge |
 | `MutationGuard` fehlt oder erscheint vor dem Lesen, je eine Variante | Rot an der Präsenz oder Teilfolge |
 | Die Ziel-Lesefrage oder die Relationsfrage liegt am `MutationGuard` noch aus, je eine Variante | Rot an der betroffenen autorisierten Frage |
 | Die Fragen nach Relationsanlage und Ziel-Leserecht stehen am Guard in umgekehrter Reihenfolge | Rot an der Folge der beiden Fragen für diese Relation |
 | Mitschreiben mit leerem Delta | Grün bei stabilem Fachstand |
+
+Die acht getrennten `make test`-Läufe auf `78ed3e588` zeigen die Teilfolge auf JDK 21 und 25. Die roten Varianten
+ändern je eine Aufzeichnung im Testaufbau. Der JUnit-Beleg hält pro JDK die zugehörige Assertion fest. Die grüne
+Variante lässt den leeren Mitschreibaufruf in der Engine zu. Ergebnisdatei, Einzelpatches und frische
+JUnit-Ausgaben liegen in der dauerhaften Nacharbeitsablage von Slice 437.
 
 ### Emittierte Klauseln in der Fallliste
 
