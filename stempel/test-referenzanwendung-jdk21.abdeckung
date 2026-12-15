@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash ac83cc16d75490bac50c96492fecd46b90872a6389f90d6c22ab7edb7a5c183d
+hash 276bcec5f08a2cb5e2dc1a1394b903c3eeccf80e405ba5dc8b47a81e92666fdc
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000
@@ -132,7 +132,7 @@ klasse 9e743758856a6bae io/github/pt9912/openiam/blf/persistence/postgresql/Prov
 klasse 9adbfdbd032f5e64 io/github/pt9912/openiam/blf/persistence/postgresql/Provisionierungsauftrag$Companion 11
 klasse a87b3a314dcf255e io/github/pt9912/openiam/blf/persistence/postgresql/Provisionierungsauftrag$Nachweis 111111000000000000000000000000000
 klasse 16f07620d763f7f8 io/github/pt9912/openiam/blf/persistence/postgresql/Provisionierungsauftrag$Zuordnung 11111000000000000000000000
-klasse 508f0c920ee33eff io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredObjectValuesKt 00000000000000000000000000000000000000000000000011111100000000001
+klasse bc32f892814afe15 io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredObjectValuesKt 00000000000000000000000000000000000000000000000011111100000000001
 klasse 4210cb4cba14062b io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredTableNames 111111111111111111
 klasse 704ab256cb92b1f9 io/github/pt9912/openiam/blf/persistence/postgresql/SchemaColumn 1111111111111000000000000000000000000001
 klasse 099066ef8afe5750 io/github/pt9912/openiam/blf/persistence/postgresql/SchemaColumnType 110111
