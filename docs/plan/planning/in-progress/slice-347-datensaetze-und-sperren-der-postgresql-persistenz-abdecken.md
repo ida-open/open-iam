@@ -12,14 +12,17 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8.
 
-**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 (Datensätze und RecordStore) · `SPEC-441` Nr. 2 g) (Geltungsraum) ·
-`SPEC-300` Nr. 5 und `SPEC-256` Nr. 11 (Mandantenisolation) · `SPEC-539` (Untergrenzen) ·
-`SPEC-537` (falls eine JDBC-Klasse ausgenommen wird) · `SPEC-542` Anm. 10 Nr. 6 und 7 (Pflichtläufe).
+**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 (Datensätze und RecordStore) · `SPEC-441` Nr. 2 a), c), d) und g)
+(Transaktion, Fehler und Geltungsraum) · `SPEC-300` Nr. 5 und `SPEC-256` Nr. 11 (Mandantenisolation) ·
+`SPEC-470` Nr. 4 (Deklaration der Spaltenformen) · `SPEC-539` (Untergrenzen) ·
+`SPEC-542` Anm. 10 Nr. 6 und 7 (Pflichtläufe).
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-347-umsetzung`).
 
