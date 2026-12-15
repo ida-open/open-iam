@@ -160,6 +160,10 @@ class RulePackageReaderTest {
         assertEquals("$", reject("$calculated {}").path)
     }
 
+    /**
+     * @spec SPEC-460 Nr. 2 Knotenform und erlaubte Operationsnamen
+     * @spec SPEC-460 Nr. 3 c) Nicht leerer Relationspfad
+     */
     @Test
     fun `was der Weg nicht traegt, weist das Lesen ab`() {
         val cases = mapOf(

@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -80,6 +81,54 @@ class EvaluatorTest {
         assertEquals(TypedValue.Bool(false), eval(call("lt", text("😀"), text("\uE000"))))
         assertEquals(TypedValue.Bool(true), eval(call("lt", text("😀"), text("😀B"))))
         assertEquals(TypedValue.Bool(false), eval(call("eq", text("é"), text("e\u0301"))))
+    }
+
+    /** @spec SPEC-460 Nr. 6 und Nr. 8 */
+    @Test
+    fun `Literalersetzung ersetzt alle Treffer von links`() {
+        val expression = call("replaceLiteral", text("a.a."), text("."), text("\$"))
+        assertEquals(TypedValue.Text("a\$a\$"), eval(expression))
+        assertEquals(TypedValue.Text("xa"), eval(call("replaceLiteral", text("aaa"), text("aa"), text("x"))))
+        assertEquals(TypedValue.Text("a"), eval(call("replaceLiteral", text("a"), text("b"), text("c"))))
+        val empty = call("replaceLiteral", text("ab"), text(""), text("c"))
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { eval(empty) }.code)
+    }
+
+    /**
+     * @spec SPEC-186 Nr. 2
+     * @spec SPEC-043
+     */
+    @Test
+    fun `Literalersetzung zaehlt UTF 8 Bytes an der Wertgrenze`() {
+        val expression = call("replaceLiteral", text("éé"), text("é"), text("ßa"))
+        val result = Evaluator.evaluate(expression, resource, emptyMap(), budget = ExpressionBudget(maxValueBytes = 6))
+        assertEquals(TypedValue.Text("ßaßa"), result)
+        val failure = assertThrows<EvaluationBudgetExceeded> {
+            Evaluator.evaluate(expression, resource, emptyMap(), budget = ExpressionBudget(maxValueBytes = 5))
+        }
+        assertEquals("maxValueBytes", failure.limit)
+    }
+
+    /**
+     * @spec SPEC-460 Nr. 4 und Nr. 6
+     * @spec SPEC-443 Nr. 3
+     */
+    @Test
+    fun `toText schreibt kanonische Skalarwerte`() {
+        val values = listOf(
+            text("é") to "é",
+            bool(false) to "false",
+            integer(-12) to "-12",
+            Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("1200.00"))) to "1200",
+            Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00.123Z"))) to
+                "2026-12-01T10:00:00.123000Z",
+            attr(Expr.Attr.ID) to "abcdef01-0000-0000-0000-000000000001",
+        )
+        for ((value, expected) in values) {
+            assertEquals(TypedValue.Text(expected), eval(call("toText", value)))
+        }
+        val date = resource.copy(properties = mapOf("date" to ObjectValue.Date(LocalDate.parse("2026-12-01"))))
+        assertEquals(TypedValue.Text("2026-12-01"), Evaluator.evaluate(call("toText", attr("date")), date))
     }
 
     /**

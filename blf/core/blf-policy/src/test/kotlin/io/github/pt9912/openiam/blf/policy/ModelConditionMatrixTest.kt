@@ -116,6 +116,18 @@ class ModelConditionMatrixTest {
         for (condition in checks) assertEquals("wahr", valueOf(condition, present))
     }
 
+    /** @spec SPEC-460 Nr. 6 und Nr. 8 */
+    @Test
+    fun `Textoperationen in Bedingungen liefern kanonischen und literal ersetzten Text`() {
+        val checks = listOf(
+            op("eq", op("replaceLiteral", text("a.a."), text("."), text("\$")), text("a\$a\$")),
+            op("eq", op("toText", decimal("1.250")), text("1.25")),
+            op("eq", op("upper", op("trim", text("\u0085Straße\u00A0"))), text("STRASSE")),
+            op("eq", op("lower", op("concat", text("I"), text("D"))), text("id")),
+        )
+        for (condition in checks) assertEquals("wahr", valueOf(condition, present))
+    }
+
     /**
      * SPEC-460 Nr. 10 a), b) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 4: Logik und Vergleich an jeder Stelle.
      * Ein fehlendes Argument macht die Bedingung unbekannt, auch hinter dem Glied, das `and` (falsch) oder `or` (wahr)

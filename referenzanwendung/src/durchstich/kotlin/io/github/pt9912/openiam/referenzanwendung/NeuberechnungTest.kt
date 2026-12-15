@@ -211,6 +211,50 @@ class NeuberechnungTest {
     }
 
     /**
+     * @spec SPEC-460 Nr. 8 Zeichenintervall und Begrenzung auf die Textlänge
+     * @spec SPEC-460 Nr. 10 a) Fehlendes Argument ergibt einen fehlenden Wert
+     * @spec SPEC-461 Nr. 2 Fehlender berechneter Wert bleibt ungesetzt
+     */
+    @Test
+    fun `Textregel schneidet Codepunkte aus und laesst fehlende Werte ungesetzt`() {
+        val tenant = tenant()
+        val file = """
+            {
+              "formatVersion": "1",
+              "packageId": "textprobe",
+              "version": "1.0.0",
+              "schemaRefs": ["identity"],
+              "rules": [{
+                "ruleId": "display_name", "typeId": "identity",
+                "effect": {
+                  "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "x_display_name",
+                  "value": {"op": "substring", "args": [
+                    {"op": "attr", "source": "resource", "name": "x_given_name"},
+                    {"op": "literal", "type": "INTEGER", "value": "1"},
+                    {"op": "literal", "type": "INTEGER", "value": "3"}
+                  ]}
+                }
+              }]
+            }
+        """.trimIndent().encodeToByteArray()
+        val stand = submit(app, tenant, file)
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+        finishEmptyActivation(app, tenant)
+        val exact = create(app, tenant, "A😀字", commandId = "text-exakt")
+        val clamped = create(app, tenant, "A😀", commandId = "text-begrenzt")
+        val missing = app.commands.create(context(tenant), ObjectCreation(
+            "text-fehlend", "identity", mapOf("x_family_name" to TypedValue.Text("Lovelace")),
+        ))
+
+        val claimed = checkNotNull(app.recalculation.claim(TenantId(tenant)))
+        assertEquals(setOf(exact.objectId, clamped.objectId, missing.objectId), claimed.map { it.objectId }.toSet())
+        claimed.forEach { assertEquals(JobOutcome.COMPLETED, app.recalculation.process(it)) }
+        assertEquals("😀字" to 2L, identity(tenant, exact.objectId))
+        assertEquals("😀" to 2L, identity(tenant, clamped.objectId))
+        assertEquals(null to 1L, identity(tenant, missing.objectId))
+    }
+
+    /**
      * @spec SPEC-461 Zyklischer Entwurf
      * @spec SPEC-249 Verkettung und Hash der Ablehnungen
      */

@@ -11,7 +11,8 @@ entstehen im selben Lauf.
 ## Testbindung der Textoperationen
 
 Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die Textsignaturen,
-Zeichenintervalle und Ordnung nach Unicode-Codepunkten sowie die literale Textsuche (`SPEC-460`).
+Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
+die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
 ## Testbindung der Neuberechnung
 

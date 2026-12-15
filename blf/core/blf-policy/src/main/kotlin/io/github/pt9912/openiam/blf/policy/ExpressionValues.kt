@@ -11,8 +11,8 @@ import io.github.pt9912.openiam.blf.model.TextExpressions
 /**
  * Auswertung bestimmter Werte einer Bedingung für die Entscheidung (SPEC-385 Nr. 4 und 6) und den Vergleich vorher und
  * nachher (SPEC-386 Nr. 4 a)): ein unbestimmter Wert macht den Knoten unbestimmt, `exists`, `isNull` und `coalesce`
- * bestimmen einen fehlenden Wert, die Arithmetik ergibt aus einem fehlenden Wert einen fehlenden, jede andere Funktion
- * einen unbestimmten; Zahlen nach SPEC-460 Nr. 7. [step] zählt je Element von `containsItem` einen Schritt. Ein
+ * bestimmen einen fehlenden Wert. Zahl- und Textfunktionen ergeben aus einem fehlenden Wert einen fehlenden Wert,
+ * die übrigen Funktionen einen unbestimmten. [step] zählt je Element von `containsItem` einen Schritt. Ein
  * Typfehler wirft eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
  */
 internal class ExpressionValues(private val step: (Int) -> Unit) {
@@ -27,7 +27,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
         }
         if (op in TextExpressions.operations) {
             if (args.any { it == null }) return null
-            return TextExpressions.evaluate(op, args.filterNotNull())
+            return TextExpressions.evaluate(op, args.filterNotNull(), ::checkValueBytes)
         }
         if (args.any { it == null }) return UndeterminedValue
         return apply(op, args.filterNotNull())
@@ -43,9 +43,13 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
             is ObjectValue.TextList -> value.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
             else -> 0
         }
-        if (bytes > MAX_VALUE_BYTES) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        checkValueBytes(bytes)
         NumericExpressions.checkDigits(value)
         return value
+    }
+
+    private fun checkValueBytes(bytes: Long) {
+        if (bytes > MAX_VALUE_BYTES) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
     }
 
     private fun hasValue(value: ObjectValue?): Boolean = when (value) {

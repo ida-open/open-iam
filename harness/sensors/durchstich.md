@@ -24,6 +24,8 @@ Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt m
 den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
 Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
+Die Neuberechnung mit einer Textregel beobachtet das abschließende Zeichenintervall, Begrenzung auf die
+Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SPEC-460`, `SPEC-461`).
 
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind

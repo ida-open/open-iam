@@ -120,13 +120,9 @@ object RulePackageReader {
 
     /** Gelesene Funktionen mit Mindest- und Höchstzahl der Argumente. */
     val OPERATIONS: Map<String, IntRange> = mapOf(
-        "concat" to 2..Int.MAX_VALUE,
         "coalesce" to 2..Int.MAX_VALUE,
         "and" to 2..Int.MAX_VALUE,
         "or" to 2..Int.MAX_VALUE,
-        "trim" to 1..1,
-        "lower" to 1..1,
-        "upper" to 1..1,
         "not" to 1..1,
         "isNull" to 1..1,
         "exists" to 1..1,
@@ -137,8 +133,7 @@ object RulePackageReader {
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
     private val NOT_SUPPORTED = setOf(
-        "replaceLiteral", "size", "isEmpty",
-        "containsItem", "distinct", "dateAdd", "dateDiff", "toText", "in", "result",
+        "size", "isEmpty", "containsItem", "distinct", "dateAdd", "dateDiff", "in", "result",
     )
 
     private val POLICY_OPERATIONS =

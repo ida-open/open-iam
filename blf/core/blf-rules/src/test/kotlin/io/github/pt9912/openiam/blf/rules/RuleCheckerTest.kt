@@ -78,6 +78,21 @@ class RuleCheckerTest {
         assertTrue(error.message.orEmpty().contains(".effect.value.args[1]"))
     }
 
+    /** @spec SPEC-460 Nr. 5 und Nr. 6 */
+    @Test
+    fun `toText nimmt Skalare an und meldet das Listenargument am Ausdruckspfad`() {
+        val textValue = call("toText", literal("INTEGER", "42"))
+        RuleChecker.check(pkg(rule("render", "display_name", textValue)), snapshots, declarations)
+
+        val tags = PropertyDefinition("tags", DataType.LIST, elementType = DataType.TEXT)
+        val schema = identity.copy(propertyDefinitions = identity.propertyDefinitions + tags)
+        val error = assertThrows<BlfException> {
+            RuleChecker.check(pkg(rule("render", "display_name", call("toText", attr("tags")))), { schema }, declarations)
+        }
+        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, error.code)
+        assertTrue(error.message.orEmpty().contains(".effect.value.args[0]"))
+    }
+
     /**
      * @spec SPEC-461 Nr. 2 b)
      * @spec SPEC-027

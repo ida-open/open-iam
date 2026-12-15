@@ -289,7 +289,6 @@ object RuleChecker {
         args: () -> List<ValueType>,
         fail: (String, String) -> Nothing,
     ): ValueType = when (call.op) {
-        "concat", "trim", "lower", "upper" -> allOf(args(), text, fail)
         "and", "or", "not" -> allOf(args(), boolean, fail)
         "isNull" -> args().let { boolean }
         "exists" -> existsType(call, args, fail)
