@@ -597,7 +597,7 @@ fi
 # 28 Bei fehlender Laufumgebung verweist die Meldung auf die vorhandene Werkzeugpruefung.
 neues_repo_ohne_nachweis
 lauf "$(main_zeile)"
-pruefe "28a Abweisung ohne .harness/state nennt die Werkzeugpruefung" 1 "make environment-check-repo"
+pruefe "28a Abweisung ohne .harness/state nennt die Werkzeugpruefung" 1 "make environment-check-repo build-tools-verify"
 if grep -qF -- './.viper.sh' <<<"$aus"; then
   fehler=$((fehler + 1))
   echo "ROT   28a Abweisung verweist auf die Rechnereinrichtung"
@@ -606,9 +606,11 @@ neues_repo
 echo 0000 > .harness/state/gates-passed.diffsha
 lauf "$(main_zeile)"
 faelle=$((faelle + 1))
-if grep -qF -- "In diesem Arbeitsbaum fehlt .harness/state" <<<"$aus"; then
+if grep -qF -e 'In diesem Arbeitsbaum fehlt .harness/state' \
+             -e 'Binde die bereitgestellten gepinnten Werkzeuge ein.' \
+             -e 'make environment-check-repo build-tools-verify' <<<"$aus"; then
   fehler=$((fehler + 1))
-  echo "ROT   28b Abweisung meldet die vorhandene Laufumgebung als fehlend"
+  echo "ROT   28b Abweisung mit .harness/state enthaelt den Hinweis fuer frische Worktrees"
 else
   echo "ok    28b Abweisung mit .harness/state ohne Hinweis auf fehlende Laufumgebung"
 fi

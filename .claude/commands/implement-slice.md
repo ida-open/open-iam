@@ -176,7 +176,7 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   PID oder seinen Scope in einem mit `timeout` begrenzten Zeitfenster beobachten und danach die Startbedingungen
   erneut prüfen. `pgrep -x make` liefert die Kandidaten. Eigene Hintergrundprozesse vor dem Bericht beenden.
 - **Frischer Klon oder Worktree.** Die Session prüft die bereitgestellte Werkzeugumgebung mit
-  `make environment-check-repo` und aktiviert die mitgeklonten Hooks mit `make hooks-install`.
+  `make environment-check-repo build-tools-verify` und aktiviert die mitgeklonten Hooks mit `make hooks-install`.
   Die Werkzeugablage wird außerhalb der Session eingerichtet. Einen fehlenden Eingang meldet die Session vor dem Prüflauf.
 - **Push mit Doku-Prüfung.** Der [Pre-push-Hook](../../.githooks/pre-push) startet `make docs-check-host` für seinen
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate

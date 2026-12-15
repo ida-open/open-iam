@@ -76,7 +76,8 @@ abweisen() {
     echo "pre-push: ${2:-make gates fahren, danach erneut pushen.}"
     if [ ! -d .harness/state ]; then
       echo "pre-push: In diesem Arbeitsbaum fehlt .harness/state (frischer Worktree oder Klon)."
-      echo "pre-push: Binde die bereitgestellten gepinnten Werkzeuge ein und pruefe die Umgebung mit make environment-check-repo."
+      echo "pre-push: Binde die bereitgestellten gepinnten Werkzeuge ein."
+      echo "pre-push: Pruefe sie mit make environment-check-repo build-tools-verify."
     fi
     echo "pre-push: Umgehung: git push --no-verify; der Hook ist ein Stolperdraht, keine Sandbox."
   } >&2

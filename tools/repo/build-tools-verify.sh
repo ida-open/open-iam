@@ -20,7 +20,7 @@ die() {
 
 [ -r "$pins" ] || die "Pin-Datei fehlt: $pins"
 tools="$(cd -P "$root/.harness/state/tools" 2>/dev/null && pwd)" ||
-	die "$root/.harness/state/tools fehlt oder zeigt ins Leere — ./.viper.sh"
+	die "$root/.harness/state/tools fehlt oder zeigt ins Leere — binde die bereitgestellte gepinnte Werkzeugablage ein"
 
 # Optionen und Startdateien der Umgebung aendern die Ausgabe oder die benutzte JDK.
 unset JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS MAVEN_OPTS MAVEN_ARGS
@@ -56,7 +56,7 @@ while IFS='|' read -r name version url sum rest || [ -n "$name" ]; do
 	if ! reported "$name" /nonexistent >/dev/null 2>&1; then
 		finding "$name: kein Pruefweg"
 	elif [ ! -d "$dir" ]; then
-		finding "$name $version fehlt unter $dir — ./.viper.sh"
+		finding "$name $version fehlt unter $dir — pruefe die bereitgestellte gepinnte Werkzeugablage"
 	else
 		have="$(reported "$name" "$dir")"
 		if [ "$have" = "$version" ]; then
