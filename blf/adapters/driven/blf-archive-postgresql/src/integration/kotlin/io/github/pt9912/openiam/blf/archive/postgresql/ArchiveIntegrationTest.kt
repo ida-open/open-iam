@@ -26,6 +26,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -316,6 +317,24 @@ class ArchiveIntegrationTest {
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> { fixture.archive() }.code)
         assertTrue(fixture.certificateStatus.any { it.endsWith("revoked") })
         assertEquals(count, codes())
+    }
+
+    /** @spec SPEC-411 Nr. 9 Die echte Bestandsabfrage unterscheidet den angefragten vom anderen Mandanten. */
+    @Test
+    @Order(0)
+    fun prueftBestandDesLoeschprotokollsJeMandantInPostgreSQL() {
+        fixture.resetTables()
+        val archive = fixture.archive()
+        assertFalse(archive.hasArchivedDeletions(a))
+        assertFalse(archive.hasArchivedDeletions(b))
+
+        archive.append(DeletionEntry(a, null, epoch))
+        assertTrue(archive.hasArchivedDeletions(a))
+        assertFalse(archive.hasArchivedDeletions(b))
+
+        archive.append(DeletionEntry(b, null, epoch.plusNanos(1)))
+        assertTrue(archive.hasArchivedDeletions(b))
+        assertTrue(archive.hasArchivedDeletions(a))
     }
 
     private fun mark(tenant: TenantId, id: String, op: MarkOp) = MarkEntry(
