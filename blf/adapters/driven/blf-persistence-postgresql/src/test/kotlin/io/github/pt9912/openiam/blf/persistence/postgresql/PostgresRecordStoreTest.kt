@@ -117,6 +117,21 @@ class PostgresRecordStoreTest {
         assertTrue(store.insertIfAbsent(tenantTx, tenant, table, row))
     }
 
+    /** @spec SPEC-446 Nr. 3 b), d) und g) · ohne vollständigen Schlüssel meldet die Datenbank die fehlende Pflichtspalte */
+    @Test
+    fun `unvollständiger Anlageschlüssel sperrt kein Schlüsselfragment und meldet die Pflichtspalte`() {
+        expectConstraintName()
+        expectColumns()
+        expectKeys()
+        sql.expectWriteError(
+            "INSERT INTO blf_probe (tenant_id, id) VALUES (?, ?)", listOf("rot", "a"),
+            ServerFailure("23502", "unused", "sequence"),
+        )
+        val row = Record(mapOf("id" to TypedValue.Text("a")))
+        val violation = assertThrows<RecordViolation> { store.insert(tenantTx, tenant, table, row) }
+        assertEquals("sequence", violation.constraint)
+    }
+
     /**
      * @spec SPEC-446 Nr. 3 b), d) und e) · CAS prüft alle expected-Spalten atomar, einschließlich SQL-NULL
      * @spec SPEC-300 Nr. 5 · Mandant im Prädikat beider Mutationen

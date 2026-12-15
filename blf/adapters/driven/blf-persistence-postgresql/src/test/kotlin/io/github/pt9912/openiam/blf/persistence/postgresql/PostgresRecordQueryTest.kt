@@ -119,6 +119,28 @@ class PostgresRecordQueryTest {
         assertEquals(RecordPage(listOf(record("b", "team", 1))), store.find(tx, tenant, TABLE, query))
     }
 
+    /** @spec SPEC-446 Nr. 3 d) und f) · geteilte Schlüssel-Sperre und Cursor der bestätigten Primärschlüsselseite */
+    @Test
+    fun `gesperrte Primärschlüsselseite liest nach der Sperre und nutzt jede Ordnungsspalte einmal`() {
+        expectKey()
+        expectColumns()
+        val page = "SELECT * FROM $TABLE WHERE tenant_id = ? ORDER BY id ASC NULLS LAST LIMIT ?"
+        sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 1))
+        sql.expectSavepoint(1)
+        sql.expectExecute("SELECT pg_advisory_xact_lock_shared(?)", listOf(-5_128_969_988_885_501_442L))
+        sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 2))
+        sql.expectRelease(1)
+        sql.expectQuery(
+            "SELECT 1 FROM $TABLE WHERE tenant_id = ? AND (((id > ? OR id IS NULL))) LIMIT 1",
+            listOf("rot", "b"), RecordRowsProbe(emptyList(), listOf(listOf(1))),
+        )
+        val query = RecordQuery(limit = 1, lock = LockMode.SHARED)
+        assertEquals(
+            RecordPage(listOf(record("b", "team", 2)), RecordCursor(listOf(TypedValue.Text("b")))),
+            store.find(tx, tenant, TABLE, query),
+        )
+    }
+
     /** @spec SPEC-446 Nr. 3 f) und h) · unbekannter Index und unpassende Präfixe Grenzen und Cursor sind Programmfehler */
     @Test
     fun `ungültige Abfragen scheitern vor der Satzabfrage`() {
