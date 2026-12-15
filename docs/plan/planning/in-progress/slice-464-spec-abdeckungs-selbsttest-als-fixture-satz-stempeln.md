@@ -152,9 +152,9 @@ des Satzes. Bei allen anderen Inhalts-Gates gelten deren bisherige vier Prüfung
 `git rev-parse --local-env-vars` listet die Einstellungen der aufrufenden Arbeitskopie. Der Lauf entfernt sie vor
 `git init --template=`. Geerbte ungültige Werte von `GIT_CONFIG_COUNT` und `GIT_CONFIG_PARAMETERS` sowie ein fremder
 `GIT_COMMON_DIR` bleiben ohne Einfluss auf den gestellten Baum. Die Prüfhülle für den Stempel bleibt am Repository.
-Für die rote Stichprobe im isolierten Prüfbaum hält ein `mktemp`-Stellvertreter den Lauf am Aufbau des Wurzelbaums
-an. Der Stellvertreter meldet seine Ausführung. Außerhalb des Satz-Laufskripts gilt das Inventarwerkzeug.
-§7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
+Für die rote Stichprobe im isolierten Prüfbaum erhält allein das Fixture-Skript ein fehlendes
+Temporärverzeichnis. Die reale Verzeichniserzeugung bricht ab. §7 belegt denselben Hash, das Stichprobenergebnis
+und den entwerteten Stempel.
 
 **Abnahme der äußeren Stempelhülle.** Die Isolation beginnt vor der Git-Selbstprobe des Satzaufrufs. Die Selbstprobe
 führt ihre Git-Operationen in einem eigenen Repository mit eigener Umgebung aus. Die Pfadauswahl für den Satz bleibt
@@ -168,9 +168,8 @@ weiterhin den Arbeitsbaum. `make stempel-probe` hält die Git-Isolation und die 
 Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
 Zum festen Stand einen frischen und einen übernommenen Lauf messen. Die normale Rotation am Plan und die
 gezielte Auswahl mit `STICHPROBE=fixtures-spec-abdeckung-selbsttest make gates` an einem gültigen Stempel belegen.
-Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Eine über `BASH_ENV`
-gesetzte Funktion ersetzt `mktemp` allein im Fixture-Skript. Am Gate-Ausgang den Fehler des Satzes, Exit 1 seines
-Rezepts und den entwerteten Stempel belegen.
+Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Am Gate-Ausgang
+den Fehler des Satzes, Exit 1 seines Rezepts und den entwerteten Stempel belegen.
 
 **Gemeinsamer Rahmen.** `repo.mk` und `tools/repo/stempel.sh` sind Byte-Eingänge sämtlicher Unit-, Integrations-
 und Generator-Einheiten. `stempel.sh` liegt auch in den Eingängen sämtlicher vorhandenen Fixture-Sätze.
@@ -287,7 +286,7 @@ Inventarprüfungen, die d-check-Prüfung und das Rezept des Satzes aus. Die Make
 §3, auch bei beiden Reihenfolgen der Ziele. Der Einzelbeleg und die Graph-Proben liegen lokal unter
 `.harness/state/runs/slice-464/`.
 
-**Aktueller Fixture-Eingang.** Die Beschreibung der Stichprobenbindung im Stempelrahmen gehört zum Hash-Eingang.
+**Fixture-Eingang vor der Nacharbeit.** Die Beschreibung der Stichprobenbindung im Stempelrahmen gehört zum Hash-Eingang.
 Der Frischlauf auf `bfafe8fe5` endete nach 127 Sekunden mit Exit 0, 34 bestandenen Beispielen und 83 erkannten
 Mutationen. Sein Hash ist `f27c8589e3f376ac5c8e93e9dc8dd5cc51980eb55bdb64f049c08fc21c24b26e`, der erzeugte Stempel
 liegt in `e1afe5720`. Der erneute Aufruf übernahm ihn nach zwei Sekunden mit `PASS`. Zur gesonderten Bestandsmessung
@@ -358,10 +357,28 @@ fünf Stempel. Die Rohbelege zu Vollgate, Basisabgleich und Integration liegen u
 **Unabhängige Nachschau.** Der [Nachschau-Bericht](../../../reviews/2026-12-15-slice-464-review-nachschau.md) in
 `d5caf9a00` schließt F-1 und F-2 am begutachteten Stand `fab75472d`.
 
-**Ausstehende Vollbelege.** Am zusammengeführten Stand folgen `make gates`, der Bytevergleich aus
-`make spec-abdeckung` mit Slice 443 und der darin gebundene `make stempel-check` für alle fünf erneuerten
-Integrations- und Generatorstempel. Die unabhängige Verifikation folgt am Lieferstand. Der E2E-Auslöser gilt für
-die Planner-Closure.
+**Erneuerte Eingangspfadproben.** Auf `522d50dd2` übernahm `make spec-abdeckung-selbsttest` den gültigen
+Stempel mit `08d88e23c0308fc3411be0e391225ee22712df6db40e282c992611f2e601f53c` im unveränderten Prüfbaum.
+Der Lauf nach einer Kommentaränderung in einer fachfremden Projektdatei übernahm denselben Hash. Ein Kommentar
+in jeweils einem der sieben deklarierten Eingänge ergab sieben unterschiedliche neue Hashes. Make führte den Satz
+auf jedem geänderten Eingang aus. Der gestellte Fehler beim Anlegen des Temporärverzeichnisses ergab jeweils
+`gelaufen FAIL` und Make-Exit 2. Die Tabelle `lieferstand-fixture-pfade.tsv` erfasst Pfade, Hashes und Ergebnisse.
+
+**Feste Stichprobe nach der Nacharbeit.** Auf demselben `522d50dd2` endete `make -j2 gates` mit
+`STICHPROBE=fixtures-spec-abdeckung-selbsttest` nach 480 Sekunden mit Exit 0. Der fest gewählte Satz meldete
+`stichprobe PASS` beim gültigen Fixture-Hash, prüfte 34 Beispiele und erkannte 83 Mutationen. Das Gate bestätigte
+558 Vertragsfälle und gültige Stempel, einschließlich der fünf Integrations- und Generatorstempel.
+Der Gate-Inhaltshash lautet `301caedfce4f3c6ab754502ed9132351ebd7f3f23258136e7916007d6d1258f1`.
+
+Mit derselben festen Auswahl und demselben gültigen Fixture-Hash endete das Gate nach 91 Sekunden mit Exit 2.
+`mktemp` scheiterte beim Aufbau der Wurzel im isolierten Fixture. Der Satz meldete `stichprobe FAIL`, löschte
+seinen Stempel und beendete sein Rezept mit Exit 1. Der zuletzt grüne Gate-Nachweis behielt Inhalt und Dateizeit.
+Nach `git restore` entsprach der Stempel wieder bytegleich dem geprüften Commit. Der Prüfbaum war sauber.
+Die Laufbelege `lieferstand-fixture-pfade*` und `lieferstand-fixture-fest-*` liegen unter
+`.harness/state/runs/slice-464/`.
+
+**Ausstehende Vollbelege.** Die unabhängige Verifikation hält auch den Bytevergleich aus `make spec-abdeckung`
+mit Slice 443 am Lieferstand fest. Der E2E-Auslöser gilt für die Planner-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
