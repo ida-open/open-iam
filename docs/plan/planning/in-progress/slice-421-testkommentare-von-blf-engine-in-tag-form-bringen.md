@@ -36,16 +36,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die bereits benannten Festlegungen in den Testkommentaren von `blf-engine`, `open-iam-identity`,
 `open-iam-access`, `open-iam-domain`, `open-iam-identity-types` und `open-iam-access-types` bekommen die Tag-Form nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 an den Fällen, deren Orakel
-sie beobachten. Die Vorabinventur in §3 misst `1cc204347` nach den Closures von Slice 335, 336, 346, 413, 416 und 438.
+sie beobachten. Die Startinventur in §3 misst `918b19281` nach den Closures der Engine-Fälle und der IAM-Vorgänger aus §4.
 
-1. `blf-engine`: 34 Testdateien mit 274 Fällen, 148 mit erkanntem Tag und 126 ohne. Sieben Dateien enthalten beide
+1. `blf-engine`: 35 Testdateien mit 277 Fällen, 151 mit erkanntem Tag und 126 ohne. Sieben Dateien enthalten beide
    Zustände. Drei weitere Dateien sind Helfer ohne erkannten Fall.
 2. Identität, Zugriff, Domain und ihre Typartefakte: 21 Testdateien mit 137 Fällen, 91 mit erkanntem Tag und 46 ohne.
    Zwei Dateien enthalten beide Zustände. Drei weitere Dateien sind Helfer ohne erkannten Fall.
 
-Damit umfasst die Vorabinventur 55 Testdateien mit 411 Fällen und sechs Helfer. Dateien und Fälle ohne Tag zählen zum
-Inventar. Die tatsächlich umzuformenden Zuordnungen folgen aus den belegten Kommentarfunden in §3, auch in Dateien
-mit bestehenden Tags. Die Engine-Startinventur misst den Rest nach den in §4 genannten Closures.
+Die Startinventur zählt 56 Testdateien mit 414 Fällen und sechs Helfer. Dateien und Fälle ohne Tag zählen
+zum Inventar. §3 nennt die Altkommentare und die beobachteten Teilzusagen je Fall. Die Zuordnung gilt auch in Dateien
+mit bestehenden Tags.
 
 Der Slice trägt den Gegenstand von `slice-425`: Beide Gruppen formen allein Kommentare um, brauchen keine Testumgebung
 und laufen mit `make test`, und kein Start-Trigger einer Gruppe hängt an einem Slice der anderen.
@@ -121,73 +121,97 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 | `open-iam-access`, `-types` | [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Offene Kommentarzuordnungen | jetzt |
 
-### Vorabinventur
+### Startinventur
 
-Gemessen auf `1cc204347` (2026-12-14). `git ls-files -- '*.kt' '*.java'` begrenzt auf `src/test` der sechs
-Projekte listet die Dateien. `git show 1cc204347:<Pfad>` liefert den Quelltext. Je Zeile bilden Pfad, Zeilennummer
+Gemessen auf `918b19281` (2026-12-15) im getrennten Arbeitsbaum dieses Slice. `git ls-files -- '*.kt' '*.java'` begrenzt auf `src/test` der sechs
+Projekte listet die Dateien. `git show 918b19281:<Pfad>` liefert den Quelltext. Je Zeile bilden Pfad, Zeilennummer
 und Text mit `SOH` als Trennzeichen die Eingabe für `ERKENNUNG` aus `tools/repo/umzugsbilanz.sh` und `TAGS` aus
 `tools/repo/spec-abdeckung.sh`. Als Fälle zählen `F`-Zeilen, als Tag am Fall eine `T`-Zeile mit gleichem Dateipfad
 und gleicher Fallzeile (`C`) oder gleicher einfacher Klasse (`K`). Die Tag-Spalte zählt Fälle, nicht Tag-Zeilen.
-Die Vorabinventur bewertet weder die fachliche Zuordnung noch den Testausgang. Die sechs Helfer aus §1 haben null
-`F`-Zeilen. Dateiklassen, einzelne Fälle und Kommentare im Rumpf werden getrennt gelesen.
+`make -j2 stempel-check spec-abdeckung coverage-check` endete auf dem sauberen `918b19281` mit Exit 0. Die
+Dateibilanz zieht von den Quellfällen je Datei die eindeutigen Fälle mit Kennung aus `build/spec-abdeckung/faelle.tsv`
+ab. Sie stimmt mit der statischen Zuordnung aus der Quellerkennung überein. Repo-weit waren 1999 Fälle mit Kennung,
+511 Festlegungen ohne Nachweis und 0 Formbefunde. `make stempel-check` meldete gültige Stempel. Die automatische
+Stichprobe führte `test-blf-testing-jdk21` und `test-open-iam-provisioning-jdk25` mit `PASS` aus. Die Messdatei von
+`blf-testing` wurde anschließend bei unverändertem Stempel auf den zu Beginn eingecheckten Stand zurückgestellt.
+Seit der Vorabinventur `1cc204347` kamen die zwei Fälle von `ObjectReferencedDeleteTest.kt` und der Fall zu
+`POLICY_UNAVAILABLE` in `RecalculationRightCheckTest.kt` hinzu. Alle drei tragen Tags aus Slice 439. Für die
+Altkommentare liest der Lauf Dateiklassen, einzelne Fälle und Kommentare im Rumpf. Die sechs Modulwerte für Zeilen
+und Zweige stehen in der folgenden Tabelle.
 
-| Modul | Testdatei | Fälle | Mit erkanntem Tag | Ohne Tag |
-|---|---|---:|---:|---:|
-| `blf-engine` | `CalculationEventTest.kt` | 4 | 4 | 0 |
-| `blf-engine` | `DecimalListEvaluationTest.kt` | 4 | 0 | 4 |
-| `blf-engine` | `EngineObjectWriterTest.kt` | 13 | 13 | 0 |
-| `blf-engine` | `EvaluatorTest.kt` | 14 | 14 | 0 |
-| `blf-engine` | `InitialCalculationProofTest.kt` | 7 | 7 | 0 |
-| `blf-engine` | `LifecycleWorkAdmissionTest.kt` | 2 | 2 | 0 |
-| `blf-engine` | `MutationReadViewTest.kt` | 10 | 10 | 0 |
-| `blf-engine` | `NumericEvaluationTest.kt` | 3 | 0 | 3 |
-| `blf-engine` | `ObjectAttributeChecksTest.kt` | 4 | 4 | 0 |
-| `blf-engine` | `ObjectCommandContentTest.kt` | 5 | 1 | 4 |
-| `blf-engine` | `ObjectComponentSpecTest.kt` | 3 | 0 | 3 |
-| `blf-engine` | `ObjectComponentTest.kt` | 33 | 0 | 33 |
-| `blf-engine` | `ObjectDeletionCleanupTest.kt` | 7 | 7 | 0 |
-| `blf-engine` | `ObjectListingsTenantTest.kt` | 4 | 4 | 0 |
-| `blf-engine` | `ObjectMutationCommandRightsTest.kt` | 30 | 12 | 18 |
-| `blf-engine` | `ObjectMutationHooksTest.kt` | 3 | 0 | 3 |
-| `blf-engine` | `ObjectMutationRightsOrderTest.kt` | 4 | 0 | 4 |
-| `blf-engine` | `ObjectMutationRightsTest.kt` | 4 | 1 | 3 |
-| `blf-engine` | `ObjectRemovalLocksTenantTest.kt` | 2 | 2 | 0 |
-| `blf-engine` | `ObjectWriteBackTest.kt` | 9 | 9 | 0 |
-| `blf-engine` | `OutboxEventWriterTest.kt` | 7 | 1 | 6 |
-| `blf-engine` | `OutboxMessageDigestTest.kt` | 1 | 0 | 1 |
-| `blf-engine` | `RecalculationCatchupTest.kt` | 8 | 8 | 0 |
-| `blf-engine` | `RecalculationLoadAuditTest.kt` | 5 | 0 | 5 |
-| `blf-engine` | `RecalculationRightCheckTenantTest.kt` | 7 | 7 | 0 |
-| `blf-engine` | `RecalculationRightCheckTest.kt` | 19 | 17 | 2 |
-| `blf-engine` | `RecalculationSchedulerTest.kt` | 6 | 6 | 0 |
-| `blf-engine` | `RecalculationTest.kt` | 28 | 1 | 27 |
-| `blf-engine` | `RecalculationWorkerTest.kt` | 4 | 4 | 0 |
-| `blf-engine` | `RelationEvaluationBudgetTest.kt` | 5 | 0 | 5 |
-| `blf-engine` | `RelationRowsOfForeignTenantTest.kt` | 3 | 3 | 0 |
-| `blf-engine` | `RuleGraphCalculationPreviewTest.kt` | 12 | 9 | 3 |
-| `blf-engine` | `RuleStandsTenantCacheTest.kt` | 2 | 2 | 0 |
-| `blf-engine` | `TextListCommandTest.kt` | 2 | 0 | 2 |
-| `open-iam-access` | `AccessSourcesContractTest.kt` | 14 | 10 | 4 |
-| `open-iam-access` | `AssignmentGateTest.kt` | 17 | 0 | 17 |
-| `open-iam-access` | `RoleResponsibilitiesContractTest.kt` | 4 | 4 | 0 |
-| `open-iam-access` | `RoleResponsibilitiesTest.kt` | 3 | 3 | 0 |
-| `open-iam-identity` | `AssignmentRevisionTest.kt` | 4 | 4 | 0 |
-| `open-iam-identity` | `DeletedIdentityTest.kt` | 4 | 4 | 0 |
-| `open-iam-identity` | `DormancyTest.kt` | 6 | 6 | 0 |
-| `open-iam-identity` | `IdentityViewGapsTest.kt` | 5 | 4 | 1 |
-| `open-iam-identity` | `ModuleCreationTest.kt` | 5 | 5 | 0 |
-| `open-iam-identity` | `MutationGuardTest.kt` | 6 | 6 | 0 |
-| `open-iam-identity` | `MutationParticipantTest.kt` | 16 | 16 | 0 |
-| `open-iam-identity` | `PrincipalLookupTest.kt` | 7 | 7 | 0 |
-| `open-iam-identity` | `PrincipalReadsTest.kt` | 3 | 0 | 3 |
-| `open-iam-identity` | `PrincipalResolutionTest.kt` | 11 | 11 | 0 |
-| `open-iam-identity` | `RecordIdentityDirectoryTest.kt` | 11 | 0 | 11 |
-| `open-iam-identity` | `RecordSourceAttributesTest.kt` | 2 | 2 | 0 |
-| `open-iam-identity` | `SamePersonTest.kt` | 9 | 9 | 0 |
-| `open-iam-domain` | `IdentityLifecycleTest.kt` | 3 | 0 | 3 |
-| `open-iam-domain` | `RoleOwnerPrincipalTest.kt` | 5 | 0 | 5 |
-| `open-iam-access-types` | `AccessTypesTest.kt` | 1 | 0 | 1 |
-| `open-iam-identity-types` | `IdentityTypesTest.kt` | 1 | 0 | 1 |
+| Modul | Zeilen | Zweige |
+|---|---:|---:|
+| `blf-engine` | 3037/3201 | 2122/2584 |
+| `open-iam-access` | 297/312 | 140/160 |
+| `open-iam-access-types` | 23/23 | 0/0 |
+| `open-iam-domain` | 38/38 | 50/52 |
+| `open-iam-identity` | 394/395 | 343/372 |
+| `open-iam-identity-types` | 5/5 | 0/0 |
+
+| Modul | Testdatei | Fälle | Mit erkanntem Tag | Ohne Tag | Festlegungen aus den Altkommentaren |
+|---|---|---:|---:|---:|---|
+| `blf-engine` | `CalculationEventTest.kt` | 4 | 4 | 0 | Digestwerte im Aufbau |
+| `blf-engine` | `DecimalListEvaluationTest.kt` | 4 | 0 | 4 | — |
+| `blf-engine` | `EngineObjectWriterTest.kt` | 13 | 13 | 0 | Tresor-Double |
+| `blf-engine` | `EvaluatorTest.kt` | 14 | 14 | 0 | — |
+| `blf-engine` | `InMemory.kt` | 0 | 0 | 0 | Helfer und Speichergrenzen |
+| `blf-engine` | `InitialCalculationProofTest.kt` | 7 | 7 | 0 | — |
+| `blf-engine` | `LifecycleWorkAdmissionTest.kt` | 2 | 2 | 0 | — |
+| `blf-engine` | `MutationReadViewTest.kt` | 10 | 10 | 0 | `Source`-Double |
+| `blf-engine` | `NumericEvaluationTest.kt` | 3 | 0 | 3 | — |
+| `blf-engine` | `ObjectAttributeChecksTest.kt` | 4 | 4 | 0 | — |
+| `blf-engine` | `ObjectCommandContentTest.kt` | 5 | 1 | 4 | — |
+| `blf-engine` | `ObjectComponentSpecTest.kt` | 3 | 0 | 3 | `SPEC-440` Nr. 1, 2 g) und 6 je Fall |
+| `blf-engine` | `ObjectComponentTest.kt` | 33 | 0 | 33 | — |
+| `blf-engine` | `ObjectDeletionCleanupTest.kt` | 7 | 7 | 0 | Tresor-Double |
+| `blf-engine` | `ObjectListingsTenantTest.kt` | 4 | 4 | 0 | — |
+| `blf-engine` | `ObjectMutationCommandRightsTest.kt` | 30 | 12 | 18 | `SPEC-386`, `SPEC-440`, `SPEC-442` je beobachtetem Teil, vorhandene Tag-Ziele bleiben lesbar |
+| `blf-engine` | `ObjectMutationHooksTest.kt` | 3 | 0 | 3 | — |
+| `blf-engine` | `ObjectMutationRightsOrderTest.kt` | 4 | 0 | 4 | `SPEC-440` Nr. 5, `SPEC-442` Nr. 1 |
+| `blf-engine` | `ObjectMutationRightsTest.kt` | 4 | 1 | 3 | `SPEC-386` Nr. 6, vorhandenes Mandantenorakel |
+| `blf-engine` | `ObjectReferencedDeleteTest.kt` | 2 | 2 | 0 | — |
+| `blf-engine` | `ObjectRemovalLocksTenantTest.kt` | 2 | 2 | 0 | — |
+| `blf-engine` | `ObjectWriteBackTest.kt` | 9 | 9 | 0 | — |
+| `blf-engine` | `OutboxEventWriterTest.kt` | 7 | 1 | 6 | `SPEC-440` Nr. 6 h), `SPEC-465` Nr. 1 und 2, `SPEC-268` |
+| `blf-engine` | `OutboxMessageDigestTest.kt` | 1 | 0 | 1 | — |
+| `blf-engine` | `RecalculationCatchupTest.kt` | 8 | 8 | 0 | — |
+| `blf-engine` | `RecalculationFixture.kt` | 0 | 0 | 0 | Helfer |
+| `blf-engine` | `RecalculationLoadAuditTest.kt` | 5 | 0 | 5 | — |
+| `blf-engine` | `RecalculationRightCheckTenantTest.kt` | 7 | 7 | 0 | — |
+| `blf-engine` | `RecalculationRightCheckTest.kt` | 20 | 18 | 2 | `SPEC-386` Nr. 4 e) Satz 2 |
+| `blf-engine` | `RecalculationSchedulerTest.kt` | 6 | 6 | 0 | — |
+| `blf-engine` | `RecalculationTest.kt` | 28 | 1 | 27 | — |
+| `blf-engine` | `RecalculationWorkerTest.kt` | 4 | 4 | 0 | — |
+| `blf-engine` | `RelationEvaluationBudgetTest.kt` | 5 | 0 | 5 | — |
+| `blf-engine` | `RelationRowsOfForeignTenantTest.kt` | 3 | 3 | 0 | — |
+| `blf-engine` | `RuleGraphCalculationPreviewTest.kt` | 12 | 9 | 3 | `SPEC-388` Nr. 1 d) |
+| `blf-engine` | `RuleStandsTenantCacheTest.kt` | 2 | 2 | 0 | — |
+| `blf-engine` | `TextListCommandTest.kt` | 2 | 0 | 2 | — |
+| `blf-engine` | `UnusedStores.kt` | 0 | 0 | 0 | Helfer |
+| `open-iam-access` | `AccessMemory.kt` | 0 | 0 | 0 | Helfer |
+| `open-iam-access` | `AccessSourcesContractTest.kt` | 14 | 10 | 4 | `SPEC-304` an den Katalogläufen, bestehende `SPEC-388` und `SPEC-314` |
+| `open-iam-access` | `AssignmentGateTest.kt` | 17 | 0 | 17 | `SPEC-309`, `SPEC-314`, `SPEC-465` je beobachtetem Teil |
+| `open-iam-access` | `RoleResponsibilitiesContractTest.kt` | 4 | 4 | 0 | Bestehende Katalog-Tags, Kennungsform bei Slice 450 und Slice 451 |
+| `open-iam-access` | `RoleResponsibilitiesTest.kt` | 3 | 3 | 0 | `SPEC-388` Nr. 1 e) mit Teilklauseln bereits an den Fällen |
+| `open-iam-access-types` | `AccessTypesTest.kt` | 1 | 0 | 1 | `SPEC-253` Nr. 7 |
+| `open-iam-domain` | `IdentityLifecycleTest.kt` | 3 | 0 | 3 | — |
+| `open-iam-domain` | `RoleOwnerPrincipalTest.kt` | 5 | 0 | 5 | `SPEC-308` Nr. 1 b), Paketverweis als Kontext |
+| `open-iam-identity` | `AssignmentRevisionTest.kt` | 4 | 4 | 0 | — |
+| `open-iam-identity` | `DeletedIdentityTest.kt` | 4 | 4 | 0 | — |
+| `open-iam-identity` | `DormancyTest.kt` | 6 | 6 | 0 | — |
+| `open-iam-identity` | `IdentityViewGapsTest.kt` | 5 | 4 | 1 | UTF-8-Festlegung trägt Slice 453 |
+| `open-iam-identity` | `IdentityWelt.kt` | 0 | 0 | 0 | Helfer, Datensatzaufbau |
+| `open-iam-identity` | `ModuleCreationTest.kt` | 5 | 5 | 0 | — |
+| `open-iam-identity` | `MutationGuardTest.kt` | 6 | 6 | 0 | `SPEC-356` Nr. 7 am Wächterfall, `SPEC-362` Nr. 4 verweist auf Slice 460 |
+| `open-iam-identity` | `MutationParticipantTest.kt` | 16 | 16 | 0 | `SPEC-253` Nr. 10 d) im Katalogaufbau |
+| `open-iam-identity` | `PrincipalLookupTest.kt` | 7 | 7 | 0 | — |
+| `open-iam-identity` | `PrincipalReadsTest.kt` | 3 | 0 | 3 | — |
+| `open-iam-identity` | `PrincipalResolutionTest.kt` | 11 | 11 | 0 | — |
+| `open-iam-identity` | `RecordIdentityDirectoryTest.kt` | 11 | 0 | 11 | `SPEC-224` Nr. 1 und `SPEC-341` Nr. 1 a) |
+| `open-iam-identity` | `RecordSicht.kt` | 0 | 0 | 0 | Helfer |
+| `open-iam-identity` | `RecordSourceAttributesTest.kt` | 2 | 2 | 0 | `SPEC-356` Nr. 7 an beiden Lesefällen. Nr. 1 bleibt Aufbau |
+| `open-iam-identity` | `SamePersonTest.kt` | 9 | 9 | 0 | — |
+| `open-iam-identity-types` | `IdentityTypesTest.kt` | 1 | 0 | 1 | `SPEC-253` Nr. 7 |
 
 ### Zuordnung der Altkommentare
 
@@ -216,6 +240,120 @@ für die Audit-Fixtures in `ObjectMutationCommandRightsTest` und `ObjectMutation
 Zahl noch zu setzender Tags. Für die UTF-8-Grenze im Ist-Fall von `IdentityViewGapsTest.kt` trägt
 [slice-453](../open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
 die Festlegung.
+
+**Gelesen wurden** die Bestandsstellen der Spezifikation aus der folgenden Fallzuordnung, einschließlich
+`SPEC-004` j) für die Neuberechnung und `SPEC-338` Nr. 3 für die Kardinalität der Verantwortlichenrelation. Der
+Slice ändert die Darstellungsform des Belegs. Die Spezifikationsstellen stehen im Bezug des jeweiligen Falls.
+
+### Fallzuordnung aus den tragenden Altkommentaren
+
+Die Zeilenangabe benennt `@Test` auf `918b19281`, die Kennungsspalte die erwartete Tag-Zuordnung oder den
+bereits am Fall gelesenen Nachweis. Das Orakel und der Ausgang stehen in der letzten Spalte.
+
+| Testklasse | Zeile | Kennung am Fall | Orakel und Ausgang |
+|---|---:|---|---|
+| `ObjectComponentSpecTest` | 60 | SPEC-440 Nr. 1 und Nr. 2 g). Snapshot-Version in Ergebnis und gelesener Instanz, Anlegen ohne Versionsangabe | Kennung und Mandant sind Teile der Ergebnisorakel |
+| `ObjectComponentSpecTest` | 71 | SPEC-440 Nr. 6 a), c) und e). Änderung und Ergebnis, Auditentwurf vor Append und Subjekt | Stände der Befehlsaufzeichnung und des Teilnehmers sowie DateTime-Gleichheit bleiben Teil des Bestandsfalls |
+| `ObjectComponentSpecTest` | 110 | SPEC-440 Nr. 2 g). Abweisung fremder Schema-Version bei Anlage und Änderung, positive Anlage mit Snapshot-Version | Die Gegenprobe ohne Versionsangabe liegt in Zeile 60 |
+| `ObjectMutationCommandRightsTest` | 386 | SPEC-386 Nr. 6. Modus für Relationsarten aus Modell und aktivem Regelleseweg | Die Fälle für andere Relationsarten halten SHARED |
+| `ObjectMutationCommandRightsTest` | 404 | SPEC-386 Nr. 6. Modus für Löschung bei relevantem Attribut oder eingehender und ausgehender Relationsdeklaration | Vorentscheidung der Sperrart am Typ |
+| `ObjectMutationCommandRightsTest` | 420 | — | Technisches Geltungsraumorakel für ScopeViolation bei den beiden prepare-Aufrufen |
+| `ObjectMutationCommandRightsTest` | 458 | SPEC-386 Nr. 6. Rechtezähler vor Mandant und Teilnehmer; SPEC-440 Nr. 5 a), d), i), k) und l). vorbereiteter Zähler, Teilnehmer und Rechteöffnung vor Lesen, Guard und Prüfung vor Schreiben | Reihenfolge der protokollierten Aufrufe, drei Operationen |
+| `ObjectMutationCommandRightsTest` | 473 | SPEC-440 Nr. 5 d), g) und k). Abbruch an der Version vor Rechteprüfung | Löschung des Objekts und der Relation |
+| `ObjectMutationCommandRightsTest` | 485 | SPEC-440 Nr. 5 d), i) und k). Abweisung des MutationGuard vor Rechteprüfung; SPEC-442 Nr. 1 c). zweite Transaktion mit geteilter Sperre | Protokollierte fachliche Abweisung für alle drei Operationen |
+| `ObjectMutationCommandRightsTest` | 501 | SPEC-386 Nr. 2 und 5. Abweisung ohne Wirkung mit rightsChange; SPEC-440 Nr. 5 i), k) und l). Prüfung nach MutationGuard vor Schreiben; SPEC-442 Nr. 1 b) und c). keine Fachwirkung, Abweisungsaudit mit geteilter Sperre | Aufrufe und gespeicherter Stand sind separat geprüft |
+| `ObjectMutationCommandRightsTest` | 528 | SPEC-440 Nr. 5 c). aufgezeichnetes Ergebnis bei Wiederholung ohne neue Vorteileprüfung oder Wirkung | Vergleich von Ergebnis, Zuständen, Aufrufen und Anzahlen |
+| `ObjectMutationCommandRightsTest` | 554 | SPEC-386 Nr. 2. rightsChange nennt das relevante Attribut | Ein Attribut der Abweisung wird ohne Wert aufgezeichnet |
+| `ObjectMutationCommandRightsTest` | 569 | SPEC-440 Nr. 3. OBJECT_VERSION_CONFLICT beim abgewiesenen Löschen | Bestehender Tag |
+| `ObjectMutationCommandRightsTest` | 587 | SPEC-440 Nr. 3. OBJECT_REFERENCED beim abgewiesenen Löschen | Bestehender Tag |
+| `ObjectMutationCommandRightsTest` | 596 | SPEC-386 Nr. 5. POLICY_UNAVAILABLE, unveränderte Objekt- und Relationsbestände und Audit-Outcome REJECTED | Das Bindungsdetail ohne Prüfer ist Fixture-Aufbau |
+| `ObjectMutationCommandRightsTest` | 631 | SPEC-041 i). Ablehnung beim Laden und Audit | Bestehender Tag, die Testquelle nennt die weiteren geprüften Auditfelder |
+| `ObjectMutationCommandRightsTest` | 663 | SPEC-440 Nr. 5 k) und l). Löschdelta an Vorteileprüfung und geschriebene Wirkung | Vorherbild von Objekt und zwei entfernten Relationen, Ruhenszustand und geprüfte Urheber |
+| `ObjectMutationCommandRightsTest` | 687 | SPEC-300 Nr. 2 b). Mandant im Aufruf an die Teilnehmer | Bestehender Tag |
+| `ObjectMutationCommandRightsTest` | 700 | SPEC-441 Nr. 2 g). Mandantenkennung des Löschprotokolls | Bestehender Tag |
+| `ObjectMutationCommandRightsTest` | 712 | SPEC-300 Nr. 2 b). Mandant im Abweisungsaufruf an den Teilnehmer | Bestehender Tag |
+| `ObjectMutationCommandRightsTest` | 721 | SPEC-440 Nr. 5 k) und l). Delta und geschriebene Relation bei Anlage | Delta mit fehlendem Vorherbild und geprüften Urhebern |
+| `ObjectMutationCommandRightsTest` | 736 | SPEC-440 Nr. 5 k) und l). Delta und Entfernung der Relation | Vorherbild mit Ruhenszustand und geprüfte Urheber |
+| `ObjectMutationCommandRightsTest` | 755 | SPEC-440 Nr. 5 k). eingebettete Beziehungsänderungen im Delta der Vorteileprüfung | Delta nach update und create, einschließlich Vorherbild bei update |
+| `ObjectMutationCommandRightsTest` | 783 | — | N-4 belegt das Guard-Argument mit Vergleichsinformation und dessen leere Form. Träger ist Slice 434 Nr. 18 |
+| `ObjectMutationCommandRightsTest` | 812 | SPEC-341 Nr. 1 c); SPEC-386 Nr. 6; SPEC-388 Nr. 1 a); SPEC-440 Nr. 2 e) und Nr. 5 a), d), e), h), i) und k) | Vorhandene Teilnachweise aus Slice 437, Zustands- und Reihenfolgeorakel mit ausgebliebenem Vorteilecheck |
+| `ObjectMutationCommandRightsTest` | 854 | SPEC-386 Nr. 2 und Nr. 5. Vorteileabweisung bei Anlage mit rightsChange | Unveränderte Fachstände und Audit-Outcome |
+| `ObjectMutationCommandRightsTest` | 881 | SPEC-386 Nr. 2. rightsChange; SPEC-440 Nr. 5 l). Objekt, Relation, Auftrag und Outbox | Audit und geprüfter Urheber als Teil des Bestandsorakels |
+| `ObjectMutationCommandRightsTest` | 903 | SPEC-440 Nr. 5 l). Auftrag an der Quelle bei Anlage und Entfernung einer Relation | Beide Aufrufe und jeweilige Menge der Aufträge |
+| `ObjectMutationCommandRightsTest` | 944 | SPEC-440 Nr. 5 f); SPEC-442 Nr. 1. Abweisung verwalteter Anlage und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationCommandRightsTest` | 958 | SPEC-440 Nr. 5 f); SPEC-442 Nr. 1. Abweisung verwalteter Änderung und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationCommandRightsTest` | 972 | SPEC-440 Nr. 5 f); SPEC-442 Nr. 1. Abweisung verwalteter Löschung und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationCommandRightsTest` | 985 | SPEC-440 Nr. 5 f); SPEC-442 Nr. 1. Abweisung beim Anlegen einer verwalteten Relation oder am verwalteten Typ und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationCommandRightsTest` | 998 | SPEC-440 Nr. 5 f); SPEC-442 Nr. 1. Abweisung beim Entfernen einer verwalteten Relation oder am verwalteten Typ und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationRightsOrderTest` | 150 | SPEC-440 Nr. 5 a), d), i), k) und l). Zähler, Rechteöffnung vor Lesen, MutationGuard vor Rechteprüfung, Mitschreiben danach | Phasenorakel mit erfolgreicher Änderung |
+| `ObjectMutationRightsOrderTest` | 161 | SPEC-440 Nr. 5 d), g) und k). Versionsabweisung vor Rechteprüfung | Protokoll endet am Lesen |
+| `ObjectMutationRightsOrderTest` | 171 | SPEC-440 Nr. 5 d), i) und k). MutationGuard-Abweisung vor Rechteprüfung; SPEC-442 Nr. 1 c). Abweisungstransaktion mit geteiltem Rechtezähler | ACCESS_DENIED und Phasen bis zum Abweisungsaudit |
+| `ObjectMutationRightsOrderTest` | 182 | SPEC-440 Nr. 5 i), k) und l). Abweisung vor Schreiben und Mitschreiben; SPEC-442 Nr. 1 b) und c). keine Fachwirkung, Abweisungsaudit mit geteiltem Rechtezähler | Audit-Outcome, Fehlercode und rightsChange sind Teil der Assertion |
+| `ObjectMutationRightsTest` | 65 | SPEC-386 Nr. 6. Sperrwahl aus Modell, Regelstand und Abbildung für die beobachteten Änderungen | SHARED und ADVANCE, einschließlich Modellauswirkung bei Anlage |
+| `ObjectMutationRightsTest` | 89 | SPEC-386 Nr. 6. Sperrwahl für die Relationsart eines Regellesewegs | SHARED vor Aktivierung und ADVANCE danach |
+| `ObjectMutationRightsTest` | 116 | SPEC-386 Nr. 6. Konflikt bei geändertem Modell, Regelstand oder Abbildungsstand | Versionen schneiden Konflikt ab, unveränderter Stand lässt verify passieren; kein erneuter Transaktionslauf als Orakel |
+| `ObjectMutationRightsTest` | 169 | SPEC-388 Nr. 1. Mandantengrenze der übergebenen Instanz | Bestehender Tag aus Slice 438. Der Fall beobachtet Abweisung vor Guard-Aufruf und lässt deren Ausnahmeform offen |
+| `OutboxEventWriterTest` | 62 | SPEC-465 Nr. 1 und 2. JSON-Hülle, Kopfwerte und Nachricht in der Zeile; SPEC-268. Millisekundenform von occurredAt im JSON | Der Zeitstempel in der Zeile bleibt als Instant ungekürzt. Digest ist ein eigenes Bestandsorakel |
+| `OutboxEventWriterTest` | 82 | SPEC-440 Nr. 6 h). Append und Start mit identischer Transaktion und Zeile | Die protokollierte Folge ist append, start |
+| `OutboxEventWriterTest` | 96 | SPEC-300 Nr. 2 b). Mandant im Aufruf an ProcessStarter | Bestehender Tag |
+| `OutboxEventWriterTest` | 103 | SPEC-440 Nr. 6 h). Append ohne Prozesskern | Append-Liste und leerer Starter-Aufrufbestand |
+| `OutboxEventWriterTest` | 111 | SPEC-465 Nr. 1. aggregateVersion 1 zulässig, 0 abgewiesen | Eintrag aus der zulässigen Version bleibt einziger Eintrag |
+| `OutboxEventWriterTest` | 119 | SPEC-440 Nr. 6 h). gemeinsame Transaktion der Zeile und des Starts | Startfehler verlässt den Writer und setzt Zeile zurück |
+| `OutboxEventWriterTest` | 131 | SPEC-440 Nr. 6 h). Append vor dem Start | Bei Append-Fehler bleibt Aufrufbestand des Starters leer |
+| `RecalculationRightCheckTest` | 120 | SPEC-386 Nr. 4 e) Satz 2. Vorherbild bei Erstbestimmung aus eigener Anlage fehlt | Nicht bestimmter Vorwert sowie Auftrag aus eingebetteter Relation |
+| `RecalculationRightCheckTest` | 128 | SPEC-386 Nr. 4 e) Satz 2. vorhandenes Vorherbild außerhalb der Anlageausnahme | Fremde Urheber, andere Herkunft, andere Version, bestimmter Vorwert oder fehlende Anlageherkunft |
+| `RecalculationRightCheckTest` | 152 | SPEC-386 Nr. 9 a); SPEC-441 Nr. 6 d) und i) | Bestehende Tags zur Speichergrenze, Nr. 6 i) im Text verweist auf dasselbe Fallorakel |
+| `RecalculationRightCheckTest` | 257 | `SPEC-004` j) zur Rückschreibentscheidung | Das Orakel liest `changed` der Neuberechnung. Der bisherige Verweis `SPEC-440` Nr. 6 a) gilt dem Ergebnis des `ObjectWriter`. |
+| `RecalculationRightCheckTest` | 394 | `SPEC-441` Nr. 6 d) zur erwarteten Version am CAS | Der Aufruf und der ausbleibende Ersatz sind geprüft. Die Abbruchform trägt [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 4. |
+| `RuleGraphCalculationPreviewTest` | 95 | SPEC-388 Nr. 1 d). vollständige Listenform im Vorher- und Nachherwert | Beide Sichten im Listenfall |
+| `RuleGraphCalculationPreviewTest` | 104 | SPEC-388 Nr. 1 d). erforderliche fehlende Referenz ergibt MissingInput | Die Referenz fehlt im Aufbau |
+| `RuleGraphCalculationPreviewTest` | 114 | SPEC-388 Nr. 1 d). Aufwand an der Grenze und LimitExceeded unter dem Mindestbedarf | Vorher gemeldeter Aufwand reicht exakt |
+| `RecordIdentityDirectoryTest` | 83 | SPEC-224 Nr. 1. Art, Zustand und everActive gelesen; SPEC-341 Nr. 1 a). Directory-Auskunft für Art, Zustand, everActive und wirksame Verantwortliche | Beobachtete Felder aus mehreren Arten und Zuständen |
+| `RecordIdentityDirectoryTest` | 103 | SPEC-341 Nr. 1 a). Auskunft über Wirksamkeit bei nicht aktiver oder austrittsfälliger Verantwortlicher | Definition der Wirksamkeit in SPEC-338 Nr. 3 |
+| `RecordIdentityDirectoryTest` | 117 | SPEC-224 Nr. 1. Zustand und Grund aus Lebenszyklusdatensatz; SPEC-341 Nr. 1 a). lesende Abbildung dieser Felder | Orakel enthält ACTIVE, DISABLED aus zwei Gründen und DELETED |
+| `RecordIdentityDirectoryTest` | 134 | — | Das technische Zeitgrenzenorakel ruft exitIsDue direkt auf; der Klassenkommentar nennt die Directory-Lesestelle |
+| `RecordIdentityDirectoryTest` | 147 | — | Grenzorakel am Bibliotheksrand LocalDate.MAX im Helfer exitIsDue |
+| `RecordIdentityDirectoryTest` | 156 | — | Fehlender Datensatz ergibt null als technisches Nullbarkeitsorakel der Methode |
+| `RecordIdentityDirectoryTest` | 161 | SPEC-341 Nr. 1 a). Person einer Personenidentität ist ihre Kennung | Der Directory-Vertrag bindet diese Identitätsart ausdrücklich |
+| `RecordIdentityDirectoryTest` | 167 | SPEC-341 Nr. 1 a). Person einer Dienstidentität ist Ziel der Verantwortlichenrelation | Ergebnis ist die Zielkennung |
+| `RecordIdentityDirectoryTest` | 176 | — | Technischer Auswahlfall bei mehreren Verantwortlichenrelationen. SPEC-338 Nr. 3 begrenzt den gültigen Bestand auf höchstens eine |
+| `RecordIdentityDirectoryTest` | 187 | SPEC-341 Nr. 1 a). ohne Verantwortlichenrelation ist die Person der Dienstidentität sie selbst | Die Antwort für eine unbekannte Kennung bleibt technisches Orakel |
+| `RecordIdentityDirectoryTest` | 195 | SPEC-224 Nr. 1. ACTIVE ohne Grund; SPEC-341 Nr. 1 a). Directory liest beide Felder nach Mitschreiben | Der Recorder wird direkt gerufen. Das Orakel hält das Schreib- und Lesezusammenspiel des Recorders mit dem Directory |
+| `RoleOwnerPrincipalTest` | 18 | SPEC-308 Nr. 1 b). kanonisches Array löst Aussteller und Principal auf | Auch kanonisch escaped Zeichen werden gelesen |
+| `RoleOwnerPrincipalTest` | 25 | SPEC-308 Nr. 1 b). nicht kanonische Schreibweise ergibt kein Paar | Leerraum und unnötiges Maskieren geprüft |
+| `RoleOwnerPrincipalTest` | 33 | SPEC-308 Nr. 1 b). andere Länge, Elementarten und Nicht-Arrays ergeben kein Paar | Arrayform und Typen der Elemente |
+| `RoleOwnerPrincipalTest` | 44 | SPEC-308 Nr. 1 b). ungültiger JSON-Text ergibt kein Paar | Mehrere Nicht-JSON-Eingaben |
+| `RoleOwnerPrincipalTest` | 55 | SPEC-308 Nr. 1 b). einzeln stehende Surrogate ergeben kein Paar, ein gültiges Paar im Text wird gelesen | SPEC-463 Nr. 3 erklärt die RFC-8785-Form im Paketkontext. Die Owner-Zuordnung folgt SPEC-308 Nr. 1 b) |
+| `AssignmentGateTest` | 351 | SPEC-309 Nr. 2. ACTIVE bei sofortiger Anlage; SPEC-314 Nr. 4 b). transition CREATE und kein Endgrund; SPEC-465 Nr. 4. Nutzlastfelder validFrom und state | validFrom wird als Wert der Nutzlast geprüft. SPEC-268 in der Fallbezeichnung bleibt als Bezug zur Zeitdarstellung |
+| `AssignmentGateTest` | 363 | SPEC-465 Nr. 1 und 4. adressierter Entwurf und Nutzlast von RoleAssignmentChanged.v1 | Zeitpunkt als Instant und übriger Entwurf werden geprüft, die Hüllenbytes sind ein separater Writer-Fall |
+| `AssignmentGateTest` | 381 | SPEC-309 Nr. 5. Ende mit REVOKED; SPEC-314 Nr. 4 b). transition END mit Grund; SPEC-465 Nr. 4. Schlüsselfeld und Nutzlast des Endereignisses | Das bisherige validFrom, Version und der neue Zeitpunkt sind eigene Orakel |
+| `AssignmentGateTest` | 401 | SPEC-314 Nr. 4 b). abgewiesener Übergang CREATE im Ereignis | Grundcode und leerer EventWriter-Ausgang bleiben als Ergebnisorakel erhalten |
+| `AssignmentGateTest` | 415 | SPEC-309 Nr. 3 b). OBJECT_NOT_FOUND bei fehlender Identität | IDENTITY_NOT_ASSIGNABLE bei vorhandener Objektzeile ohne Lebenszyklus ist technischer inkonsistenter Aufbau |
+| `AssignmentGateTest` | 425 | SPEC-309 Nr. 3 b). Austritt, DELETED und Dienstidentität ohne wirksame Verantwortliche weisen ab | Im Orakel entsteht keine Zuordnung |
+| `AssignmentGateTest` | 439 | SPEC-309 Nr. 2 und Nr. 3 b). SECURITY_HOLD bleibt zuweisbar, PLANNED ohne everActive bleibt SCHEDULED; SPEC-465 Nr. 4. Nutzlast hält den Zustand | Die Relation fehlt beim geplanten Fall |
+| `AssignmentGateTest` | 457 | SPEC-309 Nr. 3 c) und d). Prüfung der Art, danach Genehmigungspflicht | Erfolg bei erlaubter Art und ohne Genehmigungspflicht |
+| `AssignmentGateTest` | 473 | SPEC-309 Nr. 3 c) und d). Zuweisungsschranke für die ausgelesenen Standardwerte | Standards stehen in SPEC-308 Nr. 1, der Fall simuliert fehlende Felder und prüft das Verhalten an der Schranke |
+| `AssignmentGateTest` | 489 | SPEC-309 Nr. 3 e) und h). Abweisung wegen eigener Vorteile einschließlich frischem Prozessbefehl bei bestehender Zuordnung | Ohne auslösende Person NO_EFFECT im Wiederanschluss |
+| `AssignmentGateTest` | 504 | SPEC-309 Nr. 3 h). Wahl der auslösenden Personen für die Zuweisungsabweisung | ACTIVATION und TARGET_CHANGE allein sind kein Auslöser. OWN_ASSIGNMENT und ein weiterer Eintrag werden im Orakel berücksichtigt |
+| `AssignmentGateTest` | 516 | — | CAUSES_MISSING und leerer Sperrverlauf sind Bestandsorakel der Schranke. Die gesonderten Belege zur Prozessgrenze trägt Slice 300 |
+| `AssignmentGateTest` | 524 | SPEC-309 Nr. 3 a). assignmentRevision je Identität und Person vor den Lesungen | Das Sperr- und Leseprotokoll ist explizit |
+| `AssignmentGateTest` | 537 | SPEC-309 Nr. 3 a) und Nr. 5. Rechteprüfung und Revision beim Ende | Orakel hält Reihenfolge, PROCESSING, Delta ended und übergebene Urheber fest |
+| `AssignmentGateTest` | 557 | SPEC-309 Nr. 5. Der Entzug durch den Prozess erreicht die Rechteprüfung | Die Auswahl der auslösenden Einträge ist als Bestandsorakel sichtbar. SPEC-401 Nr. 2 bindet Selbstausschlüsse an die für die Wirkung auslösenden Urheber |
+| `AssignmentGateTest` | 575 | SPEC-309 Nr. 5. Vorteilsabweisung des Endes; SPEC-314 Nr. 4 b). abgewiesener Übergang END | Zuordnungen, Relationsschreibungen und EventWriter behalten ihren Stand |
+| `AssignmentGateTest` | 595 | SPEC-309 Nr. 5. Ende der SCHEDULED-Zuweisung | Sperrprotokoll und leere Relations-Schreibfolge |
+| `AccessSourcesContractTest` | 39 | SPEC-304 Nr. 1. Isolationskatalog der Rollenquelle | Voller Katalog besteht, die Fallkennung ISO-01 bleibt Bezug für Slice 450/451 |
+| `AccessSourcesContractTest` | 47 | SPEC-304 Nr. 1. Isolationskatalog der Vormerkungsquelle | Voller Katalog besteht, die Fallkennung ISO-01 bleibt Bezug für Slice 450/451 |
+| `AccessSourcesContractTest` | 62 | SPEC-304 Nr. 1; SPEC-388 Nr. 1 e) (1) | Bestehende Tags, fixtureId ERS-CT-01 und bestandener Katalogfall |
+| `AccessSourcesContractTest` | 81 | SPEC-304 Nr. 1; SPEC-388 Nr. 1 e) (2) | Bestehende Tags, fixtureId PRS-CT-01 und bestandener Katalogfall |
+| `AccessSourcesContractTest` | 92 | — | Der lokale Zustandsfilter ist kein Isolationstest. Der getrennte Katalogfall hält den gekennzeichneten Nachweis |
+| `AccessSourcesContractTest` | 113 | — | Der lokale Zustandsfilter samt Ende ist kein Isolationstest. Der getrennte Katalogfall hält den gekennzeichneten Nachweis |
+| `AccessSourcesContractTest` | 141 | SPEC-388 Nr. 1 und e) (1). vollständige wirksame Zuweisungen über mehrere Seiten | Zwei bestehende Tags derselben Kennung zusammenziehen |
+| `AccessSourcesContractTest` | 157 | SPEC-388 Nr. 1 und e) (1). vollständige nicht beendete Zuweisungen über mehrere Seiten | Zwei bestehende Tags derselben Kennung zusammenziehen |
+| `AccessSourcesContractTest` | 176 | SPEC-388 Nr. 1 und e) (2). vollständige Vormerkungen über mehrere Seiten | Zwei bestehende Tags derselben Kennung zusammenziehen |
+| `AccessTypesTest` | 13 | SPEC-253 Nr. 7. Arbeitsweise von ServiceLoader und Liste role/access_offer | Typeigenschaften prüft TypartefakteTest der Referenzanwendung |
+| `IdentityTypesTest` | 13 | SPEC-253 Nr. 7. Arbeitsweise von ServiceLoader und Liste identity/org_unit | Typeigenschaften prüft TypartefakteTest der Referenzanwendung |
+| `RecordSourceAttributesTest` | 70 | SPEC-356 Nr. 7. geführte Attribute einer verknüpften Identität aus der wirksamen Quellenkonfiguration | SPEC-356 Nr. 1 bleibt Kontext des Fixture-Aufbaus. [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) gehört dem Wächterfall in MutationGuardTest |
+| `RecordSourceAttributesTest` | 98 | SPEC-356 Nr. 7. Lesefehler einer Verknüpfung oder Abbildung ergibt PERSISTENCE_UNAVAILABLE | Der direkte Tag bleibt. SPEC-356 Nr. 1 beschreibt den Aufbau. [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) gehört dem Wächterfall in MutationGuardTest |
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
