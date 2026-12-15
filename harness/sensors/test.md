@@ -44,9 +44,10 @@ und das löschende `ObjectChanged.v2`.
 ## Testbindung des PostgreSQL-RecordStore
 
 Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen SQL-Naht die Mandantenbindung,
-Schlüssel- und Vergleichsprädikate, Seitengrenzen, Zuordnung der Schreibfehler und den Ablauf mit Advisory-Sperren
-und Savepoints. Die physischen Spaltenwerte prüft er mit gestellten Rohdaten. PostgreSQL-Constraint- und
-Sperrwirkung gehören zum gebundenen Integrationslauf.
+Schlüssel- und Vergleichsprädikate, Seitengrenzen und die Zuordnung der Schreibfehler. Für erneut gelesene Sperrseiten
+prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehaltenen Advisory-Schlüssel. Der Quellsatz
+liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
+PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
 
 ## Grenze
 

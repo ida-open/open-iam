@@ -126,10 +126,8 @@ class PostgresRecordQueryTest {
         expectColumns()
         val page = "SELECT * FROM $TABLE WHERE tenant_id = ? ORDER BY id ASC NULLS LAST LIMIT ?"
         sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 1))
-        sql.expectSavepoint(1)
         sql.expectAdvisory("pg_advisory_xact_lock_shared", "rot b")
         sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 2))
-        sql.expectRelease(1)
         sql.expectQuery(
             "SELECT 1 FROM $TABLE WHERE tenant_id = ? AND (((id > ? OR id IS NULL))) LIMIT 1",
             listOf("rot", "b"), RecordRowsProbe(emptyList(), listOf(listOf(1))),

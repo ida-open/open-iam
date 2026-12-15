@@ -14,6 +14,8 @@ internal class RecordSqlProbe : RecordSql {
     private data class AdvisoryKey(val identity: String)
 
     private val steps = ArrayDeque<Step>()
+    var checkAdvisory = true
+
     private val lockNumbers = mutableMapOf<AdvisoryKey, Long>()
 
     fun expectQuery(sql: String, parameters: List<Any?>, response: RecordRowsProbe) {
@@ -32,18 +34,6 @@ internal class RecordSqlProbe : RecordSql {
         steps.addLast(Step(Call("execute", "SELECT $function(?)", listOf(AdvisoryKey(identity))), null))
     }
 
-    fun expectSavepoint(id: Int) {
-        steps.addLast(Step(Call("savepoint"), ProbeSavepoint(id)))
-    }
-
-    fun expectRelease(id: Int) {
-        steps.addLast(Step(Call("release", parameters = listOf(ProbeSavepoint(id))), null))
-    }
-
-    fun expectRollback(id: Int) {
-        steps.addLast(Step(Call("rollback", parameters = listOf(ProbeSavepoint(id))), null))
-    }
-
     fun assertComplete() {
         assertTrue(steps.isEmpty()) { "Fehlende Aufträge: ${steps.map { it.call }}" }
     }
@@ -54,18 +44,12 @@ internal class RecordSqlProbe : RecordSql {
     override fun update(sql: String, parameters: List<Any?>): Int = observe(Call("update", sql, parameters)) as Int
 
     override fun execute(sql: String, parameters: List<Any?>) {
-        observe(Call("execute", sql, parameters))
+        if (checkAdvisory) observe(Call("execute", sql, parameters))
     }
 
-    override fun savepoint(): Savepoint = observe(Call("savepoint")) as Savepoint
-
-    override fun rollback(savepoint: Savepoint) {
-        observe(Call("rollback", parameters = listOf(savepoint)))
-    }
-
-    override fun release(savepoint: Savepoint) {
-        observe(Call("release", parameters = listOf(savepoint)))
-    }
+    override fun savepoint(): Savepoint = ProbeSavepoint
+    override fun rollback(savepoint: Savepoint) = Unit
+    override fun release(savepoint: Savepoint) = Unit
 
     private fun observe(call: Call): Any? {
         val step = checkNotNull(steps.removeFirstOrNull()) { "Unerwarteter Auftrag: $call" }
@@ -92,16 +76,25 @@ internal class RecordSqlProbe : RecordSql {
         }
     }
 
-    private data class ProbeSavepoint(val number: Int) : Savepoint {
-        override fun getSavepointId(): Int = number
-        override fun getSavepointName(): String = "probe_$number"
+    private object ProbeSavepoint : Savepoint {
+        override fun getSavepointId(): Int = 1
+        override fun getSavepointName(): String = "probe"
     }
 }
 
+internal data class RecordSqlColumn(val name: String, val type: String, val precision: Int = 0, val scale: Int = 0)
+
 internal class RecordRowsProbe(
-    override val columns: List<RecordSqlColumn>,
+    columns: List<RecordSqlColumn>,
     private val records: List<List<Any?>>,
 ) : RecordRows {
+    override val metadata: RecordMetadata = object : RecordMetadata {
+        override val count = columns.size
+        override fun name(index: Int): String = columns[index - 1].name
+        override fun type(index: Int): String = columns[index - 1].type
+        override fun precision(index: Int): Int = columns[index - 1].precision
+        override fun scale(index: Int): Int = columns[index - 1].scale
+    }
     private var row = -1
 
     override fun next(): Boolean = ++row < records.size

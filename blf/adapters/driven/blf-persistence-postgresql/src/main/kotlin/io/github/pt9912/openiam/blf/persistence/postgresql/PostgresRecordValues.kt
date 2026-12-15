@@ -53,11 +53,19 @@ internal class RecordColumn(private val type: String, private val precision: Int
 
         fun columns(sql: RecordSql, table: String): Map<String, RecordColumn> =
             sql.query("SELECT * FROM ${identifier(table)} WHERE FALSE", emptyList()) { rows ->
-                rows.columns.associate { column ->
-                    column.name to RecordColumn(postgresType(column.type), column.precision, column.scale)
+                val metadata = rows.metadata
+                (1..metadata.count).associate { index ->
+                    val type = postgresType(metadata.type(index))
+                    val column = if (type == DECIMAL) {
+                        RecordColumn(type, metadata.precision(index), metadata.scale(index))
+                    } else {
+                        RecordColumn(type, 0, 0)
+                    }
+                    metadata.name(index) to column
                 }
             }
 
+        /** PostgreSQL-Katalogformen für deklarierte Spalten und bestehende kompatible Tabellen. */
         private fun postgresType(name: String): String = when (name) {
             "varchar", "bpchar" -> TEXT
             "int2", "int4" -> INTEGER

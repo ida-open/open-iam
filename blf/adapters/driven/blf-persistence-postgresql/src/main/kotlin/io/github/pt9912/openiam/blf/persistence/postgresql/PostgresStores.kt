@@ -840,8 +840,10 @@ class PostgresRecordStore internal constructor(
     private fun record(database: RecordSql, table: String, rows: RecordRows): Record {
         val types = columnTypes(database, table)
         val fields = buildMap {
-            rows.columns.forEachIndexed { index, column ->
-                if (column.name != "tenant_id") put(column.name, types.getValue(column.name).read(rows, index + 1))
+            val metadata = rows.metadata
+            for (index in 1..metadata.count) {
+                val name = metadata.name(index)
+                if (name != "tenant_id") put(name, types.getValue(name).read(rows, index))
             }
         }
         return Record(fields)

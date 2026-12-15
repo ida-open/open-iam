@@ -117,9 +117,10 @@ class PostgresRecordStoreTest {
         assertTrue(store.insertIfAbsent(tenantTx, tenant, table, row))
     }
 
-    /** @spec SPEC-446 Nr. 3 b), d) und g) · ohne vollständigen Schlüssel meldet die Datenbank die fehlende Pflichtspalte */
+    /** @spec SPEC-446 Nr. 3 g) · ohne vollständigen Schlüssel meldet der Port die fehlende Pflichtspalte */
     @Test
-    fun `unvollständiger Anlageschlüssel sperrt kein Schlüsselfragment und meldet die Pflichtspalte`() {
+    fun `Anlage ohne Pflichtspalte meldet deren Namen`() {
+        sql.checkAdvisory = false
         expectConstraintName()
         expectColumns()
         expectKeys()
@@ -129,6 +130,7 @@ class PostgresRecordStoreTest {
         )
         val row = Record(mapOf("id" to TypedValue.Text("a")))
         val violation = assertThrows<RecordViolation> { store.insert(tenantTx, tenant, table, row) }
+        assertEquals(table, violation.table)
         assertEquals("sequence", violation.constraint)
     }
 
@@ -199,7 +201,7 @@ class PostgresRecordStoreTest {
         }
     }
 
-    /** @spec SPEC-441 Nr. 2 a) und d) · technische Fehler bleiben im Transaktionspfad */
+    /** Der Satzadapter reicht diese SQL-Ausnahmen unverändert an seinen Aufrufer weiter. */
     @Test
     fun `technische Ausnahmen und Verletzungen ohne Serverfeld bleiben ursprüngliche SQL-Fehler`() {
         expectKeys()

@@ -156,7 +156,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecordLocks.kt` | update | Auswahl der Advisory-Abfrage, Schlüssel und Ablauf der Savepoints |
 | `PostgresRecordSql.kt` | neu | SQL und Parameter an die Transaktionsverbindung, Rohdaten und Metadaten darüber, Savepoints auf derselben Verbindung |
 | `PostgresUnitOfWork.kt` | update | Gemeinsame Prüfung des Transaktionsgeltungsraums vor dem Verbindungszugriff |
-| `harness/README.md` und `harness/sensors/test.md` | update | Unit-Fälle in der Sensor-Bindung |
+| `PostgresRecordValuesIntegrationTest.kt` | update | BOOLEAN-Wert und SQL-NULL auf einer lokalen realen Probetabelle |
+| `harness/README.md` und `harness/sensors/{test,integration-test}.md` | update | Unit- und Integrationsfälle in den jeweiligen Sensor-Bindungen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Beobachtete PostgreSQL-Units, Referenzanwendung und PostgreSQL-Integration (`AGENTS.md` §3.8) |
@@ -233,11 +234,11 @@ Vor dem ersten neuen Fall wurden dieselben Messdaten mit `openiam.abdeckung.Abde
 | `SPEC-441` Nr. 2 g), `SPEC-446` Nr. 3 a), `SPEC-300` Nr. 5 | Gleicher Mandant und Installationsscope mit benanntem Mandanten binden die Kennung. Fremder oder fehlender Mandant, Mandant bei einer Installationstabelle und eine undeklarierte Installationstabelle scheitern vor der Naht. Deklarierte Installationstabelle akzeptiert beide Scopes ohne Mandant. | `PostgresRecordStoreTest`, Geltungsräume und Bindungen |
 | `SPEC-446` Nr. 2 und Nr. 3 h) | Undeklarierte Mandantentabelle, Spalte bzw. Index, falsche Schlüssellänge und falsch typisierte Werte werden abgewiesen. | `PostgresRecordStoreTest` und `PostgresRecordQueryTest`, ungültige Aufrufe · `PersistenzVertragsfaelleTest`, deklarierte Ressourcen |
 | `SPEC-446` Nr. 3 b), e) | Lesen gibt nur Fachspalten zurück. Schreiben bindet den vollständigen Schlüssel in Reihenfolge und allein die genannten Änderungen. CAS erwartet alle benannten Werte. SQL-`NULL` braucht `IS NULL`, ein entfernter Wert bindet SQL-`NULL`. Bei einem Treffer `true`, bei null Treffern `false`, für `update` und `delete`. | `PostgresRecordStoreTest`, Lesen, Anlegen und CAS · `RecordstoreUndMandantensatzIntegrationTest`, echter Datenstand und Wirkung |
-| `SPEC-446` Nr. 3 g), `SPEC-441` Nr. 2 d) und Nr. 4 b) | Primärschlüssel und Eindeutigkeit haben getrennte Namen, FK/Check den Constraint, `required` die Spalte. Eine technische Ausnahme bleibt im Transaktionspfad. Veraltete Objektversion gehört zum Objektport. Bei `insertIfAbsent` ergibt belegter Primärschlüssel über die Zahl geänderter Zeilen `false`. | `PostgresRecordStoreTest`, Schreibmeldungen · `PostgresUnitOfWorkTest`, Klassifizierung · `RecordstoreUndMandantensatzIntegrationTest`, echte Verletzung |
+| `SPEC-446` Nr. 3 g), `SPEC-441` Nr. 2 a), d) und Nr. 4 b) | Primärschlüssel und Eindeutigkeit haben getrennte Namen, FK/Check den Constraint, eine fehlende Pflichtspalte ihren Spaltennamen. Bei `insertIfAbsent` ergibt belegter Primärschlüssel `false`. Transaktionsrollback und Übersetzung von SQLSTATE `40001` zu `CONFLICT` liegen an der Transaktionsgrenze. Veraltete Objektversion gehört zum Objektport. | `PostgresRecordStoreTest`, Schreibmeldungen · `PostgresUnitOfWorkTest`, Rollback und Klassifizierung · `RecordstoreUndMandantensatzIntegrationTest`, echte Verletzung · `PersistenzVertragsfaelleTest`, wirklicher Transaktionszustand |
 | `SPEC-446` Nr. 3 f) | Präfix mit Wert oder `NULL`, offene/geschlossene Unter- und Obergrenze, aufsteigende und absteigende Cursor mit Wert und `NULL`, Gleichstand über Primärschlüssel. Folgeseite nur bei weiterer Zeile. `count` ignoriert Cursor, Richtung, Limit und Sperrmodus. | `PostgresRecordQueryTest`, Suche, Cursor und zählen · `RecordstoreUndMandantensatzIntegrationTest`, echte Cursor und Reihenfolge |
-| `SPEC-446` Nr. 3 c), h), j) | Zulässige native Spaltenformen bleiben typstabil, SQL-`NULL` bleibt von JSON `null` getrennt. Unzulässiger Typ oder nicht darstellbare Dezimal-/JSON-Zahl scheitert. Wertegleichheit bei Dezimalmaßstab, JSON-Schlüsselfolge, UUID-Schreibweise und Zeiten innerhalb derselben Mikrosekunde. TEXT bleibt buchstabengenau. | `PostgresRecordValuesTest`, Wertformen · `PostgresRecordValuesIntegrationTest`, reale Spaltentypen und Vergleich |
+| `SPEC-446` Nr. 3 c), h), j) | Zulässige native Spaltenformen bleiben typstabil, SQL-`NULL` bleibt von JSON `null` und BOOLEAN `false` getrennt. Unzulässiger Typ oder nicht darstellbare Dezimal-/JSON-Zahl scheitert. Wertegleichheit bei Dezimalmaßstab, JSON-Schlüsselfolge, UUID-Schreibweise und Zeiten innerhalb derselben Mikrosekunde. TEXT bleibt buchstabengenau. | `PostgresRecordValuesTest`, Wertformen · `PostgresRecordValuesIntegrationTest`, reale Spaltentypen und Vergleich |
 | `SPEC-446` Nr. 3 d), `SPEC-441` Nr. 2 c) | `NONE` liest ohne Sperre. `SHARED`/`EXCLUSIVE` wählen die passende Advisory-Funktion auch bei fehlender Zeile. Gleiche fachliche Schlüssel treffen denselben Sperrwert, ein anderes Schlüsselfeld, Tabelle oder Mandant ändert ihn. | `PostgresRecordLocksTest`, Modus und Schlüssel · `PostgresRecordStoreTest`, Reihenfolge · `PostgresRecordValuesIntegrationTest`, Sperrwirkung, Vorrang, Wiedererwerb |
-| `SPEC-446` Nr. 3 d), f), `SPEC-441` Nr. 2 c), d) | Leere Seite ohne Savepoint, stabile Seite liefert die erneut gelesenen Werte. Geänderte Seite verwirft den ersten Versuch und sperrt die neue Seite. Wiederholte Änderungen enden in `CONFLICT`. | `PostgresRecordLocksTest`, Seitenfolge · `PostgresRecordValuesIntegrationTest`, geänderte Indexseite in PostgreSQL |
+| `SPEC-446` Nr. 3 d), f), `SPEC-441` Nr. 2 c), d) | Ohne Sperrmodus bleiben keine Advisory-Schlüssel gehalten. Eine leere Seite enthält keine Sätze und hält keine neuen Advisory-Schlüssel. Die erneut gelesene Reihenfolge bestimmt das Ergebnis, auch bei gleicher Schlüsselmenge. Wechselt die Mitgliedschaft, liefert die Seite die neu gelesenen Werte und hält deren Schlüssel. Wiederholt instabile Mitgliedschaft ergibt `CONFLICT`. | `PostgresRecordLocksTest`, Ergebnis und gehaltene Schlüssel im Savepoint-Modell · `PostgresRecordValuesIntegrationTest`, reale Freigabe und geänderte Indexseite in PostgreSQL bei Limit 1 |
 
 Die Mutation, die für `tenantId=null` allein den Tabellenpräfix als Ausschluss entfernt, ist im regulären
 Tabellenmodell äquivalent: Die separate Prüfung der deklarierten Installationstabellen weist Mandantentabellen
@@ -278,7 +279,29 @@ beim Rücklesen prüfen. Mandantenbindung, SQL-Prädikate, Sperren, Eingabeprüf
 von `RecordColumn.read`. Die zugehörigen Quell- und Orakelbelege gelten an ihren dokumentierten Git-Ständen weiter.
 Der ursprüngliche SOLID-Bericht und die 90 Einzelproben der ersten vollständigen Fassung bleiben archiviert.
 
-### Durchgeführte Einzelproben
+### Nacharbeit zur fachlichen Review-Grenze
+
+Bezug ist der unabhängige Erstbericht `8bbb0711f68023989da18f2bc5f543cd68995987`, F-1 bis F-5.
+
+Die Typzuordnung einschließlich Entscheidung über Präzision und Maßstab in `RecordColumn` folgt
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Der JDBC-Rand liefert rohe
+Metadaten. Die Katalogauswertung liest Präzision und Maßstab allein für `numeric`, beim Rücklesen
+der Sätze reichen Spaltenzahl und Name. Die vorhandene Behandlung von `bpchar`, `int2`, `int4`
+sowie `numeric` ohne Präzisionsangabe bleibt Bestandskompatibilität. `SPEC-470` Nr. 4 trägt
+`varchar`, `int8` und `numeric(p,s)` als deklarierte Formen. Die JDBC-Klassen bleiben nach Nr. 8 im Nenner.
+
+| Review-Grenze | Orakel und geplante Einzelprobe |
+|---|---|
+| Transaktionsvertrag | Das Unit-Orakel des RecordStore beobachtet allein die weitergereichte Ausnahme. Rollback und `40001`-Übersetzung tragen die Transaktionsfälle der Satztabelle. Die frühere Gegenprobe am Store wird als Adapterbeobachtung archiviert. |
+| Unvollständige Anlage | Das Orakel liest die Tabelle und die benannte Pflichtspalte nach `SPEC-446` Nr. 3 g). Die frühere Fragment-Sperrprobe scheidet aus der Vertragsmatrix aus. |
+| Gehaltene Sperrseite | Die Fakes modellieren den nach Savepoint-Rollback gehaltenen Schlüsselsatz. Fortdauernde Instabilität, ausgelassener Rollback, falsche Menge gelieferter und gehaltener Schlüssel, fehlende Wiederlesung und falsches `NONE` bleiben fachliche Gegenproben. Zulässige erneute Reihenfolge derselben Schlüsselmenge wird auf beiden JDKs separat grün belegt. Eine nach zunächst leerem Stand neu sichtbare Zeile darf nur gesperrt zurückkommen. Die interne Savepoint-Freigabe bleibt technische Umsetzung. |
+| Deklarierte Spaltenform | Der Präzisionsfall liest sein Format durch die Katalognaht. Getrennte Proben lassen numerische Präzision und Maßstab aus. Dazu kommen die Varianten der Dezimalgrenzen. `bpchar`, `int2`, `int4` und unbegrenztes `numeric` haben einen eigenen ungetaggten Bestandsfall. |
+| JDBC-Nullbehandlung | Ein vorhandener Realfall schreibt BOOLEAN `false`, setzt dieselbe Spalte per CAS auf SQL-`NULL` und liest beide Stände. Das lokale DDL der Probetabelle erlaubt dafür SQL-`NULL`. Ein isolierter Wegfall der `wasNull`-Abfrage im BOOLEAN-Getter muss denselben PostgreSQL-Fall rot machen. Die Testtabellen der Generator- und Portverträge sind davon unberührt. |
+
+Die frühere Matrix und ihre XML-Belege bleiben als Material der vorherigen Fassung im Slice-Laufordner.
+Geänderte Testorakel und relevante Produktstellen werden auf dem nachgearbeiteten Stand erneut beprobt.
+
+### Einzelproben der Fassung vor F-1 bis F-5
 
 Alle Varianten liefen einzeln in benachbarten Git-Arbeitsbäumen. Der unveränderte Stand bestand den benannten Fall
 auf JDK 21 und 25. Der jeweilige Patch erzeugte Make-Exit 2 und ließ denselben JUnit-Fall auf beiden JDKs
@@ -292,7 +315,8 @@ zugeordnet. Die SOLID-Nacharbeit änderte im Produktionsdiff ausschließlich `Re
 private Abbildung fehlender Rohwerte. Alle Testquellen sind zwischen `9df2fd983` und `e5d8dbf3c` bytegleich.
 Die sechs wiederholten Lesevarianten und die beiden Richtungen des Nullwertzweigs wurden auf `e5d8dbf3c`
 jeweils separat beobachtet. Die erste vollständige Tabelle mit 90 Proben ist im Laufordner archiviert.
-Die abschließende Tabelle enthält 92 rote Einzelproben und die zugehörigen Positivläufe auf beiden JDKs.
+Diese Fassung enthält 92 rote Einzelproben und die zugehörigen Positivläufe auf beiden JDKs. Die Zuordnung
+zur fachlichen Review-Grenze steht im vorigen Abschnitt.
 
 | Festlegung | Stelle | Mutation | Roter Fall auf JDK 21 und 25 |
 |---|---|---|---|

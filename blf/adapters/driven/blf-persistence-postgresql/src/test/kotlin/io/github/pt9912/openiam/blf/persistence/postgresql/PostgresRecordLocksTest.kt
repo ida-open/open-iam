@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.math.BigDecimal
+import java.sql.Savepoint
 import java.time.Instant
 import java.util.UUID
 
@@ -74,79 +75,96 @@ class PostgresRecordLocksTest {
         }
     }
 
-    /** @spec SPEC-446 Nr. 3 d) · ungesperrtes und leeres Lesen erzeugen keinen Savepoint */
+    /** @spec SPEC-446 Nr. 3 d) · ungesperrtes Lesen und leere Ergebnisse halten keine Advisory-Schlüssel */
     @Test
-    fun `ohne Sperrmodus und für leere Seiten wird je einmal gelesen`() {
-        val record = row("a", "alt")
-        expectRead(record)
-        assertEquals(listOf(record), locks.page(LockMode.NONE, identifiers, ::read))
-        expectRead()
-        assertEquals(emptyList<Record>(), locks.page(LockMode.SHARED, identifiers, ::read))
+    fun `ohne Sperrmodus und für leere Seiten bleiben keine Advisory-Schlüssel gehalten`() {
+        val transaction = PageTransactionProbe()
+        val page = pageLocks(transaction)
+        val record = row("a", "vorhanden")
+        assertEquals(listOf(record), page.page(LockMode.NONE, identifiers) { listOf(record) })
+        assertEquals(emptySet<Long>(), transaction.held)
+        assertEquals(emptyList<Record>(), page.page(LockMode.SHARED, identifiers) { emptyList() })
+        assertEquals(emptySet<Long>(), transaction.held)
+    }
+
+    /** @spec SPEC-446 Nr. 3 d) · ein nach leerem Stand neu sichtbarer Satz darf nur gesperrt zurückkommen */
+    @Test
+    fun `ein nach leerer Seite sichtbarer Satz wird nur gesperrt geliefert`() {
+        val transaction = PageTransactionProbe()
+        val record = row("a", "neu")
+        var reads = 0
+        val result = pageLocks(transaction).page(LockMode.SHARED, identifiers) {
+            if (reads++ == 0) emptyList() else listOf(record)
+        }
+        val allowed = setOf(emptyList<Record>() to emptySet<Long>(), listOf(record) to advisoryKeys("a"))
+        assertTrue((result to transaction.held) in allowed, "zurückgegebene Seite und gehaltene Sperren")
     }
 
     /**
-     * @spec SPEC-446 Nr. 3 d) und f) · gelieferte Indexseite nach Erwerb aller Schlüssel
+     * @spec SPEC-446 Nr. 3 d) und f) · gelieferte Indexseite in der erneut gelesenen Reihenfolge
      * @spec SPEC-441 Nr. 2 c) · Lesen nach Erwerb der Sperren
      */
     @Test
-    fun `bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen`() {
-        val a = row("a", "alt")
-        val b = row("b", "alt")
-        val newA = row("a", "neu")
-        val newB = row("b", "neu")
-        expectRead(a, b)
-        sql.expectSavepoint(1)
-        expectShared(FIRST_KEY)
-        expectShared(SECOND_KEY)
-        expectRead(b, a)
-        sql.expectRollback(1)
-        sql.expectRelease(1)
-        expectRead(b, a)
-        sql.expectSavepoint(2)
-        expectShared(SECOND_KEY)
-        expectShared(FIRST_KEY)
-        expectRead(newB, newA)
-        sql.expectRelease(2)
-        assertEquals(listOf(newB, newA), locks.page(LockMode.SHARED, identifiers, ::read))
+    fun `geänderte Reihenfolge derselben Schlüssel liefert die neu gelesene Seite`() {
+        val transaction = PageTransactionProbe()
+        val before = listOf(row("a", "alt"), row("b", "alt"))
+        val after = listOf(row("b", "neu"), row("a", "neu"))
+        val expectedKeys = advisoryKeys("a", "b")
+        var visible = before
+        val result = pageLocks(transaction).page(LockMode.SHARED, identifiers) {
+            if (transaction.held == expectedKeys) visible = after
+            visible
+        }
+        assertEquals(after, result)
+        assertEquals(expectedKeys, transaction.held)
+    }
+
+    /**
+     * @spec SPEC-446 Nr. 3 d) und f) · gehaltene Advisory-Schlüssel gehören zur gelieferten Seite
+     * @spec SPEC-441 Nr. 2 c) · Lesen nach Erwerb der Sperren
+     */
+    @Test
+    fun `bei geänderter Mitgliedschaft bleiben die Schlüssel der neu gelesenen Seite gehalten`() {
+        val transaction = PageTransactionProbe()
+        val before = listOf(row("a", "alt"), row("b", "alt"))
+        val changed = listOf(row("b", "erster Wechsel"), row("c", "erster Wechsel"))
+        val after = listOf(row("b", "neu gelesen"), row("c", "neu gelesen"))
+        val originalKeys = advisoryKeys("a", "b")
+        val expectedKeys = advisoryKeys("b", "c")
+        var visible = before
+        val result = pageLocks(transaction).page(LockMode.SHARED, identifiers) {
+            if (transaction.held == originalKeys) visible = changed
+            if (transaction.held == expectedKeys) visible = after
+            visible
+        }
+        assertEquals(after, result)
+        assertEquals(expectedKeys, transaction.held)
     }
 
     /**
      * @spec SPEC-441 Nr. 2 c) und d) · durchgehend instabiler Sperrstand ergibt CONFLICT
-     * @spec SPEC-446 Nr. 3 d) · gelieferte Seite muss in der gelesenen Reihenfolge gesperrt sein
+     * @spec SPEC-446 Nr. 3 d) · Instabilität lässt keine erneut gelesene und gesperrte Seite zu
      */
     @Test
     fun `nach wiederholtem Schlüsselwechsel scheitert die gesperrte Seitenabfrage als Konflikt`() {
+        val transaction = PageTransactionProbe()
         var reads = 0
         val failure = assertThrows<TransactionFailed> {
-            locks.page(LockMode.EXCLUSIVE, identifiers) {
-                val readsCandidates = reads++ % 2 == 0
-                if (!readsCandidates) return@page read()
-                val attempt = (reads + 1) / 2
-                check(attempt < 10_000) { "Instabile Seite wird fortlaufend erneut versucht" }
-                expectRead(row("a", "alt"))
-                val candidates = read()
-                sql.expectSavepoint(attempt)
-                expectExclusive(FIRST_KEY)
-                expectRead(row("b", "neu"))
-                sql.expectRollback(attempt)
-                sql.expectRelease(attempt)
-                candidates
+            pageLocks(transaction).page(LockMode.EXCLUSIVE, identifiers) {
+                check(reads < 10_000) { "Instabile Seite wird fortlaufend erneut versucht" }
+                if (reads++ % 2 == 0) listOf(row("a", "alt")) else listOf(row("b", "neu"))
             }
         }
-        assertTrue(reads >= 2)
         assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
     }
 
-    private fun expectRead(vararg rows: Record) {
-        val values = rows.map {
-            listOf((it.fields.getValue("id") as TypedValue.Text).value,
-                (it.fields.getValue("note") as TypedValue.Text).value)
-        }
-        sql.expectQuery(PAGE_SQL, emptyList(), RecordRowsProbe(emptyList(), values))
-    }
+    private fun pageLocks(transaction: RecordSql) = RecordLocks(transaction, TenantId("rot"), "blf_probe")
 
-    private fun read(): List<Record> = sql.query(PAGE_SQL, emptyList()) { rows ->
-        buildList { while (rows.next()) add(row(checkNotNull(rows.text(1)), checkNotNull(rows.text(2)))) }
+    private fun advisoryKeys(vararg ids: String): Set<Long> {
+        val transaction = PageTransactionProbe()
+        val locks = pageLocks(transaction)
+        ids.forEach { id -> locks.acquire(listOf(TypedValue.Text(id), key[1]), LockMode.SHARED) }
+        return transaction.held
     }
 
     private fun row(id: String, note: String) = Record(mapOf(
@@ -156,9 +174,30 @@ class PostgresRecordLocksTest {
     private fun expectShared(identity: String) = sql.expectAdvisory("pg_advisory_xact_lock_shared", identity)
     private fun expectExclusive(identity: String) = sql.expectAdvisory("pg_advisory_xact_lock", identity)
 
+    /** Der Snapshot hält die vor dem Savepoint bereits erworbenen Advisory-Schlüssel fest. */
+    private class PageTransactionProbe : RecordSql by RecordSqlProbe() {
+        private val acquired = mutableSetOf<Long>()
+        val held: Set<Long> get() = acquired.toSet()
+
+        override fun execute(sql: String, parameters: List<Any?>) {
+            check(sql == "SELECT pg_advisory_xact_lock_shared(?)" || sql == "SELECT pg_advisory_xact_lock(?)")
+            acquired += parameters.single() as Long
+        }
+
+        override fun savepoint(): Savepoint = Snapshot(held)
+        override fun rollback(savepoint: Savepoint) {
+            acquired.retainAll((savepoint as Snapshot).held)
+        }
+
+        override fun release(savepoint: Savepoint) = Unit
+
+        private class Snapshot(val held: Set<Long>) : Savepoint {
+            override fun getSavepointId(): Int = 1
+            override fun getSavepointName(): String = "probe"
+        }
+    }
+
     private companion object {
         const val FIRST_KEY = "rot a 8"
-        const val SECOND_KEY = "rot b 8"
-        const val PAGE_SQL = "SELECT id, note FROM blf_probe ORDER BY rank"
     }
 }

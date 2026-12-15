@@ -100,7 +100,8 @@ Operation auf einer nicht deklarierten Tabelle ab. Dazu fährt sie auf `grundsch
 Mandanten, Befehle, Zähler, Outbox und Neuberechnung, auf `schemaableitung` die Ableitung des Schemas mit Schlüsseln,
 Index und erzeugten Constraints, und auf Altformen der Referenzanwendung die Systemfälle von Recordstore, Mandantensatz,
 Satzwerten, Objekt- und Relationsspeicher: Sperren und ihre Reihenfolge, Zeitpunkte auf die Nanosekunde, Altformen der
-Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf `referenzschema` fährt sie die Signaturen der
+Spalten (JSONB, Mikrosekunden ohne Rest) und Seitenanker je Mandant. Auf einer lokalen Probetabelle liest der
+RecordStore BOOLEAN `false` und nach CAS dieselbe Spalte als SQL-`NULL`. Auf `referenzschema` fährt sie die Signaturen der
 Ports, die Provisionierungsaufträge (auch mit den Objekt- und Relationstabellen der Altform) und die Rechte des
 Tresorschemas nach `PostgresVaultSetup` an eigenen Logins, dazu am registrierten Objektspeicher portable Werte in
 Live-Spalte und Historie, Listengleichheit in Reihenfolge, eine im Mandanten mehrdeutige Kennung und den Beleg der

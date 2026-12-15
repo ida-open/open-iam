@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
+import java.sql.ResultSetMetaData
 import java.sql.Savepoint
 import java.sql.Types
 
@@ -17,11 +18,17 @@ internal interface RecordSql {
     fun release(savepoint: Savepoint)
 }
 
-/** Physische Spaltenform aus dem Katalog des Abfrageergebnisses. */
-internal data class RecordSqlColumn(val name: String, val type: String, val precision: Int = 0, val scale: Int = 0)
+/** Rohe Metadaten des Abfrageergebnisses in JDBC-Spaltenreihenfolge. */
+internal interface RecordMetadata {
+    val count: Int
+    fun name(index: Int): String
+    fun type(index: Int): String
+    fun precision(index: Int): Int
+    fun scale(index: Int): Int
+}
 
 internal interface RecordRows {
-    val columns: List<RecordSqlColumn>
+    val metadata: RecordMetadata
     fun next(): Boolean
     fun text(index: Int): String?
     fun boolean(index: Int): Boolean?
@@ -68,18 +75,16 @@ internal fun PreparedStatement.bindRecordParameter(index: Int, value: Any?) {
     }
 }
 
+private class JdbcRecordMetadata(private val metadata: ResultSetMetaData) : RecordMetadata {
+    override val count: Int get() = metadata.columnCount
+    override fun name(index: Int): String = metadata.getColumnName(index)
+    override fun type(index: Int): String = metadata.getColumnTypeName(index)
+    override fun precision(index: Int): Int = metadata.getPrecision(index)
+    override fun scale(index: Int): Int = metadata.getScale(index)
+}
+
 private class JdbcRecordRows(private val rows: ResultSet) : RecordRows {
-    override val columns: List<RecordSqlColumn> by lazy {
-        val meta = rows.metaData
-        (1..meta.columnCount).map { index ->
-            val type = meta.getColumnTypeName(index)
-            if (type == "numeric") {
-                RecordSqlColumn(meta.getColumnName(index), type, meta.getPrecision(index), meta.getScale(index))
-            } else {
-                RecordSqlColumn(meta.getColumnName(index), type)
-            }
-        }
-    }
+    override val metadata: RecordMetadata by lazy { JdbcRecordMetadata(rows.metaData) }
 
     override fun next(): Boolean = rows.next()
     override fun text(index: Int): String? = rows.getString(index)
