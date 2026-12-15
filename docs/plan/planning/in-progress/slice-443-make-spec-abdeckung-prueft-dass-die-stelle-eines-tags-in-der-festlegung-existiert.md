@@ -325,7 +325,103 @@ Exit des Werkzeugs misst der Implementer mit `make spec-abdeckung`.
 Die vier Kandidaten aus `SPEC-222` und `SPEC-454` fielen bei der engeren Form aus dem Planvorschlag auf. Sie lösen mit
 Klammerbuchstaben und dem Nummernkontext über eine Tabelle hinweg auf. Sowohl die Überschrift als auch die
 Tabellenbindung nutzen denselben Abschnitts- und Anmerkungszustand. Die Rückführung wegen separater Leser greift
-daher nicht. Der endgültige Bestandslauf, die Satztabelle mit Testbelegen und die übrigen Closure-Nachweise sind offen.
+daher nicht. Der endgültige Bestandslauf und die übrigen Closure-Nachweise sind offen.
+
+
+#### Selbsttest und Gegenproben
+
+`make spec-abdeckung-selbsttest` auf `62a00933a` endete nach 229 s mit Exit 0. Die 33 gestellten Beispiele stimmen;
+alle 74 Mutationen wurden rot. `voll` hält die bisherige vollständige Matrix und Fallliste mit gültigen Stellen.
+Seit der Implementierungsbasis `4de439d32` kamen auf `main` bis `615c79822` allein Plan- und Review-Dokumente hinzu.
+Der Merge `e2ee0a33` übernimmt sie mit bytegleichen Werkzeugen, Fixtures, Sensoren und Bestands-Eingängen.
+
+| Mutation der Stellenprüfung | Rotes Beispiel |
+|---|---|
+| `stelle-ohne-nummernpruefung` | `stellen_anmerkungen` |
+| `stelle-ohne-buchstabenpruefung` | `stellen_bereiche` |
+| `buchstabe-ohne-nummernkontext` | `stellen_bereiche` |
+| `folge-nur-erste-stelle` | `stellen_bereiche` |
+| `nummer-im-zaun` | `stellen_fehlen` |
+| `stelle-aus-nachbarabschnitt` | `stellen_anmerkungen` |
+| `kennung-ohne-stelle-meldet-befund` | `disabled` |
+| `tote-kennung-meldet-stelle` | `stellen_vorrang` |
+| `numerischer-zusatz-bricht-stellenfolge` | `stellen_bereiche` |
+| `tabellenbindung-ohnedieselbe-anmerkung` | `stellen_anmerkungen` |
+| `nummernbereich-absteigend` | `stellen_bereiche` |
+| `buchstabenbereich-absteigend` | `stellen_bereiche` |
+| `buchstabenbereich-ohne-nummernkontext` | `stellen_bereiche` |
+| `nummernbereich-nur-grenzen` | `stellen_bereiche` |
+| `buchstabenbereich-nur-grenzen` | `stellen_bereiche` |
+| `stelle-mit-befund-zaehlt` | `stellen_anmerkungen` |
+
+### Satztabelle der Stellenprüfung
+
+Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne Präfix `b_`. Als Probe zählt
+`make spec-abdeckung-selbsttest` mit den gestellten Eingängen und `make spec-abdeckung` über den Bestand.
+
+| Stelle | Satz oder Teilzusage | Ausgang und Träger |
+|---|---|---|
+| Nr. 1 a) | Kennungen und Form der ersten Katalogspalte | `voll`, `katalogtabellen`, `nicht_definiert` |
+| Nr. 1 a) | Tabellenbeginn nach horizontaler Einrückung | `katalogtabellen` mit Leerzeichen, Tabulator und Mischung |
+| Nr. 1 a) | Keine Kennungsdefinition in Zitat und Codezaun | `katalog_im_beispiel`, `codezaun_am_listenmarker` |
+| Nr. 1 a) | Codezaun am Zeilenbeginn und hinter Listenmarker | `katalog_im_beispiel`, `codezaun_am_listenmarker`, `zaunmarke_nach_text` |
+| Nr. 1 a) | Eigene passende Schließmarke mit möglicher Einrückung | `codezaun_am_listenmarker`, `zaunmarke_nach_text` |
+| Nr. 1 a) | Definition über Überschrift im Lastenheft oder über Überschrift/Tabellenzeile der Spezifikation | `voll`, `nicht_definiert`, `katalogtabellen` |
+| Nr. 1 b) | Drei Kriterien allein nach der passenden Kennungsform | `kriterium`, `vereinigung` |
+| Nr. 1 c) | Freitext vollständig in der Fallliste | `voll`, `stellen_gueltig` |
+| Nr. 1 c) | Kennung und Kriterium als Matrixschlüssel | `vereinigung`, `katalogtabellen`, `stellen_vorrang` |
+| Nr. 1 c) | Strukturprüfung für gebundene definierte Spec-Tags | `stellen_fehlen`, `stellen_vorrang` |
+| Nr. 1 c) | Stelle als Anmerkung, Nummer oder Buchstabe | `stellen_gueltig`, `stellen_anmerkungen` |
+| Nr. 1 c) (1) | Anmerkung am Anfang, danach Nummer und Buchstabe | `stellen_gueltig` mit Anmerkung allein und Anmerkung mit Nummer und Buchstabe |
+| Nr. 1 c) (1) | Nummer als Beginn ohne Anmerkung und Absatz für ihren Buchstaben | `stellen_gueltig`, `stellen_fehlen` |
+| Nr. 1 c) (1) | Freier Buchstabe | `stellen_gueltig` vor der ersten Nummer, `stellen_fehlen` mit fehlender freier Stelle |
+| Nr. 1 c) (1) | Positive Dezimalzahlen ohne führende Null, Kleinbuchstaben | `stellen_gueltig` mit hohen Zahlen und Buchstaben, `stellen_fehlen` mit `Nr. 01` im Freitext |
+| Nr. 1 c) (1) | Komma und `und` trennen Stellen | `stellen_gueltig`, `stellen_bereiche` |
+| Nr. 1 c) (1) | `bis` bildet einen Bereich aus zwei erkennbaren Grenzen | `stellen_gueltig`, `stellen_bereiche` mit Prosa nach `bis` und ganzen fehlerhaften Bereichen |
+| Nr. 1 c) (1) | Nach der ersten Nummer gibt es Nummern mit oder ohne `Nr.` | `stellen_gueltig`, `stellen_bereiche` |
+| Nr. 1 c) (1) | Folgebuchstabe übernimmt die vorherige Nummer | `stellen_bereiche` mit falschem `c)` unter Nummer 1 |
+| Nr. 1 c) (1) | Numerischer Unterpunkt bleibt Freitext und kann vor Trennwort stehen | `stellen_gueltig`, `stellen_bereiche` mit später fehlendem `d)` |
+| Nr. 1 c) (1) | Erste nicht strukturierte Fortsetzung beginnt den übrigen Freitext | `stellen_gueltig` mit Fließtext und späterem `Nr.`, `stellen_bereiche` mit `bis Text` |
+| Nr. 1 c) (2) | Überschrift begrenzt den Abschnitt bis zur folgenden Überschrift | `stellen_fehlen` mit Unterabschnitt und Nachbar-Festlegung |
+| Nr. 1 c) (2) | Anmerkungsmarker begrenzt den Teil bis zur nächsten Anmerkung oder Überschrift | `stellen_anmerkungen` mit Nummern im vorigen und folgenden Teil und fremder Anmerkung |
+| Nr. 1 c) (2) | Ohne Anmerkung im Tag gilt der Teil vor der ersten Anmerkung | `stellen_anmerkungen` mit fehlender Nummer, die erst nach der ersten Anmerkung steht |
+| Nr. 1 c) (2) | Tabellenzelle bindet genau bezeichnete Anmerkung in demselben Abschnitt | `stellen_gueltig` mit nackter Zelle und Code-Span, `stellen_anmerkungen` mit gleichnamiger Anmerkung im fremden Abschnitt, Zusatz und maskiertem Trennzeichen |
+| Nr. 1 c) (2) | Tabellenbindung verlangt Angaben im Tag; ohne Bindung bleibt die Kennung ohne Gliederung | `stellen_anmerkungen` mit fehlender Angabe, `stellen_fehlen` mit Kennung aus reiner Tabellenzeile |
+| Nr. 1 c) (3) | Nummer beginnt am Zeilenanfang und endet mit Nummer, Anmerkung oder Überschrift | `stellen_gueltig`, `stellen_fehlen`, `stellen_anmerkungen` |
+| Nr. 1 c) (3) | Aufzählung mit Buchstabe bleibt bei ihrer Nummer, auch nach Tabelle und linksbündig | `stellen_gueltig` mit `b)` in Klammer nach der Tabelle |
+| Nr. 1 c) (3) | Buchstabe vor erster Nummer gehört zur freien Liste | `stellen_gueltig`, `stellen_fehlen` |
+| Nr. 1 c) (3) | Gliederungsmarker in Tabellenzeilen, Zitaten und Codezäunen bleiben unberücksichtigt | `stellen_fehlen`, Zaunformen in `codezaun_am_listenmarker` |
+| Nr. 1 c) (4) | Jede Stelle muss in Abschnitt, Anmerkung und Nummer existieren | `stellen_fehlen`, `stellen_anmerkungen`, `stellen_bereiche` |
+| Nr. 1 c) (4) | Grenze auf gleicher Ebene und nicht vor dem Beginn im Nummernkontext | `stellen_bereiche` mit zwei Ebenen, Wechsel der Nummer, Abstieg bei Zahlen und Buchstaben |
+| Nr. 1 c) (4) | Jede Grenze und jedes Zwischenglied existieren | `stellen_bereiche` mit beiden vorhandenen Grenzen und Zwischenlücken sowie fehlenden Enden |
+| Nr. 1 c) (4) | Erkennbare Grenzen bleiben Teil der Stellenfolge | `stellen_bereiche` mit Fortsetzung nach vollständigem Bereich |
+| Nr. 1 c) (4) | Abstieg, Kontextwechsel und fehlendes Glied melden den gescheiterten Bereich | `stellen_bereiche` mit gesamter Spanne im Befund |
+| Nr. 1 c) (4) | Bestehende Anmerkung genügt ohne nachfolgende Stelle | `stellen_gueltig` mit beiden direkten Anmerkungen und reiner Tabellenbindung |
+| Nr. 1 c) (4) | Prosa und Freitext von Lastenheft und Katalog bleiben unbewertet | `stellen_fehlen` mit gültigem Freitext und toter Stelle außerhalb einer Spec-Kennung |
+| Nr. 1 c) (4) | Prüfung je Tag vor der Zusammenführung | `stellen_vorrang` mit guter Klasse/fehlerhaftem Fall und umgekehrt |
+| Nr. 4 | Exit 0, 1, 2 und Exit 0 auch mit unbelegten Festlegungen | `voll`, `stellen_fehlen`, `ohne_herkunft` |
+| Nr. 4 | Erster Formgrund pro Tag-Zeile | `stellen_vorrang`, `ohne_kennung`, `nicht_definiert`, `ohne_ziel` |
+| Nr. 4 | Pfad, Zeile, Kennung und erste fehlende Stelle oder ganzer Bereich | `stellen_fehlen`, `stellen_bereiche`, `stellen_anmerkungen` mit genauer Befundmenge |
+| Nr. 4 | Fehlerhafte Zeile entfällt, gültige gleiche Kennung zählt | `stellen_vorrang` und `stellen_fehlen` mit Fallliste und Matrix-Soll |
+| Nr. 4 | Fehlende Herkunft, fehlende/unlesbare Vertragsberichte und fehlende Spec-Datei | `ohne_herkunft`, `ohne_vertragsherkunft`, `ohne_bericht`, `bericht_fremder_kopf`, `bericht_ohne_ergebnis`, `bericht_ohne_eintrag`, `ohne_lastenheft`, `ohne_spezifikation` |
+| Nr. 4 | Exit 2 vor Exit 1 | `ohne_herkunft` und `werkzeug_scheitert` ohne Fallliste und Matrix |
+| Nr. 4 | Inventarwerkzeuge, zeilenweise Erkennung | Probe mit dem Selftest-Target; `DEFINITIONEN`, `TAGS` und `ZUSAMMEN` lesen über `awk` |
+| Nr. 5 | Gestellte Bäume, Soll für Fallliste, Matrix, Befunde, Ausgänge und Art | Selbsttest; `voll` enthält Unit, Contract, Integration und E2E |
+| Nr. 5 | Abschnittsgrenze, Nummer, Anmerkung, Folge, Bereich und Rangfolge | `stellen_fehlen`, `stellen_anmerkungen`, `stellen_bereiche`, `stellen_vorrang` |
+| Nr. 5 | Byte-gleiche Ausgabe für gültige Stellen | `voll` mit der bisherigen Soll-Matrix und Fallliste, Bestandslauf im Abschlussbeleg |
+| Nr. 5 | Mutationsliste mit mindestens einem roten Beispiel je Mutation | Selbsttest mit Protokoll der mutierten Gegenproben |
+| Nr. 5 | Selbsttest ohne Docker, Netz, Gradle, Stempel und Bestandsleseweg | Probe der Target-Bindung; gestellte Dateien werden für jeden Aufruf in einem Wegwerfbaum geschrieben |
+| Nr. 6 und Grenze 1 | Zuordnung zum Wortlaut und beabsichtigter Bezug bei wiederholtem Buchstaben bleiben Review | Ausnahme durch die Aufgabengrenze der Existenzprüfung; Bindung in Grenze 1 |
+| Nr. 6 und Grenze 1 | Prüfung der Existenz auf den beschriebenen Gliederungsebenen | `stellen_gueltig`, `stellen_fehlen`, `stellen_anmerkungen` |
+| Nr. 6 | Unit-Ergebnis je Einheit, auch bei Annahmeabbruch im Rumpf | `herkunft` hält den Eingang je Einheit; der Rumpf liefert keinen Ergebnisdatensatz |
+| Nr. 6 und Grenze 1 | Klassen-Tag gilt für jeden Fall seiner Klasse | `voll` und `vereinigung` |
+| Nr. 6 | Integration und E2E ohne gewertetes Ergebnis | `voll` mit getaggten Fällen beider Arten |
+| Nr. 6 | Matrix ist Commit-Stand, außerhalb des Bestands-Gates | Bindung im Sensorindex, `spec-abdeckung-selbsttest` liest gestellte Bäume |
+| Nr. 6 | Matrix und Tags ändern die Hauptquellenabdeckung nicht | Probe des Werkzeug-Diffs und der Target-Bindung: Abdeckung liest weiterhin die Messdaten aus `make test` |
+| Nr. 6 | Zeilenleser für Klasse, Fall, Annotation und Klammern | `randformen`, `klasse_mit_annotationen`; Schlüsselwörter und Klammern im Text folgen dem Textleser |
+| Nr. 6 und Grenze 5 | Tabellenzeilen und Gliederung zeilenweise, Marker außerhalb von Zitat/Zaun/Tabelle | `katalog_im_beispiel`, `stellen_fehlen` |
+| Grenze 5 | Codezaun am Zeilenbeginn oder Listenmarker und passende eigene Schließmarke | `codezaun_am_listenmarker`, `zaunmarke_nach_text` |
+| Grenze 5 | Nur erste Tabelle unter der Werkzeugüberschrift liefert Werkzeugfestlegungen | `voll` und Mutation `werkzeug-als-ohne-nachweis` |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
