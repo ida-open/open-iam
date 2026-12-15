@@ -476,6 +476,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+**Messung auf veröffentlichter Hauptbasis.** Der reguläre `make -j2 contract-test spec-abdeckung coverage-check
+stempel-check` endete auf `000604c10` nach 72 s mit Exit 0. Der Merge enthält den veröffentlichten Stand
+`462da8ac2`. Die Archiv-Produktionspfade und beide Testquellsätze sind bytegleich zum getrennten Probe-Stand
+`8170668f5`. Die gültigen Archiv-Unit-Stempel beider JDKs wurden übernommen. Die rotierende Stichprobe fuhr die
+JDK-21-Einheiten von Policy und Keycloak mit PASS. Der Vertragsbericht umfasst 558 bestandene Fälle (406 BLF,
+152 IAM). Die Stellenprüfung meldete 2.120 Fälle mit Kennung, 509 Festlegungen ohne Nachweis und 0 Befunde.
+Die neu erzeugte Matrix ist bytegleich zur versionierten Matrix.
+
+Die Archivabdeckung im vollen Nenner beträgt 291 von 392 Zeilen (74,2 %) und 150 von 177 Zweigen (84,7 %).
+Die Sperrklinke ergibt 70 % nach `SPEC-539`. Zum Ziel von 80 % fehlen 23 gedeckte Zeilen bei erforderlichen
+314 von 392. Die in §3 gemessenen offenen Zeilen liegen im nativen PostgreSQL-, Treiber- und öffentlichen
+Verbindungspfad sowie in der Plattformhülle des Trust-Managers. Die Zuordnung zu den realen Integrationsträgern
+und technischen Grenzen steht in §3. Die noch fehlende Kompositionsbindung für das konfigurierbare `archive`-Profil
+nach `SPEC-267` Nr. 11 c) ist ein eigener Vertragsrest.
+
+`make stempel-check` meldete gültige Stempel. Die erneute Hashberechnung bestätigte alle fünf Einheiten:
+`ddl-blf-archive-postgresql` (`0178b5ab…`), `ddl-blf-persistence-postgresql` (`660fe3ca…`),
+`integration-blf-archive-postgresql-jdk21` (`739ac7b1…`),
+`integration-blf-persistence-postgresql-jdk21` (`cfd8ed93…`) und
+`integration-open-iam-connector-keycloak-jdk21` (`f49d81e1…`). Der Archiv-Diff hat keinen E2E-Auslöser
+nach `SPEC-542` Anm. 10 Nr. 7.
+
 **Parallele Gegenprobe auf getrennten Arbeitsbäumen.** Archivvariante 15 auf `8170668f5` lief im
 Scope `openiam-slice-341-pilot-015.scope` mit 4 GiB und 300 % CPU parallel zur getrennten
 Persistenz-Gegenprobe in `openiam-slice-348-pilot-002.scope` mit 5 GiB und 300 % CPU. Der Hostcheck
