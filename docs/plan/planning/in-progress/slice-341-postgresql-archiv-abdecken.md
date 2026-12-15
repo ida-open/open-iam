@@ -276,6 +276,23 @@ den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender übersetz
 der zugelassenen Module. `SPEC-537`, `SPEC-539` und die berührten
 Sensorbeschreibungen halten die Regel fest. §7 nennt Pfad und Integrationsträger oder den Ausgang ohne Ausschluss.
 
+### Benannt statt gebaut
+
+- **Standardprofil:** `ArchiveTlsProfile` erhält Vertrauensanker und bindet einen PKIX-Trust-Manager sowie die
+  Blatt- und Signaturprüfung. Die Unit-Fälle beobachten die gebundenen Socket-Parameter und lokalen Ablehnungen.
+  Die reale `ArchiveIntegrationTest`-Einheit belegt im Standardprofil die Namens- und Kettenprüfung und den
+  verpflichtenden Rückrufstatus (`SPEC-267` Nr. 1 a), Nr. 6 und 7).
+- **Konfigurierbare Werte:** `SPEC-267` Nr. 11 a) nennt RSA-Mindestlänge, PKCS#1 in Zertifikaten und Rückrufprüfung.
+  Nr. 11 c) (2) wählt je Parameter zuerst die Einstellung des Namens `archive`, dann die globale Einstellung,
+  dann die Voreinstellung. Nr. 11 b) und c) (4) binden Begründung und Initialisierung an denselben Geltungsbereich.
+- **Fehlender Kompositionsübergang:** Der bestehende öffentliche Konstruktor von `PostgresArchive` nimmt ein bereits
+  gebautes `ArchiveTlsProfile` und öffnet die Ablage für die Startprüfung. `ArchiveTlsProfile` erhält bislang
+  Vertrauensanker, jedoch keine aufgelöste Einstellung dieser drei Werte. `Basiskomposition` übernimmt die fertigen
+  Archive und reicht sie an `IdentityArchiveStartup` weiter. Dieser Pfad kennt die wirkende Verbindungsprüfung,
+  aber keine Auswertung der Rangfolge `archive` → global → Voreinstellung vor dem Verbindungsaufbau. Der
+  Standardprofil-Beleg endet an dieser bestehenden Grenze. Die Zuordnung des Übergabetriggers und des Trägers
+  bleibt beim Planner und Architect. Slice 341 ändert die Komposition nicht.
+
 ### Gemessener Aufbau und Grenze des Archiv-Gegenstands
 
 `make -j2 coverage-check solid-check` endete auf `f75597193` mit Exit 0. Die Archiv- und Referenz-Units beider JDKs
