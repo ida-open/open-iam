@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import java.math.BigDecimal
 import java.sql.Savepoint
@@ -10,8 +11,10 @@ import java.sql.SQLException
 internal class RecordSqlProbe : RecordSql {
     private data class Call(val operation: String, val sql: String = "", val parameters: List<Any?> = emptyList())
     private data class Step(val call: Call, val response: Any?)
+    private data class AdvisoryKey(val identity: String)
 
     private val steps = ArrayDeque<Step>()
+    private val lockNumbers = mutableMapOf<AdvisoryKey, Long>()
 
     fun expectQuery(sql: String, parameters: List<Any?>, response: RecordRowsProbe) {
         steps.addLast(Step(Call("query", sql, parameters), response))
@@ -25,8 +28,8 @@ internal class RecordSqlProbe : RecordSql {
         steps.addLast(Step(Call("update", sql, parameters), failure))
     }
 
-    fun expectExecute(sql: String, parameters: List<Any?>) {
-        steps.addLast(Step(Call("execute", sql, parameters), null))
+    fun expectAdvisory(function: String, identity: String) {
+        steps.addLast(Step(Call("execute", "SELECT $function(?)", listOf(AdvisoryKey(identity))), null))
     }
 
     fun expectSavepoint(id: Int) {
@@ -66,10 +69,27 @@ internal class RecordSqlProbe : RecordSql {
 
     private fun observe(call: Call): Any? {
         val step = checkNotNull(steps.removeFirstOrNull()) { "Unerwarteter Auftrag: $call" }
-        assertEquals(step.call, call)
+        checkCall(step.call, call)
         val response = step.response
         if (response is SQLException) throw response
         return response
+    }
+
+    private fun checkCall(expected: Call, actual: Call) {
+        val key = expected.parameters.singleOrNull() as? AdvisoryKey
+        if (key == null) {
+            assertEquals(expected, actual)
+            return
+        }
+        assertEquals(expected.copy(parameters = emptyList()), actual.copy(parameters = emptyList()))
+        val number = checkNotNull(actual.parameters.single() as? Long) { "Advisory-Sperre erwartet bigint" }
+        val previous = lockNumbers[key]
+        if (previous == null) {
+            assertFalse(number in lockNumbers.values) { "Verschiedene Schlüssel belegen dieselbe Sperre: $key" }
+            lockNumbers[key] = number
+        } else {
+            assertEquals(previous, number, "Gleicher Schlüssel: $key")
+        }
     }
 
     private data class ProbeSavepoint(val number: Int) : Savepoint {

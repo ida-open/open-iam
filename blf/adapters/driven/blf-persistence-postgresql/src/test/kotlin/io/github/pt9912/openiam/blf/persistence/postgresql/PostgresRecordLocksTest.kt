@@ -38,15 +38,19 @@ class PostgresRecordLocksTest {
     fun `Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge`() {
         expectShared(FIRST_KEY)
         locks.acquire(key, LockMode.SHARED)
-        expectShared(-2_379_584_223_997_854_390L)
+        expectShared("rot A 8")
         locks.acquire(listOf(TypedValue.Text("A"), key[1]), LockMode.SHARED)
-        expectShared(-4_909_640_206_255_016_272L)
+        expectShared("rot a 9")
         locks.acquire(listOf(key[0], TypedValue.Integer(9)), LockMode.SHARED)
-        expectShared(-2_255_568_108_604_998_554L)
-        locks.acquire(key.reversed(), LockMode.SHARED)
-        expectShared(7_135_068_873_727_044_377L)
+        val textKey = listOf(TypedValue.Text("a"), TypedValue.Text("b"))
+        val textLocks = RecordLocks(sql, TenantId("rot"), "blf_two_text_keys")
+        expectShared("rot a b")
+        textLocks.acquire(textKey, LockMode.SHARED)
+        expectShared("rot b a")
+        textLocks.acquire(textKey.reversed(), LockMode.SHARED)
+        expectShared("blau a 8")
         RecordLocks(sql, TenantId("blau"), "blf_probe").acquire(key, LockMode.SHARED)
-        expectShared(8_015_331_023_398_505_432L)
+        expectShared("rot a 8 zweite Tabelle")
         RecordLocks(sql, TenantId("rot"), "blf_probe_two").acquire(key, LockMode.SHARED)
     }
 
@@ -64,7 +68,7 @@ class PostgresRecordLocksTest {
             RecordValue.Uuid(UUID.fromString("cee31f0c-a377-4ea9-bac0-e93264c3c0e0")),
         )
         listOf(first, second).forEach { values ->
-            expectShared(9_132_445_745_451_335_256L)
+            expectShared("rot Dezimalwert Zeit UUID")
             locks.acquire(values, LockMode.SHARED)
         }
     }
@@ -139,12 +143,12 @@ class PostgresRecordLocksTest {
         "id" to TypedValue.Text(id), "sequence" to TypedValue.Integer(8), "note" to TypedValue.Text(note),
     ))
 
-    private fun expectShared(number: Long) = sql.expectExecute("SELECT pg_advisory_xact_lock_shared(?)", listOf(number))
-    private fun expectExclusive(number: Long) = sql.expectExecute("SELECT pg_advisory_xact_lock(?)", listOf(number))
+    private fun expectShared(identity: String) = sql.expectAdvisory("pg_advisory_xact_lock_shared", identity)
+    private fun expectExclusive(identity: String) = sql.expectAdvisory("pg_advisory_xact_lock", identity)
 
     private companion object {
-        const val FIRST_KEY = 1_665_113_596_932_160_241L
-        const val SECOND_KEY = -3_863_403_184_549_932_911L
+        const val FIRST_KEY = "rot a 8"
+        const val SECOND_KEY = "rot b 8"
         const val PAGE_SQL = "SELECT id, note FROM blf_probe ORDER BY rank"
     }
 }

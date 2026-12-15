@@ -127,7 +127,7 @@ class PostgresRecordQueryTest {
         val page = "SELECT * FROM $TABLE WHERE tenant_id = ? ORDER BY id ASC NULLS LAST LIMIT ?"
         sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 1))
         sql.expectSavepoint(1)
-        sql.expectExecute("SELECT pg_advisory_xact_lock_shared(?)", listOf(-5_128_969_988_885_501_442L))
+        sql.expectAdvisory("pg_advisory_xact_lock_shared", "rot b")
         sql.expectQuery(page, listOf("rot", 1), rows("b", "team", 2))
         sql.expectRelease(1)
         sql.expectQuery(

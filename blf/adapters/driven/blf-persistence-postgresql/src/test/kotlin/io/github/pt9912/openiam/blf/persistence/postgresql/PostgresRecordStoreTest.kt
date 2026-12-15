@@ -66,7 +66,7 @@ class PostgresRecordStoreTest {
         val columns = listOf(RecordSqlColumn("key", "text"))
         sql.expectQuery("SELECT * FROM $installationTable WHERE FALSE", emptyList(), RecordRowsProbe(columns, emptyList()))
         listOf(tenantTx, installationTx).forEach { tx ->
-            sql.expectExecute("SELECT pg_advisory_xact_lock_shared(?)", listOf(834_033_259_925_511_568L))
+            sql.expectAdvisory("pg_advisory_xact_lock_shared", "Installation a")
             sql.expectQuery(
                 "SELECT * FROM $installationTable WHERE TRUE AND key = ?", listOf("a"),
                 RecordRowsProbe(columns, listOf(listOf("a"))),
@@ -231,7 +231,7 @@ class PostgresRecordStoreTest {
     }
 
     private fun expectExclusive() {
-        sql.expectExecute("SELECT pg_advisory_xact_lock(?)", listOf(1_665_113_596_932_160_241L))
+        sql.expectAdvisory("pg_advisory_xact_lock", "rot a 8")
     }
 
     private fun tenantRows(vararg records: List<Any?>) = RecordRowsProbe(TENANT_COLUMNS, records.toList())
