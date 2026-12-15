@@ -438,6 +438,20 @@ Die kanonischen Dezimalzeichenketten wurden mit umgekehrter Reihenfolge gebunden
 restauriert. Quellhunk, frische JUnit-Berichte und Laufprotokoll liegen unter
 `mutationen/dezimalreihenfolge-082/` in der Arbeitsablage zu Slice 348.
 
+### Beobachtete Mutationsprobe 086
+
+| Variante | Funktion | Änderung | Roter Fall auf beiden JDKs |
+|---|---|---|---|
+| `marker-schreibleer` | `RegisteredObjectLayout.parameters` | Bindet bei einer leeren Markermenge das JSON-Array `[]`. | `RegisteredObjectValuesTest.mapsCalculatedAndExtensionFieldsByTheirPhysicalColumns` |
+
+Auf dem festen Arbeitsbaum `9706ae64e` bestand der Referenzlauf am 15. Dezember 2026 mit `make test`
+und Exit 0 in 23 s. Die Persistenz-Stichproben lieferten frische grüne XML-Berichte auf JDK 21 und JDK 25.
+Der isolierte Originalhunk ergab danach `make test` mit Exit 2 in 39 s. Auf beiden JDKs erwartete der
+benannte Test für regulär bestimmte Attribute einen SQL-NULL-Bindewert und beobachtete JSON `[]`.
+Er war jeweils der einzige rote Fall seiner Persistenz-Einheit. Der Arbeitsbaum wurde restauriert.
+Quellhunk, grüne und rote JUnit-Berichte sowie Laufprotokolle liegen unter
+`mutationen/marker-schreibleer-086/` in der Arbeitsablage zu Slice 348.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -543,8 +557,8 @@ PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.93
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
 Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
 
-Die 38 Pflichtgegenproben 001–036, 076 und 082 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
-und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–075, 077–081 und 083–090 steht
+Die 39 Pflichtgegenproben 001–036, 076, 082 und 086 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
+und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–075, 077–081, 083–085 und 087–090 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
