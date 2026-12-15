@@ -407,6 +407,14 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `ArchiveJdbcSocketFactory.secured` | Signaturverfahren auf `rsa_pss_rsae_sha256` verengt | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` |
 | `ArchiveServerTrust.checkLeaf` | RSA-Schlüssel genau an der Mindestlänge abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
 | `ArchiveServerTrust.checkLeaf` | EC-Gruppenordnung genau an der Mindestlänge abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
+| `ArchiveServerTrust.checkLeaf` | Endzertifikat mit `serverAuth` abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
+| `ArchiveServerTrust.checkLeaf` | Endzertifikat mit `anyExtendedKeyUsage` abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
+| `CertificateSignatures.check` | Erlaubte ECDSA-Zertifikatssignatur abgewiesen | `ArchiveTrustProfileTest.trenntErlaubteZertifikatssignaturenVonAnderenVerfahren` |
+| `CertificateSignatures.check` | Erlaubte PKCS#1-Zertifikatssignatur abgewiesen | `ArchiveTrustProfileTest.trenntErlaubteZertifikatssignaturenVonAnderenVerfahren` |
+
+Die acht restriktiven Proben zum Socketprofil, zu Schlüsselgrenzen, Zertifikatsverwendungen und
+Signaturfamilien verwenden zulässige, synthetische Eingaben. Sie belegen die zugesagte Annahme
+an der jeweils geänderten Stelle. Die gesonderten Abweisungsorakel aus §3 bleiben erforderlich.
 
 ### Einzelproben an inklusiven Untergrenzen
 
