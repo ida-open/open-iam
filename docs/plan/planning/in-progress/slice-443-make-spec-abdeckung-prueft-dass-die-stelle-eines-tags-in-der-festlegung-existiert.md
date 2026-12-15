@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 slice-371 und slice-407 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
 
-**Bezug:** [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) (`Proposed`) ·
+**Bezug:** [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) (`Accepted`) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 6; ist
 `Accepted` und wird nicht überschrieben, eine Änderung kommt als Folge-ADR) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (Herkunft der Ergebnisse, bleibt
@@ -21,7 +21,7 @@ unberührt).
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie.
 
-**Verantwortlich:** Codex (Architect, Zweig `slice-443`).
+**Verantwortlich:** Codex (Zweig `slice-443-annahme`).
 
 **Autor:** Claude (Planner, aus der Nachschau der Slices 334, 418, 420, 423 und 424). **Datum:** 2026-12-13.
 
@@ -44,14 +44,9 @@ falsche Stellennummern, die erst die Nachschau eines Reviews fand: `Nr. 3 f)` st
 Funde in slice-420 (F-4, F-5), einer in slice-424 (F-9) und einer in slice-418 (F-3). Eine tote Nummer oder ein toter
 Buchstabe ist mechanisch prüfbar und braucht kein Review.
 
-**Reihenfolge im Slice:** Zuerst entscheidet der **Architect**, dann baut der Implementer. Der Planner liest `SPEC-545`
-Anm. 12 Nr. 4 so, dass die Befunde dort abschließend stehen und ein neuer Befund die Festlegung ändert; ob das so ist
-und ob eine Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) nötig ist
-(sie ist `Accepted`, eine Schärfung kommt als Folge-ADR), entscheidet der Architect als erste Aufgabe. Entscheidet er,
-dass die Prüfung nicht nötig ist oder in einer anderen Form gebaut wird, ändert sich der Gegenstand und der Planner
-schneidet neu.
+**Reihenfolge im Slice:** Auf die [Entscheidung in §7](#entscheidung-und-übergabe) folgen Werkzeug und Selbsttest.
 
-**Zu entscheiden hat der Architect** (mit dem Vorschlag des Planners, der nichts vorwegnimmt):
+**Fragen des Planners für die Entscheidung:**
 
 1. **Gliederung der Festlegung:** was `Nr. k` und `x)` benennen. Vorschlag: `Nr. k` ist ein Absatz am Zeilenanfang der
    Form `k. ` im Abschnitt der `SPEC-<NNN>` (bis zur nächsten Überschrift), `x)` ein Punkt `- x)` darunter; ein
@@ -90,11 +85,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect hat die Fragen 1 bis 4 aus §1 beantwortet. Ändert sich `SPEC-545` Anm. 12 (Nr. 1 c),
-      Nr. 4, Nr. 5, Nr. 6), steht die neue Fassung mit Historienzeile in der Spezifikation, ohne ADR- oder Slice-Kennung
-      in ihr; eine Folge-ADR zu
-      [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:` auf `SPEC-545`
-      und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
+- [x] Entscheidung: Die Antworten zu den vier Fragen stehen in [§7](#entscheidung-und-übergabe).
+      [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) ist `Accepted` und steht im
+      Index. Die Fassung von `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 4 bis 6 samt Historienzeile ist übernommen.
 - [ ] Werkzeug: `tools/repo/spec-abdeckung.sh` meldet `stelle-nicht-definiert` nach der Entscheidung. Der Selbsttest
       (`make spec-abdeckung-selbsttest`) trägt je Zelle des Zustandsraums in §3 ein Beispiel mit gestelltem Baum und
       genauer Befundmenge, und jede Mutation der Prüfung aus §3 ist in `MUTATIONEN` und macht mindestens ein Beispiel
@@ -254,12 +247,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-### Entscheidungsvorschlag und Übergabe
+### Entscheidung und Übergabe
 
-[ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) steht auf `Proposed`. Die Annahme erklärt,
-ob `stelle-nicht-definiert` für den strukturierten Beginn gebundener `SPEC`-Tags ein Formbefund mit Exit 1 wird.
-Die folgenden Festlegungen und der vorbereitete Spec-Commit gelten nach dieser Annahme. Der Implementer beginnt dann
-mit Werkzeug und Selbsttest (`.claude/commands/implement-slice.md`, Schritt 13).
+Der Mensch hat Option B am 2026-12-15 angenommen. Die Freigabe steht in der Geschichte von
+[ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md#geschichte). Die beschlossene Fassung
+von `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 4 bis 6 behandelt `stelle-nicht-definiert` als Formbefund mit Exit 1.
+Der Implementer übernimmt Werkzeug, Selbsttest und Sensor-Beschreibung.
 
 1. **Gliederung:** Ein Zeilenleser adressiert Abschnitt, Anmerkung, Nummer und gegebenenfalls Buchstabe. Eine
    unnummerierte Buchstabenliste hat einen leeren Nummernkontext. Die Beispiele in der folgenden Tabelle halten die

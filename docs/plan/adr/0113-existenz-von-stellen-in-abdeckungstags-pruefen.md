@@ -1,8 +1,8 @@
 # ADR-0113: Existenz von Stellen in Abdeckungstags prüfen
 
-**Status:** Proposed
+**Status:** Accepted
 
-**Datum:** 2026-12-14
+**Datum:** 2026-12-15
 
 **Autor:** Codex (Architect)
 
@@ -16,7 +16,7 @@ Entscheidungen gelten fort.
 [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Tag-Form).
 
 **Schärft:** [`SPEC-545`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 1 c),
-Nr. 4 bis 6. Die Fassung wird mit der Annahme verbindlich.
+Nr. 4 bis 6.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -100,7 +100,8 @@ beide Stellen; dann wird geprüft, ob ein eindeutiger Zitierkontext erforderlich
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-14 | Proposed | [Entscheidungsvorschlag für Slice 443](../planning/in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md#entscheidungsvorschlag-und-übergabe) |
+| 2026-12-14 | Proposed | [Entscheidungsvorschlag für Slice 443](../planning/in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md#entscheidung-und-übergabe) |
+| 2026-12-15 | Accepted | Menschliche Freigabe zur Welle 11: „ja auch künftig prüfen -> also B“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
