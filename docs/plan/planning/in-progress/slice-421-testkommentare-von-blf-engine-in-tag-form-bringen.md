@@ -410,9 +410,14 @@ Ausnahmeart und den Endbestand. Für den Fremdmandantenfall vor der Guard-Prüfu
 Entscheidung über die Reaktion an der Engine-Grenze. Beim Beenden hält das eine Orakel Audit und Ereignisentwurf,
 das andere die Annahme des Aufrufs, Sperrprotokoll und leere Relationsschreibfolge fest.
 
-Die statische Erkennung nach der Eingrenzung zählt in den sechs Projekten unverändert 414 Fälle. 308 Fälle
-tragen erkannte Tags und 106 keinen erkannten Tag. Der Abgleich mit der erzeugten Fallliste folgt im nächsten
-Sensorlauf.
+Der Sensorlauf nach der Eingrenzung auf `76c9c17b0` endete für `make stempel-check`, `make spec-abdeckung`
+und `make coverage-check` mit Exit 0. Die erzeugte Liste bestätigt 414 Fälle in den sechs Projekten, davon
+308 mit und 106 ohne Kennung. Alle 16 präzisierten Zuordnungen stehen mit dem erwarteten Freitext und `PASS`
+in der Fallliste. Die drei entfallenen Zuordnungen fehlen. Repo-weit meldet die Matrix 2065 Fälle mit Kennung,
+511 Festlegungen ohne Nachweis und 0 Formbefunde. Alle Zeilen- und Zweigwerte der 22 gemessenen Module stimmen
+mit dem Startlauf überein. Alle fünf Integrations- und Generatorstempel sind gültig. Der erneuerte
+Keycloak-Stempel aus dem Lauf vor dem Review gilt auf demselben Eingang weiter. Der Vergleich der
+Testquellen ergibt nach Abzug der KDocs bytegleichen Quelltext in allen 14 Dateien.
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
