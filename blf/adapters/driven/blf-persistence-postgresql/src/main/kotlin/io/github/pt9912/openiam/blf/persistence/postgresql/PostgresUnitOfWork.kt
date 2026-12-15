@@ -155,16 +155,17 @@ internal class JdbcTransaction(
      */
     fun connectionFor(tenantId: TenantId?): Connection {
         check(!closed) { "die Transaktion ist beendet" }
-        val scope = scope
-        if (tenantId != null && scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
-            throw ScopeViolation()
-        }
+        scope.requireTenant(tenantId)
         return policyBudget?.statements ?: connection
     }
 }
 
 internal fun Transaction.jdbc(tenantId: TenantId?): Connection =
     (this as? JdbcTransaction ?: error("Transaktion stammt nicht aus PostgresUnitOfWork")).connectionFor(tenantId)
+
+internal fun TransactionScope.requireTenant(tenantId: TenantId?) {
+    if (tenantId != null && this is TransactionScope.Tenant && this.tenantId != tenantId) throw ScopeViolation()
+}
 
 /** Bezeichner einer Tabelle oder Spalte: Kleinbuchstaben, Ziffern, Unterstrich; sonst ein Fehler des Aufrufers. */
 internal fun identifier(name: String): String {
