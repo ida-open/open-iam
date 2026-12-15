@@ -79,7 +79,13 @@ if output="$(bash "$root/tools/repo/gradle.sh" version 2>&1)"; then
 		finding "gradle meldet '$have', distributionUrl nennt '$expected'"
 	fi
 else
-	finding "gradle startet nicht: $(grep -m1 -E '^gradle\.sh:|^Downloading|Exception' <<<"$output")"
+	detail="$(grep -m1 -E '^gradle\.sh:|^Downloading|Exception' <<<"$output" || true)"
+	case "$detail" in
+		*' — ./.viper.sh' | *' — make build-fetch')
+			detail="${detail% — *} — pruefe die bereitgestellte gepinnte Werkzeugablage"
+			;;
+	esac
+	finding "gradle startet nicht: $detail"
 fi
 
 exit "$findings"
