@@ -154,7 +154,7 @@ andersartige Marken und Marken mit Listenmarker oder Textrest als Code im aktive
 je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund `nicht-definiert` je Form der Kennung und
 der Definition, für einen unlesbaren Bericht je Form.
 Die Formgrenzenproben vergleichen Stellen vor Satzzeichen, Folgestellen nach Anmerkung und numerische
-Unterpunkte mit den ungekürzten Freitexten und der genauen Befundmenge.
+Unterpunkte mit den ungekürzten Freitexten und der genauen Befundmenge. Sie halten Wortgrenzen zu Unicode-Zeichen.
 Die Stellenproben halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, Folgen und Bereiche vor der
 Zusammenführung von Klassen- und Fall-Tags. Die Befundprobe hält die erste fehlende Stelle und der Vollvergleich
 hält die byte-gleichen Ausgaben für gültige Stellen.

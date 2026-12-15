@@ -1086,6 +1086,25 @@ b_stellen_formgrenzen() {
 		SPEC-150 Anm. 9 bis Nr. 1
 		SPEC-150 Anm. 1 bis Abschnitt Nr. 999
 		SPEC-150 Anm. 1 bis Anm. 9
+		SPEC-150 Nr. 1 b)‼
+		SPEC-150 Nr. 999 ?
+		SPEC-150 Nr. 9992?
+		SPEC-150 Nr. 1 b) ?
+		SPEC-150 Anm. 9 ?
+		SPEC-150 Anm. 9‼
+		SPEC-150 Nr. 999。
+		SPEC-150 Nr. 1 a)‼
+		SPEC-150 Nr. 1 ?
+		SPEC-150 Anm. 1 ?
+		SPEC-150 Nr. 999?
+		SPEC-150 Anm. 9?
+		SPEC-150 Nr. 999Ä
+		SPEC-150 Nr. 999α
+		SPEC-150 Nr. 999٢
+		SPEC-150 Nr. 1 b)α
+		SPEC-150 Nr. 1 b)٢
+		SPEC-150 Nr. 1 b)2
+		SPEC-150 Nr. 999字
 	TAGS
 	soll 1
 	befund "$A1:2: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
@@ -1113,6 +1132,13 @@ b_stellen_formgrenzen() {
 	befund "$A1:128: stelle-nicht-definiert: SPEC-150 Anm. 1 bis Nr. 999"
 	befund "$A1:131: stelle-nicht-definiert: SPEC-150 Anm. 1 bis a)"
 	befund "$A1:134: stelle-nicht-definiert: SPEC-150 Anm. 9 bis Nr. 1"
+	befund "$A1:143: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:146: stelle-nicht-definiert: SPEC-150 Nr. 999"
+	befund "$A1:149: stelle-nicht-definiert: SPEC-150 Nr. 9992"
+	befund "$A1:152: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:155: stelle-nicht-definiert: SPEC-150 Anm. 9"
+	befund "$A1:158: stelle-nicht-definiert: SPEC-150 Anm. 9"
+	befund "$A1:161: stelle-nicht-definiert: SPEC-150 Nr. 999"
 	faelle <<-'TSV'
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle07;test;Unit;SPEC-150;-;Nr. 1 a)!;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle08;test;Unit;SPEC-150;-;Nr. 1 a)…”;PASS
@@ -1136,8 +1162,20 @@ b_stellen_formgrenzen() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle42;test;Unit;SPEC-150;-;Anm. 1 (01) Nr. 999;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle46;test;Unit;SPEC-150;-;Anm. 1 bis Abschnitt Nr. 999;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle47;test;Unit;SPEC-150;-;Anm. 1 bis Anm. 9;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle55;test;Unit;SPEC-150;-;Nr. 1 a)‼;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle56;test;Unit;SPEC-150;-;Nr. 1 ?;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle57;test;Unit;SPEC-150;-;Anm. 1 ?;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle58;test;Unit;SPEC-150;-;Nr. 999?;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle59;test;Unit;SPEC-150;-;Anm. 9?;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle60;test;Unit;SPEC-150;-;Nr. 999Ä;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle61;test;Unit;SPEC-150;-;Nr. 999α;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle62;test;Unit;SPEC-150;-;Nr. 999٢;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle63;test;Unit;SPEC-150;-;Nr. 1 b)α;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle64;test;Unit;SPEC-150;-;Nr. 1 b)٢;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle65;test;Unit;SPEC-150;-;Nr. 1 b)2;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle66;test;Unit;SPEC-150;-;Nr. 999字;PASS
 	TSV
-	matrix '| `SPEC-150` | 22 | 0 | 0 | 0 |'
+	matrix '| `SPEC-150` | 34 | 0 | 0 | 0 |'
 }
 
 # Befund: @spec ohne Kennung, auch einzeilig.
