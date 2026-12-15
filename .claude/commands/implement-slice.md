@@ -177,7 +177,9 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   erneut prüfen. `pgrep -x make` liefert die Kandidaten. Eigene Hintergrundprozesse vor dem Bericht beenden.
 - **Frischer Klon oder Worktree.** Die Session prüft die bereitgestellte Werkzeugumgebung mit
   `make environment-check-repo build-tools-verify` und aktiviert die mitgeklonten Hooks mit `make hooks-install`.
-  Die Werkzeugablage wird außerhalb der Session eingerichtet. Einen fehlenden Eingang meldet die Session vor dem Prüflauf.
+  Für parallele Läufe richtet die Werkzeugbereitstellung je Worktree eine eigene Ablage nach
+  [Parallele Worktrees](../../docs/developer/bauen-und-testen.md#parallele-worktrees) ein. Einen fehlenden Eingang
+  meldet die Session vor dem Prüflauf.
 - **Push mit Doku-Prüfung.** Der [Pre-push-Hook](../../.githooks/pre-push) startet `make docs-check-host` für seinen
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
   dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
