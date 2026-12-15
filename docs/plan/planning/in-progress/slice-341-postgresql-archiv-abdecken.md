@@ -218,6 +218,11 @@ Die Untergrenze richtet sich nach der zuletzt gemessenen tatsächlichen Archivab
 | `SPEC-411` Nr. 8 und Nr. 9: vorhandenes oder fehlendes Löschprotokoll des betrachteten Mandanten bei der Initialisierung | `hasArchivedDeletions` sendet eine Bestandsabfrage für den angegebenen Mandanten mit der Schreibrolle und bildet vorhandene oder fehlende Zeile auf wahr oder falsch ab. | `PrincipalIdentityDurchstichTest` prüft die Startschranke bei archivierter Löschung über `IdentityArchiveStartup`. Der ergänzte Archivfall beobachtet die Abfrage mit und ohne Eintrag in zwei Mandanten. |
 | `SPEC-411` Nr. 8 und Nr. 10 a)–f): leerer/fortgesetzter Restore, Ausfall beim Seitenlesen, gekoppelte oder ausdrücklich deaktivierte Ablage | Sichtbar sind die einzelnen Seitenaufrufe und ihr Fehlerbild. Phasen der Initialisierung, Wiederanwendung, Audit und Wiederanschalten liegen oberhalb des Adapters. | `PrincipalIdentityDurchstichTest` hält die Startgrenzen bei unverfügbarer Ablage und fehlender Wiederanwendungsbindung. `E2E-025`, `E2E-028` und `E2E-029` sind Kataloganker. Den offenen Kompositionsumfang tragen die in §1 genannten Slices. |
 
+**Verbindungsfehler vor und nach der Initialisierung.** Für eine fehlende Archivdatenbank (`3D000`) hält
+`ArchiveConnectionTest.trenntTransportfehlerUnerreichbarkeitUndKonfiguration` den Startfehler
+`ARCHIVE_CONFIGURATION_INVALID`. `ArchiveConnectionTest.meldetFehlendeArchivdatenbankImBetriebAlsAusfall`
+beobachtet nach erfolgreicher Initialisierung `ARCHIVE_UNAVAILABLE` beim Lesen am Archivport (`SPEC-411` Nr. 7).
+
 **Einzelproben vor dem Review.** Auf dem committeten Stand wird je tragendem Glied eine Probe ausgeführt. Dazu
 gehören die Zuordnung eines getrennten Mandanten zum Schreib-, Such-, Bestands- und Löschauftrag, ein fehlender
 Schlüsselteil oder falscher Digest, ein verschobener letzter sichtbarer Eintrag am Seitenanker und jede zugesagte
@@ -342,8 +347,9 @@ zum sauberen Probe-Stand ergibt wieder den unveränderten positiven Hash `739ac7
 ### Beobachtete Unit-Gegenproben
 
 Die Positivkontrollen auf dem getrennten, sauberen Archivstand `8170668f5` enthalten beide JDK-Läufe aus dem
-jeweils grünen Vertrags- beziehungsweise Unit-Lauf. Die folgenden Einzelproben endeten jeweils mit Make-Exit 2. Die genannte Methode ist auf JDK 21
-und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränderte Probe-Basis wiederhergestellt.
+jeweils grünen Vertrags- beziehungsweise Unit-Lauf. Die folgenden Einzelproben endeten jeweils mit Make-Exit 2.
+Die genannte Methode ist auf JDK 21 und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränderte
+Probe-Basis wiederhergestellt.
 
 | Stelle | Einzeländerung | Rot beobachteter Fall |
 |---|---|---|
@@ -542,6 +548,11 @@ sobald Welle 005, 006 und 012 in `done/` liegen. Die zwei vorhandenen Integratio
 verweisen auf Fälle zum Standardprofil. Sie belegen Zertifikatspfad, Servername und Rückrufstatus
 in dieser Ausprägung. Der spezifizierte Kompositionspfad zur aufgelösten Betreiberkonfiguration
 bleibt damit offen. Die Roadmap-Fortschreibung gehört zur Closure.
+
+**Fehlende Archivdatenbank im Betrieb.** `make test` endete nach 100 s mit Exit 0. Die frischen JUnit-Berichte
+für JDK 21 und JDK 25 enthalten den ergänzten Betriebsfall und melden je 13 bestandene Fälle der Testklasse.
+Der Lauf enthält die auf `main` veröffentlichte Basis `462da8ac2` und die Ergänzung in `ArchiveConnectionTest`.
+Der rote Einzelbeleg der Originalvariante 54 bleibt offen.
 
 **Parallele Gegenprobe auf getrennten Arbeitsbäumen.** Archivvariante 15 auf `8170668f5` lief im
 Scope `openiam-slice-341-pilot-015.scope` mit 4 GiB und 300 % CPU parallel zur getrennten
