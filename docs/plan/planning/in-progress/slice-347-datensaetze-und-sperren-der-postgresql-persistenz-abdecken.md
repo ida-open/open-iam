@@ -144,9 +144,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `PostgresStores.kt` | update | Ausführung der Satzabfragen, Mutationen und Katalogzugriffe hinter der Modulnaht |
-| `PostgresRecordValues.kt` | update bei Bedarf | Rohe JDBC-Werte und Metadaten an der Naht, geprüfte Formen und Konvertierung darüber |
+| `PostgresRecordValues.kt` | update | Typprüfung, Kanonisierung und Zuordnung zwischen physischen und fachlichen Werten oberhalb der Naht |
 | `PostgresRecordLocks.kt` | update | Auswahl der Advisory-Abfrage, Schlüssel und Ablauf der Savepoints |
-| JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ausführung der vorbereiteten Abfragen auf der bestehenden Transaktionsverbindung |
+| `PostgresRecordSql.kt` <!-- d-check:ignore --> | neu | SQL und Parameter an die Transaktionsverbindung, Rohdaten und Metadaten darüber, Savepoints auf derselben Verbindung |
+| `PostgresUnitOfWork.kt` | update | Gemeinsame Prüfung des Transaktionsgeltungsraums vor dem Verbindungszugriff |
+| `harness/README.md` und `harness/sensors/test.md` | update | Unit-Fälle in der Sensor-Bindung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -154,25 +156,27 @@ Aussagen-Berührung steht hier gar nicht.
 **Startmessung des Moduls.** `make coverage-check` endete auf `125f7b732` mit Exit 0.
 `blf-persistence-postgresql` erreicht 23,6 % der Zeilen (762/3217) und 22,4 % der Zweige (429/1913) bei
 Untergrenze 20. Zwischen Messung und Anspruch änderte der Start von Slice 437 ausschließlich Planungsdokumente.
-Die gemessenen Klassenwerte zum abgegrenzten Gegenstand ergänzt der Implementer vor dem ersten Fall.
+Vor dem ersten neuen Fall wurden dieselben Messdaten mit `openiam.abdeckung.Abdeckung` aus dem Gate gegen die
+übersetzten Klassenfamilien getrennt ausgewertet. Das Modul lieferte auf denselben Eingängen 762/3217 Zeilen und
+429/1913 Zweige. Die Familien schließen generierte innere Klassen ein. Beleg `start-klassen.roh`.
 
-- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
-  Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste
-  hält den Zuschnitt beim Neuschnitt fest. §1 grenzt den Gegenstand ab. Der Implementer trägt die Startmessung
-  je Klasse und für das Modul vor dem ersten Fall hier ein.
+| Klassenfamilie | Zeilen gedeckt/gesamt | Zweige gedeckt/gesamt |
+|---|---:|---:|
+| `PostgresRecordStore` | 0/235 | 0/156 |
+| `RecordColumn` | 0/51 | 0/45 |
+| `PostgresRecordValuesKt` | 0/33 | 0/27 |
+| `RecordLocks` | 0/28 | 0/16 |
+
 - Bei Bedarf zeigt die Diagnose `make durchstich-abdeckung` je Modul, wie viele Zeilen die Läufe mit Testumgebung
   zusätzlich zu `make test` erreichen. Die Startmessung und die Untergrenze stammen aus `make coverage-check`.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Testnähte nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 für die JDBC-Operationen
-  aus der Datei-Tabelle. `Transaction.jdbc` und die vorhandenen Methoden für Bindung und Spaltenzugriff sind
-  bereits delegierende Zugriffspunkte. `JdbcTransaction.connectionFor`, `bindRecord` und `RecordColumn.read`
-  enthalten weiterhin Entscheidungen zu Geltungsraum oder Typ und können als Ganzes keine Ausnahme tragen.
-  Fakes beobachten an der Modulnaht Eingaben, Reihenfolge, Ergebnisse und Fehler. Die Naht hält insbesondere
-  Mandantenprädikate samt Bindungen, Sortierung und Cursorbedingungen, Abbildung der Serverfehler, Sperrmodus und
-  Gleichheit des vollständigen Schlüssels in der gemessenen Logik. Reine Wertfunktionen werden direkt geprüft.
+- `RecordSql` führt vorbereitete Anweisungen auf der Transaktionsverbindung aus und gibt physische Spalten und
+  Werte aus `RecordRows` weiter. `PostgresRecordStore` bestimmt SQL und Parameter, `RecordColumn` die Wertformen,
+  `RecordLocks` den Advisory-Schlüssel und die Savepoint-Folge. Der Geltungsraum wird vor dem Öffnen dieser Naht
+  geprüft. `eraseTenant` bleibt am bestehenden `RecordErasure` und der PostgreSQL-Verbindung.
 - `SPEC-446` Nr. 3 e) bindet Schlüssel, Mandant und alle `expected`-Bedingungen in dieselbe Änderung oder Löschung.
   Bei fehlender Zeile oder abweichendem Wert liefert der Port `false` ohne Wirkung. `RecordViolation` aus Nr. 3 g)
   trägt Tabelle und Constraint der fehlgeschlagenen Schreiboperation. Die Entsprechung `null` zu SQL-`NULL` bleibt
@@ -203,21 +207,28 @@ Die gemessenen Klassenwerte zum abgegrenzten Gegenstand ergänzt der Implementer
   `PersistenzVertragsfaelleTest` gleicht die Probetabellen der Integration mit der Testkit-Deklaration ab und
   fährt denselben `RecordStoreContract` gegen PostgreSQL. Die Unit-Fälle dieses Slice prüfen den Adapter mit Fakes
   seiner internen JDBC-Nähte. Ein Fake des Ports selbst müsste den Vertragslauf des Testkits bestehen.
-- Ausnahme je JDBC-Klasse nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8: Nimmt dieser
-  Slice die erste Klasse aus, nennt der Plan vor dem Code die konkrete Klasse und ihren Integrationsträger nach
-  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6. Eignung zeigt die tatsächliche, nach JaCoCo
-  verzweigungsfreie Umsetzung, die Abfragen ausführt und Spalten zuordnet. Die Folgepflicht umfasst den Gate-Eintrag
-  mit Pfad und Integrationsgrund, Auswertung ohne die Klasse samt Bericht, Exit 2 bei einem Zweig, bei einem Eintrag
-  ohne übersetzte Klasse sowie außerhalb der drei Module, Fälle in `make coverage-fixtures` und die Festlegung in
-  `SPEC-537` und `SPEC-539`. Ein möglicher erster Kandidat ist die JDBC-Operation für die bereits ausgewählte
-  Advisory-Abfrage mit ihrem Schlüssel. Die Integrationsfälle zu fehlenden Schlüsseln und zum Sperrvorrang in
-  `PostgresRecordValuesIntegrationTest` beobachten exklusive und geteilte Zugriffe über die gebundene Operation.
-  Umfasst die Naht weitere Operationen, braucht jede ihren Integrationsbeleg. Der Implementer prüft die tatsächliche
-  Bindung am übersetzten Stand und lässt Klassen ohne vollständigen Beleg oder mit JaCoCo-Zweig im Nenner.
+- Die gemeinsame JDBC-Bindung für Anweisungen, Werte und Savepoints bleibt im Nenner. Sie enthält Entscheidungen
+  zur physischen Bindung und zum Lesen der Rohwerte. Eine zusätzliche Klasse allein für Advisory-Ausführung ist
+  für die Testnaht entbehrlich. Der Trigger in [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8
+  tritt damit erst bei einem späteren Ausschluss ein. `PostgresRecordValuesIntegrationTest` beobachtet Sperren
+  fehlender Schlüssel, Vorrang, erneutes Lesen und Freigabe. Die realen SQL-Bindungen und Constraint-Verletzungen
+  tragen zusätzlich die Fälle in `RecordstoreUndMandantensatzIntegrationTest` und `PersistenzVertragsfaelleTest`.
 - Mutationsproben in §3, je tragender Bedingung jeder Teil. Kandidaten sind der Wegfall der Advisory-Key-Sperre,
   falscher Sperrmodus oder falscher Schlüssel, ein entfallenes Mandantenprädikat, eine ignorierte
   Compare-and-Set-Bedingung sowie ein falsch zugeordneter Constraint. Die tatsächliche Sperrwirkung, Bindung und
   der Rollback in PostgreSQL haben die genannten Integrationsträger.
+
+| Festlegung | Stand und Erwartung | Fall oder realer Träger |
+|---|---|---|
+| `SPEC-441` Nr. 2 g), `SPEC-446` Nr. 3 a), `SPEC-300` Nr. 5 | Gleicher Mandant und Installationsscope mit benanntem Mandanten binden die Kennung. Fremder oder fehlender Mandant, Mandant bei einer Installationstabelle und eine undeklarierte Installationstabelle scheitern vor der Naht. Deklarierte Installationstabelle akzeptiert beide Scopes ohne Mandant. | `PostgresRecordStoreTest`, Geltungsräume und Bindungen |
+| `SPEC-446` Nr. 2 und Nr. 3 h) | Undeklarierte Mandantentabelle, Spalte bzw. Index, falsche Schlüssellänge und falsch typisierte Werte werden abgewiesen. | `PostgresRecordStoreTest` und `PostgresRecordQueryTest`, ungültige Aufrufe; `PersistenzVertragsfaelleTest`, deklarierte Ressourcen |
+| `SPEC-446` Nr. 3 b), e) | Lesen gibt nur Fachspalten zurück. Schreiben bindet den vollständigen Schlüssel in Reihenfolge und allein die genannten Änderungen. CAS erwartet alle benannten Werte. SQL-`NULL` braucht `IS NULL`, ein entfernter Wert bindet SQL-`NULL`. Bei einem Treffer `true`, bei null Treffern `false`, für `update` und `delete`. | `PostgresRecordStoreTest`, Lesen, Anlegen und CAS; `RecordstoreUndMandantensatzIntegrationTest`, echter Datenstand und Wirkung |
+| `SPEC-446` Nr. 3 g), `SPEC-441` Nr. 2 d) und Nr. 4 b) | Primärschlüssel und Eindeutigkeit haben getrennte Namen, FK/Check den Constraint, `required` die Spalte. Eine technische Ausnahme bleibt im Transaktionspfad; veraltete Objektversion gehört zum Objektport. Bei `insertIfAbsent` ergibt belegter Primärschlüssel über die Zahl geänderter Zeilen `false`. | `PostgresRecordStoreTest`, Schreibmeldungen; `PostgresUnitOfWorkTest`, Klassifizierung; `RecordstoreUndMandantensatzIntegrationTest`, echte Verletzung |
+| `SPEC-446` Nr. 3 f) | Präfix mit Wert oder `NULL`, offene/geschlossene Unter- und Obergrenze, aufsteigende und absteigende Cursor mit Wert und `NULL`, Gleichstand über Primärschlüssel. Folgeseite nur bei weiterer Zeile. `count` ignoriert Cursor, Richtung, Limit und Sperrmodus. | `PostgresRecordQueryTest`, Suche, Cursor und zählen; `RecordstoreUndMandantensatzIntegrationTest`, echte Cursor und Reihenfolge |
+| `SPEC-446` Nr. 3 c), h), j) | Zulässige native Spaltenformen bleiben typstabil, SQL-`NULL` bleibt von JSON `null` getrennt. Unzulässiger Typ oder nicht darstellbare Dezimal-/JSON-Zahl scheitert. Wertegleichheit bei Dezimalmaßstab, JSON-Schlüsselfolge, UUID-Schreibweise und Zeiten innerhalb derselben Mikrosekunde. TEXT bleibt buchstabengenau. | `PostgresRecordValuesTest`, Wertformen; `PostgresRecordValuesIntegrationTest`, reale Spaltentypen und Vergleich |
+| `SPEC-446` Nr. 3 d), `SPEC-441` Nr. 2 c) | `NONE` liest ohne Sperre. `SHARED`/`EXCLUSIVE` wählen die passende Advisory-Funktion auch bei fehlender Zeile. Gleiche fachliche Schlüssel treffen denselben Sperrwert, ein anderes Schlüsselfeld, Tabelle oder Mandant ändert ihn. | `PostgresRecordLocksTest`, Modus und Schlüssel; `PostgresRecordStoreTest`, Reihenfolge; `PostgresRecordValuesIntegrationTest`, Sperrwirkung, Vorrang, Wiedererwerb |
+| `SPEC-446` Nr. 3 d), f), `SPEC-441` Nr. 2 c), d) | Leere Seite ohne Savepoint, stabile Seite liefert die erneut gelesenen Werte. Geänderte Seite verwirft den ersten Versuch und sperrt die neue Seite. Wiederholte Änderungen enden in `CONFLICT`. | `PostgresRecordLocksTest`, Seitenfolge; `PostgresRecordValuesIntegrationTest`, geänderte Indexseite in PostgreSQL |
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
