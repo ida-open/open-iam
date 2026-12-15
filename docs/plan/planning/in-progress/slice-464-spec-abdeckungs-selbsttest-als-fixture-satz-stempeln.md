@@ -96,29 +96,54 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | update | `SPEC-513` Anm. 6 Nr. 1 und 3 führen Kennung und vollständige Eingänge, `SPEC-545` Anm. 12 Nr. 5 die Bindung und den Bezug auf den Satz. |
-| `repo.mk` | update | Bestehendes Target über den Fixture-Mechanismus aufrufen und nach `make test` sowie vor `make stempel-check` einordnen. |
-| `tools/repo/stempel.sh` | update | Laufskript, Eingänge und etwaige durchgereichte Pin-Werte in der bestehenden Registrierung des Satzes. |
+| `repo.mk` | update | Bestehendes Target über den Fixture-Mechanismus aufrufen. Enthält der Aufruf auch die Testplanung, folgt der Satz dem Plan; `make stempel-check` folgt dem Satz. |
+| `tools/repo/stempel.sh` | update | Laufskript in `SATZ_LAUF` und Eingänge in `SATZ_EINGANG` ergänzen. |
 | `tools/repo/spec-abdeckung-selbsttest.sh` | update | Kopf und Bindung beschreiben. Die gestellte Wurzel samt deterministischen Fixture-Eingängen bleibt Grundlage des Laufs. |
 | `harness/README.md` §Sensors, `harness/sensors/spec-abdeckung.md` | update | Übernahme, Stichprobe, echte Ausführung und Grenze am bestehenden Target erklären. |
-| `stempel/fixtures-spec-abdeckung-selbsttest` | vom Lauf erzeugt | Nur nach beobachtetem `PASS` der Einheit einchecken. |
+| `stempel/fixtures-spec-abdeckung-selbsttest` und betroffene Beleggruppen unter `stempel/` | vom Lauf erzeugt | Die Läufe der jeweiligen Einheiten erzeugen den ersten bzw. den erneuerten Beleg nach `PASS`. |
 
-Das Laufskript liest die Mutationsliste in `tools/repo/spec-abdeckung-selbsttest.sh`, die Sollfälle aus
-`tools/repo/spec-abdeckung/beispiele.sh` und den Prüfer `tools/repo/spec-abdeckung.sh`. Der Prüfer liest den
-AWK-Erkennungsblock aus `tools/repo/umzugsbilanz.sh` über `SPEC_ABDECKUNG_UMZUGSBILANZ`. Dieselbe Datei wird
-so auch bei mutierten Prüferkopien gelesen. Diese vier Dateien und `tools/repo/stempel.sh` gehören in den Eingang.
-Der Aufruf der Einheit gehört zum Prüfer. Die wirksame Bindung in `repo.mk` sowie jede weitere gelesene versionierte
-Datei der Aufrufbindung, Prüferkonfiguration und Sollformen in der Eingangsliste führen. Aufgelöste Werkzeug-Pins,
-die das Laufskript erhält, gehen mit Namen und Wert in den Hash ein. Die übrigen verwendeten Programme gegen
-das geprüfte Werkzeuginventar abgleichen.
+**Eingang am Stand `9ebad8b07`.**
 
-Die Prüfwurzel mit Lastenheft, Spezifikation, Quelltexten, Herkunft und Vertragsbericht entsteht aus Fixtures. Eine
-Probe in einer Wegwerfkopie belegt die Abhängigkeiten über neue Läufe bei Änderungen am Laufskript, Prüfer,
-AWK-Erkennungsblock, an der Fixture-Sollform und an der Bindung. Festgelegte Pin-Werte werden, falls vorhanden,
-ebenfalls einzeln geprüft. Die Stichprobe wird zusätzlich gezielt mit
-`STICHPROBE=fixtures-spec-abdeckung-selbsttest` belegt. Für ihre rote Probe ist ein gültiger, vom Lauf erzeugter
-Stempel Voraussetzung. In der Wegwerfkopie einen Fehler bei gleichbleibendem Eingang auslösen und die Entwertung
-belegen. Den Stempel nicht von Hand schreiben. Zum belegten Stand die Einzelzeiten für Ausführung und Übernahme
-festhalten.
+- `tools/repo/spec-abdeckung-selbsttest.sh` führt Mutationen, Erzeugung der Baumgrundlage und Sollvergleiche.
+  `tools/repo/spec-abdeckung/beispiele.sh` liefert die Beispiele und ihre Erwartungen. `basis` und `pruefe`
+  erzeugen Lastenheft, Spezifikation, Quelltext, Herkunft und Vertragsbericht im Wegwerfbaum. `git init --template=`
+  erzeugt sein eigenes Repository. Die isolierte Git-Konfiguration gilt auch bei geerbten Aufrufvariablen
+  wie `GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS` und `GIT_COMMON_DIR`.
+- `tools/repo/spec-abdeckung.sh` liest mit `--wurzel .` den jeweiligen Baum. Sein AWK-Erkennungsblock stammt aus
+  `tools/repo/umzugsbilanz.sh`, das der Aufruf über `SPEC_ABDECKUNG_UMZUGSBILANZ` auch für mutierte Kopien festlegt.
+- `Makefile` bindet `repo.mk` und die Gate-Kette. `repo.mk` trägt die Rezept- und Ordnungskanten.
+  `tools/repo/stempel.sh` trägt Hash-Funktion, Registrierung, Übernahme und Entwertung. Diese drei Pfade und die
+  vier Pfade des Laufs bilden den Hash-Eingang. Die Stempelhülle nutzt Git-Metadaten zur Pfadauswahl und den Eintrag
+  des Satzes im Plan aus `make test` zur Ausführung. Die Rotation hat einen eigenen Arbeitsbaum-Hash
+  nach `SPEC-513` Anm. 6 Nr. 6. Projektquellbytes beeinflussen die Rotation, der Hash des Satzes bleibt gleich.
+- Die Umgebungsinventare prüfen die verwendeten Programme, darunter Bash, Git, AWK, Sed, die Dateibefehle und
+  die Prüfsummenwerkzeuge des Rahmens. Der Satz wertet keinen aufgelösten Werkzeug-Pin aus. Die Shell-Skripte setzen
+  `LC_ALL=C`, der Tag-Abgleich setzt `LC_ALL=C.UTF-8`. `A_CHECK_REF` bindet den Architektur-Fixture-Satz.
+
+**Bindung am öffentlichen Target.** Die bestehende Funktion `satz` nutzt `SATZ_LAUF`, `SATZ_EINGANG` und
+`build/stempel/saetze`. `plan` in `tools/repo/stempel.sh` nimmt jede registrierte Kennung in die gemeinsame
+Auswahl auf. `make test` übergibt die gezielte Auswahl aus `STICHPROBE` wie bei den übrigen Fixture-Sätzen.
+`spec-abdeckung-selbsttest` bleibt in `GATE_CHECKS` und wird Ordnungsvorgänger von `stempel-check`. Es erhält die
+Ordnungskante zu `test`, wenn `MAKECMDGOALS` den Plan über `gates`, `record-gates`, `stempel-check`, `test` oder
+ein bestehendes Target mit Ordnungskante zu `test` anfordert. Die vorhandenen Kanten lassen sich dafür in einer
+Liste in `repo.mk` gemeinsam binden und abfragen. `durchstich-abdeckung` behält seine Kante zu `contract-test`.
+Ein Aufruf allein mit `spec-abdeckung-selbsttest` erreicht das Fixture-Rezept ohne Testplanung. Kanten und einmalige
+Ausführung bei gemischten Zielen mit `make -j` anhand von Gates, Stempelprüfung und der Paarung mit `spec-abdeckung`
+belegen.
+
+**Laufbelege.** In einer Wegwerfkopie je einen der sieben Eingangspfade ändern und neuen Hash plus erneuten
+Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
+Zum festen Stand einen frischen und einen übernommenen Lauf messen. Die normale Rotation am Plan und die
+gezielte Auswahl mit `STICHPROBE=fixtures-spec-abdeckung-selbsttest make gates` an einem gültigen Stempel belegen.
+Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Eine lokale
+Störung über den `PATH` kann ausschließlich beim Aufruf des Fixture-Skripts dessen Anlage des Wegwerfbaums
+scheitern lassen. Am Gate-Ausgang den Fehler des Satzes, Exit 1 und den entwerteten Stempel belegen.
+
+**Gemeinsamer Rahmen.** `repo.mk` und `tools/repo/stempel.sh` sind Byte-Eingänge sämtlicher Unit-, Integrations-
+und Generator-Einheiten. `stempel.sh` liegt auch in den Eingängen sämtlicher vorhandenen Fixture-Sätze.
+Nach dem letzten Merge von `main` hängt die Erneuerung daher am vollständigen Gate-Lauf samt `make test` und
+`make contract-test` und am realen Aggregat `make integration-test`. Vor dem Push `make stempel-check` samt
+Hinweisen zu Integration und Generator lesen. Erneuerte Beleggruppen kommen aus den zuständigen Läufen.
 
 ## 4. Trigger
 
@@ -184,6 +209,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Entscheidungsbezug (Codex, Architect, 2026-12-15).** Der Messbeleg in §1 erfüllt den Re-Evaluierungs-Trigger von
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Für den isolierten Satz
+trägt [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c), 4, 7 und 8 die Übernahme,
+den Stempelschreibpunkt und die Stichprobe. `SPEC-513` Anm. 6 Nr. 1 und 3 führen die Einheit und ihren Eingang,
+und `SPEC-545` Anm. 12 Nr. 5 führt ihre Bindung. Der eigenständige Aufruf bleibt nach Nr. 4 von
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Gradle-frei. Die Beispiele der
+Stellenprüfung halten weiter [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
