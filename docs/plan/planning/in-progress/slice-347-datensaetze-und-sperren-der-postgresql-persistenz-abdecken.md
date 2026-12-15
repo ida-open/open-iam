@@ -298,6 +298,12 @@ sowie `numeric` ohne Präzisionsangabe bleibt Bestandskompatibilität. `SPEC-470
 | Deklarierte Spaltenform | Der Präzisionsfall liest sein Format durch die Katalognaht. Getrennte Proben lassen numerische Präzision und Maßstab aus. Dazu kommen die Varianten der Dezimalgrenzen. `bpchar`, `int2`, `int4` und unbegrenztes `numeric` haben einen eigenen ungetaggten Bestandsfall. |
 | JDBC-Nullbehandlung | Ein vorhandener Realfall schreibt BOOLEAN `false`, setzt dieselbe Spalte per CAS auf SQL-`NULL` und liest beide Stände. Das lokale DDL der Probetabelle erlaubt dafür SQL-`NULL`. Ein isolierter Wegfall der `wasNull`-Abfrage im BOOLEAN-Getter muss denselben PostgreSQL-Fall rot machen. Die Testtabellen der Generator- und Portverträge sind davon unberührt. |
 
+Das JaCoCo-Werkzeug zählt auf `b7f328b55` für `JdbcRecordSql` zwölf Zeilen und null Zweige, für
+`JdbcRecordRows` acht Zeilen und vier Zweige, für `JdbcRecordMetadata` sechs Zeilen und null Zweige und
+für `PostgresRecordSqlKt` zehn Zeilen und acht Zweige. Die Klassenfamilie `RecordColumn` erreicht
+38 von 39 Zweigen. Die Modulauswertung enthält diese Klassen. Damit bleibt die Folgepflicht aus Nr. 8 beim
+ersten tatsächlichen Ausschluss. Beleg `mutationen/review/jdbc-klassen.roh`.
+
 Die frühere Matrix und ihre XML-Belege bleiben als Material der vorherigen Fassung im Slice-Laufordner.
 Geänderte Testorakel und relevante Produktstellen werden auf dem nachgearbeiteten Stand erneut beprobt.
 
