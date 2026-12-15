@@ -107,6 +107,18 @@ class ArchiveConnectionTest {
         }
     }
 
+    /** @spec SPEC-411 Nr. 7 Eine fehlende Archivdatenbank im Betrieb wird als Ausfall des Ports gemeldet. */
+    @Test
+    fun meldetFehlendeArchivdatenbankImBetriebAlsAusfall() {
+        val probe = ArchiveProbe()
+        val archive = probe.archive()
+        probe.failure = ArchiveProbe.Phase.OPEN to SQLException("Archivdatenbank fehlt", "3D000")
+
+        assertFailsWithCode(ErrorCode.ARCHIVE_UNAVAILABLE) {
+            archive.list(tenant, timestamp, null, 1)
+        }
+    }
+
     /** @spec SPEC-411 Nr. 6 und 7 Rollenwahl, neu aufgelöste Zugangsdaten und wertfreie Fehler. */
     @Test
     fun loestJedeVerbindungNurFuerIhreRolleAuf() {
