@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.archive.postgresql
 import java.math.BigInteger
 import java.net.Socket
 import java.security.AlgorithmParameters
+import java.security.KeyStore
 import java.security.Principal
 import java.security.PublicKey
 import java.security.cert.CertPathValidatorException
@@ -19,9 +20,14 @@ import java.security.spec.PSSParameterSpec
 import java.time.Instant
 import java.util.Date
 import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
+import javax.net.ssl.X509TrustManager
 import javax.security.auth.x500.X500Principal
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -53,7 +59,9 @@ class ArchiveTrustProfileTest {
             }
         }
         assertThrows(CertificateException::class.java) { trust.checkServerTrusted(emptyArray<X509Certificate>(), "RSA") }
-        assertEquals(listOf(rsaAtLimit, ecAtLimit), delegate.checked)
+        assertEquals(2, delegate.checked.size)
+        assertSame(rsaAtLimit, delegate.checked[0])
+        assertSame(ecAtLimit, delegate.checked[1])
     }
 
     /** @spec SPEC-267 Nr. 5 Zertifikatssignaturen mit ECDSA, PKCS#1 und passenden PSS-Parametern. */
@@ -73,6 +81,49 @@ class ArchiveTrustProfileTest {
         invalid.forEach { leaf ->
             assertThrows(CertPathValidatorException::class.java) { checker.check(leaf, null) }
         }
+    }
+
+    /** @spec SPEC-267 Nr. 7 Der Archivkontext verwendet Plattformanker oder ausdrücklich gebundene CA-Anker. */
+    @Test
+    fun erzeugtArchivkontextMitPlattformUndEigenemVertrauensanker() {
+        val defaults = ArchiveTlsProfile().context()
+        assertEquals("TLS", defaults.protocol)
+
+        val managers = TrustManagerFactory.getInstance("PKIX").apply { init(null as KeyStore?) }.trustManagers
+        val anchor = managers.filterIsInstance<X509TrustManager>().asSequence()
+            .flatMap { it.acceptedIssuers.asSequence() }.first { it.basicConstraints >= 0 }
+        val anchors = KeyStore.getInstance("JKS").apply {
+            load(null, null)
+            setCertificateEntry("ca", anchor)
+        }
+        assertEquals("TLS", ArchiveTlsProfile(anchors).context().protocol)
+    }
+
+    /** @spec SPEC-267 Nr. 7 Blattprüfung bei Übergabe eines Sockets oder einer TLS-Engine. */
+    @Test
+    fun prueftDasEndzertifikatAuchAnSocketUndEngine() {
+        val delegate = TrustProbe()
+        val trust = ArchiveServerTrust(delegate)
+        val valid = arrayOf<X509Certificate>(LeafProbe())
+        val invalid = arrayOf<X509Certificate>(LeafProbe(usage = null))
+        Socket().use { socket ->
+            trust.checkServerTrusted(valid, "RSA", socket)
+            assertThrows(CertificateException::class.java) { trust.checkServerTrusted(invalid, "RSA", socket) }
+        }
+        val engine = SSLContext.getDefault().createSSLEngine()
+        trust.checkServerTrusted(valid, "RSA", engine)
+        assertThrows(CertificateException::class.java) { trust.checkServerTrusted(invalid, "RSA", engine) }
+        assertEquals(2, delegate.checked.size)
+        delegate.checked.forEach { assertSame(valid.single(), it) }
+    }
+
+    @Test
+    fun fuehrtDieZertifikatspruefungVomVertrauensankerAus() {
+        val checker = CertificateSignatures()
+        assertFalse(checker.isForwardCheckingSupported)
+        assertEquals(emptySet<String>(), checker.supportedExtensions)
+        checker.init(false)
+        assertThrows(CertPathValidatorException::class.java) { checker.init(true) }
     }
 
     private fun pss(digest: String, mgf: MGF1ParameterSpec): ByteArray =

@@ -7,34 +7,12 @@ import java.sql.DriverManager
 import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.time.OffsetDateTime
-import java.util.Properties
 import java.util.UUID
 import javax.net.ssl.SSLContext
 
 internal class JdbcArchiveSessions(private val schema: String, private val context: SSLContext) : ArchiveSessions {
     override fun open(login: ArchiveLogin): ArchiveSession = ArchiveJdbcSocketFactory.bound(context) { token ->
-        JdbcArchiveSession(DriverManager.getConnection(login.url, properties(login, token)), schema)
-    }
-
-    private fun properties(login: ArchiveLogin, token: String): Properties = Properties().apply {
-        val connect = login.connectTimeout.toMillis()
-        val statement = login.statementTimeout.toMillis()
-        setProperty("user", login.credential.clientId)
-        setProperty("password", login.credential.clientSecret)
-        setProperty("sslmode", login.sslMode)
-        setProperty("sslfactory", ArchiveJdbcSocketFactory::class.java.name)
-        setProperty("sslfactoryarg", token)
-        setProperty("loginTimeout", (connect / MILLIS_PER_SECOND.toDouble()).toString())
-        setProperty("connectTimeout", ceilSeconds(connect).toString())
-        setProperty("sslResponseTimeout", connect.toString())
-        setProperty("socketTimeout", ceilSeconds(maxOf(connect, statement) + MILLIS_PER_SECOND).toString())
-        setProperty("options", "-c statement_timeout=$statement")
-    }
-
-    private fun ceilSeconds(millis: Long) = (millis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
-
-    private companion object {
-        const val MILLIS_PER_SECOND = 1000L
+        JdbcArchiveSession(DriverManager.getConnection(login.url, login.jdbcProperties(token)), schema)
     }
 }
 

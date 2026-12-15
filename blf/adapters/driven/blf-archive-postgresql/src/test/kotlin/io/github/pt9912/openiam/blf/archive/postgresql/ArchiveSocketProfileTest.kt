@@ -2,12 +2,17 @@ package io.github.pt9912.openiam.blf.archive.postgresql
 
 import java.net.InetAddress
 import java.net.Socket
+import java.util.Properties
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLParameters
 import javax.net.ssl.SSLSession
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ArchiveSocketProfileTest {
@@ -46,6 +51,35 @@ class ArchiveSocketProfileTest {
         val factory = ArchiveJdbcSocketFactory(ProfileSocketFactory(probe))
         factory.createSocket()
         assertArrayEquals(arrayOf("TLSv1.2"), probe.sslParameters.protocols)
+    }
+
+    /** @spec SPEC-267 Nr. 1 a) Jeder von der Archivfabrik erzeugte Socket trägt das TLS-Profil. */
+    @Test
+    fun bindetDasProfilBeiAllenAdressvarianten() {
+        val loopback = InetAddress.getLoopbackAddress()
+        val forms = listOf<(ArchiveJdbcSocketFactory) -> Socket>(
+            { it.createSocket("archiv.local", 5432) },
+            { it.createSocket("archiv.local", 5432, loopback, 0) },
+            { it.createSocket(loopback, 5432) },
+            { it.createSocket(loopback, 5432, loopback, 0) },
+        )
+        forms.forEach { create ->
+            val socket = ProfileSocket()
+            val factory = ArchiveJdbcSocketFactory(ProfileSocketFactory(socket))
+            assertSame(socket, create(factory))
+            assertEquals("HTTPS", socket.sslParameters.endpointIdentificationAlgorithm)
+            assertArrayEquals(arrayOf("TLSv1.3", "TLSv1.2"), socket.sslParameters.protocols)
+        }
+    }
+
+    @Test
+    fun verwendetDieTLSFabrikNurInnerhalbIhrerTreiberbindung() {
+        val properties = Properties()
+        ArchiveJdbcSocketFactory.bound(SSLContext.getDefault()) { token ->
+            properties.setProperty("sslfactoryarg", token)
+            assertTrue(ArchiveJdbcSocketFactory(properties).supportedCipherSuites.isNotEmpty())
+        }
+        assertThrows(IllegalStateException::class.java) { ArchiveJdbcSocketFactory(properties) }
     }
 }
 

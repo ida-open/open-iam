@@ -180,6 +180,23 @@ class PostgresArchiveTest {
             probe.logins.map { it.credential.clientId })
     }
 
+    /** @spec SPEC-411 Nr. 5 und 9 Cursorfehlform und falscher Geltungsbereich erreichen den Speicher nicht. */
+    @Test
+    fun verwirftFehlformUndPortwechselAuchBeiGleicherSchluessellaenge() {
+        val probe = ArchiveProbe()
+        val archive = probe.archive()
+        val invalidScope = listOf("mark", firstTenant.value, time.toString())
+        val wrongPort = ArchiveCursors.page(listOf("eins", "zwei"), 1, invalidScope) {
+            listOf(time.toString(), objectId.toString())
+        }
+        val wrongCount = ArchiveCursors.page(listOf("eins", "zwei"), 1,
+            listOf("deletion", firstTenant.value, time.toString())) { listOf(time.toString()) }
+        for (cursor in listOf("!", checkNotNull(wrongPort.nextCursor), checkNotNull(wrongCount.nextCursor))) {
+            assertThrows(IllegalArgumentException::class.java) { archive.list(firstTenant, time, cursor, 1) }
+        }
+        assertTrue(probe.deletionQueries.isEmpty())
+    }
+
     private companion object {
         const val PAYLOAD = "{\"signal\":\"ä\"}"
         const val PAYLOAD_DIGEST = "cfcedef399d765b41469699e28f5bd7dea0cfa9a23ee5680d363d8b844773b16"

@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.Properties
 import java.util.UUID
 
 internal interface ArchiveRecords {
@@ -92,3 +93,23 @@ internal data class ArchiveTimestamp(val micros: OffsetDateTime, val remainder: 
         )
     }
 }
+
+/** pgJDBC erhält die Zeitbudgets je Transportphase und den Namensprüfmodus aus dem Verbindungsauftrag. */
+internal fun ArchiveLogin.jdbcProperties(token: String): Properties = Properties().apply {
+    val connect = connectTimeout.toMillis()
+    val statement = statementTimeout.toMillis()
+    setProperty("user", credential.clientId)
+    setProperty("password", credential.clientSecret)
+    setProperty("sslmode", sslMode)
+    setProperty("sslfactory", ArchiveJdbcSocketFactory::class.java.name)
+    setProperty("sslfactoryarg", token)
+    setProperty("loginTimeout", (connect / MILLIS_PER_SECOND.toDouble()).toString())
+    setProperty("connectTimeout", ceilSeconds(connect).toString())
+    setProperty("sslResponseTimeout", connect.toString())
+    setProperty("socketTimeout", ceilSeconds(maxOf(connect, statement) + MILLIS_PER_SECOND).toString())
+    setProperty("options", "-c statement_timeout=$statement")
+}
+
+private fun ceilSeconds(millis: Long) = (millis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
+
+private const val MILLIS_PER_SECOND = 1000L

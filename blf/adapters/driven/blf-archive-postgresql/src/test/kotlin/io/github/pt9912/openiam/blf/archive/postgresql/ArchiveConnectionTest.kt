@@ -218,6 +218,45 @@ class ArchiveConnectionTest {
         assertRejectsConfiguration(archiveConfig.copy(statementTimeout = Duration.ofMillis(Int.MAX_VALUE.toLong() + 1)))
     }
 
+    /**
+     * @spec SPEC-411 Nr. 7 Der Treiber erhält neue Zugangsdaten und verwendet Zertifikats- und Namensprüfung.
+     * @spec SPEC-416 Zeitbudget des Verbindungsaufbaus.
+     * @spec SPEC-417 Zeitbudget einer Anweisung.
+     */
+    @Test
+    fun uebergibtZeitbudgetsUndTLSBindungAnDenTreiber() {
+        val probe = ArchiveProbe()
+        val configuration = archiveConfig.copy(
+            connectTimeout = Duration.ofMillis(1150),
+            statementTimeout = Duration.ofMillis(2250),
+        )
+        probe.archive(configuration)
+        val properties = probe.logins.single().jdbcProperties("synthetischer-token")
+        assertEquals("writer", properties.getProperty("user"))
+        assertEquals("gegeben", properties.getProperty("password"))
+        assertEquals("verify-full", properties.getProperty("sslmode"))
+        assertEquals(ArchiveJdbcSocketFactory::class.java.name, properties.getProperty("sslfactory"))
+        assertEquals("synthetischer-token", properties.getProperty("sslfactoryarg"))
+        assertEquals("1.15", properties.getProperty("loginTimeout"))
+        assertEquals("2", properties.getProperty("connectTimeout"))
+        assertEquals("1150", properties.getProperty("sslResponseTimeout"))
+        assertEquals("4", properties.getProperty("socketTimeout"))
+        assertEquals("-c statement_timeout=2250", properties.getProperty("options"))
+    }
+
+    /** @spec SPEC-411 Nr. 7 Der öffentliche Archivkonstruktor prüft die Konfiguration vor der TLS-Bindung. */
+    @Test
+    fun prueftKonfigurationSchonAmOeffentlichenKonstruktor() {
+        val emptyTrust = java.security.KeyStore.getInstance("JKS").apply { load(null, null) }
+        val secrets = SecretProvider { throw AssertionError("Noch kein Verbindungsaufbau") }
+        assertFailsWithCode(ErrorCode.ARCHIVE_CONFIGURATION_INVALID) {
+            PostgresArchive(archiveConfig.copy(server = ""), secrets, ArchiveTlsProfile(emptyTrust), archiveClock)
+        }
+        assertFailsWithCode(ErrorCode.TRANSPORT_NOT_SECURED) {
+            PostgresArchive(archiveConfig, secrets, ArchiveTlsProfile(emptyTrust), archiveClock)
+        }
+    }
+
     private fun assertRejectsConfiguration(configuration: ArchiveDatabaseConfiguration) {
         val probe = ArchiveProbe()
         val secrets = SecretProvider { throw AssertionError("Konfigurationsprüfung muss vor Secret-Auflösung liegen") }
