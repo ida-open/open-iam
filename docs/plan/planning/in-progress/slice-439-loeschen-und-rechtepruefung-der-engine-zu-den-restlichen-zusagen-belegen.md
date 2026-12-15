@@ -253,15 +253,23 @@ Die geplanten Einzelproben trennen die Beobachtungen des Satzes und der Testgren
 | `ObjectRelationWriter.objectRemovalRelations` | Leere Eingangsmenge abweisen | Erfolgreicher Löschaufruf im Boundary-Fall |
 | Fixture am Ausgang eines abgewiesenen Aufrufs | Persistierte Abweichung im Wert oder der Version eines Referenzierers, je einzeln | Vollständiger Vergleich seiner gelesen Instanz im Negative-Fall |
 | Fixture am Ausgang eines abgewiesenen Aufrufs | Eine verbliebene Kante entfernen | Vergleich der eingehenden Kanten im Negative-Fall |
+| Fixture am Ausgang eines abgewiesenen Aufrufs | Ein erfolgreiches Löschereignis oder Löschaudit hinzufügen, je einzeln | Keine zusätzliche Outbox-Zeile bzw. kein erfolgreiches Löschaudit im Negative-Fall |
 | `ObjectComponent.deleteObjectRow` | Beim erfolgreichen Aufruf die Zielzeile stehen lassen | `OBJECT_NOT_FOUND` nach dem Löschen im Boundary-Fall |
-| `ObjectWriteEffects.deletedObject` | Löschereignis auslassen oder mit einer anderen Wirkung versehen | Sichtbare Löschwirkung in der Outbox im Boundary-Fall |
+| `ObjectWriteEffects.deletedObject` | Löschereignis auslassen oder seine Löschwirkung umstellen, je einzeln | Sichtbare Löschwirkung in der Outbox im Boundary-Fall |
 | `ObjectComponent.delete` | Erfolgreiches Löschaudit auslassen | `OBJECT_DELETE` mit `EXECUTED` im Boundary-Fall |
 | `ObjectComponent.deleteObjectRow` | Injizierte Speicherverletzung in einen anderen Fehler übersetzen | `OBJECT_REFERENCED` im vorhandenen Übersetzungsfall |
 | `RecalculationRightCheck.check` | Den Fehlercode ersetzen, den bestehenden Vermerk schreiben oder entfernen, je einzeln | Code bzw. kein Speicheraufruf für den Vermerk bei `POLICY_UNAVAILABLE` |
 
+Der Positivlauf `make -j2 solid-check test` auf `df1eb9d66` meldete Exit 0 nach 133 s. SOLID meldete 0 FAIL.
+Die neuen Fälle einschließlich des erlaubten Gegenbilds zum Worker und die bestehende Speicherübersetzung
+sind auf JDK 21 und 25 PASS. `40f003c59` hält die durch diesen Lauf geschriebenen Stempel. Die isolierten
+Einzelproben beginnen auf diesem Commit.
+
 Bei den Fixture-Varianten liegt der veränderte Testzustand nach dem beobachteten Abbruch vor dem erneuten Lesen.
 Damit prüfen sie empfindliche Zustandsorakel an der Testgrenze. Die daneben gelaufenen Mutationen machen getrennt
 sichtbar, wie die Engine auf eine verbleibende oder leere Referenzmenge und den injizierten Speicherfehler reagiert.
+Eine grüne Kontrolle ändert die interne Reihenfolge der Prüfung gewöhnlicher Referenzen. Der Bestand an
+Kanten und das Ergebnis der Abweisung sind bei beiden Reihenfolgen gleich.
 
 ## 4. Trigger
 
