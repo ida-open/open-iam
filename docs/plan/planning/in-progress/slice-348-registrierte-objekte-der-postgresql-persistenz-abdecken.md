@@ -143,6 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `PostgresRegisteredObjectStore.kt` | update | Anfragen, Bindewerte und Schreibergebnisse an der JDBC-Naht |
 | `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt` | update bei Bedarf | Rohe Spalten und Metadaten von der Naht, Wertzuordnung aus dem Snapshot darüber |
+| `RegisteredObjectListValuesTest.kt` | neu | Unit-Fälle zur Wertform und Reihenfolge in Listen |
 | JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ressourcen, Bindung und rohe Spalten der registrierten Tabellen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -219,6 +220,10 @@ Nr. 2 a) und b) behandeln den Wechsel des Schemas. Nr. 7 und 8 betreffen Tresor 
 Der kompositionsübergreifende Release-Nachweis aus
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) folgt seinem bestehenden
 Träger und ist keine Unit-Anforderung an den Speicher.
+
+**Teillieferung der Listenfälle.** `RegisteredObjectListValuesTest` führt die Zustände für die
+kanonische Schreibform von Dezimallisten und die Speicherung typisierter Text- und Ganzzahllisten aus.
+Die Teilnachweise gehören zu `SPEC-254` Nr. 6 und `SPEC-001`. Die DoD gilt für den gesamten Slice.
 
 ### Mutationsproben
 
