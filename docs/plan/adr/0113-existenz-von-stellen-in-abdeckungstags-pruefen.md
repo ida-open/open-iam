@@ -100,7 +100,7 @@ beide Stellen; dann wird geprüft, ob ein eindeutiger Zitierkontext erforderlich
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-14 | Proposed | [Entscheidungsvorschlag für Slice 443](../planning/in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md#entscheidung-und-übergabe) |
+| 2026-12-14 | Proposed | [Entscheidungsvorschlag für Slice 443](../planning/done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md#entscheidung-und-übergabe) |
 | 2026-12-15 | Accepted | Menschliche Freigabe zur Welle 11: „ja auch künftig prüfen -> also B“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.

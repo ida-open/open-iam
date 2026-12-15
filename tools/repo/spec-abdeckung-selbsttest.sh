@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0111 Nr. 2 d)).
+# spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0111, ADR-0113).
 # Aufruf: spec-abdeckung-selbsttest.sh
 # Aufbau: Je Beispiel aus tools/repo/spec-abdeckung/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git
 # ohne Commit, ohne Konfiguration des Rechners); tools/repo/spec-abdeckung.sh laeuft darin mit --wurzel. Gelesen wird
@@ -55,7 +55,7 @@ listenmarker-am-zaunende|s/if (zaun == "") sub(/sub(/
 zaunende-mit-text|s/ \&\& rest ~ \/\^\[ \\t\]\*\$\///
 fremder-zaun-schliesst|s/index(marke, zaun) == 1/length(marke) >= length(zaun)/
 kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/substr(marke, 1, 1) == substr(zaun, 1, 1)/
-werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/s/if (werkzeug == 2) printf "W\\t%s\\n", id//
+werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/d
 lh-rb-als-festlegung|s/\$1 == "L" \&\& \$2 !~ \/^LH-RB-\//$1 == "L"/
 katalog-uebersehen|s/printf "K\\t%s\\n", id$/id = id/
 verfeinerung-uebersehen|s/printf "V\\t%s\\t%s\\n", id, anker(\$0)/id = id/
@@ -77,12 +77,37 @@ lastenheft-uebersehen|s/printf "L\\t%s\\t%s\\n", id, anker(\$0)/id = id/
 lh-ueberschrift-der-spezifikation|s/^datei == "L" \&\& \/\^#+/\/^#+/
 tabelle-des-lastenhefts-als-katalog|/^datei != "S" { next }$/d
 spec-ueberschrift-uebersehen|/^\tprintf "S\\t%s\\n", id$/d
-spec-tabellenzeile-uebersehen|s/{ printf "S\\t%s\\n", id; if (werkzeug/{ if (werkzeug/
+spec-tabellenzeile-uebersehen|/^\t\tprintf "S\\t%s\\n", id$/d
 lh-in-tabelle-als-katalog|s/else if (id !~ \/^LH-\/ \&\& /else if (/
 fallname-als-klasse|/gsub(\/(^|\[^A-Za-z0-9_\])fun\[ \\t\]+`/d
 schlusszeile-verworfen|s/^\t\tif (klammer > 0) next$/\t\tnext/
 quellenliste-ohne-exit-2|s/>"\$arbeit\/quellen" ||$/>"$arbeit\/quellen" || true ||/
 bericht-ohne-eintrag|s/END { if (n == 0 \&\& NR > 0) exit 3 }/END { }/
+stelle-ohne-nummernpruefung|/return nummertext(g\["nr"\])$/d
+stelle-ohne-buchstabenpruefung|/^\tif (g\["buchstabe"\] != ""/,+1d
+buchstabe-ohne-nummernkontext|s/glieder\[\$2, \$3, \$4, \$5\] = 1;/& buchstaben[$2, $3, $5] = 1;/;s/(k SUBSEP g\["nr"\] SUBSEP g\["buchstabe"\]) in glieder/(k SUBSEP g["buchstabe"]) in buchstaben/
+folge-nur-erste-stelle|s/if (match(rest, \/\^(, \*|und +|bis +)\/))/if (0)/
+nummer-im-zaun|/^zaun != "" { next }$/i zaun != "" \&\& /^[1-9][0-9]*[.][ \\t]+/ { nummer = substr($0, 1, index($0, ".") - 1); gliederungsmarke("") }
+stelle-aus-nachbarabschnitt|s/abschnitt = FNR; anmerkung = nummer = ""/anmerkung = nummer = ""/
+kennung-ohne-stelle-meldet-befund|s/if (!lies_stelle(s, "", links)) return ""/if (!lies_stelle(s, "", links) \&\& anm == "") return "Nr. 0"/
+tote-kennung-meldet-stelle|s/"nicht-definiert", \$6; befunde++; next/"nicht-definiert", $6; befunde++; if ($8 !~ \/^Nr[.] \/) next/
+numerischer-zusatz-bricht-stellenfolge|/sub(\/\^( \*\\(.*rest)$/d
+tabellenbindung-ohnedieselbe-anmerkung|s/tabellenabschnitt\[\$2, \$4\]/tabellenabschnitt[$2]/;s/tabellenabschnitt\[id, anm\]/tabellenabschnitt[id]/
+nummernbereich-absteigend|/if (length(vn) > length(bn)/s/return 0$/return 1/
+buchstabenbereich-absteigend|s/if (i > ende) return 0/if (i > ende) return 1/
+buchstabenbereich-ohne-nummernkontext|s/ || ("n" vn) != ("n" bn)//
+nummernbereich-nur-grenzen|s/if (!((k SUBSEP n SUBSEP "") in glieder))/if ((("n" n) == ("n" vn) || ("n" n) == ("n" bn)) \&\& !((k SUBSEP n SUBSEP "") in glieder))/
+buchstabenbereich-nur-grenzen|s/if (!((k SUBSEP vn SUBSEP substr(alphabet, i, 1))/if ((i == index(alphabet, vb) || i == ende) \&\& !((k SUBSEP vn SUBSEP substr(alphabet, i, 1))/
+stelle-mit-befund-zaehlt|s/"stelle-nicht-definiert", \$6 " " fehlt; befunde++; next/"stelle-nicht-definiert", $6 " " fehlt; befunde++/
+zahl-nur-alte-satzzeichen|s/!markenende(substr(s, RLENGTH + 1))/substr(s, RLENGTH + 1) !~ \/^([ .,;:]|$)\//
+buchstabe-nur-alte-satzzeichen|s/markenende(substr(rest, 3))/substr(rest, 3) ~ \/^([ .,;:]|$)\//
+zahl-ignoriert-wortgrenze|s/ || !markenende(substr(s, RLENGTH + 1))//
+buchstabe-ignoriert-wortgrenze|s/ \&\& markenende(substr(rest, 3))//
+wortgrenze-ohne-utf8|s/^LC_ALL=C\.UTF-8 awk "\$ZUSAMMEN"/LC_ALL=C awk "$ZUSAMMEN"/
+anmerkung-ohne-komma|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^und +/, "", rest)@
+anmerkung-ohne-und|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^(, *)/, "", rest)@
+anmerkungsbereich-als-freitext|/if (match(rest, \/^bis +\/) \&\& lies_stelle/,+1d
+unterpunkt-ohne-null|/sub(\/\^( \*\\(.*rest)$/s/\[0-9\]+/[1-9][0-9]*/
 zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
 # Helfer der Beispiele.
@@ -125,6 +150,8 @@ basis() {
 		### LH-FA-03 — Überschrift in der Spezifikation
 
 		### SPEC-001 — Eins
+
+		1. Nummerierte Stelle der Festlegung
 
 		| ID | Ablauf |
 		|---|---|
