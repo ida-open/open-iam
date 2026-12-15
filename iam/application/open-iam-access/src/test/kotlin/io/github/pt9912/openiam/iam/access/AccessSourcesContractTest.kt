@@ -30,12 +30,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Kataloge der Rollen- und der Vormerkungsquelle (SPEC-304 Nr. 1) gegen [RecordEffectiveRoles] und
- * [RecordPlannedAccess] über den gebundenen Doubles von `RecordStore` und `ObjectStore`, dazu je ein Fall der
- * Zustandsfilter auf den Zeilen der Tabellen; der Fall der Vormerkungsquelle nennt das Ende der Vormerkung, das der
- * Katalog nicht anlegt. Gezählt wird jeder Aufruf der Quelle an diese beiden Ports.
+ * Die Kataloge der Rollen- und der Vormerkungsquelle laufen gegen [RecordEffectiveRoles] und
+ * [RecordPlannedAccess] über die gebundenen Doubles von `RecordStore` und `ObjectStore`. Die lokalen Fälle
+ * lesen zusätzlich die Zustandsfilter der Quellen und die Zeitgrenze der Vormerkung.
  */
 class AccessSourcesContractTest {
+    /** @spec SPEC-304 Nr. 1 Katalog der Mandantentrennung für EffectiveRoleSource */
     @Test
     fun `Rollenquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource`() {
         EffectiveRoleSourceContract.run("memory-records") {
@@ -44,6 +44,7 @@ class AccessSourcesContractTest {
         }.assertPassed()
     }
 
+    /** @spec SPEC-304 Nr. 1 Katalog der Mandantentrennung für PlannedRelationSource */
     @Test
     fun `Vormerkungsquelle hält den ISO-01-Katalog über den Satzspeicher der Schemaressource`() {
         PlannedRelationSourceContract.run("memory-records") {
@@ -132,11 +133,9 @@ class AccessSourcesContractTest {
     }
 
     /**
-     * `effective` liefert jede wirksame Zuweisung, auch wenn eine Identität mehr Zuweisungen hat, als eine Seite des
-     * Satzspeichers fasst.
+     * `effective` liefert jede wirksame Zuweisung, auch über mehr als eine Seite des Satzspeichers.
      *
-     * @spec SPEC-388 Nr. 1
-     * @spec SPEC-388 Nr. 1 e) (1)
+     * @spec SPEC-388 Nr. 1 und e) (1) Vollständigkeit von effective
      */
     @Test
     fun `Rollenquelle liefert wirksame Zuweisungen über mehrere Seiten vollständig`() {
@@ -151,8 +150,7 @@ class AccessSourcesContractTest {
     /**
      * `unended` liefert jede nicht beendete Zuweisung, auch über mehr als eine Seite des Satzspeichers.
      *
-     * @spec SPEC-388 Nr. 1
-     * @spec SPEC-388 Nr. 1 e) (1)
+     * @spec SPEC-388 Nr. 1 und e) (1) Vollständigkeit von unended
      */
     @Test
     fun `Rollenquelle liefert nicht beendete Zuweisungen über mehrere Seiten vollständig`() {
@@ -170,8 +168,7 @@ class AccessSourcesContractTest {
     /**
      * `planned` liefert jede Vormerkung, auch über mehr als eine Seite des Satzspeichers.
      *
-     * @spec SPEC-388 Nr. 1
-     * @spec SPEC-388 Nr. 1 e) (2)
+     * @spec SPEC-388 Nr. 1 und e) (2) Vollständigkeit von planned
      */
     @Test
     fun `Vormerkungsquelle liefert Vormerkungen über mehrere Seiten vollständig`() {
