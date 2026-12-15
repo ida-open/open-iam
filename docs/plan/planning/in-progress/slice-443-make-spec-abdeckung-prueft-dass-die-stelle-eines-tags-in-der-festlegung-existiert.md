@@ -209,6 +209,23 @@ Zuordnung zum Wortlaut behalten die Träger oder Grenzen aus §1. Keine neue Aus
   `stelle-nicht-definiert: SPEC-120 Nr. 5` melden. `codezaun_am_listenmarker` belegt zusätzlich die Öffnungsform
   am Listenmarker.
 
+### Nacharbeit zur Formgrenze des Markers
+
+Die unabhängige Prüfung auf `a194e5c9c` bezeichnet in `30901b943` drei Übergänge derselben Zustandsklasse. Die
+Gegenprobe `stellen_formgrenzen` verwendet definierte Abschnitte mit eigener Nummernfolge vor und unter `Anm. 1`.
+Jeder Tag steht an einem eigenen Fall. Der Lauf vergleicht die genaue Befundmenge und den unveränderten Freitext
+aller gültigen Tags sowie ihre Zählung in der Matrix.
+
+| Review | Eingang und Orakel nach `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 4 | Mutation |
+|---|---|---|
+| F-1 | Satzzeichen, Anführungszeichen und Ellipse begrenzen vollständige Nummern, Buchstaben und Anmerkungen. Fehlende Marker melden genau den Stellenbefund. Angrenzende Buchstaben und `_` sind Wortfortsetzungen. Die bisherige Behandlung expliziter und übernommener Dezimalanfänge bleibt im Vergleich belegt. | Nummer oder Buchstabe nur mit alter Satzzeichenmenge lesen, oder ihre Wortgrenze jeweils weglassen |
+| F-2 | Auf `Anm. 1` folgen erste Nummer oder freier Buchstabe direkt, nach Komma oder `und`; Gliederung und Befund bleiben unter `Anm. 1`. Anmerkung allein und Anmerkung mit einer Prosa-Fortsetzung zählen. | Komma beziehungsweise `und` nach Anmerkung auslassen |
+| F-3 | Auf Buchstabe oder Nummer folgen optional Unterpunkte `(1)`, `(0)` und `(01)` vor `und`, Komma oder `bis`. Jeder spätere erkennbare Marker wird geprüft. Ein ausgeschriebener Klammerzusatz beginnt den übrigen Freitext. | Unterpunkte wieder auf positive Zahlen ohne führende Null begrenzen |
+
+Die Satzzuordnung in §7 führt die Fälle bei Markergrenze, Anmerkungsanfang, Trennwörtern und Unterpunkten nach.
+Die Änderung betrifft weiterhin nur den Freitextbeginn. Der Befundvorrang und die Verknüpfung von Klassen- und
+Fall-Tags verwenden dieselben Ausgänge aus §3.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
