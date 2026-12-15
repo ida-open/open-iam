@@ -392,8 +392,9 @@ Klauseln im Freitext. In beiden Läufen meldete der Sensor für die zugehörigen
 | `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang schreibt allein … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
 | `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang führt einen … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
 
-Die Fallliste der Nacharbeit führt für den Freigabeaufruf `SPEC-240` Nr. 1 und für den Aufruf
-mit bestehender Relation `SPEC-388` Nr. 1 a) und `SPEC-440` Nr. 2 e) sowie Nr. 5 d), e), i) und k).
+Die Fallliste der Nacharbeit führt für den Freigabeaufruf `SPEC-240` Nr. 1. Für den Aufruf mit bestehender
+Relation führt sie `SPEC-341` Nr. 1 c), `SPEC-386` Nr. 6, `SPEC-388` Nr. 1 a) und `SPEC-440` Nr. 2 e)
+sowie Nr. 5 a), d), e), h), i) und k).
 Das Versionskonflikt-Kriterium von
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ist in der
 emittierten Fallliste den Fällen zum Versionskonflikt zugeordnet.
