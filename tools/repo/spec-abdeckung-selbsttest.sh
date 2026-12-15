@@ -103,6 +103,7 @@ zahl-nur-alte-satzzeichen|s/!markenende(substr(s, RLENGTH + 1))/substr(s, RLENGT
 buchstabe-nur-alte-satzzeichen|s/markenende(substr(rest, 3))/substr(rest, 3) ~ \/^([ .,;:]|$)\//
 zahl-ignoriert-wortgrenze|s/ || !markenende(substr(s, RLENGTH + 1))//
 buchstabe-ignoriert-wortgrenze|s/ \&\& markenende(substr(rest, 3))//
+wortgrenze-ohne-utf8|s/^LC_ALL=C\.UTF-8 awk "\$ZUSAMMEN"/LC_ALL=C awk "$ZUSAMMEN"/
 anmerkung-ohne-komma|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^und +/, "", rest)@
 anmerkung-ohne-und|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^(, *)/, "", rest)@
 anmerkungsbereich-als-freitext|/if (match(rest, \/^bis +\/) \&\& lies_stelle/,+1d

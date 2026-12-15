@@ -56,8 +56,9 @@ legen den Kontext fest. Eine Kennung aus einer Tabellenzeile bindet ihre Anmerku
 Die Prüfung läuft je Tag vor der Zusammenführung von Klassen- und Fall-Tags. Ein gültiger Tag derselben Kennung
 zählt auch bei einem Stellenbefund auf einer anderen Zeile.
 
-Ein Satzzeichen kann einen vollständigen Stellenmarker abschließen, etwa bei `Nr. 9?` oder `a)…`. Nach einer
-Anmerkung kann die erste Nummer oder der erste freie Buchstabe direkt, nach Komma oder nach `und` folgen.
+Ein Stellenmarker endet am Ende des Freitextes oder vor einem Zeichen außerhalb von Buchstaben, Zahlen und
+Unterstrich. Die Wortzeichenklasse gilt für Unicode und die Fallliste hält die ursprüngliche Schreibweise.
+Nach einer Anmerkung kann die erste Nummer oder der erste freie Buchstabe direkt, nach Komma oder nach `und` folgen.
 Numerische Unterpunkte wie `(0)` und `(01)` bleiben im Freitext und lassen eine Folgestelle nach dem Trennwort
 prüfbar. Zwei erkennbare Grenzen auf verschiedener Ebene ergeben einen Befund für den Bereich.
 

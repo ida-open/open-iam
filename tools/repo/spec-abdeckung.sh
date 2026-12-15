@@ -344,10 +344,8 @@ $1 == "T" {
 }
 # Definiert ist allein, was DEFINITIONEN als L, V, S oder K liefert; die Form der Kennung haelt DEFINITIONEN.
 function gueltig(k) { return (k in def) }
-# LC_ALL=C haelt die Kennungssyntax bytefest. Typografische Trennzeichen stehen als ganze Zeichen im Muster.
-function markenende(s) {
-	return s ~ /^($|[[:space:][:punct:]]|…|·|‐|‑|‒|–|—|―|„|“|”|‚|‘|’|«|»|‹|›)/ && s !~ /^_/
-}
+# Die Wortgrenze liest Buchstaben und Zahlen in der UTF-8-Locale dieses Programms.
+function markenende(s) { return s !~ /^[[:alnum:]_]/ }
 function anfangszahl(s) {
 	if (!match(s, /^[1-9][0-9]*/) || !markenende(substr(s, RLENGTH + 1))) return ""
 	return substr(s, 1, RLENGTH)
@@ -482,7 +480,7 @@ END {
 	for (p in aufbau) if (p in getaggt) print "I", p ": Stellen ohne Erkennung:" aufbau[p]
 }
 AWK
-awk "$ZUSAMMEN" "$arbeit/eingang" >"$arbeit/zusammen" || die "die Zusammenfuehrung scheitert"
+LC_ALL=C.UTF-8 awk "$ZUSAMMEN" "$arbeit/eingang" >"$arbeit/zusammen" || die "die Zusammenfuehrung scheitert"
 
 mkdir -p build/spec-abdeckung docs/developer || die "die Ablage ist nicht anlegbar"
 {
