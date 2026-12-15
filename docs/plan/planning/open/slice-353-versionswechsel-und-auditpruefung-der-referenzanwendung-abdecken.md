@@ -69,8 +69,8 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
   Der Berechnungsstand-Installer trägt seine Altbestandsregeln im Adapter (slice-339). In `Referenzschema`
   zählt seine Delegation. `BlfModelMeasurement` gehört zur Messung von `make skalierungsmessung` (Welle §6).
 - Bestehende Unit-Kommentare trägt [slice-459](slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
-  Die neuen Orakel bleiben im Quellsatz `test`. Ein Durchstich zählt als Kompositionsbeleg und kann eine mögliche
-  JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
+  Die neuen Unit-Orakel liegen im Quellsatz `test`. Der bestehende PostgreSQL-Träger hält die physische Wirkung (§3).
+  Ein Durchstich kann eine JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
 - Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,
   Mandantenlöschlauf sowie Prozess, Broker, Tresor und Keycloak liegen in der geplanten Welle 007 bei
   [456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
@@ -92,15 +92,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Lieferpunkte
 
-- [ ] Versionswechsel. Die Fälle beobachten je beide Schema- und Katalogbindungen vor DDL und vor Commit,
-      die unveränderte Generatorausgabe, die vollständige Menge der Historientabellen und den Rückweg bei
-      Abweichung. PostgreSQL belegt Text- und Herkunftserhalt sowie exklusive Sperre und tatsächliches Rollback.
-- [ ] Schemaeingänge. Der vorhandene Bytevergleich des Registry-Profils bleibt Beleg. Die Fälle halten zusätzlich
-      die Auswahl der vorgesehenen Module und Tabellen je betroffenem Profil sowie die Delegation des
-      Berechnungsstand-Installers. §3 weist die ausführbaren Datenbank- und Generatorbelege aus.
+- [ ] Versionswechsel. Die Fälle prüfen beide Schemaartefakte vor dem Öffnen der Installationsverbindung,
+      den Ausgangskatalog unter Sperre vor DDL und den Zielkatalog vor Commit. Sie beobachten die unveränderte
+      Generatorausgabe, die vollständige Historienmenge und den Rückweg bei Abweichung. Die Bestandsfälle
+      gegen PostgreSQL belegen Text- und Herkunftserhalt und tatsächliches Rollback. Die Sperrwirkung braucht die
+      in §3 benannte Beobachtung an der Datenbank.
+- [ ] Schemaeingänge. Die vorhandenen Fixture-Bytevergleiche für Registry und Berechnungsstand bleiben Belege.
+      Die Fälle halten die Auswahl der vorgesehenen Module und Tabellen je betroffenem Profil sowie die
+      Delegation des Berechnungsstand-Installers. §3 weist die Datenbank- und Generatorbelege aus.
 - [ ] Offline-Audit. Die Einsatzfälle unterscheiden Mandanten und Installation, fehlende und geladene leere
-      Schlüsselbestände sowie die Ausgabe und die Rangfolge der Status 0, 1 und 2. Die Schlüsseldatei liefert
-      ausschließlich öffentliche Schlüssel ihres jeweiligen Geltungsraums und die zugehörige bekannte Sequenz.
+      Schlüsselbestände, die JSON-Ausgabe und die Rangfolge der fachlichen Status 0, 1 und 2. Die Prüfung
+      erhält die bekannte Sequenz als Portargument. Die Datei liefert die öffentlichen Schlüssel des
+      abgefragten Geltungsraums.
 
 ### Abnahme und Closure
 
@@ -113,15 +116,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jede tragende Entscheidung aus §3 hat eine beobachtete Einzelgegenprobe im getrennten Arbeitsbaum
       des committeten Stands. Die Tabelle nennt Stelle, Einzeländerung und roten Fall; das Orakel stammt
       aus der zugesagten Grenze und lässt offen gelassene Varianten zu (`AGENTS.md` §3.7 und §3.9).
-- [ ] Der Diff enthält Unit-Fälle, nötige schmale Testnähte aus §3, die generierte Matrix, Dokumentation,
+- [ ] Der Diff enthält Unit-Fälle, bei Bedarf den PostgreSQL-Fall und Testnähte aus §3, die generierte Matrix,
       Untergrenzen und Laufstempel. Jeder betroffene Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
       `make spec-abdeckung` endet mit Exit 0 ohne Formbefund; die Matrix stammt aus dem letzten Merge-Stand.
 - [ ] `make gates` und `make stempel-check` sind grün. Eine fehlende gültige Integrations- oder Generator-Einheit
       wird nach `make contract-test` mit `make integration-test` erneuert und ihr Stempel committet
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Wegen der Änderungen unter `referenzanwendung/` fährt die Closure `make e2e-embedded` und
-      `make keycloak-e2e-embedded` nacheinander, nach letztem Merge von `main` in den Zweig und vor dem Merge
-      nach `main`. §7 verankert Exit 0 und Commit je Target. Bei Rot geht der Stand an den Implementer zurück
+- [ ] Wegen der Änderungen unter `referenzanwendung/` fährt die Closure alle E2E-Targets nach `SPEC-542`
+      Anm. 10 Nr. 1 nacheinander. Das sind derzeit `make e2e-embedded` und `make keycloak-e2e-embedded`. Sie
+      laufen nach letztem Merge von `main` in den Zweig und vor dem Merge nach `main`. §7 verankert Exit 0
+      und Commit je Target. Bei Rot geht der Stand an den Implementer zurück
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -145,6 +149,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RegistryTextUpgrade.kt`, `RegistryTextUpgradePlan.kt`, `ObjectVersionProvenanceUpgrade.kt` unter `referenzanwendung/src/main/` | bedingt | Naht um physische Katalogoperationen; neutralen Plan bereits mit echten Dateien prüfen |
 | `Referenzschema.kt` unter `referenzanwendung/src/main/` | bedingt | Auswahl und Delegation am Testeingang prüfen; Ableitung und Dateiausgabe verwenden die vorhandenen Schnittstellen |
 | `AuditChainVerification.kt` unter `referenzanwendung/src/main/` | bedingt | Auswertung über vorhandenen `AuditVerifier` plus schmalen Mandantenleseeingang erreichbar machen; `AuditOperatorKeyFile` bereits über Datei testbar |
+| `RegistryTextUpgradeDurchstichTest.kt` im Quellsatz `durchstich` | bedingt | Sperrwirkung und nach erfolgreichem Upgrade erhaltenes SQL-NULL am PostgreSQL-Träger beobachten |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Neu erzeugte Matrix, Test- und Messstempel aus echten Läufen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebung | Sperrklinke, gleicher Wert in beiden Trägern |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und -Beschreibung | bedingt | Folgepflicht bei der ersten geeigneten JDBC-Klassenausnahme |
@@ -169,26 +174,34 @@ Abdeckungsziel oder passt der Rest nicht in eine Review-Sitzung, schneidet der P
   Aufrufe der vorhandenen Upgrade-Einstiege statt eines Doubles für JDBC oder für den Schemaadapter.
 - Der Auswertungsschritt erhält bei Bedarf die Mandantenauflistung und den bestehenden `AuditVerifier`
   als Eingänge. Die Produktionsbindung entsteht weiterhin über `AuditVerificationComposition`.
-  Der Unit-Fall liefert Prüfberichte aus dem Port und liest die JSON-Ausgabe. Für den Schlüsselbestand nutzt
-  er ein temporäres TSV mit synthetischen öffentlichen Schlüsselwerten.
+  Der Unit-Fall liefert Prüfberichte aus dem Port und liest die JSON-Ausgabe. Der Aufruf am Port und die
+  Ausgabefelder werden getrennt beobachtet. Die bekannte Sequenz kommt aus dem Betreiberbestand in den Aufruf.
+  Die Sequenz einer Befundstelle kommt aus dem Bericht. Für den Schlüsselbestand nutzt der Fall ein temporäres
+  TSV mit öffentlichen Schlüsseln aus Testschlüsselpaaren.
 
 ### Satz- und Zustandsmatrix
 
 | Stelle und Eingänge | Beobachtbares Ergebnis in Unit | Produkt- oder Integrationsbeleg und Grenze |
 |---|---|---|
-| `SPEC-282` Einleitung und Nr. 1 a)–c), `SPEC-256` Nr. 1 und 6. Registry mit gleichen Typen und Modulen, mit abweichender Typbeschreibung, Legacy- und Berechnungsstand-Profil. | Gleiche Eingabe liefert zweimal bytegleiche Datei. Unterschiedliche Typbeschreibung zeigt sich in der Registry-Datei. Profil- und Delegationsfälle prüfen Modul-/Tabellenmenge und den unveränderten Inhalt bis zum vorgesehenen Installereingang. | `DdlFixtureCoreTest` belegt im Unit-Bestand den Vergleich `Referenzschema.registry` mit dem Commit-Fixture. `PostgresSchemaDurchstichTest` hält Tabellen und Indizes am realen Produkt. Generator, Adapterableitung und Datenbankwirkung je Komposition liegen in deren eigenen Läufen. Das Ablageschema trägt 341; Pins und Herkunft nach `SPEC-282` Nr. 2/3 hält der Build. |
-| `SPEC-256` Nr. 2 a) und b), `SPEC-282` Nr. 1 c). Vollständiger gebundener Registry-Text-Plan; je abweichender Schemafingerabdruck, fehlender Konvertierungsbeleg, unzulässiger Planstatus oder abweichende DDL/Report-Fassung. Je passender und unpassender Ausgangs- und Zielkatalog. | Beide Dateifingerabdrücke und Katalogwerte separat gebunden. Artefaktabweichung stoppt vor Öffnen der Installationsverbindung. Ausgangsabweichung stoppt vor DDL; Zielabweichung endet mit Rücknahme. Der Erfolg verlangt die beobachtete Folge exklusiver Zugang, Prüfung des Ausgangs, DDL, Zielprüfung, Commit. | `RegistryTextUpgradeDurchstichTest` führt beide Kataloge und echte Altwerte durch den gebundenen Übergang. Er beobachtet den Rollback, erhält SQL-NULL und die Historie und prüft fachliche Gleichheit und exakte Eindeutigkeit. Die Ausgabe des Generators trägt das SQL-Orakel. |
-| `SPEC-256` Nr. 2 c), `SPEC-441` Nr. 4 f) (1). Schema mit echter Historie, zusätzlicher ähnlich benannter Objekttabelle und falscher Schlüsselform; vollständiger bzw. unvollständiger Plan; Ursprung ohne Spalte und Ziel mit nullable Herkunft, abweichender Typ oder Form. | Die Projektion übernimmt allein Historien mit dem vorgesehenen Schlüssel, deterministisch und mit der vorgesehenen Herkunftsspalte allein im Ziel. Unvollständige Historienmenge und falsche Spaltenform stoppen im jeweils zuständigen Katalogvergleich. | `ProvenanceUpgradeCatalogTest` prüft die vollständige Menge und weist einen Teilplan vor DDL ab. `ObjectVersionProvenancePostgresTest` hält reale Altzeilen in Registry und Legacy, SQL-NULL und die neue Version am Objektport. Herkunft nach Outbox-Bereinigung ist sein eigener Fall; Adapterpersistenz trägt 340. |
-| `SPEC-222` Nr. 4 a), e)–g), `SPEC-352` Nr. 4, `SPEC-482` Nr. 1 und 2. Ergebnis ohne Befund, nur `NOTICE`, `NOT_EXECUTED`, `MANIPULATION`, Mischung aus letzterem und nicht ausführbarer Prüfung. Mehrere Mandanten und Installation, bekannte und fehlende Sequenz je Geltungsraum. | Beobachtete Portaufrufe und JSON-Zeilen behalten Geltungsraum, passende bekannte Sequenz und vorhandene Befundstellen. Bei fehlender Prüfung bleiben Prüfgrenzen aus und Befunde leer. Ausgaben enthalten weder Audit-Nutzinhalte noch Schlüsselmaterial. Exit 1 hat Vorrang, dann 2, sonst 0. JUnit prüft die Menge der geprüften Geltungsräume. | `AuditVerifierDurchstichTest` beobachtet die produktiven Portfälle AVR-SC-01 bis AVR-SC-03, den Operator-JVM-Aufruf mit Status 0/1/2 und den reinen `NOTICE`-Fall mit Exit 0. Kettenprüfung und Lesebild liegen hinter dem Port; `StoredAuditVerifierTest` und die Adapterbelege tragen diese Teile. Restore und Retention haben ihre eigenen Auslöser. |
-| `SPEC-222` Nr. 4 h) und Nr. 6, `SPEC-352` Nr. 3, `SPEC-458` Nr. 1 und 3. Geladener leerer Geltungsraum, fehlender Geltungsraum, unlesbare oder mehrdeutige Datei, unterschiedliches Keymaterial mit gleicher Kennung in disjunkten Beständen, ED25519 oder ECDSA mit Metadaten. | Geltungsraum mit Zeile und ohne Schlüssel liefert leer. Fehlender Bestand ist ungeladen; eine unlesbare bzw. mehrdeutige Datei liefert keinen Teilbestand. Schlüssel und bekannte Sequenz werden je Bereich gelesen, Installation ohne Mandant. Die Einheit kennt nur öffentliche Schlüssel und bietet keinen wirksamen Signaturweg. | [Betreiberanleitung](../../../../docs/referenzanwendung/audit-pruefung.md) trägt TSV und öffentlichen Schlüsselbestand. Der JVM-Fall beobachtet ungeladene Bereiche und weist einen mehrdeutigen Bestand bei gleicher Schlüsselidentität ab. Dateirechte schützen die Ausführungsumgebung. Signaturnachweise und Gültigkeitsentscheidungen liegen im Kern. |
+| `SPEC-282` Einleitung und Nr. 1 a)–c), `SPEC-256` Nr. 1 und 6. Registry mit gleichen Typen und Modulen, mit abweichender Typbeschreibung, Legacy- und Berechnungsstand-Profil. | Gleiche Eingabe liefert zweimal bytegleiche Datei. Unterschiedliche Typbeschreibung zeigt sich in der Registry-Datei. Profil- und Delegationsfälle prüfen Modul-/Tabellenmenge und den unveränderten Inhalt bis zum vorgesehenen Installereingang. | `DdlFixtureCoreTest` vergleicht `Referenzschema.registry` und `recalculationStands` jeweils bytegleich mit ihrem Commit-Fixture. `PostgresSchemaDurchstichTest` beobachtet die IAM-Modultabellen, die Command-Tabelle und zwei benannte Indizes der vorbereiteten Datenbank. `RecalculationStandUpgradePostgresTest` liest den Altbestand nach dem Generatorübergang und beobachtet den Worker. Generator, Adapterableitung und weitere Kompositionen haben ihre eigenen Läufe. Das Ablageschema trägt 341; Pins und Herkunft nach `SPEC-282` Nr. 2/3 hält der Build. |
+| `SPEC-256` Nr. 2 a) und b), `SPEC-282` Nr. 1 c). Vollständiger gebundener Registry-Text-Plan; je abweichender Schemafingerabdruck, fehlender Konvertierungsbeleg, unzulässiger Planstatus oder abweichende DDL/Report-Fassung. Je passender und unpassender Ausgangs- und Zielkatalog. | Beide Dateifingerabdrücke und Katalogwerte separat gebunden. Artefaktabweichung stoppt vor Öffnen der Installationsverbindung. Ausgangsabweichung stoppt vor DDL; Zielabweichung endet mit Rücknahme. Der Erfolg verlangt die beobachtete Folge exklusiver Zugang, Prüfung des Ausgangs, DDL, Zielprüfung, Commit. | `RegistryTextUpgradeDurchstichTest` beobachtet Abweichungen beider Kataloge und den erhaltenen Ausgangsstand nach Zielabweichung. Der Rollback-Vergleich liest SQL-NULL direkt. Nach dem Erfolg liest der Fall Altwerte, fehlende optionale Werte und Historie am Objektport und prüft fachliche Gleichheit und Eindeutigkeit. Die Generatorausgabe trägt das SQL-Orakel. Erfolgreicher NULL-Erhalt und Sperrwirkung brauchen je eine direkte Datenbankbeobachtung. |
+| `SPEC-256` Nr. 2 c), `SPEC-441` Nr. 4 f) (1). Schema mit echter Historie, zusätzlicher ähnlich benannter Objekttabelle und falscher Schlüsselform; vollständiger bzw. unvollständiger Plan; Ursprung ohne Spalte und Ziel mit nullable Herkunft, abweichender Typ oder Form. | Die Projektion übernimmt allein Historien mit dem vorgesehenen Schlüssel, deterministisch und mit der vorgesehenen Herkunftsspalte allein im Ziel. Unvollständige Historienmenge und falsche Spaltenform stoppen im jeweils zuständigen Katalogvergleich. | `ProvenanceUpgradeCatalogTest` prüft die vollständige Menge und weist einen Teilplan in der Vorbereitung gegen beide Referenzkataloge sowie bei der Installation vor DDL ab. `ObjectVersionProvenancePostgresTest` prüft alte Registry- und Legacy-Versionen ohne Beleg, die Zielabweichung mit Rollback im Registry-Pfad sowie den Herkunftsbeleg der neuen Registry-Version am Objektport. Herkunft nach Outbox-Bereinigung ist sein eigener Fall. Adapterpersistenz trägt Slice 340. |
+| `SPEC-222` Nr. 4 a), e)–g), `SPEC-352` Nr. 4, `SPEC-482` Nr. 1 und 2. Ergebnis ohne Befund, nur `NOTICE`, `NOT_EXECUTED`, `MANIPULATION`, Mischung aus letzterem und nicht ausführbarer Prüfung. Mehrere Mandanten und Installation, bekannte und fehlende Sequenz je Geltungsraum. | Die Portaufrufe erhalten je Geltungsraum seine bekannte Sequenz. Die JSON-Zeilen nennen die geprüften Geltungsräume und vorhandenen Befundstellen, bei `NOT_EXECUTED` ohne Prüfgrenzen und mit leerer Befundliste. Die Ausgabe enthält keine Audit-Nutzinhalte oder Schlüssel. Status 1 hat Vorrang vor 2, sonst 0. | `AuditVerifierDurchstichTest` belegt AVR-SC-01 bis AVR-SC-03 mit dem PostgreSQL-Portaufbau der Vertragsfälle. Der Operator-JVM-Fall prüft die Status 0, 1 und 2 in getrennten Aufrufen und weist einen Befund bei erhöhter bekannter Sequenz aus. Ein weiterer JVM-Fall belegt `NOTICE` mit `FINDINGS`, Zeitfenster und Status 0. Die gemeinsame Rangfolge prüft der neue Unit-Fall. `StoredAuditVerifierTest` und die Adapterbelege tragen Kettenprüfung und Lesebild. Restore und Retention haben ihre eigenen Auslöser. |
+| `SPEC-222` Nr. 4 h) und Nr. 6, `SPEC-352` Nr. 3, `SPEC-458` Nr. 1 und 3. Geladener leerer Geltungsraum, fehlender Geltungsraum, unlesbare oder mehrdeutige Datei, verschiedenes Schlüsselmaterial mit gleicher Kennung in getrennten Beständen, dasselbe Schlüsselpaar in zwei Bereichen, `ED25519` oder `ECDSA_P256` mit Metadaten. | Geltungsraum mit Zeile und ohne Schlüssel liefert leer. Fehlender Bestand ist ungeladen; eine unlesbare bzw. mehrdeutige Datei liefert keinen Teilbestand. Schlüssel und bekannte Sequenz werden je Bereich gelesen, Installation ohne Mandant. Die Einheit kennt nur öffentliche Schlüssel und bietet keinen wirksamen Signaturweg. | [Betreiberanleitung](../../../../docs/referenzanwendung/audit-pruefung.md) trägt TSV und öffentlichen Schlüsselbestand. Der JVM-Fall beobachtet einen ungeladenen Bereich und die Abweisung desselben öffentlichen Schlüssels in zwei Bereichen bei abweichender Base64-Darstellung. Die Prüfung der P-256-Kurve und die Signaturwirkung trägt die Kettenprüfung. Dateirechte gehören zur Ausführungsumgebung. |
 
 Der Nachweisstand steht in
 [429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#7-closure-notiz)
-§7. Die PostgreSQL-Fälle belegen die konkreten Übergänge. Die drei Audit-Portfälle belegen den Vertragsabschnitt
-und der Operator-JVM-Fall seine Ausgabe; den vollständigen Ablauf von E2E-028 oder E2E-022 hält der Katalog.
-`PostgresSchemaDurchstichTest` prüft die vorbereitete Datenbank; START-E2E-001 verlangt den Anwendungsstart.
-Die Gegenproben zu Registry-Text und Legacy-Herkunft tragen die technischen Übergänge aus der
-[Upgrade-Anleitung](../../../../docs/referenzanwendung/registry-text-upgrade.md).
+§7. E2E-028 verlangt den Initialisierungsablauf. E2E-022 verlangt unter anderem ein manipuliertes Ereignis der
+Installationskette nach Paketfreigabe. Die Matrix belegt den Betreiberaufruf und die beobachteten Portfälle.
+START-E2E-001 verlangt den Anwendungsstart. Die Upgrade-Gegenproben belegen die in der
+[Upgrade-Anleitung](../../../../docs/referenzanwendung/registry-text-upgrade.md) beschriebenen technischen Übergänge.
+Die fachlichen Statuscodes stammen aus der Operator-JVM. Der dokumentierte direkte Skriptaufruf reicht sie unverändert
+durch. `make audit-chain-verify` meldet ein fehlgeschlagenes Rezept mit seinem eigenen Exit-Code.
+
+**Exklusiver Zugang.** Der vorhandene Text-Upgrade-Durchstich prüft Erfolg und Rücknahme an PostgreSQL. Die
+Sperrzusage aus `SPEC-256` Nr. 2 b) braucht am bestehenden Träger zusätzlich die Beobachtung einer konkurrierenden
+Verbindung, etwa eines abgewiesenen Zugriffs mit `NOWAIT` nach dem beantragten exklusiven Zugang und vor dem
+ersten DDL. Der Unit-Fall beobachtet die Anforderung der Sperre und ihre Reihenfolge zum Katalogvergleich.
 
 **Einzelgegenproben.** Je Schemafingerabdruck und je Katalogvergleich einen isolierten abweichenden Wert,
 je fehlendem Vertragsglied im Report eine getrennte Probe und eine fehlende geplante Historie. DDL oder
