@@ -191,11 +191,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       auf `SPEC-545` und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
 - [x] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
       und kein Werkzeug (Diff: `spec/`, gegebenenfalls `docs/plan/adr/`).
-- [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
+- [x] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
       keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, also fährt die Closure kein E2E-Target.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün auf dem Umsetzungsstand. Die Closure prüft den vollständigen Lieferstand erneut.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -308,7 +308,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+Der Umsetzungsstand `480ea7896` bestand `make gates` mit Exit 0. Die Nacharbeit `bbf3dd773` präzisiert
+den Geltungsbereich der Zielzuordnung und führt den zusätzlichen Soll-Fall in der Übergabe.
+Das [Review](../../../reviews/2026-12-15-slice-450-review.md) bestätigt beide Korrekturen. Die
+[Verifikation](../../../reviews/2026-12-15-slice-450-verifikation.md) bestätigt auf der Nacharbeit
+`make stempel-check` mit gültigen Integrations- und Generatorstempeln und `make docs-check-host`.
+Der Diff enthält keinen E2E-Auslöser. Die Closure prüft den Lieferstand nach dem Lifecycle-Wechsel
+mit `make gates`. Die Paarungsprüfung findet in der Wellen-Closure statt.
 
 
 ### Messung und Entscheidungsentwurf
