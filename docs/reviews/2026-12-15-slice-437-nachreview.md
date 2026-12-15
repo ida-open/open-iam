@@ -72,7 +72,8 @@ Ein leeres Delta auf dem Engine-Pfad führt auf beiden JDKs zu Exit 0.
 Der Vollgate-Zwischenlauf auf `5fa6e24892f32f30029d42edf0d9387ef85f2dfd` endete mit Exit 2 bei
 `MAX_LINES_PER_CLASS`. Auf `59b229b6bb39bb9e148b0dcdcce465d4d9b9ebe4` liegen die Assertions in dateilokalen
 Hilfen. `make solid-check` meldet dort 0 FAIL. Die spätere Änderung des Stands bis zum geprüften Kopf betrifft
-Stempel, Matrix und Plan. Der neue Vollgate-Lauf auf dem geprüften Kopf läuft zum Zeitpunkt dieses Berichts.
+Stempel, Matrix und Plan. `make -j2 gates` endete auf dem geprüften Kopf `757ec790acaf5d676de4d1d5ecb469439ecd03a2`
+mit Exit 0. Der Gate-Inhaltshash lautet `47bb07fe65b0506104a2ca2ab7156ec3e0bc38bc7e3bbbdb1cdefcbb1a6c369a`.
 
 Die Zusatzserie stützt sich auf `95dc77e446e462c78142dd3a8cf5e17a2b37cc66`. Jede der sechs roten Varianten
 lief auf JDK 21 und 25 mit Exit 2 an der genannten Assertion des Falls. Die Variante mit leerem Delta auf dem
