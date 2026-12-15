@@ -225,7 +225,7 @@ allein die 16 Zeilen mit `umgestellt`. Die Zeilenangaben bezeichnen den gelesene
 | `ObjectMutationCommandRightsTest` · verlorenes Löschen und `OBJECT_REFERENCED` | Z. 570–573, 586–587 · Zustand und bestätigte Wirkung | Rückrollwirkung und Konflikt | `SPEC-441` Nr. 2 a), Nr. 4 b) und c): bei Konflikt oder Referenz keine Löschwirkung. | Der transaktionale Aufbau vergleicht Objekt-, Outbox- und Befehlszustand nach der Ausnahme. | `trägt` |
 | `ObjectMutationCommandRightsTest` · ein abgewiesenes Laden des Modells … | Z. 640–651 · Bestand und Abweisungsereignis | Rückrollwirkung | `SPEC-041` i), `SPEC-442` Nr. 1: Abweisung zurückrollen, Folgeaudit in neuer Transaktion. | Objektzustand und vorgesehenes Audit sind bereits eigene Ergebnisorakel. | `trägt` |
 | `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 804, 806 · bestehende ID, kein Vorteilscheck | No-op | `SPEC-440` Nr. 2 e): bestehende Relation ohne Wirkung; `SPEC-386` Nr. 4 gilt der Änderung. | Das bestehende Ergebnis und der übersprungene fachliche Check bleiben erhalten. | `trägt` |
-| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · Ausschnitt der `phases`-Liste | Zugesagte Teilfolge | `SPEC-440` Nr. 5 d), e), i), k), `SPEC-388` Nr. 1 a): Rechteöffnung und Prüfung der Änderung. | Zähler vor Öffnung und Teilnehmersperre, beide vor Lesen, Lesen und autorisierte Fragen vor `MutationGuard`; der Vorteilscheck bleibt beim leeren Delta aus. | `trägt` |
+| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · Ausschnitt der `phases`-Liste | Zugesagte Teilfolge | `SPEC-440` Nr. 5 a), d), e), h), i), k), `SPEC-388` Nr. 1 a): Rechteöffnung und Prüfung der Änderung. | Vorbereiteter Zähler vor Mandant und Sperre, Sperre und Öffnung vor Lesen, konkrete Relation und autorisierte Fragen vor `MutationGuard`; der Vorteilscheck bleibt beim leeren Delta aus. | `trägt` |
 | `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · genaue `phases`-Liste | Interne Schrittfolge | `SPEC-440` Nr. 2 e): kein neuer Datensatz und keine Wirkung. | Ein leeres Mitschreibdelta ist mit gleichem Fachstand zulässig. | `umgestellt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · Audit am Ende, Z. 85–98 · Inhalt | Zugesagte Teilfolge | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1 und `SPEC-440` Nr. 5 n): Audit zuletzt. | Genau ein Audit zum Schluss und sein Inhalt werden weiterhin geprüft. | `trägt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · genaue Reihenfolge vor Audit samt `finish` | Interne Schrittfolge | `SPEC-440` Nr. 5 l)–n) und `SPEC-004` j): Schreibschritte und Abschluss in derselben Transaktion. | Fachwirkungen und `finish` je einmal prüfen; seine Position in der Vorsequenz ergibt sich daraus nicht. | `umgestellt` |
@@ -348,12 +348,13 @@ Die acht getrennten `make test`-Läufe auf `78ed3e588` zeigen die Teilfolge auf 
 Variante lässt den leeren Mitschreibaufruf in der Engine zu. Ergebnisdatei, Einzelpatches und frische
 JUnit-Ausgaben liegen in der dauerhaften Nacharbeitsablage von Slice 437.
 
-Die Nachschau bindet in derselben Teilfolge auch die Teilnehmersperre nach `SPEC-440` Nr. 5 d) und
-`SPEC-341` Nr. 1 c) an den ersten Lesezugriff. Zähler und beide Schritte vor dem Lesen werden geprüft.
-Die Teilnehmersperre und die Rechteöffnung haben jeweils diese Grenze. Die Rangfolge der beiden Schritte
-untereinander ist in diesen Festlegungen frei. Die Fragen nach Ziel-Leserecht und Relationsanlage gehen dem
-`MutationGuard` voraus. Beim bestehenden Datensatz erfolgt der Vorteilscheck nach Nr. 5 k) ohne fachliche
-Änderung weiterhin nicht.
+Die Nachschau hält für die rechterelevante Relationsart `LINK` den vorbereiteten Zählermodus `ADVANCE` vor
+Mandantensatz und Teilnehmersperre fest (`SPEC-440` Nr. 5 a), d), `SPEC-386` Nr. 6). Die Teilnehmersperre folgt
+dem Mandantensatz und geht dem ersten Lesen voraus (`SPEC-341` Nr. 1 c)). Die Rechteöffnung hat ebenfalls ihre
+Grenze vor dem ersten Lesen. Die Reihenfolge zwischen Teilnehmersperre und Rechteöffnung bleibt frei.
+Am `MutationGuard` liegen die autorisierten Fragen zum Ziel und zur Relationsanlage sowie der konkret gelesene
+Relationssatz vor (`SPEC-440` Nr. 5 e), h), i)). Das Mitschreibdelta bleibt leer und der Vorteilscheck nach k)
+erhält keine Änderung.
 
 Der Vollgate-Lauf auf `5fa6e2489` meldete `MAX_LINES_PER_CLASS` am Relations-Test. Die Assertion der Teilfolge
 wird in derselben Datei aus der großen Klasse gezogen. Der bestehende Guard-Mitschnitt trägt zusätzlich
@@ -362,9 +363,11 @@ die autorisierten Fragen beim ersten Aufruf. Die Ergebnisprüfung vergleicht Ken
 
 | Ergänzende Einzelprobe | Erwartete Beobachtung |
 |---|---|
-| Teilnehmersperre fehlt | Rot an der Sperrgrenze |
-| Teilnehmersperre folgt erst auf Lesen | Rot an der Sperrgrenze |
-| Mitschreiben mit leerem Delta | Grün mit beiden Schritten vor dem Lesen |
+| Teilnehmersperre fehlt, folgt dem Lesen oder geht dem Mandantensatz voraus, je eine Variante | Rot an der Sperrgrenze |
+| Geteilter statt erhöhender Zählermodus | Rot am vorbereiteten Modus |
+| Erhöhender Zähler folgt erst auf den Mandantensatz | Rot an deren Teilfolge |
+| Der konkrete Relationssatz liegt beim `MutationGuard` noch aus | Rot an der gelesenen Grundlage des Plans |
+| Mitschreiben mit leerem Delta | Grün mit gültigen Teilfolgen |
 
 ### Emittierte Klauseln in der Fallliste
 
