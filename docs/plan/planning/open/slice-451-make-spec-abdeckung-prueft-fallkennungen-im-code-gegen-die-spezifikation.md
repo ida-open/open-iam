@@ -21,7 +21,7 @@ slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle,
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4, Nr. 5 und Nr. 6 in der Fassung nach
-[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
+[slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
 (hier nur gelesen, nicht geändert) · `SPEC-121` Nr. 4 (Exit, unverändert gelesen)
 · `SPEC-286` (Zeilenlänge der Matrix, gelesen).
 
@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nach Annahme der Variante C von [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md)
 setzt dieser Slice die Übergabe aus §7 von
-[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
+[slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
 um. `make spec-abdeckung` prüft die Kennungen und Paare der Vertragsberichte. Die Matrix
 `docs/developer/spec-abdeckung.md` verlinkt alle definierten Kennungen. Ein Formbefund nennt `pfad:zeile`, Grund
 und Kennung. Die Fallliste führt auch gültige fehlgeschlagene Fälle, die Contract-Spalte zählt nur `PASS`.
@@ -70,7 +70,7 @@ aus §7 von slice-450 trägt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Entscheidung über Form, Ort oder Doppelung der Kennungen — das trägt
- [slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md);
+ [slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md);
  das Werkzeug setzt um, was die Spezifikation festlegt.
 - Keine Zeilen in der Spezifikation und keine Umnummerierung im Testcode — die Zeilen der Kataloge schreibt der
   Architect
@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
+[slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
 ist in `done/` und seine Entscheidung steht in dessen §7 — ohne sie wäre jede Lesart des Zustandsraums geraten; und kein
 Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das
 tun auch [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
