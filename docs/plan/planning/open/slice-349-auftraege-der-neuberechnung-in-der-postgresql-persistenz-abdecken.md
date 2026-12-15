@@ -44,7 +44,7 @@ Neuberechnung in `blf-persistence-postgresql`. Fälligkeit, Lease-CAS und Reihen
 `SPEC-004` j). Die vorhandenen PostgreSQL-Fälle in §3 belegen die Wirkung der Abfragen und Sperren.
 
 **Ist und Ziel:** Die Vorabmessung des Moduls liegt im
-[Plan von slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[Plan von slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
 misst der Lauf mit `make coverage-check` Modulwert, Untergrenze und ungedeckte Zeilen der Klassen aus §3 auf dem
 dann gültigen `main` und trägt sie mit Commit in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.

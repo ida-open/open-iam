@@ -43,7 +43,7 @@ Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Die Integration beoba
 Datenbankwirkung der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in
-[slice-347 §1](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung) nennt
+[slice-347 §1](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung) nennt
 den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
 Nach [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) erfasst er in §3 den Modulwert,
 die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel von 80 % misst allein `make test`

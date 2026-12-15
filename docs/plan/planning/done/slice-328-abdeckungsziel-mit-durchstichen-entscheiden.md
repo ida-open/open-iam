@@ -122,7 +122,7 @@ ohne Testumgebung auf.
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 als die nach
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 8 verlangte ADR festhält;
   gebaut wird sie nicht hier, sondern mit dem ersten Slice, der eine Klasse ausnimmt
-  ([slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)).
+  ([slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)).
 
 ## 2. Definition of Done
 
@@ -341,7 +341,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Messort ist jetzt §3 der [Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt): Jede Closure eines
     Slice der Welle nennt die Dauern ihrer Durchstiche, das Trigger-Audit liest sie; Ausgangswert 564 s oben.
   - F-34 (Bestand an Fällen gegen Doubles von JDBC): hingenommen; Nr. 7 lässt sie stehen, ob sie auf Fakes umziehen,
-    entscheidet [slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) (§3 dort).
+    entscheidet [slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) (§3 dort).
   - H-1 (Kontext der ADR zitiert die Vorgabe „welche Zeilen“): hingenommen; als Zitat einer Vorgabe kein Widerspruch,
     Nr. 4 entscheidet „Zählwerte je Modul“, nach `Accepted` nur per Folge-ADR zu ändern.
   - H-2 (`slice-329` trägt in der DoD noch „Pflicht-Durchstiche entfallen“): hingenommen für diesen Slice; Träger ist
@@ -354,7 +354,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Gate und Sensor-Beschreibungen: erfüllt mit diesem Slice (DoD 2, 3). Abgleich der offenen Slices an Nr. 7: erfüllt in
   `a268a929c`. Index bei [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): erfüllt.
   Ausnahme je JDBC-Klasse nach Nr. 8:
-  [slice-347](../open/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), der erste Slice mit
+  [slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), der erste Slice mit
   JDBC-Rand in der Reihenfolge der Welle; der Satz stand dort nur in §3, und die DoD-Zeile „Reiner Test-Slice“ schloss
   den Bau aus. In dieser Closure nennen Ziel und DoD von slice-347 die Folgepflicht, und [Welle
   §5](../wave-011-testabdeckung.md#5-abhängigkeiten) gibt sie an den nächsten Slice weiter, wenn slice-347 keine Klasse

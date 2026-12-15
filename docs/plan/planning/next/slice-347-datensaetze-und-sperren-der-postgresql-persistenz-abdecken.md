@@ -48,7 +48,7 @@ Andernfalls geht die Folgepflicht an den nächsten Slice der Reihenfolge, der ei
 `blf-persistence-postgresql` mit 23,6 % (762 von 3217 Zeilen, Untergrenze 20). Bis `05c3deda6` änderten sich allein
 Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte Zeilen des Gegenstands neu.
 `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke. Das Ziel von 80 % trägt die Folge bis
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
 `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
@@ -61,12 +61,12 @@ Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte 
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 begrenzt. Reine Wertlogik wird direkt getestet.
   Entscheidungen über Geltungsraum, Abfrage, Typ, Sperrmodus und Fehler bleiben über den JDBC-Zugriffen.
 - Kein Fall zu registrierten Objekten, Objekten, Relationen, Befehlen, Neuberechnung, Zählern, Audit, Tresor und Ausgang
-  — die tragen [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
-  [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
-  [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
-  [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
-  [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+  — die tragen [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
+  [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
+  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
+  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 - PostgreSQL-Sperrverhalten, Isolation, tatsächliche SQL-Wirkung und Constraints belegt die Integrationseinheit
   der Persistenz. Unit-Fälle belegen die Auswahl und Reihenfolge der Adapteroperationen sowie die Abbildung ihrer
   Ergebnisse. §3 nennt die vorhandenen Träger beider Stufen.

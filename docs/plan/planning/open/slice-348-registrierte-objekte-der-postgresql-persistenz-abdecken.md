@@ -41,7 +41,7 @@ Gleichheitsformen (`SPEC-441` Nr. 4) sowie die Zuordnung der Spalten und Werte d
 Die PostgreSQL-Integration belegt die Wirkung der Abfragen und des abgeleiteten Schemas.
 
 **Ist und Ziel:** Die Vorabmessung des Moduls liegt im
-[Plan von slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[Plan von slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach dessen Closure misst der Implementer mit `make coverage-check` den Modulwert neu und trägt ihn mit Commit,
 Untergrenze und ungedeckten Zeilen je Klasse in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
 Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
@@ -59,7 +59,7 @@ Die Eignung hängt von der konkreten übersetzten Klasse und einem Integrationst
 - Der Hauptcode dieses Slice trägt die Testnähte gemäß §3 und
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Prüfung und Entscheidungslogik bleiben
   oberhalb von JDBC. Speicherport, Transaktionsklammer und Treiberbindung behalten ihren Vertrag.
-- [slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt `RecordStore` und seine
+- [slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt `RecordStore` und seine
   Schlüsselsperren. [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
   `PostgresObjectStore`, `PostgresRelationStore`, `PostgresCommandStore` und `PostgresObjectDeletionLog`. Hier zählt
   beim Löschprotokoll allein die sichtbare Grenze der registrierten Mandantenbereinigung nach `SPEC-441` Nr. 4 d).
@@ -254,7 +254,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der
+[slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der
 Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
 ersten Fall entsteht die Startmessung in §3. Hat slice-347 noch keine JDBC-Klasse ausgenommen und plant slice-348
