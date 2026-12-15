@@ -254,6 +254,19 @@ Inventarprüfungen, die d-check-Prüfung und das Rezept des Satzes aus. Die Make
 §3, auch bei beiden Reihenfolgen der Ziele. Der Einzelbeleg und die Graph-Proben liegen lokal unter
 `.harness/state/runs/slice-464/`.
 
+**Aktueller Fixture-Eingang.** Die Beschreibung der Stichprobenbindung im Stempelrahmen gehört zum Hash-Eingang.
+Der Frischlauf auf `bfafe8fe5` endete nach 127 Sekunden mit Exit 0, 34 bestandenen Beispielen und 83 erkannten
+Mutationen. Sein Hash ist `f27c8589e3f376ac5c8e93e9dc8dd5cc51980eb55bdb64f049c08fc21c24b26e`, der erzeugte Stempel
+liegt in `e1afe5720`. Der erneute Aufruf übernahm ihn nach zwei Sekunden mit `PASS`. Zur gesonderten Bestandsmessung
+in §1 gehören andere Werkzeugstände. Die beiden Laufzeiten hier beziehen sich auf den gleichen Eingangs-Hash.
+
+**Einzelproben der Eingänge.** Im sauberen Gegenprobenbaum auf `e1afe5720` änderte ein Kommentar in jedem der sieben
+Eingangspfade den Hash und führte zur erneuten Ausführung. In jedem Lauf meldete der `mktemp`-Stellvertreter den
+erreichten Einstieg des Satzes. Dessen Abbruch war `gelaufen ERROR`, der jeweilige Make-Exit war 2. Die Änderung an
+`IdentityArchiveStartup.kt` erhielt dagegen den Hash bytegleich und übernahm `PASS`. Für jeden Fall gingen Patch,
+vollständiger Eingangs- und Probehash, Ausgang und geprüfter Rückbau in `hashpfade.tsv` und die zugehörigen Logs und
+Patches unter `.harness/state/runs/slice-464/` ein. Der Gegenprobenbaum blieb auf seinem unmodifizierten Feststand.
+
 **E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
 folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
