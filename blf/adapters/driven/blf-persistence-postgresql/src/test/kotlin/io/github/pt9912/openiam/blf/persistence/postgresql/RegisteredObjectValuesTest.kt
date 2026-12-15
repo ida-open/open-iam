@@ -58,11 +58,13 @@ class RegisteredObjectValuesTest {
             Scalar(DataType.UUID, TypedValue.Text(uuid.toString()), RecordValue.Uuid(uuid), uuid, uuid.toString()),
         )
         for (case in cases) {
-            val property = property(case.type)
-            assertEquals(case.physical, property.physical(case.input), case.type.name)
-            assertEquals(case.output, property.live(row(case.jdbc)), case.type.name)
-            assertEquals(case.output, property.fromHistory(case.history), case.type.name)
-            assertNull(property.live(row(null)), case.type.name)
+            val mapping = property(case.type)
+            assertEquals(case.physical, mapping.physical(case.input), case.type.name)
+            assertEquals(case.output, mapping.live(row(case.jdbc)), case.type.name)
+            assertEquals(case.output, mapping.fromHistory(case.history), case.type.name)
+            assertNull(mapping.live(row(null)), case.type.name)
+            val differentType = if (case.input is TypedValue.Text) DataType.INTEGER else DataType.TEXT
+            assertNull(property(differentType).physical(case.input), case.type.name)
             if (case.type != DataType.DECIMAL || case.history is BigDecimal) {
                 assertEquals(case.history, objectHistoryValue(case.input), case.type.name)
             }
@@ -71,7 +73,7 @@ class RegisteredObjectValuesTest {
     }
 
     /**
-     * @spec SPEC-254 Nr. 5 · Nullzeichen und Text gleichen Wortlauts behalten verschiedene Speicherformen
+     * @spec SPEC-254 Nr. 5 · Nullzeichen bleiben vom Markerwortlaut unterscheidbar und verlangen einen gültigen Marker
      */
     @Test
     fun distinguishesNullSeparatedTextFromTextThatLooksLikeTheMarker() {
@@ -89,6 +91,12 @@ class RegisteredObjectValuesTest {
         assertEquals(RecordValue.Json(encodedMarkerText), property.physical(markerText))
         assertEquals(markerText, property.live(row(encodedMarkerText)))
         assertEquals(markerText, property.fromHistory(marker))
+        assertThrows<IllegalStateException> {
+            property.live(row("""{"textParts":["A","B"],"weiter":true}"""))
+        }
+        assertThrows<IllegalStateException> {
+            property.fromHistory(mapOf("textParts" to listOf("A")))
+        }
     }
 
     /** @spec SPEC-254 Nr. 5 · einzelnes UTF-16-Surrogat ist ungültiger Objekttext */
@@ -170,6 +178,7 @@ class RegisteredObjectValuesTest {
         assertEquals(RecordValue.Uuid(UUID(0, 1)), uuid.physical(TypedValue.Text(UUID(0, 1).toString())))
         assertNull(uuid.physical(TypedValue.Text("00000000-0000-0000-0000-00000000000A")))
         assertNull(uuid.searchable(TypedValue.Text("keine Kennung")))
+        assertNull(property(DataType.TEXT).physical(PseudonymizedValue("gespeicherte Form")))
         for (mode in listOf(Pseudonymization.TOKENIZED, Pseudonymization.DETERMINISTIC)) {
             val property = RegisteredObjectProperty(PropertyDefinition("wert", DataType.TEXT, pseudonymization = mode), TYPE)
             val pseudonym = PseudonymizedValue("gespeicherte Form")

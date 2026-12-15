@@ -365,6 +365,10 @@ class PostgresRegisteredObjectStoreTest {
         sql.expectQuery(ERASE_PERSON, listOf(other.value, 3), namedRows())
         sql.expectQuery(ERASE_SERVICE, listOf(other.value, 3), namedRows())
         assertEquals(0, store.eraseTenant(installation, other, 3))
+
+        sql.expectQuery(ERASE_PERSON, listOf(tenant.value, 1), namedRows(mapOf("id" to id)))
+        expectErasure(PERSON, id)
+        assertEquals(1, store.eraseTenant(tx, tenant, 1))
         sql.assertComplete()
     }
 
