@@ -132,14 +132,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die zehn
-Testdateien aus dem Diff von slice-334 (`git diff --name-only d5071dac2 6ef552c44 -- blf/core/blf-engine/src/test/`).
-Die Zahlen erfassen den ganzen Dateibestand (`.kt` und `.java`). Die Fallzählung liest `@Test`, `@TestFactory`,
-`@ParameterizedTest` und `@RepeatedTest` am Zeilenanfang,
-Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 9 Dateien mit Fall (105 Fälle), davon 9 mit
-`@spec` (105 Fälle), 0 mit Kennung im Kommentar (0) und 0 ohne Kennung (0); eine Hilfsdatei ohne Fall. Der Lauf misst am
-Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben
-Commit nach.
+**Dateien des Gegenstands** — gemessen auf dem registrierten Stand `fdeb9b8a7`. Die zehn Dateien stammen aus
+`git diff --name-only d5071dac2 6ef552c44 -- blf/core/blf-engine/src/test/`. Die Zahlen erfassen den ganzen
+Dateibestand am Start, einschließlich der übrigen Fälle in diesen Dateien. Die Fallzählung liest `@Test`,
+`@TestFactory`, `@ParameterizedTest` und `@RepeatedTest` am Zeilenanfang; die Tagzählung liest `@spec`-Zeilen
+auf Klassen- und Methodenebene. Summe: neun Dateien mit insgesamt 118 Fällen und 136 Tagzeilen und eine Hilfsdatei.
+Für die Satztabelle zählen die 83 ausgewählten Fälle der Abgrenzung aus §1.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
@@ -148,11 +146,11 @@ Commit nach.
 | `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
 | `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 | `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
-| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
+| `ObjectDeletionCleanupTest.kt` | 7 | 13 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | SPEC-235 Nr. 4, SPEC-240 Nr. 1, SPEC-441 Nr. 2 a), g) |
+| `ObjectMutationCommandRightsTest.kt` | 30 | 18 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `ObjectWriteBackTest.kt` | 9 | 15 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | SPEC-004 j), SPEC-123 a), SPEC-388 Nr. 3, SPEC-440 Nr. 5 l), n), SPEC-441 Nr. 2 a), Nr. 4 b) |
 | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `RuleGraphCalculationPreviewTest.kt` | 12 | 11 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 
 ### Entscheidungsbezug des Architects
 
@@ -186,7 +184,8 @@ Geprüfter Stand `1cc204347`. Die Ausgänge gelten für die genannten Assertione
 - **(d) Genaue Phasenliste — umgestellt.** `SPEC-440` Nr. 2 e) trägt das Ergebnis ohne neue Relation oder andere
   Wirkung. Ein Mitschreibaufruf mit leerem Delta und unverändertem Fachstand erfüllt dieses Orakel. Der Fall
   lässt diesen Aufruf zu und bleibt rot, wenn die Operation die Relation neu schreibt oder den Vorteilscheck
-  für eine angebliche Änderung ausführt. Autorisierung und die getrennten Sperrgrenzen behalten ihre Träger.
+  für eine angebliche Änderung ausführt. Die Teilfolge der Autorisierung und Sperrgrenzen ist in derselben
+  Operation mit dem bereits bestehenden Ziel `p` beobachtbar.
 - **Tokenfreigaben beim Löschen — umgestellt.** Der Fall zum Löschen aller Versionen in
   `ObjectDeletionCleanupTest` vergleicht die Liste der Freigaben. `SPEC-240` Nr. 1 verlangt genau eine Freigabe je
   Token je gespeicherter Version. Eine Häufigkeitsprobe je Attribut und Token bewahrt auch zwei erforderliche
@@ -226,7 +225,8 @@ allein die 16 Zeilen mit `umgestellt`. Die Zeilenangaben bezeichnen den gelesene
 | `ObjectMutationCommandRightsTest` · verlorenes Löschen und `OBJECT_REFERENCED` | Z. 570–573, 586–587 · Zustand und bestätigte Wirkung | Rückrollwirkung und Konflikt | `SPEC-441` Nr. 2 a), Nr. 4 b) und c): bei Konflikt oder Referenz keine Löschwirkung. | Der transaktionale Aufbau vergleicht Objekt-, Outbox- und Befehlszustand nach der Ausnahme. | `trägt` |
 | `ObjectMutationCommandRightsTest` · ein abgewiesenes Laden des Modells … | Z. 640–651 · Bestand und Abweisungsereignis | Rückrollwirkung | `SPEC-041` i), `SPEC-442` Nr. 1: Abweisung zurückrollen, Folgeaudit in neuer Transaktion. | Objektzustand und vorgesehenes Audit sind bereits eigene Ergebnisorakel. | `trägt` |
 | `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 804, 806 · bestehende ID, kein Vorteilscheck | No-op | `SPEC-440` Nr. 2 e): bestehende Relation ohne Wirkung; `SPEC-386` Nr. 4 gilt der Änderung. | Das bestehende Ergebnis und der übersprungene fachliche Check bleiben erhalten. | `trägt` |
-| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · genaue `phases`-Liste | Interne Schrittfolge | `SPEC-440` Nr. 2 e): kein neuer Datensatz und keine Wirkung. | Ein leeres Mitschreibdelta ist mit gleichem Fachstand zulässig. Keine exakte Gesamtspur; Rechte- und Sperrzusagen bleiben prüfbar. | `umgestellt` |
+| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · Ausschnitt der `phases`-Liste | Zugesagte Teilfolge | `SPEC-440` Nr. 5 a), d), e), h), i), k), `SPEC-388` Nr. 1 a): Rechteöffnung und Prüfung der Änderung. | Vorbereiteter Zähler vor Mandant und Sperre, Sperre und Öffnung vor Lesen, konkrete Relation und autorisierte Fragen vor `MutationGuard`; der Vorteilscheck bleibt beim leeren Delta aus. | `trägt` |
+| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · genaue `phases`-Liste | Interne Schrittfolge | `SPEC-440` Nr. 2 e): kein neuer Datensatz und keine Wirkung. | Ein leeres Mitschreibdelta ist mit gleichem Fachstand zulässig. | `umgestellt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · Audit am Ende, Z. 85–98 · Inhalt | Zugesagte Teilfolge | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1 und `SPEC-440` Nr. 5 n): Audit zuletzt. | Genau ein Audit zum Schluss und sein Inhalt werden weiterhin geprüft. | `trägt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · genaue Reihenfolge vor Audit samt `finish` | Interne Schrittfolge | `SPEC-440` Nr. 5 l)–n) und `SPEC-004` j): Schreibschritte und Abschluss in derselben Transaktion. | Fachwirkungen und `finish` je einmal prüfen; seine Position in der Vorsequenz ergibt sich daraus nicht. | `umgestellt` |
 | `ObjectWriteBackTest` · rechterelevante Attribute stehen sortiert im Audit … | Z. 172 · `rightsChange.attributeIds` | Kennungsordnung | `SPEC-123` a) und `SPEC-388` Nr. 3: rechterelevante Kennungen im Audit. | Menge und Anzahl vergleichen, leeres Relationsfeld und Fall ohne `rightsChange` erhalten. | `umgestellt` |
@@ -248,25 +248,219 @@ Objekts“ mit zweitem Token-Listenvergleich entstand in slice-438 (`09b7c6234`)
 Mandantenbeleg und geht in diese Zählung nicht ein. Der Guard-Feldtest in `ObjectMutationCommandRightsTest` und
 die allgemeinen Fehlerreaktionen der Rechteprüfung behalten ihre fachlichen Träger in slice-439 bzw. slice-434.
 
-**Vor dem ersten Eingriff:** Der Implementer gleicht diese Tabelle mit dem Startstand und dem festen Diff aus §1 ab.
-Bei tatsächlicher Abweichung erhält die betroffene Zeile vor Code ihren Ausgang vom Architect. Der Zähltrigger in §4
-nutzt den so abgeglichenen Bestand.
+**Startabgleich.** Auf dem registrierten Stand `fdeb9b8a7` haben die Engine-Testquellen gegenüber `f7fe22ce1`
+keinen Diff. Der feste Diff aus §1 trifft dieselben zehn Dateien. Es bleiben 80 neue und zwei geänderte Fälle
+sowie der Altfall (d), davon 16 Zeilen mit Ausgang `umgestellt`.
+
+Die Orakel in den ausgewählten Dateien greifen an folgenden Stellen an:
+
+- `EngineObjectWriterTest` führt eine Änderung eines Objekts mit beibehaltenem Token durch `UnitOfWork`.
+  Der Tresorfehler fällt innerhalb der Transaktion. Erhalten bleiben aktuelle und historische Versionen,
+  Referenzzahl und Outbox. `SPEC-236` Nr. 2 und Nr. 5 c) trägt die Kopplung; `SPEC-441` Nr. 2 a) trägt die Rücknahme.
+- `ObjectDeletionCleanupTest` prüft die Häufigkeit je Typ, Attribut und Token. Die beiden Abbruchfälle verwenden
+  dauerhaft gehaltene offene Urheber und Referenzzahlen in der Speicher-Fixture. Die Fallgrenze ist die Bereinigung
+  in der Löschtransaktion (`SPEC-240` Nr. 1), einschließlich Rücknahme (`SPEC-441` Nr. 2 a)).
+- `MutationReadViewTest` folgt jeweils der letzten gelieferten Kennung, prüft das Limit und vergleicht die
+  lückenlose Gesamtfolge samt geänderter Inhalte. Objekt- und Relationsseiten tragen `SPEC-388` Nr. 1 b), Nr. 7
+  und `SPEC-441` Nr. 4 e). Eine Seite kürzer als das Limit erlaubt das Weiterblättern.
+- `ObjectMutationCommandRightsTest` prüft die wiedergegebene Kennung, den unveränderten Stand von Relationen,
+  Objekten, Aufträgen, Outbox und Audit und das Ausbleiben des Vorteilschecks nach `SPEC-440` Nr. 2 e).
+  Ein Aufruf der Mitschreibenden mit leerem Delta hat dieselbe Wirkung.
+- `ObjectWriteBackTest` prüft Wirkungen und Anzahl von Objekt, Outbox, Mitschreiben und Aufruferschritt und das
+  letzte Audit nach [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1.
+  `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
+  Nach verlorenem CAS bleiben bestätigte Version, Historie, Outbox, Audit und Mitschreibstand erhalten
+  (`SPEC-441` Nr. 2 a), Nr. 4 b)).
+- `RecalculationRightCheckTest` vergleicht die Eingaben mit ihrer Häufigkeit und prüft den übrigen Vermerk
+  als vollständigen Datensatz einschließlich der erwarteten Version, nach `SPEC-386` Nr. 9 a) und
+  `SPEC-441` Nr. 6 d), i).
+
+Der Vertragsausschnitt von [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
+(Boundary Versionskonflikt und Löschumfang) behält die Fallträger aus
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md); hier werden der bleibende
+Versionsstand und die rückgenommenen Tresorwirkungen beobachtet. Kardinalität, fehlendes Relationsziel,
+Löschvoraussetzungen, Zugang zum autoritativen Writer, Restore, Ablage und Ziel-/Bestandslauf bleiben außerhalb
+dieser Überarbeitung. Die Boundary- und Negative-Kriterien von
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+zu doppelter Zustellung und Veröffentlichung einer zyklischen Regel sind eigene Wege. In diesem Slice gehört dazu
+der Rückschreib- und Vermerkpfad.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `MutationReadViewTest` „relations nachher liefert bei 101 Eintraegen und Seitengroesse 100 zwei Seiten ohne Luecke“ | `MutationReadViewTest` „relations nachher liefert bei 101 Eintraegen lueckenlos mit exklusivem Cursor“ | Ziel hält alles |
+| `ObjectWriteBackTest` „rechterelevante Attribute stehen sortiert im Audit ohne Werte und ohne sie fehlt rightsChange“ | `ObjectWriteBackTest` „rechterelevante Attribute stehen im Audit ohne Werte und ohne sie fehlt rightsChange“ | Ziel hält alles |
 
 **Zustandsraum der Probe je geänderter Stelle:** Eine zulässige Permutation oder wirkungslose interne Zusatzphase
 bleibt grün. Fehlende, doppelte oder bleibende unerlaubte Wirkungen werden getrennt rot. Eine Umkehr einer
 vertraglich zugesagten Teilfolge wird rot. Bei Rücknahme zählt der nach der Transaktion beobachtete Zustand.
 
-**Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
-committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
-sie dort grün, läuft zusätzlich `:blf-testing:test`, und der Fall gehört dann in `blf-engine`, nicht dorthin
-verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit `timeout`, nach `free -g` und
-`pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
-Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
+### Einzelproben am Vertragsorakel
 
-Erste Einzelproben für die Tabelle: permutierte und fehlende Audit-Kennung, Mitschreibende nach dem Audit,
-leeres Delta beim erneuten Relationsaufruf sowie eine bleibende Outbox- oder Auditwirkung trotz verlorenem
-Update. Die Farbe folgt dem Vertrag der jeweiligen Assertion. Ein nur versuchter und zurückgerollter
-Schreibzugriff ergibt eine andere Beobachtung als eine bleibende Wirkung.
+Die Einzelproben liefen mit `make test` im getrennten Arbeitsbaum auf Teststand `e7c50cdd2`.
+Alle 26 Varianten wurden einzeln nach Ressourcenprüfung unter einem 6-GiB-Scope mit `timeout` ausgeführt.
+Acht Varianten blieben grün, 18 machten die erwarteten Fälle rot. Diff, Exit und frisches JUnit-Ergebnis
+beider Engine-Tasks (JDK 21 und 25) liegen in der dauerhaften Laufablage
+von Slice 437. Bis zum Review-Stand `e4bd1286d` beschränkt sich der Folge-Diff der Testquellen
+seit `e7c50cdd2` auf KDoc-Tags. Die Varianten für
+Seitenausgaben, eine bleibende Relationsversion und bleibende Transaktionswirkungen verändern die jeweilige
+Beobachtung am Testaufbau. Die übrigen Varianten greifen an der jeweils beprobten Engine-Stelle oder am
+Rücknehmen der Speicher-Fixture an.
+
+| Zusage und Fall | Grün auf beiden JDKs | Rot auf beiden JDKs |
+|---|---|---|
+| `MutationReadViewTest` · Objekt- und Relationsseiten bleiben vollständig und höchstens am Limit | Kürzere Seiten setzen mit dem letzten Eintrag fort | Fehlender oder doppelter Treffer und Seite über Limit, jeweils in allen vier betroffenen Fällen |
+| `MutationReadViewTest` · Vorzeichenlose Kennungsordnung | Kürzere Seiten bei gleicher Ordnung | Vorzeichenbehaftete UUID-Ordnung beim Wechsel des höchstwertigen Bits |
+| `ObjectDeletionCleanupTest` · Freigabe je Attribut, Token und Version | Freigaben anderer Attribute vertauscht | Eine Freigabe für zwei Versionen fehlt, eine zusätzliche Freigabe verdoppelt die Häufigkeit |
+| `ObjectDeletionCleanupTest` · Offene Urheber und Referenzzahl beim Abbruch | Versuch der Urheberbereinigung vor dem Tresorfehler wird zurückgenommen | Bleibende Urheberentfernung nach Abbruch mit fehlendem oder werfendem Tresor, bleibende Referenzminderung beim Freigabefehler |
+| `EngineObjectWriterTest` · Version und Tresorzählung in einer Transaktion | Die drei ausgelösten Tresorfehler erhalten im Basislauf Version, Historie, Outbox und Referenzzahl | Bleibende Referenzerhöhung beim Zählfehler |
+| `ObjectMutationCommandRightsTest` · Bestehende Relation ohne weitere Fachwirkung | Mitschreibaufruf mit leerem Delta | Bleibend geänderte Relationsversion |
+| `ObjectWriteBackTest` · Audit-Kennungen samt Anzahl in beiden Fällen | Umgekehrte Attributkennungen | Fehlende oder doppelte Attributkennung |
+| `ObjectWriteBackTest` · Aufruferschritt hat Wirkung, Audit steht am Ende | Aufruferschritt vor dem Mitschreiben | Aufruferschritt fehlt oder läuft doppelt, Audit vor Aufruferschritt |
+| `ObjectWriteBackTest` · Fachstand nach verlorenem Compare-and-Set | Outbox- und Auditversuch innerhalb der abgebrochenen Transaktion | Bleibender Outbox- oder Auditeintrag nach dem Konflikt |
+| `RecalculationRightCheckTest` · Eingaben mit Häufigkeit beim Anlegen und Fortschreiben | Umgekehrte Vermerkeingaben | Fehlende oder doppelte Vermerkeingabe |
+
+### Korrektur aus der Erstprüfung
+
+Der Erstbericht auf `d1902f1f4` benennt für den Freigabefall F-1 und für die bestehende Relation F-2.
+Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
+nach `SPEC-240` Nr. 1. Das unqualifizierte Boundary-Kriterium von
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) beschreibt den
+Versionskonflikt zweier Clients. Die Zuordnung des Freigabefalls folgt der beobachteten Spec-Stelle.
+
+Der bereits bestehende Relationspfad trägt die Teilfolge nach `SPEC-440` Nr. 5 d), e), i) und k) sowie
+`SPEC-388` Nr. 1 a). Der Test beobachtet Zähler, Öffnung und den ersten Lesezugriff in dieser Folge.
+`MutationGuard` sieht nach dem Lesen die autorisierten Fragen für das Lesen des Ziels und die Anlage
+der Relation. Kennung, Version, Fachstand und ausbleibende Vorteilsprüfung tragen weiter das Ergebnis
+nach `SPEC-440` Nr. 2 e).
+
+| Einzelprobe am korrigierten Stand | Ergebnis auf beiden JDKs |
+|---|---|
+| Rechteöffnung vor dem Rechtezähler oder erst nach dem ersten Lesen, je eine Variante | Rot an der zugesagten Teilfolge |
+| `MutationGuard` fehlt oder erscheint vor dem Lesen, je eine Variante | Rot an der Präsenz oder Teilfolge |
+| Die Ziel-Lesefrage oder die Relationsfrage liegt am `MutationGuard` noch aus, je eine Variante | Rot an der betroffenen autorisierten Frage |
+| Die Fragen nach Relationsanlage und Ziel-Leserecht stehen am Guard in umgekehrter Reihenfolge | Rot an der Folge der beiden Fragen für diese Relation |
+| Mitschreiben mit leerem Delta | Grün bei stabilem Fachstand |
+
+Die acht getrennten `make test`-Läufe auf `78ed3e588` zeigen die Teilfolge auf JDK 21 und 25. Die roten Varianten
+ändern je eine Aufzeichnung im Testaufbau. Der JUnit-Beleg hält pro JDK die zugehörige Assertion fest. Die grüne
+Variante lässt den leeren Mitschreibaufruf in der Engine zu. Ergebnisdatei, Einzelpatches und frische
+JUnit-Ausgaben liegen in der dauerhaften Nacharbeitsablage von Slice 437.
+
+Die Nachschau hält für die rechterelevante Relationsart `LINK` den vorbereiteten Zählermodus `ADVANCE` vor
+Mandantensatz und Teilnehmersperre fest (`SPEC-440` Nr. 5 a), d), `SPEC-386` Nr. 6). Die Teilnehmersperre folgt
+dem Mandantensatz und geht dem ersten Lesen voraus (`SPEC-341` Nr. 1 c)). Die Rechteöffnung hat ebenfalls ihre
+Grenze vor dem ersten Lesen. Die Reihenfolge zwischen Teilnehmersperre und Rechteöffnung bleibt frei.
+Am `MutationGuard` liegen die autorisierten Fragen zum Ziel und zur Relationsanlage sowie der konkret gelesene
+Relationssatz vor (`SPEC-440` Nr. 5 e), h), i)). Das Mitschreibdelta bleibt leer und der Vorteilscheck nach k)
+erhält keine Änderung.
+
+Der Vollgate-Lauf auf `5fa6e2489` meldete `MAX_LINES_PER_CLASS` am Relations-Test. Die Assertion der Teilfolge
+liegt in derselben Datei außerhalb der großen Klasse. Der erste Guard-Mitschnitt trägt die autorisierten
+Fragen und die gelesene Relation. Die vier vorhandenen Assertions für Öffnung, Guard-Präsenz sowie Ziel-
+und Relationsfrage behalten Ausdruck und Meldung. Kennung und Version werden im `RelationWriteResult`
+gemeinsam verglichen. Die einzelnen Fachzustandsvergleiche stehen in einer dateilokalen Funktion.
+Der engere Lauf `make -j2 solid-check test` auf `59b229b6b` meldete 0 FAIL und Engine-PASS auf beiden JDKs.
+
+| Ergänzende Einzelprobe | Ergebnis auf beiden JDKs |
+|---|---|
+| Teilnehmersperre fehlt, folgt dem Lesen oder geht dem Mandantensatz voraus, je eine Variante | Rot an der Sperrgrenze |
+| Geteilter statt erhöhender Zählermodus | Rot am vorbereiteten Modus |
+| Erhöhender Zähler folgt erst auf den Mandantensatz | Rot an deren Teilfolge |
+| Der konkrete Relationssatz liegt beim `MutationGuard` noch aus | Rot an der gelesenen Grundlage des Plans |
+| Mitschreiben mit leerem Delta | Grün mit gültigen Teilfolgen |
+
+Die sieben getrennten `make test`-Läufe auf `95dc77e44` belegen sechs gezielt rote Varianten und die
+grüne Variante auf JDK 21 und 25. Die roten Varianten verändern je eine Beobachtung in der Fixture.
+Die grüne Variante lässt den leeren Mitschreibaufruf in der Engine zu. Ergebnisdatei, Einzelpatches,
+JUnit-Ausgaben und der Vergleich der erhaltenen Assertionen liegen in der Nacharbeitsablage.
+
+### Emittierte Klauseln in der Fallliste
+
+Die Fallliste führt je Fall und Kennung eine Zeile. Ein gemeinsamer Tag trägt die zusammen beobachteten
+Klauseln im Freitext. In beiden Läufen meldete der Sensor für die zugehörigen Fälle `PASS`.
+
+| Fall | Kennung | Erste Fallliste | Fallliste mit einer Tagzeile je Kennung |
+|---|---|---|---|
+| `EngineObjectWriterTest` · ein gescheitertes Zaehlen … | `SPEC-236` | Nr. 2 | Nr. 2 und Nr. 5 c) Satz 2 |
+| `EngineObjectWriterTest` · ein gescheitertes Zaehlen … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und g) |
+| `MutationReadViewTest` · relations nachher liefert bei 101 … | `SPEC-388` | Nr. 1 b) | Nr. 1 b) und Nr. 7 |
+| `ObjectDeletionCleanupTest` · eine gescheiterte Freigabe … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und g) |
+| `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt … | `SPEC-440` | Nr. 5 l) | Nr. 5 l) und n) |
+| `ObjectWriteBackTest` · ein Rueckschreiben an eine inzwischen … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und Nr. 4 b) |
+| `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang schreibt allein … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
+| `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang führt einen … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
+
+Die Fallliste der Nacharbeit führt für den Freigabeaufruf `SPEC-240` Nr. 1. Für den Aufruf mit bestehender
+Relation führt sie `SPEC-341` Nr. 1 c), `SPEC-386` Nr. 6, `SPEC-388` Nr. 1 a) und `SPEC-440` Nr. 2 e)
+sowie Nr. 5 a), d), e), h), i) und k).
+Das Versionskonflikt-Kriterium von
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ist in der
+emittierten Fallliste den Fällen zum Versionskonflikt zugeordnet.
+
+### Methodengenaue Tags nach der Verifikation
+
+Die Fallliste auf `757ec790a` zeigt geerbte Klassentags auch bei Fällen, deren Rumpf die bezeichnete Wirkung
+oder Teilfolge nicht beobachtet. Die Zuordnung wird in `ObjectDeletionCleanupTest`, `EngineObjectWriterTest`
+und `ObjectWriteBackTest` für den ganzen Fallbestand gegen die Assertions gelesen. Eine Regel für eine
+beobachtete Teilwirkung steht unmittelbar am Fall. Die Zuordnung in `MutationReadViewTest` folgt den
+beobachteten Vorher- und Nachherständen. Die Scope-Methoden tragen ihren präziseren eigenen Tag.
+
+| Fälle | Zu prüfende Ausgabe der Fallliste |
+|---|---|
+| `ObjectDeletionCleanupTest` · Freigabe und Mandant | `SPEC-240` Nr. 1 an den bezeugten Aufrufen je Token und Version |
+| `ObjectDeletionCleanupTest` · deterministische Form und Aufräumen ohne Tresor | Aufruf zum Entfernen offener Urheber nach `SPEC-388` Nr. 5. Die deterministische Form bezeugt außerdem das Ausbleiben von `release`. |
+| `ObjectDeletionCleanupTest` · fehlender Tresor, gescheiterte Freigabe, fremder Scope | Je Abbruch der beobachtete Fehler, die Rücknahme oder die Scope-Grenze. `SPEC-240` Nr. 1 gehört zur transaktionalen Freigabe im Fall mit werfendem Tresor. |
+| `EngineObjectWriterTest` · direkter Tresoraufruf und fremde Transaktion | Die konkreten Tresor- und Scope-Stellen erscheinen bei den betroffenen Fällen. |
+| `EngineObjectWriterTest` · Schreibpfad | Fehlercodes, unveränderte Objektwerte oder Rücknahme sind je Fall an der beobachteten Stelle zugeordnet. |
+| `ObjectWriteBackTest` · Audit-Kennungen und verlorenes Compare-and-Set | Die Fallliste nennt die Audit-Kennungen bzw. Rücknahme und bedingtes Schreiben. |
+| `ObjectWriteBackTest` · tatsächlich beobachteter Systemhandelnder oder Auftragsmandant | `SPEC-042` e) ist dem jeweiligen beobachteten Audit- oder Mandantenmerkmal zugeordnet. |
+
+Die beiden emittierten Falllisten stimmen in den 29 Fallnamen dieser Klassen überein. Die Zuordnungen
+verschwinden bei unbeobachteten Stellen. Aufruf je Token und Version, Rücknahme, Systemhandelnder und die
+fachlichen Schritte vor dem Audit bleiben mit ihrem jeweiligen Stellenwortlaut in der Fallliste belegt.
+
+| Fallbestand | Kennung | Vorher | Nachher |
+|---|---|---:|---:|
+| `ObjectDeletionCleanupTest` | `SPEC-125` | 7 | 0 |
+| `ObjectDeletionCleanupTest` | `SPEC-240` | 7 | 4 |
+| `ObjectDeletionCleanupTest` | `SPEC-388` | 0 | 3 |
+| `EngineObjectWriterTest` | `SPEC-440` | 13 | 8 |
+| `ObjectWriteBackTest` | `SPEC-042` | 9 | 5 |
+| `ObjectWriteBackTest` | `SPEC-440` | 9 | 2 |
+
+Der archivierte Quelldiff von der Gegenprobenbasis `95dc77e44` bis `fb98753c0` zeigt ausschließlich KDoc
+in den drei bearbeiteten Testdateien. Der Bytevergleich nach Entfernen der KDoc-Blöcke bestätigt für alle
+sieben Dateien des Testdiffs dieselben Testkörper und Assertions. Die früheren Einzelproben tragen diese
+Orakel. Beide Falllisten, ihr Fall-für-Fall-Vergleich und der Quelldiff liegen in der Tagkorrektur-Laufablage.
+
+### Direkte Tags nach der Nachverifikation
+
+Der Abgleich der direkten Tags liest die emittierte Fallliste auf `84927aa21` gegen die Beobachtungen
+der drei Klassen. Die Nacharbeit präzisiert die folgende Zuordnung im KDoc.
+
+| Fall | Bezeugte Stelle |
+|---|---|
+| Writer · Quellwertgleichheit in der deterministischen Form | `SPEC-356` Nr. 7 trägt den Vergleich am Quellwert. |
+| Writer · unverändertes Objekt und inzwischen andere Version | `SPEC-440` Nr. 6 a) und Nr. 3 tragen das unveränderte Ergebnis und den Fehlercode bei Wiederprüfung. |
+| Writer · Versionskonflikt und Eindeutigkeitsverletzung | `SPEC-440` Nr. 3 trägt die Abbildung der Testrückgabe bzw. der Ausnahme des Speicherdoubles auf den Fehlercode. |
+| Writer und Cleanup · fremde Mandantenkennung | `SPEC-441` Nr. 2 g) (1) trägt die Abweisung mit `ScopeViolation`. |
+| WriteBack · vorbereitete Version bei eigenem Vorteil | `SPEC-386` Nr. 9 a) (3) trägt den Auditausgang `REJECTED` mit `OWN_ADVANTAGE_REJECTED`. |
+| WriteBack · Audit bei überschrittener Policy-Grenze | `SPEC-388` Nr. 3 trägt den Auditausgang `REJECTED` mit `POLICY_LIMIT_EXCEEDED`. |
+
+Die Falllisten auf `84927aa21` und `65e97c43a` enthalten dieselben 29 Fälle der drei Klassen. Elf
+Zuordnungen entfallen, sechs Stellenangaben ändern sich und 42 Zuordnungen bleiben bytegleich. Die
+Laufablage `tagkorrektur/direkte-tags` enthält beide Falllisten und die Auswertung je Fall und Kennung.
+Der Vergleich von `95dc77e44` mit `65e97c43a` belegt für alle sieben Testdateien identische ausführbare
+Inhalte nach Entfernen der KDoc-Blöcke. Die Unterschiede liegen in drei Dateien.
+
+`make -j2 stempel-check spec-abdeckung` bestätigt beide Engine-Unitläufe und alle Integrations- und
+Generatorstempel. Die neu erzeugte Matrix enthält 1997 Fälle mit Kennung und meldet null Befunde.
+
+**Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
+Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
+null Treffer im Slice-Diff.
 
 
 ## 4. Trigger

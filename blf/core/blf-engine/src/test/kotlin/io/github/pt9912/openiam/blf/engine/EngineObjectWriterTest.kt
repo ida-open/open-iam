@@ -47,9 +47,6 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Schreibpfad des Objekts im Kern: Geltungsraum, Befehlswerte, Quellschutz bei pseudonymisierten Attributen,
  * Eindeutigkeit und Herkunft der Version.
- *
- * @spec SPEC-440 Nr. 5
- * @spec SPEC-440 Nr. 6
  */
 class EngineObjectWriterTest {
     private val tenant = TenantId("a")
@@ -107,15 +104,27 @@ class EngineObjectWriterTest {
         return w.apply(w.open(tx, write, listOf(change)))
     }
 
-    /** Tresor, der `addRef` je Attribut und Token festhält und mit `failure` scheitern kann (`SPEC-236` Nr. 2). */
-    private class Vault : PseudonymVault {
+    /** Tresor, dessen Referenzzahlen zur Transaktion gehören (`SPEC-236` Nr. 2). */
+    private inner class Vault : PseudonymVault {
         val added = mutableListOf<Pair<String, String>>()
         var failure: RuntimeException? = null
+            set(value) {
+                field = value
+                reachedFailure = false
+            }
+        var reachedFailure = false
+            private set
 
         override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
             requireOwnTenant(tx, tenantId)
             requireOwnTenant(tx, context.tenantId)
-            failure?.let { throw it }
+            (failure as? ScopeViolation)?.let { throw it }
+            val key = context to token
+            state.tokenReferences[key] = state.tokenReferences.getOrDefault(key, 0) + 1
+            failure?.let {
+                reachedFailure = true
+                throw it
+            }
             added += context.attributeId to token
         }
 
@@ -137,8 +146,7 @@ class EngineObjectWriterTest {
      * Eine Transaktion eines anderen Mandanten wird an jedem Einstieg mit `ScopeViolation` abgewiesen, vor jeder
      * Wirkung.
      *
-     * @spec SPEC-441 Nr. 2 g)
-     * @spec LH-FA-36
+     * @spec SPEC-441 Nr. 2 g) (1) ScopeViolation bei fremder Transaktion
      */
     @Test
     fun `jeder Einstieg weist eine Transaktion eines anderen Mandanten ab`() {
@@ -158,6 +166,7 @@ class EngineObjectWriterTest {
      * `SCHEMA_VALIDATION_FAILED` ab.
      *
      * @spec SPEC-235 Nr. 3
+     * @spec SPEC-440 Nr. 5 h) Abweisung der unzulässigen Befehlsform vor dem Schreiben
      */
     @Test
     fun `eine Form als Befehlswert ist SCHEMA_VALIDATION_FAILED`() {
@@ -172,11 +181,10 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Eine Aktualisierung gegen eine andere als die gespeicherte Version ist `OBJECT_VERSION_CONFLICT`; geschrieben
-     * wird nichts.
+     * Eine Aktualisierung gegen eine andere als die gespeicherte Version meldet beim Schreiben und bei der
+     * vorgelagerten Versionsprüfung `OBJECT_VERSION_CONFLICT`.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-440 Nr. 3
+     * @spec SPEC-440 Nr. 3 Fehlercode bei abweichender erwarteter Version
      */
     @Test
     fun `eine Aktualisierung gegen eine andere Version ist OBJECT_VERSION_CONFLICT`() {
@@ -189,11 +197,10 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Unveränderte Werte schreiben keine Version und kein Audit-Ereignis (`changed` falsch); steht inzwischen eine
-     * andere Version, ist es `OBJECT_VERSION_CONFLICT`.
+     * Unveränderte Werte liefern `changed` falsch, ohne Schreibaufruf und ohne Audit-Ereignis im Ergebnis. Die
+     * Wiederprüfung des vorbereiteten Schreibvorgangs meldet bei inzwischen anderer Version `OBJECT_VERSION_CONFLICT`.
      *
-     * @spec SPEC-440 Nr. 6 a)
-     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-440 Nr. 6 a) Unveränderte Werte und Nr. 3 Fehlercode bei Wiederprüfung
      */
     @Test
     fun `ein unveraendertes Objekt schreibt nichts und prueft den gespeicherten Stand`() {
@@ -209,11 +216,9 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * `update` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Compare-and-Set ist
-     * `OBJECT_VERSION_CONFLICT`.
+     * Ein `false` von `ObjectStore.update` wird als `OBJECT_VERSION_CONFLICT` gemeldet.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-440 Nr. 3 Fehlercode bei einem Objektversionskonflikt
      */
     @Test
     fun `ein verlorenes Compare-and-Set beim Schreiben ist OBJECT_VERSION_CONFLICT`() {
@@ -228,7 +233,7 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, failure.code)
     }
 
-    /** Der Speicher meldet die Verletzung an der Operation, die sie auslöst (`SPEC-441` Nr. 4 c)). */
+    /** Das Speicherdouble meldet die vorgegebene Verletzung beim Einfügen. */
     private fun storeFailing(violation: StoreViolation) {
         objects = object : ObjectStore by InMemoryObjects(state) {
             override fun insert(
@@ -241,8 +246,7 @@ class EngineObjectWriterTest {
     /**
      * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED`; die Meldung nennt das Attribut.
      *
-     * @spec LH-FA-02.a
-     * @spec SPEC-441 Nr. 4 c)
+     * @spec SPEC-440 Nr. 3 Fehlercode bei verletzter Eindeutigkeit
      */
     @Test
     fun `eine Verletzung der Eindeutigkeit nennt das deklarierte Attribut`() {
@@ -290,30 +294,43 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Scheitert das Zählen des Tokens im Tresor, bricht die Version ab und der Tresor trägt keinen Eintrag; welche
-     * Ausnahme das Zählen dabei meldet, legt die Spezifikation nicht einheitlich fest, der Fall nimmt jede hin. Ein
-     * fremder Geltungsraum bleibt `ScopeViolation`.
+     * Scheitert das Zählen des beibehaltenen Tokens, erhält die Transaktion die alte Version, Historie, Referenzzahl
+     * und Outbox. Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
-     * @spec SPEC-236 Nr. 2
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-236 Nr. 2 und Nr. 5 c) Satz 2
+     * @spec SPEC-440 Nr. 5 Rücknahme der Objektänderung nach dem Tresorfehler
+     * @spec SPEC-441 Nr. 2 a) und g)
      */
     @Test
     fun `ein gescheitertes Zaehlen im Tresor bricht die Version ab`() {
         val tokens = Vault()
         vault = tokens
-        val token = stored.copy(properties = mapOf("email" to PseudonymizedValue("T1.$tokenA")))
+        val persisted = stored.copy(properties = stored.properties + ("phone" to PseudonymizedValue("T1.$tokenA")))
+        val key = Triple(tenant, persisted.typeId, persisted.id)
+        state.objects[key] = persisted
+        state.history += tenant to persisted
+        state.tokenReferences[AttributeContext(tenant, persisted.typeId, "phone") to tokenA] = 1
+        val before = state.snapshot()
+        val uow = InMemoryUnitOfWork(state)
+        val change = update(mapOf("name" to TypedValue.Text("Berta")))
         val failures = listOf(
             IllegalStateException("x"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
             TransactionFailed(TransactionFailed.Kind.CONFLICT),
         )
         for (failure in failures) {
             tokens.failure = failure
-            assertThrows<Exception> { writer().addTokenReferences(tx, token) }
-            assertEquals(emptyList<Pair<String, String>>(), tokens.added)
+            assertThrows<Exception> { uow.execute(TransactionScope.Tenant(tenant)) { apply(change, it) } }
+            assertTrue(tokens.reachedFailure)
+            assertEquals(persisted, state.objects[key])
+            assertEquals(before.history, state.history)
+            assertEquals(before.tokenReferences, state.tokenReferences)
+            assertEquals(before.outbox, state.outbox)
         }
         val scope = ScopeViolation()
         tokens.failure = scope
-        assertSame(scope, assertThrows<ScopeViolation> { writer().addTokenReferences(tx, token) })
+        assertSame(scope, assertThrows<ScopeViolation> {
+            uow.execute(TransactionScope.Tenant(tenant)) { apply(change, it) }
+        })
     }
 
     /**
@@ -322,7 +339,6 @@ class EngineObjectWriterTest {
      * `PSEUDONYMIZATION_UNAVAILABLE`.
      *
      * @spec SPEC-356 Nr. 7
-     * @spec SPEC-236 Nr. 7
      */
     @Test
     fun `der Quellschutz behaelt den gespeicherten Wert bei Gleichheit und weist sonst ab`() {
@@ -417,6 +433,7 @@ class EngineObjectWriterTest {
      * Eine geschriebene Version trägt ihre Urheber und das Objektereignis (Kennung, Zeitpunkt, Korrelation) als
      * Herkunft.
      *
+     * @spec SPEC-440 Nr. 5 l) Objektereignis zur Version
      * @spec SPEC-441 Nr. 4 f)
      */
     @Test
