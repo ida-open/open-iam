@@ -107,14 +107,14 @@ slice-439.
     `ObjectMutationRightsTest` (slice-438); beide lassen die Form offen und legen sich nach der Festlegung auf sie fest.
     Aufgenommen mit der Closure von slice-438 (Planänderung 2026-12-14, Planner).
 18. **Vergleichsinformation am `MutationGuard`** (N-4 aus
-    [slice-439](../next/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) §1 Nr. 3,
-    Architect, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung, jeweils nach
-    Berechtigung und Versionsprüfung in der Transaktion. `SPEC-356` Nr. 7 bestimmt den Quellschutz und hält einen
-    pseudonymisierten Wert für unverändert, wenn eine Gleichheitsform die gespeicherte Form ist. Der Wortlaut lässt
-    den Inhalt der Vergleichsinformation in `change` offen. Im Bestand liefert die Engine bei einer Objektänderung
-    die Kennungen verglichener Attribute zum betreffenden Objekt. Bei einem abweichenden geplanten Attributzustand
-    unterscheidet der Identitätswächter mit dieser Information `ATTRIBUTE_SOURCE_MANAGED` nach durchgeführtem
-    Vergleich von `PSEUDONYMIZATION_UNAVAILABLE` bei fehlendem Vergleichsergebnis.
+    [slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+    §1 Nr. 3, Architect, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung,
+    jeweils nach Berechtigung und Versionsprüfung in der Transaktion. `SPEC-356` Nr. 7 bestimmt den Quellschutz und
+    hält einen pseudonymisierten Wert für unverändert, wenn eine Gleichheitsform die gespeicherte Form ist.
+    Der Wortlaut lässt den Inhalt der Vergleichsinformation in `change` offen. Im Bestand liefert die Engine
+    bei einer Objektänderung die Kennungen verglichener Attribute zum betreffenden Objekt. Bei einem abweichenden
+    geplanten Attributzustand unterscheidet der Identitätswächter mit dieser Information `ATTRIBUTE_SOURCE_MANAGED`
+    nach durchgeführtem Vergleich von `PSEUDONYMIZATION_UNAVAILABLE` bei fehlendem Vergleichsergebnis.
     Die Präzisierung bestimmt, welche Aussage der Guard zur Gleichheit, zur bestätigten Abweichung und bei fehlendem
     Vergleichsergebnis für den Quellschutz benötigt. Sie hält den fachlichen Umgang mit unveränderten Werten und die
     Fehlerreaktionen gegen `SPEC-356` Nr. 7, `SPEC-236` und den Portvertrag. Die konkrete Datenstruktur ist eine

@@ -62,9 +62,9 @@ V-6.
    Aufteilung in [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
    Nr. 1 und dem Quellschutz aus
    [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
-   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 trägt die
-   fachliche Präzisierung des Portvertrags und deren späteren Beleg. Slice 439 entfernt die unbelegte Zuordnung zu
-   `SPEC-356` Nr. 7 aus dem KDoc. Der ausführbare Feldtest bleibt als technische Regression erhalten.
+   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18
+   trägt die fachliche Präzisierung des Portvertrags und deren späteren Beleg. Slice 439 entfernt die unbelegte
+   Zuordnung zu `SPEC-356` Nr. 7 aus dem KDoc. Der ausführbare Feldtest bleibt als technische Regression erhalten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -97,7 +97,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
       Prüfung. Die unbelegte Tag-Zuordnung ist entfernt und in §3 mit Grund und Träger erfasst. Der fachliche Nachweis
       nach Präzisierung des Vertrags steht in der DoD von
-      [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (§1 Nr. 18).
+      [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+      (§1 Nr. 18).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen
@@ -258,7 +259,8 @@ dasteht.
   weiter offen.
 - Eine falsche Tag-Zuordnung zu N-4 zählt in der Matrix als fachlicher Beleg. Bei der Closure belegen der erzeugte
   Bericht und die unveränderte ausführbare Prüfung die Korrektur. §7 nennt den offenen fachlichen Nachweis mit
-  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 als Träger.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  §1 Nr. 18 als Träger.
 
 ## 7. Closure-Notiz
 

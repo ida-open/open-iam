@@ -80,7 +80,7 @@ Entscheidungen zu den benannten Ankern. Weitere Zeilen erhalten vor der Umsetzun
 - Keine Fälle der Mandantenkennung
   ([slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
   keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
-  ([slice-439](../next/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) —
+  ([slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) —
   andere Klassen mit eigenem Zustandsraum.
 - Die Testquellen in `blf-engine` tragen den Diff von slice-334 und den Bestandsfall aus (d).
 
@@ -564,7 +564,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Fachliche Anschlüsse:**
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
   Nr. 13 trägt die Fehlerabbildung des Tresorausfalls.
-  [slice-439](../next/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+  [slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
   trägt den Zustandsbeleg beim referenzierten Löschen und die weiteren Zusagen der Rechteprüfung am Objektpfad.
 - **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.
 
