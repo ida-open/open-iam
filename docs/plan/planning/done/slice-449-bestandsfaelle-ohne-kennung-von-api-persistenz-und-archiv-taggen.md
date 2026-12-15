@@ -207,7 +207,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ändert Testdateien dieser Module in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
 [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) bis
 [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
-[slice-347](../next/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) bis
+[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) bis
 [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) und
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
 der `PostgresConnectionPoolTest` und `BindTest` mit diesem Slice teilt).

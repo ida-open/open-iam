@@ -48,8 +48,8 @@ Andernfalls geht die Folgepflicht an den nächsten Slice der Reihenfolge, der ei
 `blf-persistence-postgresql` mit 23,6 % (762 von 3217 Zeilen, Untergrenze 20). Bis `05c3deda6` änderten sich allein
 Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte Zeilen des Gegenstands neu.
 `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke. Das Ziel von 80 % trägt die Folge bis
-[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
-`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
