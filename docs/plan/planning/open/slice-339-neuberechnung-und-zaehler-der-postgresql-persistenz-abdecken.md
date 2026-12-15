@@ -229,8 +229,8 @@ liegt in `done/` und seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein
 Modul-WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner der
 Kern-Slices mit diesem Persistenzgegenstand (slice-289, slice-290, slice-304) liegt in `in-progress/`.
 §3 enthält die Startmessung und nennt den tatsächlichen Träger der Integration. Für eine geplante JDBC-Ausnahme
-steht dort, ob die Vorgänger die Folgepflicht bereits ausgelöst und gebaut haben. Sonst plant §3 die Pflicht vor
-dem Code mit oder der Slice lässt die Klasse in der Abdeckung.
+steht dort, ob `main` die Auswertung für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin bleibt die Klasse in der Abdeckung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
