@@ -384,6 +384,18 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `ArchiveCursors.key` | Cursor mit zu wenigen Schlüsselfeldern zugelassen | `PostgresArchiveTest.verwirftFehlformUndPortwechselAuchBeiGleicherSchluessellaenge` |
 | `PostgresArchive.hasArchivedDeletions` | Mandant der Bestandsabfrage auf den ersten festgesetzt | `PostgresArchiveTest.trenntBestandsabfrageUndPurgeNachMandant` |
 | `PostgresArchive.purge` | Mandant des Löschauftrags auf den ersten festgesetzt | `PostgresArchiveTest.trenntBestandsabfrageUndPurgeNachMandant` |
+| `ArchiveTimestamp.instant` | Nanosekundenrest beim Lesen verloren | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `ArchiveTimestamp.from` | Nanosekundenrest beim Schreiben auf null gesetzt | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `ArchiveTimestamp.from` | Ungekürzte Zeit als Mikrosekundenstempel übergeben | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `ArchiveConnection.transaction` | Erfolg ohne vorherigen Commit zugelassen | `ArchiveConnectionTest.bestaetigtBeideEintraegeErstBeimCommit` |
+| `ArchiveConnection.transaction` | Rollback-Aufruf bei Schreib- oder Commitfehler ausgelassen (technisch) | `ArchiveConnectionTest.uebergibtDerSitzungDenRollbackNachSchreibUndCommitfehler` |
+| `ArchiveConnection.writer` | Löschrolle für den Schreibpfad gewählt | `ArchiveConnectionTest.loestJedeVerbindungNurFuerIhreRolleAuf` |
+| `ArchiveConnection.purge` | Schreibrolle für die Löschung der Vermerke gewählt | `ArchiveConnectionTest.loestJedeVerbindungNurFuerIhreRolleAuf` |
+| `ArchiveConnection.checkDatabase` | Löschrolle bei der Startprüfung verwendet | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
+| `ArchiveConnection.checkDatabase` | Unpassenden Datenbankkatalog akzeptiert | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
+| `ArchiveConnection.checkDatabase` | Startprüfung der Löschprotokolltabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
+| `ArchiveConnection.checkDatabase` | Startprüfung der Vermerktabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
+| `ArchiveConnection.resolve` | Clientkennung aus Leerraum bei nichtleerem Secret zugelassen | `ArchiveConnectionTest.weistFehlendeUnpassendeUndLeereZugangsdatenAb` |
 
 ## 4. Trigger
 
