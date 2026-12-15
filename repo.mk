@@ -141,7 +141,7 @@ contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte
 
 .PHONY: stempel-probe
 
-stempel-probe: ## Faelle der Berichts-Zweige von stempel.sh und des Rahmens der Integrationsstufe, ohne Docker, nie uebernommen — in gates
+stempel-probe: ## Gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle, ohne Docker, nie uebernommen — in gates
 	@bash tools/repo/stempel-probe.sh
 	@bash tools/repo/integration-probe.sh
 

@@ -174,6 +174,16 @@ messung_vorhanden() {
 TMP="$(mktemp -d)" || die "mktemp scheitert"
 trap 'rm -rf "$TMP"' EXIT
 
+# git_lokalen_kontext_entfernen: Git sucht seine Repository-Daten am jeweiligen Zielverzeichnis.
+git_lokalen_kontext_entfernen() {
+	local namen name
+	namen="$(git rev-parse --local-env-vars)" || die "git rev-parse --local-env-vars scheitert"
+	while IFS= read -r name; do
+		unset "$name"
+	done <<<"$namen"
+	unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
+}
+
 # liste <datei> <git-argument>...: NUL-getrennte Ausgabe von git nach <datei>, Exit 2, wenn git scheitert.
 liste() {
 	local datei="$1"
@@ -181,14 +191,15 @@ liste() {
 	git "$@" >"$datei" || die "git $* scheitert"
 }
 
-# tabelle <wurzel>: Art und SHA-256 jeder Datei der Dateimenge in ART[pfad] und SUMME[pfad]; eine versionierte Datei,
-# die im Arbeitsbaum fehlt, steht nicht darin.
+# tabelle <wurzel> [<pathspec>...]: Art und SHA-256 der gewaehlten Dateimenge in ART[pfad] und SUMME[pfad].
+# Ohne Pathspecs gilt der ganze Arbeitsbaum. Die Tabelle enthaelt vorhandene Dateien.
 declare -A ART SUMME
 tabelle() {
 	local wurzel="$1" pfad zeile anzahl=0
+	shift
 	local -a dateien=() alle=()
 	ART=() SUMME=()
-	liste "$TMP/tabelle" -C "$wurzel" ls-files -co --exclude-standard -z
+	liste "$TMP/tabelle" -C "$wurzel" ls-files -co --exclude-standard -z -- "$@"
 	mapfile -d '' alle <"$TMP/tabelle"
 	for pfad in "${alle[@]}"; do
 		if [ -L "$wurzel/$pfad" ]; then
@@ -290,9 +301,11 @@ selbstprobe() {
 
 selbstprobe_in() {
 	local probe="$1" basis wert
-	export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+	git_lokalen_kontext_entfernen
+	unset GIT_DEFAULT_HASH GIT_DEFAULT_REF_FORMAT
+	export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 	WERTE=()
-	git -C "$probe" init -q || die "git init scheitert"
+	git -C "$probe" init -q --template= || die "git init scheitert"
 	mkdir -p "$probe/p/src" || die "mkdir scheitert"
 	printf 'build/\n*.log\nw/\n' >"$probe/.gitignore"
 	printf 'eins\n' >"$probe/p/src/eins.txt"
@@ -1233,12 +1246,13 @@ satz() {
 	local kennung="$1" entscheidung os arch hash status rc=0 k e h
 	[ -n "${SATZ_LAUF[$kennung]+x}" ] || die "kein Fixture-Satz: $kennung"
 	selbstprobe
-	tabelle "$root"
+	git_lokalen_kontext_entfernen
 	os="$(uname -s)" || die "uname scheitert"
 	arch="$(uname -m)" || die "uname scheitert"
 	satz_eingang "$kennung"
 	satz_werte "$kennung" -
-	einheit_hash "$root" "$kennung" "$os" "$arch" "${EINGANG[@]}"
+	GIT_WORK_TREE="$root" tabelle "$root" "${EINGANG[@]}"
+	GIT_WORK_TREE="$root" einheit_hash "$root" "$kennung" "$os" "$arch" "${EINGANG[@]}"
 	hash="$HASH"
 	if [ -n "$GRUND" ]; then
 		entscheidung=nicht-stempelbar

@@ -172,6 +172,9 @@ Bei einem frischen `PASS` schreibt der Lauf den Stempel. Ein gültiger Stempel g
 Die aus `make test` gewählte Stichprobe fährt trotz passendem Stempel. Endet sie ohne `PASS`, entwertet das
 Target den Stempel und endet rot. `make stempel-check` folgt dem Satz. Das einzelne Target fährt die
 Inventarprüfung und `make d-check-verify` ohne Gradle. Der Satz liest gestellte Bäume in eigenen Git-Repositories.
+`make stempel-probe` belegt im gestellten Satz, dass der Git-Index des Aufrufers bytegleich bleibt und die Prüfung bei
+fremden Git-Daten und Vorlagen ihren eigenen Worktree behält. Eine unlesbare Projektquelle außerhalb der Satz-Eingänge
+lässt den gültigen Stempel unverändert übernehmen.
 
 ## Bindung
 
