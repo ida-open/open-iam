@@ -353,6 +353,11 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `PostgresArchive.append(DeletionEntry)` | Löschzeit um eine Nanosekunde verschoben | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
 | `PostgresArchive.append(MarkEntry)` | Mandant des Auftrags auf den ersten festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
 | `PostgresArchive.append(MarkEntry)` | Kategorie des Auftrags auf die erste festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.append(MarkEntry)` | Vermerkskennung des Auftrags auf die erste festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.append(MarkEntry)` | Vermerkaktion des Auftrags auf `SET` festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.append(MarkEntry)` | Nutzlast des Auftrags entfernt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.append(MarkEntry)` | Vorhandene Nutzlast durch leere Bytefolge zur Digestbildung ersetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.digest` | Bei fehlender Nutzlast eine nichtleere Bytefolge verwendet | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
 
 ## 4. Trigger
 
