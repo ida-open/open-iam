@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig `slice-307`
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -83,7 +83,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung | Update | Typ und Semantik der Ausdrucksfamilie. |
-| PostgreSQL-Durchstich | Update | Signiertes Paket und produktive Auswertung mit Gegenfällen. |
+| Unit-Tests in `blf-rules`, `blf-engine` und `blf-policy` | neu / update | Textsignaturen und Auswertung. |
+| Durchstich der Regelauswertung in `referenzanwendung/` | update | Produktive Auswertung und Gegenfälle. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -100,6 +101,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Paketprüfung und produktive Auswertung führen `TEXT` bereits.
 Die kanonische Textform der eingebundenen skalaren Typen ist aufrufbar.
+
+Auf `ad940fdd4` führen `RuleChecker` und `Evaluator` den Typ `TEXT`.
+Die laufenden Slices 341, 348 und 450 schreiben diese Komponenten nicht.
 
 **Rückführungen**
 
