@@ -171,6 +171,8 @@ Aussagen-Berührung steht hier gar nicht.
   eine Zeile ohne Nachweis. Die Linkprüfung übernimmt das erste Ziel oder eine vorhandene fremde Überschrift.
 - **Konkrete Beispiele:** `PSEUDO-E2E-009.10` als Teilnummer, `PERS-CT-01` an zwei Ports, `K-CT-02` mit
   `FAIL` und `ISO-01` unter zwei definierenden Überschriften mit einer dritten fachfremden Überschrift.
+  Eine allein durch Tabellenzeilen unter zwei Abschnitten definierte `SPEC`-Kennung verlinkt im Selbsttest
+  die kanonisch zugeordnete Überschrift, deren Definition nach der anderen Definitionszeile steht.
 
 ## 4. Trigger
 

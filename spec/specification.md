@@ -9038,10 +9038,10 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 
 ### Kanonische Matrixziele
 
-Die Zuordnungen gelten nach Anm. 12 Nr. 3 b) für Katalogkennungen mit Definitionen unter verschiedenen
-Überschriften.
+Die Tabelle nennt nach Anm. 12 Nr. 3 b) für jede definierte Kennung mit mehreren zulässigen Zielüberschriften
+genau eine davon als kanonisches Ziel.
 
-| Kanonische Überschrift | Katalogkennung |
+| Kanonische Überschrift | Kennung |
 |---|---|
 | [`SPEC-458`](#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | `AKP-CT-03` |
 | [`SPEC-304`](#spec-304--mandantentrennung-im-nachweis) | `ISO-01` |
