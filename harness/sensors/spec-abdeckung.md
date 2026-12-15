@@ -56,6 +56,11 @@ legen den Kontext fest. Eine Kennung aus einer Tabellenzeile bindet ihre Anmerku
 Die Prüfung läuft je Tag vor der Zusammenführung von Klassen- und Fall-Tags. Ein gültiger Tag derselben Kennung
 zählt auch bei einem Stellenbefund auf einer anderen Zeile.
 
+Ein Satzzeichen kann einen vollständigen Stellenmarker abschließen, etwa bei `Nr. 9?` oder `a)…`. Nach einer
+Anmerkung kann die erste Nummer oder der erste freie Buchstabe direkt, nach Komma oder nach `und` folgen.
+Numerische Unterpunkte wie `(0)` und `(01)` bleiben im Freitext und lassen eine Folgestelle nach dem Trennwort
+prüfbar. Zwei erkennbare Grenzen auf verschiedener Ebene ergeben einen Befund für den Bereich.
+
 Der Schlüssel der Matrix bleibt die Kennung mit ihrem etwaigen Kriterium. Die Stellenangabe gehört zum
 Freitext der Fallliste. Numerische Unterpunkte `x) (m)` und der weitere Fließtext liegen außerhalb der Stellenprüfung.
 

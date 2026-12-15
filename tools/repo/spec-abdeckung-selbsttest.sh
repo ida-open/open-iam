@@ -99,6 +99,14 @@ buchstabenbereich-ohne-nummernkontext|s/ || ("n" vn) != ("n" bn)//
 nummernbereich-nur-grenzen|s/if (!((k SUBSEP n SUBSEP "") in glieder))/if ((("n" n) == ("n" vn) || ("n" n) == ("n" bn)) \&\& !((k SUBSEP n SUBSEP "") in glieder))/
 buchstabenbereich-nur-grenzen|s/if (!((k SUBSEP vn SUBSEP substr(alphabet, i, 1))/if ((i == index(alphabet, vb) || i == ende) \&\& !((k SUBSEP vn SUBSEP substr(alphabet, i, 1))/
 stelle-mit-befund-zaehlt|s/"stelle-nicht-definiert", \$6 " " fehlt; befunde++; next/"stelle-nicht-definiert", $6 " " fehlt; befunde++/
+zahl-nur-alte-satzzeichen|s/!markenende(substr(s, RLENGTH + 1))/substr(s, RLENGTH + 1) !~ \/^([ .,;:]|$)\//
+buchstabe-nur-alte-satzzeichen|s/markenende(substr(rest, 3))/substr(rest, 3) ~ \/^([ .,;:]|$)\//
+zahl-ignoriert-wortgrenze|s/ || !markenende(substr(s, RLENGTH + 1))//
+buchstabe-ignoriert-wortgrenze|s/ \&\& markenende(substr(rest, 3))//
+anmerkung-ohne-komma|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^und +/, "", rest)@
+anmerkung-ohne-und|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^(, *)/, "", rest)@
+anmerkungsbereich-als-freitext|/if (match(rest, \/^bis +\/) \&\& lies_stelle/,+1d
+unterpunkt-ohne-null|/sub(\/\^( \*\\(.*rest)$/s/\[0-9\]+/[1-9][0-9]*/
 zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
 # Helfer der Beispiele.

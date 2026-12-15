@@ -344,8 +344,12 @@ $1 == "T" {
 }
 # Definiert ist allein, was DEFINITIONEN als L, V, S oder K liefert; die Form der Kennung haelt DEFINITIONEN.
 function gueltig(k) { return (k in def) }
+# LC_ALL=C haelt die Kennungssyntax bytefest. Typografische Trennzeichen stehen als ganze Zeichen im Muster.
+function markenende(s) {
+	return s ~ /^($|[[:space:][:punct:]]|…|·|‐|‑|‒|–|—|―|„|“|”|‚|‘|’|«|»|‹|›)/ && s !~ /^_/
+}
 function anfangszahl(s) {
-	if (!match(s, /^[1-9][0-9]*/) || substr(s, RLENGTH + 1) !~ /^([ .,;:]|$)/) return ""
+	if (!match(s, /^[1-9][0-9]*/) || !markenende(substr(s, RLENGTH + 1))) return ""
 	return substr(s, 1, RLENGTH)
 }
 function nummertext(n) { return (n != "" ? "Nr. " n : "") }
@@ -365,7 +369,7 @@ function lies_stelle(s, vor, g,   n, b, text, explizit, ende, rest) {
 		else n = ""
 	}
 	sub(/^ +/, "", rest)
-	if (match(rest, /^[a-z][)]([ .,;:]|$)/)) {
+	if (rest ~ /^[a-z][)]/ && markenende(substr(rest, 3))) {
 		b = substr(rest, 1, 1)
 		rest = substr(rest, 3)
 	}
@@ -403,20 +407,27 @@ function fehlendes_glied(k, g) {
 		return stelltext(g["nr"], g["buchstabe"])
 	return ""
 }
+function folgerest(rest) {
+	sub(/^( *\([0-9]+\))*/, "", rest)
+	sub(/^ +/, "", rest)
+	return rest
+}
 function fehlende_stelle(id, s,   anm, abschnitt, kontext, vorsatz, links, rechts, rest, trenner, glied) {
 	if (substr(s, 1, 5) == "Anm. ") anm = anfangszahl(substr(s, 6))
 	abschnitt = (id in ueberschrift ? ueberschrift[id] : tabellenabschnitt[id, anm])
 	kontext = abschnitt SUBSEP anm
 	if (anm != "") {
+		s = substr(s, 6 + length(anm)); sub(/^ +/, "", s)
+		rest = folgerest(s)
+		if (match(rest, /^bis +/) && lies_stelle(substr(rest, RLENGTH + 1), "", rechts))
+			return "Anm. " anm " bis " rechts["text"]
 		if (!((kontext SUBSEP "" SUBSEP "") in glieder)) return "Anm. " anm
 		vorsatz = "Anm. " anm " "
-		s = substr(s, 6 + length(anm)); sub(/^ +/, "", s)
+		if (sub(/^(, *|und +)/, "", rest)) s = rest
 	}
 	if (!lies_stelle(s, "", links)) return ""
 	while (1) {
-		rest = links["rest"]
-		sub(/^( *\([1-9][0-9]*\))*/, "", rest)
-		sub(/^ +/, "", rest)
+		rest = folgerest(links["rest"])
 		trenner = ""
 		if (match(rest, /^(, *|und +|bis +)/)) {
 			trenner = substr(rest, 1, RLENGTH)

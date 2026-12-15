@@ -1077,6 +1077,15 @@ b_stellen_formgrenzen() {
 		SPEC-150 Nr. 1 a) — Zusatz
 		SPEC-150 Nr. 999—Zusatz
 		SPEC-150 Nr. 1 b)„Kommentar“
+		SPEC-150 Anm. 1 (01), Nr. 999
+		SPEC-150 Anm. 1 (0) und c)
+		SPEC-150 Anm. 1 (01), Nr. 1
+		SPEC-150 Anm. 1 (01) Nr. 999
+		SPEC-150 Anm. 1 bis Nr. 999
+		SPEC-150 Anm. 1 (01) bis a)
+		SPEC-150 Anm. 9 bis Nr. 1
+		SPEC-150 Anm. 1 bis Abschnitt Nr. 999
+		SPEC-150 Anm. 1 bis Anm. 9
 	TAGS
 	soll 1
 	befund "$A1:2: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
@@ -1099,6 +1108,11 @@ b_stellen_formgrenzen() {
 	befund "$A1:104: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
 	befund "$A1:110: stelle-nicht-definiert: SPEC-150 Nr. 999"
 	befund "$A1:113: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:116: stelle-nicht-definiert: SPEC-150 Anm. 1 Nr. 999"
+	befund "$A1:119: stelle-nicht-definiert: SPEC-150 Anm. 1 c)"
+	befund "$A1:128: stelle-nicht-definiert: SPEC-150 Anm. 1 bis Nr. 999"
+	befund "$A1:131: stelle-nicht-definiert: SPEC-150 Anm. 1 bis a)"
+	befund "$A1:134: stelle-nicht-definiert: SPEC-150 Anm. 9 bis Nr. 1"
 	faelle <<-'TSV'
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle07;test;Unit;SPEC-150;-;Nr. 1 a)!;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle08;test;Unit;SPEC-150;-;Nr. 1 a)…”;PASS
@@ -1118,8 +1132,12 @@ b_stellen_formgrenzen() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle33;test;Unit;SPEC-150;-;Nr. 1 a) (01), a);PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle34;test;Unit;SPEC-150;-;Nr. 1 a) (Wert) und b);PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle36;test;Unit;SPEC-150;-;Nr. 1 a) — Zusatz;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle41;test;Unit;SPEC-150;-;Anm. 1 (01), Nr. 1;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle42;test;Unit;SPEC-150;-;Anm. 1 (01) Nr. 999;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle46;test;Unit;SPEC-150;-;Anm. 1 bis Abschnitt Nr. 999;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle47;test;Unit;SPEC-150;-;Anm. 1 bis Anm. 9;PASS
 	TSV
-	matrix '| `SPEC-150` | 18 | 0 | 0 | 0 |'
+	matrix '| `SPEC-150` | 22 | 0 | 0 | 0 |'
 }
 
 # Befund: @spec ohne Kennung, auch einzeilig.
