@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und Nr. 4 (Speicher) · `SPEC-300` Nr. 4 bis 6 (Mandant) ·
 `SPEC-001`, `SPEC-254` und `SPEC-256` (Werte und Layout) · `SPEC-539` (Untergrenze).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-348-umsetzung`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
