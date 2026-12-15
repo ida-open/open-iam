@@ -48,7 +48,7 @@ der vollständige Aufbau und Ausgang der Katalogzeile. Ein Folgeplan kann mehrer
 - Die Laufwege und Orakel werden in den tragenden Slices implementiert. Dieser Slice liefert den Zuschnitt und
   die verlinkte Zuordnung, sobald die aufrufbaren Produktpfade der vorgelagerten Wellen feststehen.
 - Die Form von Vertragsfall-Tags trägt
-  [slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
+  [slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
   Die Zuordnung stützt sich auf fachliche Ergebnisse nach Teststufe.
 - [slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#trägerabgleich)
   hat bereits Träger für Objektkonflikt und Objektlöschung (456), Regelaktivierung und Rückschreibvorrang (457) sowie

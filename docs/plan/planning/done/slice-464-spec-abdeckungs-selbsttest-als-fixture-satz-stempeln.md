@@ -216,7 +216,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Gemeinsame Schreibstelle ist `SPEC-545` Anm. 12 mit
 [slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md),
 [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
-[slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
+[slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
 [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Für
 slice-443, slice-432 und slice-451 kommen je nach Plan Prüfer, Laufskript, Beispiele und Sensor-Dokumentation hinzu.
 Alle Schreibarbeiten an der gemeinsamen Anmerkung laufen nacheinander. Der nächste Slice zieht den Plan

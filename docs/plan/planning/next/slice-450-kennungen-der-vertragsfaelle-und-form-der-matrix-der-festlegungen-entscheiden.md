@@ -54,7 +54,7 @@ Kennungen, und `make spec-abdeckung` liest die Kennung eines Vertragsfalls aus d
 Matrix, die `d-check` prüft.
 
 **Ausgangsstand** (gemessen 2026-12-14 am Stand `d05bd69f5`; das Werkzeug-Slice
-[slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) misst am Start neu):
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) misst am Start neu):
 
 - **`ContractCase("…")` in `blf/testing/blf-testing/src/main`, Kennung der Form `<FAM>-<TYP>-<n>[.<m>]`:** 307
   Vorkommen, 287 verschieden, davon 33 mit Teilnummer. Messbefehl:
@@ -151,7 +151,7 @@ Matrix führt Kennungen, die kein Mensch und kein Werkzeug zur Spezifikation zur
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Werkzeug, an der Matrix, am Selbsttest oder an `harness/` — das trägt
-  [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md); die Entscheidung
+  [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md); die Entscheidung
   geht dem Bau voraus, sonst baut der Lauf eine Lesart.
 - Keine Änderung von Testquelltext und keine Umnummerierung von Kennungen im Code — bei Lesart C der Fragen 1 oder 3
   trägt
@@ -182,7 +182,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Slice-Kennung. Die Zeile je Kennung, die die Entscheidung verlangt, steht in der Spezifikation: Die Zahl der
       neuen Zeilen steht in §7 und wird mit dem Messbefehl aus §1 belegt.
 - [ ] Übergabe: §7 nennt dem Werkzeug-Slice
-      [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) je Befund der
+      [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) je Befund der
       neuen Prüfung Grund, Exit und Form des Beispiels, die Form der Matrix (Link je Kennung, Ankerziel je Familie,
       Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt, die Slices für Umnummerierung im Code; eine
       Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:`
@@ -252,8 +252,8 @@ in `done/`. Die laufenden Modul-Slices 341 und 348 ändern in der Spezifikation 
   in den Tabellen der Spezifikation (die Zahl steht in §7); dann teilt der Planner nach Familie der Kennung und der
   Architect-Lauf schließt mit der Form, die Zeilen je Familie tragen eigene Slices.
 - `in-progress` → `open` (blockiert): Lesart C der Frage 1 oder 3 verlangt die Umnummerierung im Code, und
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) oder
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) oder
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   steht
   in `in-progress/` und ändert dieselben Fälle (`git grep -l 'blf-testing' -- docs/plan/planning/in-progress/`); der
   Planner schneidet den Umnummerierungs-Slice nach deren Closure, §7 nennt die Dateien.
@@ -267,7 +267,7 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 Die Entscheidung steht in §7 (acht Fragen mit Lesart und Grund), die Spezifikation trägt sie mit Historienzeile und,
 falls
 verlangt, Folge-ADR auf `Accepted`, `make gates` ist auf dem Stand grün, der nach `main` geht, und §7 übergibt die Form
-an [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Der Lerneintrag
+an [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Der Lerneintrag
 benennt die Spec-Lücke oder die Regel: ob eine Kennung im Code eine Zeile der Spezifikation braucht, bevor sie im Code
 stehen darf, und wo dieser Satz künftig steht (Regel des Architects, `.claude/agents/`, oder `SPEC-545`).
 
