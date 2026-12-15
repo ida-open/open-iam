@@ -265,6 +265,13 @@ Die neuen Fälle einschließlich des erlaubten Gegenbilds zum Worker und die bes
 sind auf JDK 21 und 25 PASS. `40f003c59` hält die durch diesen Lauf geschriebenen Stempel. Die isolierten
 Einzelproben beginnen auf diesem Commit.
 
+Die Läufe auf `df1eb9d66`, `40f003c59` und `0ae34b4e3` stammen beim veröffentlichten Hauptzweigvorgänger
+`2498d9bca`. Der Sensor-Doku-Abgleich änderte zwischen den jeweiligen Prüfständen ausschließlich diese
+Slice-Datei, `harness/README.md` und `harness/sensors/test.md`. Die entsprechenden Stände mit Sensor-Doku
+sind `40b02162e`, `35955f48b` und `fc1e6f5e7`. Alle ausführbaren Test- und Produktblobs stimmen in jedem
+Paar überein. Bis zum Gate-Stand kam seit der Mutationsbasis außerdem die erzeugte Matrix
+`docs/developer/spec-abdeckung.md` hinzu. Die beobachteten Stempel der Mutationsbasis sind bytegleich.
+
 Bei den Fixture-Varianten liegt der veränderte Testzustand nach dem beobachteten Abbruch vor dem erneuten Lesen.
 Damit prüfen sie empfindliche Zustandsorakel an der Testgrenze. Die daneben gelaufenen Mutationen machen getrennt
 sichtbar, wie die Engine auf eine verbleibende oder leere Referenzmenge und den injizierten Speicherfehler reagiert.
