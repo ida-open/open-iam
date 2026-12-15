@@ -75,7 +75,8 @@ class ObjectWriteBackTest {
      *
      * @spec SPEC-004 j)
      * @spec SPEC-042 e)
-     * @spec SPEC-440 Nr. 5 l) bis n)
+     * @spec SPEC-440 Nr. 5 l)
+     * @spec SPEC-440 Nr. 5 n)
      */
     @Test
     fun `das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit`() {

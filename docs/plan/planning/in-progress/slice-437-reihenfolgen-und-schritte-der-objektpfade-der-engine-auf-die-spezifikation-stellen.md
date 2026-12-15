@@ -148,7 +148,7 @@ Für die Satztabelle zählen die 83 ausgewählten Fälle der Abgrenzung aus §1.
 | `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 | `ObjectDeletionCleanupTest.kt` | 7 | 13 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | SPEC-235 Nr. 4, SPEC-240 Nr. 1, SPEC-441 Nr. 2 a), g) |
 | `ObjectMutationCommandRightsTest.kt` | 30 | 18 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `ObjectWriteBackTest.kt` | 9 | 15 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | SPEC-004 j), SPEC-123 a), SPEC-388 Nr. 3, SPEC-440 Nr. 5 l)–n), SPEC-441 Nr. 2 a), Nr. 4 b) |
+| `ObjectWriteBackTest.kt` | 9 | 15 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | SPEC-004 j), SPEC-123 a), SPEC-388 Nr. 3, SPEC-440 Nr. 5 l), n), SPEC-441 Nr. 2 a), Nr. 4 b) |
 | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 | `RuleGraphCalculationPreviewTest.kt` | 12 | 11 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 
@@ -265,7 +265,8 @@ Die Orakel in den ausgewählten Dateien greifen an folgenden Stellen an:
   Objekten, Aufträgen, Outbox und Audit und das Ausbleiben des Vorteilschecks nach `SPEC-440` Nr. 2 e).
   Ein Aufruf der Mitschreibenden mit leerem Delta hat dieselbe Wirkung.
 - `ObjectWriteBackTest` prüft Wirkungen und Anzahl von Objekt, Outbox, Mitschreiben und Aufruferschritt und das
-  letzte Audit nach [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1. `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
+  letzte Audit nach [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1.
+  `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
   Nach verlorenem CAS bleiben bestätigte Version, Historie, Outbox, Audit und Mitschreibstand erhalten
   (`SPEC-441` Nr. 2 a), Nr. 4 b)).
 - `RecalculationRightCheckTest` vergleicht die Eingaben mit ihrer Häufigkeit und prüft den übrigen Vermerk

@@ -306,7 +306,7 @@ class EngineObjectWriterTest {
      * und Outbox. Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
      * @spec SPEC-236 Nr. 2
-     * @spec SPEC-236 Nr. 5 c)
+     * @spec SPEC-236 Nr. 5 c) Satz 2
      * @spec SPEC-441 Nr. 2 a)
      * @spec SPEC-441 Nr. 2 g)
      */
