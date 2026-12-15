@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-300` Nr. 5 und `SPEC-256` Nr. 11 (Mandantenisolation) · `SPEC-539` (Untergrenzen) ·
 `SPEC-537` (falls eine JDBC-Klasse ausgenommen wird) · `SPEC-542` Anm. 10 Nr. 6 und 7 (Pflichtläufe).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-347-umsetzung`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -48,8 +48,8 @@ Andernfalls geht die Folgepflicht an den nächsten Slice der Reihenfolge, der ei
 `blf-persistence-postgresql` mit 23,6 % (762 von 3217 Zeilen, Untergrenze 20). Bis `05c3deda6` änderten sich allein
 Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte Zeilen des Gegenstands neu.
 `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke. Das Ziel von 80 % trägt die Folge bis
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
-`make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Folge-ADR aus
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -61,12 +61,12 @@ Plan- und Review-Dokumente. Die Startmessung ermittelt Modulwert und ungedeckte 
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 begrenzt. Reine Wertlogik wird direkt getestet.
   Entscheidungen über Geltungsraum, Abfrage, Typ, Sperrmodus und Fehler bleiben über den JDBC-Zugriffen.
 - Kein Fall zu registrierten Objekten, Objekten, Relationen, Befehlen, Neuberechnung, Zählern, Audit, Tresor und Ausgang
-  — die tragen [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
-  [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
-  [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
-  [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
-  [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+  — die tragen [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
+  [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
+  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
+  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 - PostgreSQL-Sperrverhalten, Isolation, tatsächliche SQL-Wirkung und Constraints belegt die Integrationseinheit
   der Persistenz. Unit-Fälle belegen die Auswahl und Reihenfolge der Adapteroperationen sowie die Abbildung ihrer
   Ergebnisse. §3 nennt die vorhandenen Träger beider Stufen.
@@ -150,6 +150,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Startmessung des Moduls.** `make coverage-check` endete auf `125f7b732` mit Exit 0.
+`blf-persistence-postgresql` erreicht 23,6 % der Zeilen (762/3217) und 22,4 % der Zweige (429/1913) bei
+Untergrenze 20. Zwischen Messung und Anspruch änderte der Start von Slice 437 ausschließlich Planungsdokumente.
+Die gemessenen Klassenwerte zum abgegrenzten Gegenstand ergänzt der Implementer vor dem ersten Fall.
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste

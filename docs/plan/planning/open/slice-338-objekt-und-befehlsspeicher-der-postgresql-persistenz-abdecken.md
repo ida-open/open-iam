@@ -56,9 +56,10 @@ Die Bezugsgröße ist allein `make test`
 - Hauptcode ändert sich nur an den Nähteingängen in §3 nach
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Braucht ein Fall einen Umbau außerhalb
   dieser Nähte, führt §4 den Slice zur Zerlegung zurück.
-- [slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt Satzspeicher und
-  Satzschlüssel. [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) trägt den
-  registrierten Objektspeicher samt Layout, Wertabbildung, Suche und Gleichheitsformen. Slice 338 trägt allein die
+- [slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt
+  Satzspeicher und Satzschlüssel.
+  [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) trägt den registrierten
+  Objektspeicher samt Layout, Wertabbildung, Suche und Gleichheitsformen. Slice 338 trägt allein die
   Klasse `PostgresObjectDeletionLog`, auf die der registrierte Speicher seine Löschprotokoll-Operationen delegiert.
   `ObjectVersionProvenanceStore` ist ein eigener Port mit bestehendem PostgreSQL-Beleg für registrierte Objekte in
   `ObjectVersionProvenanceIntegrationTest`.

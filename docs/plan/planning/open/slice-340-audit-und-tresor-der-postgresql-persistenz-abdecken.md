@@ -44,9 +44,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Prüfpunkte, für die Herkunft geschriebener Objektversionen und für die Operationen des Tresors. Die vorhandenen
 PostgreSQL-Fälle in §3 belegen Transaktionen, Datenbank-Prädikate, Sperren, Constraints und Datenbankrollen.
 
-**Ist und Ziel:** Die Vorabmessung ist im
-[Plan zu slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
-verankert. Nach der Closure von slice-339 trägt §3 die neue Messung für Modul und Klassen mit Commit und Untergrenze.
+**Ist und Ziel:** Die Vorabmessung steht in §1 von
+[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+Nach der Closure von slice-339 trägt §3 die neue Messung für Modul und Klassen mit Commit und Untergrenze.
 Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchstich-abdeckung` zählt nicht zum Ziel.
 
@@ -235,8 +235,10 @@ internen Speicherabbildung.
 | Nr. 8 f) | Erfolg, fehlender Eintrag, Eindeutigkeitsverletzung | Austausch der Siegelung und aller Suchschlüssel |
 | Nr. 8 g) | Limit −1, 0, 1, Teilmenge, letzter Treffer, keine Zeile | Vorprüfung und Zahl gelöschter Einträge |
 
-Beim Duplikat folgen `StoreViolation`, `UNIQUENESS_VIOLATED`, Typ- und Attributkennung aus dem Kontext. Für andere
-Ausfälle wird nur der in Nr. 8 zugesagte Ausgang geprüft. Meldungen enthalten weder Nutzdaten noch Schlüsselmaterial.
+`insert` mit `refCount` kleiner als 1 und `eraseTenant` mit nicht positivem `limit` werfen vor dem Speicherzugriff
+`IllegalArgumentException`. Die `ScopeViolation` nennt weder Mandantenkennung noch Daten oder Schlüsselkennung.
+Beim Duplikat folgen `StoreViolation`, `UNIQUENESS_VIOLATED`, Typ- und Attributkennung aus dem Kontext. Weitere
+Ausfälle folgen dem jeweils zugesagten Ausgang aus Nr. 8. Meldungen enthalten weder Klartext noch Schlüsselmaterial.
 Die unveränderten Teile eines ausgetauschten Eintrags bleiben Kontext, Token und Zähler. Die Bereiche „bei 0 entfernt“
 und „unbekannt ohne Wirkung“ beobachtet der Datenbankträger. Lebenszyklus und Auswahl der Schlüssel (Nr. 8 h), i))
 gehören zum Provider und zur Komposition. Die Isolation umfasst auch identische fachliche Schlüssel in A und B.
@@ -276,7 +278,8 @@ des committeten Stands mit synthetischen Testdaten.
 
 **Bedingte JDBC-Ausnahme.** Nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 gilt für jede konkret auszulagernde Klasse:
-JaCoCo zählt auf dem übersetzten Stand 0 Zweige und der beobachtete Integrationsträger hält denselben Zugriff.
+JaCoCo zählt auf dem übersetzten Stand 0 Zweige. Die Integrationseinheit des Persistenzadapters belegt nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 die Zugriffe der jeweiligen Klasse.
 Eine Klasse mit verbleibender Logik oder ohne vollständigen Träger bleibt im Nenner. Beim ersten Ausschluss baut
 der Lauf zusätzlich den quellpfadbezogenen Eintrag, Auswertung und Bericht sowie die Gegenfälle zu Zweig,
 unbekannter übersetzter Klasse und falschem Modul. `SPEC-537` und `SPEC-539` benennen die Regel. Besteht die Bindung
