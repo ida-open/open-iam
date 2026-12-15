@@ -284,6 +284,20 @@ Umkehrung der internen Prüfung gewöhnlicher Referenzen endete mit Exit 0 und b
 Fixture-Abweichung an Wert, Version, Kante, Audit und Outbox bleibt die Fehlerantwort bestehen und das zugehörige
 Zustands- oder Wirkungsorakel wird rot. Nach dem letzten Restore ist der Scratch-Worktree sauber entfernt.
 
+**Nacharbeit zu F-1 im unabhängigen Review auf `f0ddb1a90`.** `ObjectReferencedDeleteTest.assertRejected`
+vergleicht künftig unmittelbar vor und nach jedem einzelnen abgewiesenen Löschaufruf alle beobachteten
+`OBJECT_DELETE`-Audits mit `EXECUTED`. Die Zuordnung zum Aufruf folgt im lokalen Testspeicher aus dessen
+Änderung während des Aufrufs. Der Vergleich benutzt weder die Objektkennung noch den Mandanten oder die
+Korrelation als Filter. `REJECTED` bleibt nach `SPEC-123` d) und e) und `SPEC-442` Nr. 1 zulässig.
+
+| Einzelprobe am Ausgang desselben abgewiesenen Aufrufs | Erwarteter Befund |
+|---|---|
+| `OBJECT_DELETE` mit `EXECUTED` und der Kennung eines Referenzierers hinzufügen | Der Audit-Vergleich im Negative-Fall wird rot, der Fehlercode bleibt `OBJECT_REFERENCED`. |
+| `OBJECT_DELETE` mit `EXECUTED` und der Kennung des Löschziels hinzufügen | Die bestehende rote Gegenprobe bleibt am Audit-Vergleich rot. |
+| `OBJECT_DELETE` mit `REJECTED` für das Löschziel als zulässiges Abweisungs-Audit hinzufügen | Der Negative-Fall bleibt grün. |
+
+Die drei Varianten laufen einzeln in einem getrennten Prüfworktree über `make test` für beide JDKs.
+
 **Beobachtete Zuordnungen.** Auf `0ae34b4e3` endeten `make contract-test`, `make stempel-check`,
 `make spec-abdeckung` und `make coverage-check` im gemeinsamen Lauf nach 29 s mit Exit 0. Die Fallliste führt
 1.999 Fälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Das Testkit meldet 558 Vertragsfälle
