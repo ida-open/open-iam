@@ -303,7 +303,8 @@ Der Lauf am 15. Dezember 2026 auf `9706ae64e107ed1547a2be801d7fcad3543b2f13` (Ha
 führte `make -j2 contract-test spec-abdeckung stempel-check` mit Exit 0 in 30 s. Der zusammengesetzte Vertrag
 meldete 558 PASS. Die vorläufige Matrix hatte 2.120 Fälle mit Kennung und 0 Formbefunde. Die Matrix des
 Abschlussstands folgt auf der letzten Hauptbasis. Der Stempelcheck meldete für
-`integration-blf-persistence-postgresql-jdk21` den alten Hash `cfd8ed93175d3fadad1f7cf38763abd09a24285231192f1e996e36caa48626bb`
+`integration-blf-persistence-postgresql-jdk21` den alten Hash
+`cfd8ed93175d3fadad1f7cf38763abd09a24285231192f1e996e36caa48626bb`
 gegen den Eingang `5f581ed8bdfdf71e6338eb16a8555f8d82d605a13aaedb393254f6ce0ff5e65b`.
 
 `make integration-test` auf demselben Quellstand endete mit Exit 0 in 126 s und fünf bestandenen Einheiten.
@@ -609,8 +610,10 @@ PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.93
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
 Untergrenze von 30 %.
 
-Die 46 Pflichtgegenproben 001–036, 042–043, 056–057, 076, 082, 085–086 und 089–090 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
-und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–041, 044–055, 058–075, 077–081, 083–084 und 087–088 steht
+Die 46 Pflichtgegenproben 001–036, 042–043, 056–057, 076, 082, 085–086 und 089–090 lieferten je
+`make test` mit Exit 2 und den benannten roten Fall auf JDK 21 und JDK 25. Die Tabellen in §3 verankern die
+Einzelbelege.
+Für die vorbereiteten Varianten 037–041, 044–055, 058–075, 077–081, 083–084 und 087–088 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
 
 ### Prüfstand auf der veröffentlichten Basis mit Slice 464
