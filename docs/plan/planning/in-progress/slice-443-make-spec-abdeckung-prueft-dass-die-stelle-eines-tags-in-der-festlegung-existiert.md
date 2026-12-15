@@ -437,6 +437,22 @@ Die acht Varianten unten belegen die Korrekturen der drei Review-Befunde.
 | `anmerkungsbereich-als-freitext` | `stellen_formgrenzen` |
 | `unterpunkt-ohne-null` | `stellen_formgrenzen` |
 
+#### Vollständige Unicode-Wortgrenze
+
+Die Nachschau `0e54e9423` weist die fehlenden Befunde hinter U+203C und U+202F mit einem ausgeführten Aufruf
+nach. Der getrennte Fixture-Commit `b2af39316` verankert den erweiterten Sollbaum. Auf `3d17e24cc` prüft
+`stellen_formgrenzen` 32 genaue Befunde und 34 vollständige Ausgaben. Die Variante `wortgrenze-ohne-utf8` setzt
+allein die Zusammenführung zurück auf `C` und prüft die Unicode-Wortfortsetzung. Die beiden bisherigen Varianten
+für enge Satzzeichengrenzen bleiben erhalten. Die Gegenproben mit `Nr. 777.5` und `Nr. 1 und 777.5` tragen weiterhin
+die alte Unterscheidung zwischen expliziter und übernommener Nummer.
+
+`make -j2 gates spec-abdeckung` endete auf `3d17e24cc` nach 318 s mit Exit 0. Die veröffentlichte Basis ist
+`d6b34d7a`. Beide festen Unit-Stichproben bestanden. Der Selbsttest meldet 34 Beispiele und 83 rote Mutationen.
+Der Bestandslauf meldet 2.094 Fälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Fallliste und
+Matrix sind per `cmp` bytegleich zu den Ausgaben von Slice 347 auf `2cb6c8937`. Die Nacharbeit ändert gegenüber
+`d6b34d7a` die Werkzeugauswertung, gestellte Fälle und ihre Dokumentation. Tag-Quellen und Stempel sind bytegleich.
+`make stempel-check` meldet gültige Stempel. Die drei Integrations- und zwei DDL-Einheiten haben keinen Hinweis.
+
 ### Satztabelle der Stellenprüfung
 
 Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne Präfix `b_`. Als Probe zählt
@@ -459,7 +475,7 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
 | Nr. 1 c) (1) | Nummer als Beginn ohne Anmerkung und Absatz für ihren Buchstaben | `stellen_gueltig`, `stellen_fehlen` |
 | Nr. 1 c) (1) | Freier Buchstabe | `stellen_gueltig` vor der ersten Nummer, `stellen_fehlen` mit fehlender freier Stelle |
 | Nr. 1 c) (1) | Positive Dezimalzahlen ohne führende Null, Kleinbuchstaben | `stellen_gueltig` mit hohen Zahlen und Buchstaben, `stellen_fehlen` mit `Nr. 01` im Freitext |
-| Nr. 1 c) (1) | Markergrenze vor Satzzeichen und gegenüber Wortfortsetzung | `stellen_formgrenzen` mit `!`, `?`, Ellipse, typografischen Zeichen, ASCII-/UTF-8-Fortsetzung und Unterstrich |
+| Nr. 1 c) (1) | Markergrenze gegenüber Unicode-Wortfortsetzung und Unterstrich | `stellen_formgrenzen` mit U+203C, U+202F, U+3002, ASCII- und weiteren Unicode-Buchstaben sowie nachgestellten Ziffern |
 | Nr. 1 c) (1) | Komma und `und` trennen Stellen | `stellen_gueltig`, `stellen_bereiche`, `stellen_formgrenzen` nach Anmerkung |
 | Nr. 1 c) (1) | `bis` bildet einen Bereich aus zwei erkennbaren Grenzen | `stellen_gueltig`, `stellen_bereiche` mit Prosa nach `bis` und ganzen fehlerhaften Bereichen |
 | Nr. 1 c) (1) | Nach der ersten Nummer gibt es Nummern mit oder ohne `Nr.` | `stellen_gueltig`, `stellen_bereiche` |
